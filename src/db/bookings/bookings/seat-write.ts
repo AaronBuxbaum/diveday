@@ -12,8 +12,7 @@ import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credi
 import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, people, personRoles, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, people, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
@@ -86,7 +85,6 @@ async function nameMatchLeavesIdentityInDoubt(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
         ne(people.id, matched.id),
         // The prompt's exact-match branch, restated: a namesake is another row
         // the staffer was offered under the same spelling.
@@ -127,9 +125,9 @@ export function bookingOrigin(req: BookingRequest): "counter" | "public_booking"
  * who seat its test divers (ADR 20261012-rehearsal-departures).
  */
 export function tripTakesSeatFrom(
-  trip: typeof trips.$inferSelect | undefined,
+  trip: typeof tripsWithDeleted.$inferSelect | undefined,
   actor: BookingRequest["actor"],
-): trip is typeof trips.$inferSelect {
+): trip is typeof tripsWithDeleted.$inferSelect {
   if (trip?.status !== "scheduled" || trip.conditionsHold) return false;
   const now = nowDate();
   if (actor !== "staff" && trip.startsAt.getTime() <= now.getTime()) return false;
@@ -148,7 +146,7 @@ export function tripTakesSeatFrom(
  *.
  */
 type PartyTripGate = {
-  trip: typeof trips.$inferSelect;
+  trip: typeof tripsWithDeleted.$inferSelect;
   capacity: number;
   held: SeatCounts;
   /** The first seat's booking, once written; every later seat names it as its lead. */
@@ -169,14 +167,20 @@ function once<T>(read: () => Promise<T>): () => Promise<T> {
 async function lockTripForSeat(tx: DbExecutor, req: { shopId: string; tripId: string }) {
   const [trip] = await tx
     .select()
-    .from(trips)
-    .where(and(eq(trips.id, req.tripId), eq(trips.shopId, req.shopId), liveTrip()))
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, req.tripId),
+        eq(tripsWithDeleted.shopId, req.shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
-    .for("no key update", { of: trips });
+    .for("no key update", { of: tripsWithDeleted });
   return trip;
 }
 
-async function readTripOccupancy(tx: DbExecutor, trip: typeof trips.$inferSelect) {
+async function readTripOccupancy(tx: DbExecutor, trip: typeof tripsWithDeleted.$inferSelect) {
   await expireGroupHoldsOnTrip(tx, trip.shopId, trip.id, nowDate());
   return heldSeatCounts(tx, trip.shopId, trip.id);
 }
@@ -232,18 +236,9 @@ function partySeatColumns(gate: PartyTripGate | undefined, req: BookingRequest) 
 }
 
 /**
- * **One lock order for a seat: the departure's trip row, then the booking
- * row**. Every writer that touches both takes them in this order —
- * `createBookingRecord` below, `restoreBooking`, `setBookingParticipantType`,
- * and, through `lockSeatDeparture` (`./seat-locks.ts`), `markBookingNoShow`,
- * `undoBookingNoShow`, `checkInBooking`, `undoCheckInBooking` and the rail's
- * `recordRollCall`; and the crew's `recordCrewRollCall`, which locks its trip
- * read before a crew member's own seat (`./manifests.ts`). Two writers taking the pair in opposite orders deadlock
- * when they meet, and a staffer's tap fails. A path that goes on to lock an
- * *existing* booking takes the trip `for no key update`, so a transaction
- * that holds a booking and only needs a `KEY SHARE` on the trip (a roll-call
- * or activity insert's foreign key) is never stuck behind it.
- * `seat-lock-order.postgres.test.ts` races the pairs on a real server.
+ * Takes the departure's trip row, then the booking row: the order `lockSeat`
+ * (`../seat-locks.ts`) owns. A path that goes on to lock an *existing*
+ * booking takes the trip `for no key update`.
  */
 export async function createBookingRecord(
   tx: DbExecutor,
@@ -429,13 +424,13 @@ export async function createBookingRecord(
   }
   if (madeByThisSeat && outcome.ok) {
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ createdByBookingId: outcome.bookingId })
       .where(
         and(
-          eq(people.id, person.id),
-          eq(people.shopId, req.shopId),
-          isNull(people.createdByBookingId),
+          eq(peopleWithRemoved.id, person.id),
+          eq(peopleWithRemoved.shopId, req.shopId),
+          isNull(peopleWithRemoved.createdByBookingId),
         ),
       );
   }
@@ -454,8 +449,8 @@ async function writeSeat(
   tx: DbExecutor,
   input: {
     req: BookingRequest;
-    trip: typeof trips.$inferSelect;
-    person: typeof people.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
     participantType: ParticipantType;
     identityUnconfirmed: boolean;
     identityClaim: IdentityClaim | null;
@@ -690,7 +685,7 @@ async function resolveBookingPerson(
   | { ok: false; reason: "person_not_found" }
   | {
       ok: true;
-      person: typeof people.$inferSelect | undefined;
+      person: typeof peopleWithRemoved.$inferSelect | undefined;
       pendingInsert: PendingWalkIn | null;
       identityUnconfirmed: boolean;
       identityClaim: IdentityClaim | null;
@@ -703,7 +698,7 @@ async function resolveBookingPerson(
   // diver whose record staff removed gets a fresh person row, not a booking
   // attached to a record that's invisible on the roster. Any new walk-in row is
   // only written after the capacity gate passes (`pendingInsert`).
-  let person: typeof people.$inferSelect | undefined;
+  let person: typeof peopleWithRemoved.$inferSelect | undefined;
   let pendingInsert: PendingWalkIn | null = null;
   // Set when this booking attached itself to an existing person on something
   // short of proof, and must not silently inherit that person's evidence
@@ -726,9 +721,13 @@ async function resolveBookingPerson(
   if ("personId" in req) {
     [person] = await tx
       .select()
-      .from(people)
+      .from(peopleWithRemoved)
       .where(
-        and(eq(people.id, req.personId), eq(people.shopId, req.shopId), isNull(people.deletedAt)),
+        and(
+          eq(peopleWithRemoved.id, req.personId),
+          eq(peopleWithRemoved.shopId, req.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+        ),
       )
       .limit(1)
       // Waits on a merge holding this row `for update`, then re-reads it: a
@@ -755,9 +754,13 @@ async function resolveBookingPerson(
     if (email) {
       [person] = await tx
         .select()
-        .from(people)
+        .from(peopleWithRemoved)
         .where(
-          and(eq(people.shopId, req.shopId), eq(people.email, email), isNull(people.deletedAt)),
+          and(
+            eq(peopleWithRemoved.shopId, req.shopId),
+            eq(peopleWithRemoved.email, email),
+            isNull(peopleWithRemoved.deletedAt),
+          ),
         )
         .limit(1)
         // As above: a record a merge is moving away is re-read once it lands.

@@ -1,8 +1,15 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { bookings, type PersonOrigin, people, personRoles, shops } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips-live";
+import {
+  bookings,
+  includingRemoved,
+  type PersonOrigin,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+} from "@/db/schema";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { log } from "@/lib/platform/log";
@@ -14,7 +21,7 @@ type PersonRoleName = typeof personRoles.$inferInsert.role;
 /** What a door may set at birth beyond the four things every person has. */
 type NewPersonFields = Partial<
   Omit<
-    typeof people.$inferInsert,
+    typeof peopleWithRemoved.$inferInsert,
     "id" | "shopId" | "fullName" | "email" | "phone" | "origin" | "createdAt" | "deletedAt"
   >
 >;
@@ -42,15 +49,15 @@ export type CreatePersonInput = {
  * be is one column written from one place. It does not look for an existing
  * person and it does not catch the unique violation: `findOrCreatePerson` owns
  * the conflict-safe reuse, and a caller that races on an email wraps this in
- * its own savepoint. `scripts/check-person-door.mjs` refuses an
- * `.insert(people)` anywhere else.
+ * its own savepoint. The `personInsert` lint rule refuses an
+ * `.insert(peopleWithRemoved)` anywhere else.
  */
 export async function createPerson(
   tx: DbExecutor,
   input: CreatePersonInput,
-): Promise<typeof people.$inferSelect> {
+): Promise<typeof peopleWithRemoved.$inferSelect> {
   const [person] = await tx
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       ...input.fields,
       shopId: input.shopId,
@@ -84,7 +91,7 @@ export type FindOrCreatePersonInput = {
 };
 
 export type FindOrCreatePersonResult = {
-  person: typeof people.$inferSelect;
+  person: typeof peopleWithRemoved.$inferSelect;
   created: boolean;
   /**
    * Whether the submitted `fullName` plausibly belongs to the returned person
@@ -204,13 +211,13 @@ export async function recordDiverOwnLocale(
   if (!isDiverLocale(input.locale)) return;
   try {
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ locale: input.locale })
       .where(
         and(
-          eq(people.id, input.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
+          eq(peopleWithRemoved.id, input.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
         ),
       );
   } catch (error) {
@@ -289,10 +296,9 @@ export async function getShopPersonName(
   personId: string,
 ): Promise<string | null> {
   const [row] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: a name for a line that already names someone; removal does not unname them.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.fullName ?? null;
 }
@@ -309,10 +315,9 @@ export async function getMergedIntoPersonId(
   personId: string,
 ): Promise<string | null> {
   const [row] = await db
-    .select({ mergedInto: people.mergedIntoPersonId })
-    .from(people)
-    // diveday:allow-deleted-people: a merged-away record is removed by design, and this is how a stale link finds its survivor.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ mergedInto: peopleWithRemoved.mergedIntoPersonId })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.mergedInto ?? null;
 }
@@ -338,13 +343,12 @@ export async function writeTargetPersonId(
     seen.add(at);
     const [row] = await db
       .select({
-        mergedInto: people.mergedIntoPersonId,
-        anonymizedAt: people.anonymizedAt,
-        deletedAt: people.deletedAt,
+        mergedInto: peopleWithRemoved.mergedIntoPersonId,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        deletedAt: peopleWithRemoved.deletedAt,
       })
-      .from(people)
-      // diveday:allow-deleted-people: a merged-away record is soft-deleted by the merge, and following it is the point.
-      .where(and(eq(people.id, at), eq(people.shopId, shopId)))
+      .from(includingRemoved(peopleWithRemoved))
+      .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, shopId)))
       .limit(1);
     if (!row) return null;
     if (!row.mergedInto || seen.has(row.mergedInto))
@@ -378,13 +382,12 @@ export async function survivingPersonNames(
   for (let hop = 0; hop < 8 && frontier.length > 0; hop += 1) {
     const rows = await db
       .select({
-        id: people.id,
-        fullName: people.fullName,
-        mergedInto: people.mergedIntoPersonId,
+        id: peopleWithRemoved.id,
+        fullName: peopleWithRemoved.fullName,
+        mergedInto: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(people)
-      // diveday:allow-deleted-people: a merged-away record is soft-deleted by the merge, and following it is the point.
-      .where(and(eq(people.shopId, shopId), inArray(people.id, frontier)));
+      .from(includingRemoved(peopleWithRemoved))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, frontier)));
     const next: string[] = [];
     for (const row of rows) {
       lastName.set(row.id, row.fullName);
@@ -419,12 +422,12 @@ export async function survivingPersonNames(
 export async function selectActivePersonByEmail(tx: DbExecutor, shopId: string, email: string) {
   const [row] = await tx
     .select()
-    .from(people)
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, shopId),
-        sql`lower(${people.email}) = lower(${email})`,
-        isNull(people.deletedAt),
+        eq(peopleWithRemoved.shopId, shopId),
+        sql`lower(${peopleWithRemoved.email}) = lower(${email})`,
+        isNull(peopleWithRemoved.deletedAt),
       ),
     )
     .limit(1)
@@ -452,14 +455,7 @@ export async function demoRoleEmail(
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
     .innerJoin(shops, eq(shops.id, people.shopId))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        eq(shops.isDemo, true),
-        eq(personRoles.role, role),
-        livePerson(),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), eq(shops.isDemo, true), eq(personRoles.role, role)))
     .limit(1);
   return matches[0]?.email ?? null;
 }

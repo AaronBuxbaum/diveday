@@ -9,7 +9,7 @@ import {
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
@@ -193,7 +193,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
     await ctx.db
       .delete(tripDives)
       .where(and(eq(tripDives.tripId, ctx.charter.id), eq(tripDives.diveNumber, 2)));
-    await ctx.db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     // One dive at one site identifies the site; two dives at two sites did not.
     expect(await levelCodes(ctx)).toEqual([]);
   });
@@ -229,7 +232,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
         startsAt: ctx.charter.startsAt,
       });
     const setPlanned = (plannedDives: number) =>
-      ctx.db.update(trips).set({ plannedDives }).where(eq(trips.id, ctx.charter.id));
+      ctx.db
+        .update(tripsWithDeleted)
+        .set({ plannedDives })
+        .where(eq(tripsWithDeleted.id, ctx.charter.id));
 
     // No site on the itinerary: nothing to attribute the mark to.
     await setPlanned(1);
@@ -359,7 +365,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       })
       .returning();
     if (!site) throw new Error("test site missing");
-    await ctx.db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     await ctx.db
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: site.id });
@@ -512,7 +521,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       })
       .returning();
     if (!site) throw new Error("site missing");
-    await ctx.db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     await ctx.db
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: site.id });
@@ -534,7 +546,7 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .returning();
     if (!deep) throw new Error("course missing");
     const [session] = await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: ctx.shop.id,
         title: "Deep session",
@@ -633,7 +645,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
     const ctx = await advancedCharter();
     await teachesAndAboard(ctx);
     expect(await markSeat(ctx)).toMatchObject({ ok: true });
-    await ctx.db.update(trips).set({ capacity: 20 }).where(eq(trips.id, ctx.course.tripId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ capacity: 20 })
+      .where(eq(tripsWithDeleted.id, ctx.course.tripId));
 
     // Six more OW marks make seven older, looser marks before the later DSD
     // mark, reproducing the order-dependent over-credit case.
@@ -691,7 +706,7 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .returning({ id: courses.id });
     if (!dsdCourse) throw new Error("DSD course missing");
     const [dsdSession] = await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: ctx.shop.id,
         title: "Mixed DSD Session",
@@ -700,7 +715,7 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
         endsAt: ctx.course.endsAt,
         capacity: 10,
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     if (!dsdSession) throw new Error("DSD session missing");
     await roster(ctx, dsdSession.id, ctx.instructor, "instructor");
 
@@ -771,7 +786,10 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .update(tripRequirements)
       .set({ minimumCertificationLevel: null })
       .where(eq(tripRequirements.tripId, ctx.charter.id));
-    await ctx.db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     const [site] = await ctx.db
       .insert(diveSites)
       .values({

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 
 /** A real roster submission; callers supply the current version when needed. */
 export function paymentForm(bookingId: string, status: string): FormData {
@@ -21,9 +21,9 @@ export function moneyForm(bookingId: string, status: string, amount: string, met
 /** A fresh unpaid seat on a $120 departure, so every balance is known. */
 export async function unpaidSeatAt120(db: AppDb, shopId: string, tripId: string) {
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ priceCents: 12_000 })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
   const seated = await createBooking(db, {
     actor: "staff",
     shopId,

@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, staffShifts, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  staffShifts,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -14,7 +20,7 @@ const ctx = fileScopedShopContext();
 
 async function seatDiver(db: AppDb, shopId: string, tripId: string, tag: string) {
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Aboard ${tag}`, email: `crew-week-${tag}@example.com` })
     .returning();
   if (!diver) throw new Error("failed to insert diver");
@@ -79,7 +85,10 @@ describe("crewWeekFor", () => {
 
     const deleted = await departure(db, shop.id, "Deleted dawn dive", 1);
     await setTripCrew(db, shop.id, deleted.id, [crew.person.id]);
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, deleted.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, deleted.id));
     for (let i = 0; i < CREW_WEEK_LINES + 1; i++) {
       const trip = await departure(db, shop.id, `Rostered ${i}`, 3 + i * 24);
       await setTripCrew(db, shop.id, trip.id, [crew.person.id]);
@@ -132,7 +141,7 @@ describe("crewWeekFor", () => {
   it("reads nothing for somebody rostered on nothing", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Not crew", email: "crew-week-none@example.com" })
       .returning();
     if (!diver) throw new Error("failed to insert person");

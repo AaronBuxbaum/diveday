@@ -5,10 +5,11 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookings,
   disruptionRecoveryEvents,
-  people,
+  peopleWithRemoved,
   tripBlowoutDivers,
   tripBlowouts,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
@@ -56,19 +57,28 @@ export async function recordRecoveryFollowUp(db: AppDb, input: Input) {
             eq(tripBlowouts.shopId, input.shopId),
           ),
         )
-        .innerJoin(trips, and(eq(trips.id, tripBlowouts.tripId), eq(trips.shopId, input.shopId)))
         .innerJoin(
-          people,
-          and(eq(people.id, tripBlowoutDivers.personId), eq(people.shopId, input.shopId)),
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, tripBlowouts.tripId),
+            eq(tripsWithDeleted.shopId, input.shopId),
+          ),
+        )
+        .innerJoin(
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+          ),
         )
         .where(
           and(
             eq(tripBlowoutDivers.id, input.blowoutDiverId),
             eq(tripBlowoutDivers.shopId, input.shopId),
-            eq(trips.id, input.tripId),
-            eq(trips.status, "cancelled"),
-            isNull(people.deletedAt),
-            isNull(trips.deletedAt),
+            eq(tripsWithDeleted.id, input.tripId),
+            eq(tripsWithDeleted.status, "cancelled"),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(tripsWithDeleted.deletedAt),
           ),
         )
         .for("update", { of: tripBlowoutDivers });
@@ -116,7 +126,6 @@ export async function recordRecoveryFollowUp(db: AppDb, input: Input) {
               seatHeld,
               isNull(bookings.identityUnconfirmedAt),
               eq(trips.status, "scheduled"),
-              isNull(trips.deletedAt),
               gt(trips.startsAt, nowDate()),
             ),
           );

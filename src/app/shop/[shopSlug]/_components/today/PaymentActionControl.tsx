@@ -53,20 +53,15 @@ function CopyLinkButton({
  * instead of rendering this with no order to work from.
  */
 export function PaymentActionControl({
-  shopSlug,
   orderId,
   hostedInvoiceUrl,
   copy,
 }: {
-  shopSlug: string;
   orderId: string;
   hostedInvoiceUrl: string | null;
   copy: PaymentActionCopy;
 }) {
-  const [state, formAction] = useActionState(
-    resendInvoiceAction.bind(null, shopSlug),
-    IDLE_INVOICE_RESEND_STATE,
-  );
+  const [state, formAction] = useActionState(resendInvoiceAction, IDLE_INVOICE_RESEND_STATE);
   const errorCopy = {
     not_found: copy.errors.notFound,
     not_open: copy.errors.notOpen,

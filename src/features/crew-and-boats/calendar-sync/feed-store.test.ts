@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability } from "@/db/accounts/capabilities";
-import { capabilities, people, personRoles, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { deleteDiver, restoreDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
@@ -145,9 +145,9 @@ describe("issueCalendarFeed", () => {
   it("refuses a person who is not this shop's staff at all", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     // Strip every role so the person is a bare contact record.
     await db.delete(personRoles).where(eq(personRoles.personId, diver.id));
@@ -264,7 +264,10 @@ describe("verifyCalendarFeed", () => {
     const issued = await issueCalendarFeed(db, { shopId: shop.id, personId, scope: "assignments" });
     if (!issued) throw new Error("issue failed");
 
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, personId));
 
     expect(await verifyCalendarFeed(db, { token: issued.token })).toBeNull();
   });

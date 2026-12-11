@@ -5,11 +5,11 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
-  activityEvents,
-  people,
+  activityEventsAllAudiences,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -52,7 +52,7 @@ let seq = 0;
 async function makeStaff(db: AppDb, shopId: string, roles: Role[]): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Alert Saver ${seq}` })
     .returning();
   if (!person) throw new Error("failed to insert staff");
@@ -71,9 +71,9 @@ async function alerted() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)))
     .limit(1);
   if (!trip) throw new Error("demo departure missing");
   const releases = standingReleaseByBooking(await listTripReadiness(db, shop.id, trip.id));
@@ -100,12 +100,15 @@ const call = (tripId: string, headers: Record<string, string> = {}) =>
 
 async function savedLines(db: AppDb, diverId: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, diverId),
-        eq(activityEvents.code, "medical_alert_saved_offline"),
+        eq(activityEventsAllAudiences.subjectPersonId, diverId),
+        eq(activityEventsAllAudiences.code, "medical_alert_saved_offline"),
       ),
     );
 }

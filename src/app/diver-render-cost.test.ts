@@ -14,7 +14,6 @@ import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTripSeries, listRunningPublicSeries } from "@/db/trips/trips";
-import { liveTrip } from "@/db/trips/trips-live";
 import { getRecapPageState } from "@/features/after-the-dive/recap/store";
 import { buildAfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { getReadyPageHead } from "@/features/boarding/ready-head";
@@ -64,7 +63,6 @@ async function readinessLinksForSeatsAfterTheDive(plain: AppDb, shopId: string) 
       and(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, new Date(nowDate().getTime() - 6 * HOUR_MS)),
       ),
@@ -99,7 +97,6 @@ async function readinessLinksForSeatsBeforeTheDive(plain: AppDb, shopId: string)
       and(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(nowDate().getTime() + 2 * HOUR_MS)),
       ),

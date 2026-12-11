@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries } from "@/db/messages/notifications";
-import { bookings, notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
+import {
+  bookings,
+  notificationDeliveries,
+  notificationSendQueue,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -31,8 +36,8 @@ async function reminderContext() {
   const bookingId = party.bookings[0].bookingId;
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-dee@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-dee@example.com"));
   // 100h out lands in the 7-day bucket (T-168h .. T-24h).
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
   return { db, shop, reef, bookingId, personId: person.id, inWeekBucket };
@@ -64,7 +69,10 @@ describe("a reminder's channel (notifications-03, -10)", () => {
 
   it("texts the reminder instead when the diver's email address is dead (notifications-03)", async () => {
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const bounced = fakeEmail({
       status: "failed",
       retryable: false,
@@ -91,7 +99,10 @@ describe("a reminder's channel (notifications-03, -10)", () => {
 
   it("does not text on a throttled email: the next pass retries the email", async () => {
     const { db, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     await sendDueReminders(db, {
       now: inWeekBucket,

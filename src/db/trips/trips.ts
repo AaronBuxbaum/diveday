@@ -12,7 +12,7 @@
  * | `./trips-series.ts` | recurring series: create, extend the horizon, apply details across, cancel the run |
  * | `./trips-record.ts` | one departure's own record: read it, edit details/dives/conditions/status |
  * | `./trips-schedule.ts` | the schedule builder's move / copy / remove and their refusals |
- * | `./trips-live.ts` | `liveTrip()`, the where-clause every read of `trips` carries (`pnpm check:live-trips`) |
+ * | `./trips-live.ts` | `notRehearsal(trips)`, the where-clause every outward read carries |
  * | `./trips-minimum.ts` | the minimum-head-count sweep: cancel what did not fill by its own deadline |
  * | `./trips-crew.ts` | who is working it, and the guards on changing that |
  * | `./trips-clashes.ts` | two departures in each other's way: the overlap rule, and one hull on two at once |
@@ -68,7 +68,7 @@ export {
   type TripCrewChange,
   tripCrewByTrip,
 } from "./trips-crew";
-export { livePerson, livePublicTripForShop, liveTrip, notRehearsal } from "./trips-live";
+export { livePublicTripForShop, notRehearsal } from "./trips-live";
 export {
   getTripRoster,
   listTripDiverContacts,

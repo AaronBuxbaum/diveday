@@ -1,3 +1,6 @@
+import "server-only";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
+
 /**
  * **Which platform secret key a Stripe call on a connected account uses**
  * (ADR 20261009-demo-test-mode-payments).
@@ -29,8 +32,6 @@
  *   variable cannot turn the demo into a real till.
  */
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** `acct_` and Stripe's own id alphabet. Anything else is not an account id. */
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]{6,64}$/;
 
@@ -46,7 +47,7 @@ const LIVE_MODE_KEY = /^(sk|rk)_live_/;
 /** The demo shop's test-mode connection, when both halves are configured and valid. */
 export type DemoStripeAccount = { accountId: string; secretKey: string };
 
-export function demoStripeAccount(env: Env = process.env): DemoStripeAccount | null {
+export function demoStripeAccount(env: Environment = liveEnvironment()): DemoStripeAccount | null {
   const accountId = env.STRIPE_DEMO_ACCOUNT_ID?.trim() ?? "";
   const secretKey = env.STRIPE_DEMO_SECRET_KEY?.trim() ?? "";
   if (!ACCOUNT_ID.test(accountId) || !TEST_MODE_KEY.test(secretKey)) return null;
@@ -56,7 +57,7 @@ export function demoStripeAccount(env: Env = process.env): DemoStripeAccount | n
 /** Whether `stripeAccountId` is the demo's test-mode account, configured in full. */
 export function isDemoTestModeAccount(
   stripeAccountId: string | null | undefined,
-  env: Env = process.env,
+  env: Environment = liveEnvironment(),
 ): boolean {
   return Boolean(stripeAccountId) && demoStripeAccount(env)?.accountId === stripeAccountId;
 }
@@ -81,7 +82,7 @@ export type StripeAccountHolder = { isDemo: boolean; isCanonicalDemo: boolean } 
 export function stripeSecretKeyFor(
   stripeAccountId: string,
   holder: StripeAccountHolder,
-  env: Env = process.env,
+  env: Environment = liveEnvironment(),
 ): string | null {
   const demoAccountId = env.STRIPE_DEMO_ACCOUNT_ID?.trim();
   if (demoAccountId && stripeAccountId === demoAccountId) {
@@ -103,7 +104,7 @@ export function stripeSecretKeyFor(
 export function mayOfferPayment(
   stripeAccountId: string,
   holder: StripeAccountHolder,
-  env: Env = process.env,
+  env: Environment = liveEnvironment(),
 ): boolean {
   if (!holder?.isDemo) return true;
   if (stripeSecretKeyFor(stripeAccountId, holder, env) !== null) return true;
@@ -112,12 +113,12 @@ export function mayOfferPayment(
 }
 
 /** Whether the platform key is plainly a test-mode key: false when it is absent, live or unrecognized. */
-export function platformKeyIsTestMode(env: Env = process.env): boolean {
+export function platformKeyIsTestMode(env: Environment = liveEnvironment()): boolean {
   return TEST_MODE_PREFIX.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
 }
 
 /** Whether the platform key is a live-mode key: true only on a deployment that moves real money. */
-export function platformKeyIsLive(env: Env = process.env): boolean {
+export function platformKeyIsLive(env: Environment = liveEnvironment()): boolean {
   return LIVE_MODE_KEY.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
 }
 

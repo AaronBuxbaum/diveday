@@ -1,7 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearItems, gearServiceEvents, people, priorGearAssignments } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import type { PreparedGearImport } from "./rules";
 
@@ -118,22 +117,14 @@ export async function commitGearImport(
               await tx
                 .select({ id: people.id })
                 .from(people)
-                .where(
-                  and(eq(people.shopId, shopId), eq(people.email, row.personEmail), livePerson()),
-                )
+                .where(and(eq(people.shopId, shopId), eq(people.email, row.personEmail)))
                 .limit(1)
             )[0]
           : (
               await tx
                 .select({ id: people.id })
                 .from(people)
-                .where(
-                  and(
-                    eq(people.shopId, shopId),
-                    eq(people.fullName, row.personName ?? ""),
-                    livePerson(),
-                  ),
-                )
+                .where(and(eq(people.shopId, shopId), eq(people.fullName, row.personName ?? "")))
                 .limit(1)
             )[0];
         if (

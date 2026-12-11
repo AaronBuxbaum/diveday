@@ -1,13 +1,14 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
+  includingDeleted,
   people,
   personRoles,
   staffShifts,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -37,24 +38,18 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
     .selectDistinct({ id: people.id, fullName: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(people.fullName);
   const assignments = await db
     .select({
       personId: tripAssignments.personId,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(eq(trips.shopId, shopId));
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId));
   const meetings = await db
     .select({
       tripId: tripScheduleDays.tripId,
@@ -62,8 +57,8 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
       endsAt: tripScheduleDays.endsAt,
     })
     .from(tripScheduleDays)
-    .innerJoin(trips, eq(trips.id, tripScheduleDays.tripId))
-    .where(eq(trips.shopId, shopId));
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripScheduleDays.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId));
   for (const [index, person] of staff.entries()) {
     const windows = assignments
       .filter((row) => row.personId === person.id)

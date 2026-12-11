@@ -169,7 +169,7 @@ it("says on the page whether its check has settled, even when the compact deck s
   const settled = () => document.querySelector("[data-roster-freshness]");
   const page = render(freshness(true));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
-  expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "checking");
+  expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "unconfirmed");
 
   const token = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   page.rerender(freshness(true, token));

@@ -27,7 +27,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   exclusion constraint (catch 23P01), never a pre-check; service clocks inform, never gate,
   except a counter rental of life support (ADR 20260815-minimal-gear-register, amendment
   2026-10-08).
-- **Buddy teams**: every act appends to `buddy_team_events`; informs, never gates
+- **Buddy teams**: every act appends to `buddy_team_events` (Biome rule `buddyTeamWrite`); informs, never gates
   (ADR 20260804-buddy-teams).
 - **Templates are copied, then the shop's; the catalog is DiveDay's words**: a species without
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).
@@ -74,8 +74,10 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   every live read (ADR 20260820-every-delete-is-soft). On screen the word is still "Delete"
   (the `softDelete` lint rule); a publish toggle is "Hidden". The exceptions are legal erasure
   (`people.anonymized_at`) and machinery nobody pointed at.
-- **Every read of `trips` carries `liveTrip()`** or says `diveday:allow-deleted-trips: <why>`:
-  live-trip-read guard (`scripts/check-live-trips.mjs`).
+- **`people` and `trips` are views of live rows** (`live_people`, `live_trips`). The tables are
+  `peopleWithRemoved` and `tripsWithDeleted`: writes, row locks, grouped reads. Every read of a
+  table says which rows it means, `isNull(<table>.deletedAt)` in the same statement or
+  `includingRemoved(…)`/`includingDeleted(…)` around it (the `removedRowsRead` lint rule).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
@@ -86,7 +88,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   `person-columns.test.ts` fails with the column's name until it has a row,
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
   `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people/people.ts`), which writes
-  `people.origin` and the roles: person-door guard (`scripts/check-person-door.mjs`, issue #2726).
+  `people.origin` and the roles: the `personInsert` lint rule.
   **A reader of `bookings.status` says `seatHeld` or `seatNotCancelled`**, never a hand-typed
   `ne(..., "cancelled")`: the `seatStatus` lint rule (`scripts/lint-rules/seatStatus.grit`, issue #2758).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
@@ -95,7 +95,7 @@ async function departuresOn(db: typeof ctx.db, boatId: string) {
   return db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.boatId, boatId), isNull(trips.deletedAt)));
+    .where(eq(trips.boatId, boatId));
 }
 
 describe("a hull in the yard, at every builder door", () => {

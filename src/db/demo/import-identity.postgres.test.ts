@@ -1,7 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { cards, internalNotes, people, shops, userAccounts, waiverRecords } from "@/db/schema";
+import {
+  cards,
+  internalNotes,
+  peopleWithRemoved,
+  shops,
+  userAccounts,
+  waiverRecords,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { prepareContactImport } from "@/lib/records/import";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -17,10 +24,10 @@ describePostgres("import identity under concurrent creation", () => {
       const pg = await postgresTestDb();
       await seedDemo(pg.db, "lean");
       const [account] = await pg.db
-        .select({ personId: userAccounts.personId, shopId: people.shopId })
+        .select({ personId: userAccounts.personId, shopId: peopleWithRemoved.shopId })
         .from(userAccounts)
-        .innerJoin(people, eq(people.id, userAccounts.personId))
-        .innerJoin(shops, eq(shops.id, people.shopId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+        .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
         .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email));
       if (!account) throw new Error("expected seeded owner");
       const email = `concurrent-${mode}@example.com`;
@@ -87,8 +94,10 @@ describePostgres("import identity under concurrent creation", () => {
       });
       const [stored] = await pg.db
         .select()
-        .from(people)
-        .where(and(eq(people.shopId, account.shopId), eq(people.id, person.id)));
+        .from(peopleWithRemoved)
+        .where(
+          and(eq(peopleWithRemoved.shopId, account.shopId), eq(peopleWithRemoved.id, person.id)),
+        );
       expect(stored.fullName).toBe("Father Senior");
       expect(await pg.db.select().from(cards).where(eq(cards.personId, person.id))).toHaveLength(0);
       expect(
@@ -106,9 +115,9 @@ describePostgres("import identity under concurrent creation", () => {
       const pg = await postgresTestDb();
       await seedDemo(pg.db, "lean");
       const [account] = await pg.db
-        .select({ personId: userAccounts.personId, shopId: people.shopId })
+        .select({ personId: userAccounts.personId, shopId: peopleWithRemoved.shopId })
         .from(userAccounts)
-        .innerJoin(people, eq(people.id, userAccounts.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
         .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email));
       if (!account) throw new Error("expected seeded owner");
       const email = `locked-${mode}@example.com`;
@@ -155,8 +164,10 @@ describePostgres("import identity under concurrent creation", () => {
       });
       const [stored] = await pg.db
         .select()
-        .from(people)
-        .where(and(eq(people.id, person.id), eq(people.shopId, account.shopId)));
+        .from(peopleWithRemoved)
+        .where(
+          and(eq(peopleWithRemoved.id, person.id), eq(peopleWithRemoved.shopId, account.shopId)),
+        );
       expect(stored.fullName).toBe("Different Person");
       expect(
         await pg.db.select().from(internalNotes).where(eq(internalNotes.personId, person.id)),

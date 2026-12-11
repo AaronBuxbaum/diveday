@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, shops, waiverRecords, waiverTemplates } from "@/db/schema";
+import { peopleWithRemoved, shops, waiverRecords, waiverTemplates } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -350,7 +350,7 @@ describe("recheckWaiverSeals", () => {
       .values({ shopId: rival.id, title: "Rival Release", body: "Rival body.", version: 1 })
       .returning();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Rival Rae" })
       .returning();
     if (!template || !diver) throw new Error("rival fixtures missing");
@@ -383,9 +383,11 @@ describe("a broken seal stays broken through the shop's own acts", () => {
     const { db, shop, booking, recordId } = await signedRelease();
     await tamper(db, recordId);
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      );
     if (!owner) throw new Error("seed owner missing");
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -400,9 +402,11 @@ describe("a broken seal stays broken through the shop's own acts", () => {
   it("an erasure of an intact release re-seals it and records the new seal as valid", async () => {
     const { db, shop, booking, recordId } = await signedRelease();
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      );
     if (!owner) throw new Error("seed owner missing");
     const before = await verdictOf(db, recordId);
     const erased = await anonymizeDiver(db, {

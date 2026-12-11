@@ -1,0 +1,45 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1533c4ca-5c15-4aa2-8bed-db7e882dca67",
+  "prevIds": [
+    "9430a2aa-b5ed-4eb6-a45a-917b591f2449"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "live_people"
+      ],
+      "writes": [
+        "s|view|public.live_people",
+        "n|view|public.live_people",
+        "e|view|public.live_people",
+        "n|rel|public.live_people",
+        "n|type|public.live_people"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "live_people",
+        "definition": "select \"id\", \"shop_id\", \"full_name\", \"staff_photo_path\", \"diver_photo_path\", \"diver_photo_suppressed\", \"email\", \"phone\", \"emergency_contact_name\", \"emergency_contact_phone\", \"date_of_birth\", \"adult_attested_at\", \"adult_attested_by_person_id\", \"dive_insurance\", \"no_certification_declared_at\", \"no_certification_cleared_at\", \"no_certification_cleared_by_person_id\", \"drysuit_experience_seen_at\", \"drysuit_experience_seen_by_person_id\", \"drysuit_experience_seen_note\", \"last_dive_on\", \"last_dive_reported_on\", \"locale\", \"spoken_languages\", \"crew_public_consent_at\", \"crew_public_name\", \"public_staff_profile_enabled\", \"public_staff_profile\", \"courtesy_email_opt_out_at\", \"deleted_at\", \"anonymized_at\", \"anonymized_by_person_id\", \"merged_into_person_id\", \"merged_at\", \"merged_by_person_id\", \"created_by_booking_id\", \"origin\", \"created_at\" from \"people\" where (\"people\".\"deleted_at\" is null)",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    }
+  ]
+}

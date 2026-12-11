@@ -2,7 +2,14 @@ import { and, asc, count, desc, eq, inArray, ne, type SQL, sql } from "drizzle-o
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
-import { gearItems, people, workOrderItems, workOrderLines, workOrders } from "@/db/schema/index";
+import {
+  gearItems,
+  includingRemoved,
+  peopleWithRemoved,
+  workOrderItems,
+  workOrderLines,
+  workOrders,
+} from "@/db/schema/index";
 import {
   type WorkOrderOutcome,
   type WorkOrderStatus,
@@ -116,7 +123,7 @@ async function countCollected(db: AppDb, shopId: string): Promise<number> {
 
 /** A board row's own columns, for one shop's live tickets narrowed by `where`. */
 function boardRows(db: AppDb, shopId: string, where: SQL) {
-  const technician = alias(people, "work_order_technician");
+  const technician = alias(includingRemoved(peopleWithRemoved), "work_order_technician");
   return (
     db
       .select({
@@ -125,7 +132,7 @@ function boardRows(db: AppDb, shopId: string, where: SQL) {
         status: workOrders.status,
         outcome: workOrders.outcome,
         personId: workOrders.personId,
-        personName: people.fullName,
+        personName: peopleWithRemoved.fullName,
         gearItemId: workOrders.gearItemId,
         gearItemLabel: gearItems.label,
         reportedProblem: workOrders.reportedProblem,
@@ -137,8 +144,11 @@ function boardRows(db: AppDb, shopId: string, where: SQL) {
       // Every join is within the ticket's own shop, so a foreign id that ever
       // reached a column renders as nobody rather than as somebody else's name.
       .leftJoin(
-        people,
-        and(eq(people.id, workOrders.personId), eq(people.shopId, workOrders.shopId)),
+        includingRemoved(peopleWithRemoved),
+        and(
+          eq(peopleWithRemoved.id, workOrders.personId),
+          eq(peopleWithRemoved.shopId, workOrders.shopId),
+        ),
       )
       .leftJoin(
         gearItems,
@@ -210,12 +220,18 @@ export async function listDeletedWorkOrders(
     .select({
       id: workOrders.id,
       reportedProblem: workOrders.reportedProblem,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       gearItemLabel: gearItems.label,
       deletedAt: workOrders.deletedAt,
     })
     .from(workOrders)
-    .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, workOrders.shopId)))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, workOrders.personId),
+        eq(peopleWithRemoved.shopId, workOrders.shopId),
+      ),
+    )
     .leftJoin(
       gearItems,
       and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, workOrders.shopId)),

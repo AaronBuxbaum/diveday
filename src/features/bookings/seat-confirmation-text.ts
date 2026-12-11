@@ -6,8 +6,8 @@ import type { DbExecutor } from "@/db/client";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
   type CourtesyChannel,
@@ -67,7 +67,7 @@ export async function textStaffSeatingConfirmation(
   const read = (executor: DbExecutor) =>
     executor
       .select({
-        person: bookingRecipient,
+        person: bookingRecipient(peopleWithRemoved),
         tripId: trips.id,
         startsAt: trips.startsAt,
         isRehearsal: trips.isRehearsal,
@@ -79,12 +79,16 @@ export async function textStaffSeatingConfirmation(
         claimedAt: bookings.claimedAt,
       })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
       .innerJoin(shops, eq(shops.id, bookings.shopId))
-      .where(
-        and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled, liveTrip()),
-      )
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
       .limit(1);
 
   const [observed] = await read(db);

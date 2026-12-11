@@ -3,7 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { offlineManifestSnapshotRevisions, tripAssignments, trips as tripRows } from "@/db/schema";
+import {
+  offlineManifestSnapshotRevisions,
+  tripAssignments,
+  tripsWithDeleted as tripRows,
+} from "@/db/schema";
 import {
   DEMO_MEDICAL_ALERT,
   DEMO_MEDICAL_ALERT_DIVER,

@@ -3,14 +3,14 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -37,7 +37,7 @@ async function fixture() {
     .returning();
   if (!shop) throw new Error("shop insert returned no row");
   const [owner, diver] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Owner Person" },
       { shopId: shop.id, fullName: "Maya Rivera", email: `maya-${suffix}@example.test` },
@@ -55,7 +55,7 @@ async function fixture() {
     status: "active",
   });
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Crew note erasure race",
@@ -177,18 +177,28 @@ async function fixture() {
     });
   const notes = async () =>
     pg.db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.crewPersonId, owner.id)));
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, owner.id),
+        ),
+      );
   const diverNotes = async () =>
     pg.db
       .select({
-        note: rollCallEvents.note,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        note: rollCallEventsBothSubjects.note,
+        status: rollCallEventsBothSubjects.status,
+        occurredAt: rollCallEventsBothSubjects.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.bookingId, booking.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.id),
+        ),
+      );
   const checklistNotes = async () =>
     pg.db
       .select({ note: preDepartureCheckEvents.note, status: preDepartureCheckEvents.status })
@@ -308,9 +318,9 @@ describePostgres("crew note writes ordered with erasure", () => {
     expect(await noteWrite).toMatchObject({ ok: true });
     expect(await f.notes()).toEqual([{ note: "Maya Rivera returned safely after dive one." }]);
     const [erased] = await f.pg.db
-      .select({ name: people.fullName, email: people.email })
-      .from(people)
-      .where(eq(people.id, f.diver.id));
+      .select({ name: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.diver.id));
     expect(erased).toEqual({ name: "[anonymized]", email: null });
   });
 

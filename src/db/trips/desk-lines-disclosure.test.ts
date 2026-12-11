@@ -9,11 +9,16 @@ import {
   recordActivityRow,
   recordDeskLine,
 } from "@/db/platform/operations";
-import { activityEvents, bookings, people, personRoles, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  trips,
+} from "@/db/schema";
 import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
-import { liveTrip } from "./trips-live";
 
 /**
  * **The desk-line disclosure boundary, after the fold**.
@@ -32,10 +37,10 @@ const ctx = fileScopedShopContext();
 async function deskLinesAboutOneDiver() {
   const { db, shop } = ctx;
   const [desk] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "instructor")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "instructor")))
     .limit(1);
   const [seat] = await db
     .select({ id: bookings.id, personId: bookings.personId, tripId: bookings.tripId })
@@ -46,7 +51,6 @@ async function deskLinesAboutOneDiver() {
         eq(bookings.shopId, shop.id),
         eq(trips.status, "scheduled"),
         ne(bookings.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -71,9 +75,14 @@ async function deskLinesAboutOneDiver() {
     params: { diver: "Diver" },
   });
   const deskRows = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, seat.tripId)));
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.shopId, shop.id),
+        eq(activityEventsAllAudiences.tripId, seat.tripId),
+      ),
+    );
   ids.push(...deskRows.map((row) => row.id));
   return { db, shop, seat, desk, flaggedId: flagged?.id, ids };
 }
@@ -87,9 +96,17 @@ describe("desk lines never reach a diver-facing read", () => {
   it("stores every desk line for staff, whatever the writer", async () => {
     const { db, shop, seat } = await deskLinesAboutOneDiver();
     const rows = await db
-      .select({ code: activityEvents.code, audience: activityEvents.audience })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, seat.tripId)));
+      .select({
+        code: activityEventsAllAudiences.code,
+        audience: activityEventsAllAudiences.audience,
+      })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.tripId, seat.tripId),
+        ),
+      );
     expect(rows.length).toBeGreaterThan(DESK_ONLY_CODES.length);
     expect(rows.filter((row) => row.audience !== "staff")).toEqual([]);
   });
@@ -147,7 +164,7 @@ describe("diver-facing route modules", () => {
     "@/db/day/shop-activity",
     "listTripActivity",
     "pagedDiverActivity",
-    "activityEvents",
+    "activityEventsAllAudiences",
   ];
 
   function filesUnder(dir: string): string[] {

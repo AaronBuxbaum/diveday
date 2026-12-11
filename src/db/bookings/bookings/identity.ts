@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
@@ -10,17 +11,20 @@ import {
   bookings,
   courses,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   lostItems,
   notificationSendQueue,
   people,
+  peopleWithRemoved,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import {
   type SendRescheduleNoticesOptions,
   sendMissedRescheduleNotice,
 } from "@/db/trips/trip-rescheduled";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -85,25 +89,31 @@ export async function confirmBookingIdentity(
     // dive-domain review H3). Once the staffer says "Same person", the desk's
     // note of who to call is that person's: onto a record with no contact it
     // goes as it is; beside a different one, the staffer picks which stands.
-    const [held] = await tx
-      .select({
-        personId: bookings.personId,
-        heldName: bookings.heldEmergencyContactName,
-        heldPhone: bookings.heldEmergencyContactPhone,
-        recordName: people.emergencyContactName,
-        recordPhone: people.emergencyContactPhone,
-      })
-      .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          isNotNull(bookings.identityUnconfirmedAt),
+    const [held] = await lockSeatRows(
+      tx
+        .select({
+          personId: bookings.personId,
+          heldName: bookings.heldEmergencyContactName,
+          heldPhone: bookings.heldEmergencyContactPhone,
+          recordName: peopleWithRemoved.emergencyContactName,
+          recordPhone: peopleWithRemoved.emergencyContactPhone,
+        })
+        .from(bookings)
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, bookings.shopId),
+          ),
+        )
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            isNotNull(bookings.identityUnconfirmedAt),
+          ),
         ),
-      )
-      .for("update")
-      .limit(1);
+    );
     if (!held) return null;
     const carry = heldContactCarry(held, input.heldContact);
     if (carry === "differs") return "contact_differs" as const;
@@ -126,9 +136,11 @@ export async function confirmBookingIdentity(
     if (!row) return null;
     if (carry) {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ emergencyContactName: carry.name, emergencyContactPhone: carry.phone })
-        .where(and(eq(people.id, row.personId), eq(people.shopId, input.shopId)));
+        .where(
+          and(eq(peopleWithRemoved.id, row.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+        );
     }
     await settleConfirmedPackageCoverage(tx, {
       shopId: input.shopId,
@@ -304,7 +316,6 @@ export async function sameNameHeldSeats(
         isNotNull(bookings.identityUnconfirmedAt),
         seatNotCancelled,
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt));
@@ -426,29 +437,36 @@ export async function splitBookingIdentity(
   try {
     split = await db.transaction(async (tx): Promise<Split> => {
       const now = nowDate();
-      const [booking] = await tx
-        .select({
-          tripId: bookings.tripId,
-          personId: bookings.personId,
-          bookedAs: bookings.identityBookedAs,
-          heldContactName: bookings.heldEmergencyContactName,
-          heldContactPhone: bookings.heldEmergencyContactPhone,
-          tripStatus: trips.status,
-          tripDeletedAt: trips.deletedAt,
-          endsAt: trips.endsAt,
-        })
-        .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            isNotNull(bookings.identityUnconfirmedAt),
-            seatNotCancelled,
+      const [booking] = await lockSeatRows(
+        tx
+          .select({
+            tripId: bookings.tripId,
+            personId: bookings.personId,
+            bookedAs: bookings.identityBookedAs,
+            heldContactName: bookings.heldEmergencyContactName,
+            heldContactPhone: bookings.heldEmergencyContactPhone,
+            tripStatus: tripsWithDeleted.status,
+            tripDeletedAt: tripsWithDeleted.deletedAt,
+            endsAt: tripsWithDeleted.endsAt,
+          })
+          .from(bookings)
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
+          .where(
+            and(
+              eq(bookings.id, input.bookingId),
+              eq(bookings.shopId, input.shopId),
+              isNotNull(bookings.identityUnconfirmedAt),
+              seatNotCancelled,
+            ),
           ),
-        )
-        .limit(1)
-        .for("update", { of: bookings });
+        { of: bookings },
+      );
       if (!booking) return { refused: "not_held" as const };
       // Only a seat on a departure still to come (security review Y4).
       if (
@@ -468,30 +486,32 @@ export async function splitBookingIdentity(
       requested.delete(input.bookingId);
       const candidates =
         requested.size > 0 && booking.bookedAs
-          ? await tx
-              .select({
-                bookingId: bookings.id,
-                tripId: bookings.tripId,
-                endsAt: trips.endsAt,
-                heldContactName: bookings.heldEmergencyContactName,
-                heldContactPhone: bookings.heldEmergencyContactPhone,
-              })
-              .from(bookings)
-              .innerJoin(trips, eq(trips.id, bookings.tripId))
-              .where(
-                and(
-                  eq(bookings.shopId, input.shopId),
-                  eq(bookings.personId, booking.personId),
-                  ne(bookings.id, input.bookingId),
-                  isNotNull(bookings.identityUnconfirmedAt),
-                  seatNotCancelled,
-                  sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${booking.bookedAs}))`,
-                  eq(trips.shopId, input.shopId),
-                  eq(trips.status, "scheduled"),
-                  liveTrip(),
+          ? await lockSeatRows(
+              tx
+                .select({
+                  bookingId: bookings.id,
+                  tripId: bookings.tripId,
+                  endsAt: tripsWithDeleted.endsAt,
+                  heldContactName: bookings.heldEmergencyContactName,
+                  heldContactPhone: bookings.heldEmergencyContactPhone,
+                })
+                .from(bookings)
+                .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+                .where(
+                  and(
+                    eq(bookings.shopId, input.shopId),
+                    eq(bookings.personId, booking.personId),
+                    ne(bookings.id, input.bookingId),
+                    isNotNull(bookings.identityUnconfirmedAt),
+                    seatNotCancelled,
+                    sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${booking.bookedAs}))`,
+                    eq(tripsWithDeleted.shopId, input.shopId),
+                    eq(tripsWithDeleted.status, "scheduled"),
+                    isNull(tripsWithDeleted.deletedAt),
+                  ),
                 ),
-              )
-              .for("update", { of: bookings })
+              { of: bookings },
+            )
           : [];
       const siblings = movableSameNameSeats(
         booking.tripId,
@@ -525,7 +545,6 @@ export async function splitBookingIdentity(
               eq(trips.shopId, input.shopId),
               eq(courses.shopId, input.shopId),
               isNotNull(courses.minimumAge),
-              liveTrip(),
             ),
           )
           .limit(1);
@@ -563,9 +582,7 @@ export async function splitBookingIdentity(
         const [taken] = await tx
           .select({ id: people.id })
           .from(people)
-          .where(
-            and(eq(people.shopId, input.shopId), eq(people.email, email), isNull(people.deletedAt)),
-          )
+          .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
           .limit(1);
         if (taken) return { refused: "email_in_use" as const };
       }

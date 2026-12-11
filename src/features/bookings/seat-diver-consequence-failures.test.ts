@@ -49,7 +49,7 @@ vi.mock("@/lib/platform/log", async (importOriginal) => {
   return { ...actual, log: logged };
 });
 
-import { people, personRoles } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "./seat-diver";
 
@@ -61,10 +61,12 @@ async function context() {
   const open = trips.find((trip) => trip.title === "Two-Tank Reef — Christ of the Abyss");
   if (!open) throw new Error("expected seeded trip missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return { db, shop, open, actorPersonId: staff.id };

@@ -10,12 +10,10 @@ import {
   shopifyConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { shopPath } from "@/lib/platform/staff-notices";
+import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
-function destination(request: Request, slug: string, notice: string) {
-  const url = new URL(shopPath(slug, "settings", "integrations"), request.url);
-  url.searchParams.set("notice", notice);
-  return url;
+function destination<Code extends string>(request: Request, slug: string, notice: NoticeArg<Code>) {
+  return new URL(noticeUrl(shopPath(slug, "settings", "integrations"), notice), request.url);
 }
 
 export async function GET(request: Request) {

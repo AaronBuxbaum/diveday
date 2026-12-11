@@ -164,7 +164,6 @@ export type MonthlyReport = {
   seatsByType: ParticipantCounts;
 };
 
-/** Bookings on active statuses. Mirrors the roster's "who is on this boat" set. */
 export function summarizeMonth(input: MonthlyReportInput): MonthlyReport {
   const seatsOffered = input.trips.reduce((sum, trip) => sum + trip.capacity, 0);
   const seatsBooked = input.trips.reduce((sum, trip) => sum + trip.activeBookings, 0);

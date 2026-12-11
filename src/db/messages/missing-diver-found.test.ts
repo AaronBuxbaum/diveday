@@ -15,7 +15,12 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { activityEvents, incidentReports, tripAssignments, tripScheduleDays } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  incidentReports,
+  tripAssignments,
+  tripScheduleDays,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -145,7 +150,9 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       foundByName: f.crew.fullName,
       allClear: { state: "sent" },
     });
-    const codes = (await db.select({ code: activityEvents.code }).from(activityEvents))
+    const codes = (
+      await db.select({ code: activityEventsAllAudiences.code }).from(activityEventsAllAudiences)
+    )
       .map((row) => row.code)
       .filter((code) => code.startsWith("missing_diver_"));
     expect(codes).toEqual(["missing_diver_alert_raised", "missing_diver_found"]);

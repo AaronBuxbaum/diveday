@@ -3,7 +3,6 @@ import path from "node:path";
 import process from "node:process";
 
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * The heading ramp stays closed (ADR 20260827-clearwater-surface-language,
@@ -17,18 +16,9 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * its own size, which is exactly how `text-xl` and `text-2xl` section headings
  * drifted in beside the `text-lg` the ramp names.
  *
- * The sweep that closed it moved ~160 call sites onto the constants. This
- * refuses the reopening — a *bare* ramp spelling (a `text-{lg…4xl}` beside a
- * `font-{semibold,bold}`) anywhere under `src/app` or `src/components`.
- *
- * ### Why a ratchet rather than a flat gate
- *
- * The same shape as `scripts/check-copy.mjs`: a per-file count in
- * `scripts/ratchets.json` (its `type-ramp` section) that may only fall. It lands at zero, so it
- * behaves as a full gate today — but a merge from a branch cut before the sweep
- * will carry spellings that are pre-existing debt rather than new drift, and
- * `--absorb` is how that gets recorded loudly instead of silently. `--write`
- * banks a fall and refuses a rise; `--report [prefix]` prints what it sees.
+ * This refuses the reopening: a *bare* ramp spelling (a `text-{lg…4xl}` beside a
+ * `font-{semibold,bold}`) anywhere under `src/app` or `src/components`. `--report [prefix]`
+ * prints what it sees.
  *
  * ### What it does not look at
  *
@@ -99,8 +89,6 @@ export function findRampSpellings(source) {
  *   that takes it drifts the moment either moves;
  * - an `<h2>` wearing `ITEM_TITLE_CLASS` anywhere — that rung names a thing
  *   inside a section, and a section heading at it is the 18px heading again.
- *
- * A flat gate rather than a ratchet: it lands at zero.
  */
 const ITEM_ON_H2 = /<h2\b[^>]*\bITEM_TITLE_CLASS\b/g;
 const LEAD_USE = /\bLEAD_TITLE_CLASS\b/g;
@@ -178,56 +166,14 @@ async function main() {
     process.exit(0);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "type-ramp");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "type-ramp",
-        counts: counts,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Bare heading spellings still typed at a call site, per file. Written by `node scripts/check-type-ramp.mjs --write`. This number may only go down — see scripts/check-type-ramp.mjs.",
-        refusal:
-          "The ramp only closes — use a constant from src/components/ui/typography.ts instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} spellings left`,
-      }),
-    );
-  }
-
   const violations = [...rungDrift];
   for (const [file, count] of counts) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      const sample = details
-        .get(file)
-        .slice(0, 5)
-        .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
-        .join("");
-      violations.push(
-        `${file}: ${count} bare heading spelling${count === 1 ? "" : "s"} in a file with no baseline entry.${sample}`,
-      );
-      continue;
-    }
-    if (count > allowed) {
-      violations.push(
-        `${file}: ${count} bare heading spellings, baseline allows ${allowed}. Take the level's constant instead of raising the number.`,
-      );
-    }
-    if (count < allowed) {
-      violations.push(
-        `${file}: down to ${count} from ${allowed} — lower the baseline in this change (\`node scripts/check-type-ramp.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!counts.has(file)) {
-      violations.push(
-        `${file}: fully swept or gone — remove its baseline entry (\`node scripts/check-type-ramp.mjs --write\`).`,
-      );
-    }
+    const sample = details
+      .get(file)
+      .slice(0, 5)
+      .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
+      .join("");
+    violations.push(`${file}: ${count} bare heading spelling${count === 1 ? "" : "s"}.${sample}`);
   }
 
   if (violations.length > 0) {
@@ -238,10 +184,7 @@ async function main() {
     process.exit(1);
   }
 
-  const remaining = [...counts.values()].reduce((sum, n) => sum + n, 0);
-  console.log(
-    `type-ramp: the ramp is closed — ${remaining} bare heading spelling${remaining === 1 ? "" : "s"} across ${counts.size} files`,
-  );
+  console.log("type-ramp: the ramp is closed");
 }
 
 if (import.meta.main) await main();

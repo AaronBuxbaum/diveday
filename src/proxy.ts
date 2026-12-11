@@ -27,6 +27,8 @@ import {
 } from "@/features/training/course-preview-gate";
 import { isStaff } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
+import { readEnv } from "@/lib/platform/env";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { log } from "@/lib/platform/log";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import {
@@ -353,17 +355,17 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   const cspOptions: CspOptions = {
     denyFraming: !isEmbedRequest,
     // `|| null` so whitespace collapses the way `blob-host.ts` trims the same variables.
-    rumRegion: process.env.NEXT_PUBLIC_RUM_REGION?.trim() || null,
+    rumRegion: inlinedEnvironment.NEXT_PUBLIC_RUM_REGION?.trim() || null,
     // The Cognito and STS hosts come from this id's `<region>:` prefix, as aws-rum-web does.
-    rumIdentityPoolId: process.env.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim() || null,
+    rumIdentityPoolId: inlinedEnvironment.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim() || null,
     // A CSP source may wildcard only the leftmost label of a regional bucket host.
-    mediaRegion: process.env.MEDIA_AWS_REGION?.trim() || null,
+    mediaRegion: readEnv("MEDIA_AWS_REGION")?.trim() || null,
     // Read, not pattern-matched: the distribution may answer on DiveDay's own domain.
-    mediaPublicUrlBase: process.env.MEDIA_PUBLIC_URL_BASE?.trim() || null,
+    mediaPublicUrlBase: readEnv("MEDIA_PUBLIC_URL_BASE")?.trim() || null,
     // Meta's SDK hosts, granted on the one page that loads it.
     metaSignup: WHATSAPP_SETTINGS_PATH.test(req.nextUrl.pathname),
     vectorLabels: Boolean(arcgisApiKey()),
-    development: process.env.NODE_ENV === "development" || runtimeMode().e2eHarness,
+    development: inlinedEnvironment.NODE_ENV === "development" || runtimeMode().e2eHarness,
   };
   res.headers.set("Content-Security-Policy", enforcedPolicy(cspOptions));
   res.headers.set("Reporting-Endpoints", reportingEndpointsHeader());

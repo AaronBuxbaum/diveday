@@ -8,12 +8,12 @@ import {
   recordTripActivity,
 } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   orderLineItems,
   orders,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -199,9 +199,9 @@ describe("getDisputeSheet", () => {
     });
     // The departure moves to before the signature: it was signed afterwards.
     await seat.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 24 * 60 * 60 * 1000) })
-      .where(eq(trips.id, seat.reef.id));
+      .where(eq(tripsWithDeleted.id, seat.reef.id));
     expect((await sheetFor(seat))?.waiver).toBeNull();
   });
 
@@ -315,12 +315,12 @@ describe("getDisputeSheet", () => {
     const seat = await paidSeat();
     const lines = () =>
       seat.db
-        .select({ code: activityEvents.code })
-        .from(activityEvents)
+        .select({ code: activityEventsAllAudiences.code })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.subjectPersonId, seat.entry.person.id),
-            eq(activityEvents.code, "dispute_sheet_printed"),
+            eq(activityEventsAllAudiences.subjectPersonId, seat.entry.person.id),
+            eq(activityEventsAllAudiences.code, "dispute_sheet_printed"),
           ),
         );
     expect(

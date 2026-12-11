@@ -26,7 +26,6 @@ import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";
@@ -44,6 +43,7 @@ import {
 } from "@/lib/training/course-template-sync";
 import { type CourseContent, canonicalAgency } from "@/lib/training/courses";
 import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/training/re-entry";
+import { sessionsNotStartedFollowCourseLevel } from "./level-follow";
 
 export type NewCourse = {
   shopId: string;
@@ -394,7 +394,6 @@ function courseListViewWhere(
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.courseId, courses.id),
           eq(trips.status, "scheduled"),
@@ -423,7 +422,6 @@ export async function courseIdsEverOnBoard(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         inArray(trips.courseId, [...courseIds]),
         ne(trips.status, "cancelled"),
@@ -618,6 +616,7 @@ export async function pullCourseTemplateUpdates(
   shopId: string,
   courseId: string,
   mode: CourseTemplateUpdateMode,
+  actorPersonId: string,
 ) {
   // The merge reads the shop's current prose and then writes a derived row.
   // Lock that row for the whole read/merge/write so an editor save cannot land
@@ -654,6 +653,13 @@ export async function pullCourseTemplateUpdates(
       .where(and(eq(courses.id, courseId), eq(courses.shopId, shopId)))
       .returning();
     if (!course) return { status: "unavailable" as const };
+    await sessionsNotStartedFollowCourseLevel(tx, {
+      shopId,
+      courseId: course.id,
+      actorPersonId,
+      from: currentCourse.minimumCertificationLevel,
+      to: course.minimumCertificationLevel,
+    });
     // A sync also sets up any standard form new in this template version,
     // empty until the shop pastes the agency's wording in (ADR
     // 20261008-course-forms). It only adds, and never re-adds a form the shop

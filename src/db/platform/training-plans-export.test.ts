@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { loadDiverExportBundleInput } from "@/db/export";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext } from "@/test/training-mark-context";
 
@@ -9,8 +9,14 @@ const ctx = fileScopedShopContext();
 
 it("includes the student's plan and staff names without exporting another diver's identity", async () => {
   const f = await charterContext(ctx);
-  const [instructor] = await f.db.select().from(people).where(eq(people.id, f.instructor));
-  const [owner] = await f.db.select().from(people).where(eq(people.id, f.owner));
+  const [instructor] = await f.db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, f.instructor));
+  const [owner] = await f.db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, f.owner));
   if (!instructor || !owner) throw new Error("staff missing");
   const at = new Date("2026-10-01T12:00:00Z");
   await f.db
@@ -36,7 +42,7 @@ it("includes the student's plan and staff names without exporting another diver'
   expect(row[table.header.indexOf("training_plan_at")]).toEqual(at);
   expect(table.header).not.toContain("training_plan_instructor_person_id");
   const [other] = await f.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: f.shop.id, fullName: "Private other diver" })
     .returning();
   if (!other) throw new Error("other missing");

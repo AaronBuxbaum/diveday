@@ -1,18 +1,32 @@
-import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
-import { fareCheckout, tipCheckout } from "@/db/money/checkout-purpose";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  and,
+  asc,
+  desc,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import {
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  fareCheckouts,
   type IntegrationEvent,
+  includingDeleted,
+  includingRemoved,
   integrationDeliveries,
   integrationEvents,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   shopIntegrations,
-  trips,
+  tipCheckouts,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { nowDate } from "@/lib/time/clock";
@@ -98,16 +112,20 @@ async function loadOrderIntegrationPayload(
   > = {},
 ): Promise<OrderIntegrationPayload | null> {
   const [row] = await db
-    .select({ order: orders, person: { id: people.id }, isRehearsal: trips.isRehearsal })
+    .select({
+      order: orders,
+      person: { id: peopleWithRemoved.id },
+      isRehearsal: tripsWithDeleted.isRehearsal,
+    })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     // An order tied to a seat names that seat's departure; one that is not
     // tied to a seat has no departure to ask about.
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's order never
     // reaches an integration (ADR 20261012-rehearsal-departures). Orders on a
     // rehearsal seat are refused at creation as well, so this is the second wall.
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.id, orderId)))
     .limit(1);
   if (!row || row.isRehearsal === true) return null;
@@ -259,37 +277,41 @@ async function loadCheckoutIntegrationPayload(
   overrides: Partial<Pick<OrderIntegrationPayload, "status" | "refundCents">> = {},
 ): Promise<OrderIntegrationPayload | null> {
   const [row] = await db
-    .select({ checkout: bookingCheckouts, tripTitle: trips.title, isRehearsal: trips.isRehearsal })
-    .from(bookingCheckouts)
+    .select({
+      checkout: getViewSelectedFields(fareCheckouts),
+      tripTitle: tripsWithDeleted.title,
+      isRehearsal: tripsWithDeleted.isRehearsal,
+    })
+    .from(fareCheckouts)
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's checkout never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
-    .where(
-      and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.id, checkoutId), fareCheckout()),
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
+    .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.id, checkoutId)))
     .limit(1);
   if (!row || row.isRehearsal || row.checkout.status !== "completed") return null;
   const { checkout } = row;
 
   const seats = await db
     .select({
-      bookingId: bookingCheckoutBookings.bookingId,
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
       personId: bookings.personId,
       partyLeadBookingId: bookings.partyLeadBookingId,
       createdAt: bookings.createdAt,
-      tripCents: bookingCheckoutBookings.tripCents,
-      gearCents: bookingCheckoutBookings.gearCents,
-      passThroughCents: bookingCheckoutBookings.passThroughCents,
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
     })
-    // diveday:any-checkout-purpose: the links of the checkout just read above as a fare.
-    .from(bookingCheckoutBookings)
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     )
     // diveday:allow-time-id-order: the seats are summed into lines nobody sees per seat; order only picks a fallback lead.
@@ -393,32 +415,32 @@ export async function enqueueTipIntegrationEvent(
 ): Promise<IntegrationEvent | null> {
   const [row] = await db
     .select({
-      tip: bookingCheckouts,
+      tip: getViewSelectedFields(tipCheckouts),
       personId: bookings.personId,
-      tripTitle: trips.title,
-      isRehearsal: trips.isRehearsal,
+      tripTitle: tripsWithDeleted.title,
+      isRehearsal: tripsWithDeleted.isRehearsal,
     })
-    .from(bookingCheckouts)
+    .from(tipCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, input.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, input.shopId),
       ),
     )
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, input.shopId)),
-    )
-    // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
-    .where(
       and(
-        eq(bookingCheckouts.shopId, input.shopId),
-        eq(bookingCheckouts.id, input.tipId),
-        tipCheckout(),
+        eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookings.shopId, input.shopId),
       ),
     )
+    // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+    )
+    .where(and(eq(tipCheckouts.shopId, input.shopId), eq(tipCheckouts.id, input.tipId)))
     .limit(1);
   if (!row || row.isRehearsal || row.tip.status !== "completed") return null;
   const amountCents = row.tip.settledTotalCents ?? row.tip.totalCents;
@@ -504,10 +526,9 @@ export async function hydrateIntegrationEventPayload(
   if (typeof personId !== "string") return event;
 
   const [person] = await db
-    .select({ fullName: people.fullName, email: people.email })
-    .from(people)
-    // diveday:allow-deleted-people: the event describes the person as they were when it happened.
-    .where(and(eq(people.id, personId), eq(people.shopId, event.shopId)))
+    .select({ fullName: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, event.shopId)))
     .limit(1);
   if (!person) return event;
   return {
@@ -561,7 +582,13 @@ export async function listDueIntegrationDeliveries(
       integration: shopIntegrations,
     })
     .from(integrationDeliveries)
-    .innerJoin(integrationEvents, eq(integrationEvents.id, integrationDeliveries.eventId))
+    .innerJoin(
+      integrationEvents,
+      and(
+        eq(integrationEvents.shopId, integrationDeliveries.shopId),
+        eq(integrationEvents.id, integrationDeliveries.eventId),
+      ),
+    )
     .innerJoin(shopIntegrations, eq(shopIntegrations.id, integrationDeliveries.integrationId))
     .where(
       and(

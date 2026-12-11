@@ -107,6 +107,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   series_added: "departures",
   departure_moved: "departures",
   departure_boat_changed: "departures",
+  session_level_followed_course: "safety",
   departure_copied: "departures",
   departure_deleted: "departures",
   departure_retitled_by_erasure: "departures",

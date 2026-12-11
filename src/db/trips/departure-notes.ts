@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import {
   type IssuedCapability,
@@ -13,12 +13,14 @@ import { recordTripActivity } from "@/db/platform/operations";
 import {
   bookings,
   departureNotes,
-  lostItems,
+  includingRemoved,
   notificationSendQueue,
   people,
+  peopleWithRemoved,
   shops,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
@@ -42,7 +44,7 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
-import { liveTrip, notRehearsal } from "./trips";
+import { notRehearsal } from "./trips";
 import { seatHeld } from "./trips-queries";
 
 /**
@@ -63,7 +65,7 @@ import { seatHeld } from "./trips-queries";
 export type DepartureNoteRefusal = DepartureNoteProblem | DepartureNoteBlock | "not_found";
 
 export type DepartureNoteCheck =
-  | { ok: true; body: string; trip: typeof trips.$inferSelect }
+  | { ok: true; body: string; trip: typeof tripsWithDeleted.$inferSelect }
   | { ok: false; reason: DepartureNoteRefusal };
 
 /** How many notes this departure has carried. */
@@ -85,14 +87,7 @@ export async function departureNoteAudience(
     .select({ n: count(bookings.id) })
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        seatHeld,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld));
   return row?.n ?? 0;
 }
 
@@ -161,9 +156,7 @@ export async function checkDepartureNote(
   const [trip] = await db
     .select()
     .from(trips)
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   const sent =
@@ -205,9 +198,14 @@ async function claimDepartureNote(
     if (problem) return { ok: false as const, reason: problem };
     const [trip] = await tx
       .select()
-      .from(trips)
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
+        ),
       )
       .limit(1)
       .for("update");
@@ -221,17 +219,10 @@ async function claimDepartureNote(
     if (block) return { ok: false as const, reason: block };
     const body = foldDepartureNote(input.body);
     const seats = await tx
-      .select({ booking: bookings, person: bookingRecipient })
+      .select({ booking: bookings, person: bookingRecipient(people) })
       .from(bookings)
       .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
-      .where(
-        and(
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, trip.id),
-          seatHeld,
-          isNull(people.deletedAt),
-        ),
-      );
+      .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, trip.id), seatHeld));
     const inserted = await tx.execute(sql`
       insert into departure_notes (shop_id, trip_id, body, sent_by_person_id, recipients, sent_at)
       select ${input.shopId}::uuid, ${trip.id}::uuid, ${body}, ${input.actorPersonId}::uuid,
@@ -386,23 +377,13 @@ export async function listDepartureNotes(db: DbExecutor, shopId: string, tripId:
       recipients: departureNotes.recipients,
       delivered: departureNotes.delivered,
       sentAt: departureNotes.sentAt,
-      sentByName: people.fullName,
+      sentByName: peopleWithRemoved.fullName,
     })
     .from(departureNotes)
-    .leftJoin(people, eq(people.id, departureNotes.sentByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, departureNotes.sentByPersonId),
+    )
     .where(and(eq(departureNotes.shopId, shopId), eq(departureNotes.tripId, tripId)))
     .orderBy(asc(departureNotes.sentAt));
-}
-
-/**
- * Clear a demo shop's held sends and the desk records a departure leaves
- * (notes sent, items found), for the seeds' resets. The held sends lead,
- * since a held departure note is the one way a note row is written.
- */
-export async function deleteHeldSendsAndDeskRows(db: DbExecutor, shopId: string): Promise<void> {
-  await db
-    .delete(notificationSendQueue)
-    .where(and(eq(notificationSendQueue.shopId, shopId), isNotNull(notificationSendQueue.intent)));
-  await db.delete(lostItems).where(eq(lostItems.shopId, shopId));
-  await db.delete(departureNotes).where(eq(departureNotes.shopId, shopId));
 }

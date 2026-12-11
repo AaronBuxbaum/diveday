@@ -17,7 +17,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **Where a diver can go**: `src/components/PublicShopNav.tsx`, assembled in
   `src/app/s/[shopSlug]/layout.tsx`; never a per-page cross-link.
 - **Where staff can go**: a destination goes in `src/lib/platform/staff-destinations.ts`, never in a
-  consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`).
+  consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`):
+  Biome rule `staffDestination`.
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
 - **A staff page opens with** `requireShopSurface` (`src/features/accounts/session.ts`); every refusal throws, a
@@ -26,8 +27,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
   when shared; inline is the exception and names why (ADR 20260803-invoicing-role-gate). A staff
-  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), and a new staff
-  `"use server"` file writes none by hand (`check-declared-actions.mjs`);
+  mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), and every export
+  of a `"use server"` file is a declaration or a type (`serverExport` lint rule; the pre-sign-in files it lists excepted);
   an Undo is an undo offer (`src/features/platform/undo.ts`) with a registry inverse. Seating a diver: `src/app/actions/seat-diver.ts`.
 - **Adding one usually uses a panel on its object's index**, opened by `?add=`
   (`src/components/AddPanel.tsx`, `src/lib/platform/add-panel.ts`). Long forms that warrant draft protection
@@ -59,7 +60,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   `buttonClass()` (`button.test.ts`); sections space with `space-y-10`.
 - **An error is a toast, never a component left on the page** (Aaron, 2026-11-13): `ErrorToast`
   (`src/components/Toast.tsx`), reached through `FormStatus`, a `danger` `ShopNotice` or directly; a
-  `role="alert"` element in `src/app`/`src/components` fails `pnpm check:error-toasts`. Only a
+  `role="alert"` element in `src/app`/`src/components`/`src/features` fails Biome rule `errorToast`. Only a
   field's own validation hint stays beside its control (`Field`'s `error`).
 - **A text field says which it is**: native `required` (draws `*`) or `hint="(optional)"`, never
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).

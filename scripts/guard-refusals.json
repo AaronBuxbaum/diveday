@@ -31,21 +31,6 @@
       "lastRefused": "2026-11-14",
       "refusals": 3
     },
-    "capability-refusals": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "capability-runbook": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "checkout-purpose": {
-      "firstSeen": "2026-11-03",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "ci-change-detection": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -86,16 +71,6 @@
       "lastRefused": "2026-11-25",
       "refusals": 1
     },
-    "declared-actions": {
-      "firstSeen": "2026-12-04",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "departure-buffer": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "design-canvases": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-12",
@@ -126,21 +101,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "env-reads": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "error-toasts": {
-      "firstSeen": "2026-11-13",
-      "lastRefused": "2026-11-13",
-      "refusals": 1
-    },
-    "event-scope": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "exit-curves": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -155,11 +115,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
-    },
-    "harness-env": {
-      "firstSeen": "2026-11-03",
-      "lastRefused": "2026-11-10",
-      "refusals": 2
     },
     "human-decisions": {
       "firstSeen": "2026-11-01",
@@ -190,16 +145,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",
       "refusals": 2
-    },
-    "live-people": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "live-trips": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-20",
-      "refusals": 4
     },
     "loading-skeletons": {
       "firstSeen": "2026-10-15",
@@ -241,30 +186,10 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "numbered-lists": {
-      "firstSeen": "2026-11-17",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "page-length": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-12-05",
       "refusals": 134
-    },
-    "person-door": {
-      "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "rental-fit-caps": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "roll-call-subject": {
-      "firstSeen": "2026-11-03",
-      "lastRefused": null,
-      "refusals": 0
     },
     "route-coverage": {
       "firstSeen": "2026-10-15",
@@ -283,16 +208,6 @@
     },
     "shop-reads": {
       "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "slug-actions": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "staff-events": {
-      "firstSeen": "2026-11-05",
       "lastRefused": null,
       "refusals": 0
     },
@@ -340,11 +255,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-10-29",
       "refusals": 2
-    },
-    "unknown-casts": {
-      "firstSeen": "2026-12-04",
-      "lastRefused": null,
-      "refusals": 0
     },
     "uuid-segments": {
       "firstSeen": "2026-10-15",

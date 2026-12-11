@@ -3,11 +3,13 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import {
@@ -36,27 +38,27 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
   const candidates = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         eq(bookings.participantType, "diver"),
         seatNotCancelled,
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(bookings.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(bookings.id));
   // The seed varies with the clock, so pick by shape, not by row order: a diver
   // with only this one upcoming course seat (so the roster offers exactly it),
   // on a session that has another diver's seat as well.
@@ -71,13 +73,16 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     (row) => seatsPerPerson.get(row.personId) === 1 && (seatsPerTrip.get(row.tripId) ?? 0) > 1,
   );
   if (!course?.courseId) throw new Error("seed has no upcoming course seat to share");
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, course.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, course.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
     .where(eq(bookings.id, course.bookingId));
   const [charter] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Afternoon reef charter",
@@ -117,15 +122,15 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     .from(personRoles)
     .where(notInArray(personRoles.role, ["instructor", "diver", "crew", "captain"]));
   const [instructor] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .innerJoin(userAccounts, eq(userAccounts.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shop.id),
+        eq(peopleWithRemoved.shopId, shop.id),
         eq(personRoles.role, "instructor"),
-        notInArray(people.id, managers),
+        notInArray(peopleWithRemoved.id, managers),
         eq(userAccounts.status, "active"),
       ),
     )

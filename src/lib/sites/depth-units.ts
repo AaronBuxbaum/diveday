@@ -10,8 +10,9 @@
  * returns codes, not sentences).
  */
 
-/** How a shop reads depth. Mirrors the `depth_unit` pg enum. */
-export type DepthUnit = "meters" | "feet";
+/** How a shop reads depth. */
+export const DEPTH_UNITS = ["meters", "feet"] as const;
+export type DepthUnit = (typeof DEPTH_UNITS)[number];
 
 /** The international foot, exactly. Diving tables round; the conversion doesn't. */
 const FEET_PER_METER = 1 / 0.3048;

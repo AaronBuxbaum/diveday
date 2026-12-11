@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, people, personRoles, shops } from "@/db/schema";
+import { activityEventsAllAudiences, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -53,10 +53,10 @@ function signIn(personId: string) {
 
 async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "diver")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "diver")))
     .limit(1);
   if (!diver) throw new Error("seeded diver missing");
   return diver.id;
@@ -64,10 +64,13 @@ async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
 
 async function exportsOf(db: AppDb, personId: string) {
   return db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
-      and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, "record_exported")),
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "record_exported"),
+      ),
     );
 }
 
@@ -119,7 +122,7 @@ describe("GET a diver's record export", () => {
       .returning();
     if (!rival) throw new Error("rival shop insert failed");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Rival Diver", email: "rival.diver@example.com" })
       .returning();
     if (!stranger) throw new Error("rival person insert failed");

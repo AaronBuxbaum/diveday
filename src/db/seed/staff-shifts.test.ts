@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, gte, inArray, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripAssignments, trips } from "@/db/schema";
+import { tripAssignments, trips, tripsWithDeleted } from "@/db/schema";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing/store";
 import { seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
@@ -22,8 +22,13 @@ describe("seeded staff shifts", () => {
     const { db, shop } = await seededShopContext();
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("the demo has no dawn boat");
     const crew = (
       await db
@@ -44,13 +49,13 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
   const crew = await db
     .select({
       personId: tripAssignments.personId,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(eq(trips.shopId, shop.id));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .where(eq(tripsWithDeleted.shopId, shop.id));
   const shifts = await db.select().from(staffShifts).where(eq(staffShifts.shopId, shop.id));
   const days = await db.select().from(tripScheduleDays);
   const away = await db
@@ -87,14 +92,19 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
 
 it("keeps the instructor's away-day scenario on the third day without a shift", async () => {
   const { db, shop } = await seededShopContext();
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { at } = await import("./clock");
   const { LEAD_INSTRUCTOR_NAME } = await import("./cast");
   const [instructor] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, LEAD_INSTRUCTOR_NAME)));
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shop.id),
+        eq(peopleWithRemoved.fullName, LEAD_INSTRUCTOR_NAME),
+      ),
+    );
   if (!instructor) throw new Error("instructor missing");
   const date = calendarDateInTimezone(at(3, 8), shop.timezone);
   const blocks = await db
@@ -143,13 +153,15 @@ it("has a distinctive dawn shift this week that is absent next week", async () =
 
 it("leaves early-morning room to add a separate fixture shift on each target week", async () => {
   const { db, shop } = await seededShopContext();
-  const { people } = await import("@/db/schema");
+  const { peopleWithRemoved } = await import("@/db/schema");
   const { at } = await import("./clock");
   const { createStaffShift } = await import("@/features/crew-and-boats/staffing/store");
   const [person] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Keiko Tanaka")));
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Keiko Tanaka")),
+    );
   if (!person) throw new Error("staff missing");
   for (const offset of [2, 6]) {
     expect(
@@ -165,12 +177,8 @@ it("leaves early-morning room to add a separate fixture shift on each target wee
 
 it("seeds known fictional credential evidence on live crew boardings, not offline ones", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const rows = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()));
+  const { crewMarks } = await import("@/db/schema");
+  const rows = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id));
   const boarded = rows.filter(
     (row) =>
       (row.statementStatus ?? row.status) === "boarded" &&
@@ -188,13 +196,8 @@ it("seeds known fictional credential evidence on live crew boardings, not offlin
 
 it("adds fictional credentials only to explicitly authored live departure fixtures", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const [prior] = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()))
-    .limit(1);
+  const { crewMarks } = await import("@/db/schema");
+  const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew missing");
   const base = {
     shopId: shop.id,
@@ -224,13 +227,8 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
 
 it("does not rewrite pre-existing live boarding evidence when seeding the staff rota", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const [prior] = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()))
-    .limit(1);
+  const { crewMarks, rollCallEventsBothSubjects } = await import("@/db/schema");
+  const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew evidence missing");
   const [authored] = await seedRollCallEvidence(
     db,
@@ -249,7 +247,10 @@ it("does not rewrite pre-existing live boarding evidence when seeding the staff 
   );
   expect(authored.credentialSnapshot).toBeNull();
   await seedStaffRoster(db, shop.id);
-  const [after] = await db.select().from(rollCallEvents).where(eq(rollCallEvents.id, authored.id));
+  const [after] = await db
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.id, authored.id));
   expect(after.credentialSnapshot).toBeNull();
   expect(after.credentialSnapshotStartedAt).toBeNull();
   expect(after.credentialSnapshotCapturedAt).toBeNull();
@@ -295,17 +296,11 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
       .where(and(eq(staffShifts.shopId, shop.id), eq(staffShifts.personId, existing.personId))),
   ).toEqual([]);
   const weekly = await db
-    .select({ trip: trips, personId: tripAssignments.personId })
+    .select({ trip: getViewSelectedFields(trips), personId: tripAssignments.personId })
     .from(trips)
     .innerJoin(tripSeries, eq(tripSeries.id, trips.seriesId))
     .innerJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
-    .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE),
-      ),
-    );
+    .where(and(eq(trips.shopId, shop.id), eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE)));
   expect(weekly.length).toBeGreaterThan(0);
   for (const { trip, personId } of weekly) {
     expect((await crewShiftCoverage(db, shop.id, trip, [personId]))?.has(personId)).toBe(true);
@@ -314,11 +309,14 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
 
 it("respects retained shifts and active days off when seeding fictional history", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { DAY_MS, nowDate } = await import("@/lib/time/clock");
   const { OWNER_NAME, RELIEF_INSTRUCTOR_NAME } = await import("./cast");
-  const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
+  const staff = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const owner = staff.find((person) => person.fullName === OWNER_NAME);
   const relief = staff.find((person) => person.fullName === RELIEF_INSTRUCTOR_NAME);
   if (!owner || !relief) throw new Error("demo crew missing");
@@ -327,13 +325,13 @@ it("respects retained shifts and active days off when seeding fictional history"
     .where(and(eq(staffShifts.shopId, shop.id), eq(staffShifts.personId, owner.id)));
   await resetDemoSchedule(db, shop.id, "history");
   const historyCrew = await db
-    .select({ tripId: trips.id, personId: tripAssignments.personId })
+    .select({ tripId: tripsWithDeleted.id, personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(
       and(
-        eq(trips.shopId, shop.id),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.shopId, shop.id),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     );
   expect(historyCrew.some(({ personId }) => personId === owner.id)).toBe(false);
@@ -368,7 +366,7 @@ it("respects retained shifts and active days off when seeding fictional history"
 
 it("does not oversell a reset weekly boat when a standing guide has been deleted", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { people, tripSeries, tripSeriesCrew } = await import("@/db/schema");
+  const { peopleWithRemoved, tripSeries, tripSeriesCrew } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
   const { nowDate } = await import("@/lib/time/clock");
   const [guide] = await db
@@ -384,19 +382,16 @@ it("does not oversell a reset weekly boat when a standing guide has been deleted
     )
     .limit(1);
   if (!guide) throw new Error("standing guide missing");
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, guide.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, guide.personId));
   await resetDemoSchedule(db, shop.id, "history");
   const weekly = await db
-    .select({ trip: trips })
+    .select({ trip: getViewSelectedFields(trips) })
     .from(trips)
     .innerJoin(tripSeries, eq(tripSeries.id, trips.seriesId))
-    .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE),
-      ),
-    );
+    .where(and(eq(trips.shopId, shop.id), eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE)));
   expect(weekly.length).toBeGreaterThan(0);
   for (const { trip } of weekly) {
     const crew = await db.select().from(tripAssignments).where(eq(tripAssignments.tripId, trip.id));

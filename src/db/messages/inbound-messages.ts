@@ -1,19 +1,22 @@
 import { and, asc, count, desc, eq, gte, isNull, ne, not, notLike, or, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   inboundMessages,
+  includingRemoved,
   notificationDeliveries,
   people,
+  peopleWithRemoved,
   shops,
   staffReplies,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   type InboundChannel,
   MOVE_ASK_NOTE_MAX_LENGTH,
@@ -114,17 +117,19 @@ export async function matchPersonByAddress(
   channel: InboundChannel,
   normalizedAddress: string,
 ): Promise<string | null> {
-  const live = and(
-    eq(people.shopId, shopId),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
-  );
+  const live = and(eq(peopleWithRemoved.shopId, shopId), isNull(peopleWithRemoved.anonymizedAt));
   if (channel === "email") {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(live, sql`lower(${people.email}) = ${normalizedAddress}`))
-      .orderBy(asc(people.createdAt))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          live,
+          isNull(peopleWithRemoved.deletedAt),
+          sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`,
+        ),
+      )
+      .orderBy(asc(peopleWithRemoved.createdAt))
       .limit(1)
       .for("key share");
     return row?.id ?? null;
@@ -136,15 +141,16 @@ export async function matchPersonByAddress(
     .limit(1);
   const tail = normalizedAddress.slice(-7);
   const candidates = await db
-    .select({ id: people.id, phone: people.phone })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, phone: peopleWithRemoved.phone })
+    .from(peopleWithRemoved)
     .where(
       and(
         live,
-        sql`right(regexp_replace(coalesce(${people.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
+        isNull(peopleWithRemoved.deletedAt),
+        sql`right(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
       ),
     )
-    .orderBy(asc(people.createdAt))
+    .orderBy(asc(peopleWithRemoved.createdAt))
     .for("key share");
   return (
     candidates.find((row) => phoneMatches(row.phone, normalizedAddress, shop?.country))?.id ?? null
@@ -287,47 +293,54 @@ export async function recordMoveAsk(
   },
 ): Promise<RecordMoveAskResult> {
   return db.transaction(async (tx): Promise<RecordMoveAskResult> => {
-    // The same order as staff moves/cancels: departure, booking, Inbox row.
     // Re-read after the lock, since staff may have moved or released the seat.
-    const lockedTripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!lockedTripId) return { status: "not_found" };
-    const [seat] = await tx
-      .select({
-        personId: people.id,
-        email: people.email,
-        phone: people.phone,
-        tripId: bookings.tripId,
-        startsAt: trips.startsAt,
-        cancelledAt: trips.cancelledAt,
-      })
-      .from(bookings)
-      .innerJoin(
-        people,
-        and(
-          eq(people.id, bookings.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-          isNull(people.anonymizedAt),
-        ),
-      )
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, lockedTripId),
-          input.expectedTripId ? eq(bookings.tripId, input.expectedTripId) : undefined,
-          eq(bookings.status, "booked"),
-          // A diver the desk has checked in asks the counter, not the Inbox.
-          not(seatCheckedIn),
-          isNull(bookings.identityUnconfirmedAt),
-          input.calledOff ? eq(trips.status, "cancelled") : ne(trips.status, "cancelled"),
-          liveTrip(),
-          notRehearsal(),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: bookings });
+    const locked = await lockSeat(tx, input);
+    if (!locked) return { status: "not_found" };
+    const lockedTripId = locked.departureId;
+    const [seat] = await locked.seatRows(
+      tx
+        .select({
+          personId: peopleWithRemoved.id,
+          email: peopleWithRemoved.email,
+          phone: peopleWithRemoved.phone,
+          tripId: bookings.tripId,
+          startsAt: tripsWithDeleted.startsAt,
+          cancelledAt: tripsWithDeleted.cancelledAt,
+        })
+        .from(bookings)
+        .innerJoin(
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
+          ),
+        )
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+        )
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, lockedTripId),
+            input.expectedTripId ? eq(bookings.tripId, input.expectedTripId) : undefined,
+            eq(bookings.status, "booked"),
+            // A diver the desk has checked in asks the counter, not the Inbox.
+            not(seatCheckedIn),
+            isNull(bookings.identityUnconfirmedAt),
+            input.calledOff
+              ? eq(tripsWithDeleted.status, "cancelled")
+              : ne(tripsWithDeleted.status, "cancelled"),
+            isNull(tripsWithDeleted.deletedAt),
+            notRehearsal(tripsWithDeleted),
+          ),
+        )
+        .limit(1),
+      bookings,
+    );
     if (!seat || (!input.calledOff && hasSailed(seat.startsAt, input.now))) {
       return { status: "not_found" };
     }
@@ -407,10 +420,8 @@ export async function recordMoveAsk(
 
 /**
  * Whether an ask sent at `receivedAt` predates the call-off at `cancelledAt`,
- * so it was about a boat that was still going (H-20261022-called-off-boat-offers). A cancelled departure
- * with no recorded time (`trips.cancelled_at` is null only for trips cancelled
- * before the column existed, long sailed) gives nothing to compare: the ask
- * stands, rather than every tap filing another Inbox row.
+ * so it was about a boat that was still going (H-20261022-called-off-boat-offers).
+ * A departure not called off has no `cancelledAt`, and nothing lapses.
  */
 function askLapsedByCallOff(receivedAt: Date, cancelledAt: Date | null): boolean {
   return cancelledAt !== null && receivedAt.getTime() < cancelledAt.getTime();
@@ -467,12 +478,7 @@ export async function getPendingMoveAsk(
     )
     .innerJoin(
       people,
-      and(
-        eq(people.id, bookings.personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
+      and(eq(people.id, bookings.personId), eq(people.shopId, shopId), isNull(people.anonymizedAt)),
     )
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(
@@ -488,11 +494,10 @@ export async function getPendingMoveAsk(
           ? and(
               eq(trips.status, "cancelled"),
               // `askLapsedByCallOff`, in SQL: an ask from before the call-off does not stand.
-              or(isNull(trips.cancelledAt), gte(inboundMessages.receivedAt, trips.cancelledAt)),
+              gte(inboundMessages.receivedAt, trips.cancelledAt),
             )
           : ne(trips.status, "cancelled"),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .limit(1);
@@ -548,14 +553,20 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
     },
     fetchRows: (offset, limit) =>
       db
-        .select({ message: inboundMessages, personName: people.fullName })
+        .select({ message: inboundMessages, personName: peopleWithRemoved.fullName })
         .from(inboundMessages)
         // The shop condition is repeated on the join rather than inherited
         // from `personId`, which is only ever written by a shop-scoped match.
         // That is true today and is exactly the shape that stops being true
         // quietly: a reader should be able to see the tenant condition in the
         // query it is reading, not have to trust a writer three modules away.
-        .leftJoin(people, and(eq(people.id, inboundMessages.personId), eq(people.shopId, shopId)))
+        .leftJoin(
+          includingRemoved(peopleWithRemoved),
+          and(
+            eq(peopleWithRemoved.id, inboundMessages.personId),
+            eq(peopleWithRemoved.shopId, shopId),
+          ),
+        )
         .where(where)
         .orderBy(
           sql`case when ${inboundMessages.answeredAt} is null then 0 else 1 end`,
@@ -602,7 +613,7 @@ export async function personThread(
         .orderBy(asc(inboundMessages.receivedAt)),
     () =>
       db
-        .select({ reply: staffReplies, sentByName: people.fullName })
+        .select({ reply: staffReplies, sentByName: peopleWithRemoved.fullName })
         .from(staffReplies)
         // The shop condition on the join for the same reason as
         // `pagedInboxMessages` above: `sentByPersonId` is only ever written
@@ -610,8 +621,11 @@ export async function personThread(
         // say so rather than trust a writer three modules away. Left join, so
         // an id from another shop yields a null name, never that shop's.
         .leftJoin(
-          people,
-          and(eq(people.id, staffReplies.sentByPersonId), eq(people.shopId, shopId)),
+          includingRemoved(peopleWithRemoved),
+          and(
+            eq(peopleWithRemoved.id, staffReplies.sentByPersonId),
+            eq(peopleWithRemoved.shopId, shopId),
+          ),
         )
         .where(
           and(

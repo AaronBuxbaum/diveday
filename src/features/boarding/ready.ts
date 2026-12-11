@@ -20,10 +20,12 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
@@ -78,7 +80,7 @@ const meetingDayRows = sql<{ startsAt: string; endsAt: string }[] | null>`(
           json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.day_number
         )
         from ${tripScheduleDays} d
-        where d.trip_id = ${trips.id}
+        where d.trip_id = ${tripsWithDeleted.id}
       )`;
 
 export type BookedCard = {
@@ -118,15 +120,15 @@ export async function getBookedCard(
       hotelPickupLocation: bookings.hotelPickupLocation,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
-      personName: people.fullName,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripCourseId: trips.courseId,
+      personName: peopleWithRemoved.fullName,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripCourseId: tripsWithDeleted.courseId,
       courseScheduleDays: courses.scheduleDays,
       meetingDayRows,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      tripStatus: trips.status,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      tripStatus: tripsWithDeleted.status,
       shopName: shops.name,
       slug: shops.slug,
       timezone: shops.timezone,
@@ -136,10 +138,13 @@ export async function getBookedCard(
       sightingsEnabled: shops.sightingsEnabled,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, bookings.shopId)))
+    .leftJoin(
+      courses,
+      and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, bookings.shopId)),
+    )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   // A seat the desk released is not one the card may claim (layer 3 review,
@@ -595,18 +600,18 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       offersHotelPickup: shops.offersHotelPickup,
       helpRequestsOn: shops.helpRequestsEnabled,
       deskPayment: shops.deskPayment,
-      personEmail: people.email,
-      personLocale: people.locale,
-      emergencyContactName: people.emergencyContactName,
-      emergencyContactPhone: people.emergencyContactPhone,
-      noCertificationDeclaredAt: people.noCertificationDeclaredAt,
-      noCertificationClearedAt: people.noCertificationClearedAt,
-      tripStartsAt: trips.startsAt,
-      tripCourseId: trips.courseId,
+      personEmail: peopleWithRemoved.email,
+      personLocale: peopleWithRemoved.locale,
+      emergencyContactName: peopleWithRemoved.emergencyContactName,
+      emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
+      noCertificationDeclaredAt: peopleWithRemoved.noCertificationDeclaredAt,
+      noCertificationClearedAt: peopleWithRemoved.noCertificationClearedAt,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripCourseId: tripsWithDeleted.courseId,
       // The departure's meeting days in this same statement, in day
       // order, so the masthead's day list costs no read of its own.
       meetingDayRows,
-      tripLunchAboard: trips.lunchAboard,
+      tripLunchAboard: tripsWithDeleted.lunchAboard,
       // Any live card of any kind, verified or not: whether a course student
       // has dives to log (`packsLogbook`). A nitrox or Deep card
       // is a certified diver too. A suggestion, never a gate, so it reads every
@@ -615,11 +620,9 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       holdsAnyCertification: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    // diveday:allow-deleted-trips: the window and course columns only; the
-    // trip itself is read through `getTripWithBookedOnce`, which keeps `liveTrip()`.
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
   if (!row) return null;
@@ -777,14 +780,11 @@ export async function getReadyPageData(
   // This seat's own price: a snorkeler is never asked for the dive fare
   // (ADR 20261007-participant-types).
   const perDiverPriceCents = seatListPriceCents(trip, trip.course, row.participantType);
-  // **Only a seat the diver still holds is payable** (layer 3 review, dde-2
-  // #1): a seat the desk released may already be resold, and a capture on it
-  // is money for a place the diver no longer has. `startBookingCheckout`
-  // refuses it server-side as well.
   const canPay = Boolean(
     seatIsHeld(row.status) &&
       perDiverPriceCents &&
       !settled &&
+      payment?.status !== "refunded" &&
       canAcceptPayments(stripeAccount) &&
       publicAppUrl(),
   );
@@ -1010,11 +1010,12 @@ export async function carriedPreparationForDiver(
     // The guardian rule (src/lib/people/guardian.ts): a minor's solo signature is not
     // a release that was kept, so it must not be told to a stranded family as one.
     db
-      .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
-      .from(people)
-      // diveday:allow-deleted-people: the diver's own date of birth on their own token page.
-      .innerJoin(shops, eq(shops.id, people.shopId))
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
+      .from(includingRemoved(peopleWithRemoved))
+      .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1),
     // The booker's "Under 18" on a seat still ahead, or on the called-off day
     // this card is about: a solo signature is then not kept.

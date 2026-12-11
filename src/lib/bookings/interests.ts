@@ -1,4 +1,4 @@
-import type { DiveSpecialty } from "@/db/schema";
+import type { DiveSpecialty, Interest } from "@/db/schema";
 import {
   type CertificationLevel,
   type CertRequirementSource,
@@ -12,13 +12,8 @@ import { requirementDemandsNothing } from "@/lib/waivers/requirement";
  * nothing and never reaches a manifest. Staff see **Who wants in**, never the table's name.
  */
 
-/** What the interest asked for. Mirrors the `interest_scope` enum (`src/db/schema/interests.ts`). */
-const INTEREST_SCOPES = ["departure", "date", "anytime"] as const;
-export type InterestScope = (typeof INTEREST_SCOPES)[number];
-
-/** `diver`: their form, or staff taking their call. `shop`: cold outreach. */
-const INTEREST_ASKED_BY = ["diver", "shop"] as const;
-export type InterestAskedBy = (typeof INTEREST_ASKED_BY)[number];
+export type InterestScope = Interest["scope"];
+export type InterestAskedBy = Interest["askedBy"];
 
 /**
  * The mail class of an offer: **service** reaches the diver whatever their
@@ -176,7 +171,7 @@ export type LastMinuteDepartureBar = CertRequirementSource;
  * False for every row when the departure asks for no level: there is no bar, so
  * nobody is under it.
  */
-type LastMinuteRecipientRow<T> = {
+export type LastMinuteRecipientRow<T> = {
   recipient: T;
   belowRequirement: boolean;
 };

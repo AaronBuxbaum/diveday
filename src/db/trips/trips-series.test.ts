@@ -1,12 +1,19 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, courses, people, tripRequirements, tripSeries, trips } from "@/db/schema";
+import {
+  bookings,
+  courses,
+  peopleWithRemoved,
+  tripRequirements,
+  tripSeries,
+  trips,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { createTripLens } from "@/features/trips/trip-lenses";
@@ -90,7 +97,7 @@ async function occurrenceDatesOf(
   const rows = await db
     .select({ date: trips.seriesOccurrenceDate })
     .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), isNull(trips.deletedAt)));
+    .where(eq(trips.seriesId, seriesId));
   return rows
     .map((row) => row.date)
     .filter((date): date is string => date !== null)
@@ -100,9 +107,9 @@ async function occurrenceDatesOf(
 /** The seeded owner, who makes the series-wide calls in these tests. */
 async function ownerId(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return owner.id;
@@ -293,7 +300,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
     const materialized = await db
       .select({ lensId: trips.lensId })
       .from(trips)
-      .where(and(eq(trips.seriesId, result.series.id), isNull(trips.deletedAt)));
+      .where(eq(trips.seriesId, result.series.id));
     expect(materialized.every((trip) => trip.lensId === lens.id)).toBe(true);
   });
 
@@ -411,7 +418,11 @@ describe("recurring trip series (in-memory PGlite)", () => {
     if (!source || !crowded || !untouched) throw new Error("expected three instances");
 
     // Two real bookings land on the middle date so a shrink below its head-count is refused.
-    const [p1, p2] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(2);
+    const [p1, p2] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(2);
     if (!p1 || !p2) throw new Error("seed people missing");
     await db.insert(bookings).values([
       { bookedAs: "diver", shopId: shop.id, tripId: crowded.id, personId: p1.id },
@@ -520,7 +531,11 @@ describe("recurring trip series (in-memory PGlite)", () => {
     const [source, sailed] = result.trips;
     if (!source || !sailed) throw new Error("expected two instances");
 
-    const [p1] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [p1] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     const [staff] = await listStaff(db, shop.id);
     if (!p1 || !staff) throw new Error("seed people/staff missing");
     const [booked] = await db
@@ -956,7 +971,11 @@ describe("recurring trip series (in-memory PGlite)", () => {
       (trip) => trip.seriesOccurrenceDate && calendarDateWeekday(trip.seriesOccurrenceDate) === WED,
     );
     if (!wednesday) throw new Error("expected a Wednesday instance");
-    const [diver] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [diver] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!diver) throw new Error("seed people missing");
     await db
       .insert(bookings)

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readEnv } from "@/lib/platform/env";
 import { nowMs } from "@/lib/time/clock";
 import { log } from "./log";
 
@@ -190,8 +191,8 @@ async function reportStoreFailure(error: unknown, store: RateLimitStore, now: nu
  * production.
  */
 function rateLimitDisabled(): boolean {
-  if (process.env.DATABASE_URL) return false;
-  return process.env.DIVEDAY_RATE_LIMIT_DISABLED === "1";
+  if (readEnv("DATABASE_URL")) return false;
+  return readEnv("DIVEDAY_RATE_LIMIT_DISABLED") === "1";
 }
 
 /**

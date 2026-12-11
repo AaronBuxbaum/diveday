@@ -25,29 +25,30 @@ import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   courses,
+  fareCheckouts,
+  includingDeleted,
+  includingRemoved,
   orders,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
-import { fareCheckout } from "./checkout-purpose";
 import type { ShopOrderFilter } from "./orders";
 
 /** What this seat was asked, the weight its share of the charge is split by. */
-const seatAskedCents = sql<number>`(coalesce(${bookingCheckoutBookings.tripCents}, ${bookingCheckouts.amountPerDiverCents}) + ${bookingCheckoutBookings.gearCents} + ${bookingCheckoutBookings.passThroughCents})`;
+const seatAskedCents = sql<number>`(coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})`;
 
 /** What every seat of this seat's checkout was asked together. */
-const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${bookingCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${bookingCheckouts.id})`;
+const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
 
 /** What the checkout took: Stripe's settled figure, or the asked total plus its tax. */
-const checkoutChargedCents = sql<number>`coalesce(${bookingCheckouts.settledTotalCents}, ${bookingCheckouts.totalCents} + coalesce(${bookingCheckouts.taxCents}, 0))`;
+const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + coalesce(${fareCheckouts.taxCents}, 0))`;
 
 /** `cents` split to this seat by its asked share; zero when the checkout asked nothing. */
 function seatShare(cents: SQL): SQL<number> {
@@ -55,7 +56,7 @@ function seatShare(cents: SQL): SQL<number> {
 }
 
 /** What this seat still holds after refunds: what the ledger's day subtotal adds. */
-const seatNetCents = seatShare(sql`(${checkoutChargedCents} - ${bookingCheckouts.refundedCents})`);
+const seatNetCents = seatShare(sql`(${checkoutChargedCents} - ${fareCheckouts.refundedCents})`);
 
 /**
  * The status word a seat payment reads under, in the orders' own vocabulary
@@ -65,7 +66,7 @@ const seatNetCents = seatShare(sql`(${checkoutChargedCents} - ${bookingCheckouts
  */
 const seatPaymentStatus = sql<
   "paid" | "partly_refunded" | "refunded"
->`case when ${bookingCheckouts.refundedCents} <= 0 then 'paid' when ${bookingCheckouts.refundedCents} >= ${checkoutChargedCents} then 'refunded' else 'partly_refunded' end`;
+>`case when ${fareCheckouts.refundedCents} <= 0 then 'paid' when ${fareCheckouts.refundedCents} >= ${checkoutChargedCents} then 'refunded' else 'partly_refunded' end`;
 
 /**
  * The ledger filter, read for seat payments. The same fields as
@@ -75,23 +76,28 @@ const seatPaymentStatus = sql<
  */
 function seatPaymentWhere(shopId: string, filter: ShopOrderFilter): SQL | undefined {
   const conditions: (SQL | undefined)[] = [
-    eq(bookingCheckoutBookings.shopId, shopId),
-    eq(bookingCheckouts.status, "completed"),
+    eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+    eq(fareCheckouts.status, "completed"),
   ];
   if (filter.status) {
-    if (filter.status === "paid") conditions.push(sql`${bookingCheckouts.refundedCents} <= 0`);
+    if (filter.status === "paid") conditions.push(sql`${fareCheckouts.refundedCents} <= 0`);
     else if (filter.status === "partly_refunded" || filter.status === "refunded") {
       conditions.push(sql`${seatPaymentStatus} = ${filter.status}`);
     } else conditions.push(sql`false`);
   }
   if (filter.personId) conditions.push(eq(bookings.personId, filter.personId));
-  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
+  if (filter.personQuery) conditions.push(personNameMatch(peopleWithRemoved, filter.personQuery));
   if (filter.q) {
-    conditions.push(or(personNameMatch(filter.q), ilike(trips.title, containsPattern(filter.q))));
+    conditions.push(
+      or(
+        personNameMatch(peopleWithRemoved, filter.q),
+        ilike(tripsWithDeleted.title, containsPattern(filter.q)),
+      ),
+    );
   }
-  if (filter.tripId) conditions.push(eq(bookingCheckouts.tripId, filter.tripId));
-  if (filter.from) conditions.push(gte(bookingCheckouts.completedAt, filter.from));
-  if (filter.to) conditions.push(lt(bookingCheckouts.completedAt, filter.to));
+  if (filter.tripId) conditions.push(eq(fareCheckouts.tripId, filter.tripId));
+  if (filter.from) conditions.push(gte(fareCheckouts.completedAt, filter.from));
+  if (filter.to) conditions.push(lt(fareCheckouts.completedAt, filter.to));
   return and(...conditions);
 }
 
@@ -100,35 +106,36 @@ function seatPaymentWhere(shopId: string, filter: ShopOrderFilter): SQL | undefi
  * selects, in the same order and under the same names (`pagedOrdersByDay`).
  */
 export function seatLedgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) {
-  return (
-    db
-      .select({
-        kind: sql<"order" | "seat">`'seat'`.as("kind"),
-        id: sql<string>`${bookingCheckoutBookings.id}`.as("id"),
-        at: sql<Date>`${bookingCheckouts.completedAt}`.as("at"),
-        personName: sql<string>`${people.fullName}`.as("person_name"),
-        currency: sql<string>`${bookingCheckouts.currency}`.as("currency"),
-        netCents: sql<number>`${seatNetCents}`.as("net_cents"),
-      })
-      .from(bookingCheckoutBookings)
-      .innerJoin(
-        bookingCheckouts,
-        and(
-          eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          // A seat's payment, never a tip on the same booking.
-          fareCheckout(),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
-      )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-      // diveday:allow-deleted-trips: a payment names the departure it paid for, deleted or not.
-      .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
-      .where(seatPaymentWhere(shopId, filter))
-  );
+  return db
+    .select({
+      kind: sql<"order" | "seat">`'seat'`.as("kind"),
+      id: sql<string>`${checkoutBookingsOfEitherPurpose.id}`.as("id"),
+      at: sql<Date>`${fareCheckouts.completedAt}`.as("at"),
+      personName: sql<string>`${peopleWithRemoved.fullName}`.as("person_name"),
+      currency: sql<string>`${fareCheckouts.currency}`.as("currency"),
+      netCents: sql<number>`${seatNetCents}`.as("net_cents"),
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(
+      fareCheckouts,
+      and(
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
+      ),
+    )
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .where(seatPaymentWhere(shopId, filter));
 }
 
 /** One seat a diver paid for online, as a ledger row and an export line read it. */
@@ -153,48 +160,49 @@ export type SeatPaymentRow = {
 };
 
 const seatPaymentColumns = {
-  id: bookingCheckoutBookings.id,
-  checkoutId: bookingCheckouts.id,
-  bookingId: bookingCheckoutBookings.bookingId,
-  paidAt: bookingCheckouts.completedAt,
-  currency: bookingCheckouts.currency,
+  id: checkoutBookingsOfEitherPurpose.id,
+  checkoutId: fareCheckouts.id,
+  bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+  paidAt: fareCheckouts.completedAt,
+  currency: fareCheckouts.currency,
   status: seatPaymentStatus,
   amountCents: seatShare(checkoutChargedCents),
-  refundedCents: seatShare(sql`${bookingCheckouts.refundedCents}`),
-  taxCents: bookingCheckoutBookings.taxCents,
+  refundedCents: seatShare(sql`${fareCheckouts.refundedCents}`),
+  taxCents: checkoutBookingsOfEitherPurpose.taxCents,
   chargedCents: checkoutChargedCents,
-  checkoutRefundedCents: bookingCheckouts.refundedCents,
-  checkoutTaxCents: bookingCheckouts.taxCents,
-  personId: people.id,
-  personName: people.fullName,
-  tripId: trips.id,
-  tripTitle: trips.title,
-  tripStartsAt: trips.startsAt,
+  checkoutRefundedCents: fareCheckouts.refundedCents,
+  checkoutTaxCents: fareCheckouts.taxCents,
+  personId: peopleWithRemoved.id,
+  personName: peopleWithRemoved.fullName,
+  tripId: tripsWithDeleted.id,
+  tripTitle: tripsWithDeleted.title,
+  tripStartsAt: tripsWithDeleted.startsAt,
 };
 
 function seatPaymentQuery(db: DbExecutor, shopId: string) {
-  return (
-    db
-      .select(seatPaymentColumns)
-      .from(bookingCheckoutBookings)
-      .innerJoin(
-        bookingCheckouts,
-        and(
-          eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          // A seat's payment, never a tip on the same booking.
-          fareCheckout(),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
-      )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-      // diveday:allow-deleted-trips: a payment names the departure it paid for, deleted or not.
-      .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
-      .$dynamic()
-  );
+  return db
+    .select(seatPaymentColumns)
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(
+      fareCheckouts,
+      and(
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
+      ),
+    )
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .$dynamic();
 }
 
 function toSeatPaymentRow(row: {
@@ -246,9 +254,9 @@ export async function seatPaymentsByIds(
 ): Promise<Map<string, SeatPaymentRow>> {
   const rows = await seatPaymentQuery(db, shopId).where(
     and(
-      eq(bookingCheckoutBookings.shopId, shopId),
-      eq(bookingCheckouts.status, "completed"),
-      inArray(bookingCheckoutBookings.id, [...ids]),
+      eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+      eq(fareCheckouts.status, "completed"),
+      inArray(checkoutBookingsOfEitherPurpose.id, [...ids]),
     ),
   );
   return new Map(rows.map((row) => [row.id, toSeatPaymentRow(row)]));
@@ -264,10 +272,10 @@ export async function listSeatPaymentsForExport(
   const rows = await seatPaymentQuery(db, shopId)
     .where(seatPaymentWhere(shopId, filter))
     .orderBy(
-      sql`${bookingCheckouts.completedAt} desc`,
-      sql`${bookingCheckouts.id}`,
-      sql`${people.fullName}`,
-      sql`${bookingCheckoutBookings.id}`,
+      sql`${fareCheckouts.completedAt} desc`,
+      sql`${fareCheckouts.id}`,
+      sql`${peopleWithRemoved.fullName}`,
+      sql`${checkoutBookingsOfEitherPurpose.id}`,
     )
     .limit(limit);
   return rows.map(toSeatPaymentRow);
@@ -295,9 +303,9 @@ export async function owedSeatsAfterSailing(
     .select({
       participantType: bookings.participantType,
       trip: {
-        priceCents: trips.priceCents,
-        snorkelerPriceCents: trips.snorkelerPriceCents,
-        riderPriceCents: trips.riderPriceCents,
+        priceCents: tripsWithDeleted.priceCents,
+        snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+        riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       courseTitle: courses.title,
       coursePriceCents: courses.priceCents,
@@ -306,9 +314,15 @@ export async function owedSeatsAfterSailing(
       paymentAmountCents: bookingPayments.amountCents,
     })
     .from(bookings)
-    // diveday:allow-deleted-trips: a departure with a booking cannot be deleted (`deleteTrip`'s `has_roster`); a rehearsal is left out by `notRehearsal()`.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), notRehearsal()))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(
+        eq(tripsWithDeleted.id, bookings.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        notRehearsal(tripsWithDeleted),
+      ),
+    )
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -321,8 +335,8 @@ export async function owedSeatsAfterSailing(
       and(
         eq(bookings.shopId, shopId),
         seatHeld,
-        ne(trips.status, "cancelled"),
-        lt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        lt(tripsWithDeleted.startsAt, now),
         isNull(orders.id),
         or(
           isNull(bookingPayments.status),

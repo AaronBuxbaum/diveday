@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { people, personRoles } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 
 /** Nine divers who share a phone number, so the merge panel has a source and eight candidates. */
 export async function mergeCandidatesState(
@@ -9,8 +9,7 @@ export async function mergeCandidatesState(
 ): Promise<{ sourceId: string; candidateIds: string[] }> {
   return db.transaction(async (tx) => {
     const records = await tx
-      // diveday:allow-person-insert: duplicate-looking fixture rows the merge panel ranks, with roles written below
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         {
           shopId,
@@ -27,7 +26,7 @@ export async function mergeCandidatesState(
           createdAt: now,
         })),
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [source, ...candidates] = records;
     if (!source || candidates.length !== 8) throw new Error("merge candidate fixture incomplete");
     await tx

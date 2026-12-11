@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { listAvailableGearUnits, reserveGearUnit } from "@/db/gear/gear";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -30,6 +30,7 @@ import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
+import { calledOffColumns } from "@/test/called-off";
 import {
   clearAnswers,
   ctx,
@@ -1328,7 +1329,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     expect(first).toMatchObject({ ok: true });
     expect(duplicate).toMatchObject({ ok: true, duplicate: true });
     expect(
-      (await db.select().from(rollCallEvents)).filter(
+      (await db.select().from(rollCallEventsBothSubjects)).filter(
         (event) => event.clientEventId === offlineInput.clientEventId,
       ),
     ).toHaveLength(1);
@@ -1459,7 +1460,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       expect.anything(),
     );
     if (!other.ok) throw new Error("fixture other-device mark refused");
-    const retained = await db.select().from(rollCallEvents);
+    const retained = await db.select().from(rollCallEventsBothSubjects);
     const target = retained.find((row) => row.clientEventId === mine);
     expect(target?.statementStatus).toBe("not_boarded");
     expect(retained.find((row) => row.retractsEventId === target?.id)?.statementStatus).toBe(
@@ -1662,16 +1663,16 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     });
     const written = await db
       .select({
-        status: rollCallEvents.status,
-        createdAt: rollCallEvents.createdAt,
-        seq: rollCallEvents.seq,
+        status: rollCallEventsBothSubjects.status,
+        createdAt: rollCallEventsBothSubjects.createdAt,
+        seq: rollCallEventsBothSubjects.seq,
       })
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, reef.id),
-          eq(rollCallEvents.bookingId, booking.booking.id),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.tripId, reef.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.booking.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       );
     expect(written).toHaveLength(2);
@@ -1716,9 +1717,14 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       ]);
     });
     const written = await db
-      .select({ at: rollCallEvents.createdAt, seq: rollCallEvents.seq })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, reef.id), eq(rollCallEvents.crewPersonId, staff.id)));
+      .select({ at: rollCallEventsBothSubjects.createdAt, seq: rollCallEventsBothSubjects.seq })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, reef.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, staff.id),
+        ),
+      );
     expect(new Set(written.map((row) => row.at.getTime())).size).toBe(1);
     expect(new Set(written.map((row) => row.seq)).size).toBe(2);
     const manifest = await getTripManifest(db, shop.id, reef.id, "departure");
@@ -1753,8 +1759,13 @@ describe("the roll-call recorder must be live staff (defense in depth)", () => {
   ) {
     return db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, tripId), eq(rollCallEvents.bookingId, bookingId)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+          eq(rollCallEventsBothSubjects.bookingId, bookingId),
+        ),
+      );
   }
 
   it("refuses a deleted person, and writes no roll-call row for them", async () => {
@@ -1762,7 +1773,10 @@ describe("the roll-call recorder must be live staff (defense in depth)", () => {
     // Removed from the roster. `removeStaffMember` soft-deletes the person and
     // does not touch `person_roles`, so the role row they were authorized by is
     // still sitting there.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     await expect(
       recordRollCall(db, {
@@ -1942,9 +1956,11 @@ describe("age and birthdays are measured on the day of the dive", () => {
     const sailing = calendarDateInTimezone(far.startsAt, shop.timezone);
     const dateOfBirth = `${Number(sailing.slice(0, 4)) - 30}${sailing.slice(4)}`;
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth })
-      .where(and(eq(people.shopId, shop.id), eq(people.id, booking.person.id)));
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, booking.person.id)),
+      );
 
     const manifest = await getTripManifest(db, shop.id, far.id, "departure");
     const diver = manifest?.divers.find((entry) => entry.bookingId === booking.booking.id);
@@ -1980,12 +1996,12 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
   it("carries each crew member's emergency contact off their person record", async () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         emergencyContactName: "Marta Okonkwo (sister)",
         emergencyContactPhone: "+1-305-555-0114",
       })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
@@ -2051,9 +2067,9 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     // than printing a blank the reader has to interpret.
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: null, emergencyContactPhone: null })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
@@ -2076,9 +2092,9 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     // snapshot deliberately gained none.
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Marta Okonkwo", emergencyContactPhone: "+1-305-555-0114" })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
@@ -2326,9 +2342,12 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       expect(
         await db
           .select()
-          .from(rollCallEvents)
+          .from(rollCallEventsBothSubjects)
           .where(
-            and(eq(rollCallEvents.tripId, reef.id), eq(rollCallEvents.crewPersonId, missing.id)),
+            and(
+              eq(rollCallEventsBothSubjects.tripId, reef.id),
+              eq(rollCallEventsBothSubjects.crewPersonId, missing.id),
+            ),
           ),
       ).toHaveLength(2);
     });
@@ -2359,13 +2378,13 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // record alive — but nothing was written the second time.
       expect(replay).toMatchObject({ ok: true, duplicate: true });
       expect(
-        (await db.select().from(rollCallEvents)).filter(
+        (await db.select().from(rollCallEventsBothSubjects)).filter(
           (event) => event.clientEventId === offlineInput.clientEventId,
         ),
       ).toHaveLength(1);
       // The row records where it came from, which is what makes an offline
       // result auditable afterwards rather than indistinguishable from a tap.
-      const [written] = (await db.select().from(rollCallEvents)).filter(
+      const [written] = (await db.select().from(rollCallEventsBothSubjects)).filter(
         (event) => event.clientEventId === offlineInput.clientEventId,
       );
       expect(written?.source).toBe("offline");
@@ -2446,7 +2465,7 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
         expect.anything(),
       );
       if (!other.ok) throw new Error("fixture other-device mark refused");
-      const retained = await db.select().from(rollCallEvents);
+      const retained = await db.select().from(rollCallEventsBothSubjects);
       const target = retained.find((row) => row.clientEventId === mine);
       expect(target?.statementStatus).toBe("not_boarded");
       expect(retained.find((row) => row.retractsEventId === target?.id)?.statementStatus).toBe(
@@ -2534,7 +2553,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // Nothing was written by either, so the checkpoint stays open — the
       // fail-closed direction.
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toHaveLength(0);
     });
 
@@ -2650,7 +2672,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
 
       // Nothing was written by any of the refusals above.
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toEqual([]);
     });
 
@@ -2683,7 +2708,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
         }),
       ).resolves.toEqual({ ok: false, reason: "crew_not_assigned" });
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toEqual([]);
     });
 
@@ -3374,7 +3402,10 @@ describe("departureRollCallTakenTripIds", () => {
  */
 describe("roll call on a cancelled trip that is already counting heads", () => {
   async function cancel(db: Awaited<ReturnType<typeof manifestContext>>["db"], tripId: string) {
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   it("says so on the manifest, so the dock-rider form stays shut (#2394)", async () => {
@@ -3444,8 +3475,12 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
     await cancel(db, reef.id);
     expect(
       await recordRollCall(db, {
@@ -3477,8 +3512,12 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
       capacity: 6,
     });
     if (!other) throw new Error("other trip not created");
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: other.id,

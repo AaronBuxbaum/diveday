@@ -1,6 +1,6 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { setShopDivingOptions } from "@/db/shop-setup/shops.test-support";
 import { createTrip } from "@/db/trips/trips-create";
 import { fileScopedShopContext } from "@/test/db";
@@ -93,7 +93,10 @@ describe("boats database operations", () => {
     const deleted = await deleteBoat(db, shop.id, boat.id);
     expect(deleted).toBe(true);
 
-    const [refreshedTrip] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [refreshedTrip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(refreshedTrip.boatId).toBe(boat.id);
     // And the hull is off the fleet the shop has, which is what the staffer asked for.
     expect((await listBoats(db, shop.id)).some((b) => b.id === boat.id)).toBe(false);
@@ -153,19 +156,22 @@ describe("deleting a boat", () => {
     const { db, shop } = ctx;
     const boat = await createBoat(db, shop.id, "Blue Horizon", 12);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
-    await db.update(trips).set({ boatId: boat.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: boat.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await deleteBoat(db, shop.id, boat.id);
 
     const [after] = await db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after?.boatId).toBe(boat.id);
     expect((await getBoatForHistory(db, shop.id, boat.id))?.name).toBe("Blue Horizon");
   });
@@ -176,14 +182,17 @@ describe("deleting a boat", () => {
     expect((await countDeparturesByBoat(db, shop.id)).get(boat.id) ?? 0).toBe(0);
 
     const rows = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled")))
-      .orderBy(asc(trips.startsAt), asc(trips.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.status, "cancelled")))
+      .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id))
       .limit(2);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      await db.update(trips).set({ boatId: boat.id }).where(eq(trips.id, row.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ boatId: boat.id })
+        .where(eq(tripsWithDeleted.id, row.id));
     }
     // One read for the whole fleet: the
     // settings page used to count one hull at a time.

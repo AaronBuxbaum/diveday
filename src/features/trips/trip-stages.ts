@@ -1,9 +1,15 @@
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getTripManifests, listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  diveSites,
+  includingRemoved,
+  peopleWithRemoved,
+  tripDives,
+  tripStageEvents,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -78,9 +84,15 @@ export async function recordTripStage(
     if (!roles || !isStaff(roles)) return { ok: false, reason: "staff_not_found" } as const;
 
     const [trip] = await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false, reason: "trip_unavailable" } as const;
@@ -151,7 +163,7 @@ const READING_COLUMNS = {
   stage: tripStageEvents.stage,
   siteName: diveSites.name,
   recordedAt: tripStageEvents.recordedAt,
-  recordedByName: people.fullName,
+  recordedByName: peopleWithRemoved.fullName,
   notCounted: tripStageEvents.notCounted,
   seq: tripStageEvents.seq,
 };
@@ -178,8 +190,11 @@ export async function latestTripStage(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      people,
-      and(eq(tripStageEvents.recordedByPersonId, people.id), eq(people.shopId, shopId)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(tripStageEvents.shopId, shopId), eq(tripStageEvents.tripId, tripId)))
     .orderBy(desc(tripStageEvents.recordedAt), desc(tripStageEvents.seq))
@@ -221,8 +236,11 @@ export async function latestTripStagesByTrip(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      people,
-      and(eq(tripStageEvents.recordedByPersonId, people.id), eq(people.shopId, shopId)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(tripStageEvents.shopId, shopId), inArray(tripStageEvents.tripId, [...tripIds])))
     .orderBy(desc(tripStageEvents.recordedAt), desc(tripStageEvents.seq));
@@ -332,11 +350,14 @@ async function namedNotCounted(
     crew.size === 0
       ? []
       : await db
-          .select({ id: people.id, name: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: a record of who was aboard names the
-          // crew member who was, by an id the roll call already proved.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, [...crew.keys()])));
+          .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.shopId, shopId),
+              inArray(peopleWithRemoved.id, [...crew.keys()]),
+            ),
+          );
   return {
     seats,
     crew: names

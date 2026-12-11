@@ -34,8 +34,7 @@ export const CART_PRICE_FIELD_PREFIX = "cart-price-";
 export const CART_FILLS_FIELD = "cart-fills";
 export const CART_CONFIRMED_FIELD = "cart-confirmed";
 
-/** Mirrors the action's 40-unit bound without changing its validation. */
-export const KEPT_CART_UNITS_MAX = 40;
+export const RENTAL_UNITS_MAX = 40;
 
 /** A flagged soft-goods unit the staffer chose to lend anyway posts `confirm-<unit id>`. */
 export const CONFIRM_FIELD_PREFIX = "confirm-";

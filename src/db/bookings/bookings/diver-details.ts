@@ -2,7 +2,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import { bookings, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { nowDate } from "@/lib/time/clock";
@@ -156,7 +155,7 @@ export async function setBookingDietaryNote(
           db
             .select({ id: trips.id })
             .from(trips)
-            .where(and(eq(trips.shopId, input.shopId), eq(trips.lunchAboard, true), liveTrip())),
+            .where(and(eq(trips.shopId, input.shopId), eq(trips.lunchAboard, true))),
         ),
       ),
     )

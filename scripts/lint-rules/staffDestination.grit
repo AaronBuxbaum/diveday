@@ -1,0 +1,14 @@
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateChunkElement()
+  } as $path where { $path <: r"(?s)[\"']?/shop(?:[/?#\"'].*)?" },
+  JsTemplateExpression() as $path where { $path <: r"(?s)`\$\{[\w.]+\}/[^$`]*`" },
+  `$_.suffix` as $path,
+  `shopPath` as $path
+} where {
+  register_diagnostic(span=$path, message="staffDestination: a staff nav, tab bar or palette never writes a staff path. A destination is a row in STAFF_DESTINATIONS (src/lib/platform/staff-destinations.ts), and its URL is staffDestinationHref(staffShopRoot(shopSlug), staffDestination(id)); a link to one record (a diver, a trip) appends that record's id to the root.", severity="error")
+}

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, tripAssignments, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { getSafetyMonth } from "./store";
@@ -33,7 +33,7 @@ describe("getSafetyMonth", () => {
       certCheck: "overridden",
       cleared: "",
     };
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         actorPersonId: owner.person.id,
@@ -69,11 +69,14 @@ describe("getSafetyMonth", () => {
     const [crewed] = await db
       .select({ tripId: tripAssignments.tripId })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
       .where(
         and(
-          eq(trips.shopId, shop.id),
-          eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(
+            tripsWithDeleted.description,
+            "Sailed. Kept in the log for the shop's monthly numbers.",
+          ),
         ),
       )
       .limit(1);
@@ -82,7 +85,10 @@ describe("getSafetyMonth", () => {
     const after = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
     expect(after.noCrewDepartures.map((row) => row.tripId)).toEqual([crewed.tripId]);
     // Review F1: "sailed" is a boat's word; the same day from the beach is not listed.
-    await db.update(trips).set({ diveMode: "shore" }).where(eq(trips.id, crewed.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diveMode: "shore" })
+      .where(eq(tripsWithDeleted.id, crewed.tripId));
     const ashore = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
     expect(ashore.noCrewDepartures).toEqual([]);
   });

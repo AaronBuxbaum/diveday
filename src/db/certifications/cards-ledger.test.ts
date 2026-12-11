@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readCertificationEvidence } from "./certification-evidence";
@@ -17,13 +17,13 @@ const ctx = fileScopedShopContext();
 
 async function diver(name = "Ledger Diver") {
   const [row] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: ctx.shop.id,
       fullName: name,
       email: `${randomUUID()}@example.com`,
     })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("person insert failed");
   return row.id;
 }

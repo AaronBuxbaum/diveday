@@ -17,6 +17,13 @@ import { majorToMinor } from "./money";
 export const MANUAL_PAYMENT_METHODS = ["cash", "card", "other"] as const;
 export type ManualPaymentMethodCode = (typeof MANUAL_PAYMENT_METHODS)[number];
 
+export const HAND_MARK_STATUSES = ["unpaid", "deposit_paid", "paid", "waived", "refunded"] as const;
+export type HandMarkStatus = (typeof HAND_MARK_STATUSES)[number];
+
+export function isHandMarkStatus(status: string): status is HandMarkStatus {
+  return (HAND_MARK_STATUSES as readonly string[]).includes(status);
+}
+
 /** The statuses a hand mark can attach money to. */
 const MONEY_STATUSES = new Set(["paid", "deposit_paid"]);
 
@@ -302,6 +309,15 @@ export function readPartyAsk(raw: {
   return { leadBookingId, amountCents, method: raw.method };
 }
 
+export function owedBeforeHandMark(
+  status: string | null | undefined,
+  facts: { balanceOwedCents: number | null; seatPriceCents: number | null } | null | undefined,
+): number | null {
+  return status === "refunded"
+    ? (facts?.seatPriceCents ?? null)
+    : (facts?.balanceOwedCents ?? null);
+}
+
 /** Whether a new manual receipt must add to money already held. */
 export function addsToHeldMoney(previous: {
   status: string;
@@ -351,4 +367,15 @@ export function heldAfterDepositReceipt(
     providerRef: online ? (previous.providerRef ?? null) : null,
     method: reading.kind === "money" ? reading.method : previous.method,
   };
+}
+
+export function handMarkOverPriceCents(
+  typedMajor: string,
+  owedCents: number | null,
+  currency: string,
+): number | null {
+  const major = Number(typedMajor.trim());
+  if (owedCents === null || typedMajor.trim() === "" || !Number.isFinite(major)) return null;
+  const overCents = majorToMinor(major, currency) - owedCents;
+  return overCents > 0 ? overCents : null;
 }

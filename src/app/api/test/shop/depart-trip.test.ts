@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
@@ -57,9 +57,9 @@ function doorFor(startsAt: Date) {
 
 async function startsAtOf(db: Awaited<ReturnType<typeof seededShopContext>>["db"], tripId: string) {
   const [row] = await db
-    .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
-    .from(trips)
-    .where(eq(trips.id, tripId))
+    .select({ startsAt: tripsWithDeleted.startsAt, endsAt: tripsWithDeleted.endsAt })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId))
     .limit(1);
   if (!row) throw new Error("trip vanished");
   return row;
@@ -116,9 +116,9 @@ describe("the departTrip fact", () => {
     vi.mocked(getDb).mockResolvedValue(db);
     const trip = await aTripAhead(db, shop.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 3 * HOUR_MS) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const response = await POST(departRequest({ tripId: trip.id, minutesAgo: 10 }));
     expect(response.status).toBe(409);
@@ -165,7 +165,7 @@ describe("the departTrip fact", () => {
     expect(otherShop.id).not.toBe(shop.id);
     const startsAt = new Date(nowDate().getTime() + 4 * HOUR_MS);
     const [foreign] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: otherShop.id,
         title: "Reef Runners morning two-tank",
@@ -197,8 +197,10 @@ describe("the departTrip fact", () => {
       path.join(process.cwd(), "src/test/shop-facts/send-a-departure-out.ts"),
       "utf8",
     );
-    expect(source).toContain(".update(trips)");
-    expect(source.slice(source.indexOf(".update(trips)"))).toContain("eq(trips.shopId, shopId)");
+    expect(source).toContain(".update(tripsWithDeleted)");
+    expect(source.slice(source.indexOf(".update(tripsWithDeleted)"))).toContain(
+      "eq(tripsWithDeleted.shopId, shopId)",
+    );
   });
 
   it("refuses a body with no trip or no distance to move", async () => {

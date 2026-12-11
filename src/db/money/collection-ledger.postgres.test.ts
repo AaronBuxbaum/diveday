@@ -6,10 +6,10 @@ import {
   bookings,
   collectionEntries,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   pricingVolumeStatements,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -27,12 +27,12 @@ async function fixture(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Payer" })
     .returning();
   if (!person) throw new Error("person missing");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

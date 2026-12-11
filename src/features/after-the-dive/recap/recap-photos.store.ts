@@ -12,10 +12,19 @@ import {
   sql,
 } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  recapPhotos,
+  shops,
+  tripRecapPhotos,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";
@@ -58,14 +67,17 @@ export async function listRecapPhotosForBooking(
         caption: recapPhotos.caption,
         sharedWithBoatAt: recapPhotos.sharedWithBoatAt,
         createdAt: recapPhotos.createdAt,
-        sharerName: people.fullName,
+        sharerName: peopleWithRemoved.fullName,
       })
       .from(recapPhotos)
       .innerJoin(
         bookings,
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, recapPhotos.shopId)),
       )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
       .where(
         and(
           eq(recapPhotos.shopId, shopId),
@@ -141,8 +153,8 @@ function boatShares(tripId: string, bookingId: string): SQL {
     isNotNull(recapPhotos.sharedWithBoatAt),
     notInArray(bookings.status, ["cancelled", "no_show"]),
     isNull(bookings.identityUnconfirmedAt),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
   ) as SQL;
 }
 
@@ -233,12 +245,12 @@ export async function addRecapPhoto(
   },
 ): Promise<AddRecapPhotoResult> {
   return db.transaction(async (tx) => {
-    const [booking] = await tx
-      .select({ shopId: bookings.shopId, tripId: bookings.tripId, status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, input.bookingId))
-      .limit(1)
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ shopId: bookings.shopId, tripId: bookings.tripId, status: bookings.status })
+        .from(bookings)
+        .where(eq(bookings.id, input.bookingId)),
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     if (!(await diverPhotosOn(tx, booking.shopId))) return { ok: false, reason: "not_found" };
     // Same no_show/cancelled treatment as canAddRecapPhoto above (Codex
@@ -295,14 +307,14 @@ export async function listRecapPhotosForTrips(
       id: recapPhotos.id,
       imageUrl: recapPhotos.imageUrl,
       caption: recapPhotos.caption,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       bookingId: recapPhotos.bookingId,
       tripId: recapPhotos.tripId,
       sharedWithBoat: sql<boolean>`${recapPhotos.sharedWithBoatAt} is not null`,
     })
     .from(recapPhotos)
     .innerJoin(bookings, eq(bookings.id, recapPhotos.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(recapPhotos.shopId, shopId), inArray(recapPhotos.tripId, [...tripIds])))
     .orderBy(desc(recapPhotos.createdAt));
 }
@@ -391,7 +403,7 @@ export async function canAddCrewRecapPhoto(
   const [trip] = await db
     .select({ endsAt: trips.endsAt, status: trips.status })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" };
   if (trip.endsAt > now) return { ok: false, reason: "not_ended" };
@@ -428,9 +440,15 @@ export async function addCrewRecapPhoto(
     if (!(await diverPhotosOn(tx, input.shopId)))
       return { ok: false, reason: "not_found" } as const;
     const [trip] = await tx
-      .select({ endsAt: trips.endsAt, status: trips.status })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ endsAt: tripsWithDeleted.endsAt, status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" } as const;

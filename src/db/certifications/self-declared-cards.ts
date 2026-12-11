@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { type CertificationAgency, cards, people } from "@/db/schema";
+import { type CertificationAgency, cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import {
   type CertificationLevel,
   certificationRank,
@@ -139,10 +139,11 @@ export async function recordSelfDeclaredCards(
   // interleave — and the only concurrency it newly permits is a foreign key
   // pointing at this person, which never touches a card.
   const [locked] = await tx
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1)
     .for("no key update");
   // Not this shop's person (or not a person at all). Every write below is
@@ -379,7 +380,7 @@ async function recordNoCertification(
   }
 
   await tx
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       noCertificationDeclaredAt: now,
       // **A fresh answer un-clears an old correction — but only the half that
@@ -400,7 +401,9 @@ async function recordNoCertification(
       // A set `clearedByPersonId` with a null `clearedAt` is a real and
       // readable state: *corrected once, and stated again since*.
     })
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)));
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    );
   return "recorded";
 }
 
@@ -417,21 +420,21 @@ export async function clearNoCertificationDeclaration(
 ): Promise<boolean> {
   const now = input.now ?? nowDate();
   const [cleared] = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ noCertificationClearedAt: now, noCertificationClearedByPersonId: input.byPersonId })
     .where(
       and(
-        eq(people.id, input.personId),
-        eq(people.shopId, input.shopId),
-        isNotNull(people.noCertificationDeclaredAt),
+        eq(peopleWithRemoved.id, input.personId),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        isNotNull(peopleWithRemoved.noCertificationDeclaredAt),
         // Idempotent: a second submit of the same form (a double tap, a
         // back-button replay) must not rewrite the timestamp or the name on a
         // correction that already happened, which would make the trail lie
         // about when — and by whom — the record was actually corrected.
-        isNull(people.noCertificationClearedAt),
+        isNull(peopleWithRemoved.noCertificationClearedAt),
       ),
     )
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   return Boolean(cleared);
 }
 
@@ -623,15 +626,14 @@ export async function listCertificationSummaries(
   // said was never made. There is no pair of timestamps to compare because
   // `recordNoCertification` nulls the clear whenever a fresh answer arrives.
   const declaredRows = await db
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: the declared-no-card flag of people already on this list.
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
-        eq(people.shopId, shopId),
-        inArray(people.id, [...personIds]),
-        isNotNull(people.noCertificationDeclaredAt),
-        isNull(people.noCertificationClearedAt),
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.id, [...personIds]),
+        isNotNull(peopleWithRemoved.noCertificationDeclaredAt),
+        isNull(peopleWithRemoved.noCertificationClearedAt),
       ),
     );
   const declared = new Set(declaredRows.map((row) => row.id));

@@ -1,22 +1,22 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   assistResults,
   cards,
   diveSites,
   incidentReports,
-  people,
+  peopleWithRemoved,
   shops,
   tripReviews,
   tripSightings,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   readTranslations,
   recordTranslation,
   translatedOr,
 } from "@/db/shop-setup/shop-text-translations";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   autoFillRecapLine,
   draftRecapLine,
@@ -297,9 +297,9 @@ describe("review themes", () => {
 describe("shop text translations", () => {
   async function tripSubject() {
     const [trip] = await ctx.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, ctx.shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, ctx.shop.id))
       .limit(1);
     if (!trip) throw new Error("seed has no trips");
     return { kind: "trip", id: trip.id, field: "description" } as const;
@@ -403,7 +403,7 @@ describe("the recap highlight", () => {
     const [trip] = await ctx.db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, ctx.shop.id), liveTrip()))
+      .where(eq(trips.shopId, ctx.shop.id))
       .orderBy(asc(trips.startsAt), asc(trips.id))
       .limit(1);
     const [site] = await ctx.db
@@ -412,15 +412,15 @@ describe("the recap highlight", () => {
       .where(eq(diveSites.shopId, ctx.shop.id))
       .limit(1);
     const [person] = await ctx.db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, ctx.shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
       .limit(1);
     if (!trip || !site || !person) throw new Error("seed is missing a trip, a site or a person");
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ recapShoutout: null, waterTemperatureC: 26 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     await ctx.db.delete(tripSightings).where(eq(tripSightings.tripId, trip.id));
     for (const slug of slugs) {
       await ctx.db.insert(tripSightings).values({
@@ -489,9 +489,9 @@ describe("the recap highlight", () => {
       }),
     ).toBe(true);
     const [row] = await ctx.db
-      .select({ line: trips.recapShoutout })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ line: tripsWithDeleted.recapShoutout })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(row?.line).toMatch(/turtle/i);
     // The crew's own words stay.
     expect(
@@ -550,9 +550,9 @@ describe("the recap highlight", () => {
     ).toBe(false);
     expect(provider.requests).toHaveLength(0);
     const [row] = await ctx.db
-      .select({ line: trips.recapShoutout })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ line: tripsWithDeleted.recapShoutout })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(row?.line).toBeNull();
     // The crew can still draft one and read it first.
     expect(
@@ -584,9 +584,9 @@ describe("the recap highlight", () => {
       ),
     ).toBe(false);
     const [row] = await ctx.db
-      .select({ line: trips.recapShoutout })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ line: tripsWithDeleted.recapShoutout })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(row?.line).toBeNull();
     await ctx.db.delete(incidentReports).where(eq(incidentReports.tripId, tripId));
   });
@@ -610,12 +610,12 @@ describe("the recap highlight", () => {
 describe("the same-person read", () => {
   it("sends only a pair's live, verified cards", async () => {
     const [a, b] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rosa.a@example.test" },
         { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rq.b@example.test" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!a || !b) throw new Error("people were not inserted");
     await ctx.db.insert(cards).values([
       // A card removed as wrong, and a claim nobody checked: neither is a level held.

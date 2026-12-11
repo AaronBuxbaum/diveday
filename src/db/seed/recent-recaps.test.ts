@@ -2,7 +2,14 @@ import { and, count, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { refreshCanonicalDemoSchedule } from "@/db/demo/demo-refresh";
-import { bookingCheckouts, bookings, people, recapPhotos, tripReviews, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutsOfEitherPurpose,
+  peopleWithRemoved,
+  recapPhotos,
+  tripReviews,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { recapClosedReason } from "@/features/after-the-dive/recap/store";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
@@ -26,9 +33,12 @@ import { seedRecentRecaps } from "./recent-recaps";
 async function ageTheDemo(db: AppDb, shopId: string, days = 20): Promise<void> {
   const shift = sql.raw(`interval '${days} days'`);
   await db
-    .update(trips)
-    .set({ startsAt: sql`${trips.startsAt} - ${shift}`, endsAt: sql`${trips.endsAt} - ${shift}` })
-    .where(eq(trips.shopId, shopId));
+    .update(tripsWithDeleted)
+    .set({
+      startsAt: sql`${tripsWithDeleted.startsAt} - ${shift}`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - ${shift}`,
+    })
+    .where(eq(tripsWithDeleted.shopId, shopId));
 }
 
 /** The shop-local calendar month `now` falls in, as the reports page computes it. */
@@ -60,13 +70,13 @@ async function publishedReviewsInWindow(
   const [row] = await db
     .select({ total: count() })
     .from(tripReviews)
-    .innerJoin(trips, eq(trips.id, tripReviews.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
     .where(
       and(
         eq(tripReviews.shopId, shopId),
         eq(tripReviews.isPublished, true),
-        gte(trips.startsAt, start),
-        lt(trips.startsAt, end),
+        gte(tripsWithDeleted.startsAt, start),
+        lt(tripsWithDeleted.startsAt, end),
       ),
     );
   return row?.total ?? 0;
@@ -75,10 +85,12 @@ async function publishedReviewsInWindow(
 /** Every tip this shop holds, with the departure it was left on. */
 async function tipsWithDeparture(db: AppDb, shopId: string) {
   return db
-    .select({ status: bookingCheckouts.status, startsAt: trips.startsAt })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
-    .where(and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.purpose, "tip")));
+    .select({ status: checkoutsOfEitherPurpose.status, startsAt: tripsWithDeleted.startsAt })
+    .from(checkoutsOfEitherPurpose)
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, checkoutsOfEitherPurpose.tripId))
+    .where(
+      and(eq(checkoutsOfEitherPurpose.shopId, shopId), eq(checkoutsOfEitherPurpose.purpose, "tip")),
+    );
 }
 
 describe("seedRecentRecaps", () => {
@@ -92,9 +104,9 @@ describe("seedRecentRecaps", () => {
     const shared = await db
       .select({
         bookingId: bookings.id,
-        tripId: trips.id,
-        endsAt: trips.endsAt,
-        name: people.fullName,
+        tripId: tripsWithDeleted.id,
+        endsAt: tripsWithDeleted.endsAt,
+        name: peopleWithRemoved.fullName,
         imageUrl: recapPhotos.imageUrl,
       })
       .from(recapPhotos)
@@ -102,8 +114,14 @@ describe("seedRecentRecaps", () => {
         bookings,
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, shop.id)),
       )
-      .innerJoin(trips, and(eq(trips.id, recapPhotos.tripId), eq(trips.shopId, shop.id)))
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shop.id)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, recapPhotos.tripId), eq(tripsWithDeleted.shopId, shop.id)),
+      )
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shop.id)),
+      )
       .where(and(eq(recapPhotos.shopId, shop.id), isNotNull(recapPhotos.sharedWithBoatAt)));
     expect(shared).toHaveLength(1);
     expect(shared[0]?.bookingId).not.toBe(DEMO_RECAP_BOOKING_ID);

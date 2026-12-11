@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
-import { activityEvents } from "@/db/schema/index";
+import { activityEventsAllAudiences } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -87,7 +87,7 @@ describe("getHowItWentPage (in-memory PGlite)", () => {
       }
     }
     if (!boarded) throw new Error("demo trip needs a seat the crew can board");
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       tripId: reef.id,
       bookingId: boarded.booking.id,

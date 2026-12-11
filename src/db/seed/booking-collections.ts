@@ -1,13 +1,12 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
+  checkoutBookingsOfEitherPurpose,
   collectionEntries,
+  fareCheckouts,
   orders,
 } from "@/db/schema";
 
@@ -18,16 +17,16 @@ export async function seedBookingCollections(
   actorId: string,
 ): Promise<void> {
   const paidCheckouts = await db
-    .select({ checkout: bookingCheckouts, bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckouts)
-    .innerJoin(bookingCheckoutBookings, eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id))
-    .where(
-      and(
-        eq(bookingCheckouts.shopId, shopId),
-        fareCheckout(),
-        eq(bookingCheckouts.status, "completed"),
-      ),
-    );
+    .select({
+      checkout: getViewSelectedFields(fareCheckouts),
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+    })
+    .from(fareCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
+    )
+    .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.status, "completed")));
   for (const { checkout, bookingId } of paidCheckouts) {
     if (checkout.settledTotalCents === null || !checkout.completedAt) continue;
     // The original fixture marked this seat manually and later gave it a

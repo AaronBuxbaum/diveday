@@ -6,7 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment } from "@/db/money/payments";
 import * as currencies from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
-import { activityEvents, collectionEntries, orders, shops } from "@/db/schema";
+import { activityEventsAllAudiences, collectionEntries, orders, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -127,11 +127,11 @@ describe("account-free ancillary amounts due", () => {
     expect(
       await db
         .select()
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.orderId, input.attemptId),
-            eq(activityEvents.code, "purchase_recorded"),
+            eq(activityEventsAllAudiences.orderId, input.attemptId),
+            eq(activityEventsAllAudiences.code, "purchase_recorded"),
           ),
         ),
     ).toHaveLength(1);

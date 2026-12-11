@@ -1,6 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, cards, people, personRoles, shops, trips, userAccounts } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
@@ -25,7 +33,7 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       .returning();
     if (!shop) throw new Error("shop missing");
     const [staff] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Staff" })
       .returning();
     if (!staff) throw new Error("staff missing");
@@ -34,7 +42,7 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       .insert(userAccounts)
       .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Race trip",
@@ -45,7 +53,7 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       .returning();
     if (!trip) throw new Error("trip missing");
     const [first, second] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "One", email: "one@example.com", dateOfBirth: "1990-01-01" },
         { shopId: shop.id, fullName: "Two", dateOfBirth: "1991-01-01" },
@@ -124,7 +132,10 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       .where(eq(bookings.tripId, trip.id));
     for (const seat of seats) {
       if (seat.personId)
-        await pg.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, seat.personId));
+        await pg.db
+          .update(peopleWithRemoved)
+          .set({ dateOfBirth: null })
+          .where(eq(peopleWithRemoved.id, seat.personId));
     }
     const [party] = (await planPartyTeams(pg.db, shop.id, trip.id)).ageUnconfirmed;
     if (!party) throw new Error("expected an unconfirmed party");
@@ -240,12 +251,15 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       });
       const writer = pg.connect().transaction(async (tx) => {
         if (change === "date of birth") {
-          await tx.update(people).set({ dateOfBirth: "2018-01-01" }).where(eq(people.id, first.id));
+          await tx
+            .update(peopleWithRemoved)
+            .set({ dateOfBirth: "2018-01-01" })
+            .where(eq(peopleWithRemoved.id, first.id));
         } else if (change === "card status") {
           await tx
-            .select({ id: people.id })
-            .from(people)
-            .where(eq(people.id, first.id))
+            .select({ id: peopleWithRemoved.id })
+            .from(peopleWithRemoved)
+            .where(eq(peopleWithRemoved.id, first.id))
             .for("no key update");
           await tx
             .update(cards)
@@ -253,9 +267,9 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
             .where(and(eq(cards.id, card.id), eq(cards.kind, "level")));
         } else if (change === "new card") {
           await tx
-            .select({ id: people.id })
-            .from(people)
-            .where(eq(people.id, first.id))
+            .select({ id: peopleWithRemoved.id })
+            .from(peopleWithRemoved)
+            .where(eq(peopleWithRemoved.id, first.id))
             .for("no key update");
           await tx.insert(cards).values({
             kind: "level",
@@ -386,7 +400,10 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
     }
     expect((await erasing).ok).toBe(true);
     expect((await importing)?.cardsAdded).toBe(0);
-    const [person] = await pg.db.select().from(people).where(eq(people.id, first.id));
+    const [person] = await pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, first.id));
     expect(person?.anonymizedAt).not.toBeNull();
     expect(person?.email).toBeNull();
     expect(person?.fullName).not.toBe("One");
@@ -402,7 +419,7 @@ describePostgres("one-tap planning against erasure", () => {
       .returning();
     if (!shop) throw new Error("shop missing");
     const [staff, diver] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Owner" },
         { shopId: shop.id, fullName: "Maya Stone", dateOfBirth: "1990-01-01" },
@@ -414,7 +431,7 @@ describePostgres("one-tap planning against erasure", () => {
       .insert(userAccounts)
       .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Maya Stone charter",
@@ -484,7 +501,10 @@ describePostgres("one-tap planning against erasure", () => {
     const [teamResult] = await (teamed ?? Promise.resolve([]));
     expect(eraseResult).toMatchObject({ status: "fulfilled", value: { ok: true } });
     expect(teamResult?.status).toBe("fulfilled");
-    const [saved] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [saved] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved?.title).toBe("Maya Stone charter");
     expect(await listTripBuddyTeams(pg.db, shop.id, trip.id)).toHaveLength(0);
   });

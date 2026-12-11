@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getRentalFit, recordRentalFit, recordRentalFitNote } from "@/db/gear/rental-fit";
 import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
-import { internalNotes, people, personRoles, rentalFitProfiles } from "@/db/schema";
+import { internalNotes, peopleWithRemoved, personRoles, rentalFitProfiles } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -19,14 +19,14 @@ const ctx = fileScopedShopContext();
 async function mergedAway() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   const [gone, kept] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
       { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
@@ -61,24 +61,24 @@ describe("writeTargetPersonId", () => {
   it("is nothing when the record it ends on is erased or removed", async () => {
     const { db, shop, goneId, keptId } = await mergedAway();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, keptId));
+      .where(eq(peopleWithRemoved.id, keptId));
     expect(await writeTargetPersonId(db, shop.id, goneId)).toBeNull();
     expect(await writeTargetPersonId(db, shop.id, keptId)).toBeNull();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: null, deletedAt: nowDate() })
-      .where(eq(people.id, keptId));
+      .where(eq(peopleWithRemoved.id, keptId));
     expect(await writeTargetPersonId(db, shop.id, goneId)).toBeNull();
   });
 
   it("refuses a note for a shell whose survivor was erased, and writes none", async () => {
     const { db, shop, owner, goneId, keptId } = await mergedAway();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, keptId));
+      .where(eq(peopleWithRemoved.id, keptId));
     const note = await addDiverNote(db, {
       shopId: shop.id,
       personId: goneId,

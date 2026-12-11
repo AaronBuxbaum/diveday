@@ -14,7 +14,7 @@
  */
 
 import { configuredValue } from "@/lib/platform/configured";
-import type { NotificationEnvironment } from "./provider";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * DiveDay's own public origin. Compiled in rather than deployed as
@@ -26,12 +26,12 @@ import type { NotificationEnvironment } from "./provider";
 export const APP_ORIGIN = "https://www.dive.day";
 
 /** The configured origin before validation: the override, or DiveDay's own. */
-export function appHost(env: NotificationEnvironment = process.env): string | undefined {
+export function appHost(env: Environment = liveEnvironment()): string | undefined {
   return configuredValue(env.APP_HOST, APP_ORIGIN);
 }
 
 /** A server-only canonical origin for bearer-token links; never derive this from a request header. */
-export function publicAppUrl(env: NotificationEnvironment = process.env): string | null {
+export function publicAppUrl(env: Environment = liveEnvironment()): string | null {
   const result = checkPublicHost(appHost(env), env.NODE_ENV === "production");
   return result.status === "valid" ? result.origin : null;
 }

@@ -3,7 +3,13 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookingCapabilities, bookings, people, shops, trips } from "@/db/schema";
+import {
+  bookingCapabilities,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import {
@@ -149,9 +155,9 @@ describe("issuing is get-or-create", () => {
     });
     const later = new Date(trip.endsAt.getTime() + 90 * DAY_MS);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(trip.startsAt.getTime() + 90 * DAY_MS), endsAt: later })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     const moved = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId,
@@ -447,14 +453,14 @@ describe("one token door", () => {
       }),
     );
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         mergedIntoPersonId: survivor,
         mergedAt: nowDate(),
         mergedByPersonId: survivor,
         deletedAt: nowDate(),
       })
-      .where(eq(people.id, loser ?? ""));
+      .where(eq(peopleWithRemoved.id, loser ?? ""));
     expect(
       await verifyBookingCapability(db, { token: issued?.token ?? "", purpose: "readiness" }),
     ).toBeNull();

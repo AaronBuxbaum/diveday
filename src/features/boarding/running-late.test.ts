@@ -1,12 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import { activityEvents, bookings, people, shops, trips } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";
 import {
@@ -43,9 +50,9 @@ async function context() {
   });
   if (!booked.ok) throw new Error("setup booking failed");
   const [diver] = await db
-    .select({ id: people.id, phone: people.phone })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.email, DIVER.email)))
+    .select({ id: peopleWithRemoved.id, phone: peopleWithRemoved.phone })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, DIVER.email)))
     .limit(1);
   if (!diver) throw new Error("setup diver missing");
   // Half an hour before the boat leaves: the ordinary moment to say it.
@@ -68,12 +75,15 @@ async function context() {
 /** The trail lines filed on the diver's record for a staff-marked late message. */
 async function lateLines(personId: string) {
   return ctx.db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, personId),
-        eq(activityEvents.code, "running_late_from_message"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "running_late_from_message"),
       ),
     );
 }
@@ -109,8 +119,8 @@ describe("markBookingRunningLate", () => {
     await markBookingRunningLate(db, { shopId: shop.id, bookingId, now });
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, bookingId));
     expect(events.filter((event) => event.code === "desk_running_late")).toMatchObject([
       { shopId: shop.id, tripId: trip.id, subjectPersonId: personId, actorPersonId: null },
     ]);
@@ -145,7 +155,10 @@ describe("markBookingRunningLate", () => {
       status: "closed",
     });
     await markArrived(db, bookingId, { status: "cleared" });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await markBookingRunningLate(db, { shopId: shop.id, bookingId, now })).toEqual({
       status: "closed",
     });
@@ -333,9 +346,9 @@ describe("a message from a sender holding two seats in the window", () => {
     // The second boat sails eight hours after the first, inside the same day.
     const startsAt = new Date(trip.startsAt.getTime() + 8 * HOUR_MS);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
     return { ...base, secondBookingId: second.bookingId, secondTripId: other.id };
   }
 
@@ -403,9 +416,9 @@ describe("a message from a sender holding two seats in the window", () => {
     const receivedAt = new Date(trip.startsAt.getTime() - 20 * HOUR_MS);
     const later = new Date(receivedAt.getTime() + 30 * HOUR_MS);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: later, endsAt: new Date(later.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, secondTripId));
+      .where(eq(tripsWithDeleted.id, secondTripId));
     expect(
       await markMessageRunningLate(db, {
         shopId: shop.id,
@@ -448,7 +461,10 @@ describe("markPhoneRunningLate (a LATE text)", () => {
 
   it("ignores a deleted diver record's number", async () => {
     const { db, personId, now } = await context();
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, personId));
     expect(await markPhoneRunningLate(db, { phone: E164, now })).toEqual({ status: "closed" });
   });
 });
@@ -479,8 +495,8 @@ describe("one statement for the people travelling together", () => {
     expect(await lateAt(member.bookingId)).toEqual(now);
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "desk_running_late"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "desk_running_late"));
     expect(
       events.filter((event) => [lead.bookingId, member.bookingId].includes(event.bookingId ?? "")),
     ).toMatchObject([{ actorPersonId: null }, { actorPersonId: null }]);
@@ -562,8 +578,8 @@ describe("one statement for the people travelling together", () => {
     expect(await lateAt(member.bookingId)).toEqual(receivedAt);
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "desk_running_late"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "desk_running_late"));
     expect(
       events.filter((event) => [lead.bookingId, member.bookingId].includes(event.bookingId ?? "")),
     ).toMatchObject([{ actorPersonId }, { actorPersonId }]);

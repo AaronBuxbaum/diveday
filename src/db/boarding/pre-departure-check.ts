@@ -3,8 +3,13 @@ import { canPersonManageSafetyChecklist, requireActiveStaffId } from "@/db/accou
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
-import { people, preDepartureCheckEvents, preDepartureChecklistItems, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  includingRemoved,
+  peopleWithRemoved,
+  preDepartureCheckEvents,
+  preDepartureChecklistItems,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/boarding/offline-events";
 import {
@@ -243,9 +248,12 @@ export async function latestPreDepartureChecksForTrip(
   asOf?: Date,
 ): Promise<Map<string, PreDepartureCheckState>> {
   const rows = await db
-    .select({ event: preDepartureCheckEvents, recorder: people })
+    .select({ event: preDepartureCheckEvents, recorder: peopleWithRemoved })
     .from(preDepartureCheckEvents)
-    .innerJoin(people, eq(people.id, preDepartureCheckEvents.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, preDepartureCheckEvents.recordedByPersonId),
+    )
     .where(
       and(
         eq(preDepartureCheckEvents.shopId, shopId),
@@ -420,11 +428,17 @@ export async function recordPreDepartureCheck(
         // (55P03) and stays queued on the device rather than hanging the sync.
         await boundLockWaits(tx);
         const [trip] = await tx
-          .select({ id: trips.id })
-          .from(trips)
-          .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+          .select({ id: tripsWithDeleted.id })
+          .from(tripsWithDeleted)
+          .where(
+            and(
+              eq(tripsWithDeleted.id, input.tripId),
+              eq(tripsWithDeleted.shopId, input.shopId),
+              isNull(tripsWithDeleted.deletedAt),
+            ),
+          )
           .limit(1)
-          .for("no key update", { of: trips });
+          .for("no key update", { of: tripsWithDeleted });
         // Asked again under that lock, where the first request's commit shows.
         // Without it a replayed `cleared` reads its own first copy as the newest
         // row and is refused as superseded.

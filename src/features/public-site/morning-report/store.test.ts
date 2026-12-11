@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, executedDives, trips } from "@/db/schema";
+import { courses, executedDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
@@ -40,7 +40,10 @@ describe("readMorningReport", () => {
 
   it("leaves out a private charter and a dive older than the week", async () => {
     const charter = await loggedDive({ endedHoursAgo: 2, visibility: "Charter vis" });
-    await ctx.db.update(trips).set({ isPrivate: true }).where(eq(trips.id, charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, charter.id));
     await loggedDive({ endedHoursAgo: 24 * 9, visibility: "Old vis" });
     const found = await report();
     expect(visibilities(found)).not.toContain("Charter vis");
@@ -73,7 +76,7 @@ describe("readMorningReport", () => {
       priceCents: 13000,
     });
     await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         { ...departure("Held two-tank", 1), conditionsHold: true },
         { ...departure("Open Water session", 2), courseId: course.id },

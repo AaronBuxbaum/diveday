@@ -12,6 +12,7 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { tripHasFinalHome } from "@/db/trips/trip-editability";
 import {
@@ -21,7 +22,6 @@ import {
   type DepartureWindow,
   getTripCrewIds,
   legWindow,
-  liveTrip,
   proposedDepartureWindows,
   seatNotCancelled,
 } from "@/db/trips/trips";
@@ -71,7 +71,7 @@ export async function getMovePreflight(
   const [trip] = await db
     .select({ status: trips.status, cancellationWindowHours: trips.cancellationWindowHours })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   // A departure that is not this shop's, or has been taken off the board, has
   // no preview — the panel simply shows its fields, exactly as it does today.
@@ -149,7 +149,7 @@ async function moveTurnarounds(
     })
     .from(trips)
     .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!moving) return [];
 
@@ -157,11 +157,11 @@ async function moveTurnarounds(
   const gapMs = minGap * 60_000;
   const from = new Date(Math.min(...proposed.map((day) => day.startsAt.getTime())) - gapMs);
   const to = new Date(Math.max(...proposed.map((day) => day.endsAt.getTime())) + gapMs);
-  const leg = legWindow(tripScheduleDays, trips);
+  const leg = legWindow(tripScheduleDays, tripsWithDeleted);
   const nearby = and(
-    eq(trips.shopId, shopId),
-    eq(trips.status, "scheduled"),
-    ne(trips.id, tripId),
+    eq(tripsWithDeleted.shopId, shopId),
+    eq(tripsWithDeleted.status, "scheduled"),
+    ne(tripsWithDeleted.id, tripId),
     lt(leg.startsAt, to),
     gt(leg.endsAt, from),
   );
@@ -171,15 +171,21 @@ async function moveTurnarounds(
   if (moving.boatId && moving.boatName) {
     const rows = await db
       .select({
-        otherTripId: trips.id,
-        title: trips.title,
-        legStartsAt: leg.startsAt.mapWith(trips.startsAt),
-        legEndsAt: leg.endsAt.mapWith(trips.endsAt),
+        otherTripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        legStartsAt: leg.startsAt.mapWith(tripsWithDeleted.startsAt),
+        legEndsAt: leg.endsAt.mapWith(tripsWithDeleted.endsAt),
       })
-      .from(trips)
-      .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
-      .where(and(liveTrip(), nearby, eq(trips.boatId, moving.boatId)))
-      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+      .from(tripsWithDeleted)
+      .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
+      .where(
+        and(isNull(tripsWithDeleted.deletedAt), nearby, eq(tripsWithDeleted.boatId, moving.boatId)),
+      )
+      .orderBy(
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      );
     for (const other of groupLegs(rows, (row) => row.otherTripId)) {
       const minutes = turnaroundGapMinutes(proposed, other.legs, minGap);
       if (minutes !== null) {
@@ -194,27 +200,31 @@ async function moveTurnarounds(
       .select({
         personId: tripAssignments.personId,
         fullName: people.fullName,
-        otherTripId: trips.id,
-        title: trips.title,
-        meetingPointLabel: trips.meetingPointLabel,
-        meetingPointAddress: trips.meetingPointAddress,
-        legStartsAt: leg.startsAt.mapWith(trips.startsAt),
-        legEndsAt: leg.endsAt.mapWith(trips.endsAt),
+        otherTripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        meetingPointLabel: tripsWithDeleted.meetingPointLabel,
+        meetingPointAddress: tripsWithDeleted.meetingPointAddress,
+        legStartsAt: leg.startsAt.mapWith(tripsWithDeleted.startsAt),
+        legEndsAt: leg.endsAt.mapWith(tripsWithDeleted.endsAt),
       })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
       .innerJoin(people, eq(people.id, tripAssignments.personId))
-      .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
+      .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
       .where(
         and(
-          liveTrip(),
+          isNull(tripsWithDeleted.deletedAt),
           nearby,
           inArray(tripAssignments.personId, crewIds),
           eq(people.shopId, shopId),
-          isNull(people.deletedAt),
         ),
       )
-      .orderBy(asc(people.fullName), asc(trips.startsAt), asc(trips.title), asc(trips.id));
+      .orderBy(
+        asc(people.fullName),
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      );
     for (const other of groupLegs(rows, (row) => `${row.personId}:${row.otherTripId}`)) {
       // A hand-off on the same dock is the plan: the crew member steps off one
       // boat and onto the next. Only a different meeting point costs travel.

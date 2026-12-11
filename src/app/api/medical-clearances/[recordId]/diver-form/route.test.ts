@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityEvents, shops, waiverRecords } from "@/db/schema";
+import { activityEventsAllAudiences, shops, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import {
@@ -119,9 +119,12 @@ describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
 
   async function opensOnTrail(db: Awaited<ReturnType<typeof waiverContext>>["db"]) {
     return db
-      .select({ actor: activityEvents.actorPersonId, subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "diver_medical_form_opened"));
+      .select({
+        actor: activityEventsAllAudiences.actorPersonId,
+        subject: activityEventsAllAudiences.subjectPersonId,
+      })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "diver_medical_form_opened"));
   }
 
   it("hands the form to a crew member who may record the answer, and writes it on the trail", async () => {
@@ -138,9 +141,9 @@ describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
     });
     expect(await opensOnTrail(db)).toEqual([{ actor: crew.person.id, subject: person.id }]);
     const [line] = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "diver_medical_form_opened"));
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "diver_medical_form_opened"));
     expect(line?.params.record).toBe(record.id);
   });
 

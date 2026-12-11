@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, not } from "drizzle-orm";
+import { and, eq, gte, inArray, not } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import {
@@ -6,7 +6,8 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import { tripReservationWindow } from "@/lib/gear/gear";
@@ -48,7 +49,6 @@ export async function flagFourUnitsOnTheReefBoat(
         eq(trips.shopId, shopId),
         eq(trips.title, REEF_TRIP_TITLE),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )
@@ -59,10 +59,10 @@ export async function flagFourUnitsOnTheReefBoat(
   const seats = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     // Seats still to come at the desk, as before arrival left the seat word.
     .where(and(eq(bookings.tripId, reef.id), eq(bookings.status, "booked"), not(seatCheckedIn)))
-    .orderBy(people.fullName)
+    .orderBy(peopleWithRemoved.fullName)
     .limit(4);
   const units = new Map(
     (

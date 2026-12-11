@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { readEnv } from "../lib/platform/env";
 import { inputsFingerprint } from "./db-template-inputs";
 
 /**
@@ -32,7 +33,7 @@ export const VARIANTS: readonly TemplateVariant[] = ["lean", "history", "empty"]
 // Worktrees can share a host-level node_modules volume. Allow a runner to
 // isolate its snapshot so another checkout cannot replace it mid-run.
 export const CACHE_DIR =
-  process.env.DIVEDAY_TEST_CACHE_DIR ??
+  readEnv("DIVEDAY_TEST_CACHE_DIR") ??
   path.join(process.cwd(), "node_modules", ".cache", "diveday");
 
 export type TemplateManifest = {

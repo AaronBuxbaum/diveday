@@ -4,11 +4,12 @@ import { notificationProviderForDb, sendNotification } from "@/db/messages/notif
 import { findOrCreatePerson } from "@/db/people/people";
 import {
   divePackages,
+  includingRemoved,
   orderLineItems,
   orders,
   type PackageGift,
   packageGifts,
-  people,
+  peopleWithRemoved,
   shops,
 } from "@/db/schema";
 import {
@@ -92,7 +93,7 @@ export async function sendDuePackageGifts(
   options: { now?: Date; emailProvider?: NotificationProvider; appOrigin?: string | null } = {},
 ): Promise<PackageGiftSweep> {
   const now = options.now ?? nowDate();
-  const buyer = aliasedTable(people, "buyer");
+  const buyer = aliasedTable(peopleWithRemoved, "buyer");
   // The latest date anywhere on earth today; each row is checked again in its
   // own shop's zone below.
   const latestToday = calendarDateInTimezone(now, "Pacific/Kiritimati");
@@ -106,7 +107,11 @@ export async function sendDuePackageGifts(
         timezone: shops.timezone,
         defaultLocale: shops.defaultLocale,
       },
-      recipient: { fullName: people.fullName, email: people.email, locale: people.locale },
+      recipient: {
+        fullName: peopleWithRemoved.fullName,
+        email: peopleWithRemoved.email,
+        locale: peopleWithRemoved.locale,
+      },
       buyerName: buyer.fullName,
       packageName: divePackages.name,
       diveCount: divePackages.diveCount,
@@ -117,9 +122,10 @@ export async function sendDuePackageGifts(
       orders,
       and(eq(orders.id, packageGifts.orderId), eq(orders.shopId, packageGifts.shopId)),
     )
-    // diveday:allow-deleted-people: an erased recipient has no email and is skipped below.
-    .innerJoin(people, eq(people.id, packageGifts.recipientPersonId))
-    // diveday:allow-deleted-people: the buyer's name as it stood; only the name is read.
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, packageGifts.recipientPersonId),
+    )
     .innerJoin(buyer, eq(buyer.id, orders.personId))
     .innerJoin(
       orderLineItems,

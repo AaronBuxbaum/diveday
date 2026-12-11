@@ -2,8 +2,16 @@ import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from 
 import { cache } from "react";
 import { withdrawUnspentCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { courses, divePackages, orders, people, shops, tripReviews, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  courses,
+  divePackages,
+  includingRemoved,
+  orders,
+  peopleWithRemoved,
+  shops,
+  tripReviews,
+  trips,
+} from "@/db/schema";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -153,7 +161,7 @@ export function listedShopScope(db: AppDb) {
       db
         .select({ one: trips.id })
         .from(trips)
-        .where(and(eq(trips.shopId, shops.id), eq(trips.status, "scheduled"), liveTrip())),
+        .where(and(eq(trips.shopId, shops.id), eq(trips.status, "scheduled"))),
     ),
   );
 }
@@ -371,10 +379,14 @@ export async function shoreAlertConsentRecorderName(
 ): Promise<string | null> {
   if (!shop.shoreAlertConsentByPersonId) return null;
   const [row] = await db
-    .select({ name: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: provenance names whoever recorded it.
-    .where(and(eq(people.id, shop.shoreAlertConsentByPersonId), eq(people.shopId, shop.id)))
+    .select({ name: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.id, shop.shoreAlertConsentByPersonId),
+        eq(peopleWithRemoved.shopId, shop.id),
+      ),
+    )
     .limit(1);
   return row?.name ?? null;
 }
@@ -423,7 +435,6 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
                 and(
                   eq(trips.shopId, shopId),
                   or(gt(trips.priceCents, 0), gt(trips.depositCents, 0)),
-                  liveTrip(),
                 ),
               ),
           ),

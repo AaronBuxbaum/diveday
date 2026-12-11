@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
@@ -8,8 +8,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
-import { bookings, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
@@ -98,10 +97,10 @@ export async function restoreBooking(
     // race a concurrent booking into an overfull boat.
     const [trip] = await tx
       .select()
-      .from(trips)
-      .where(and(eq(trips.id, booking.tripId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.id, booking.tripId), isNull(tripsWithDeleted.deletedAt)))
       .limit(1)
-      .for("no key update", { of: trips });
+      .for("no key update", { of: tripsWithDeleted });
     if (!trip) return "not_found";
     // Read under the same lock. A cancelled departure has no roster to
     // restore onto; reinstating the trip is the recovery, and then the undo

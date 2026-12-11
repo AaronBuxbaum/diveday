@@ -8,7 +8,13 @@
 import { and, eq } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
-import { bookingPayments, bookings, courses, trips } from "@/db/schema/index";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  includingDeleted,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 
 export type OrderBookingContext = {
   bookingId: string;
@@ -34,12 +40,12 @@ export async function getOrderBookingContext(
       bookingId: bookings.id,
       participantType: bookings.participantType,
       trip: {
-        id: trips.id,
-        title: trips.title,
-        startsAt: trips.startsAt,
-        priceCents: trips.priceCents,
-        snorkelerPriceCents: trips.snorkelerPriceCents,
-        riderPriceCents: trips.riderPriceCents,
+        id: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+        priceCents: tripsWithDeleted.priceCents,
+        snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+        riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       courseTitle: courses.title,
       coursePriceCents: courses.priceCents,
@@ -48,13 +54,15 @@ export async function getOrderBookingContext(
       paymentAmountCents: bookingPayments.amountCents,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: an order names the departure it was raised for, deleted or not.
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!row) return null;

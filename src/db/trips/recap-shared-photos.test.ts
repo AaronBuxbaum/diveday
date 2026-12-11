@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   addRecapPhoto,
@@ -167,7 +167,10 @@ describe("a photo shared with the boat (H-20261014-share-photo-with-boat)", () =
       .where(eq(bookings.id, bookingId));
     if (!seat) throw new Error("seat missing");
 
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect((await getRecapPageData(db, samBooking))?.photos.some((p) => p.sharedBy)).toBe(false);
   });
 

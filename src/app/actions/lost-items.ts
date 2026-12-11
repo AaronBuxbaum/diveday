@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { RecordLostItemState } from "@/components/lost-found/LostItemForm";
 import type { LostItemRowState } from "@/components/lost-found/LostItemRow";
-import { type AppDb, getDb } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import { recordLostItem, setLostItemStatus, tellLostItemOwner } from "@/features/day/lost-items";
-import { parseForm, readForm, single, text } from "@/features/platform/form-parse";
+import { single, text } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
@@ -28,28 +28,27 @@ async function revalidateLostItems(db: AppDb, shopId: string, tripId: string) {
 
 const recordForm = z.object({ bookingId: text(), description: text() });
 
-export async function recordLostItemAction(
-  tripId: string,
-  _previous: RecordLostItemState | undefined,
-  formData: FormData,
-): Promise<RecordLostItemState> {
-  const session = await requireStaffSession();
-  if (!z.uuid().safeParse(tripId).success) return { status: "refused", reason: "invalid" };
-  const form = readForm(recordForm, formData);
-  const seat = form.bookingId;
-  if (seat && !z.uuid().safeParse(seat).success) return { status: "refused", reason: "invalid" };
-  const db = await getDb();
-  const result = await recordLostItem(db, {
-    shopId: session.user.shopId,
-    tripId,
-    bookingId: seat || null,
-    description: form.description,
-    actorPersonId: session.user.personId,
-  });
-  if (!result.ok) return { status: "refused", reason: result.reason };
-  await revalidateLostItems(db, session.user.shopId, tripId);
-  return { status: "recorded", id: result.item.id };
-}
+export const recordLostItemAction = defineAnswer({
+  gate: "staff",
+  bound: z.string(),
+  takes: "state",
+  input: recordForm,
+  run: async ({ session, db }, form, tripId): Promise<RecordLostItemState> => {
+    if (!z.uuid().safeParse(tripId).success) return { status: "refused", reason: "invalid" };
+    const seat = form.bookingId;
+    if (seat && !z.uuid().safeParse(seat).success) return { status: "refused", reason: "invalid" };
+    const result = await recordLostItem(db, {
+      shopId: session.user.shopId,
+      tripId,
+      bookingId: seat || null,
+      description: form.description,
+      actorPersonId: session.user.personId,
+    });
+    if (!result.ok) return { status: "refused", reason: result.reason };
+    await revalidateLostItems(db, session.user.shopId, tripId);
+    return { status: "recorded", id: result.item.id };
+  },
+});
 
 const rowSchema = z.object({
   itemId: single(z.uuid()),
@@ -57,37 +56,34 @@ const rowSchema = z.object({
 });
 
 /** One row's buttons: tell the owner, mark returned or discarded, or reopen. */
-export async function lostItemRowAction(
-  tripId: string,
-  _previous: LostItemRowState | undefined,
-  formData: FormData,
-): Promise<LostItemRowState> {
-  const session = await requireStaffSession();
-  const parsed = parseForm(rowSchema, formData);
-  if (!parsed.ok || !z.uuid().safeParse(tripId).success) {
-    return { status: "refused", reason: "invalid" };
-  }
-  const db = await getDb();
-  const shopId = session.user.shopId;
-  // Lost and found switched off (the Features page): no list to work from,
-  // so a hand-built post changes nothing. Every item is kept.
-  if (!(await shopHasFeatureOn(db, shopId, "lostFound"))) {
-    return { status: "refused", reason: "not_found" };
-  }
-  const { itemId, intent } = parsed.data;
-  if (intent === "tell") {
-    const told = await tellLostItemOwner(db, { shopId, itemId });
+export const lostItemRowAction = defineAnswer({
+  gate: "staff",
+  bound: z.string(),
+  takes: "state",
+  input: rowSchema,
+  invalid: (): LostItemRowState => ({ status: "refused", reason: "invalid" }),
+  run: async ({ session, db }, { itemId, intent }, tripId): Promise<LostItemRowState> => {
+    if (!z.uuid().safeParse(tripId).success) return { status: "refused", reason: "invalid" };
+    const shopId = session.user.shopId;
+    // Lost and found switched off (the Features page): no list to work from,
+    // so a hand-built post changes nothing. Every item is kept.
+    if (!(await shopHasFeatureOn(db, shopId, "lostFound"))) {
+      return { status: "refused", reason: "not_found" };
+    }
+    if (intent === "tell") {
+      const told = await tellLostItemOwner(db, { shopId, itemId });
+      await revalidateLostItems(db, shopId, tripId);
+      return told.ok
+        ? { status: "told", channel: told.channel }
+        : { status: "refused", reason: told.reason };
+    }
+    const changed = await setLostItemStatus(db, {
+      shopId,
+      itemId,
+      status: intent,
+      actorPersonId: session.user.personId,
+    });
     await revalidateLostItems(db, shopId, tripId);
-    return told.ok
-      ? { status: "told", channel: told.channel }
-      : { status: "refused", reason: told.reason };
-  }
-  const changed = await setLostItemStatus(db, {
-    shopId,
-    itemId,
-    status: intent,
-    actorPersonId: session.user.personId,
-  });
-  await revalidateLostItems(db, shopId, tripId);
-  return changed ? { status: "resolved" } : { status: "refused", reason: "not_found" };
-}
+    return changed ? { status: "resolved" } : { status: "refused", reason: "not_found" };
+  },
+});

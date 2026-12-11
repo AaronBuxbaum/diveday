@@ -2,11 +2,17 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
-import { bookings, notificationSendQueue, people, trips as tripRows } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  peopleWithRemoved,
+  tripsWithDeleted as tripRows,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { sendDueReminders } from "@/features/messages/reminders";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import {
@@ -122,9 +128,9 @@ describe("sendFlySafeCorrections (#2927)", () => {
       { bookingId, name: "Pat Party", status: "follow_up" },
     ]);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: now })
-      .where(eq(people.id, (await seat(db, bookingId)).personId));
+      .where(eq(peopleWithRemoved.id, (await seat(db, bookingId)).personId));
     expect(await listFlySafeFollowUps(db, { shopId: shop.id, tripId: reef.id, now })).toEqual([]);
   });
 
@@ -622,7 +628,10 @@ describe("sendFlySafeCorrections (#2927)", () => {
     const { db, shop, reef, bookingId } = await toldSeat("flysafe-noaddress@example.com");
     await markDeco(db, reef.id);
     const row = await seat(db, bookingId);
-    await db.update(people).set({ email: null }).where(eq(people.id, row.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, row.personId));
     const mail = fakeEmail();
     expect(
       await sendFlySafeCorrections(db, {
@@ -796,7 +805,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
     expect(told.told).toBe(1);
 
     const other = await toldSeat("flysafe-sam@example.com");
-    await db.update(tripRows).set({ status: "cancelled" }).where(eq(tripRows.id, other.reef.id));
+    await db.update(tripRows).set(calledOffColumns()).where(eq(tripRows.id, other.reef.id));
     const calledOff = fakeEmail();
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
@@ -851,7 +860,10 @@ describe("sendFlySafeCorrections (#2927)", () => {
     expect(flySafeToldUncorrected([{ ...row, flySafeCorrectedAt: nowDate() }])).toBe(0);
     expect(flySafeToldUncorrected([{ ...row, status: "cancelled" }])).toBe(0);
     expect(flySafeToldUncorrected([{ ...row, flySafeHoursTold: null }])).toBe(0);
-    const [person] = await db.select().from(people).where(eq(people.id, row.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, row.personId));
     expect(person?.email).toBe("flysafe-pat@example.com");
   });
 });

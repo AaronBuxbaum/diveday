@@ -108,6 +108,11 @@ export function minorToMajor(minorUnits: number, currency: string): number {
   return minorUnits / currencyMinorUnits(currency);
 }
 
+export function minorToMajorText(minorUnits: number, currency: string): string {
+  const major = minorToMajor(minorUnits, currency);
+  return Number.isInteger(major) ? String(major) : major.toFixed(currencyFractionDigits(currency));
+}
+
 /**
  * A major-unit number a human typed as stored minor units, e.g. 130 usd →
  * 13000. Rounds, because `12.1 * 100` is `1209.9999...` in binary floating

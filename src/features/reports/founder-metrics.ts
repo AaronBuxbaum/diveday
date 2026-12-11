@@ -1,17 +1,19 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
-import { markBookingId, seatMarks } from "@/db/boarding/roll-call-subject";
+import { markBookingId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { seatMarks } from "@/db/schema";
 import {
+  includingDeleted,
+  includingRemoved,
   notificationRateLimitState,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
   shopMilestones,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
@@ -38,7 +40,7 @@ import { nowDate } from "@/lib/time/clock";
 export function realShop() {
   return and(
     eq(shops.isDemo, false),
-    sql`exists (select 1 from ${userAccounts} inner join ${people} on ${people.id} = ${userAccounts.personId} where ${people.shopId} = ${shops.id})`,
+    sql`exists (select 1 from ${userAccounts} inner join ${includingRemoved(peopleWithRemoved)} on ${peopleWithRemoved.id} = ${userAccounts.personId} where ${peopleWithRemoved.shopId} = ${shops.id})`,
   );
 }
 
@@ -51,33 +53,34 @@ export async function departureRollCallEvents(
   db: DbExecutor,
   range: { from: CalendarDate; to: CalendarDate },
 ): Promise<DepartureRollCallEvent[]> {
-  const localDay = sql<string>`to_char(${trips.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`;
+  const localDay = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`;
   return (
     db
       .select({
-        shopId: rollCallEvents.shopId,
-        bookingId: markBookingId(),
+        shopId: seatMarks.shopId,
+        bookingId: markBookingId(seatMarks),
         localDay,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
-        createdAt: rollCallEvents.createdAt,
-        seq: rollCallEvents.seq,
+        status: seatMarks.status,
+        occurredAt: seatMarks.occurredAt,
+        createdAt: seatMarks.createdAt,
+        seq: seatMarks.seq,
       })
-      // diveday:allow-unscoped-event: founder metrics read every real shop's
-      // departure roll calls at once, by design; `shopId` is projected per row.
-      .from(rollCallEvents)
+      // biome-ignore lint/plugin/eventScope: founder metrics read every real shop's departure roll calls at once, by design; shopId is projected per row
+      .from(seatMarks)
       .innerJoin(
-        trips,
-        and(eq(trips.id, rollCallEvents.tripId), eq(trips.shopId, rollCallEvents.shopId)),
+        tripsWithDeleted,
+        and(
+          eq(tripsWithDeleted.id, seatMarks.tripId),
+          eq(tripsWithDeleted.shopId, seatMarks.shopId),
+        ),
       )
-      .innerJoin(shops, eq(shops.id, rollCallEvents.shopId))
+      .innerJoin(shops, eq(shops.id, seatMarks.shopId))
       .where(
         and(
           realShop(),
-          liveTrip(),
-          notRehearsal(),
-          seatMarks(),
-          eq(rollCallEvents.checkpoint, "departure"),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
+          eq(seatMarks.checkpoint, "departure"),
           gte(localDay, range.from),
           lte(localDay, range.to),
         ),
@@ -116,12 +119,11 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
     {
       milestone: "first_departure",
       rows: db
-        .select({ shopId: trips.shopId, reachedAt: min(trips.createdAt) })
-        .from(trips)
-        // diveday:allow-deleted-trips: a departure that was scheduled and later deleted was still the shop's first step onto the board
-        .innerJoin(shops, eq(shops.id, trips.shopId))
-        .where(and(realShop(), notRehearsal()))
-        .groupBy(trips.shopId),
+        .select({ shopId: tripsWithDeleted.shopId, reachedAt: min(tripsWithDeleted.createdAt) })
+        .from(includingDeleted(tripsWithDeleted))
+        .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+        .where(and(realShop(), notRehearsal(tripsWithDeleted)))
+        .groupBy(tripsWithDeleted.shopId),
     },
     {
       milestone: "first_signed_waiver",
@@ -142,13 +144,12 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
     {
       milestone: "first_roll_call",
       rows: db
-        .select({ shopId: rollCallEvents.shopId, reachedAt: min(rollCallEvents.occurredAt) })
-        // diveday:allow-unscoped-event: each real shop's first boarding, every
-        // shop in one pass, grouped by shop.
-        .from(rollCallEvents)
-        .innerJoin(shops, eq(shops.id, rollCallEvents.shopId))
-        .where(and(realShop(), seatMarks(), eq(rollCallEvents.status, "boarded")))
-        .groupBy(rollCallEvents.shopId),
+        .select({ shopId: seatMarks.shopId, reachedAt: min(seatMarks.occurredAt) })
+        // biome-ignore lint/plugin/eventScope: each real shop's first boarding, every shop in one pass, grouped by shop
+        .from(seatMarks)
+        .innerJoin(shops, eq(shops.id, seatMarks.shopId))
+        .where(and(realShop(), eq(seatMarks.status, "boarded")))
+        .groupBy(seatMarks.shopId),
     },
   ];
 

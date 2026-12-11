@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   comparableDepartures,
@@ -38,9 +39,9 @@ async function departure(
   if (!trip) throw new Error("trip not created");
   for (let seat = 0; seat < input.booked; seat += 1) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Open Seat Diver ${seat}` })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("person not created");
     await db
       .insert(bookings)
@@ -77,9 +78,15 @@ describe("comparableDepartures", () => {
     const short = await departure(db, shop.id, { daysAgo: 1, capacity: 4, booked: 1 });
     await departure(db, shop.id, { daysAgo: 120, capacity: 1, booked: 1 });
     const deleted = await departure(db, shop.id, { daysAgo: 3, capacity: 1, booked: 1 });
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, deleted.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, deleted.id));
     const cancelled = await departure(db, shop.id, { daysAgo: 2, capacity: 1, booked: 1 });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelled.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, cancelled.id));
     expect((await comparableDepartures(db, shop.id, [short])).get(short.id)).toBeNull();
   });
 
@@ -146,9 +153,15 @@ describe("getMonthDeparturesWithEmptySeats", () => {
   it("leaves out a cancelled or deleted departure and another shop's", async () => {
     const { db, shop } = ctx;
     const cancelled = await departure(db, shop.id, { daysAgo: 1, capacity: 6, booked: 1 });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelled.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, cancelled.id));
     const deleted = await departure(db, shop.id, { daysAgo: 2, capacity: 6, booked: 0 });
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, deleted.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, deleted.id));
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Reef", slug: "other-reef-empty-seats", timezone: "UTC" })

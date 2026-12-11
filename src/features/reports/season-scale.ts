@@ -1,8 +1,14 @@
-import { and, asc, countDistinct, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatHeld } from "@/db/trips/trips";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
 
 import { shopDayBounds } from "@/lib/time/zoned";
 
@@ -53,10 +59,7 @@ export async function seasonScale(
   now: Date,
 ): Promise<SeasonScale> {
   const { from, to } = shopDayBounds(now, timeZone);
-  // A departure the shop deleted takes its seats out of the count with it, and
-  // `liveTrip()` is what `pnpm check:repo`'s live-trips guard requires of every
-  // read that joins through `trips`.
-  const seatIsLive = and(eq(bookings.shopId, shopId), seatHeld, liveTrip(), notRehearsal());
+  const seatIsLive = and(eq(bookings.shopId, shopId), seatHeld, notRehearsal(tripsWithDeleted));
 
   const [before, today, earliest] = await queryAll(db, [
     () =>
@@ -64,20 +67,27 @@ export async function seasonScale(
         .select({ divers: countDistinct(bookings.personId) })
         .from(bookings)
         // diveday:allow-rehearsal: `seatIsLive` carries the filter.
-        .innerJoin(trips, eq(bookings.tripId, trips.id))
-        .where(and(seatIsLive, gte(trips.startsAt, seasonStart), lt(trips.startsAt, from))),
+        .innerJoin(tripsWithDeleted, eq(bookings.tripId, tripsWithDeleted.id))
+        .where(
+          and(
+            seatIsLive,
+            isNull(tripsWithDeleted.deletedAt),
+            gte(tripsWithDeleted.startsAt, seasonStart),
+            lt(tripsWithDeleted.startsAt, from),
+          ),
+        ),
     () =>
       db
         .select({
           personId: bookings.personId,
-          diverName: people.fullName,
-          departureAt: trips.startsAt,
+          diverName: peopleWithRemoved.fullName,
+          departureAt: tripsWithDeleted.startsAt,
           // Answered per seat in SQL rather than by handing the domain layer a
           // set of every person who has dived this season: the shop day is
           // bounded, the season is not.
           seenEarlierThisSeason: sql<boolean>`exists (
             select 1 from ${bookings} as earlier
-            join ${trips} as earlier_trip on earlier_trip.id = earlier.trip_id
+            join ${tripsWithDeleted} as earlier_trip on earlier_trip.id = earlier.trip_id
             where earlier.person_id = ${bookings.personId}
               and earlier.shop_id = ${shopId}
               and earlier.status = 'booked'
@@ -89,9 +99,16 @@ export async function seasonScale(
         })
         .from(bookings)
         // diveday:allow-rehearsal: `seatIsLive` carries the filter.
-        .innerJoin(trips, eq(bookings.tripId, trips.id))
-        .innerJoin(people, eq(bookings.personId, people.id))
-        .where(and(seatIsLive, gte(trips.startsAt, from), lt(trips.startsAt, to)))
+        .innerJoin(tripsWithDeleted, eq(bookings.tripId, tripsWithDeleted.id))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(bookings.personId, peopleWithRemoved.id))
+        .where(
+          and(
+            seatIsLive,
+            isNull(tripsWithDeleted.deletedAt),
+            gte(tripsWithDeleted.startsAt, from),
+            lt(tripsWithDeleted.startsAt, to),
+          ),
+        )
         // **Total, and predictable — not merely total.** This order picks the
         // person the home *names*: `factOfScaleFor` walks these seats in
         // order and stops at the one that crosses the hundred, so whoever is
@@ -111,9 +128,9 @@ export async function seasonScale(
         // predictable key costs nothing; `asc(bookings.id)` stays last as the
         // only resort for two identically-named divers seated in one instant.
         .orderBy(
-          asc(trips.startsAt),
+          asc(tripsWithDeleted.startsAt),
           asc(bookings.createdAt),
-          asc(people.fullName),
+          asc(peopleWithRemoved.fullName),
           asc(bookings.id),
         ),
     () =>
@@ -123,8 +140,7 @@ export async function seasonScale(
         .where(
           and(
             eq(trips.shopId, shopId),
-            liveTrip(),
-            notRehearsal(),
+            notRehearsal(trips),
             gte(trips.startsAt, seasonStart),
             lt(trips.startsAt, to),
           ),

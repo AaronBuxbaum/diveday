@@ -614,11 +614,21 @@ async function main() {
     //    Its stderr is filtered to its own vetted lines, as pg_restore's is.
     const verifyStderr = join(workdir, "verify.stderr");
     const verify = withStderrFile(verifyStderr, (stderrFd) =>
-      runBounded("pnpm", ["exec", "tsx", "scripts/restore-drill-verify.ts"], {
-        stdio: ["ignore", "inherit", stderrFd],
-        env: subprocessEnv(process.env, { NODE_ENV: "production", RESTORE_DATABASE_URL: uri }),
-        timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
-      }),
+      runBounded(
+        "pnpm",
+        [
+          "exec",
+          "tsx",
+          "--import",
+          "./scripts/server-only-outside-next.cjs",
+          "scripts/restore-drill-verify.ts",
+        ],
+        {
+          stdio: ["ignore", "inherit", stderrFd],
+          env: subprocessEnv(process.env, { NODE_ENV: "production", RESTORE_DATABASE_URL: uri }),
+          timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
+        },
+      ),
     );
     for (const line of ownLines(readFileSync(verifyStderr, "utf8"), "restore-drill-verify: ")) {
       console.error(line);

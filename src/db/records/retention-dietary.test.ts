@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { DIETARY_NOTE_RETENTION_DAYS } from "@/features/records/retention/rules";
 import {
   clearExpiredDietaryNotes,
@@ -16,9 +16,12 @@ const NOW = nowDate();
 afterEach(() => vi.restoreAllMocks());
 
 async function seats(db: AppDb, shopId: string, daysAgo: number[], deleted = false) {
-  const [diver] = await db.insert(people).values({ shopId, fullName: "Lunch Keeper" }).returning();
+  const [diver] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName: "Lunch Keeper" })
+    .returning();
   const departures = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       daysAgo.map((age) => {
         const startsAt = new Date(NOW.getTime() - age * DAY_MS);
@@ -197,12 +200,12 @@ describe("dietary retention", () => {
   it("does not clear a note after its departure has moved inside the window", async () => {
     const [seat] = await seats(ctx.db, ctx.shop.id, [31]);
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: NOW,
         endsAt: new Date(NOW.getTime() + 4 * 3_600_000),
       })
-      .where(eq(trips.id, seat.tripId));
+      .where(eq(tripsWithDeleted.id, seat.tripId));
     expect(await clearExpiredDietaryNotes(ctx.db, NOW)).toBe(0);
     expect((await stored(ctx.db, [seat.id]))[0]?.dietaryNote).toBe("Private dietary words");
   });

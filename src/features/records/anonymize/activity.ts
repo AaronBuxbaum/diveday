@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, ne, not, notInArray, or, sql } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   buddyTeamEvents,
   recapPulses,
   reviewModerationEvents,
@@ -77,32 +77,32 @@ export async function scrubActivityEvents(
   // same three handles as the redaction below; it carries no names, so the
   // name match has nothing to find in one.
   await tx
-    .delete(activityEvents)
+    .delete(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        inArray(activityEvents.code, [...DESK_ONLY_CODES]),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        inArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
         or(
-          owned ? inArray(activityEvents.bookingId, bookingIds) : undefined,
-          eq(activityEvents.actorPersonId, personId),
-          eq(activityEvents.subjectPersonId, personId),
+          inArray(activityEventsAllAudiences.bookingId, bookingIds),
+          eq(activityEventsAllAudiences.actorPersonId, personId),
+          eq(activityEventsAllAudiences.subjectPersonId, personId),
         ),
       ),
     );
 
   await tx
-    .update(activityEvents)
+    .update(activityEventsAllAudiences)
     .set({
       subjectPersonId: null,
-      params: sql`jsonb_strip_nulls(jsonb_build_object('actor', ${activityEvents.params} -> 'actor'))`,
+      params: sql`jsonb_strip_nulls(jsonb_build_object('actor', ${activityEventsAllAudiences.params} -> 'actor'))`,
     })
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.code, "order_refunded"),
-        eq(activityEvents.subjectPersonId, personId),
-        ne(activityEvents.actorPersonId, personId),
-        isNull(activityEvents.bookingId),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.code, "order_refunded"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        ne(activityEventsAllAudiences.actorPersonId, personId),
+        isNull(activityEventsAllAudiences.bookingId),
       ),
     );
 
@@ -114,32 +114,41 @@ export async function scrubActivityEvents(
   // such payload carries it. A line about the erased person themselves, on
   // their own seat or record, is left to the whole-line statement below.
   const wroteAboutSomeoneElse = and(
-    eq(activityEvents.actorPersonId, personId),
-    or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
-    or(isNull(activityEvents.subjectPersonId), ne(activityEvents.subjectPersonId, personId)),
+    eq(activityEventsAllAudiences.actorPersonId, personId),
+    or(
+      isNotNull(activityEventsAllAudiences.subjectPersonId),
+      isNotNull(activityEventsAllAudiences.bookingId),
+    ),
+    or(
+      isNull(activityEventsAllAudiences.subjectPersonId),
+      ne(activityEventsAllAudiences.subjectPersonId, personId),
+    ),
     owned
-      ? or(isNull(activityEvents.bookingId), notInArray(activityEvents.bookingId, bookingIds))
+      ? or(
+          isNull(activityEventsAllAudiences.bookingId),
+          notInArray(activityEventsAllAudiences.bookingId, bookingIds),
+        )
       : undefined,
-    sql`${activityEvents.params} ? 'actor'`,
-    ne(activityEvents.code, ACTIVITY_REDACTED.code),
+    sql`${activityEventsAllAudiences.params} ? 'actor'`,
+    ne(activityEventsAllAudiences.code, ACTIVITY_REDACTED.code),
   );
   await tx
-    .update(activityEvents)
+    .update(activityEventsAllAudiences)
     .set({
-      params: sql`jsonb_set(${activityEvents.params}, '{actor}', to_jsonb(${ANONYMIZED_PERSON_NAME}::text))`,
+      params: sql`jsonb_set(${activityEventsAllAudiences.params}, '{actor}', to_jsonb(${ANONYMIZED_PERSON_NAME}::text))`,
     })
-    .where(and(eq(activityEvents.shopId, shopId), wroteAboutSomeoneElse));
+    .where(and(eq(activityEventsAllAudiences.shopId, shopId), wroteAboutSomeoneElse));
 
   await tx
-    .update(activityEvents)
+    .update(activityEventsAllAudiences)
     .set(ACTIVITY_REDACTED)
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
+        eq(activityEventsAllAudiences.shopId, shopId),
         or(
-          owned ? inArray(activityEvents.bookingId, bookingIds) : undefined,
-          and(eq(activityEvents.actorPersonId, personId), not(wroteAboutSomeoneElse)),
-          eq(activityEvents.subjectPersonId, personId),
+          inArray(activityEventsAllAudiences.bookingId, bookingIds),
+          and(eq(activityEventsAllAudiences.actorPersonId, personId), not(wroteAboutSomeoneElse)),
+          eq(activityEventsAllAudiences.subjectPersonId, personId),
         ),
       ),
     );
@@ -150,16 +159,16 @@ export async function scrubActivityEvents(
   const nameMatch = activityMessageNameMatch(ctx.fullName);
   if (nameMatch) {
     const byName = await tx
-      .update(activityEvents)
+      .update(activityEventsAllAudiences)
       .set(ACTIVITY_REDACTED)
       .where(
         and(
-          eq(activityEvents.shopId, shopId),
+          eq(activityEventsAllAudiences.shopId, shopId),
           nameMatch,
-          ne(activityEvents.code, ACTIVITY_REDACTED.code),
+          ne(activityEventsAllAudiences.code, ACTIVITY_REDACTED.code),
         ),
       )
-      .returning({ id: activityEvents.id });
+      .returning({ id: activityEventsAllAudiences.id });
     logFuzzyMatch(ctx, "activity_event_name", byName.length);
   }
   return [];
@@ -193,6 +202,7 @@ export async function scrubBuddyTrail(
   const buddyNameMatch = buddyMemberNameMatch(ctx.fullName);
   if (buddyNameMatch) {
     const scrubbed = await tx
+      // biome-ignore lint/plugin/buddyTeamWrite: erasure redacts the erased person's name inside past team events and keeps every element, so the trail still counts the team
       .update(buddyTeamEvents)
       .set({
         memberNames: sql`(

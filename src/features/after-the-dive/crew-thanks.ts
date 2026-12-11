@@ -1,7 +1,6 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { people, tripReviews, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { includingRemoved, peopleWithRemoved, tripReviews, trips } from "@/db/schema/index";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 
 /**
@@ -38,16 +37,14 @@ export async function readCrewThanks(
     .select({ text: tripReviews.crewThanks, tripTitle: trips.title, startsAt: trips.startsAt })
     .from(tripReviews)
     .innerJoin(trips, eq(trips.id, tripReviews.tripId))
-    // diveday:allow-deleted-people: an erased diver's review already lost its thanks (scrubReviews).
-    .innerJoin(people, eq(people.id, tripReviews.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, tripReviews.personId))
     .where(
       and(
         eq(tripReviews.shopId, shopId),
         eq(tripReviews.crewThanksPersonId, crewPersonId),
         eq(tripReviews.crewThanksRuling, "passed"),
         gte(tripReviews.createdAt, since),
-        isNull(people.anonymizedAt),
-        liveTrip(),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .orderBy(desc(tripReviews.createdAt), asc(trips.title), desc(tripReviews.id))

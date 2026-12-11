@@ -7,7 +7,15 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  notificationDeliveries,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
@@ -153,27 +161,27 @@ export async function planReadinessLinkRescue(
   // by the shop the capability itself named, never by anything the caller sent.
   const [context] = await db
     .select({
-      personId: people.id,
-      tripId: trips.id,
-      email: bookingAddress,
-      diverName: people.fullName,
-      personLocale: people.locale,
+      personId: peopleWithRemoved.id,
+      tripId: tripsWithDeleted.id,
+      email: bookingAddress(peopleWithRemoved),
+      diverName: peopleWithRemoved.fullName,
+      personLocale: peopleWithRemoved.locale,
       shopName: shops.name,
       shopLocale: shops.defaultLocale,
       timezone: shops.timezone,
-      tripTitle: trips.title,
-      courseId: trips.courseId,
+      tripTitle: tripsWithDeleted.title,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
         eq(bookings.id, stale.bookingId),
         eq(bookings.shopId, stale.shopId),
         seatNotCancelled,
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
       ),
     )
     .limit(1);

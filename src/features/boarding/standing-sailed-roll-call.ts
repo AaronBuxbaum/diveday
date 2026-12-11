@@ -1,9 +1,7 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import { isNewerMark } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import { markWithNewer } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents, trips } from "@/db/schema/index";
+import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
 
 /**
  * Whether the trip in the outer query has any **standing** roll-call result
@@ -16,36 +14,35 @@ import { rollCallEvents, trips } from "@/db/schema/index";
  * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
-  const diver = alias(rollCallEvents, "sailed_diver_event");
-  const newerDiver = alias(rollCallEvents, "newer_sailed_diver_event");
-  const crew = alias(rollCallEvents, "sailed_crew_event");
-  const newerCrew = alias(rollCallEvents, "newer_sailed_crew_event");
+  const diverMarks = markWithNewer(seatMarks, "sailed_diver_event");
+  const crewEventMarks = markWithNewer(crewMarks, "sailed_crew_event");
 
   const diverHasNewerAtCheckpoint = db
     .select({ one: sql`1` })
-    .from(newerDiver)
+    .from(diverMarks.newer)
     .where(
       and(
-        seatMarks(newerDiver),
-        eq(newerDiver.shopId, diver.shopId),
-        eq(newerDiver.tripId, diver.tripId),
-        eq(newerDiver.bookingId, diver.bookingId),
-        eq(newerDiver.checkpoint, diver.checkpoint),
-        sql`coalesce(${newerDiver.meetingDay}, 0) = coalesce(${diver.meetingDay}, 0)`,
-        isNewerMark(newerDiver, diver),
+        eq(diverMarks.newer.shopId, diverMarks.mark.shopId),
+        eq(diverMarks.newer.tripId, diverMarks.mark.tripId),
+        eq(diverMarks.newer.bookingId, diverMarks.mark.bookingId),
+        eq(diverMarks.newer.checkpoint, diverMarks.mark.checkpoint),
+        sql`coalesce(${diverMarks.newer.meetingDay}, 0) = coalesce(${diverMarks.mark.meetingDay}, 0)`,
+        diverMarks.newerIsLater,
       ),
     );
   const diverEvidence = db
     .select({ one: sql`1` })
-    .from(diver)
+    .from(diverMarks.mark)
     .where(
       and(
-        seatMarks(diver),
-        eq(diver.shopId, trips.shopId),
-        eq(diver.tripId, trips.id),
+        eq(diverMarks.mark.shopId, tripsWithDeleted.shopId),
+        eq(diverMarks.mark.tripId, tripsWithDeleted.id),
         or(
-          eq(diver.status, "boarded"),
-          and(eq(diver.status, "not_boarded"), ne(diver.checkpoint, "departure")),
+          eq(diverMarks.mark.status, "boarded"),
+          and(
+            eq(diverMarks.mark.status, "not_boarded"),
+            ne(diverMarks.mark.checkpoint, "departure"),
+          ),
         ),
         notExists(diverHasNewerAtCheckpoint),
       ),
@@ -53,29 +50,30 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
 
   const crewHasNewerAtCheckpoint = db
     .select({ one: sql`1` })
-    .from(newerCrew)
+    .from(crewEventMarks.newer)
     .where(
       and(
-        crewMarks(newerCrew),
-        eq(newerCrew.shopId, crew.shopId),
-        eq(newerCrew.tripId, crew.tripId),
-        eq(newerCrew.crewPersonId, crew.crewPersonId),
-        eq(newerCrew.checkpoint, crew.checkpoint),
-        sql`coalesce(${newerCrew.meetingDay}, 0) = coalesce(${crew.meetingDay}, 0)`,
-        isNewerMark(newerCrew, crew),
+        eq(crewEventMarks.newer.shopId, crewEventMarks.mark.shopId),
+        eq(crewEventMarks.newer.tripId, crewEventMarks.mark.tripId),
+        eq(crewEventMarks.newer.crewPersonId, crewEventMarks.mark.crewPersonId),
+        eq(crewEventMarks.newer.checkpoint, crewEventMarks.mark.checkpoint),
+        sql`coalesce(${crewEventMarks.newer.meetingDay}, 0) = coalesce(${crewEventMarks.mark.meetingDay}, 0)`,
+        crewEventMarks.newerIsLater,
       ),
     );
   const crewEvidence = db
     .select({ one: sql`1` })
-    .from(crew)
+    .from(crewEventMarks.mark)
     .where(
       and(
-        crewMarks(crew),
-        eq(crew.shopId, trips.shopId),
-        eq(crew.tripId, trips.id),
+        eq(crewEventMarks.mark.shopId, tripsWithDeleted.shopId),
+        eq(crewEventMarks.mark.tripId, tripsWithDeleted.id),
         or(
-          eq(crew.status, "boarded"),
-          and(eq(crew.status, "not_boarded"), ne(crew.checkpoint, "departure")),
+          eq(crewEventMarks.mark.status, "boarded"),
+          and(
+            eq(crewEventMarks.mark.status, "not_boarded"),
+            ne(crewEventMarks.mark.checkpoint, "departure"),
+          ),
         ),
         notExists(crewHasNewerAtCheckpoint),
       ),

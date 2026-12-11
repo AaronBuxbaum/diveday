@@ -65,7 +65,6 @@ export async function tellOwnersPaymentsRestricted(
       .where(
         and(
           eq(people.shopId, shop.id),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
           eq(userAccounts.status, "active"),
         ),

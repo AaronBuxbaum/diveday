@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { people, trips } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -39,12 +39,17 @@ async function departure(conditionsHold: boolean) {
     { actor: "staff", shopId: shop.id, tripId: trip.id, fullName: "Phone Only Pete" },
   ]);
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-  await db.update(trips).set({ conditionsHold }).where(eq(trips.id, trip.id));
-  await db.update(people).set({ locale: "es-ES" }).where(eq(people.email, "lucia@example.test"));
+  await db.update(tripsWithDeleted).set({ conditionsHold }).where(eq(tripsWithDeleted.id, trip.id));
   await db
-    .update(people)
+    .update(peopleWithRemoved)
+    .set({ locale: "es-ES" })
+    .where(eq(peopleWithRemoved.email, "lucia@example.test"));
+  await db
+    .update(peopleWithRemoved)
     .set({ phone: "+13055550301" })
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Phone Only Pete")));
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Phone Only Pete")),
+    );
   return trip;
 }
 

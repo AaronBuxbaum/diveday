@@ -1,9 +1,30 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { bookings, courses, interestReplies, interests, people, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  bookings,
+  courses,
+  interestReplies,
+  interests,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   liveBookingJoin,
   tripAssignedCrewCount,
@@ -149,7 +170,6 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         inArray(sql`lower(${people.email})`, emails),
       ),
@@ -369,26 +389,28 @@ export async function listDeparturesOnDates(
   };
   const rows = await db
     .select({
-      trip: trips,
+      trip: getTableColumns(tripsWithDeleted),
       booked: count(bookings.id),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        sql`${trips.startsAt} >= ${midnight(first)}`,
-        sql`${trips.startsAt} < ${midnight(shiftCalendarDate(last, 1))}`,
+        and(
+          notRehearsal(tripsWithDeleted),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          sql`${tripsWithDeleted.startsAt} >= ${midnight(first)}`,
+          sql`${tripsWithDeleted.startsAt} < ${midnight(shiftCalendarDate(last, 1))}`,
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   return rows.flatMap((row) => {
     const date = calendarDateInTimezone(row.trip.startsAt, timeZone);
     if (!wanted.has(date)) return [];
@@ -455,7 +477,7 @@ export async function listDateInterestsInReach(
       .select({ startsAt: trips.startsAt, timezone: shops.timezone })
       .from(trips)
       .innerJoin(shops, eq(shops.id, trips.shopId))
-      .where(and(eq(trips.id, target.tripId), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, target.tripId), eq(trips.shopId, shopId)))
       .limit(1);
     if (!row) return [];
     tripId = target.tripId;

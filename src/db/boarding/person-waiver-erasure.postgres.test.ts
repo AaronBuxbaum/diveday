@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { drainNotificationRetries } from "@/db/messages/notifications";
 import {
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   waiverDeliveries,
@@ -26,7 +26,7 @@ async function fixture(pg: Awaited<ReturnType<typeof postgresTestDb>>, suffix: s
     .returning();
   if (!shop) throw new Error("shop insert returned no row");
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Unscheduled Diver",
@@ -35,7 +35,7 @@ async function fixture(pg: Awaited<ReturnType<typeof postgresTestDb>>, suffix: s
     .returning();
   if (!person) throw new Error("person insert returned no row");
   const [owner] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Shop Owner", email: `owner-${suffix}@example.org` })
     .returning();
   if (!owner) throw new Error("owner insert returned no row");
@@ -115,9 +115,9 @@ describePostgres("person-scoped waiver send and erasure fence", () => {
     const erasure = erasureDb.transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, shop.id, "rewrite");
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: erasedAt, deletedAt: erasedAt })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
       acquired();
       await gate;
     });
@@ -168,7 +168,10 @@ describePostgres("person-scoped waiver send and erasure fence", () => {
       release();
       await expect(issue).resolves.toMatchObject({ ok: true, delivery: "sent" });
       await expect(erasure).resolves.toMatchObject({ ok: true });
-      const [scrubbed] = await pg.db.select().from(people).where(eq(people.id, person.id));
+      const [scrubbed] = await pg.db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, person.id));
       expect(scrubbed?.anonymizedAt).not.toBeNull();
       expect(await pg.db.select().from(notificationSendQueue)).toHaveLength(0);
       const deliveries = await pg.db

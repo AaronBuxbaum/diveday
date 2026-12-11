@@ -2,11 +2,12 @@ import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
   interestReplies,
   interests,
   recapPulses,
-  rollCallEvents,
-  trips,
+  rollCallEventsBothSubjects,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
@@ -21,27 +22,27 @@ export async function seedDeskFollowThrough(
     .select({
       bookingId: bookings.id,
       personId: bookings.personId,
-      tripId: trips.id,
-      endedAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      endedAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
-      rollCallEvents,
+      rollCallEventsBothSubjects,
       and(
-        eq(rollCallEvents.bookingId, bookings.id),
-        eq(rollCallEvents.subjectKind, "seat"),
-        eq(rollCallEvents.checkpoint, "departure"),
-        eq(rollCallEvents.status, "boarded"),
+        eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+        eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        eq(rollCallEventsBothSubjects.status, "boarded"),
       ),
     )
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(bookings.createdAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(bookings.createdAt))
     .limit(2);
   if (sailed.length)
     await db.insert(recapPulses).values(

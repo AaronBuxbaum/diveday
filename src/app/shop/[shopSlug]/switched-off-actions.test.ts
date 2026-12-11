@@ -8,7 +8,7 @@ import {
   formDrafts,
   interests,
   lostItems,
-  people,
+  peopleWithRemoved,
   shops,
   tripSightings,
   workOrders,
@@ -91,9 +91,9 @@ describe("actions behind a switched-off feature", () => {
   it("opens no ticket and sends no ready message while gear servicing is off", async () => {
     const { db, shop } = await asOwnerWith("workOrders");
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     if (!diver) throw new Error("seeded diver missing");
     const [before] = await db.select({ n: count() }).from(workOrders);
 
@@ -310,9 +310,9 @@ describe("actions behind a switched-off feature", () => {
       session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
     })) as never);
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     if (!diver) throw new Error("seeded diver missing");
     const asks = () => db.select().from(interests).where(eq(interests.tripId, trip.id));
 

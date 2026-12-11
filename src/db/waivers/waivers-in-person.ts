@@ -7,7 +7,15 @@ import { requireActiveStaffId } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
@@ -157,18 +165,18 @@ async function bookingSigner(
     .select({
       id: bookings.id,
       personId: bookings.personId,
-      fullName: people.fullName,
-      dateOfBirth: people.dateOfBirth,
+      fullName: peopleWithRemoved.fullName,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
       minorDeclaredAt: bookings.minorDeclaredAt,
-      tripStatus: trips.status,
-      tripStartsAt: trips.startsAt,
-      tripEndsAt: trips.endsAt,
+      tripStatus: tripsWithDeleted.status,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripEndsAt: tripsWithDeleted.endsAt,
       participantType: bookings.participantType,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
     .limit(1);
   if (!booking) return { ok: false, reason: "booking_not_found" };
@@ -216,14 +224,7 @@ async function personSigner(
   const [person] = await tx
     .select({ id: people.id, fullName: people.fullName, dateOfBirth: people.dateOfBirth })
     .from(people)
-    .where(
-      and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
-    )
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.anonymizedAt)))
     .limit(1);
   if (!person) return { ok: false, reason: "person_not_found" };
   const declared = await peopleMinorDeclared(tx, { shopId, personIds: [person.id], now });

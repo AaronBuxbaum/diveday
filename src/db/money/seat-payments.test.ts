@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { pagedOrdersByDay } from "./orders";
@@ -36,14 +36,14 @@ async function freshShop(db: AppDb) {
 }
 
 async function person(db: AppDb, shopId: string, fullName: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!row) throw new Error("person insert failed");
   return row.id;
 }
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, priceCents = 9_500) {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Two-Tank Reef",
@@ -77,7 +77,7 @@ async function partyCheckout(
   seq += 1;
   const asked = seats.reduce((sum, seat) => sum + seat.tripCents + (seat.gearCents ?? 0), 0);
   const [row] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -95,7 +95,7 @@ async function partyCheckout(
     })
     .returning();
   if (!row) throw new Error("checkout insert failed");
-  await db.insert(bookingCheckoutBookings).values(
+  await db.insert(checkoutBookingsOfEitherPurpose).values(
     seats.map((seat) => ({
       shopId,
       checkoutId: row.id,

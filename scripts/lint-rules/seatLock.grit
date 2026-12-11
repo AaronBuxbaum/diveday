@@ -1,0 +1,39 @@
+// Every row lock on bookings goes through src/db/bookings/seat-locks.ts, the one file biome.json exempts.
+language js
+
+pattern seat_rows() {
+  or {
+    `$_.from(bookings)`,
+    `$_.from(includingDeleted(bookings))`,
+    `$_.$join(bookings, $_)` where { $join <: r"(?:inner|left|right|full)Join" }
+  }
+}
+
+pattern row_lock() {
+  or {
+    `"update"`,
+    `"no key update"`
+  }
+}
+
+or {
+  `$bare.for($bareStrength)` as $lock where {
+    $bareStrength <: row_lock(),
+    $bare <: contains seat_rows()
+  },
+  `$query.for($strength, $config)` as $lock where {
+    $strength <: row_lock(),
+    or {
+      $config <: contains JsPropertyObjectMember(name=$key, value=$of) where {
+        $key <: r"of",
+        $of <: contains `bookings`
+      },
+      and {
+        $config <: not contains JsPropertyObjectMember(name=$named) where { $named <: r"of" },
+        $query <: contains seat_rows()
+      }
+    }
+  }
+} where {
+  register_diagnostic(span=$lock, message="seatLock: lock booking rows through @/db/bookings/seat-locks. A writer that also touches the seat's departure takes lockSeat(tx, { shopId, bookingId }), which locks the departure and then hands back seatRows(query, of) for the seat: the one order every seat writer takes. A party's seats by id take lockSeatsInOrder(tx, ids); seat rows under locks the caller already holds take lockSeatRows(query, { of }).", severity="error")
+}

@@ -11,7 +11,13 @@ import {
 } from "@/db/money/orders";
 import { markOrderPaidByInvoiceId } from "@/db/money/orders.test-support";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { customerGearItems, customerGearNotices, orders, people, shops } from "@/db/schema/index";
+import {
+  customerGearItems,
+  customerGearNotices,
+  orders,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema/index";
 import {
   addCustomerGearItem,
   createWorkOrder,
@@ -572,9 +578,9 @@ describe("service-due reminders", () => {
     const silent = await diver(db, shop.id, "Bo Silent");
     for (const person of [texted, silent]) {
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ courtesyEmailOptOutAt: nowDate() })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
       await piece(db, shop.id, person.id, { serviceDueOn: "2026-08-15" });
     }
     const email = fakeEmail();

@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   deals,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { lastMinuteDealOutcomes, tripIdsSuitedToADeal } from "@/features/money/trip-promos";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { shopPromoOutcomes } from "./shop-promos";
 
@@ -27,7 +28,7 @@ async function fixture(db: AppDb, slug: string) {
   if (!shop) throw new Error("shop insert failed");
   const start = new Date("2026-06-10T13:00:00Z");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Wreck",
@@ -46,12 +47,12 @@ async function checkout(
   db: AppDb,
   shopId: string,
   tripId: string,
-  values: Partial<typeof bookingCheckouts.$inferInsert> & { seats: number },
+  values: Partial<typeof checkoutsOfEitherPurpose.$inferInsert> & { seats: number },
 ): Promise<string> {
   const { seats, ...rest } = values;
   session += 1;
   const [row] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -68,7 +69,7 @@ async function checkout(
   if (!row) throw new Error("checkout insert failed");
   for (let seat = 0; seat < seats; seat += 1) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Diver ${session}-${seat}` })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -77,7 +78,7 @@ async function checkout(
       .values({ bookedAs: "diver", shopId, tripId, personId: person.id })
       .returning();
     if (!booking) throw new Error("booking insert failed");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId,
       checkoutId: row.id,
       bookingId: booking.id,
@@ -205,9 +206,9 @@ describe("tripIdsSuitedToADeal (dive-domain review N7)", () => {
       .returning();
     if (!course) throw new Error("course insert failed");
     const start = new Date("2026-06-11T13:00:00Z");
-    const departure = async (values: Partial<typeof trips.$inferInsert>) => {
+    const departure = async (values: Partial<typeof tripsWithDeleted.$inferInsert>) => {
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId,
           title: "Other",
@@ -224,7 +225,7 @@ describe("tripIdsSuitedToADeal (dive-domain review N7)", () => {
       await departure({ courseId: course.id }),
       await departure({ diveMode: "pool" }),
       await departure({ isPrivate: true }),
-      await departure({ status: "cancelled" }),
+      await departure(calledOffColumns()),
     ];
     expect(await tripIdsSuitedToADeal(db, shopId, [boat, ...others])).toEqual(new Set([boat]));
   });

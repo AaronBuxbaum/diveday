@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { inboundMessages, people, personRoles, staffReplies } from "@/db/schema";
+import { inboundMessages, peopleWithRemoved, personRoles, staffReplies } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { getInboundMessage, personThread, recordInboundMessage } from "./inbound-messages";
@@ -35,17 +35,23 @@ function acceptingProvider(): NotificationProvider & { sent: Sent[] } {
 async function shopContext() {
   const { db, shop } = ctx;
   const [diver] = await db
-    .select({ id: people.id, email: people.email, phone: people.phone })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+    .select({
+      id: peopleWithRemoved.id,
+      email: peopleWithRemoved.email,
+      phone: peopleWithRemoved.phone,
+    })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+    )
     .limit(1);
   if (!diver?.email || !diver.phone) throw new Error("seeded diver missing contact details");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!staff) throw new Error("seeded owner missing");
   return { db, shop, diver: diver as { id: string; email: string; phone: string }, staff };
@@ -320,10 +326,12 @@ describe("what cannot be answered", () => {
   it("refuses a message that belongs to another diver's record", async () => {
     const { db, shop, diver, staff } = await shopContext();
     const [other] = await db
-      .select({ id: people.id, email: people.email })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Diego Alvarez")))
+      .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Diego Alvarez")),
+      )
       .limit(1);
     if (!other?.email) throw new Error("seeded second diver missing an email");
     const messageId = await inboundEmail(db, shop.id, other.email);
@@ -472,7 +480,10 @@ describe("asking a diver to write back on WhatsApp", () => {
 
   it("sends a fixed sentence through the approved template, and leaves the message waiting", async () => {
     const { db, shop, diver, staff, messageId } = await staleWhatsApp();
-    await db.update(people).set({ locale: "es-ES" }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, diver.id));
     await connect(shop.id);
     const fetchImpl = metaFetch();
 

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
-import { bookings, people, personRoles, rollCallEvents } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
@@ -34,7 +34,7 @@ describePostgres("offline evidence across diver merge", () => {
         await moveTrip(pg.db, shop.id, trip.id, new Date(nowDate().getTime() + 7 * 86400000)),
       ).toMatchObject({ ok: true });
       const [source, survivor] = await pg.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values([
           { shopId: shop.id, fullName: "Maya Rivera" },
           { shopId: shop.id, fullName: "Maya Rivera" },
@@ -130,7 +130,10 @@ describePostgres("offline evidence across diver merge", () => {
         manifest?.divers.find((diver) => diver.bookingId === booking.id)?.rollCall?.state,
       ).not.toBe("not_boarded");
       expect(
-        await pg.db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+        await pg.db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
       ).toHaveLength(order === "intake first" ? 1 : 0);
     });
   }

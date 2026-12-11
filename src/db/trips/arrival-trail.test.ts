@@ -2,7 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { moveBooking, restoreBooking, selfCancelBooking } from "@/db/bookings/bookings";
-import { bookingArrivalEvents, bookings, rollCallEvents, trips } from "@/db/schema";
+import {
+  bookingArrivalEvents,
+  bookings,
+  rollCallEventsBothSubjects,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import {
   checkInBooking,
@@ -75,9 +80,9 @@ describe("arrival is read from the trail", () => {
     expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: true });
     // Decision 4 of the counter ADR, unchanged: the desk cannot say aboard.
     const aboard = await db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, seat.booking.id));
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
     expect(aboard).toEqual([]);
 
     // The undo is the `cleared` row alone, and the seat stays held.
@@ -404,9 +409,9 @@ describe("a queued tap cannot outrank what the desk said since", () => {
     const { db, shop, staff, seat } = await context();
     await markArrived(db, seat.booking.id, { recordedByPersonId: staff.id });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: nowDate() })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
     expect(
       await strandedMoveOffer(db, { shopId: shop.id, bookingId: seat.booking.id, now: nowDate() }),
     ).toBeNull();
@@ -499,12 +504,12 @@ describe("a queued tap is about the seat and the morning the tablet saw (issue #
     const tapped = new Date(nowDate().getTime() - 5 * MINUTE);
     // The departure the tablet saw this morning now sails three days on.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(nowDate().getTime() + 72 * HOUR),
         endsAt: new Date(nowDate().getTime() + 76 * HOUR),
       })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
 
     const arrived = await checkInBooking(db, {
       shopId: shop.id,
@@ -528,9 +533,9 @@ describe("a queued tap is about the seat and the morning the tablet saw (issue #
     const { db, shop, staff, seat } = await context();
     await clear(db, shop.id, seat.booking.id, seat.person.fullName);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() + 2 * HOUR) })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
     expect(
       await checkInBooking(db, {
         shopId: shop.id,

@@ -663,7 +663,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
         request,
       }) => {
-        await seedFacts(request, ["troublePanels"]);
+        await seedFacts(request, ["troublePanels", "staffCalendarFeed"]);
         await page.goto("/shop/blue-mantis/settings");
         await page.getByRole("region", { name: "Photos that didn’t finish deleting" }).waitFor();
         await page.getByRole("region", { name: "Erasures not finished at Stripe" }).waitFor();

@@ -1,15 +1,18 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, getViewSelectedFields, gte } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   type BookingCheckout,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingRemoved,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   shops,
+  tipCheckouts,
 } from "@/db/schema";
 import {
   approxMajorUnitsPerUsd,
@@ -20,7 +23,6 @@ import {
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
-import { tipCheckout } from "./checkout-purpose";
 import {
   idempotencyKeyFor,
   recordPaymentOperationStripeObject,
@@ -146,12 +148,12 @@ export async function startTipCheckout(
     .select({
       shopId: bookings.shopId,
       tripId: bookings.tripId,
-      email: bookingAddress,
+      email: bookingAddress(peopleWithRemoved),
       status: bookings.status,
       tipsEnabled: shops.tipsEnabled,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, input.bookingId))
     .limit(1);
@@ -224,7 +226,7 @@ export async function startTipCheckout(
 
   const created = await db.transaction(async (tx) => {
     const [tip] = await tx
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         shopId: row.shopId,
         tripId: row.tripId,
@@ -240,7 +242,7 @@ export async function startTipCheckout(
       .returning();
     if (!tip) throw new Error("startTipCheckout: insert returned no row");
     await tx
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: row.shopId, checkoutId: tip.id, bookingId: input.bookingId });
     return tip;
   });
@@ -256,11 +258,9 @@ async function claimTipAttempt(
 ): Promise<StartTipOutcome | { intentId: string }> {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
-    const [locked] = await tx
-      .select({ status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, bookingId))
-      .for("update");
+    const [locked] = await lockSeatRows(
+      tx.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, bookingId)),
+    );
     if (!locked || locked.status === "cancelled" || locked.status === "no_show") {
       return { ok: false, reason: "invalid_booking" };
     }
@@ -311,19 +311,19 @@ export async function getLatestTipForBooking(
   bookingId: string,
 ): Promise<BookingCheckout | null> {
   const [row] = await db
-    .select({ tip: bookingCheckouts })
-    .from(bookingCheckouts)
+    .select({ tip: getViewSelectedFields(tipCheckouts) })
+    .from(tipCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.bookingId, bookingId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
       ),
     )
-    .where(and(eq(bookingCheckouts.shopId, shopId), tipCheckout()))
+    .where(eq(tipCheckouts.shopId, shopId))
     // diveday:allow-time-id-order: picks the one newest tip; nobody is shown a list.
-    .orderBy(desc(bookingCheckouts.createdAt), desc(bookingCheckouts.id))
+    .orderBy(desc(tipCheckouts.createdAt), desc(tipCheckouts.id))
     .limit(1);
   return row?.tip ?? null;
 }
@@ -352,7 +352,7 @@ export type SeedTip = {
 export async function recordSeedTips(db: DbExecutor, tips: SeedTip[]): Promise<void> {
   if (tips.length === 0) return;
   const created = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values(
       tips.map((tip) => ({
         shopId: tip.shopId,
@@ -371,9 +371,12 @@ export async function recordSeedTips(db: DbExecutor, tips: SeedTip[]): Promise<v
         createdAt: tip.createdAt,
       })),
     )
-    .returning({ id: bookingCheckouts.id, stripeSessionId: bookingCheckouts.stripeSessionId });
+    .returning({
+      id: checkoutsOfEitherPurpose.id,
+      stripeSessionId: checkoutsOfEitherPurpose.stripeSessionId,
+    });
   const bySession = new Map(tips.map((tip) => [tip.stripeSessionId, tip]));
-  await db.insert(bookingCheckoutBookings).values(
+  await db.insert(checkoutBookingsOfEitherPurpose).values(
     created.flatMap(({ id, stripeSessionId }) => {
       const tip = bySession.get(stripeSessionId);
       return tip ? [{ shopId: tip.shopId, checkoutId: id, bookingId: tip.bookingId }] : [];

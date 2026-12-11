@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { getShopBySlug, setShopCurrency } from "@/db/shop-setup/shops";
 import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
@@ -57,8 +57,8 @@ async function shopThatCanBill() {
   const [booking] = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(eq(trips.shopId, shop.id))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!booking) throw new Error("the seed has no bookings");
   vi.mocked(getDb).mockResolvedValue(db);

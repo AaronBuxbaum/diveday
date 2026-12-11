@@ -4,12 +4,12 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import * as operations from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -245,9 +245,9 @@ describe("medicalAlertPrefill", () => {
   it("reads the record's person at render, so a link moved to someone else says nothing", async () => {
     const { db, shop, record } = await freshLinkAfterSigning(alert);
     const [someoneElse] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Someone Else" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!someoneElse) throw new Error("person insert failed");
     await db
       .update(waiverRecords)
@@ -271,9 +271,9 @@ async function staffer(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Alert Staff ${seq}` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("failed to insert staff");
   await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
   await db.insert(userAccounts).values({
@@ -287,9 +287,17 @@ async function staffer(
 
 async function trailLines(db: AppDb, personId: string, code: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 /**
@@ -329,7 +337,10 @@ describe("the medical alerts print", () => {
     const read = await readMedicalAlertsForPrint(db, input);
     if (!read.ok) throw new Error("expected a read");
     // The printer is removed between the read and the write: the trail refuses the line.
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, owner));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, owner));
     const printed = await recordMedicalAlertsPrint(db, { ...input, read });
     expect(printed).toEqual({ ok: false });
     expect(await trailLines(db, person.id, "medical_alert_printed")).toEqual([]);
@@ -466,16 +477,19 @@ describe("the medical alerts print", () => {
     const { db, shop, trip, person } = await signedWith(alert);
     const owner = await staffer(db, shop.id, ["owner"]);
     const [otherShopTrip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(ne(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(ne(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (otherShopTrip) {
       await expect(
         printMedicalAlerts(db, { shopId: shop.id, tripId: otherShopTrip.id, printerId: owner }),
       ).resolves.toEqual({ ok: false, reason: "not_found" });
     }
-    await db.update(trips).set({ deletedAt: now }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: now })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await expect(
       printMedicalAlerts(db, { shopId: shop.id, tripId: trip.id, printerId: owner }),
     ).resolves.toEqual({ ok: false, reason: "not_found" });
@@ -507,9 +521,9 @@ describe("the medical alerts print", () => {
 describe("emergencyReadMedicalAlert", () => {
   async function leavingAt(db: AppDb, tripId: string, startsAt: Date) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
   const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -576,9 +590,9 @@ describe("emergencyReadMedicalAlert", () => {
     }
     // Today's other departure, named with this seat, reads nothing.
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.id, trip.id)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, trip.id)))
       .limit(1);
     if (!other) throw new Error("expected a second departure");
     await leavingAt(db, other.id, nowDate());

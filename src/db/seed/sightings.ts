@@ -3,12 +3,15 @@ import type { DbExecutor } from "@/db/client";
 import {
   diveSites,
   executedDives,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   tripSightings,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips-live";
 import { sightingWindowStart } from "@/lib/sites/sightings";
@@ -97,10 +100,10 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
   const now = nowDate();
   const since = sightingWindowStart(now);
   const [recorder] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!recorder) return;
 
@@ -117,12 +120,16 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     // same title is on today's board, and a sighting on a boat that has not
     // left yet would be a claim about a dive nobody has done.
     const [trip] = await db
-      .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+      .from(includingDeleted(tripsWithDeleted))
       .where(
-        and(eq(trips.shopId, shopId), eq(trips.title, entry.tripTitle), lt(trips.startsAt, now)),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.title, entry.tripTitle),
+          lt(tripsWithDeleted.startsAt, now),
+        ),
       )
-      .orderBy(desc(trips.startsAt))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     // A departure whose title matches but which sailed before the window has no
     // reader here, and seeding it would leave the demo's denominator
@@ -146,9 +153,12 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     const [crew] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, trip.id))
-      .orderBy(asc(tripAssignments.tripRole), asc(people.fullName))
+      .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);
     const recordedAt = new Date(
       (dive?.exitedAt ?? trip.startsAt).getTime() + (dive?.exitedAt ? 3 : 60) * 60_000,
@@ -197,8 +207,8 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
     .from(trips)
     .where(
       and(
-        livePublicTripForShop(shopId),
-        notRehearsal(),
+        livePublicTripForShop(trips, shopId),
+        notRehearsal(trips),
         lt(trips.startsAt, now),
         month,
         // The sightings specs start from the 30-day log's departures and the
@@ -236,9 +246,12 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
     const [crew] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, id))
-      .orderBy(asc(tripAssignments.tripRole), asc(people.fullName))
+      .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);
     if (!dive?.exitedAt || !crew || !dive.siteId) continue;
     usable.push({

@@ -61,7 +61,7 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 const { eq } = await import("drizzle-orm");
 const { createBookingParty } = await import("@/db/bookings/bookings");
 const { verifyBookingCapability } = await import("@/db/bookings/booking-capabilities");
-const { bookings, people, waiverRecords } = await import("@/db/schema");
+const { bookings, peopleWithRemoved, waiverRecords } = await import("@/db/schema");
 const { nowDate } = await import("@/lib/time/clock");
 const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
 const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
@@ -176,8 +176,8 @@ describe("claimSeatAction says what happened", () => {
       ctx.db
         .select({ id: waiverRecords.id })
         .from(waiverRecords)
-        .innerJoin(people, eq(people.id, waiverRecords.personId))
-        .where(eq(people.email, email));
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
+        .where(eq(peopleWithRemoved.email, email));
     mail.current = fakeEmail();
     let before = -1;
     await submit(tokens[0], "Milo Member", "milo@example.com", async () => {

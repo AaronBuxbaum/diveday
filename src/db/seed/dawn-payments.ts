@@ -5,11 +5,12 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
-  people,
-  rollCallEvents,
+  includingDeleted,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -22,20 +23,25 @@ export async function seedDawnPayments(
 ): Promise<void> {
   const [trip] = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
+    .from(includingDeleted(tripsWithDeleted))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+      ),
+    )
     .limit(1);
   if (!trip || trip.priceCents === null) return;
   const boarded = await db
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
     .innerJoin(
-      rollCallEvents,
+      rollCallEventsBothSubjects,
       and(
-        eq(rollCallEvents.bookingId, bookings.id),
-        eq(rollCallEvents.subjectKind, "seat"),
-        eq(rollCallEvents.checkpoint, "departure"),
-        eq(rollCallEvents.status, "boarded"),
+        eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+        eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        eq(rollCallEventsBothSubjects.status, "boarded"),
       ),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id)))
@@ -46,9 +52,9 @@ export async function seedDawnPayments(
   if (!boarded.length) return;
   const plannedAt = at(-40, 9);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ createdAt: plannedAt })
-    .where(and(eq(trips.shopId, shopId), eq(trips.id, trip.id)));
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, trip.id)));
   await db.update(tripDives).set({ createdAt: plannedAt }).where(eq(tripDives.tripId, trip.id));
   await db
     .update(tripRequirements)
@@ -58,9 +64,9 @@ export async function seedDawnPayments(
   // entered after the payment or card review we are recording for them.
   const peopleIds = boarded.map((seat) => seat.personId);
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: at(-500, 9) })
-    .where(and(eq(people.shopId, shopId), inArray(people.id, peopleIds)));
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, peopleIds)));
   await db
     .update(cards)
     .set({ createdAt: at(-450, 15) })

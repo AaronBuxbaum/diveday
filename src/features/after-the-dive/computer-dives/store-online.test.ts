@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { computerImportBatches, people, personRoles } from "@/db/schema";
+import { computerImportBatches, peopleWithRemoved, personRoles } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import {
   commitComputerFiles,
@@ -89,7 +89,10 @@ describe("beta online-logbook provenance", () => {
     expect((await previewComputerFiles(db, scope, [plain])).dives[0].duplicate).toBe("exact");
     const [saved] = (await historyComputerDives(db, scope)).dives;
     expect(saved.record.archiveEntry).toBe("exports/log.csv");
-    const [person] = await db.select().from(people).where(eq(people.id, scope.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, scope.personId));
     expect(person.lastDiveOn).toBeNull();
   });
 

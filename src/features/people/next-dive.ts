@@ -4,7 +4,7 @@ import { readCertificationEvidence } from "@/db/certifications/certification-evi
 import type { AppDb } from "@/db/client";
 import { bookings, trips as tripTable } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips/trips";
+import { pagedUpcomingTripsWithCounts, seatNotCancelled } from "@/db/trips/trips";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import type { NextDiveCandidate, NextDivePick } from "@/lib/people/next-dive";
@@ -43,7 +43,6 @@ export async function bookedDepartures(
         // it is neither announced to them nor allowed to suppress their offer.
         isNull(bookings.identityUnconfirmedAt),
         eq(tripTable.status, "scheduled"),
-        liveTrip(),
         // Not yet sailed, the late-arrival buffer included: the same window
         // the candidates below are drawn from.
         gt(tripTable.startsAt, new Date(input.now.getTime() - DEPARTURE_BUFFER_MS)),
@@ -85,7 +84,7 @@ export const NEXT_DIVE_CANDIDATE_WINDOW = 12;
  * every time — it is a fact about the diver, not about the trip.
  *
  * Everything else it inherits: `pagedUpcomingTripsWithCounts` is already
- * `liveTrip()`-filtered, already carries the standing one-hour departure buffer,
+ * read through the `trips` view, already carries the standing one-hour departure buffer,
  * and `hasSpace` is a `having` over the same booking join it counts with, so a
  * full boat never reaches the card.
  */

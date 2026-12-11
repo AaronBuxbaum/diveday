@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { auditBaseline, importsOf, resolveSpecifier } from "./check-architecture.mjs";
+import { importsOf, resolveSpecifier } from "./check-architecture.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 
 async function leaves(files, primitives = {}) {
@@ -84,14 +84,10 @@ describe("substrate leaves", () => {
     ]);
   });
 
-  it("rejects a new leaf and requires banking a fall in the separate leaf ratchet", async () => {
+  it("refuses a new leaf with no allowance to bank it under", async () => {
     const result = await leaves({ "src/db/new-use-case.ts": "export const read = () => 1;" });
-    expect(auditBaseline(result, {})).toEqual([
+    expect([...result.values()].flat()).toEqual([
       expect.stringContaining("no production substrate importer"),
-    ]);
-    expect(auditBaseline(result, { "src/db/new-use-case.ts": 1 })).toEqual([]);
-    expect(auditBaseline(new Map(), { "src/db/new-use-case.ts": 1 })).toEqual([
-      expect.stringContaining("clean or gone"),
     ]);
   });
 });

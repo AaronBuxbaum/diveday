@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import { people } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,7 +28,7 @@ async function seatWithPhone(locale: string | null) {
     phone: PHONE,
   });
   if (!booked.ok) throw new Error("booking failed");
-  await db.update(people).set({ locale }).where(eq(people.email, email));
+  await db.update(peopleWithRemoved).set({ locale }).where(eq(peopleWithRemoved.email, email));
   return { db, now: new Date(reef.startsAt.getTime() - 30 * 60 * 1000) };
 }
 

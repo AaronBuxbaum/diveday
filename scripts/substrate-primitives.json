@@ -79,5 +79,6 @@
   "src/lib/messages/web-push-key.ts": "Web-push public key conversion is a client-safe primitive used by reusable PushOptIn. Concrete consumer: src/components/PushOptIn.tsx.",
   "src/lib/trips/week-seats.ts": "Pure weekly seat summaries are shared by the interactive WeekBoard and board-week view composition. Concrete consumer: src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx.",
   "src/lib/platform/zod-jitless.ts": "Turns Zod's jitless flag on for the browser bundle without importing Zod there. Concrete consumer: src/instrumentation-client.ts.",
-  "src/lib/sites/geo.ts": "Great-circle distance between two points, shared by the tide-station plausibility check and the water-today area membership. Concrete consumers: src/features/sites/tide-stations.ts and src/features/public-site/water-areas.ts."
+  "src/lib/sites/geo.ts": "Great-circle distance between two points, shared by the tide-station plausibility check and the water-today area membership. Concrete consumers: src/features/sites/tide-stations.ts and src/features/public-site/water-areas.ts.",
+  "src/db/safety/incident-reports.ts": "The incident_reports table module: raise, write up, add to and read a departure's incident report and its people, under the departure lock. Concrete consumers: src/app/shop/[shopSlug]/trips/[id]/incidents/actions.ts, src/app/shop/[shopSlug]/trips/[id]/incidents/[reportId]/page.tsx and src/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-reads.ts."
 }

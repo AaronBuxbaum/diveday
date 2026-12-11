@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, tripAssignments, tripStageEvents, trips } from "@/db/schema";
+import { peopleWithRemoved, tripAssignments, tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -98,10 +98,10 @@ describe("seedTripStage", () => {
         .select({
           personId: tripAssignments.personId,
           tripRole: tripAssignments.tripRole,
-          fullName: people.fullName,
+          fullName: peopleWithRemoved.fullName,
         })
         .from(tripAssignments)
-        .innerJoin(people, eq(people.id, tripAssignments.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
         .where(eq(tripAssignments.tripId, tap.tripId));
       if (crew.length === 0) continue;
       const expected =
@@ -144,9 +144,14 @@ describe("seedTripStage", () => {
   it("leaves no roll call gap on the dawn boat once it is home", async () => {
     const { db, shop } = await seededShopContext();
     const [dawn] = await db
-      .select({ id: trips.id, endsAt: trips.endsAt })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     expect(dawn).toBeDefined();
     const home = await db
       .select({ stage: tripStageEvents.stage })

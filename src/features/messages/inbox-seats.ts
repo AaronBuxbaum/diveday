@@ -2,7 +2,7 @@ import { and, asc, count, eq, gt, inArray, not } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { bookings, buddyTeamMembers, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { type MessageSeat, messageSeats } from "@/features/boarding/running-late";
 
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -95,7 +95,6 @@ export async function inboxSeats(
         eq(bookings.status, "booked"),
         not(seatCheckedIn),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         // Not yet sailed: the scheduled time plus the one departure buffer.
         gt(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),

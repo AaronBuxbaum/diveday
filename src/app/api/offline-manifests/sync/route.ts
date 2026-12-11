@@ -25,6 +25,7 @@ import {
   rollCallEvidenceIdPattern,
 } from "@/lib/boarding/roll-call-causality";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -218,7 +219,7 @@ export async function POST(request: Request) {
   // An operator can stop new batches on this revision without depending on the
   // database that is being recovered. This does not drain requests already in
   // progress or fence older revisions; the restore runbook's stop still applies.
-  if (process.env.DIVEDAY_OFFLINE_SYNC_PAUSED === "1") {
+  if (readEnv("DIVEDAY_OFFLINE_SYNC_PAUSED") === "1") {
     return Response.json(
       { error: "offline_sync_paused" },
       { status: 503, headers: { "Cache-Control": "no-store" } },

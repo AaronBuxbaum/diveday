@@ -1,7 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, people, shopBackupDeliveries, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  peopleWithRemoved,
+  shopBackupDeliveries,
+  waiverRecords,
+} from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -21,7 +26,7 @@ const LABELS = { calendarName: "c", crew: "crew", course: "course", day: (n: num
 async function answeredDiver(email: string) {
   const { db, shop } = ctx;
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: `Backup ${email}`, email })
     .returning();
   const template = await getCurrentWaiverTemplate(db, shop.id);
@@ -62,12 +67,12 @@ async function answeredDiver(email: string) {
 
 const reads = (personId: string) =>
   ctx.db
-    .select({ actor: activityEvents.actorPersonId })
-    .from(activityEvents)
+    .select({ actor: activityEventsAllAudiences.actorPersonId })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, personId),
-        eq(activityEvents.code, "medical_answers_read"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "medical_answers_read"),
       ),
     );
 
@@ -134,17 +139,17 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
   const scheduledLines = (shopId: string) =>
     ctx.db
       .select({
-        code: activityEvents.code,
-        subject: activityEvents.subjectPersonId,
-        actor: activityEvents.actorPersonId,
-        reason: activityEvents.systemReason,
-        params: activityEvents.params,
+        code: activityEventsAllAudiences.code,
+        subject: activityEventsAllAudiences.subjectPersonId,
+        actor: activityEventsAllAudiences.actorPersonId,
+        reason: activityEventsAllAudiences.systemReason,
+        params: activityEventsAllAudiences.params,
       })
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.shopId, shopId),
-          inArray(activityEvents.code, [
+          eq(activityEventsAllAudiences.shopId, shopId),
+          inArray(activityEventsAllAudiences.code, [
             "scheduled_backup_medical_answers",
             "scheduled_backup_holds_medical_answers",
           ]),

@@ -1,9 +1,14 @@
 import { and, eq, isNull, lt, max, ne } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { numberedDiveDay } from "@/db/trips/dive-days";
-import { livePerson } from "@/db/trips/trips";
 import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
@@ -68,16 +73,22 @@ async function shopEvidence(
   const [[dived], visits] = await queryAll(db, [
     () =>
       db
-        .select({ endsAt: max(trips.endsAt) })
+        .select({ endsAt: max(tripsWithDeleted.endsAt) })
         .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .where(
           and(
             eq(bookings.shopId, input.shopId),
             eq(bookings.personId, input.personId),
-            lt(trips.endsAt, input.now),
-            ne(trips.diveMode, "pool"),
-            numberedDiveDay(),
+            lt(tripsWithDeleted.endsAt, input.now),
+            ne(tripsWithDeleted.diveMode, "pool"),
+            numberedDiveDay(tripsWithDeleted),
           ),
         ),
     () =>
@@ -166,14 +177,14 @@ export async function recordLastDive(
   }
   return db.transaction(async (tx) => {
     const [person] = await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.id, input.personId),
-          eq(people.shopId, input.shopId),
-          livePerson(),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.id, input.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .limit(1)
@@ -192,18 +203,18 @@ export async function recordLastDive(
       const evidence = await shopEvidence(tx, { ...input, timezone: shop.timezone });
       const known = latestKnownDive({ recorded: null, ...evidence }).on;
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({
           lastDiveOn: input.on,
           lastDiveReportedOn: calendarDateInTimezone(input.now, shop.timezone),
         })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
       return known && input.on < known ? { ok: true, laterWithShop: known } : { ok: true };
     }
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ lastDiveOn: null, lastDiveReportedOn: null })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     return { ok: true } as const;
   });
 }

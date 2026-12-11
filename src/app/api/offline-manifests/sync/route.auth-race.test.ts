@@ -6,7 +6,7 @@ import {
   bookingArrivalEvents,
   personRoles,
   preDepartureCheckEvents,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -116,7 +116,7 @@ for (const kind of ["diver", "crew", "checklist", "arrived", "cleared"] as const
     expect(await response.json()).toEqual({ error: "authentication_required" });
     const table =
       kind === "diver" || kind === "crew"
-        ? rollCallEvents
+        ? rollCallEventsBothSubjects
         : kind === "checklist"
           ? preDepartureCheckEvents
           : bookingArrivalEvents;
@@ -183,22 +183,22 @@ it("retries the whole batch after a role is revoked between two writer commits",
   // insert transaction, forcing the next writer to observe the changed state.
   await db.execute(sql`create function pg_temp.revoke_after_mark() returns trigger language plpgsql as $$
     begin delete from person_roles where person_id = NEW.recorded_by_person_id; return NEW; end $$`);
-  await db.execute(sql`create trigger test_revoke_after_mark after insert on ${rollCallEvents}
+  await db.execute(sql`create trigger test_revoke_after_mark after insert on ${rollCallEventsBothSubjects}
     for each row execute function pg_temp.revoke_after_mark()`);
   const refused = await POST(request({ events: [first, second] }));
   expect(refused.status).toBe(401);
   const rows = await db
-    .select({ clientEventId: rollCallEvents.clientEventId })
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, first.clientEventId));
+    .select({ clientEventId: rollCallEventsBothSubjects.clientEventId })
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, first.clientEventId));
   expect(rows).toHaveLength(1);
   expect(
     await db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, second.clientEventId)),
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, second.clientEventId)),
   ).toHaveLength(0);
-  await db.execute(sql`drop trigger test_revoke_after_mark on ${rollCallEvents}`);
+  await db.execute(sql`drop trigger test_revoke_after_mark on ${rollCallEventsBothSubjects}`);
   await db.insert(personRoles).values({ personId, role: "owner" });
   const retry = await POST(request({ events: [first, second] }));
   expect(await retry.json()).toMatchObject({

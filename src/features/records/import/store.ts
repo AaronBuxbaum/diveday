@@ -43,8 +43,10 @@ import {
   bookings,
   cards,
   importedPaymentHistory,
+  includingRemoved,
   internalNotes,
   people,
+  peopleWithRemoved,
   priorVisits,
   rentalFitProfiles,
   shops,
@@ -340,28 +342,30 @@ export async function commitContactImport(
       ? await tx
           .select({ id: people.id, email: people.email })
           .from(people)
-          .where(
-            and(eq(people.shopId, shopId), isNull(people.deletedAt), inArray(people.email, emails)),
-          )
+          .where(and(eq(people.shopId, shopId), inArray(people.email, emails)))
       : [];
     // A merge row may add a card without updating the person. Hold the same
     // person locks as one-tap planning, in stable order, for the whole import.
     // People created below are already owned by this transaction.
     const lockedPeople = existingPeople.length
       ? await tx
-          .select({ id: people.id, email: people.email, fullName: people.fullName })
-          .from(people)
+          .select({
+            id: peopleWithRemoved.id,
+            email: peopleWithRemoved.email,
+            fullName: peopleWithRemoved.fullName,
+          })
+          .from(peopleWithRemoved)
           .where(
             and(
-              eq(people.shopId, shopId),
-              isNull(people.deletedAt),
+              eq(peopleWithRemoved.shopId, shopId),
+              isNull(peopleWithRemoved.deletedAt),
               inArray(
-                people.id,
+                peopleWithRemoved.id,
                 existingPeople.map((person) => person.id),
               ),
             ),
           )
-          .orderBy(asc(people.id))
+          .orderBy(asc(peopleWithRemoved.id))
           .for("no key update")
       : [];
     const identityConflicts = importIdentityConflicts(rows, lockedPeople);
@@ -498,14 +502,13 @@ export async function commitContactImport(
       const applyUpdate = async (id: string) => {
         const [before] = phone
           ? await tx
-              .select({ phone: people.phone })
-              .from(people)
-              // diveday:allow-deleted-people: the row this update is about to write, by id; its phone before the write, whatever its state.
-              .where(and(eq(people.id, id), eq(people.shopId, shopId)))
+              .select({ phone: peopleWithRemoved.phone })
+              .from(includingRemoved(peopleWithRemoved))
+              .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
               .limit(1)
           : [];
         await tx
-          .update(people)
+          .update(peopleWithRemoved)
           .set({
             fullName: row.fullName,
             ...(phone ? { phone } : {}),
@@ -513,20 +516,20 @@ export async function commitContactImport(
             ...(row.emergencyContactName
               ? {
                   emergencyContactName: assistedContact.has("emergency_contact_name")
-                    ? fillBlank(people.emergencyContactName, row.emergencyContactName)
+                    ? fillBlank(peopleWithRemoved.emergencyContactName, row.emergencyContactName)
                     : row.emergencyContactName,
                 }
               : {}),
             ...(row.emergencyContactPhone
               ? {
                   emergencyContactPhone: assistedContact.has("emergency_contact_phone")
-                    ? fillBlank(people.emergencyContactPhone, row.emergencyContactPhone)
+                    ? fillBlank(peopleWithRemoved.emergencyContactPhone, row.emergencyContactPhone)
                     : row.emergencyContactPhone,
                 }
               : {}),
             ...(row.diveInsurance ? { diveInsurance: row.diveInsurance } : {}),
           })
-          .where(and(eq(people.id, id), eq(people.shopId, shopId)));
+          .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)));
         // A file that replaces a diver's phone takes the links texted to the
         // old number with it, as a staff edit does; filling a missing
         // one takes nothing.
@@ -572,13 +575,13 @@ export async function commitContactImport(
         } catch (error) {
           if (!isUniqueConstraintViolation(error)) throw error;
           const [winner] = await tx
-            .select({ id: people.id, fullName: people.fullName })
-            .from(people)
+            .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+            .from(peopleWithRemoved)
             .where(
               and(
-                eq(people.shopId, shopId),
-                sql`lower(${people.email}) = lower(${row.email ?? ""})`,
-                isNull(people.deletedAt),
+                eq(peopleWithRemoved.shopId, shopId),
+                sql`lower(${peopleWithRemoved.email}) = lower(${row.email ?? ""})`,
+                isNull(peopleWithRemoved.deletedAt),
               ),
             )
             .limit(1)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import {
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
@@ -208,7 +208,7 @@ async function emptyShop() {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [importer] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Round Trip Importer", email: "importer@example.com" })
     .returning();
   if (!importer) throw new Error("person insert failed");

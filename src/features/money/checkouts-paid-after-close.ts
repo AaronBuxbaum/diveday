@@ -1,7 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
@@ -13,13 +12,16 @@ import {
 } from "@/db/money/payment-operations";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   paymentOperationIntents,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -55,7 +57,7 @@ export type PaidAfterCloseCheckout = {
   paidAt: Date;
 };
 
-const stillOwed = sql`${bookingCheckouts.refundedCents} < ${bookingCheckouts.paidAfterCloseCents}`;
+const stillOwed = sql`${fareCheckouts.refundedCents} < ${fareCheckouts.paidAfterCloseCents}`;
 
 /** The queue, oldest first, for one shop. */
 export async function listPaidAfterCloseCheckouts(
@@ -64,52 +66,51 @@ export async function listPaidAfterCloseCheckouts(
 ): Promise<PaidAfterCloseCheckout[]> {
   const rows = await db
     .select({
-      checkoutId: bookingCheckouts.id,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
-      capturedCents: bookingCheckouts.paidAfterCloseCents,
-      refundedCents: bookingCheckouts.refundedCents,
-      currency: bookingCheckouts.currency,
-      paidAt: bookingCheckouts.paidAfterCloseAt,
+      checkoutId: fareCheckouts.id,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      capturedCents: fareCheckouts.paidAfterCloseCents,
+      refundedCents: fareCheckouts.refundedCents,
+      currency: fareCheckouts.currency,
+      paidAt: fareCheckouts.paidAfterCloseAt,
     })
-    .from(bookingCheckouts)
-    // diveday:allow-deleted-trips: money captured for a departure since deleted is still owed back.
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
-    .where(
-      and(
-        eq(bookingCheckouts.shopId, shopId),
-        isNotNull(bookingCheckouts.paidAfterCloseAt),
-        fareCheckout(),
-        stillOwed,
-      ),
+    .from(fareCheckouts)
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
-    .orderBy(asc(bookingCheckouts.paidAfterCloseAt))
+    .where(
+      and(eq(fareCheckouts.shopId, shopId), isNotNull(fareCheckouts.paidAfterCloseAt), stillOwed),
+    )
+    .orderBy(asc(fareCheckouts.paidAfterCloseAt))
     .limit(QUEUE_LIMIT);
   if (rows.length === 0) return [];
 
   const names = await db
     .select({
-      checkoutId: bookingCheckoutBookings.checkoutId,
-      fullName: people.fullName,
+      checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+      fullName: peopleWithRemoved.fullName,
     })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the names on the fare rows read above
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
         inArray(
-          bookingCheckoutBookings.checkoutId,
+          checkoutBookingsOfEitherPurpose.checkoutId,
           rows.map((row) => row.checkoutId),
         ),
       ),
     )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   const namesByCheckout = new Map<string, string[]>();
   for (const { checkoutId, fullName } of names) {
     namesByCheckout.set(checkoutId, [...(namesByCheckout.get(checkoutId) ?? []), fullName]);
@@ -168,14 +169,8 @@ export async function refundPaidAfterCloseCheckout(
   const claim = await db.transaction(async (tx) => {
     const [row] = await tx
       .select()
-      .from(bookingCheckouts)
-      .where(
-        and(
-          eq(bookingCheckouts.id, checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          fareCheckout(),
-        ),
-      )
+      .from(fareCheckouts)
+      .where(and(eq(fareCheckouts.id, checkoutId), eq(fareCheckouts.shopId, shopId)))
       .for("update");
     if (!row || row.paidAfterCloseCents === null) return { status: "not_owed" as const };
     const owedCents = row.paidAfterCloseCents - row.refundedCents;
@@ -246,10 +241,11 @@ export async function refundPaidAfterCloseCheckout(
   if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
   await db.transaction(async (tx) => {
     await tx
-      .update(bookingCheckouts)
-      // diveday:any-checkout-purpose: the fare row claimed above, by its id
-      .set({ refundedCents: sql`${bookingCheckouts.refundedCents} + ${owedCents}` })
-      .where(and(eq(bookingCheckouts.id, row.id), eq(bookingCheckouts.shopId, shopId)));
+      .update(checkoutsOfEitherPurpose)
+      .set({ refundedCents: sql`${checkoutsOfEitherPurpose.refundedCents} + ${owedCents}` })
+      .where(
+        and(eq(checkoutsOfEitherPurpose.id, row.id), eq(checkoutsOfEitherPurpose.shopId, shopId)),
+      );
     await recordCheckoutCollection(tx, shopId, row.id);
   });
   await resolvePaymentOperation(db, intent.id, { status: "succeeded" });

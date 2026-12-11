@@ -42,6 +42,7 @@ import { CourseTemplateUpdatesPanel } from "./_components/CourseTemplateUpdatesP
 import { ElearningCodesSection } from "./_components/ElearningCodesSection";
 import { courseEditNotices, refusedSectionId } from "./_components/edit-notices";
 import { LearningMaterialsSection } from "./_components/LearningMaterialsSection";
+import { StudentsBelowLevel } from "./_components/StudentsBelowLevel";
 import { courseTemplateFieldLabels } from "./_components/template-field-labels";
 import { UnsavedChangesGuard, UnsavedChangesNote } from "./_components/UnsavedChangesGuard";
 import {
@@ -76,7 +77,9 @@ export default async function EditCoursePage({
   const { notice, error, field } = await searchParams;
   const { session, db, shop } = await requireShopSurface(shopSlug);
   if (!shop.coursesEnabled) redirect(`/shop/${shopSlug}`);
-  const page = await getCourseEditPage(db, shop.id, slug, session.user.personId);
+  const page = await getCourseEditPage(db, shop.id, slug, session.user.personId, {
+    afterTemplatePull: notice?.startsWith("template-") ?? false,
+  });
   if (!page) notFound();
   const { course, templateUpdate } = page;
   // **Anyone who runs a course may schedule it; only an owner or manager
@@ -234,6 +237,13 @@ export default async function EditCoursePage({
       </div>
 
       {noticeText ? <ShopNotice>{noticeText}</ShopNotice> : null}
+      <StudentsBelowLevel
+        students={page.studentsBelowLevel}
+        shopSlug={shopSlug}
+        locale={locale}
+        timeZone={shop.timezone}
+        t={t}
+      />
       {templateUpdate ? (
         <CourseTemplateUpdatesPanel
           update={templateUpdate}

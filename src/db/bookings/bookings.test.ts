@@ -14,13 +14,13 @@ import {
   courses,
   diveSites,
   internalNotes,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import {
@@ -36,6 +36,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
@@ -90,8 +91,10 @@ describe("createBooking (in-memory PGlite)", () => {
 
     const [person] = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, visitor.email)));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, visitor.email)),
+      );
     if (!person) throw new Error("person not created");
     const roles = await db.select().from(personRoles).where(eq(personRoles.personId, person.id));
     expect(roles.map((r) => r.role)).toContain("diver");
@@ -115,8 +118,10 @@ describe("createBooking (in-memory PGlite)", () => {
 
     const matches = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, visitor.email)));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, visitor.email)),
+      );
     expect(matches).toHaveLength(1);
   });
 
@@ -148,8 +153,10 @@ describe("createBooking (in-memory PGlite)", () => {
 
     const rows = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Walk-in Diver")));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Walk-in Diver")),
+      );
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.email === null)).toBe(true);
 
@@ -171,7 +178,10 @@ describe("createBooking (in-memory PGlite)", () => {
 
   it("rejects new bookings while the crew has a conditions hold in place", async () => {
     const { db, shop, open } = await seededContext();
-    await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await bookVisitor(db, shop.id, open.id)).toEqual({
       ok: false,
@@ -225,12 +235,12 @@ describe("createBooking (in-memory PGlite)", () => {
     if (!outcome.ok) throw new Error("setup booking failed");
     const seats = await db
       .select({
-        name: people.fullName,
+        name: peopleWithRemoved.fullName,
         minorDeclaredAt: bookings.minorDeclaredAt,
-        dateOfBirth: people.dateOfBirth,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
       })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(eq(bookings.tripId, open.id));
     const byName = new Map(seats.map((seat) => [seat.name, seat]));
     expect(byName.get("Maya Marlow")?.minorDeclaredAt).toBeInstanceOf(Date);
@@ -367,9 +377,11 @@ describe("createBooking (in-memory PGlite)", () => {
     if (!first.ok) throw new Error("setup booking failed");
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, first.bookingId));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
-      .where(and(eq(people.shopId, shop.id), eq(people.email, visitor.email)));
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, visitor.email)),
+      );
 
     // The deleted record's email is free (matching createDiver): the rebooking
     // diver gets a fresh, roster-visible person, not a booking pinned to a
@@ -380,8 +392,10 @@ describe("createBooking (in-memory PGlite)", () => {
     expect(rebook.bookingId).not.toBe(first.bookingId);
     const matches = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, visitor.email)));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, visitor.email)),
+      );
     expect(matches).toHaveLength(2);
     expect(matches.filter((p) => p.deletedAt === null)).toHaveLength(1);
   });
@@ -405,9 +419,9 @@ describe("createBooking (in-memory PGlite)", () => {
     const { db, shop, open } = await seededContext();
     const departed = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await bookVisitor(db, shop.id, open.id)).toEqual({
       ok: false,
@@ -467,7 +481,7 @@ describe("createBooking (in-memory PGlite)", () => {
     const { db, shop, open } = await seededContext();
     const { rival, trip } = await rivalShopWithOpenTrip(db);
     const beforeBookings = await db.select({ id: bookings.id }).from(bookings);
-    const beforePeople = await db.select({ id: people.id }).from(people);
+    const beforePeople = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
 
     // The first member is a perfectly good booking on this shop's own trip —
     // so there is real written work for the rollback to undo when the second
@@ -495,7 +509,9 @@ describe("createBooking (in-memory PGlite)", () => {
     // All of it, or none of it: the first member's booking *and* the person
     // row minted for them are gone, and the rival's roster never saw anyone.
     expect(await db.select({ id: bookings.id }).from(bookings)).toHaveLength(beforeBookings.length);
-    expect(await db.select({ id: people.id }).from(people)).toHaveLength(beforePeople.length);
+    expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+      beforePeople.length,
+    );
     expect((await getTripRoster(db, shop.id, open.id)).map((r) => r.person.fullName)).not.toContain(
       "Nora Quinn",
     );
@@ -576,7 +592,7 @@ describe("createBooking stamps its own clock (D15's comparison)", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
+      bcdSize: fitSize.parse("M"),
     });
     expect(saved?.fitStatedAt).toBeInstanceOf(Date);
     // Not "greater than": one frozen clock writes both, so they are equal, and
@@ -703,8 +719,10 @@ describe("createBooking by identity (returning diver, no re-entry)", () => {
     // The whole point of the picker: no second person is minted.
     const matches = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "rey@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, "rey@example.com")),
+      );
     expect(matches).toHaveLength(1);
   });
 
@@ -722,7 +740,10 @@ describe("createBooking by identity (returning diver, no re-entry)", () => {
   it("refuses a soft-deleted person (invisible on the roster)", async () => {
     const { db, shop, open } = await seededContext();
     const diver = await seedDiver(db, shop.id);
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, diver.id));
     const outcome = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -1166,7 +1187,10 @@ describe("restoreBooking (undo of a roster removal)", () => {
     // new bookings while the crew has a conditions hold in place") pauses new
     // bookings; it does not invalidate the ones already made. This diver was
     // already made.
-    await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("restored");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
@@ -1186,9 +1210,9 @@ describe("restoreBooking (undo of a roster removal)", () => {
     // and the crew must be able to put the name straight back.
     const departed = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("restored");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
@@ -1284,7 +1308,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       const [seat] = await db.select().from(bookings).where(eq(bookings.id, shared.bookingId));
       expect(seat?.identityUnconfirmedAt).toBeNull();
       expect(seat?.deliveryEmail).toBe("nora@example.com");
-      const [own] = await db.select().from(people).where(eq(people.id, shared.personId));
+      const [own] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, shared.personId));
       expect(own?.fullName).toBe(actor === "public" ? "Ben Quinn" : "Ada Quinn");
       expect(own?.email).toBeNull();
       expect(own?.createdByBookingId).toBe(shared.bookingId);
@@ -1294,7 +1321,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
     }
 
     // Nora keeps her address, her record and her seat.
-    const [nora] = await db.select().from(people).where(eq(people.id, first.personId));
+    const [nora] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, first.personId));
     expect(nora?.email).toBe("nora@example.com");
     expect(nora?.fullName).toBe("Nora Quinn");
   });
@@ -1368,7 +1398,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       expect(seat?.identityUnconfirmedAt).toBeNull();
       expect(seat?.identityBookedAs).toBeNull();
 
-      const [created] = await db.select().from(people).where(eq(people.id, result.personId));
+      const [created] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, result.personId));
       expect(created?.fullName).toBe("Ben Quinn");
       expect(created?.email).toBeNull();
       expect(created?.shopId).toBe(shop.id);
@@ -1379,7 +1412,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       expect(roles.map((r) => r.role)).toEqual(["diver"]);
 
       // Nora keeps her email and her own booking.
-      const [match] = await db.select().from(people).where(eq(people.id, nora));
+      const [match] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, nora));
       expect(match?.email).toBe("nora@example.com");
       const noraSeats = await db.select().from(bookings).where(eq(bookings.personId, nora));
       expect(noraSeats.map((b) => b.id)).not.toContain(shared.bookingId);
@@ -1415,13 +1451,15 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       ).toEqual({ ok: false, reason: "not_held" });
 
       await confirmBookingIdentity(db, input);
-      const before = await db.select({ id: people.id }).from(people);
+      const before = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
       expect(await splitBookingIdentity(db, { ...input, fullName: "Ben Quinn" })).toEqual({
         ok: false,
         reason: "not_held",
       });
       // A refusal writes no orphan person.
-      expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
+      expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+        before.length,
+      );
     });
 
     // The split seat boards on nothing of the matched diver's: it is blocked,
@@ -1649,7 +1687,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           })
           .returning();
         if (!course) throw new Error("course setup failed");
-        await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, tripId));
+        await db
+          .update(tripsWithDeleted)
+          .set({ courseId: course.id })
+          .where(eq(tripsWithDeleted.id, tripId));
       }
 
       it("asks for a date of birth when the seat is on a course with a minimum age", async () => {
@@ -1663,7 +1704,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           actorPersonId: staffer.id,
           fullName: "Ben Quinn",
         };
-        const before = await db.select({ id: people.id }).from(people);
+        const before = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
 
         expect(await splitBookingIdentity(db, input)).toEqual({
           ok: false,
@@ -1675,7 +1716,9 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         });
         // A refusal leaves the seat held and writes no orphan person.
         expect(await identityFlag(db, shared.bookingId)).not.toBeNull();
-        expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
+        expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+          before.length,
+        );
       });
 
       /**
@@ -1695,7 +1738,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           actorPersonId: staffer.id,
           fullName: "Ben Quinn",
         };
-        const before = await db.select({ id: people.id }).from(people);
+        const before = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
 
         expect(await splitBookingIdentity(db, input)).toEqual({
           ok: false,
@@ -1705,7 +1748,9 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           await splitBookingIdentity(db, { ...input, dateOfBirth: " ", adultAttested: false }),
         ).toEqual({ ok: false, reason: "age_unstated" });
         expect(await identityFlag(db, shared.bookingId)).not.toBeNull();
-        expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
+        expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+          before.length,
+        );
       });
 
       it("files the 18-or-older answer with the staffer who gave it", async () => {
@@ -1720,7 +1765,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           adultAttested: true,
         });
         if (!result.ok) throw new Error(`split refused: ${result.reason}`);
-        const [created] = await db.select().from(people).where(eq(people.id, result.personId));
+        const [created] = await db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, result.personId));
         expect(created?.dateOfBirth).toBeNull();
         expect(created?.adultAttestedAt).toBeInstanceOf(Date);
         expect(created?.adultAttestedByPersonId).toBe(staffer.id);
@@ -1739,7 +1787,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           adultAttested: true,
         });
         if (!result.ok) throw new Error(`split refused: ${result.reason}`);
-        const [created] = await db.select().from(people).where(eq(people.id, result.personId));
+        const [created] = await db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, result.personId));
         // The date says minor; an answer saying otherwise is not kept beside it.
         expect(created?.dateOfBirth).toBe("2012-06-01");
         expect(created?.adultAttestedAt).toBeNull();
@@ -1776,7 +1827,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           dateOfBirth: "2014-03-02",
         });
         if (!result.ok) throw new Error(`split refused: ${result.reason}`);
-        const [created] = await db.select().from(people).where(eq(people.id, result.personId));
+        const [created] = await db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, result.personId));
         expect(created?.dateOfBirth).toBe("2014-03-02");
         const readiness = await readinessModule.getBookingReadiness(db, shop.id, shared.bookingId);
         expect(readiness?.blockers.map((b) => b.code)).toContain("under_minimum_age");
@@ -1815,7 +1869,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           phone: "+1 305 555 0188",
         });
         if (!result.ok) throw new Error(`split refused: ${result.reason}`);
-        const [created] = await db.select().from(people).where(eq(people.id, result.personId));
+        const [created] = await db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, result.personId));
         expect(created?.email).toBe("ben.quinn@example.com");
         expect(created?.phone).toBeTruthy();
         expect(created?.dateOfBirth).toBeNull();
@@ -1825,7 +1882,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         const { db, shop, open } = await seededContext();
         const { nora, shared } = await heldSeat(db, shop.id, open.id);
         const staffer = await counterStaffer(db, shop.id);
-        const before = await db.select({ id: people.id }).from(people);
+        const before = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
         expect(
           await splitBookingIdentity(db, {
             shopId: shop.id,
@@ -1837,10 +1894,15 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           }),
         ).toEqual({ ok: false, reason: "email_in_use" });
         // Nora's address stays hers, the seat stays held, nobody new exists.
-        const [match] = await db.select().from(people).where(eq(people.id, nora));
+        const [match] = await db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, nora));
         expect(match?.email).toBe("nora@example.com");
         expect(await identityFlag(db, shared.bookingId)).not.toBeNull();
-        expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
+        expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+          before.length,
+        );
       });
     });
 
@@ -1857,9 +1919,14 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         );
         if (!other) throw new Error("expected another seeded trip");
         const [nora] = await db
-          .select({ id: people.id })
-          .from(people)
-          .where(and(eq(people.shopId, shopId), eq(people.email, "nora@example.com")));
+          .select({ id: peopleWithRemoved.id })
+          .from(peopleWithRemoved)
+          .where(
+            and(
+              eq(peopleWithRemoved.shopId, shopId),
+              eq(peopleWithRemoved.email, "nora@example.com"),
+            ),
+          );
         if (!nora) throw new Error("expected Nora on file");
         const seat = await createBooking(db, {
           actor: "staff",
@@ -1981,7 +2048,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         const { night, nora, shared } = await heldSeat(db, shop.id, open.id);
         // A second "Ben Quinn" on the same boat, guessed onto another diver.
         const [omar] = await db
-          .insert(people)
+          .insert(peopleWithRemoved)
           .values({ shopId: shop.id, fullName: "Omar Quinn", email: "quinns@example.com" })
           .returning();
         if (!omar) throw new Error("person setup failed");
@@ -3285,9 +3352,9 @@ describe("createBookingParty declaration writes", () => {
   /** Six seats' worth of room, so nothing here is refused as a full boat. */
   async function roomFor(db: AppDb, shopId: string, tripId: string, capacity: number) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
     await db
       .update(tripRequirements)
       .set({ minimumCertificationLevel: null, requiredSpecialties: [], requiresNitrox: false })
@@ -3309,9 +3376,14 @@ describe("createBookingParty declaration writes", () => {
         and(eq(cards.kind, "nitrox"), eq(cards.shopId, shopId), isNotNull(cards.selfDeclaredAt)),
       );
     const stamped = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), isNotNull(people.noCertificationDeclaredAt)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shopId),
+          isNotNull(peopleWithRemoved.noCertificationDeclaredAt),
+        ),
+      );
     return { levels, nitrox, stamped };
   }
 

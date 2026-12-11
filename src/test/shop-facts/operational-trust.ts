@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
@@ -10,12 +10,12 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
@@ -60,7 +60,7 @@ export async function seedOperationalTrustFact(
     const seat = operationalTrust.seats[0];
     if (!seat) throw new Error("certification fixture seat missing");
     await db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({
         occurredAt: new Date(now.getTime() + 1),
         certificationSnapshotStartedAt: new Date(now.getTime() + 45_125),
@@ -68,10 +68,10 @@ export async function seedOperationalTrustFact(
       })
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          seatMarks(),
-          eq(rollCallEvents.bookingId, seat.bookingId),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
+          eq(rollCallEventsBothSubjects.bookingId, seat.bookingId),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       );
   }
@@ -119,7 +119,7 @@ export async function seedOperationalTrust(
   if (state === "intro" && !intro) throw new Error("operational fixture intro course missing");
   const startsAt = new Date(now.getTime() + (state === "historic" ? -2 : 1) * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Operational trust departure",
@@ -152,8 +152,7 @@ export async function seedOperationalTrust(
     const participantType =
       index === 2 ? ("snorkeler" as const) : index === 3 ? ("rider" as const) : ("diver" as const);
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName,
@@ -228,16 +227,16 @@ export async function seedOperationalTrust(
     await captureDepartureBoatSafety(db, shop.id, trip.id, new Date(startsAt.getTime() - HOUR_MS));
     // A preserved historical mismatch, not an edit the current app would permit.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: replacement.id })
-      .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
+      .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shop.id)));
   }
   if (state === "buddy" || state === "ashore") {
     const localDay = calendarDateInTimezone(startsAt, shop.timezone);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: `${Number(localDay.slice(0, 4)) - 11}${localDay.slice(4)}` })
-      .where(and(eq(people.id, junior.personId), eq(people.shopId, shop.id)));
+      .where(and(eq(peopleWithRemoved.id, junior.personId), eq(peopleWithRemoved.shopId, shop.id)));
     // Signed first, then withdrawn: the panel must retain the shared blocked verdict.
     await db
       .update(waiverRecords)

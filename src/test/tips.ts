@@ -1,6 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  tipCheckouts,
+} from "@/db/schema";
 
 /**
  * A test's tip, written as what a tip
@@ -33,7 +38,7 @@ export async function insertTip(db: DbExecutor, tip: TipFixture) {
   if (!booking) throw new Error("insertTip: booking missing");
   const status = tip.status === "paid" ? "completed" : (tip.status ?? "pending");
   const [row] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       shopId: tip.shopId,
       tripId: booking.tripId,
@@ -54,7 +59,7 @@ export async function insertTip(db: DbExecutor, tip: TipFixture) {
     })
     .returning();
   if (!row) throw new Error("insertTip: insert failed");
-  await db.insert(bookingCheckoutBookings).values({
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
     shopId: tip.shopId,
     checkoutId: row.id,
     bookingId: tip.bookingId,
@@ -64,8 +69,5 @@ export async function insertTip(db: DbExecutor, tip: TipFixture) {
 
 /** Every tip in a shop, for a test that counts or ages them. */
 export function tipsOf(db: DbExecutor, shopId: string) {
-  return db
-    .select()
-    .from(bookingCheckouts)
-    .where(and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.purpose, "tip")));
+  return db.select().from(tipCheckouts).where(eq(tipCheckouts.shopId, shopId));
 }

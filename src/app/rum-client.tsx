@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 
 /**
  * Amazon CloudWatch RUM — the session, geography, and device half of DiveDay's
@@ -52,12 +53,12 @@ type RumConfig = {
 const DEFAULT_SAMPLE_RATE = 0.1;
 
 export function rumConfig(): RumConfig | null {
-  const applicationId = process.env.NEXT_PUBLIC_RUM_APP_MONITOR_ID?.trim();
-  const identityPoolId = process.env.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim();
-  const guestRoleArn = process.env.NEXT_PUBLIC_RUM_GUEST_ROLE_ARN?.trim();
-  const region = process.env.NEXT_PUBLIC_RUM_REGION?.trim();
+  const applicationId = inlinedEnvironment.NEXT_PUBLIC_RUM_APP_MONITOR_ID?.trim();
+  const identityPoolId = inlinedEnvironment.NEXT_PUBLIC_RUM_IDENTITY_POOL_ID?.trim();
+  const guestRoleArn = inlinedEnvironment.NEXT_PUBLIC_RUM_GUEST_ROLE_ARN?.trim();
+  const region = inlinedEnvironment.NEXT_PUBLIC_RUM_REGION?.trim();
   if (!applicationId || !identityPoolId || !guestRoleArn || !region) return null;
-  const raw = process.env.NEXT_PUBLIC_RUM_SAMPLE_RATE?.trim();
+  const raw = inlinedEnvironment.NEXT_PUBLIC_RUM_SAMPLE_RATE?.trim();
   const rate = raw ? Number(raw) : DEFAULT_SAMPLE_RATE;
   return {
     applicationId,

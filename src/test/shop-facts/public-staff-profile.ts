@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { courses, people, tripAssignments, trips, userAccounts } from "@/db/schema";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
@@ -22,13 +22,12 @@ export async function introduceAssignedInstructor({ db, shop, now }: FactContext
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
     .where(
       and(
-        livePublicTripForShop(shop.id),
-        notRehearsal(),
+        livePublicTripForShop(trips, shop.id),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, now),
         eq(courses.isActive, true),
         eq(tripAssignments.tripRole, "instructor"),
-        isNull(people.deletedAt),
         eq(userAccounts.status, "active"),
       ),
     )

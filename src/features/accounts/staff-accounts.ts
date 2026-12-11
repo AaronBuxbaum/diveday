@@ -9,7 +9,9 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSessions,
   accountSignInChallenges,
+  includingRemoved,
   people,
+  peopleWithRemoved,
   personRoles,
   pushSubscriptions,
   userAccounts,
@@ -102,7 +104,6 @@ export async function listShopSpokenLanguages(db: DbExecutor, shopId: string): P
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
@@ -130,13 +131,7 @@ export async function listShopStaff(db: DbExecutor, shopId: string): Promise<Sta
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(people.fullName);
 
   const byPerson = new Map<string, StaffMember>();
@@ -198,21 +193,21 @@ export async function setStaffEmergencyContact(
   if (Boolean(trimmedName) !== Boolean(trimmedPhone)) return { ok: false, reason: "half_filled" };
 
   const updated = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       emergencyContactName: trimmedName || null,
       emergencyContactPhone: trimmedPhone || null,
     })
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
         // Only a person who actually holds a staff role — the team page's own
         // subjects. Without this the action is a general-purpose writer for any
         // `people` row in the shop, reached by editing one hidden field.
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           db
             .select({ id: personRoles.personId })
             .from(personRoles)
@@ -220,7 +215,7 @@ export async function setStaffEmergencyContact(
         ),
       ),
     )
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
 
   return updated.length > 0 ? { ok: true } : { ok: false, reason: "not_found" };
 }
@@ -244,15 +239,15 @@ export async function setStaffLanguages(
     ...new Set(languages.filter((language) => isSpokenLanguageTag(language))),
   ];
   const updated = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ spokenLanguages })
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           db
             .select({ id: personRoles.personId })
             .from(personRoles)
@@ -260,7 +255,7 @@ export async function setStaffLanguages(
         ),
       ),
     )
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   return updated.length > 0;
 }
 
@@ -277,7 +272,7 @@ async function personInShop(tx: DbExecutor, shopId: string, personId: string): P
   const [row] = await tx
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return Boolean(row);
 }
@@ -293,13 +288,13 @@ async function staffAccountInShop(
   const [row] = await tx
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
     .where(
       and(
         eq(userAccounts.id, userAccountId),
         eq(userAccounts.personId, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
       ),
     )
     .limit(1)
@@ -313,7 +308,7 @@ async function isLastOwner(tx: DbExecutor, shopId: string, personId: string): Pr
     .select({ personId: personRoles.personId })
     .from(personRoles)
     .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(personRoles.role, "owner"), eq(people.shopId, shopId), isNull(people.deletedAt)));
+    .where(and(eq(personRoles.role, "owner"), eq(people.shopId, shopId)));
   const ownerIds = new Set(owners.map((row) => row.personId));
   return ownerIds.has(personId) && ownerIds.size === 1;
 }
@@ -385,8 +380,11 @@ export async function inviteStaffMember(
       const [crossShopAccount] = await tx
         .select({ id: userAccounts.id })
         .from(userAccounts)
-        .innerJoin(people, eq(people.id, userAccounts.personId))
-        .where(and(eq(userAccounts.email, email), ne(people.shopId, input.shopId)))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, userAccounts.personId),
+        )
+        .where(and(eq(userAccounts.email, email), ne(peopleWithRemoved.shopId, input.shopId)))
         .limit(1);
       if (crossShopAccount) {
         refusal = { ok: false, reason: "email_registered_elsewhere" };
@@ -477,11 +475,11 @@ export async function getStaffRoles(
   const rows = await db
     .select({ role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
     .where(
       and(
         eq(personRoles.personId, personId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     );
@@ -498,10 +496,11 @@ async function lockStaffPersonRow(
   input: { shopId: string; personId: string },
 ): Promise<void> {
   await tx
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: a lock on the staffer's own row, whatever its state.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .for("no key update");
 }
 
@@ -758,9 +757,11 @@ export async function removeStaffMember(
     // temporary disable should not destroy a standing answer, because the
     // person is still here to change it.
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicConsentAt: null, crewPublicName: null, publicStaffProfileEnabled: false })
-      .where(and(eq(people.shopId, input.shopId), eq(people.id, input.personId)));
+      .where(
+        and(eq(peopleWithRemoved.shopId, input.shopId), eq(peopleWithRemoved.id, input.personId)),
+      );
     return { ok: true };
   });
 }
@@ -818,7 +819,7 @@ export async function setCrewPublicConsent(
     const [row] = await db
       .select({ fullName: people.fullName })
       .from(people)
-      .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+      .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
       .limit(1);
     if (!row) return false;
     nameToStore = crewPublicNameToStore(publicName, row.fullName);
@@ -829,7 +830,7 @@ export async function setCrewPublicConsent(
   }
 
   const updated = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       crewPublicConsentAt: consented ? now : null,
       // Withdrawing clears the name too. Keeping it would leave the string
@@ -840,11 +841,11 @@ export async function setCrewPublicConsent(
     })
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           db
             .select({ id: personRoles.personId })
             .from(personRoles)
@@ -852,6 +853,6 @@ export async function setCrewPublicConsent(
         ),
       ),
     )
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   return updated.length > 0;
 }

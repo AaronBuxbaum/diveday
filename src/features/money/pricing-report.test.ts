@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  people,
+  peopleWithRemoved,
   pricingVolumeStatements,
   shopSubscriptions,
   shops,
@@ -32,7 +32,7 @@ async function shopOn(
   if (!shop) throw new Error("shop insert failed");
   if (options.login ?? true) {
     const [owner] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Owner" })
       .returning();
     if (!owner) throw new Error("person insert failed");

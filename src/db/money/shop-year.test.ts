@@ -6,10 +6,10 @@ import {
   bookingPaymentEvents,
   bookings,
   diveSites,
-  people,
+  peopleWithRemoved,
   shops,
   tripDives,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
 import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/reports/reporting/store";
@@ -18,6 +18,7 @@ import { summarizeShopYear } from "@/features/reports/shop-year";
 import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/reports/season";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { shiftInstantByCalendarDays } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { paymentEntries } from "./payments";
 
@@ -30,7 +31,7 @@ import { paymentEntries } from "./payments";
 const ctx = fileScopedShopContext();
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("failed to insert person");
   return row.id;
 }
@@ -44,14 +45,14 @@ async function makeTrip(
   status: "scheduled" | "cancelled" = "scheduled",
 ): Promise<string> {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
       startsAt,
       endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
       capacity,
-      status,
+      ...(status === "cancelled" ? calledOffColumns() : {}),
     })
     .returning();
   if (!row) throw new Error("failed to insert trip");
@@ -278,9 +279,9 @@ describe("getShopYear", () => {
     const night = await sailedTrip(db, shopId, "2026-04-10", 10, 5, "Night");
     const later = await sailedTrip(db, shopId, "2026-04-11", 10, 5);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: boat.id })
-      .where(inArray(trips.id, [morning, night, later]));
+      .where(inArray(tripsWithDeleted.id, [morning, night, later]));
 
     const year = summarizeShopYear(
       await getShopYear(db, shopId, { timeZone: TZ, now: NOW, ...YEAR_2026 }),
@@ -434,10 +435,10 @@ describe("the year and the season count agree", () => {
     const { db, shop } = ctx;
     const tz = shop.timezone;
     const latest = await db
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(desc(trips.startsAt))
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     const last = latest[0]?.startsAt;
     if (!last) throw new Error("the seeded shop has no departures");

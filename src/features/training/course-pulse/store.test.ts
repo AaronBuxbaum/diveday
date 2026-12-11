@@ -2,17 +2,18 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getTripWithBooked } from "@/db/trips/trips-record";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getCoursePulse, recordCourseTeachingNote } from "./store";
 
@@ -113,7 +114,7 @@ describe("private course preparation", () => {
   it("requires a live instructor assignment and rechecks role revocation", async () => {
     const { db, shop, course } = await fixture();
     const [instructor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Assigned teacher" })
       .returning();
     if (!instructor) throw new Error("No instructor");
@@ -177,10 +178,16 @@ describe("private course preparation", () => {
     expect(await recordCourseTeachingNote(db, { ...input, personId: crypto.randomUUID() })).toEqual(
       { ok: false, reason: "forbidden" },
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await getCoursePulse(db, shop.id, course.id, personId)).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "cancelled" });
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "not_found" });
   });
 });

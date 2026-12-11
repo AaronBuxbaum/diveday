@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, people, shops, tripStageEvents, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { readPassContent } from "./content";
 
@@ -32,11 +32,11 @@ it.each([
   const { db, shop } = ctx;
   await db.update(shops).set({ timezone: "America/New_York" }).where(eq(shops.id, shop.id));
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Public stage diver" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Day-scoped boat",

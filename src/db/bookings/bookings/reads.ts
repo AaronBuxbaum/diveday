@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 
 /** The departure one of this shop's bookings sits on, or null when it is not the shop's. */
@@ -31,9 +31,15 @@ export async function getBookingForTrip(
   bookingId: string,
 ) {
   const [row] = await db
-    .select({ booking: bookings, person: bookingRecipient })
+    .select({ booking: bookings, person: bookingRecipient(peopleWithRemoved) })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .where(
       and(
         eq(bookings.id, bookingId),
@@ -56,9 +62,9 @@ export async function getBookingForTrip(
  */
 export async function bookingDiverName(db: AppDb, shopId: string, bookingId: string) {
   const [row] = await db
-    .select({ fullName: people.fullName })
+    .select({ fullName: peopleWithRemoved.fullName })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   return row?.fullName ?? null;

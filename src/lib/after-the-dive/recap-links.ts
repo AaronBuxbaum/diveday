@@ -1,4 +1,5 @@
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { readEnv } from "@/lib/platform/env";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
@@ -30,7 +31,7 @@ const RECAP_PURPOSE = "recap:";
 export const RECAP_TOKEN_MAX_AGE_MS = 180 * DAY_MS;
 
 function recapSecret(): string {
-  const dedicated = process.env.RECAP_LINK_SECRET;
+  const dedicated = readEnv("RECAP_LINK_SECRET");
   if (dedicated) return dedicated;
   // In production Auth.js refuses to boot without AUTH_SECRET; this is only ever
   // null in dev/e2e where auth-secret.ts supplies a fixed fallback. Fail loud

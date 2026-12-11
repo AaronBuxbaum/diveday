@@ -2,13 +2,13 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   orders,
   reviewModerationEvents,
   shops,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -60,8 +60,13 @@ describe("recordShopActivity", () => {
 
     const [row] = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "payment_waived")));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "payment_waived"),
+        ),
+      );
     // The booking is the handle `anonymizeDiver` redacts a named line by.
     expect(row).toMatchObject({
       tripId: trip.id,
@@ -214,13 +219,16 @@ describe("recordShopActivity", () => {
     const { trip, owner } = await bookedSeat(db, shop.id);
     const moved = async () =>
       db
-        .select({ id: activityEvents.id, actor: activityEvents.actorPersonId })
-        .from(activityEvents)
+        .select({
+          id: activityEventsAllAudiences.id,
+          actor: activityEventsAllAudiences.actorPersonId,
+        })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.shopId, shop.id),
-            eq(activityEvents.tripId, trip.id),
-            eq(activityEvents.code, "departure_moved"),
+            eq(activityEventsAllAudiences.shopId, shop.id),
+            eq(activityEventsAllAudiences.tripId, trip.id),
+            eq(activityEventsAllAudiences.code, "departure_moved"),
           ),
         );
     const before = (await moved()).length;
@@ -261,7 +269,10 @@ describe("recordShopActivity", () => {
   it("records a departure deleted after the delete it describes", async () => {
     const { db, shop } = ctx;
     const { trip, owner } = await bookedSeat(db, shop.id);
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
       await recordShopActivity(db, {
@@ -369,7 +380,7 @@ describe("pagedShopActivity", () => {
     const { trip, owner } = await bookedSeat(db, shop.id);
     const now = nowDate();
     const longAgo = new Date(now.getTime() - 400 * 24 * 60 * 60 * 1000);
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: trip.id,
@@ -471,8 +482,8 @@ describe("erasure", () => {
     expect(JSON.stringify(after.rows)).not.toContain(name);
     const theirs = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, seat.booking.id));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, seat.booking.id));
     for (const row of theirs) expect(row).toMatchObject(ACTIVITY_REDACTED);
   });
 
@@ -503,9 +514,14 @@ describe("erasure", () => {
     });
     // A stray customer-identifying value on the same line goes too.
     await db
-      .update(activityEvents)
+      .update(activityEventsAllAudiences)
       .set({ params: { actor: owner.fullName, diver: seat.person.fullName } })
-      .where(and(eq(activityEvents.orderId, order.id), eq(activityEvents.code, "order_refunded")));
+      .where(
+        and(
+          eq(activityEventsAllAudiences.orderId, order.id),
+          eq(activityEventsAllAudiences.code, "order_refunded"),
+        ),
+      );
 
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -516,8 +532,13 @@ describe("erasure", () => {
 
     const [row] = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.orderId, order.id), eq(activityEvents.shopId, shop.id)));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.orderId, order.id),
+          eq(activityEventsAllAudiences.shopId, shop.id),
+        ),
+      );
     expect(row).toMatchObject({
       code: "order_refunded",
       actorPersonId: owner.id,
@@ -550,7 +571,7 @@ describe("erasure", () => {
     if (!order) throw new Error("order not written");
     // Written by hand: no path lets a diver refund, but the sweep must not
     // depend on that.
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       orderId: order.id,
       actorPersonId: seat.person.id,
@@ -568,8 +589,13 @@ describe("erasure", () => {
 
     const [row] = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.orderId, order.id), eq(activityEvents.shopId, shop.id)));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.orderId, order.id),
+          eq(activityEventsAllAudiences.shopId, shop.id),
+        ),
+      );
     expect(row).toMatchObject(ACTIVITY_REDACTED);
   });
 });

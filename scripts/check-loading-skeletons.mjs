@@ -7,8 +7,8 @@ import { pageRoutes, sourceFiles, withoutComments } from "./source-tree.mjs";
  * Every `page.tsx` under `src/app` ships a sibling `loading.tsx`, and where
  * both declare a container width those widths match.
  *
- * AGENTS.md states the first half as a hard rule — "a new page ships with a
- * `loading.tsx` and `export const instant = true`" — and
+ * AGENTS.md states the first half as a hard rule — "a new page ships a
+ * `loading.tsx`" — and
  * `docs/design/principles.md` §10 states the second: "a route's `loading.tsx`
  * wears the **exact same width** as its page, because a skeleton narrower or
  * wider than what replaces it is a sideways layout jump on every navigation

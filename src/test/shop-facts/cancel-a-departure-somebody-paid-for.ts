@@ -1,7 +1,8 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookingPayments, bookings, trips } from "@/db/schema/index";
+import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 
 /**
  * **Somebody is owed money**: a departure the shop cancelled that still
@@ -22,20 +23,23 @@ export async function cancelADepartureSomebodyPaidFor(db: AppDb, shopId: string)
     .select({ tripId: bookings.tripId })
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(bookingPayments.shopId, shopId),
         inArray(bookingPayments.status, ["paid", "deposit_paid"]),
-        gt(trips.startsAt, nowDate()),
+        gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(trips.title))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title))
     .limit(1);
   if (paidSeat) {
     await db
-      .update(trips)
-      .set({ status: "cancelled" })
-      .where(and(eq(trips.id, paidSeat.tripId), eq(trips.shopId, shopId)));
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(and(eq(tripsWithDeleted.id, paidSeat.tripId), eq(tripsWithDeleted.shopId, shopId)));
   }
 }

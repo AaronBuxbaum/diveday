@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 
 /** Inert personal instrument evidence. Never a source for operational dive calculations. */
 export const computerImportBatches = pgTable(
@@ -24,7 +24,7 @@ export const computerImportBatches = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     requestKey: text("request_key").notNull(),
     selectionHash: text("selection_hash").notNull(),
     importedCount: integer("imported_count").notNull(),
@@ -46,7 +46,7 @@ export const computerDives = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     batchId: uuid("batch_id")
       .notNull()
       .references(() => computerImportBatches.id, { onDelete: "cascade" }),
@@ -72,7 +72,7 @@ export const computerDiveProfiles = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     diveId: uuid("dive_id")
       .notNull()
       .references(() => computerDives.id, { onDelete: "cascade" }),

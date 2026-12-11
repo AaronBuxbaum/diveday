@@ -1,11 +1,22 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getViewSelectedFields,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import {
   type CourtesyProvider,
   lostItemText,
@@ -71,7 +82,7 @@ export async function recordLostItem(
     .select({ id: trips.id })
     .from(trips)
     .innerJoin(shops, and(eq(shops.id, trips.shopId), eq(shops.lostFoundEnabled, true)))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
 
@@ -158,16 +169,11 @@ export async function tellLostItemOwner(
   providers: TellLostItemProviders = {},
 ): Promise<TellLostItemOutcome> {
   const [row] = await db
-    .select({ item: lostItems, trip: trips, shop: shops })
+    .select({ item: lostItems, trip: getViewSelectedFields(trips), shop: shops })
     .from(lostItems)
     .innerJoin(
       trips,
-      and(
-        eq(trips.id, lostItems.tripId),
-        eq(trips.shopId, input.shopId),
-        liveTrip(),
-        notRehearsal(),
-      ),
+      and(eq(trips.id, lostItems.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)),
     )
     .innerJoin(shops, eq(shops.id, lostItems.shopId))
     .where(and(eq(lostItems.id, input.itemId), eq(lostItems.shopId, input.shopId)))
@@ -181,7 +187,7 @@ export async function tellLostItemOwner(
   const [person] = await db
     .select()
     .from(people)
-    .where(and(eq(people.id, item.personId), eq(people.shopId, shop.id), isNull(people.deletedAt)))
+    .where(and(eq(people.id, item.personId), eq(people.shopId, shop.id)))
     .limit(1);
   if (!person) return { ok: false, reason: "no_owner" };
 
@@ -291,7 +297,7 @@ export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: 
   return db
     .select(itemColumns)
     .from(lostItems)
-    .leftJoin(owner, and(eq(owner.id, lostItems.personId), isNull(owner.deletedAt)))
+    .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.tripId, tripId)))
     .orderBy(desc(lostItems.createdAt));
 }
@@ -301,8 +307,8 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
   return db
     .select({ ...itemColumns, tripTitle: trips.title, tripStartsAt: trips.startsAt })
     .from(lostItems)
-    .innerJoin(trips, and(eq(trips.id, lostItems.tripId), liveTrip()))
-    .leftJoin(owner, and(eq(owner.id, lostItems.personId), isNull(owner.deletedAt)))
+    .innerJoin(trips, eq(trips.id, lostItems.tripId))
+    .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.status, "open")))
     .orderBy(desc(lostItems.createdAt))
     .limit(200);
@@ -325,7 +331,7 @@ export async function openLostItemsByPerson(
   const rows = await db
     .select({ personId: lostItems.personId, description: lostItems.description })
     .from(lostItems)
-    .innerJoin(trips, and(eq(trips.id, lostItems.tripId), liveTrip()))
+    .innerJoin(trips, eq(trips.id, lostItems.tripId))
     // Nothing to hand over while the shop has Lost and found switched off.
     .innerJoin(shops, and(eq(shops.id, lostItems.shopId), eq(shops.lostFoundEnabled, true)))
     .where(
@@ -364,7 +370,7 @@ export async function countOpenLostItems(
   const [row] = await db
     .select({ n: count() })
     .from(lostItems)
-    .innerJoin(trips, and(eq(trips.id, lostItems.tripId), liveTrip()))
+    .innerJoin(trips, eq(trips.id, lostItems.tripId))
     .where(
       and(
         eq(lostItems.shopId, shopId),

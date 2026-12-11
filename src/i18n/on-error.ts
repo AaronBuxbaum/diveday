@@ -1,3 +1,4 @@
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -41,7 +42,7 @@ import { log } from "@/lib/platform/log";
 
 /** Production keeps rendering; everywhere else, a broken message is a failure. */
 function isProduction(): boolean {
-  return process.env.NODE_ENV === "production";
+  return inlinedEnvironment.NODE_ENV === "production";
 }
 
 /**

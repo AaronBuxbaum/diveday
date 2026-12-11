@@ -2,7 +2,7 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 
 /** Nobody diving today was born before this. A date under it is a typo, not a diver. */
-const OLDEST_PLAUSIBLE_BIRTH_YEAR = 1900;
+export const MIN_PLAUSIBLE_BIRTH_DATE: CalendarDate = "1900-01-01";
 
 /**
  * A cheap typo guard on the one field where a slip is silently punitive: a
@@ -12,9 +12,7 @@ const OLDEST_PLAUSIBLE_BIRTH_YEAR = 1900;
  * This is plausibility, not verification — the dock-side ID check is the control.
  */
 export function isPlausibleDateOfBirth(dateOfBirth: CalendarDate, now: Date = nowDate()): boolean {
-  const year = Number(dateOfBirth.slice(0, 4));
-  if (year < OLDEST_PLAUSIBLE_BIRTH_YEAR) return false;
-  return dateOfBirth <= maxPlausibleBirthDate(now);
+  return dateOfBirth >= MIN_PLAUSIBLE_BIRTH_DATE && dateOfBirth <= maxPlausibleBirthDate(now);
 }
 
 /**

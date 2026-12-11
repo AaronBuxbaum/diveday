@@ -13,8 +13,8 @@
  * Bearer-capability routes whose path segment after the prefix is a
  * replayable credential, never an identifier safe to leave in telemetry.
  *
- * Exported for `src/app/observability.test.ts`, which asserts this list against the
- * `src/app/<prefix>/[token]` directories actually on disk. Keeping the two in
+ * Exported for `src/app/observability.routes.test.ts`, which asserts this list against the
+ * `src/app/(token)/<prefix>/[token]` directories actually on disk. Keeping the two in
  * agreement by review alone is what let `/unsubscribe/[token]` ship
  * unredacted — it was the tenth such route and had never been added here — so
  * the filesystem, not this array and not a prose list in a runbook, is the
@@ -92,7 +92,7 @@ export const CAPABILITY_ROUTE_PREFIXES = [
  * checked independently of them so it still catches the token even on a path
  * that isn't itself capability-prefixed.
  */
-const CAPABILITY_QUERY_PARAMS = [
+export const CAPABILITY_QUERY_PARAMS = [
   "booking",
   /**
    * `?gate=` is not a bearer token — the signature (`signTripAdmissionGate`,

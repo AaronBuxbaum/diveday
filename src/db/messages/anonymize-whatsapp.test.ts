@@ -6,11 +6,11 @@ import {
   bookings,
   inboundMessages,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
   processorErasureObligations,
   staffReplies,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
@@ -32,10 +32,10 @@ const ctx = fileScopedShopContext();
 
 async function ownerOf(db: AppDb, shopId: string): Promise<string> {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return owner.id;
@@ -47,9 +47,9 @@ async function diverAt(
   values: { fullName: string; phone?: string | null; email?: string | null },
 ): Promise<string> {
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, ...values })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!diver) throw new Error("fixture insert failed");
   await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
   return diver.id;
@@ -57,10 +57,10 @@ async function diverAt(
 
 async function bookOnto(db: AppDb, shopId: string, personId: string): Promise<string> {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
-    .orderBy(trips.id)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .orderBy(tripsWithDeleted.id)
     .limit(1);
   if (!trip) throw new Error("expected a seeded departure");
   const [booking] = await db

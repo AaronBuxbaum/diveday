@@ -702,6 +702,7 @@
     "paymentDepositPaid": "Deposit paid",
     "paymentPaid": "Paid",
     "paymentAmountLabel": "Amount received now",
+    "paymentOverPrice": "{amount} more than the seat’s price.",
     "paymentBalanceOwed": "Balance owed: {amount}",
     "paymentMethodLabel": "Paid by",
     "paymentMethodCash": "Cash",

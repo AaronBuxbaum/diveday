@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
@@ -7,9 +7,8 @@ import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderCollection } from "@/db/schema";
-import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { livePerson } from "@/db/trips/trips-live";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -148,13 +147,7 @@ export async function recordCounterOrder(
     const [payer] = await db
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!payer) return invalid;
   }
@@ -274,10 +267,8 @@ export async function recordCounterOrder(
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(
-        and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId), livePerson()),
-      );
-    await tx.insert(activityEvents).values({
+      .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)));
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       orderId: created.id,
       actorPersonId: input.createdByPersonId,

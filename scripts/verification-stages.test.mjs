@@ -1,4 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { constants, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -82,46 +84,26 @@ it("refuses receipts after a concurrent HEAD/tree/working-file change", () => {
   ])
     expect(verificationInputsStable({ ...initial, status: "", ...changed }, initial)).toBe(false);
 });
-/**
- * Whether `pid` still runs. A killed child whose parent has gone is re-parented to
- * PID 1, and a container whose PID 1 never reaps leaves it a zombie: dead, yet
- * still answering signal 0. Its state letter in /proc says which.
- */
-function isAlive(pid) {
-  try {
-    process.kill(pid, 0);
-  } catch {
-    return false;
-  }
-  try {
-    return readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1]?.[0] !== "Z";
-  } catch {
-    return true;
-  }
+function closedByEveryWriter(fifoFd) {
+  const reader = new Socket({ fd: fifoFd, readable: true, writable: false });
+  return new Promise((resolve) => {
+    reader.on("data", () => {});
+    reader.once("close", resolve);
+  });
 }
 
-/**
- * SIGKILL is queued, not synchronous: the parent's `process.kill(-group)` returns, the parent
- * exits with 143, and on a loaded machine the child can still be tearing down when the test
- * looks. Poll the same liveness check until it clears or the bound passes.
- */
-function diedWithin(pid, ms) {
-  const sleeper = new Int32Array(new SharedArrayBuffer(4));
-  const deadline = Date.now() + ms;
-  while (isAlive(pid)) {
-    if (Date.now() >= deadline) return false;
-    Atomics.wait(sleeper, 0, 0, 20);
-  }
-  return true;
-}
-
-it("reaps owned detached stages with quote-bearing paths when their parent receives SIGTERM", () => {
+it("reaps owned detached stages with quote-bearing paths when their parent receives SIGTERM", async () => {
   // These bytes must remain path data through both JSON-encoded JavaScript literals.
   // Unquoted interpolation would execute the exit canary instead of writing the PID.
   const dir = mkdtempSync(path.join(tmpdir(), 'stage-cancel-";process.exit(97);"-'));
   const pidFile = path.join(dir, "pid");
+  const heldUntilExit = path.join(dir, "held");
+  execFileSync("mkfifo", [heldUntilExit]);
+  const childExited = closedByEveryWriter(
+    openSync(heldUntilExit, constants.O_RDONLY | constants.O_NONBLOCK),
+  );
   const moduleUrl = pathToFileURL(path.resolve("scripts/verification-stages.mjs")).href;
-  const childCode = `require('node:fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000)`;
+  const childCode = `const fs=require('node:fs');fs.openSync(${JSON.stringify(heldUntilExit)},'w');fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000)`;
   const parentCode = `import {existsSync} from 'node:fs';import {runStageAsync} from ${JSON.stringify(moduleUrl)}; const timer=setInterval(()=>{if(existsSync(${JSON.stringify(pidFile)})){clearInterval(timer);process.kill(process.pid,'SIGTERM');}},10); await runStageAsync(process.execPath,['-e',${JSON.stringify(childCode)}],{timeoutMs:2000,stdio:'ignore'});`;
   let pid;
   try {
@@ -131,7 +113,7 @@ it("reaps owned detached stages with quote-bearing paths when their parent recei
     });
     expect(result.status).toBe(143);
     pid = Number(readFileSync(pidFile, "utf8"));
-    expect(diedWithin(pid, 2000)).toBe(true);
+    await childExited;
   } finally {
     if (pid) {
       try {

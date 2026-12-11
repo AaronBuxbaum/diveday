@@ -1,0 +1,13 @@
+language js
+
+pattern money_operand() {
+  r"(?s)(?:Number\()?[\w$.?!]*(?i:amount|cents|total|price|minor|fee)[\w$.?!]*\)?"
+}
+
+or {
+  `$operand / 100` as $scaled where { $operand <: money_operand() },
+  `$operand * 100` as $scaled where { $operand <: money_operand() },
+  `100 * $operand` as $scaled where { $operand <: money_operand() }
+} where {
+  register_diagnostic(span=$scaled, message="minorUnits: a currency's minor unit is not always a hundredth. Yen, won and the other zero-decimal currencies store whole units, so a hundred here charges or shows a hundred times the price. Convert with minorToMajor or majorToMinor (src/lib/money/money.ts), which read the currency's own fraction digits; Stripe's figures go through src/lib/money/payments/stripe-amounts.ts.", severity="error")
+}

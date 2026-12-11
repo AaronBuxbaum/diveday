@@ -11,16 +11,16 @@ import { paymentEntries } from "@/db/money/payments";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   buddyTeamEvents,
   capabilities,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   deals,
   interests,
@@ -29,15 +29,15 @@ import {
   notificationDeliveries,
   notificationSendQueue,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   recapPhotos,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripReviews,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
@@ -46,12 +46,17 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import {
+  rentalFitSizeText as fitSize,
+  rentalFitWeightPreferenceText as fitWeight,
+} from "@/lib/gear/rental-fit-text";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import {
@@ -217,9 +222,11 @@ describe("person-first diver records", () => {
     });
     if (!diver) throw new Error("diver insert failed");
     const [staff] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
     if (!staff) throw new Error("seed staff missing");
 
@@ -271,10 +278,10 @@ describe("person-first diver records", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
-      wetsuitSize: "3 mm / M",
-      finSize: "L",
-      weightPreference: "12 lb",
+      bcdSize: fitSize.parse("M"),
+      wetsuitSize: fitSize.parse("3 mm / M"),
+      finSize: fitSize.parse("L"),
+      weightPreference: fitWeight.parse("12 lb"),
     });
     expect(profile).toMatchObject({ bcdSize: "M", wetsuitSize: "3 mm / M" });
 
@@ -328,9 +335,9 @@ describe("person-first diver records", () => {
     );
     if (!ashore || !pickedUp) throw new Error("seed diver has fewer than two live seats");
     const [crew] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!crew) throw new Error("seed shop has nobody");
     const event = standingSeatEvidence(shop.id, crew.id);
@@ -477,7 +484,10 @@ describe("person-first diver records", () => {
       });
       expect(result).toEqual({ ok: false, reason: "not_found" });
 
-      const [row] = await db.select().from(people).where(eq(people.id, diver.id));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, diver.id));
       expect(row?.emergencyContactName).toBeNull();
       expect(row?.emergencyContactPhone).toBeNull();
     });
@@ -514,9 +524,11 @@ describe("person-first diver records", () => {
     /** The seeded shop owner — the only role allowed to erase (H-20260724-staff-role-reach). */
     async function ownerId(db: AppDb, shopId: string) {
       const [row] = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")));
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(
+          and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+        );
       if (!row) throw new Error("seed owner missing");
       return row.id;
     }
@@ -739,17 +751,17 @@ describe("roster search and pagination", () => {
     // Start the target with no contact so the baseline "missing contact" count
     // deterministically includes them, then measure it.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: null, emergencyContactPhone: null })
-      .where(eq(people.id, target.id));
+      .where(eq(peopleWithRemoved.id, target.id));
     const baselineMissing = (await listDiverSummaries(db, shop.id, { filter: "missing_contact" }))
       .total;
     expect(baselineMissing).toBeGreaterThan(0);
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Kin Ono", emergencyContactPhone: "+1 305 555 0000" })
-      .where(eq(people.id, target.id));
+      .where(eq(peopleWithRemoved.id, target.id));
 
     // With a full contact now on file, the target leaves the "missing" view.
     const missing = await listDiverSummaries(db, shop.id, { filter: "missing_contact" });
@@ -845,7 +857,7 @@ describe("roster search and pagination", () => {
     // about the shop's calendar day rather than the server's.
     const now = new Date("2026-08-03T16:00:00Z");
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Diving-today probe",
@@ -891,7 +903,10 @@ describe("roster search and pagination", () => {
     expect(tomorrow.divers.some((row) => row.id === target.id)).toBe(false);
 
     // Nor is a cancelled departure a dive.
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const cancelled = await listDiverSummaries(db, shop.id, {
       filter: "diving_today",
       timeZone: shop.timezone,
@@ -987,7 +1002,7 @@ describe("listBookableDivers (returning-diver picker)", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      wetsuitSize: "5 mm / M",
+      wetsuitSize: fitSize.parse("5 mm / M"),
     });
 
     const matches = await listBookableDivers(db, shop.id, trip.id, { query: "marina" });
@@ -1076,9 +1091,9 @@ describe("diver erasure", () => {
 
   async function personIdByName(db: AppDb, shopId: string, fullName: string) {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)));
     if (!row) throw new Error(`seed person missing: ${fullName}`);
     return row.id;
   }
@@ -1107,7 +1122,10 @@ describe("diver erasure", () => {
       emergencyContactName: "Robin Elena",
       emergencyContactPhone: "+1 305 555 0143",
     });
-    await db.update(people).set({ locale: "es-ES" }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const [trip] = (await upcomingTripsWithCounts(db, shop.id)).filter(
       (t) => t.booked < t.capacity,
@@ -1225,11 +1243,11 @@ describe("diver erasure", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
-      wetsuitSize: "3 mm / M",
-      bootSize: "9",
-      finSize: "L",
-      weightPreference: "12 lb",
+      bcdSize: fitSize.parse("M"),
+      wetsuitSize: fitSize.parse("3 mm / M"),
+      bootSize: fitSize.parse("9"),
+      finSize: fitSize.parse("L"),
+      weightPreference: fitWeight.parse("12 lb"),
       note: "Elena prefers a longer hose",
     });
 
@@ -1240,7 +1258,7 @@ describe("diver erasure", () => {
       body: "Elena mentioned a shoulder injury at the counter",
       createdByPersonId: ownerId,
     });
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: trip.id,
@@ -1500,7 +1518,10 @@ describe("diver erasure", () => {
     });
     expect(result).toMatchObject({ ok: true, alreadyAnonymized: false });
 
-    const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(person).toMatchObject({
       fullName: ANONYMIZED_PERSON_NAME,
       email: null,
@@ -1584,7 +1605,10 @@ describe("diver erasure", () => {
 
     // Both the booking-scoped event and the diver-scoped one with a null
     // booking_id — the latter is only reachable by matching the stored name.
-    const events = await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id));
+    const events = await db
+      .select()
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shop.id));
     expect(events.filter((row) => row.code === ACTIVITY_REDACTED.code)).toHaveLength(2);
     expect(
       events.filter((row) => Object.values(row.params).some((v) => v.includes("Erasure Elena"))),
@@ -1592,8 +1616,8 @@ describe("diver erasure", () => {
 
     const [rollCall] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, bookingId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, bookingId));
     expect(rollCall?.status).toBe("boarded");
 
     const [payment] = await db
@@ -1765,7 +1789,10 @@ describe("diver erasure", () => {
       .select()
       .from(waiverRecords)
       .where(eq(waiverRecords.id, waiverId));
-    const [personAfterFirst] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [personAfterFirst] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const second = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -1785,7 +1812,10 @@ describe("diver erasure", () => {
       .select()
       .from(waiverRecords)
       .where(eq(waiverRecords.id, waiverId));
-    const [personAfterSecond] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [personAfterSecond] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(afterSecond).toEqual(afterFirst);
     expect(personAfterSecond).toEqual(personAfterFirst);
     // No second round of blob deletions was queued.
@@ -1821,9 +1851,15 @@ describe("diver erasure", () => {
     // Structural, not conventional: the roster's undo affordance calls
     // restoreDiver, but a future caller that skips it is refused anyway.
     await expect(
-      db.update(people).set({ deletedAt: null }).where(eq(people.id, diver.id)),
+      db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: null })
+        .where(eq(peopleWithRemoved.id, diver.id)),
     ).rejects.toThrow();
-    const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(person?.deletedAt).toBeInstanceOf(Date);
   });
 
@@ -1850,7 +1886,10 @@ describe("diver erasure", () => {
       await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: captainId }),
     ).toEqual({ ok: false, reason: "not_authorized" });
 
-    const [untouched] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [untouched] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(untouched?.fullName).toBe("Erasure Elena");
     expect(untouched?.anonymizedAt).toBeNull();
   });
@@ -1893,7 +1932,10 @@ describe("diver erasure", () => {
       }),
     ).toEqual({ ok: false, reason: "not_authorized" });
 
-    const [rae] = await db.select().from(people).where(eq(people.id, rivalDiver.id));
+    const [rae] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, rivalDiver.id));
     expect(rae?.fullName).toBe("Rival Rae");
     expect(rae?.anonymizedAt).toBeNull();
   });
@@ -1923,7 +1965,10 @@ describe("diver erasure", () => {
     });
     if (!result.ok) throw new Error("erasure refused");
 
-    const [bea] = await db.select().from(people).where(eq(people.id, bystander.id));
+    const [bea] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, bystander.id));
     expect(bea).toMatchObject({ fullName: "Bystander Bea", email: "bea@example.com" });
     const [beaCard] = await db
       .select()
@@ -1954,7 +1999,7 @@ describe("diver erasure", () => {
       },
     ) {
       const [row] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: input.shopId,
@@ -1970,7 +2015,7 @@ describe("diver erasure", () => {
         .returning();
       if (!row) throw new Error("checkout insert failed");
       if (input.bookingIds.length > 0) {
-        await db.insert(bookingCheckoutBookings).values(
+        await db.insert(checkoutBookingsOfEitherPurpose).values(
           input.bookingIds.map((bookingId) => ({
             shopId: input.shopId,
             checkoutId: row.id,
@@ -2003,8 +2048,8 @@ describe("diver erasure", () => {
     async function emailOn(db: AppDb, checkoutId: string) {
       const [row] = await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
       return row?.customerEmail ?? null;
     }
 
@@ -2136,7 +2181,11 @@ describe("diver erasure", () => {
       const captainId = await personIdByName(db, shop.id, "Sal Moretti");
       const diver = await createDiver(db, { shopId: shop.id, fullName });
       if (!diver) throw new Error("diver insert failed");
-      const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+      const [trip] = await db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.shopId, shop.id))
+        .limit(1);
       if (!trip) throw new Error("no trip");
       // Scoped to this team's own `pair_id`: the demo seed writes `formed`
       // entries of its own, and the sweep is shop-wide by design.
@@ -2204,7 +2253,7 @@ describe("diver erasure", () => {
       const captainId = await personIdByName(db, shop.id, "Sal Moretti");
       const diver = await createDiver(db, { shopId: shop.id, fullName });
       if (!diver) throw new Error("diver insert failed");
-      await db.insert(activityEvents).values(
+      await db.insert(activityEventsAllAudiences).values(
         lines.map((params) => ({
           shopId: shop.id,
           bookingId: null,
@@ -2222,9 +2271,12 @@ describe("diver erasure", () => {
 
     async function linesIn(db: AppDb, shopId: string) {
       const rows = await db
-        .select({ code: activityEvents.code, params: activityEvents.params })
-        .from(activityEvents)
-        .where(eq(activityEvents.shopId, shopId));
+        .select({
+          code: activityEventsAllAudiences.code,
+          params: activityEventsAllAudiences.params,
+        })
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.shopId, shopId));
       return rows;
     }
 
@@ -2447,7 +2499,10 @@ describe("diver erasure", () => {
       });
 
       // The erasure the diver asked for stands, whatever Stripe did.
-      const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+      const [person] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, diver.id));
       expect(person).toMatchObject({ fullName: ANONYMIZED_PERSON_NAME, email: null });
       expect(person?.anonymizedAt).toBeInstanceOf(Date);
 
@@ -2731,7 +2786,10 @@ describe("findSimilarDivers name similarity and exact matching", () => {
     });
     if (!dated || !undated) throw new Error("createDiver refused a candidate");
     // Dated the way a record usually gets one: on the diver record, later.
-    await db.update(people).set({ dateOfBirth: "1984-03-09" }).where(eq(people.id, dated.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1984-03-09" })
+      .where(eq(peopleWithRemoved.id, dated.id));
 
     const matches = await findSimilarDivers(db, shop.id, "Wilhelmina Oyelaran");
     const birthDates = new Map(matches.map((match) => [match.id, match.dateOfBirth]));

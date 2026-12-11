@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { crewNotices, people, shops, trips, userAccounts } from "@/db/schema";
+import { crewNotices, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { createTrip, editTrip } from "@/db/trips/trips";
 import { changeTripCrew, listStaff, setTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
 import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-and-boats/crew-notices";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   countPendingCrewNotices,
@@ -50,7 +51,7 @@ async function context() {
   if (!owner || !crew) throw new Error("demo staff missing an owner or a crew member");
   // An address the assertions can pick out, on the person and on any login.
   const email = `crew-${randomUUID()}@diveday.example`;
-  await db.update(people).set({ email }).where(eq(people.id, crew.id));
+  await db.update(peopleWithRemoved).set({ email }).where(eq(peopleWithRemoved.id, crew.id));
   await db.update(userAccounts).set({ email }).where(eq(userAccounts.personId, crew.id));
   return { db, shop, owner, crew };
 }
@@ -127,7 +128,7 @@ describe("the write path", () => {
     const first = await departure(3);
     // A second departure in the same hours: the clash guard refuses it.
     const [clashing] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Same hours",
@@ -182,7 +183,10 @@ describe("the hourly pass", () => {
 
   it("sends one message for a departure the person was put on, in their language", async () => {
     const { db, shop, owner, crew } = await context();
-    await db.update(people).set({ locale: "es-ES" }).where(eq(people.id, crew.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, crew.id));
     const trip = await departure(3, "Two-Tank Reef");
     await changeTripCrew(
       db,
@@ -246,7 +250,10 @@ describe("the hourly pass", () => {
       { operation: "assign", personId: crew.id },
       { actorPersonId: owner.id },
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const { sent, provider } = recorder();
     await sendDueCrewNotices(db, { now: settled(), provider, origin: ORIGIN });
     expect(sent.filter((n) => n.to.startsWith("crew-"))).toEqual([]);

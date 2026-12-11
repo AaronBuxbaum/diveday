@@ -322,7 +322,7 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
  * row or changes its key, says `diveday:allow-update-lock: <why>` inside it.
  * Returns `{ line, text }` for the `.for("update")` of each unexplained one.
  */
-const PARENT_FROM = /\.from\((shops|people)\)/g;
+const PARENT_FROM = /\.from\((shops|people|peopleWithRemoved)\)/g;
 const UPDATE_LOCK = /\.for\(\s*"update"/;
 const UPDATE_LOCK_REASON = /diveday:allow-update-lock:[ \t]*\S/;
 
@@ -353,7 +353,7 @@ export function findParentUpdateLocks(contents) {
  * sets it for database (one folder deep, like `src/db/seed/`) and feature-module
  * `*.postgres.test.ts` files (`ci.yml`). A
  * `describePostgres` block in any other file therefore skips in the unit shards
- * and is never selected by the job: the race tests of `lockSeatDeparture` sat in
+ * and is never selected by the job: the race tests of `lockSeat` sat in
  * `seat-locks.test.ts` that way, green and inert, until 2026-10-13. The job's
  * own comment records the first such case (a hand-kept list of file names).
  *

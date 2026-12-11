@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { customerDefs } from "./cast";
@@ -23,9 +23,9 @@ describe("the seeded crew shout-out", () => {
     const { db, shop } = await seededShopContext({ history: true });
 
     const rows = await db
-      .select({ shoutout: trips.recapShoutout })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id));
+      .select({ shoutout: tripsWithDeleted.recapShoutout })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     const shoutouts = rows
       .map((row) => row.shoutout)
       .filter((words): words is string => Boolean(words));

@@ -1,3 +1,5 @@
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
+
 /**
  * **The one basemap every DiveDay map draws on** (the dive-site library and
  * catalog, the route editor, the trip briefing's route).
@@ -33,7 +35,7 @@ export const BASEMAP_TILE_HOSTS = [ESRI_HOST] as const;
  * restriction on the key, not secrecy.
  */
 export function arcgisApiKey(): string | null {
-  return process.env.NEXT_PUBLIC_ARCGIS_API_KEY?.trim() || null;
+  return inlinedEnvironment.NEXT_PUBLIC_ARCGIS_API_KEY?.trim() || null;
 }
 
 /** Esri's place labels for imagery, as a vector style (basemap styles service v2). */

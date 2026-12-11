@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
@@ -19,8 +19,8 @@ describe("erasing a diver with a send still held", () => {
     const [owner] = await db
       .select({ id: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const seats = await db

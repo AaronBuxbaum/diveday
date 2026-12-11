@@ -3,7 +3,7 @@
 /** Every code on this booking's trail. */
 import { asc, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings } from "@/db/schema";
+import { activityEventsAllAudiences, bookings } from "@/db/schema";
 
 export async function statusOf(db: AppDb, bookingId: string) {
   const [row] = await db
@@ -14,12 +14,15 @@ export async function statusOf(db: AppDb, bookingId: string) {
 }
 
 export async function activityCodesFor(db: AppDb, bookingId: string) {
-  // diveday:allow-unscoped-event: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
   const rows = await db
-    .select({ code: activityEvents.code, occurredAt: activityEvents.occurredAt })
-    .from(activityEvents)
-    .where(eq(activityEvents.bookingId, bookingId))
+    .select({
+      code: activityEventsAllAudiences.code,
+      occurredAt: activityEventsAllAudiences.occurredAt,
+    })
+    // biome-ignore lint/plugin/eventScope: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.bookingId, bookingId))
     // diveday:allow-time-id-order: test-only audit inspection; no staff or diver list is rendered from this order.
-    .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.id));
+    .orderBy(asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.id));
   return rows.map((row) => row.code);
 }

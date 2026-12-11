@@ -101,6 +101,12 @@ the rule turned up no other reads sitting in the same blind spot. The missing pr
 `src/db/boarding/readiness.test.ts` pins it; the rule itself is pinned by `scripts/check-live-trips.test.mjs`,
 which stages the two-queries-in-one-array shape directly.
 
+**Amended 2026-12-11:** the gate is gone, and so is `liveTrip()`. `trips` in code is now the
+`live_trips` view and the table is `tripsWithDeleted` (the same for `people`, `live_people` and
+`peopleWithRemoved`), so a read that forgets the filter gets live rows. Writes, row locks and the
+reads above that want tombstones name the table, and the `removedRowsRead` lint rule refuses a new
+read of it outside the files that held one when the views landed.
+
 ## Alternatives considered
 
 - **Keep "Archive" as the visible word.** Rejected: it is our storage model on a shop's screen. The

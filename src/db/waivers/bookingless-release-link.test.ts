@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverDrafts,
   waiverRecords,
@@ -56,7 +56,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function diver(email: string | null = "unscheduled@dive.day") {
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: ctx.shop.id,
       fullName: "Unscheduled Diver",
@@ -206,12 +206,12 @@ describe("who took a copied link", () => {
     });
     expect(copied).toMatchObject({ ok: true, delivery: "link_only" });
     const trail = await ctx.db
-      .select({ actor: activityEvents.actorPersonId })
-      .from(activityEvents)
+      .select({ actor: activityEventsAllAudiences.actorPersonId })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.subjectPersonId, person.id),
-          eq(activityEvents.code, "waiver_link_copied"),
+          eq(activityEventsAllAudiences.subjectPersonId, person.id),
+          eq(activityEventsAllAudiences.code, "waiver_link_copied"),
         ),
       );
     expect(trail).toEqual([{ actor: staffer }]);
@@ -620,8 +620,8 @@ describe("a corrected contact and an erasure", () => {
     const [owner] = await ctx.db
       .select({ personId: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("owner missing");
     const erased = await anonymizeDiver(ctx.db, {

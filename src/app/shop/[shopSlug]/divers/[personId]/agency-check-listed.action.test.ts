@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -57,7 +57,7 @@ async function context() {
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");

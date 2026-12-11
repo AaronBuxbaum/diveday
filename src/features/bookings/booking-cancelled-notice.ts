@@ -7,7 +7,14 @@ import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/mess
 import { getBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome } from "@/db/money/refunds";
 import type { Booking } from "@/db/schema/index";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { hasArrived } from "@/lib/boarding/presence";
 import {
   type Notification,
@@ -133,10 +140,24 @@ async function sendNotice(
 ): Promise<"sent" | "not_sent" | "no_address"> {
   if (input.from !== "booked") return "not_sent";
   const [observed] = await db
-    .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+    .select({
+      booking: bookings,
+      person: bookingRecipient(peopleWithRemoved),
+      trip: tripsWithDeleted,
+      shop: shops,
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
@@ -165,13 +186,27 @@ async function sendNotice(
     },
     async (tx) => {
       const [row] = await tx
-        .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+        .select({
+          booking: bookings,
+          person: bookingRecipient(peopleWithRemoved),
+          trip: tripsWithDeleted,
+          shop: shops,
+        })
         .from(bookings)
         .innerJoin(
-          people,
-          and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)),
+          includingRemoved(peopleWithRemoved),
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, bookings.shopId),
+          ),
         )
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          includingDeleted(tripsWithDeleted),
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .innerJoin(shops, eq(shops.id, bookings.shopId))
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
         .limit(1);

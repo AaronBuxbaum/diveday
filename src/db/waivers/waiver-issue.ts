@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import {
   withErasureCoordinatedBookingSend,
@@ -20,10 +20,13 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
   people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
@@ -364,8 +367,8 @@ export type WaiverDeliveryOptions = {
 async function deliverCourseFormsLink(
   db: DbExecutor,
   ctx: {
-    person: typeof people.$inferSelect;
-    trip: typeof trips.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     shop: typeof shops.$inferSelect;
     seat: { contactTypedByLeadAt: Date | null; claimedAt: Date | null };
   },
@@ -496,8 +499,8 @@ async function deliverThreadLink(
   tx: DbExecutor,
   input: {
     ctx: {
-      person: typeof people.$inferSelect;
-      trip: typeof trips.$inferSelect;
+      person: typeof peopleWithRemoved.$inferSelect;
+      trip: typeof tripsWithDeleted.$inferSelect;
       shop: typeof shops.$inferSelect;
       seat: {
         contactTypedByLeadAt: Date | null;
@@ -599,10 +602,19 @@ export async function issueAndDeliverWaiver(
   options: WaiverDeliveryOptions = {},
 ): Promise<IssueAndDeliverWaiverResult> {
   const [observed] = await db
-    .select({ person: bookingRecipient, trip: trips, shop: shops })
+    .select({ person: bookingRecipient(peopleWithRemoved), trip: tripsWithDeleted, shop: shops })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
     .limit(1);
@@ -623,8 +635,8 @@ export async function issueAndDeliverWaiver(
     async (tx) => {
       const [ctx] = await tx
         .select({
-          person: bookingRecipient,
-          trip: trips,
+          person: bookingRecipient(peopleWithRemoved),
+          trip: tripsWithDeleted,
           shop: shops,
           seat: {
             contactTypedByLeadAt: bookings.contactTypedByLeadAt,
@@ -634,10 +646,19 @@ export async function issueAndDeliverWaiver(
         })
         .from(bookings)
         .innerJoin(
-          people,
-          and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)),
+          includingRemoved(peopleWithRemoved),
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, bookings.shopId),
+          ),
         )
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          includingDeleted(tripsWithDeleted),
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .innerJoin(shops, eq(shops.id, bookings.shopId))
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
         .limit(1);
@@ -731,10 +752,10 @@ export async function issueAndDeliverPersonWaiver(
   options: WaiverDeliveryOptions = {},
 ): Promise<PersonWaiverResult> {
   const [observed] = await db
-    .select({ person: people, shop: shops })
+    .select({ person: getViewSelectedFields(people), shop: shops })
     .from(people)
     .innerJoin(shops, eq(shops.id, people.shopId))
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   if (!observed) return { ok: false, bookingId: null, diverName: null, reason: "error" };
   const fenced = await withErasureCoordinatedPersonSend(
@@ -747,10 +768,10 @@ export async function issueAndDeliverPersonWaiver(
     },
     async (tx) => {
       const [ctx] = await tx
-        .select({ person: people, shop: shops })
+        .select({ person: getViewSelectedFields(people), shop: shops })
         .from(people)
         .innerJoin(shops, eq(shops.id, people.shopId))
-        .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+        .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
         .limit(1);
       if (!ctx) return null;
       const outcome = await openPersonRelease(tx, { shopId, personId, now: options.now });
@@ -983,9 +1004,19 @@ export async function openJoinSignStep(
 ): Promise<JoinSignStep | null> {
   if (!publicAppUrl()) return null;
   const [observed] = await db
-    .select({ personId: bookings.personId, tripId: bookings.tripId, email: bookingAddress })
+    .select({
+      personId: bookings.personId,
+      tripId: bookings.tripId,
+      email: bookingAddress(peopleWithRemoved),
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
     .limit(1);
   if (!observed) return null;

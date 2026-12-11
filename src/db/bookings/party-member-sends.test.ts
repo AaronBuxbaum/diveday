@@ -1,7 +1,7 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bookingCapabilities, bookings, people } from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueAndDeliverWaiver, resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
@@ -141,7 +141,10 @@ describe("an adult party member gets the links any booker gets", () => {
   it("texts the same thread link", async () => {
     vi.stubEnv("APP_HOST", ORIGIN);
     const { db, shop, member } = await publicParty();
-    await db.update(people).set({ phone: "+13055550143" }).where(eq(people.id, member.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550143" })
+      .where(eq(peopleWithRemoved.id, member.personId));
     const sms = { send: vi.fn().mockResolvedValue({ status: "sent", providerMessageId: "sns" }) };
 
     const result = await issueAndDeliverWaiver(db, shop.id, member.bookingId, {

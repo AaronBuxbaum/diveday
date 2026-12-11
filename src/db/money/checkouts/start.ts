@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, gt, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { countConsumedEntitlementsForBookings } from "@/db/money/dive-packages";
 import {
@@ -22,15 +22,14 @@ import {
 } from "@/db/money/stripe-providers";
 import type { BookingCheckout } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   trips,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -205,10 +204,10 @@ export async function startBookingCheckout(
   const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
 
   const [tripRow] = await db
-    .select({ trip: trips, course: courses })
+    .select({ trip: getViewSelectedFields(trips), course: courses })
     .from(trips)
     .leftJoin(courses, eq(courses.id, trips.courseId))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!tripRow || tripRow.trip.isRehearsal) return { ok: false, reason: "invalid" };
   const shop = await getShopById(db, input.shopId);
@@ -565,7 +564,7 @@ export async function startBookingCheckout(
 
     const created = await db.transaction(async (tx) => {
       const [row] = await tx
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           shopId: input.shopId,
           tripId: input.tripId,
@@ -601,7 +600,7 @@ export async function startBookingCheckout(
         })
         .returning();
       if (!row) throw new Error("startBookingCheckout: insert returned no row");
-      await tx.insert(bookingCheckoutBookings).values(
+      await tx.insert(checkoutBookingsOfEitherPurpose).values(
         input.bookingIds.map((bookingId) => ({
           shopId: input.shopId,
           checkoutId: row.id,

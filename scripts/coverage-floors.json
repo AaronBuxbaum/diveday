@@ -98,9 +98,28 @@
       "files": {
         "src/db/money/checkouts/start.ts": "91.6 -> 91.53"
       }
+    },
+    {
+      "why": "Seat marks and crew marks became database views, so the covered either-or branches that picked a subject or an optional seat list are gone from these files; the branches that remain are the same ones, with the same tests",
+      "files": {
+        "src/db/boarding/aboard-at-sea.ts": "94.66 -> 94.52",
+        "src/db/boarding/roll-call-subject.ts": "93.75 -> 92.85"
+      }
+    },
+    {
+      "why": "A full refund now always records nothing held, so the covered either-or that chose between the amount returned and zero is gone from this file; no branch was added",
+      "files": {
+        "src/db/money/refunds/external.ts": "86.25 -> 85.89"
+      }
+    },
+    {
+      "why": "The search default moved from a covered either-or into the parameter list, where the breakage drills have no dead choice to flip; no untested branch was added",
+      "files": {
+        "src/db/waivers/waivers-audit.ts": "91.66 -> 91.52"
+      }
     }
   ],
-  "src/db/boarding/aboard-at-sea.ts": 94.66,
+  "src/db/boarding/aboard-at-sea.ts": 94.52,
   "src/db/accounts/account-security.ts": 94.66,
   "src/db/boarding/boarding-certification-snapshot.ts": 83.33,
   "src/db/bookings/bookings/cancel.ts": 91.46,
@@ -149,12 +168,12 @@
   "src/db/boarding/readiness/requirements.ts": 94.11,
   "src/db/boarding/readiness/shop-issued.ts": 58.73,
   "src/db/money/refunds/cancellation.ts": 88.57,
-  "src/db/money/refunds/external.ts": 86.25,
+  "src/db/money/refunds/external.ts": 85.89,
   "src/db/money/refunds/shop-cancellation.ts": 83.78,
   "src/db/boarding/roll-call-causal-store.ts": 76.76,
   "src/db/boarding/roll-call-history.ts": 66.66,
   "src/db/boarding/roll-call-order.ts": 100,
-  "src/db/boarding/roll-call-subject.ts": 93.75,
+  "src/db/boarding/roll-call-subject.ts": 92.85,
   "src/db/schema/certifications.ts": 100,
   "src/db/schema/erasure.ts": 100,
   "src/db/schema/offline-manifests.ts": 100,
@@ -167,7 +186,7 @@
   "src/db/waivers/waiver-seal-acknowledgements.ts": 86.95,
   "src/db/waivers/waiver-seal-checks.ts": 95,
   "src/db/waivers/waiver-signing.ts": 100,
-  "src/db/waivers/waivers-audit.ts": 91.66,
+  "src/db/waivers/waivers-audit.ts": 91.52,
   "src/db/waivers/waivers-completion.ts": 90.39,
   "src/db/waivers/waivers-delivery-status.ts": 97.77,
   "src/db/waivers/waivers-in-person.ts": 87.69,
@@ -324,5 +343,6 @@
   "src/features/boarding/offline/changes.ts": 81.57,
   "src/features/boarding/offline/queue.ts": 92.92,
   "src/features/boarding/offline/review.ts": 81.53,
-  "src/features/boarding/offline/storage.ts": 86.06
+  "src/features/boarding/offline/storage.ts": 86.06,
+  "src/features/boarding/manifest-boat-safety.ts": 100
 }

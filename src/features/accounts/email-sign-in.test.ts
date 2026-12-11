@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { people, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -14,7 +14,10 @@ async function fixture() {
     .select()
     .from(userAccounts)
     .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email));
-  const [person] = await ctx.db.select().from(people).where(eq(people.id, account.personId));
+  const [person] = await ctx.db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, account.personId));
   await ctx.db.update(shops).set({ isDemo: false }).where(eq(shops.id, person.shopId));
   await ctx.db
     .update(userAccounts)
@@ -56,7 +59,10 @@ describe("deferred email sign-in delivery", () => {
       if (reason === "demo")
         await ctx.db.update(shops).set({ isDemo: true }).where(eq(shops.id, person.shopId));
       if (reason === "deleted")
-        await ctx.db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, person.id));
+        await ctx.db
+          .update(peopleWithRemoved)
+          .set({ deletedAt: nowDate() })
+          .where(eq(peopleWithRemoved.id, person.id));
       await sendMagicSignInMail(
         ctx.db,
         reason === "missing" ? "missing@example.com" : "verified@example.com",

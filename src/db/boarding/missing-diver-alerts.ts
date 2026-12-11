@@ -3,8 +3,16 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { incidentReports, people, shops, trips, userAccounts } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  incidentReports,
+  includingDeleted,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   missingDiverPush,
   type NotificationProvider,
@@ -156,11 +164,10 @@ export async function sendMissingDiverAlerts(
           gte(incidentReports.filedAt, lookbackFrom),
           gte(incidentReports.missingAlertRaisedAt, lookbackFrom),
         ),
-        liveTrip(),
         // A cancelled departure never pages (as the stale roll-call alert).
         eq(trips.status, "scheduled"),
         // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures).
-        notRehearsal(),
+        notRehearsal(trips),
         // A demo shop's owner's address is anybody's.
         eq(shops.isDemo, false),
       ),
@@ -615,20 +622,19 @@ async function sendAllClearTo(
   if (!report?.foundAt) return null;
   const [context] = await db
     .select({
-      tripTitle: trips.title,
+      tripTitle: tripsWithDeleted.title,
       slug: shops.slug,
       shopName: shops.name,
       defaultLocale: shops.defaultLocale,
       timezone: shops.timezone,
     })
-    .from(trips)
-    .innerJoin(shops, eq(shops.id, trips.shopId))
+    .from(includingDeleted(tripsWithDeleted))
+    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
     .where(
       and(
-        eq(trips.id, report.tripId),
-        eq(trips.shopId, report.shopId),
-        // diveday:allow-deleted-trips: an owner told of a missing diver is told they were found, whatever became of the departure since.
-        notRehearsal(),
+        eq(tripsWithDeleted.id, report.tripId),
+        eq(tripsWithDeleted.shopId, report.shopId),
+        notRehearsal(tripsWithDeleted),
         eq(shops.isDemo, false),
       ),
     )
@@ -709,7 +715,6 @@ async function reachedLogins(db: AppDb, shopId: string, personIds: readonly stri
       and(
         eq(people.shopId, shopId),
         inArray(people.id, [...personIds]),
-        livePerson(),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
       ),

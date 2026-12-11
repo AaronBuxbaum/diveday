@@ -7,7 +7,7 @@ import {
 } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -68,7 +68,7 @@ async function context() {
     staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
   );
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Undo Uma", email: "uma@example.com" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");

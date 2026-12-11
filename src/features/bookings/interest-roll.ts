@@ -2,8 +2,8 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "dr
 import { alias } from "drizzle-orm/pg-core";
 import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { bookings, interests, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { bookings, interests, shops, trips, tripsWithDeleted } from "@/db/schema/index";
+import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasSailed } from "@/lib/trips/trips";
@@ -110,15 +110,15 @@ async function copyInterests(
 
 /**
  * A departure of this shop that still takes a seat, short of the clock and
- * beside `liveTrip()`: scheduled, not a rehearsal, and not on a conditions
+ * beside the `trips` view: scheduled, not a rehearsal, and not on a conditions
  * hold, which refuses every new seat (`tripTakesSeatFrom` in `./bookings.ts`).
  */
 function takesSeats(shopId: string) {
   return and(
-    eq(trips.shopId, shopId),
-    notRehearsal(),
-    eq(trips.status, "scheduled"),
-    eq(trips.conditionsHold, false),
+    eq(tripsWithDeleted.shopId, shopId),
+    notRehearsal(tripsWithDeleted),
+    eq(tripsWithDeleted.status, "scheduled"),
+    eq(tripsWithDeleted.conditionsHold, false),
   );
 }
 
@@ -126,8 +126,10 @@ function takesSeats(shopId: string) {
 async function openDeparture(db: AppDb, shopId: string, tripId: string, now: Date) {
   const [trip] = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.id, tripId), liveTrip(), takesSeats(shopId)))
+    .from(tripsWithDeleted)
+    .where(
+      and(eq(tripsWithDeleted.id, tripId), isNull(tripsWithDeleted.deletedAt), takesSeats(shopId)),
+    )
     .limit(1);
   return trip && !hasSailed(trip.startsAt, now) ? trip : null;
 }
@@ -160,7 +162,7 @@ export async function carryInterests(
   const [from] = await db
     .select({ courseId: trips.courseId })
     .from(trips)
-    .where(and(eq(trips.id, input.fromTripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.fromTripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!from) return { ok: false, reason: "not_found" };
   const to = await openDeparture(db, input.shopId, input.toTripId, now);
@@ -218,8 +220,7 @@ export async function rollSailedSeriesInterests(
     .where(
       and(
         isNotNull(trips.seriesId),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         lte(trips.startsAt, sailedBy),
         gt(trips.startsAt, new Date(now.getTime() - ROLL_LOOKBACK_MS)),
       ),
@@ -228,18 +229,18 @@ export async function rollSailedSeriesInterests(
     if (!row.seriesId) continue;
     const [next] = await db
       .select()
-      .from(trips)
+      .from(tripsWithDeleted)
       .where(
         and(
-          liveTrip(),
+          isNull(tripsWithDeleted.deletedAt),
           takesSeats(row.shopId),
           // The invite links the public page: a private date is never the next one.
-          eq(trips.isPrivate, false),
-          eq(trips.seriesId, row.seriesId),
-          gt(trips.startsAt, now),
+          eq(tripsWithDeleted.isPrivate, false),
+          eq(tripsWithDeleted.seriesId, row.seriesId),
+          gt(tripsWithDeleted.startsAt, now),
         ),
       )
-      .orderBy(asc(trips.startsAt))
+      .orderBy(asc(tripsWithDeleted.startsAt))
       .limit(1);
     if (!next) continue;
     const interestIds = await copyInterests(db, {

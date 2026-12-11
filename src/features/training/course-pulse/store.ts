@@ -1,8 +1,14 @@
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/index";
-import { livePerson, liveTrip } from "@/db/trips/trips";
+import {
+  bookings,
+  people,
+  shops,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -33,7 +39,6 @@ async function canPersonUseCoursePulse(
         eq(tripAssignments.tripId, tripId),
         or(eq(tripAssignments.tripRole, "instructor"), isNull(tripAssignments.tripRole)),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -98,11 +103,7 @@ export async function getCoursePulse(
         .from(bookings)
         .leftJoin(
           people,
-          and(
-            eq(people.id, bookings.courseFollowupByPersonId),
-            eq(people.shopId, shopId),
-            livePerson(),
-          ),
+          and(eq(people.id, bookings.courseFollowupByPersonId), eq(people.shopId, shopId)),
         )
         .where(
           and(
@@ -137,14 +138,14 @@ export async function getCoursePulse(
       by: trips.courseTeachingNoteByPersonId,
     })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!privateNote) return null;
   const [author] = privateNote.by
     ? await db
         .select({ fullName: people.fullName })
         .from(people)
-        .where(and(eq(people.id, privateNote.by), eq(people.shopId, shopId), livePerson()))
+        .where(and(eq(people.id, privateNote.by), eq(people.shopId, shopId)))
         .limit(1)
     : [];
   return {
@@ -197,7 +198,7 @@ export async function recordCourseTeachingNote(
     })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   if (!trip.enabled) return { ok: false, reason: "disabled" };
@@ -221,7 +222,7 @@ export async function recordCourseTeachingNote(
   if (!note && trip.noteDeletedAt && !restoring) return { ok: true, note: null };
   if (note && note.length > COURSE_TEACHING_NOTE_MAX) return { ok: false, reason: "too_long" };
   const [recorded] = await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       ...(deleting || restoring
         ? {}
@@ -231,24 +232,27 @@ export async function recordCourseTeachingNote(
             courseTeachingNoteByPersonId: note ? input.personId : null,
           }),
       courseTeachingNoteDeletedAt: deleting ? now : null,
-      courseTeachingNoteRevision: sql`${trips.courseTeachingNoteRevision} + 1`,
+      courseTeachingNoteRevision: sql`${tripsWithDeleted.courseTeachingNoteRevision} + 1`,
     })
     .where(
       and(
-        eq(trips.id, input.tripId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.courseId, trip.courseId),
+        eq(tripsWithDeleted.id, input.tripId),
+        eq(tripsWithDeleted.shopId, input.shopId),
+        eq(tripsWithDeleted.courseId, trip.courseId),
         restoring
           ? and(
-              eq(trips.courseTeachingNoteRevision, input.restoreRevision ?? 0),
-              sql`${trips.courseTeachingNoteDeletedAt} is not null`,
+              eq(tripsWithDeleted.courseTeachingNoteRevision, input.restoreRevision ?? 0),
+              sql`${tripsWithDeleted.courseTeachingNoteDeletedAt} is not null`,
             )
-          : sql`(case when ${trips.courseTeachingNoteDeletedAt} is null then ${trips.courseTeachingNote} else null end) is not distinct from ${input.expectedNote}`,
-        eq(trips.status, trip.status),
-        liveTrip(),
+          : sql`(case when ${tripsWithDeleted.courseTeachingNoteDeletedAt} is null then ${tripsWithDeleted.courseTeachingNote} else null end) is not distinct from ${input.expectedNote}`,
+        eq(tripsWithDeleted.status, trip.status),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .returning({ id: trips.id, noteRevision: trips.courseTeachingNoteRevision });
+    .returning({
+      id: tripsWithDeleted.id,
+      noteRevision: tripsWithDeleted.courseTeachingNoteRevision,
+    });
   return recorded
     ? { ok: true, note, ...(deleting ? { deletedRevision: recorded.noteRevision } : {}) }
     : { ok: false, reason: "changed" };

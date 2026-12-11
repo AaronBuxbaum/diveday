@@ -18,7 +18,6 @@
  * enum without a cycle.
  */
 
-/** Kept in step with the `participant_type` enum in `src/db/schema.ts`. */
 export const PARTICIPANT_TYPES = ["diver", "snorkeler", "rider"] as const;
 
 export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];

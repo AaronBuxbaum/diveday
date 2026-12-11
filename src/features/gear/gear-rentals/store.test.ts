@@ -3,7 +3,13 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear/gear";
 import { paymentEntries } from "@/db/money/payments";
-import { bookingPaymentEvents, gearReservations, orders, people, shops } from "@/db/schema/index";
+import {
+  bookingPaymentEvents,
+  gearReservations,
+  orders,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
 import { advanceClock } from "@/test/clock";
@@ -70,7 +76,7 @@ async function tripBooking(db: AppDb, shopId: string, name: string, title = `Ree
 }
 
 async function walkIn(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("person insert failed");
   return person;
 }

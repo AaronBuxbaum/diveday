@@ -1,9 +1,18 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, getViewSelectedFields } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { bookings, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
 import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
@@ -34,10 +43,24 @@ export async function tellSeatAlreadyHeld(
 ): Promise<SeatAlreadyHeldOutcome> {
   try {
     const [row] = await db
-      .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+      .select({
+        booking: bookings,
+        person: bookingRecipient(peopleWithRemoved),
+        trip: tripsWithDeleted,
+        shop: shops,
+      })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
+      .innerJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+      )
       .innerJoin(shops, eq(shops.id, bookings.shopId))
       .where(
         and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), seatNotCancelled),
@@ -98,7 +121,6 @@ export async function heldSeatOnTrip(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         eq(people.email, address),
-        isNull(people.deletedAt),
         seatNotCancelled,
       ),
     )
@@ -125,10 +147,10 @@ export async function tellPartyNotBooked(
 ): Promise<SeatAlreadyHeldOutcome> {
   try {
     const [row] = await db
-      .select({ trip: trips, shop: shops })
+      .select({ trip: getViewSelectedFields(trips), shop: shops })
       .from(trips)
       .innerJoin(shops, eq(shops.id, trips.shopId))
-      .where(and(liveTrip(), eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!row) return "skipped";
     const limit = await checkRateLimit(

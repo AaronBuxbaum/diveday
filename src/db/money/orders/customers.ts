@@ -2,8 +2,16 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import type { Order } from "@/db/schema";
-import { bookings, courses, orders, people, trips } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips-live";
+import {
+  bookings,
+  courses,
+  includingDeleted,
+  includingRemoved,
+  orders,
+  people,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 
 /** Every person at the shop, for the new-order customer picker. */
 /** Someone an order or a recorded purchase may name as its customer. */
@@ -26,12 +34,12 @@ export async function searchOrderableCustomers(
   query: string,
   limit = ORDER_CUSTOMER_MATCHES,
 ): Promise<{ customers: OrderableCustomer[]; more: boolean }> {
-  const match = personSearchMatch(query);
+  const match = personSearchMatch(people, query);
   if (!match) return { customers: [], more: false };
   const rows = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })
     .from(people)
-    .where(and(eq(people.shopId, shopId), livePerson(), match))
+    .where(and(eq(people.shopId, shopId), match))
     .orderBy(asc(people.fullName), asc(people.id))
     .limit(limit + 1);
   return { customers: rows.slice(0, limit), more: rows.length > limit };
@@ -46,7 +54,7 @@ export async function getOrderableCustomer(
   const [row] = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row ?? null;
 }
@@ -56,11 +64,16 @@ export async function getBookingContext(db: DbExecutor, shopId: string, bookingI
   // The course comes along so a course session can be invoiced as its two
   // catalog lines (instruction + e-learning) instead of one trip fee.
   const [row] = await db
-    .select({ booking: bookings, person: people, trip: trips, course: courses })
+    .select({
+      booking: bookings,
+      person: peopleWithRemoved,
+      trip: tripsWithDeleted,
+      course: courses,
+    })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .leftJoin(courses, eq(courses.id, trips.courseId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   return row ?? null;

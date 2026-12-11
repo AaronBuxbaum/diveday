@@ -3,14 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { latestServiceClocks, recordGearService } from "@/db/gear/gear";
-import {
-  cards,
-  type GearItemKindValue,
-  orders,
-  people,
-  personRoles,
-  userAccounts,
-} from "@/db/schema/index";
+import { cards, orders, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import {
   completeWaiver,
@@ -21,6 +14,7 @@ import {
   retireMedicalRefusal,
 } from "@/db/waivers/waivers";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -68,9 +62,9 @@ describe("the card rule: life support needs a verified card", () => {
     const { db, shop } = await rentalShop();
     const declared = await person(db, shop.id, "Declared None", undefined, { card: false });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ noCertificationDeclaredAt: new Date("2026-10-01T12:00:00Z") })
-      .where(eq(people.id, declared.id));
+      .where(eq(peopleWithRemoved.id, declared.id));
     const reg = await unit(db, shop.id, "Reg #1", "regulator");
     expect(await lend(db, shop.id, declared.id, [reg.id])).toEqual({
       ok: false,
@@ -134,7 +128,7 @@ describe("the card rule: life support needs a verified card", () => {
   it("refuses every life-support kind and lends soft goods to anybody", async () => {
     const { db, shop } = await rentalShop();
     const walkIn = await person(db, shop.id, "Snorkeler", undefined, { card: false });
-    const lifeSupport: GearItemKindValue[] = [
+    const lifeSupport: GearItemKind[] = [
       "regulator",
       "bcd",
       "tank",
@@ -447,7 +441,10 @@ describe("counter rentals over a departure's window", () => {
  */
 describe("counterRentalWaiverStandings", () => {
   async function staffer(db: AppDb, shopId: string) {
-    const [row] = await db.insert(people).values({ shopId, fullName: "Desk Staffer" }).returning();
+    const [row] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId, fullName: "Desk Staffer" })
+      .returning();
     if (!row) throw new Error("staff insert failed");
     await db.insert(personRoles).values({ personId: row.id, role: "owner" });
     await db.insert(userAccounts).values({
@@ -607,9 +604,9 @@ describe("counterRentalWaiverStandings", () => {
     const { db, shop } = await rentalShop();
     const gone = await person(db, shop.id, "Gone Diver");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-01-01T00:00:00Z") })
-      .where(eq(people.id, gone.id));
+      .where(eq(peopleWithRemoved.id, gone.id));
     const standings = await counterRentalWaiverStandings(db, {
       shopId: shop.id,
       timezone: shop.timezone,

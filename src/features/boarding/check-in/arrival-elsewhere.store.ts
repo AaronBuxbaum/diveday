@@ -1,9 +1,9 @@
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { HOUR_MS } from "@/lib/time/clock";
 import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";
@@ -39,7 +39,7 @@ export async function arrivalElsewhere(
   const matched = await db
     .select({ id: people.id, fullName: people.fullName })
     .from(people)
-    .where(and(eq(people.shopId, shopId), isNull(people.deletedAt), personSearchMatch(query)))
+    .where(and(eq(people.shopId, shopId), personSearchMatch(people, query)))
     .orderBy(people.fullName, people.id)
     .limit(ELSEWHERE_LIMIT);
   if (matched.length === 0) return [];
@@ -60,7 +60,6 @@ export async function arrivalElsewhere(
           matched.map((person) => person.id),
         ),
         seatNotCancelled,
-        liveTrip(),
         eq(trips.status, "scheduled"),
         // The palette's "next" reads the same hour back: a boat boarding now
         // is still the seat a caller means.

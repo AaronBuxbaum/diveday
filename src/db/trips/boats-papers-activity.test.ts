@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents } from "@/db/schema";
+import { activityEventsAllAudiences } from "@/db/schema";
 import { createBoat, editBoatWithinCertificate } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { listStaff } from "./trips";
@@ -25,10 +25,15 @@ const CLEAR = {
 
 async function lines(shopId: string) {
   const rows = await ctx.db
-    .select({ params: activityEvents.params })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.shopId, shopId), eq(activityEvents.code, "boat_papers_changed")))
-    .orderBy(activityEvents.seq);
+    .select({ params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.code, "boat_papers_changed"),
+      ),
+    )
+    .orderBy(activityEventsAllAudiences.seq);
   return rows.map((row) => row.params);
 }
 

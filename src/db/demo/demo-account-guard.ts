@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 
 /**
@@ -45,8 +45,10 @@ export async function isDemoShopWithDemoOwnerOrCaptainAccount(
   const roles = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, ["owner", "captain"])))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, ["owner", "captain"])),
+    )
     .for("update");
   if (roles.length === 0) return false;
 

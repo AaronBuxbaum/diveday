@@ -1,8 +1,14 @@
-import { and, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { listFitAdjustedReturns } from "@/db/gear/gear";
-import { bookings, rollCallEvents, type Shop, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  type Shop,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
@@ -64,7 +70,6 @@ async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"
       and(
         eq(trips.shopId, shop.id),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, bounds.from),
         lt(trips.startsAt, bounds.to),
         ne(bookings.status, "cancelled"),
@@ -84,13 +89,13 @@ async function shopRollCallCount(
 ): Promise<number> {
   const [divers, crew] = await Promise.all([
     db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.shopId, shopId)),
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.shopId, shopId)),
     db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.shopId, shopId)),
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.shopId, shopId)),
   ]);
   return divers.length + crew.length;
 }
@@ -109,9 +114,9 @@ async function onlyResult(
   row: { trip: string; staffId: string; checkpoint: string; status: "boarded" | "not_boarded" },
 ) {
   const [existing] = await db
-    .select({ shopId: rollCallEvents.shopId })
+    .select({ shopId: rollCallEventsBothSubjects.shopId })
     .from(bookings)
-    .innerJoin(rollCallEvents, eq(rollCallEvents.bookingId, bookings.id))
+    .innerJoin(rollCallEventsBothSubjects, eq(rollCallEventsBothSubjects.bookingId, bookings.id))
     .where(eq(bookings.id, bookingId))
     .limit(1);
   const [seat] = await db
@@ -121,7 +126,9 @@ async function onlyResult(
     .limit(1);
   const shopId = existing?.shopId ?? seat?.shopId;
   if (!shopId) throw new Error("booking not found");
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.bookingId, bookingId));
+  await db
+    .delete(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.bookingId, bookingId));
   await seedRollCallEvidence(db, {
     shopId,
     tripId: row.trip,
@@ -192,10 +199,13 @@ describe("the evening fact", () => {
     const { db, shop } = await seededShopContext({ history: true });
     vi.mocked(getDb).mockResolvedValue(db);
     const [atSea] = await db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.shopId, shop.id), inArray(trips.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE])),
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          inArray(tripsWithDeleted.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE]),
+        ),
       );
     if (!atSea) throw new Error("expected the seed's boat at sea under the frozen clock");
 
@@ -325,9 +335,9 @@ describe("the evening fact", () => {
     // was "they never came", and `inAfterDivePopulation` already leaves them
     // out of every after-dive scan, so nothing was waiting on them.
     const theirs = await db
-      .select({ status: rollCallEvents.status })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, seat));
+      .select({ status: rollCallEventsBothSubjects.status })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, seat));
     expect(theirs.map((row) => row.status)).toEqual(["not_boarded"]);
     // And the rest of the day was still closed around them, so this is the
     // one booking being skipped rather than the fact doing nothing.

@@ -17,7 +17,6 @@ export async function currentPrivatePersonPhoto(
       and(
         eq(people.shopId, shopId),
         eq(people.id, personId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
         eq(people.diverPhotoSuppressed, false),

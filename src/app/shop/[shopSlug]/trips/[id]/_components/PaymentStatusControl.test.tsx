@@ -23,6 +23,7 @@ const COPY: PaymentStatusControlCopy = {
   refundHint: "Record money already returned",
   methodLabel: "Paid by",
   methods: { cash: "Cash", card: "Card", other: "Other" },
+  overPrice: "{amount} more than the seat’s price.",
   forgiving: { typedAs: "Typed as {raw}" },
 };
 
@@ -209,6 +210,30 @@ describe("PaymentStatusControl Paid mark", () => {
       target: { value: "waived" },
     });
     expect(screen.queryByTestId("payment-mark")).toBeNull();
+  });
+});
+
+describe("PaymentStatusControl on a part-refunded seat", () => {
+  it("shows the seat's own status selected, and posts no status for it", () => {
+    render(
+      <PaymentStatusControl
+        bookingId="booking-1"
+        status="partly_refunded"
+        allowedStatuses={["unpaid", "deposit_paid", "paid", "waived", "refunded"]}
+        action={vi.fn()}
+        sourceNote={null}
+        refundNote={null}
+        mark={MARK}
+        copy={COPY}
+      />,
+    );
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Payment status" });
+    expect(select.value).toBe("partly_refunded");
+    expect(screen.getByRole("option", { name: "Partly refunded" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Refunded" })).toBeEnabled();
+    const form = select.form;
+    if (!form) throw new Error("select outside its form");
+    expect(new FormData(form).has("status")).toBe(false);
   });
 });
 

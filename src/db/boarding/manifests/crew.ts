@@ -1,8 +1,13 @@
 import { and, asc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  crewMarks,
+  includingRemoved,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { ManifestCrewMember } from "@/lib/boarding/manifests";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-and-boats/crew-roles";
@@ -41,13 +46,12 @@ export function isOnTripCrew(db: DbExecutor, shopId: string, tripId: string) {
     exists(
       db
         .select({ present: sql`1` })
-        .from(rollCallEvents)
+        .from(crewMarks)
         .where(
           and(
-            eq(rollCallEvents.shopId, shopId),
-            crewMarks(),
-            eq(rollCallEvents.tripId, tripId),
-            eq(rollCallEvents.crewPersonId, tripAssignments.personId),
+            eq(crewMarks.shopId, shopId),
+            eq(crewMarks.tripId, tripId),
+            eq(crewMarks.crewPersonId, tripAssignments.personId),
           ),
         ),
     ),
@@ -56,32 +60,41 @@ export function isOnTripCrew(db: DbExecutor, shopId: string, tripId: string) {
 
 export async function listTripCrew(db: DbExecutor, shopId: string, tripId: string) {
   const rows = await db
-    .select({ person: people, tripRole: tripAssignments.tripRole, role: personRoles.role })
+    .select({
+      person: peopleWithRemoved,
+      tripRole: tripAssignments.tripRole,
+      role: personRoles.role,
+    })
     .from(tripAssignments)
     // `trip_assignments` carries no shop_id of its own; proving the trip
     // itself belongs to shopId (not just the assigned person) is what closes
     // the cross-tenant read this table's shape allows (CR-007 review
     // finding — mirrors getTripCrewIds's already-fixed join, src/db/trips/trips.ts).
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     // LEFT, not INNER, and the staff-role filter moved into the join: somebody
     // whose roles were stripped after they sailed has no `person_roles` row
     // left at all, so an inner join dropped them from a trip carrying their
     // recorded result. `isOnTripCrew` is what decides membership now.
     .leftJoin(
       personRoles,
-      and(eq(personRoles.personId, people.id), inArray(personRoles.role, [...STAFF_ROLES])),
+      and(
+        eq(personRoles.personId, peopleWithRemoved.id),
+        inArray(personRoles.role, [...STAFF_ROLES]),
+      ),
     )
     .where(
       and(
-        liveTrip(),
         eq(tripAssignments.tripId, tripId),
         eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         isOnTripCrew(db, shopId, tripId),
       ),
     )
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   // The person id is carried through, not dropped. It used to be, which is what
   // made a per-person crew roll call unreachable: no surface downstream could
   // address a crew member even if the write path had allowed it (ADR

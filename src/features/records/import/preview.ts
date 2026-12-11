@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, priorVisits } from "@/db/schema";
 import type { PreparedImport } from "@/lib/records/import";
@@ -30,13 +30,7 @@ export async function previewContactImportMatches(
     ? await db
         .select({ id: people.id, email: people.email, fullName: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.shopId, shopId),
-            isNull(people.deletedAt),
-            inArray(sql`lower(${people.email})`, emails),
-          ),
-        )
+        .where(and(eq(people.shopId, shopId), inArray(sql`lower(${people.email})`, emails)))
     : [];
   const matches = new Set(
     existing.flatMap((person) => (person.email ? [person.email.toLowerCase()] : [])),

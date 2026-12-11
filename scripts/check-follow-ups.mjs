@@ -219,8 +219,7 @@ const straight = (text) => text.replace(/[‘’]/g, "'");
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
 
-/** See scripts/check-live-trips.mjs's twin for the same trick — a backticked
- *  token is a path only when it carries a `/`; every guarded root is a
+/** A backticked token is a path only when it carries a `/`; every guarded root is a
  *  directory, so a bare key (a message-bundle key, say) never does. */
 function looksLikeAPath(token) {
   return token.includes("/");

@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, trips } from "@/db/schema/index";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
@@ -11,13 +17,15 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
   const [lateSeat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.shopId, shopId), seatNotCancelled, eq(trips.status, "scheduled")))
-    .orderBy(trips.startsAt, bookings.createdAt)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(eq(bookings.shopId, shopId), seatNotCancelled, eq(tripsWithDeleted.status, "scheduled")),
+    )
+    .orderBy(tripsWithDeleted.startsAt, bookings.createdAt)
     .limit(1);
   if (lateSeat) {
     const [lateCheckout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shopId,
@@ -32,10 +40,10 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
         paidAfterCloseCents: 14_500,
       })
       .onConflictDoNothing()
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (lateCheckout) {
       await db
-        .insert(bookingCheckoutBookings)
+        .insert(checkoutBookingsOfEitherPurpose)
         .values({ shopId: shopId, checkoutId: lateCheckout.id, bookingId: lateSeat.id });
     }
   }

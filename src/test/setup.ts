@@ -1,5 +1,6 @@
 import { beforeEach, expect, vi } from "vitest";
 import { __resetForTests as forgetAllFormDrafts } from "@/components/form-draft-memory";
+import type { Environment } from "../lib/platform/env";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 
 if (typeof window !== "undefined") {
@@ -38,7 +39,7 @@ if (typeof window !== "undefined") {
 }
 
 // Pin TZ=UTC so PGlite and date operations resolve consistently regardless of host machine timezone.
-process.env.TZ = "UTC";
+Object.assign(process.env, { TZ: "UTC" } satisfies Environment);
 
 // A db-backed file gets a ceiling sized for a PGlite hydration rather than
 // for pure logic; the reasoning is in `./db-timeout.ts`. This file runs once

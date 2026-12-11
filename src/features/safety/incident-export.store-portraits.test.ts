@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -19,13 +19,13 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
   if (!manifest || manifest.crew.length < 2) throw new Error("demo crew missing");
   const [first, second] = manifest.crew;
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ staffPhotoPath: "/first.webp", fullName: "Alpha Crew" })
-    .where(eq(people.id, first.id));
+    .where(eq(peopleWithRemoved.id, first.id));
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ staffPhotoPath: "/second.webp", fullName: "Zulu Crew" })
-    .where(eq(people.id, second.id));
+    .where(eq(peopleWithRemoved.id, second.id));
   const liveManifest = await getTripManifest(db, shop.id, trip.id);
   if (!liveManifest) throw new Error("manifest missing");
   const page = await getTripLogPage(db, shop.id, trip.id, owner.id);
@@ -42,14 +42,20 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
   const evidence = await getIncidentExport(db, shop.id, trip.id, owner.id);
   expect(page.doc).toEqual(evidence);
   expect(JSON.stringify(page.doc)).not.toContain("/first.webp");
-  await db.update(people).set({ fullName: "Alpha Crew" }).where(eq(people.id, second.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ fullName: "Alpha Crew" })
+    .where(eq(peopleWithRemoved.id, second.id));
   const namesakes = await getTripLogPage(db, shop.id, trip.id, owner.id);
   if (!namesakes.allowed || !namesakes.doc) throw new Error("log unavailable");
   const sameNamePhotos = namesakes.doc.crew.flatMap((member, index) =>
     member.fullName === "Alpha Crew" ? [namesakes.crewPhotos[index]] : [],
   );
   expect(new Set(sameNamePhotos)).toEqual(new Set(["/first.webp", "/second.webp"]));
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, first.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, first.id));
   const removed = await getTripLogPage(db, shop.id, trip.id, owner.id);
   expect(removed.allowed).toBe(true);
   if (!removed.allowed || !removed.doc) throw new Error("log unavailable");

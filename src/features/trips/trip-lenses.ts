@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { tripLenses, trips } from "@/db/schema/index";
+import { includingDeleted, tripLenses, tripsWithDeleted } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { lensSlugFrom } from "@/lib/trips/trip-lenses";
@@ -55,19 +55,16 @@ export async function countDeparturesByTripLens(
   // One read for the vocabulary, grouped by word. A word nothing carries is
   // absent, and reads as 0.
   const rows = await db
-    .select({ lensId: trips.lensId, departures: count(trips.id) })
-    .from(trips)
-    // diveday:allow-deleted-trips: count every non-cancelled trip and any
-    // cancelled trip with standing diver or crew evidence that somebody sailed.
-    // The confirm is telling the shop how much history this word is attached to.
+    .select({ lensId: tripsWithDeleted.lensId, departures: count(tripsWithDeleted.id) })
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        isNotNull(trips.lensId),
-        or(ne(trips.status, "cancelled"), tripHasStandingSailedRollCall(db)),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNotNull(tripsWithDeleted.lensId),
+        or(ne(tripsWithDeleted.status, "cancelled"), tripHasStandingSailedRollCall(db)),
       ),
     )
-    .groupBy(trips.lensId);
+    .groupBy(tripsWithDeleted.lensId);
   return new Map(rows.flatMap((row) => (row.lensId ? [[row.lensId, row.departures]] : [])));
 }
 

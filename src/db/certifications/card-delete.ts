@@ -1,8 +1,13 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -52,28 +57,29 @@ export async function softDeleteCard(
     if (!card) return false;
     personId = card.personId;
     await tx
-      .select({ id: people.id })
-      .from(people)
-      // diveday:allow-deleted-people: the card's own holder, locked before the card is touched; a removed record keeps its cards.
-      .where(and(eq(people.id, card.personId), eq(people.shopId, input.shopId)))
+      .select({ id: peopleWithRemoved.id })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(eq(peopleWithRemoved.id, card.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .for("no key update");
     const seats = tx
       .select({ tripId: bookings.tripId })
       .from(bookings)
       .where(and(eq(bookings.shopId, input.shopId), eq(bookings.personId, card.personId)));
     await tx
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, input.shopId),
-          inArray(trips.id, seats),
-          gt(trips.endsAt, nowDate()),
-          ne(trips.status, "cancelled"),
-          liveTrip(),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          inArray(tripsWithDeleted.id, seats),
+          gt(tripsWithDeleted.endsAt, nowDate()),
+          ne(tripsWithDeleted.status, "cancelled"),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
-      .orderBy(asc(trips.id))
+      .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const [row] = await tx
       .update(cards)

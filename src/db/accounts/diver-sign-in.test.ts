@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { capabilities, people, personRoles, shops } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DIVER_SESSION_TTL_MS, DIVER_SIGN_IN_TTL_MS } from "@/lib/accounts/capabilities";
@@ -25,7 +25,7 @@ const ctx = fileScopedShopContext();
 
 async function diver(email = "ana-signin@example.com", fullName = "Ana Reyes") {
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: ctx.shop.id, fullName, email })
     .returning();
   if (!person) throw new Error("fixture insert failed");
@@ -35,10 +35,10 @@ async function diver(email = "ana-signin@example.com", fullName = "Ana Reyes") {
 
 async function owner() {
   const [row] = await ctx.db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!row) throw new Error("expected the seeded owner");
   return row.id;
@@ -121,7 +121,10 @@ describe("diver sign-in", () => {
       shopId: ctx.shop.id,
       email: "ana-signin@example.com",
     });
-    await ctx.db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, ana.id));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, ana.id));
     expect(await startDiverSession(ctx.db, { token: issued?.token ?? "" })).toBeNull();
     const [row] = await ctx.db
       .select({ usedAt: capabilities.usedAt })

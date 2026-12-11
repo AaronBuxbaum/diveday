@@ -1,6 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, rollCallEvents, tripAssignments, tripDives } from "@/db/schema/index";
+import {
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  tripDives,
+} from "@/db/schema/index";
 import { listTripLostItems } from "@/features/day/lost-items/store";
 import { listTripSightings } from "@/features/sites/trip-sightings";
 import { nowDate } from "@/lib/time/clock";
@@ -12,19 +17,25 @@ const ctx = fileScopedShopContext();
 it("keeps the fixture captain as recorder under a different assignment read plan", async () => {
   const { db, shop } = ctx;
   const staff = await db
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
-      and(eq(people.shopId, shop.id), inArray(people.fullName, ["Dana Reyes", "Keiko Tanaka"])),
+      and(
+        eq(peopleWithRemoved.shopId, shop.id),
+        inArray(peopleWithRemoved.fullName, ["Dana Reyes", "Keiko Tanaka"]),
+      ),
     )
-    .orderBy(people.id);
+    .orderBy(peopleWithRemoved.id);
   const [firstId, lastId] = staff;
   if (!firstId || !lastId) throw new Error("Fixture needs two active staff");
-  await db.update(people).set({ fullName: "A Fixture Captain" }).where(eq(people.id, lastId.id));
   await db
-    .update(people)
+    .update(peopleWithRemoved)
+    .set({ fullName: "A Fixture Captain" })
+    .where(eq(peopleWithRemoved.id, lastId.id));
+  await db
+    .update(peopleWithRemoved)
     .set({ fullName: "B Fixture Divemaster" })
-    .where(eq(people.id, firstId.id));
+    .where(eq(peopleWithRemoved.id, firstId.id));
   // The role-aware fixture picks its captain by name; the assignment primary
   // key reads person IDs in the opposite order. No production reader is mocked.
   await db.execute(sql`set local enable_seqscan = off`);
@@ -36,9 +47,14 @@ it("keeps the fixture captain as recorder under a different assignment read plan
     .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.tripRole, "captain")));
   expect(captain?.id).toBe(lastId.id);
   const marks = await db
-    .select({ recorderId: rollCallEvents.recordedByPersonId })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.tripId, tripId), eq(rollCallEvents.checkpoint, "after_dive_1")));
+    .select({ recorderId: rollCallEventsBothSubjects.recordedByPersonId })
+    .from(rollCallEventsBothSubjects)
+    .where(
+      and(
+        eq(rollCallEventsBothSubjects.tripId, tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
+      ),
+    );
   expect(marks.length).toBeGreaterThan(0);
   expect(new Set(marks.map((mark) => mark.recorderId))).toEqual(new Set([lastId.id]));
 });

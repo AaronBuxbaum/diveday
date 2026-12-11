@@ -6,7 +6,7 @@ import { createPerson } from "@/db/people/people";
 import {
   collectionEntries,
   integrationSyncRecords,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -64,11 +64,15 @@ async function fixture(anonymous = false) {
   const [staff] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!staff) throw new Error("owner missing");
-  const [payer] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+  const [payer] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
+    .limit(1);
   if (!payer) throw new Error("payer missing");
   const input = {
     shopId: shop.id,

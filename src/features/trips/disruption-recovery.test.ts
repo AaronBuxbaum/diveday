@@ -6,15 +6,16 @@ import { createPerson } from "@/db/people/people";
 import {
   bookings,
   disruptionRecoveryEvents,
-  people,
+  peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
 import { createTrip } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -172,9 +173,9 @@ describe("explicit disruption recovery", () => {
       ).ok,
     ).toBe(true);
     await db
-      .update(trips)
-      .set({ status: "cancelled" })
-      .where(and(eq(trips.id, target.id), eq(trips.shopId, shop.id)));
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(and(eq(tripsWithDeleted.id, target.id), eq(tripsWithDeleted.shopId, shop.id)));
     const diver = (await getTripBlowout(db, shop.id, source.id))?.divers[0];
     expect(diver?.rebooked).toBe(false);
     expect(diver?.recoveryEvents[0].replacementBookingId).toBe(replacement.bookingId);
@@ -202,7 +203,10 @@ describe("explicit disruption recovery", () => {
         replacementBookingId: replacement.bookingId,
       }),
     ).toEqual({ ok: false, reason: "replacement_unavailable" });
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await recordRecoveryFollowUp(db, input)).toEqual({ ok: false, reason: "not_found" });
   });
   it("retains recovery evidence after the replacement departs and through requested erasure", async () => {
@@ -217,9 +221,9 @@ describe("explicit disruption recovery", () => {
       ).ok,
     ).toBe(true);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 3600000) })
-      .where(eq(trips.id, target.id));
+      .where(eq(tripsWithDeleted.id, target.id));
     expect((await getTripBlowout(db, shop.id, source.id))?.divers[0].rebooked).toBe(true);
     const before = await db
       .select()
@@ -277,7 +281,10 @@ describe("explicit disruption recovery", () => {
         .from(disruptionRecoveryEvents)
         .where(eq(disruptionRecoveryEvents.blowoutDiverId, input.blowoutDiverId)),
     ).toEqual(before);
-    const [erasedActor] = await db.select().from(people).where(eq(people.id, actor.id));
+    const [erasedActor] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, actor.id));
     expect(erasedActor.anonymizedAt).not.toBeNull();
     const record = await getTripBlowout(db, shop.id, source.id);
     expect(record?.divers[0].recoveryActors[actor.id]).toBe(erasedActor.fullName);

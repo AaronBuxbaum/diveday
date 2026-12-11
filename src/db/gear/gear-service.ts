@@ -9,11 +9,11 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { GearServiceClock, GearServiceKind } from "@/lib/gear/gear";
 import { trimmedOrNull } from "@/lib/platform/text";
@@ -227,7 +227,6 @@ async function completedDivesByUnit(
         inArray(gearReservations.gearItemId, [...gearItemIds]),
         isNotNull(gearReservations.returnedAt),
         seatNotCancelled,
-        liveTrip(),
       ),
     );
   const counterRows = await db
@@ -279,13 +278,16 @@ export async function listGearServiceEvents(
       servicedOn: gearServiceEvents.servicedOn,
       nextDueOn: gearServiceEvents.nextDueOn,
       note: gearServiceEvents.note,
-      recordedByName: people.fullName,
+      recordedByName: peopleWithRemoved.fullName,
       createdAt: gearServiceEvents.createdAt,
     })
     .from(gearServiceEvents)
     .leftJoin(
-      people,
-      and(eq(people.id, gearServiceEvents.recordedByPersonId), eq(people.shopId, shopId)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, gearServiceEvents.recordedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(gearServiceEvents.shopId, shopId), eq(gearServiceEvents.gearItemId, gearItemId)))
     .orderBy(desc(gearServiceEvents.servicedOn), desc(gearServiceEvents.createdAt));

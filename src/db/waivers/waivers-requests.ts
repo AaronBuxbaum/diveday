@@ -5,13 +5,24 @@
  * or a release link (`src/lib/accounts/capabilities.ts`). Imported through
  * the `./waivers` barrel.
  */
+
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
-import { bookings, capabilities, people, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  capabilities,
+  includingDeleted,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
@@ -173,14 +184,20 @@ async function openRelease(
             personId: bookings.personId,
             tripId: bookings.tripId,
             minorDeclaredAt: bookings.minorDeclaredAt,
-            tripStatus: trips.status,
-            tripStartsAt: trips.startsAt,
-            tripEndsAt: trips.endsAt,
+            tripStatus: tripsWithDeleted.status,
+            tripStartsAt: tripsWithDeleted.startsAt,
+            tripEndsAt: tripsWithDeleted.endsAt,
             identityUnconfirmedAt: bookings.identityUnconfirmedAt,
             participantType: bookings.participantType,
           })
           .from(bookings)
-          .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
           .where(
             and(
               eq(bookings.id, input.bookingId),
@@ -196,14 +213,13 @@ async function openRelease(
     if (!personId) return { ok: false, reason: "person_not_found" };
     const [lockedPerson] = await tx
       .select({
-        id: people.id,
-        dateOfBirth: people.dateOfBirth,
-        anonymizedAt: people.anonymizedAt,
-        mergedIntoPersonId: people.mergedIntoPersonId,
+        id: peopleWithRemoved.id,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(people)
-      // diveday:allow-deleted-people: an existing booking may belong to a removed person; erasure is refused below.
-      .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
+      .from(includingRemoved(peopleWithRemoved))
+      .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
       // diveday:allow-update-lock: issuance and signing use the same person-before-waiver order.
       .for("update")
       .limit(1);
@@ -211,29 +227,36 @@ async function openRelease(
       return { ok: false, reason: "person_not_found" };
     let booking = candidate;
     if (candidate && input.bookingId) {
-      const [lockedBooking] = await tx
-        .select({
-          id: bookings.id,
-          personId: bookings.personId,
-          tripId: bookings.tripId,
-          minorDeclaredAt: bookings.minorDeclaredAt,
-          tripStatus: trips.status,
-          tripStartsAt: trips.startsAt,
-          tripEndsAt: trips.endsAt,
-          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-          participantType: bookings.participantType,
-        })
-        .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            seatNotCancelled,
+      const [lockedBooking] = await lockSeatRows(
+        tx
+          .select({
+            id: bookings.id,
+            personId: bookings.personId,
+            tripId: bookings.tripId,
+            minorDeclaredAt: bookings.minorDeclaredAt,
+            tripStatus: tripsWithDeleted.status,
+            tripStartsAt: tripsWithDeleted.startsAt,
+            tripEndsAt: tripsWithDeleted.endsAt,
+            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+            participantType: bookings.participantType,
+          })
+          .from(bookings)
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
+          .where(
+            and(
+              eq(bookings.id, input.bookingId),
+              eq(bookings.shopId, input.shopId),
+              seatNotCancelled,
+            ),
           ),
-        )
-        .for("update", { of: bookings })
-        .limit(1);
+        { of: bookings },
+      );
       if (
         !lockedBooking ||
         lockedBooking.personId !== candidate.personId ||
@@ -255,9 +278,7 @@ async function openRelease(
       const [person] = await tx
         .select({ id: people.id, dateOfBirth: people.dateOfBirth })
         .from(people)
-        .where(
-          and(eq(people.id, personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-        )
+        .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!person) return { ok: false, reason: "person_not_found" };
       dateOfBirth = person.dateOfBirth;

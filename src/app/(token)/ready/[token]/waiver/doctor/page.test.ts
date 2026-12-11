@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
@@ -85,7 +85,10 @@ describe("the doctor's page", () => {
   ) {
     const { db, shop, booking, person } = await waiverContext();
     vi.mocked(getDb).mockResolvedValue(db);
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, person.id));
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {
@@ -302,7 +305,10 @@ describe("the doctor's page", () => {
         });
         expect(answered).toMatchObject({ ok: true });
       } else if (end === "erased") {
-        await db.update(people).set({ deletedAt: at }).where(eq(people.id, person.id));
+        await db
+          .update(peopleWithRemoved)
+          .set({ deletedAt: at })
+          .where(eq(peopleWithRemoved.id, person.id));
       } else {
         await db
           .update(waiverRecords)
@@ -321,9 +327,9 @@ describe("the doctor's page", () => {
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, booking.id));
     const longAgo = new Date("2020-01-01T12:00:00.000Z");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(longAgo.getTime() - 3_600_000), endsAt: longAgo })
-      .where(eq(trips.id, booking.tripId));
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     await expect(render(token)).rejects.toThrow(`REDIRECT:/ready/${token}`);
   });
 });

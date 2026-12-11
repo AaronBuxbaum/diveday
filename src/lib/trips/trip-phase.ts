@@ -1,6 +1,6 @@
 import { DAY_MS } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { DEPARTURE_BUFFER_MS } from "./departure-clock";
+import { rungTime } from "./departure-clock";
 import { meetingDayWindows, onTheWaterDay } from "./trip-days";
 import type { TripStage } from "./trip-stages";
 import { hasReturned, hasSailed } from "./trips";
@@ -214,7 +214,7 @@ function readTap({
     ? shopDayBounds(new Date(Math.max(startsAt.getTime(), at)), timeZone).to
     : returnDay.to;
   const until = fromLastDay
-    ? Math.max(lastDayEnd.getTime(), endsAt.getTime() + DEPARTURE_BUFFER_MS)
+    ? Math.max(lastDayEnd.getTime(), rungTime("back_grace_over", { endsAt }).getTime())
     : earlierDayEnd(tap.recordedAt, timeZone, meetingWindows);
   return now.getTime() < until ? "speaks" : null;
 }

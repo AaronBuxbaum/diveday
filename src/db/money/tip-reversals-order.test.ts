@@ -3,7 +3,13 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookingCheckouts, bookings, people, shops, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutsOfEitherPurpose,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { unseededTestDb } from "@/test/db";
@@ -23,13 +29,13 @@ async function setup(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([{ shopId: shop.id, fullName: "Tipping Diver" }])
     .returning();
   if (!diver) throw new Error("people insert failed");
   const startsAt = new Date("2026-10-07T13:00:00Z");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",
@@ -97,10 +103,12 @@ function dispute(name: string, status: string, at: string, amountCents: number) 
 
 async function refundedOf(db: AppDb, name: string) {
   const [row] = await db
-    .select({ refundedCents: bookingCheckouts.refundedCents, status: bookingCheckouts.status })
-    // diveday:any-checkout-purpose: a test reading back the tip it wrote
-    .from(bookingCheckouts)
-    .where(eq(bookingCheckouts.stripeSessionId, `cs_${name}`));
+    .select({
+      refundedCents: checkoutsOfEitherPurpose.refundedCents,
+      status: checkoutsOfEitherPurpose.status,
+    })
+    .from(checkoutsOfEitherPurpose)
+    .where(eq(checkoutsOfEitherPurpose.stripeSessionId, `cs_${name}`));
   return row;
 }
 

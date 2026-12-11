@@ -21,5 +21,5 @@ or {
     not $hit <: r"(?s)\s*type\s.*"
   }
 } where {
-  register_diagnostic(span=$hit, message="sentryImports: a route reports through `sentry` from \"@/features/platform/sentry-server\", which loads the SDK on first use and only with a DSN; a Client Component imports \"@/app/sentry-browser-sdk\" dynamically inside its handler. `import type` is fine.", severity="error")
+  register_diagnostic(span=$hit, message="sentryImports: a route reports through `sentry` from '@/features/platform/sentry-server', which loads the SDK on first use and only with a DSN; a Client Component imports '@/app/sentry-browser-sdk' dynamically inside its handler. `import type` is fine.", severity="error")
 }

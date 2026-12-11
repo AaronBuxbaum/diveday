@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -109,10 +109,13 @@ describe("/api/test/clock — the boat at sea", () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-07-21T13:30:00.000Z");
     const { db, shop } = seeded;
     const [atSea] = await db
-      .select({ id: trips.id, endsAt: trips.endsAt })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.shopId, shop.id), inArray(trips.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE])),
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          inArray(tripsWithDeleted.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE]),
+        ),
       );
     if (!atSea) throw new Error("expected the seed's boat at sea under the frozen clock");
 

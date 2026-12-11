@@ -7,7 +7,7 @@ import {
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
-import { bookingPayments, bookings, trips } from "@/db/schema";
+import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 
 export async function settlePackageCoverage(
@@ -119,12 +119,12 @@ export async function settleConfirmedPackageCoverage(
     .select({
       status: bookings.status,
       participantType: bookings.participantType,
-      courseId: trips.courseId,
-      plannedDives: trips.plannedDives,
-      isRehearsal: trips.isRehearsal,
+      courseId: tripsWithDeleted.courseId,
+      plannedDives: tripsWithDeleted.plannedDives,
+      isRehearsal: tripsWithDeleted.isRehearsal,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!row || row.status === "cancelled") return;

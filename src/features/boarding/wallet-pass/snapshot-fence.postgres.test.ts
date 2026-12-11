@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { issueWalletPass, pushChangedWalletPasses } from "./store";
@@ -27,11 +27,11 @@ async function fixture(db: AppDb) {
     .values({ name: "Wallet fence", slug: "wallet-fence", timezone: "UTC" })
     .returning();
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Wallet Diver" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Fence reef",

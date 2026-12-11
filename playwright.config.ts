@@ -1,3 +1,4 @@
+import "./scripts/server-only-outside-next.cjs";
 import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { chromiumLaunchOptions } from "./e2e/browser";

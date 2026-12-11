@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { platformBackupProgress, shops, trips } from "@/db/schema";
+import { platformBackupProgress, shops, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimPlatformBackupShop,
@@ -384,11 +384,11 @@ it("reports an uploaded partial platform bundle as failed so the census cannot g
   vi.stubEnv("MEDIA_BUCKET_NAME", "diveday-media");
   vi.stubEnv("MEDIA_AWS_REGION", "us-east-1");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       arrivalPhotoUrl: "https://diveday-media.s3.us-east-1.amazonaws.com/arrival/missing.jpg",
     })
-    .where(eq(trips.shopId, shop.id));
+    .where(eq(tripsWithDeleted.shopId, shop.id));
   const fetchImpl = vi.fn(
     async (_url: URL | RequestInfo, init?: RequestInit) =>
       new Response(null, { status: init?.method === "PUT" ? 200 : 404 }),

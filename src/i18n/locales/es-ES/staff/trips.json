@@ -702,6 +702,7 @@
     "paymentDepositPaid": "Depósito pagado",
     "paymentPaid": "Pagado",
     "paymentAmountLabel": "Importe recibido ahora",
+    "paymentOverPrice": "{amount} por encima del precio de la plaza.",
     "paymentBalanceOwed": "Saldo pendiente: {amount}",
     "paymentMethodLabel": "Forma de pago",
     "paymentMethodCash": "Efectivo",

@@ -12,9 +12,9 @@ import {
   platformKeyIsTestMode,
   stripeSecretKeyFor,
 } from "@/lib/money/payments/stripe-keys";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { stripeAccountHolder } from "./stripe-accounts";
 
-type PaymentEnvironment = Readonly<Record<string, string | undefined>>;
 type Fetch = typeof fetch;
 
 /**
@@ -27,12 +27,9 @@ type Fetch = typeof fetch;
  * `./client` back (`import-cycles.test.ts`).
  */
 export function stripeKeySourceFromEnvironment(
-  options: {
-    env?: Readonly<Record<string, string | undefined>>;
-    db?: () => Promise<DbExecutor>;
-  } = {},
+  options: { env?: Environment; db?: () => Promise<DbExecutor> } = {},
 ): { secretKeyFor: (accountId: string) => Promise<string | null> } | null {
-  const env = options.env ?? process.env;
+  const env = options.env ?? liveEnvironment();
   const database = options.db ?? getDb;
   if (!env.STRIPE_SECRET_KEY?.trim() && !demoStripeAccount(env)) return null;
   // Who holds the account changes the answer only for the demo's own account,
@@ -71,28 +68,28 @@ export function stripeKeySourceFromEnvironment(
  */
 
 export function checkoutProviderFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): CheckoutProvider {
   return checkoutProviderFor(stripeKeySourceFromEnvironment({ env }), fetchImpl);
 }
 
 export function customerProviderFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): CustomerProvider {
   return customerProviderFor(stripeKeySourceFromEnvironment({ env }), fetchImpl);
 }
 
 export function invoicingProviderFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): InvoicingProvider {
   return invoicingProviderFor(stripeKeySourceFromEnvironment({ env }), fetchImpl);
 }
 
 export function promotionProviderFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): PromotionProvider {
   return promotionProviderFor(stripeKeySourceFromEnvironment({ env }), fetchImpl);
@@ -106,7 +103,7 @@ export function promotionProviderFromEnvironment(
  * demo's test dashboard still reaches its checkout.
  */
 export function paymentSourceLookupFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
   event: { livemode?: boolean; db?: () => Promise<DbExecutor> } = {},
 ): PaymentSourceLookup {

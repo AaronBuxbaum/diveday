@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, gearReservations, trips } from "@/db/schema";
+import { bookings, gearReservations, tripsWithDeleted } from "@/db/schema";
 import { moveTrip, setTripStatus } from "@/db/trips/trips";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { nowDate } from "@/lib/time/clock";
@@ -840,7 +840,10 @@ describe("a departure that moves takes its gear with it", () => {
 
     // The move itself still happened — one gear collision must not veto a
     // schedule edit the crew has already agreed with a customer.
-    const [trip] = await db.select().from(trips).where(eq(trips.id, maya.trip.id));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, maya.trip.id));
     expect(trip?.startsAt.toISOString()).toBe("2026-09-08T12:00:00.000Z");
   });
 });

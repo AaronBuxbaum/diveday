@@ -5,9 +5,8 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { getGearItemDetail } from "@/db/gear/gear-register";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { boats, bookings, people, shops, trips } from "@/db/schema";
+import { boats, bookings, peopleWithRemoved, shops, trips, tripsWithDeleted } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
-import { liveTrip } from "@/db/trips/trips-live";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { getShopDayDepartures } from "@/features/day/today";
 import { listGearRentals } from "@/features/gear/gear-rentals/store";
@@ -59,7 +58,10 @@ async function valuesOf(response: Response): Promise<Record<string, unknown>> {
 }
 
 async function cancelledTripIds(db: Awaited<ReturnType<typeof seededShopContext>>["db"]) {
-  const rows = await db.select({ id: trips.id }).from(trips).where(eq(trips.status, "cancelled"));
+  const rows = await db
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.status, "cancelled"));
   return rows.map((row) => row.id).sort();
 }
 
@@ -80,13 +82,7 @@ describe("POST /api/test/shop", () => {
     const [trip] = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(
-        and(
-          eq(trips.shopId, shop.id),
-          eq(trips.title, "Morning Two-Tank — Molasses Reef"),
-          liveTrip(),
-        ),
-      )
+      .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Morning Two-Tank — Molasses Reef")))
       .limit(1);
     if (!trip) throw new Error("party waiver visual departure was not seeded");
 
@@ -99,9 +95,9 @@ describe("POST /api/test/shop", () => {
     expect(body.partyWaiverCapacity?.capacity).toBeGreaterThanOrEqual(20);
 
     const [updated] = await db
-      .select({ capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(updated?.capacity).toBeGreaterThanOrEqual(20);
   }, 60_000);
 
@@ -253,8 +249,8 @@ describe("POST /api/test/shop", () => {
     const [seat] = await db
       .select({ id: bookings.id, status: bookings.status })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(and(eq(bookings.tripId, tripId), eq(people.fullName, personName)));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .where(and(eq(bookings.tripId, tripId), eq(peopleWithRemoved.fullName, personName)));
     // Through the desk before the boat left: a held seat the arrival trail has
     // seen, never a seat status.
     expect(seat?.status).toBe("booked");

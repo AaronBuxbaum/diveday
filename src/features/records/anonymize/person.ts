@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppTransaction } from "@/db/client";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import * as schema from "@/db/schema/index";
@@ -28,13 +28,14 @@ import {
   capabilities,
   crewAvailabilityBlocks,
   emailBounces,
+  includingRemoved,
   interests,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   personRoles,
   privatePersonPhotoUploads,
   pushSubscriptions,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   staffCredentialHistory,
   staffCredentials,
   staffShifts,
@@ -123,10 +124,14 @@ export async function mergedIntoChain(
   let frontier = [personId];
   while (frontier.length > 0) {
     const rows = await tx
-      .select({ id: people.id })
-      .from(people)
-      // diveday:allow-deleted-people: a merge chain is made of merged-away rows, which are removed by design.
-      .where(and(eq(people.shopId, shopId), inArray(people.mergedIntoPersonId, frontier)));
+      .select({ id: peopleWithRemoved.id })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shopId),
+          inArray(peopleWithRemoved.mergedIntoPersonId, frontier),
+        ),
+      );
     frontier = [];
     for (const row of rows) {
       if (seen.has(row.id)) continue;
@@ -148,13 +153,12 @@ export async function scrubPersonRecord(
   const profileOwners = [personId, ...mergedShellIds];
   const profileRows = await tx
     .select({
-      profile: people.publicStaffProfile,
-      photoPath: people.staffPhotoPath,
-      diverPhotoPath: people.diverPhotoPath,
+      profile: peopleWithRemoved.publicStaffProfile,
+      photoPath: peopleWithRemoved.staffPhotoPath,
+      diverPhotoPath: peopleWithRemoved.diverPhotoPath,
     })
-    .from(people)
-    // diveday:allow-deleted-people: erasure includes removed staff and merged shells.
-    .where(and(eq(people.shopId, shopId), inArray(people.id, profileOwners)));
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, profileOwners)));
   for (const row of profileRows) {
     for (const url of row.profile?.photoUrls ?? []) await ctx.retire("staff_profile", url);
     await ctx.retire("staff_profile", row.photoPath);
@@ -172,14 +176,14 @@ export async function scrubPersonRecord(
     .returning({ url: privatePersonPhotoUploads.url });
   for (const upload of uploads) await ctx.retire("staff_profile", upload.url);
   await tx
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       ...ERASED_PERSON_COLUMNS,
       deletedAt: ctx.deletedAt,
       anonymizedAt: now,
       anonymizedByPersonId: ctx.actorPersonId,
     })
-    .where(eq(people.id, personId));
+    .where(eq(peopleWithRemoved.id, personId));
 
   // Every record that was merged *into* this one, however deep the chain.
   //
@@ -201,13 +205,13 @@ export async function scrubPersonRecord(
   // `merged_by_person_id`) is deliberately left in place.
   if (mergedShellIds.length)
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         ...ERASED_PERSON_COLUMNS,
         anonymizedAt: now,
         anonymizedByPersonId: ctx.actorPersonId,
       })
-      .where(inArray(people.id, mergedShellIds));
+      .where(inArray(peopleWithRemoved.id, mergedShellIds));
 
   // Retry rows now carry a durable subject handle even for person-only
   // notifications with no booking or contact address. Sweep that binding
@@ -244,7 +248,7 @@ export async function scrubPersonRecord(
   );
 
   await tx
-    .update(rollCallEvents)
+    .update(rollCallEventsBothSubjects)
     .set({
       note: null,
       credentialSnapshot: null,
@@ -253,10 +257,13 @@ export async function scrubPersonRecord(
     })
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        eq(rollCallEvents.crewPersonId, personId),
-        or(isNotNull(rollCallEvents.note), isNotNull(rollCallEvents.credentialSnapshot)),
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        markKindIs(rollCallEventsBothSubjects, "crew"),
+        eq(rollCallEventsBothSubjects.crewPersonId, personId),
+        or(
+          isNotNull(rollCallEventsBothSubjects.note),
+          isNotNull(rollCallEventsBothSubjects.credentialSnapshot),
+        ),
       ),
     );
 

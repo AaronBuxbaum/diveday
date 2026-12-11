@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, tripAssignments, tripRequirements, trips } from "@/db/schema";
+import { bookings, tripAssignments, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext, markSeat } from "@/test/training-mark-context";
@@ -11,7 +11,7 @@ const ctx = fileScopedShopContext();
 it("does not carry a student's instructor plan when the seat moves to another departure", async () => {
   const f = await charterContext(ctx);
   const [target] = await f.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: f.shop.id,
       title: "Another charter",

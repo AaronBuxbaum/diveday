@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripActivity } from "@/db/platform/operations";
-import { bookings, tripRequirements, trips } from "@/db/schema";
+import { bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowDate } from "@/lib/time/clock";
@@ -76,7 +76,10 @@ describe("addPartySeat", () => {
     const booked = (await upcomingTripsWithCounts(db, shop.id)).find(
       (t) => t.id === open.id,
     )?.booked;
-    await db.update(trips).set({ capacity: booked }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: booked })
+      .where(eq(tripsWithDeleted.id, open.id));
     const outcome = await addPartySeat(db, { shopId: shop.id, leadBookingId, seatName: "Milo" });
     expect(outcome.ok).toBe(false);
     expect(await listTripActivity(db, shop.id, open.id)).toHaveLength(before.length);
@@ -86,7 +89,10 @@ describe("addPartySeat", () => {
     const { db, shop, open, leadBookingId } = await soloBooking();
     const fresh = await upcomingTripsWithCounts(db, shop.id);
     const booked = fresh.find((t) => t.id === open.id)?.booked ?? 0;
-    await db.update(trips).set({ capacity: booked }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: booked })
+      .where(eq(tripsWithDeleted.id, open.id));
     const outcome = await addPartySeat(db, { shopId: shop.id, leadBookingId, seatName: "Milo" });
     expect(outcome).toMatchObject({ ok: false, reason: "trip_full" });
     expect(await issuePartySeatClaims(db, { shopId: shop.id, leadBookingId })).toHaveLength(0);
@@ -157,7 +163,7 @@ describe("addPartySeat", () => {
 
   it("never grows a party past the public form's own cap", async () => {
     const { db, shop, open, leadBookingId } = await soloBooking();
-    await db.update(trips).set({ capacity: 60 }).where(eq(trips.id, open.id));
+    await db.update(tripsWithDeleted).set({ capacity: 60 }).where(eq(tripsWithDeleted.id, open.id));
     for (let i = 1; i < MAX_PUBLIC_PARTY_SIZE; i += 1) {
       const added = await addPartySeat(db, {
         shopId: shop.id,

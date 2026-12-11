@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -75,9 +75,9 @@ describe("startBookingCheckout refusals", () => {
   it("refuses a rehearsal departure, which no diver can buy", async () => {
     const { db, shop, reef, bookingIds } = await seats();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true, priceCents: null })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const seen = recordingCheckout();
     expect(
       await startBookingCheckout(db, input(shop.id, reef.id, bookingIds), seen.provider),

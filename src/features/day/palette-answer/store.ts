@@ -3,7 +3,6 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
 import {
-  liveTrip,
   seatNotCancelled,
   shopDayTripsWithCounts,
   tripCrewByTrip,
@@ -40,7 +39,6 @@ export async function paletteAnswerFacts(
             eq(bookings.shopId, input.shopId),
             eq(bookings.personId, naming.personId),
             seatNotCancelled,
-            liveTrip(),
             eq(trips.status, "scheduled"),
             gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
           ),
@@ -96,9 +94,13 @@ export async function paletteAnswerFacts(
     }
     case "departure": {
       const [trip] = await db
-        .select({ title: trips.title, startsAt: trips.startsAt, capacity: tripSellableSeatsSql() })
+        .select({
+          title: trips.title,
+          startsAt: trips.startsAt,
+          capacity: tripSellableSeatsSql(trips),
+        })
         .from(trips)
-        .where(and(eq(trips.id, naming.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+        .where(and(eq(trips.id, naming.tripId), eq(trips.shopId, input.shopId)))
         .limit(1);
       if (!trip) return null;
       const rows = await listTripReadiness(db, input.shopId, naming.tripId, now);

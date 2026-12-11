@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -70,9 +70,9 @@ function departureForm(timeZone: string, title: string, interestId: string) {
 
 async function privacyOf(db: typeof ctx.db, shopId: string, title: string) {
   const [row] = await db
-    .select({ isPrivate: trips.isPrivate })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, title)));
+    .select({ isPrivate: tripsWithDeleted.isPrivate })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, title)));
   return row?.isPrivate;
 }
 

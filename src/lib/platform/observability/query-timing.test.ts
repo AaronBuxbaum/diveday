@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { setLogSink } from "@/lib/platform/log";
 import { seededShopContext } from "@/test/db";
@@ -150,7 +150,10 @@ describe("counting a request's statements", () => {
     const { db, shop } = await timedShopContext();
     const { result, stats } = await withQueryStats(async () => {
       const row = await getShopById(db, shop.id);
-      await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+      await db
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.shopId, shop.id));
       return row;
     });
     expect(result?.id).toBe(shop.id);
@@ -196,7 +199,10 @@ describe("timing a request's statements", () => {
     const { db, shop } = await timedShopContext();
     const { stats } = await withQueryStats(() =>
       db.transaction(async (tx) => {
-        await tx.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+        await tx
+          .select({ id: tripsWithDeleted.id })
+          .from(tripsWithDeleted)
+          .where(eq(tripsWithDeleted.shopId, shop.id));
       }),
     );
     // PGlite runs BEGIN and COMMIT itself; the read is the one statement

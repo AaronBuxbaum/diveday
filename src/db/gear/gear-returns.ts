@@ -8,11 +8,13 @@ import {
   bookings,
   gearItems,
   gearReservations,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   rentalFitProfiles,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import {
   SIZED_RENTAL_FIT_COLUMN,
@@ -97,19 +99,22 @@ export async function listFitAdjustedReturns(
     .select({
       reservationId: gearReservations.id,
       personId: bookings.personId,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       gearKind: gearItems.kind,
       unitLabel: gearItems.label,
       size: gearItems.size,
-      tripTitle: trips.title,
-      tripEndsAt: trips.endsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripEndsAt: tripsWithDeleted.endsAt,
       fit: rentalFitProfiles,
     })
     .from(gearReservations)
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .leftJoin(
       rentalFitProfiles,
       and(eq(rentalFitProfiles.personId, bookings.personId), eq(rentalFitProfiles.shopId, shopId)),
@@ -125,7 +130,7 @@ export async function listFitAdjustedReturns(
         liveGearItem(),
       ),
     )
-    .orderBy(asc(people.fullName), asc(gearItems.label));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(gearItems.label));
 
   return rows.flatMap((row): FitAdjustedReturn[] => {
     const kind = sizedRentalKindOfGearKind(row.gearKind);
@@ -188,7 +193,10 @@ export async function fitAdjustedReturnTeaching(
     .from(gearReservations)
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .where(
       and(
         eq(gearReservations.id, input.reservationId),
@@ -231,9 +239,9 @@ async function listReturnRows(
         reservedFrom: gearReservations.reservedFrom,
         reservedUntil: gearReservations.reservedUntil,
         checkedOutAt: gearReservations.checkedOutAt,
-        personId: people.id,
-        personName: people.fullName,
-        tripTitle: trips.title,
+        personId: peopleWithRemoved.id,
+        personName: peopleWithRemoved.fullName,
+        tripTitle: tripsWithDeleted.title,
       })
       .from(gearReservations)
       // Every join carries the shop as well, as defense-in-depth: today the
@@ -249,8 +257,14 @@ async function listReturnRows(
         bookings,
         and(eq(bookings.id, gearReservations.bookingId), eq(bookings.shopId, shopId)),
       )
-      .innerJoin(people, and(eq(people.id, reservationHolder()), eq(people.shopId, shopId)))
-      .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
+      )
+      .leftJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
       .where(
         and(
           eq(gearReservations.shopId, shopId),
@@ -300,7 +314,7 @@ export async function listTripUnitsToCheckIn(
       label: gearItems.label,
       size: gearItems.size,
       bookingId: bookings.id,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
     })
     .from(gearReservations)
     .innerJoin(
@@ -312,7 +326,10 @@ export async function listTripUnitsToCheckIn(
       gearItems,
       and(eq(gearItems.id, gearReservations.gearItemId), eq(gearItems.shopId, shopId)),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(gearReservations.shopId, shopId),
@@ -320,10 +337,9 @@ export async function listTripUnitsToCheckIn(
         isNotNull(gearReservations.checkedOutAt),
         openGearReservation(),
         liveGearItem(),
-        liveTrip(),
       ),
     )
-    .orderBy(asc(people.fullName), asc(gearItems.kind), asc(gearItems.label));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(gearItems.kind), asc(gearItems.label));
 }
 
 /** The two answers a unit coming off the boat takes, one at a time. */

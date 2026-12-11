@@ -1,3 +1,0 @@
-# error-toasts
-
-The error-toasts one (`scripts/check-error-toasts.mjs`) refuses `role="alert"` under `src/app` and `src/components` except in the files its `ALLOWED` map lists, each with the reason it is not an error component. Aaron, 2026-11-13: a component drawn permanently when something goes wrong looks ugly, so every refusal, failed load and failed assist is an `ErrorToast` that leaves after a beat, reached through `FormStatus`, a `danger` `ShopNotice` (a standing queue of owed work says `persistent`) or directly. A field's own validation hint stays on the field through `Field`'s `error`.

@@ -14,9 +14,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
+import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
 import { appNowTimestamp } from "./columns";
-import { certificationStatus, people, shops } from "./core";
-import { tripSeries, trips } from "./trips";
+import { certificationStatus, peopleWithRemoved, shops } from "./core";
+import { tripSeries, tripsWithDeleted } from "./trips";
 
 /**
  * Staff credentials, trip crew assignments, shifts, availability and assignment
@@ -53,7 +55,7 @@ export const staffCredentials = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     kind: staffCredentialKind("kind").notNull(),
     name: text("name").notNull(),
     issuingBody: text("issuing_body"),
@@ -64,9 +66,9 @@ export const staffCredentials = pgTable(
     status: certificationStatus("status").notNull().default("pending"),
     reviewNote: text("review_note"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
-    reviewedByPersonId: uuid("reviewed_by_person_id").references(() => people.id),
+    reviewedByPersonId: uuid("reviewed_by_person_id").references(() => peopleWithRemoved.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -116,8 +118,7 @@ export const staffCredentialHistory = pgTable(
 /**
  * What a person is rostered to do on **one trip**. A deliberate subset of
  * `person_role` — `owner`, `manager`, and `diver` are standing facts about a
- * person, never a job on a boat. Keep aligned with `TRIP_CREW_ROLES` in
- * src/lib/crew-and-boats/crew-roles.ts.
+ * person, never a job on a boat.
  *
  * `assistant_instructor` is deliberately **not** here either, and for a
  * different reason than those three: it is a *rating* rather than a job, and
@@ -125,22 +126,17 @@ export const staffCredentialHistory = pgTable(
  * `divemaster`. A rating in a list of jobs would also have nothing to narrow,
  * which is the property the whole column exists to hold.
  */
-export const tripAssignmentRole = pgEnum("trip_assignment_role", [
-  "instructor",
-  "divemaster",
-  "captain",
-  "crew",
-]);
+export const tripAssignmentRole = pgEnum("trip_assignment_role", TRIP_CREW_ROLES);
 
 export const tripAssignments = pgTable(
   "trip_assignments",
   {
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** Identity of this continuous assignment, changed on removal and reassignment. */
     offlineIncarnation: uuid("offline_incarnation").notNull().defaultRandom(),
     /**
@@ -168,14 +164,16 @@ export const tripAssignments = pgTable(
      * owed) reads it, so nobody can
      * roster themselves into that trust.
      */
-    assignedByPersonId: uuid("assigned_by_person_id").references(() => people.id, {
+    assignedByPersonId: uuid("assigned_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     /** Staff's plan for this assistant; it is not evidence of an underwater group. */
     trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
-    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(() => people.id),
+    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     trainingPlanAt: timestamp("training_plan_at", { withTimezone: true }),
   },
   (table) => [
@@ -212,7 +210,7 @@ export const tripSeriesCrew = pgTable(
       .references(() => tripSeries.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** The job on every date, or null for not specified, as on `trip_assignments`. */
     tripRole: tripAssignmentRole("trip_role"),
   },
@@ -233,11 +231,11 @@ export const staffShifts = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     note: text("note"),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -279,7 +277,7 @@ export const crewAvailabilityBlocks = pgTable(
     /** The crew member who is away. They own this row; see `src/db/crew-and-boats/crew-requests.ts`. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     startsOn: date("starts_on", { mode: "string" }).notNull(),
     /** Inclusive: a single day is `starts_on = ends_on`. */
     endsOn: date("ends_on", { mode: "string" }).notNull(),
@@ -295,14 +293,14 @@ export const crewAvailabilityBlocks = pgTable(
       .notNull()
       .default("approved"),
     /** The owner or manager who answered; null while pending and for a row nobody had to answer. */
-    decidedByPersonId: uuid("decided_by_person_id").references(() => people.id),
+    decidedByPersonId: uuid("decided_by_person_id").references(() => peopleWithRemoved.id),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     /** Why, in the owner's words, shown to the requester. */
     decisionNote: text("decision_note"),
     /** Who wrote it — the crew member themselves, or an owner recording it for them. */
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -343,15 +341,18 @@ export const crewAwayAcknowledgements = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     /** The crew member who is away and working it anyway. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     /** The staffer who said so. */
-    acknowledgedByPersonId: uuid("acknowledged_by_person_id").references(() => people.id, {
-      onDelete: "set null",
-    }),
+    acknowledgedByPersonId: uuid("acknowledged_by_person_id").references(
+      () => peopleWithRemoved.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     createdAt: appNowTimestamp("created_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /**
@@ -359,7 +360,7 @@ export const crewAwayAcknowledgements = pgTable(
      * a live row, and on one cleared by a crew or date change, which the
      * writer of that change already records.
      */
-    clearedByPersonId: uuid("cleared_by_person_id").references(() => people.id, {
+    clearedByPersonId: uuid("cleared_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
   },
@@ -405,16 +406,16 @@ export const crewAssignmentRequests = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The crew member asking. They own this row. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     requestedAt: appNowTimestamp("requested_at").notNull(),
     decision: crewRequestDecision("decision"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     /** The owner or manager who answered. */
-    decidedByPersonId: uuid("decided_by_person_id").references(() => people.id),
+    decidedByPersonId: uuid("decided_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -436,24 +437,8 @@ export const crewAssignmentRequests = pgTable(
   ],
 );
 
-/**
- * What happened to a crew member's place on one departure, from their side.
- * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-and-boats/crew-notices.ts.
- */
-export const crewNoticeChange = pgEnum("crew_notice_change", [
-  "assigned",
-  "removed",
-  "request_approved",
-  "request_declined",
-  /** An approval whose assignment the boat then refused (ratio, course rules, a clash). */
-  "request_refused",
-  /** Still aboard, in a different role. */
-  "role_changed",
-  /** The departure itself was cancelled (a blow-out, a day call, a plain cancel). */
-  "called_off",
-  /** The departure's start time moved; `previous_starts_at` is when it left before. */
-  "time_moved",
-]);
+/** What happened to a crew member's place on one departure, from their side. */
+export const crewNoticeChange = pgEnum("crew_notice_change", CREW_NOTICE_CHANGES);
 
 /**
  * What became of a settled notice — so a row is never settled in silence
@@ -493,10 +478,10 @@ export const crewNotices = pgTable(
     /** The crew member the news is for. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     change: crewNoticeChange("change").notNull(),
     /**
      * On a `time_moved` row, when the departure left before that move, so the
@@ -505,7 +490,9 @@ export const crewNotices = pgTable(
      */
     previousStartsAt: timestamp("previous_starts_at", { withTimezone: true }),
     /** Who made the change; null when no person did (a seed, a system pass). */
-    actorPersonId: uuid("actor_person_id").references(() => people.id, { onDelete: "set null" }),
+    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id, {
+      onDelete: "set null",
+    }),
     createdAt: appNowTimestamp("created_at").notNull(),
     settledAt: timestamp("settled_at", { withTimezone: true }),
     /** Set with `settled_at`: what the pass did with this row. */

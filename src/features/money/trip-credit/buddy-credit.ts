@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { isNewerMark } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
+import { markWithNewer } from "@/db/boarding/roll-call-order";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
@@ -9,10 +8,10 @@ import {
   bookingReferrals,
   bookings,
   people,
-  rollCallEvents,
+  seatMarks,
   shops,
   tripCreditEntries,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
@@ -46,8 +45,7 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
   const referrerPerson = alias(people, "buddy_credit_referrer_person");
   const prior = alias(tripCreditEntries, "buddy_credit_prior");
   const priorSeat = alias(bookings, "buddy_credit_prior_seat");
-  const dock = alias(rollCallEvents, "buddy_credit_dock");
-  const newerDock = alias(rollCallEvents, "buddy_credit_newer_dock");
+  const dockMarks = markWithNewer(seatMarks, "buddy_credit_dock");
   const backBefore = new Date(now.getTime() - rungOffsetMs("back_grace_over"));
 
   const alreadyCredited = db
@@ -67,27 +65,25 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
     );
   const dockSupersedes = db
     .select({ one: sql`1` })
-    .from(newerDock)
+    .from(dockMarks.newer)
     .where(
       and(
-        seatMarks(newerDock),
-        eq(newerDock.shopId, dock.shopId),
-        eq(newerDock.bookingId, dock.bookingId),
-        eq(newerDock.checkpoint, dock.checkpoint),
-        sql`coalesce(${newerDock.meetingDay}, 0) = coalesce(${dock.meetingDay}, 0)`,
-        isNewerMark(newerDock, dock),
+        eq(dockMarks.newer.shopId, dockMarks.mark.shopId),
+        eq(dockMarks.newer.bookingId, dockMarks.mark.bookingId),
+        eq(dockMarks.newer.checkpoint, dockMarks.mark.checkpoint),
+        sql`coalesce(${dockMarks.newer.meetingDay}, 0) = coalesce(${dockMarks.mark.meetingDay}, 0)`,
+        dockMarks.newerIsLater,
       ),
     );
   const stayedAshore = db
     .select({ one: sql`1` })
-    .from(dock)
+    .from(dockMarks.mark)
     .where(
       and(
-        seatMarks(dock),
-        eq(dock.shopId, bookings.shopId),
-        eq(dock.bookingId, bookings.id),
-        eq(dock.checkpoint, "departure"),
-        eq(dock.status, "not_boarded"),
+        eq(dockMarks.mark.shopId, bookings.shopId),
+        eq(dockMarks.mark.bookingId, bookings.id),
+        eq(dockMarks.mark.checkpoint, "departure"),
+        eq(dockMarks.mark.status, "not_boarded"),
         notExists(dockSupersedes),
       ),
     );
@@ -116,8 +112,11 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
         ),
       )
       .innerJoin(
-        trips,
-        and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookingReferrals.shopId)),
+        tripsWithDeleted,
+        and(
+          eq(tripsWithDeleted.id, bookings.tripId),
+          eq(tripsWithDeleted.shopId, bookingReferrals.shopId),
+        ),
       )
       .innerJoin(
         referrer,
@@ -131,7 +130,6 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
         and(
           eq(referrerPerson.id, referrer.personId),
           eq(referrerPerson.shopId, bookingReferrals.shopId),
-          isNull(referrerPerson.deletedAt),
           isNull(referrerPerson.anonymizedAt),
           isNull(referrerPerson.mergedIntoPersonId),
         ),
@@ -139,18 +137,18 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
       .where(
         and(
           buddyBookingId ? eq(bookings.id, buddyBookingId) : undefined,
-          numberedDiveDay(),
+          numberedDiveDay(tripsWithDeleted),
           seatHeld,
-          eq(trips.status, "scheduled"),
-          notRehearsal(),
-          sql`${trips.endsAt} <= ${backBefore}`,
+          eq(tripsWithDeleted.status, "scheduled"),
+          notRehearsal(tripsWithDeleted),
+          sql`${tripsWithDeleted.endsAt} <= ${backBefore}`,
           ne(bookings.personId, referrer.personId),
           notExists(stayedAshore),
           notExists(alreadyCredited),
         ),
       )
       // diveday:allow-time-id-order: a sweep's drain order, never shown to anyone
-      .orderBy(asc(trips.endsAt), asc(bookings.id))
+      .orderBy(asc(tripsWithDeleted.endsAt), asc(bookings.id))
       // A booking id is unique, so the recheck already returns at most one row.
       .limit(BUDDY_CREDIT_SWEEP_LIMIT)
   );

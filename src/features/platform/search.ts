@@ -11,13 +11,15 @@ import {
   courses,
   diveSites,
   gearItems,
+  includingRemoved,
   orders,
   people,
+  peopleWithRemoved,
   trips,
+  tripsWithDeleted,
   workOrders,
 } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip } from "@/db/trips/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { RecentRef } from "@/lib/platform/recent-refs";
@@ -77,7 +79,7 @@ export async function searchShop(
   // distance from `now` and past departures stay eligible. It has to be the
   // database's `ORDER BY`, not a re-sort in JavaScript: the `LIMIT` is what
   // truncates, and sorting eight already-wrong rows changes nothing.
-  const nearestToNow = sql`abs(extract(epoch from ${trips.startsAt} - ${now}::timestamptz))`;
+  const nearestToNow = sql`abs(extract(epoch from ${tripsWithDeleted.startsAt} - ${now}::timestamptz))`;
 
   // A bare ticket number, with or without its "#", finds that ticket; a name or a unit's tag finds
   // the tickets it is on, open or picked up long ago.
@@ -95,34 +97,33 @@ export async function searchShop(
         .where(
           and(
             eq(people.shopId, shopId),
-            isNull(people.deletedAt),
             // Name, email and phone through the one shared predicate
             // (`src/db/people/person-search.ts`), which is where the digits-to-digits
             // phone comparison and its index coupling are argued.
-            personSearchMatch(query),
+            personSearchMatch(people, query),
           ),
         )
         .orderBy(people.fullName)
         .limit(PER_GROUP),
       db
         .select({
-          id: trips.id,
-          title: trips.title,
-          startsAt: trips.startsAt,
+          id: tripsWithDeleted.id,
+          title: tripsWithDeleted.title,
+          startsAt: tripsWithDeleted.startsAt,
           siteName: diveSites.name,
         })
-        .from(trips)
-        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+        .from(tripsWithDeleted)
+        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
         .where(
           and(
-            eq(trips.shopId, shopId),
-            liveTrip(),
-            or(ilike(trips.title, like), ilike(diveSites.name, like)),
+            eq(tripsWithDeleted.shopId, shopId),
+            isNull(tripsWithDeleted.deletedAt),
+            or(ilike(tripsWithDeleted.title, like), ilike(diveSites.name, like)),
           ),
         )
         // The tie-break: a departure the same distance either side of now reads
         // as the upcoming one first, which is the old idiom kept where it is right.
-        .orderBy(nearestToNow, desc(trips.startsAt))
+        .orderBy(nearestToNow, desc(tripsWithDeleted.startsAt))
         .limit(PER_GROUP),
       db
         .select({ id: diveSites.id, name: diveSites.name })
@@ -139,18 +140,18 @@ export async function searchShop(
       db
         .select({
           id: orders.id,
-          personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+          personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
           description: orders.description,
           totalCents: orders.totalCents,
           currency: orders.currency,
           createdAt: orders.createdAt,
         })
         .from(orders)
-        .leftJoin(people, eq(people.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .where(
           and(
             eq(orders.shopId, shopId),
-            or(personNameMatch(query), ilike(orders.description, like)),
+            or(personNameMatch(peopleWithRemoved, query), ilike(orders.description, like)),
           ),
         )
         .orderBy(desc(orders.createdAt))
@@ -182,12 +183,15 @@ export async function searchShop(
         .select({
           id: workOrders.id,
           number: workOrders.number,
-          personName: people.fullName,
+          personName: peopleWithRemoved.fullName,
           unitLabel: gearItems.label,
           reportedProblem: workOrders.reportedProblem,
         })
         .from(workOrders)
-        .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, shopId)))
+        .leftJoin(
+          includingRemoved(peopleWithRemoved),
+          and(eq(peopleWithRemoved.id, workOrders.personId), eq(peopleWithRemoved.shopId, shopId)),
+        )
         .leftJoin(
           gearItems,
           and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, shopId)),
@@ -198,7 +202,7 @@ export async function searchShop(
             isNull(workOrders.deletedAt),
             or(
               ticketNumber === null ? undefined : eq(workOrders.number, ticketNumber),
-              personNameMatch(query),
+              personNameMatch(peopleWithRemoved, query),
               gearUnitSearchMatch(query),
             ),
           ),
@@ -322,9 +326,7 @@ export async function resolveRecentRecords(
             phone: people.phone,
           })
           .from(people)
-          .where(
-            and(eq(people.shopId, shopId), isNull(people.deletedAt), inArray(people.id, diverIds)),
-          ),
+          .where(and(eq(people.shopId, shopId), inArray(people.id, diverIds))),
     tripIds.length === 0
       ? none
       : db
@@ -335,20 +337,20 @@ export async function resolveRecentRecords(
             siteName: diveSites.name,
           })
           .from(trips)
-          .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-          .where(and(eq(trips.shopId, shopId), liveTrip(), inArray(trips.id, tripIds))),
+          .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(trips)))
+          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds))),
     orderIds.length === 0
       ? none
       : db
           .select({
             id: orders.id,
-            personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+            personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
             totalCents: orders.totalCents,
             currency: orders.currency,
             createdAt: orders.createdAt,
           })
           .from(orders)
-          .leftJoin(people, eq(people.id, orders.personId))
+          .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
           .where(and(eq(orders.shopId, shopId), inArray(orders.id, orderIds))),
     gearIds.length === 0
       ? none

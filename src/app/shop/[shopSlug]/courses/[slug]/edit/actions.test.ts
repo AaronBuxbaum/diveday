@@ -143,6 +143,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
       SHOP_ID,
       COURSE_ID,
       "preserve-shop-edits",
+      "staff",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/s/blue-mantis/courses/open-water-diver");
   });

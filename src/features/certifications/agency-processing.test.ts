@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, courses, people, shops, trips } from "@/db/schema/index";
+import { cards, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -28,7 +28,7 @@ async function fixture() {
     .returning();
   const startsAt = new Date(now.getTime() - 3 * DAY_MS);
   const [session] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "OW weekend",
@@ -39,7 +39,7 @@ async function fixture() {
     })
     .returning();
   const [priya, tom, old] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(
       ["Priya Sharma", "Tom Okafor", "Old Card"].map((fullName) => ({
         shopId: shop.id,
@@ -262,7 +262,7 @@ describe("cards to validate", () => {
     const { db, shop } = ctx;
     const now = nowDate();
     const [ann, ben] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         ["Ann Validate", "Ben Validate"].map((fullName) => ({
           shopId: shop.id,

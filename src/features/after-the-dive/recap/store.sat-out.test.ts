@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, executedDives, trips } from "@/db/schema";
+import { bookings, executedDives, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff, listTripDives } from "@/db/trips/trips";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
 import { fileScopedShopContext } from "@/test/db";
@@ -88,9 +88,9 @@ describe("a dive the crew said this diver sat out (issue #4307)", () => {
     if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
     const dayBefore = new Date(reef.startsAt.getTime() - 24 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: dayBefore, endsAt: new Date(dayBefore.getTime() + 3 * 60 * 60 * 1000) })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
     const otherSeat = await db
       .select({ id: bookings.id })
       .from(bookings)

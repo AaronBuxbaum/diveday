@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { capabilities, people, personRoles, waiverRecords } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
 import { waiverLinkDoor } from "@/db/waivers/waivers-completion";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -21,14 +21,14 @@ const ctx = fileScopedShopContext();
 async function mergeFixtures() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("merge fixture needs the seeded owner");
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
       // The same phone on both, so the merge changes no contact and revokes no link of its own.

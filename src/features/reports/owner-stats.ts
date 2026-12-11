@@ -12,8 +12,15 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, cards, courses, interests, trips, waiverRecords } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import {
+  bookings,
+  cards,
+  courses,
+  interests,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips/trips";
 
 /**
  * **The owner's few numbers**, each a plain SQL aggregate over rows the shop already holds.
@@ -50,12 +57,11 @@ export async function readOwnerStats(
 ): Promise<OwnerStats> {
   const { since, until: now, timeZone } = input;
   const inWindow = and(
-    eq(trips.shopId, shopId),
-    liveTrip(),
-    notRehearsal(),
-    eq(trips.status, "scheduled"),
-    gte(trips.startsAt, since),
-    lt(trips.startsAt, now),
+    eq(tripsWithDeleted.shopId, shopId),
+    notRehearsal(tripsWithDeleted),
+    eq(tripsWithDeleted.status, "scheduled"),
+    gte(tripsWithDeleted.startsAt, since),
+    lt(tripsWithDeleted.startsAt, now),
   );
 
   const [repeat, funnel, medical, seatsWaivers] = await queryAll<
@@ -80,8 +86,15 @@ async function readRepeat(db: DbExecutor, shopId: string, inWindow: ReturnType<t
   const perDiver = db
     .select({ departures: countDistinct(bookings.tripId).as("departures") })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(inWindow, eq(bookings.shopId, shopId), inArray(bookings.status, [...ACTIVE])))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        inWindow,
+        isNull(tripsWithDeleted.deletedAt),
+        eq(bookings.shopId, shopId),
+        inArray(bookings.status, [...ACTIVE]),
+      ),
+    )
     .groupBy(bookings.personId)
     .as("per_diver");
   const [row] = await db
@@ -122,33 +135,35 @@ async function readCourseFunnel(
         .groupBy(interests.courseId),
     () =>
       db
-        .select({ courseId: trips.courseId, n: countDistinct(bookings.personId) })
+        .select({ courseId: tripsWithDeleted.courseId, n: countDistinct(bookings.personId) })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             inWindow,
-            isNotNull(trips.courseId),
+            isNull(tripsWithDeleted.deletedAt),
+            isNotNull(tripsWithDeleted.courseId),
             eq(bookings.shopId, shopId),
             inArray(bookings.status, [...ACTIVE]),
           ),
         )
-        .groupBy(trips.courseId),
+        .groupBy(tripsWithDeleted.courseId),
     () =>
       db
-        .select({ courseId: trips.courseId, n: countDistinct(cards.personId) })
+        .select({ courseId: tripsWithDeleted.courseId, n: countDistinct(cards.personId) })
         .from(cards)
-        .innerJoin(trips, eq(trips.id, cards.issuedFromTripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, cards.issuedFromTripId))
         .where(
           and(
             inWindow,
-            isNotNull(trips.courseId),
+            isNull(tripsWithDeleted.deletedAt),
+            isNotNull(tripsWithDeleted.courseId),
             eq(cards.shopId, shopId),
             isNull(cards.deletedAt),
             isNotNull(cards.issuedByShopAt),
           ),
         )
-        .groupBy(trips.courseId),
+        .groupBy(tripsWithDeleted.courseId),
   ]);
 
   const ids = new Set<string>();
@@ -244,18 +259,25 @@ async function readSeatWaivers(
       and ${waiverRecords.supersededAt} is null
       and ${waiverRecords.signedAt} <= ${cutoff}
   )`;
-  const dayStart = sql`(date_trunc('day', ${trips.startsAt} at time zone ${timeZone}) at time zone ${timeZone})`;
+  const dayStart = sql`(date_trunc('day', ${tripsWithDeleted.startsAt} at time zone ${timeZone}) at time zone ${timeZone})`;
   // The strict "before the day" is a signature at or before the day's first instant minus a tick.
   const beforeDay = sql`(${dayStart} - interval '1 microsecond')`;
   const perSeat = db
     .select({
-      tripId: trips.id,
-      byDeparture: waiverBy(sql`${trips.startsAt}`).as("by_departure"),
+      tripId: tripsWithDeleted.id,
+      byDeparture: waiverBy(sql`${tripsWithDeleted.startsAt}`).as("by_departure"),
       beforeDay: waiverBy(beforeDay).as("before_day"),
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(inWindow, eq(bookings.shopId, shopId), inArray(bookings.status, [...ACTIVE])))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        inWindow,
+        isNull(tripsWithDeleted.deletedAt),
+        eq(bookings.shopId, shopId),
+        inArray(bookings.status, [...ACTIVE]),
+      ),
+    )
     .as("per_seat");
   const [seats] = await db
     .select({

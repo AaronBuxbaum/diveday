@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, tripScheduleDays, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
@@ -41,7 +47,7 @@ async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
   const { db, shop } = ctx;
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Open Water, two Saturdays",
@@ -64,7 +70,7 @@ async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
   ) => Promise<unknown>)[] = [];
   for (let index = 0; index < divers; index++) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: index === 0 ? "Ana Ruiz" : `Diver ${index + 1}` })
       .returning();
     if (!person) throw new Error("fixture person missing");

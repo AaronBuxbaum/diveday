@@ -15,6 +15,12 @@
   Outcome section also settled the `getByLabel`/`getByText` discrepancy this ADR's status line
   flagged from the original CI failure: both were real, plus `getByRole`, contrary to Next's own
   docs — the e2e fixture now patches all three the same way.
+- **Amendment (2026-12-10):** fixes 3, 4 and 5 no longer use an effect. `ScheduleBuilder` and
+  `ImportWizard` key their body on `useRouter().bfcacheId` (fresh on a push or replace, kept on
+  Back and Forward), the builder derives its `?add=` panel from the URL, and `CrewSection` draws
+  the crew from the server's props and keys its refusal on the trip id. `CheckpointGapGuard`,
+  `OfflineCheckpointNav` and `PaperWaiverControl` are keyed the same way. Fix 1 (`InlineConfirm`)
+  still uses the `usePathname()` effect.
 - **Status (original):** Accepted
 - **Date:** 2026-08-01
 

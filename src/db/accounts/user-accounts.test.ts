@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { people, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   activateStaffAccount,
@@ -86,7 +86,10 @@ describe("account-lifecycle mail language (docs ADR 20260731-per-person-notifica
     const { db, shop } = ctx;
     const personId = await seededPersonId(db, DEV_STAFF_LOGINS.owner.email);
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ locale: "en-US" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "en-US" })
+      .where(eq(peopleWithRemoved.id, personId));
 
     const [account] = await db
       .select({ id: userAccounts.id })

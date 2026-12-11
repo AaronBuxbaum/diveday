@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   staffShifts,
   tripAssignments,
@@ -35,9 +35,9 @@ describe("staffing view", () => {
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date(nowMs()) })
-      .where(eq(people.id, instructor.person.id));
+      .where(eq(peopleWithRemoved.id, instructor.person.id));
     const startsAt = new Date(nowMs() + OPEN_TEST_SESSION_OFFSET_MS);
     const shift = await createStaffShift(db, {
       shopId: shop.id,
@@ -148,7 +148,10 @@ describe("staffing view", () => {
     });
     expect(overlap).toEqual({ ok: false, reason: "overlap" });
 
-    const [person] = await db.select().from(people).where(eq(people.id, staff.person.id));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, staff.person.id));
     expect(person?.shopId).toBe(shop.id);
   });
 
@@ -203,7 +206,7 @@ describe("staffing view", () => {
       expect(outcome).toMatchObject({ ok: true });
     }
     const [extraDiver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: `Ratio Diver ${withinRatio}`,
@@ -449,7 +452,7 @@ describe("staffing view", () => {
   it("orders crew who share a name by id, and each person's roles most senior first", async () => {
     const { db, shop } = ctx;
     const inserted = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         [0, 1, 2, 3].map((n) => ({
           shopId: shop.id,
@@ -457,7 +460,7 @@ describe("staffing view", () => {
           email: `staffing-namesake-${n}@example.com`,
         })),
       )
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const ids = inserted.map((row) => row.id);
     const againstIdOrder = [...ids].sort().reverse();
     for (const personId of againstIdOrder) {

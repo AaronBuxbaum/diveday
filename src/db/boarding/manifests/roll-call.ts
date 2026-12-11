@@ -22,12 +22,17 @@ import {
   prepareCausalRollCall,
   refreshCausalRollCall,
 } from "@/db/boarding/roll-call-causal-store";
-import { crewMarks, markSubjectId, seatMarks } from "@/db/boarding/roll-call-subject";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { markKindIs, markSubjectId } from "@/db/boarding/roll-call-subject";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { bookings, rollCallEvents, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  includingDeleted,
+  rollCallEventsBothSubjects,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
 import {
   isRollCallCheckpoint,
@@ -71,12 +76,7 @@ export async function rollCallOpenOnTrip(
     .select({ id: trips.id })
     .from(trips)
     .where(
-      and(
-        liveTrip(),
-        eq(trips.id, tripId),
-        eq(trips.shopId, shopId),
-        scheduledOrCountingHeads(tripId),
-      ),
+      and(eq(trips.id, tripId), eq(trips.shopId, shopId), scheduledOrCountingHeads(trips, tripId)),
     )
     .limit(1);
   return row !== undefined;
@@ -108,25 +108,29 @@ export async function storedRollCallEvent(
 > {
   const [existing] = await tx
     .select({
-      id: rollCallEvents.id,
-      tripId: rollCallEvents.tripId,
-      subjectKind: rollCallEvents.subjectKind,
-      bookingId: rollCallEvents.bookingId,
-      crewPersonId: rollCallEvents.crewPersonId,
-      checkpoint: rollCallEvents.checkpoint,
-      status: sql<RollCallEventStatus>`coalesce(${rollCallEvents.statementStatus}, ${rollCallEvents.status})`,
-      observedEvidenceIds: rollCallEvents.observedEvidenceIds,
-      reconcilesEvidence: rollCallEvents.reconcilesEvidence,
-      captureContext: rollCallEvents.captureContext,
-      retractsEventId: rollCallEvents.retractsEventId,
-      source: rollCallEvents.source,
-      offlineMeetingGeneration: rollCallEvents.offlineMeetingGeneration,
-      offlineAssignmentGeneration: rollCallEvents.offlineAssignmentGeneration,
-      offlineCrewAssignmentId: rollCallEvents.offlineCrewAssignmentId,
+      id: rollCallEventsBothSubjects.id,
+      tripId: rollCallEventsBothSubjects.tripId,
+      subjectKind: rollCallEventsBothSubjects.subjectKind,
+      bookingId: rollCallEventsBothSubjects.bookingId,
+      crewPersonId: rollCallEventsBothSubjects.crewPersonId,
+      checkpoint: rollCallEventsBothSubjects.checkpoint,
+      status: sql<RollCallEventStatus>`coalesce(${rollCallEventsBothSubjects.statementStatus}, ${rollCallEventsBothSubjects.status})`,
+      observedEvidenceIds: rollCallEventsBothSubjects.observedEvidenceIds,
+      reconcilesEvidence: rollCallEventsBothSubjects.reconcilesEvidence,
+      captureContext: rollCallEventsBothSubjects.captureContext,
+      retractsEventId: rollCallEventsBothSubjects.retractsEventId,
+      source: rollCallEventsBothSubjects.source,
+      offlineMeetingGeneration: rollCallEventsBothSubjects.offlineMeetingGeneration,
+      offlineAssignmentGeneration: rollCallEventsBothSubjects.offlineAssignmentGeneration,
+      offlineCrewAssignmentId: rollCallEventsBothSubjects.offlineCrewAssignmentId,
     })
-    // diveday:roll-call-both-subjects: one id namespace; the kind read here decides duplicate or conflict.
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shopId), eq(rollCallEvents.clientEventId, clientEventId)))
+    .from(rollCallEventsBothSubjects)
+    .where(
+      and(
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        eq(rollCallEventsBothSubjects.clientEventId, clientEventId),
+      ),
+    )
     .limit(1);
   if (!existing) return undefined;
   let captured = existing.captureContext;
@@ -134,17 +138,23 @@ export async function storedRollCallEvent(
     // Retained queues named client IDs. The validated exact FK can recover
     // that relation, never a meeting day or observation from a clock.
     const [target] = await tx
-      .select({ clientEventId: rollCallEvents.clientEventId })
-      .from(rollCallEvents)
+      .select({ clientEventId: rollCallEventsBothSubjects.clientEventId })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.id, existing.retractsEventId),
-          eq(rollCallEvents.shopId, shopId),
-          eq(rollCallEvents.tripId, existing.tripId),
-          eq(rollCallEvents.checkpoint, existing.checkpoint),
+          eq(rollCallEventsBothSubjects.id, existing.retractsEventId),
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          eq(rollCallEventsBothSubjects.tripId, existing.tripId),
+          eq(rollCallEventsBothSubjects.checkpoint, existing.checkpoint),
           existing.subjectKind === "seat"
-            ? and(seatMarks(), eq(rollCallEvents.bookingId, existing.bookingId as string))
-            : and(crewMarks(), eq(rollCallEvents.crewPersonId, existing.crewPersonId as string)),
+            ? and(
+                markKindIs(rollCallEventsBothSubjects, "seat"),
+                eq(rollCallEventsBothSubjects.bookingId, existing.bookingId as string),
+              )
+            : and(
+                markKindIs(rollCallEventsBothSubjects, "crew"),
+                eq(rollCallEventsBothSubjects.crewPersonId, existing.crewPersonId as string),
+              ),
         ),
       )
       .limit(1);
@@ -301,6 +311,7 @@ async function writeRollCall(
 ): Promise<RecordRollCallOutcome> {
   const checkpoint = input.checkpoint ?? "departure";
   const source = input.source ?? "live";
+  const offlineAt = source === "offline" ? occurredAt : null;
   // This checks the event author; crew and divers remain historical subjects of the manifest.
   const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
   if (!staffId) return { ok: false, reason: "staff_not_found" };
@@ -336,7 +347,8 @@ async function writeRollCall(
     ...(noteDisposition ? { noteDisposition } : {}),
   });
 
-  if (input.clientEventId) {
+  const answeredReplay = async () => {
+    if (!input.clientEventId) return null;
     const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
     const replayed = replayVerdict(
       stored,
@@ -352,19 +364,12 @@ async function writeRollCall(
       return refuse("review_required");
     if (replayed && !(source === "offline" && replayed.ok && offlineRollCallWitnessEnabled()))
       return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-  }
+    return null;
+  };
+  const earlyReplay = await answeredReplay();
+  if (earlyReplay) return earlyReplay;
 
-  // The departure, then the seat — the one order every seat writer takes
-  //, so neither this nor the desk ends up
-  // holding what the other is waiting for. The booking row `FOR UPDATE` is
-  // the one object the desk and the rail share, and until this lock existed
-  // they did not share it: the counter took it `FOR UPDATE` while this read
-  // was plain, so "the diver is aboard" and "the diver never came" were
-  // decided against the same pre-state, and the boat could sail carrying a
-  // body whose seat the shop had put back on sale. Raced for real in
-  // `roll-call.postgres.test.ts`, which is red the moment this is removed,
-  // and `seat-lock-order.postgres.test.ts`, red on the old booking-first order.
-  const lockedTripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
+  const seat = await lockSeat(tx, input);
   // **Asked again, under the lock** (`checkInBooking` does the same). A
   // device that gave up on a slow sync resends the same id while the request
   // it abandoned may still be running here, holding this lock. The question
@@ -372,53 +377,40 @@ async function writeRollCall(
   // commit. Without this the replay of a `cleared` reads its own first copy
   // as the newest row and is refused as `retraction_superseded`, and a
   // replayed mark reaches the insert and fails on the unique index.
-  if (input.clientEventId) {
-    const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
-    const replayed = replayVerdict(
-      stored,
-      rollCallReplaySubject("seat", input.tripId, input.bookingId, input),
-      "roll_call_events",
-    );
-    if (
-      source === "offline" &&
-      replayed?.ok &&
-      offlineRollCallWitnessEnabled() &&
-      !stored?.witnessBound
-    )
-      return refuse("review_required");
-    if (replayed && !(source === "offline" && replayed.ok && offlineRollCallWitnessEnabled()))
-      return noteDisposition ? { ...replayed, noteDisposition } : replayed;
-  }
-  if (lockedTripId !== input.tripId) return refuse("booking_unavailable");
-  const [booking] = await tx
-    .select({
-      id: bookings.id,
-      status: bookings.status,
-      personId: bookings.personId,
-      participantType: bookings.participantType,
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      turnedAwayAt: bookings.turnedAwayAt,
-      plannedDives: trips.plannedDives,
-      shopId: trips.shopId,
-      boatId: trips.boatId,
-      capacity: trips.capacity,
-      diverCapacity: trips.diverCapacity,
-      offlineMeetingGeneration: trips.offlineMeetingGeneration,
-      offlineAssignmentGeneration: bookings.offlineAssignmentGeneration,
-    })
-    .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(
-      and(
-        eq(bookings.id, input.bookingId),
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.tripId, input.tripId),
-        seatNotCancelled,
-        scheduledOrCountingHeads(input.tripId, source === "offline" ? occurredAt : null),
-      ),
-    )
-    .limit(1)
-    .for("update", { of: bookings });
+  const lockedReplay = await answeredReplay();
+  if (lockedReplay) return lockedReplay;
+  if (seat?.departureId !== input.tripId) return refuse("booking_unavailable");
+  const [booking] = await seat.seatRows(
+    tx
+      .select({
+        id: bookings.id,
+        status: bookings.status,
+        personId: bookings.personId,
+        participantType: bookings.participantType,
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        turnedAwayAt: bookings.turnedAwayAt,
+        plannedDives: tripsWithDeleted.plannedDives,
+        shopId: tripsWithDeleted.shopId,
+        boatId: tripsWithDeleted.boatId,
+        capacity: tripsWithDeleted.capacity,
+        diverCapacity: tripsWithDeleted.diverCapacity,
+        offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
+        offlineAssignmentGeneration: bookings.offlineAssignmentGeneration,
+      })
+      .from(bookings)
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .where(
+        and(
+          eq(bookings.id, input.bookingId),
+          eq(bookings.shopId, input.shopId),
+          eq(bookings.tripId, input.tripId),
+          seatNotCancelled,
+          scheduledOrCountingHeads(tripsWithDeleted, input.tripId, offlineAt),
+        ),
+      )
+      .limit(1),
+    bookings,
+  );
   if (!booking) return refuse("booking_unavailable");
   if (source === "offline" && input.clientEventId && offlineRollCallWitnessEnabled()) {
     const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
@@ -556,7 +548,7 @@ async function writeRollCall(
     { ...input, retractsEventId },
   );
   const [event] = await tx
-    .insert(rollCallEvents)
+    .insert(rollCallEventsBothSubjects)
     .values({
       shopId: input.shopId,
       tripId: input.tripId,
@@ -611,7 +603,7 @@ async function writeRollCall(
       certificationSnapshotCapturedAt: capturedAt,
       occurredAt,
     })
-    .returning({ id: rollCallEvents.id });
+    .returning({ id: rollCallEventsBothSubjects.id });
   if (!event) throw new Error("recordRollCall: insert returned no row");
   await refreshCausalRollCall(tx, {
     shopId: input.shopId,
@@ -624,10 +616,14 @@ async function writeRollCall(
     // make completion precede the start or reject an otherwise valid count.
     const finishedAt = nowDate();
     await tx
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({ certificationSnapshotCapturedAt: finishedAt < capturedAt ? capturedAt : finishedAt })
       .where(
-        and(eq(rollCallEvents.id, event.id), eq(rollCallEvents.shopId, input.shopId), seatMarks()),
+        and(
+          eq(rollCallEventsBothSubjects.id, event.id),
+          eq(rollCallEventsBothSubjects.shopId, input.shopId),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
+        ),
       );
   }
   await pauseRecapOnMissingAfterDive(tx, { ...input, checkpoint });

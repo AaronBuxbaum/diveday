@@ -2,10 +2,10 @@ import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { listTripReadiness } from "@/db/boarding/readiness";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { bookings, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
@@ -58,7 +58,6 @@ export async function getPartyWaiverQueue(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         eq(trips.shopId, input.shopId),
-        liveTrip(),
         ne(trips.status, "cancelled"),
         isNull(bookings.partyLeadBookingId),
       ),
@@ -173,33 +172,38 @@ export async function issuePartyWaiver(
     return await db.transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
       const [trip] = await tx
-        .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, timezone: shops.timezone })
-        .from(trips)
-        .innerJoin(shops, eq(shops.id, trips.shopId))
+        .select({
+          startsAt: tripsWithDeleted.startsAt,
+          endsAt: tripsWithDeleted.endsAt,
+          timezone: shops.timezone,
+        })
+        .from(tripsWithDeleted)
+        .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
         .where(
           and(
-            eq(trips.id, input.tripId),
-            eq(trips.shopId, input.shopId),
-            liveTrip(),
-            eq(trips.status, "scheduled"),
+            eq(tripsWithDeleted.id, input.tripId),
+            eq(tripsWithDeleted.shopId, input.shopId),
+            isNull(tripsWithDeleted.deletedAt),
+            eq(tripsWithDeleted.status, "scheduled"),
           ),
         )
         .for("no key update")
         .limit(1);
       if (!trip || hasReturned(trip.endsAt, input.now ?? nowDate())) return null;
       const ids = [...new Set([input.leadBookingId, input.bookingId])].sort();
-      const locked = await tx
-        .select({ id: bookings.id, personId: bookings.personId })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.tripId, input.tripId),
-            inArray(bookings.id, ids),
-          ),
-        )
-        .orderBy(asc(bookings.id))
-        .for("update");
+      const locked = await lockSeatRows(
+        tx
+          .select({ id: bookings.id, personId: bookings.personId })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.tripId, input.tripId),
+              inArray(bookings.id, ids),
+            ),
+          )
+          .orderBy(asc(bookings.id)),
+      );
       const seat = locked.find((row) => row.id === input.bookingId);
       if (!seat || !locked.some((row) => row.id === input.leadBookingId)) return null;
       const queue = await getPartyWaiverQueue(tx, input);

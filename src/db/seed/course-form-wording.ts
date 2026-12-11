@@ -1,12 +1,17 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, courseFormVersions, people, trips } from "@/db/schema";
+import {
+  bookings,
+  courseFormVersions,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema";
 import {
   listCourseForms,
   recordPaperCourseForm,
   requiredCourseFormsForTrips,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";
@@ -100,7 +105,6 @@ export async function seedCourseFormWording(
         isNotNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, now),
-        liveTrip(),
       ),
     );
   const required = await requiredCourseFormsForTrips(
@@ -115,13 +119,13 @@ export async function seedCourseFormWording(
     .select({
       bookingId: bookings.id,
       tripId: bookings.tripId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled))
     // A fixed order, so each student's signing time is a function of the seed.
-    .orderBy(asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
   let signing = 0;
   for (const student of students) {
     for (const form of required.get(student.tripId) ?? []) {

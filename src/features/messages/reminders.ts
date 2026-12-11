@@ -21,7 +21,16 @@ import {
 } from "@/db/safety/fly-safe-correction";
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
 import type { TripRequirement } from "@/db/schema/index";
-import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  courses,
+  includingDeleted,
+  includingRemoved,
+  notificationDeliveries,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
@@ -629,8 +638,8 @@ export async function sendDueReminders(
   const rows = await db
     .select({
       booking: bookings,
-      person: bookingRecipient,
-      trip: trips,
+      person: bookingRecipient(peopleWithRemoved),
+      trip: tripsWithDeleted,
       shop: shops,
       // A course session's learning materials (ADR
       // 20261008-course-learning-materials); null on a fun dive. Joined on the
@@ -639,19 +648,22 @@ export async function sendDueReminders(
       courseMaterials: courses.learningMaterials,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
+    .leftJoin(
+      courses,
+      and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, tripsWithDeleted.shopId)),
+    )
     .where(
       and(
         // Only a seat the diver still holds: a released one (turned away at
         // the desk) is not a "see you tomorrow" (layer 3 review, dde-1 F2).
         seatHeld,
-        isNull(people.anonymizedAt),
-        and(eq(trips.status, "scheduled"), notRehearsal()),
-        gt(trips.startsAt, now),
-        lte(trips.startsAt, horizon),
+        isNull(peopleWithRemoved.anonymizedAt),
+        and(eq(tripsWithDeleted.status, "scheduled"), notRehearsal(tripsWithDeleted)),
+        gt(tripsWithDeleted.startsAt, now),
+        lte(tripsWithDeleted.startsAt, horizon),
       ),
     );
 

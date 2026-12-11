@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -64,9 +65,14 @@ const { auth } = await import("@/db/accounts/auth");
 const { cookies } = await import("next/headers");
 const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("@/features/demo/demo-seat");
 const { resetDemoAction, switchDemoRoleAction } = await import("./demo");
-const { boardingObservations, bookings, people, personRoles, trips, userAccounts } = await import(
-  "@/db/schema"
-);
+const {
+  boardingObservations,
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+  userAccounts,
+} = await import("@/db/schema");
 
 /** Where the action sent the caller, or the error it failed with instead. */
 async function landing(role: string, start?: string): Promise<string> {
@@ -124,10 +130,10 @@ describe("switchDemoRoleAction", () => {
     const id = destination.split("/")[4];
     const { tripAssignments } = await import("@/db/schema");
     const assigned = await ctx.db
-      .select({ email: people.email })
+      .select({ email: peopleWithRemoved.email })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
-      .where(and(eq(tripAssignments.tripId, id), eq(people.shopId, shopId)));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .where(and(eq(tripAssignments.tripId, id), eq(peopleWithRemoved.shopId, shopId)));
     const signIn = hoisted.signInDiveDayCredentials.mock.calls[0] as unknown as [
       { body: { email: string } },
     ];
@@ -135,7 +141,10 @@ describe("switchDemoRoleAction", () => {
   });
 
   it("falls back to Today when no scheduled departure remains", async () => {
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.shopId, shopId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.shopId, shopId));
     expect(await landing("owner", "desk")).toBe("/shop/blue-mantis");
   });
 
@@ -225,8 +234,8 @@ describe("resetDemoAction", () => {
     const [staff] = await db
       .select({ id: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")));
     if (!booking || !staff) throw new Error("fixture missing");
     const [observation] = await db
       .insert(boardingObservations)
@@ -252,9 +261,9 @@ describe("resetDemoAction", () => {
     const [owner] = await db
       .select({ accountId: userAccounts.id })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected a demo owner account");
     await db
@@ -262,16 +271,16 @@ describe("resetDemoAction", () => {
       .set({ email: "owner@real-shop.example" })
       .where(eq(userAccounts.id, owner.accountId));
     const tripsBefore = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shopId));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shopId));
 
     await expect(resetDemoAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis?reset=refused");
 
     const tripsAfter = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shopId));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shopId));
     expect(tripsAfter).toEqual(tripsBefore);
   });
 });

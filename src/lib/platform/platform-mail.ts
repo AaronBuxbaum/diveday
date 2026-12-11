@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /**
  * DiveDay's own hosted mailboxes (docs/engineering/ses-email-runbook.md,
  * ADR 20260726-hosted-mailboxes-for-platform-mail). Not sent by the app —
@@ -43,9 +44,7 @@ export const ALERT_EMAIL = "alerts@dive.day";
  * argument is injectable the same way `notificationProviderFromEnvironment`
  * takes one, so the fallback is testable without stubbing globals.
  */
-export function alertRecipient(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): string {
+export function alertRecipient(env: Environment = liveEnvironment()): string {
   return env.OPS_ALERT_EMAIL?.trim() || ALERT_EMAIL;
 }
 
@@ -56,8 +55,6 @@ export function alertRecipient(
  * business and guessing one would mail it to the wrong inbox. Set in
  * `FOUNDER_DIGEST_EMAIL` (`config/env-registry.mjs`).
  */
-export function founderDigestRecipient(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): string | null {
+export function founderDigestRecipient(env: Environment = liveEnvironment()): string | null {
   return env.FOUNDER_DIGEST_EMAIL?.trim() || null;
 }

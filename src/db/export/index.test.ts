@@ -3,16 +3,16 @@ import { describe, expect, it } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import * as schema from "@/db/schema";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   cards,
   courses,
   interests,
   internalNotes,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -233,7 +233,7 @@ describe("full-shop export dataset", () => {
     const now = new Date("2026-07-23T12:00:00.000Z");
 
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lapsed Card Lee", email: "lee@example.com" })
       .returning();
     await db.insert(cards).values([
@@ -257,7 +257,7 @@ describe("full-shop export dataset", () => {
       },
     ]);
     const [onlyPending] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Only Expired Erin", email: "erin@example.com" })
       .returning();
     await db.insert(cards).values({
@@ -305,7 +305,7 @@ describe("full-shop export dataset", () => {
     const { db, shop } = ctx;
     const declaredAt = new Date("2026-07-20T09:00:00.000Z");
     const [stated] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Discover Scuba Dee",
@@ -314,14 +314,14 @@ describe("full-shop export dataset", () => {
       })
       .returning();
     const [unasked] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Never Asked Nina", email: "nina@example.com" })
       .returning();
     // The same answer, refuted by a card the shop actually holds: the reader
     // ignores the stamp there, and so must the flat file — handing a
     // destination both a card and "there is no card" leaves it to arbitrate.
     const [carded] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Carded Cass",
@@ -340,7 +340,7 @@ describe("full-shop export dataset", () => {
     });
     // And the same answer a staffer has since said was never given.
     const [cleared] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Corrected Cleo",
@@ -351,7 +351,7 @@ describe("full-shop export dataset", () => {
       .returning();
 
     const [changedMind] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Changed Mind Cam",
@@ -452,7 +452,7 @@ describe("full-shop export dataset", () => {
   it("round-trips an imported waiver's provenance through waiver_records.csv, contacts.csv, and the photo bundle (ADR 20260724-import-waiver-acceptance)", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Imported Ida", email: "ida.import@example.com" })
       .returning();
     const template = await getCurrentWaiverTemplate(db, shop.id);
@@ -510,7 +510,7 @@ describe("full-shop export dataset", () => {
   it("excludes a live medical_review hold from contacts.csv's waiver_accepted signal", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Held Holly", email: "holly.import@example.com" })
       .returning();
     const template = await getCurrentWaiverTemplate(db, shop.id);
@@ -567,9 +567,11 @@ describe("full-shop export dataset", () => {
   it("carries an erased diver out as erased, not as their original details", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      );
     if (!owner) throw new Error("seed owner missing");
     const diver = await createDiver(db, {
       shopId: shop.id,
@@ -579,9 +581,9 @@ describe("full-shop export dataset", () => {
     });
     if (!diver) throw new Error("diver insert failed");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1988-02-02", diveInsurance: "DAN #55", emergencyContactName: "Kit" })
-      .where(eq(people.id, diver.id));
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -634,13 +636,13 @@ describe("full-shop export dataset", () => {
   it("keeps an erased diver out of every file, including the operational records", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Erasable Esme",
@@ -656,9 +658,9 @@ describe("full-shop export dataset", () => {
       .where(eq(courses.shopId, shop.id))
       .limit(1);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!course || !trip) throw new Error("seeded course/trip missing");
 
@@ -677,7 +679,7 @@ describe("full-shop export dataset", () => {
       body: "Split Erasable Esme from this group on the next boat.",
       createdByPersonId: owner.id,
     });
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       tripId: trip.id,
       actorPersonId: owner.id,
@@ -721,7 +723,7 @@ describe("full-shop export dataset", () => {
       .values({ name: "Rival Reef", slug: "rival-reef", timezone: "America/New_York" })
       .returning();
     const [rivalDiver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Rival Rae" })
       .returning();
 
@@ -769,7 +771,10 @@ describe("full-shop export dataset", () => {
     });
     if (!trip) throw new Error("test trip insert failed");
     const diver = async (fullName: string) => {
-      const [person] = await db.insert(people).values({ shopId: shop.id, fullName }).returning();
+      const [person] = await db
+        .insert(peopleWithRemoved)
+        .values({ shopId: shop.id, fullName })
+        .returning();
       const [booking] = await db
         .insert(bookings)
         .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
@@ -825,11 +830,14 @@ describe("full-shop export dataset", () => {
     });
     if (!trip) throw new Error("test trip insert failed");
     const [staffer] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Rita Moreno" })
       .returning();
     const seat = async (fullName: string) => {
-      const [person] = await db.insert(people).values({ shopId: shop.id, fullName }).returning();
+      const [person] = await db
+        .insert(peopleWithRemoved)
+        .values({ shopId: shop.id, fullName })
+        .returning();
       const [booking] = await db
         .insert(bookings)
         .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })

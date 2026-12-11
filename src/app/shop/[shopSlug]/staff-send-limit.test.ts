@@ -196,11 +196,7 @@ describe("a staff member past the hourly send bound", () => {
   });
 
   it("an invoice resend answers rate_limited and sends nothing", async () => {
-    const result = await resendInvoiceAction(
-      ctx.shop.slug,
-      { status: "idle" },
-      form({ orderId: randomUUID() }),
-    );
+    const result = await resendInvoiceAction({ status: "idle" }, form({ orderId: randomUUID() }));
     expect(result).toEqual({ status: "error", reason: "rate_limited" });
     expect(lastBucketPolicy()).toBe(RATE_LIMITS.staffSendByActor);
     expect(resendOrderInvoice).not.toHaveBeenCalled();
@@ -228,7 +224,7 @@ describe("a staff member past the hourly send bound", () => {
   it("each kind of send has its own bucket per staff member", async () => {
     const booking = await aSeatedBooking();
     await redirectedTo(() => sendNewWaiverAction(booking.tripId, form({ bookingId: booking.id })));
-    await resendInvoiceAction(ctx.shop.slug, { status: "idle" }, form({ orderId: randomUUID() }));
+    await resendInvoiceAction({ status: "idle" }, form({ orderId: randomUUID() }));
     const [waiverKey, invoiceKey] = vi.mocked(checkRateLimit).mock.calls.map((call) => call[0]);
     expect(waiverKey).not.toBe(invoiceKey);
   });

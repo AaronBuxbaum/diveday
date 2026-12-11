@@ -1,0 +1,9 @@
+language js
+
+`$_.delete($people)` where {
+  $people <: or {
+    `peopleWithRemoved`,
+    `includingRemoved(peopleWithRemoved)`
+  },
+  register_diagnostic(span=$people, message="personDelete: a person is never deleted. Retention prunes trails, never people; erasure anonymizes the row in place (src/features/records/anonymization.ts), so every booking, waiver and roll-call mark that names the person still resolves. Remove a person with the soft delete their surface offers, or merge a duplicate through diver-merge.", severity="error")
+}

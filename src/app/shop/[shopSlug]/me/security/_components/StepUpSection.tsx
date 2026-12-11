@@ -8,14 +8,12 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { verifyStepUpAction } from "../actions";
 
 export function StepUpSection({
-  shopSlug,
   purpose,
   returnTo,
   isEnabled,
   hasPasskeys,
   t,
 }: {
-  shopSlug: string;
   purpose: StepUpPurpose | null;
   returnTo: string | null;
   isEnabled: boolean;
@@ -41,7 +39,7 @@ export function StepUpSection({
           label={t("settings.security.passkeys.verify")}
           pendingLabel={t("settings.security.passkeys.verifying")}
           errorLabel={t("settings.security.passkeys.error")}
-          stepUp={{ shopSlug, purpose, returnTo }}
+          stepUp={{ purpose, returnTo }}
         />
       ) : null}
       {isEnabled ? (

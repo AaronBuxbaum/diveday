@@ -1,7 +1,16 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, shops, tripAssignments, tripDives, tripScheduleDays, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  shops,
+  tripAssignments,
+  tripDives,
+  tripScheduleDays,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { copyWeekFromYearBefore, departuresWeekBefore } from "./trips";
 
@@ -26,11 +35,11 @@ async function trip(
   db: AppDb,
   shopId: string,
   startsAt: string,
-  values: Partial<typeof trips.$inferInsert> = {},
+  values: Partial<typeof tripsWithDeleted.$inferInsert> = {},
 ): Promise<string> {
   const start = new Date(startsAt);
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Trip",
@@ -53,7 +62,7 @@ async function liveTripsFrom(db: AppDb, shopId: string, from: Date) {
   const rows = await db
     .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), isNull(trips.deletedAt)));
+    .where(eq(trips.shopId, shopId));
   return rows
     .filter((row) => row.startsAt >= from)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
@@ -72,11 +81,11 @@ describe("copyWeekFromYearBefore", () => {
       isRehearsal: true,
       isPrivate: true,
     });
-    await trip(db, shopId, "2025-03-13T12:00:00Z", { title: "Off", status: "cancelled" });
+    await trip(db, shopId, "2025-03-13T12:00:00Z", { title: "Off", ...calledOffColumns() });
     // Nor the week after's boat.
     await trip(db, shopId, "2025-03-17T12:00:00Z", { title: "Next week" });
     const [captain] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Sal Captain" })
       .returning();
     if (!captain) throw new Error("person insert failed");

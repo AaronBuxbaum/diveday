@@ -10,14 +10,14 @@ import {
 } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -64,9 +64,9 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
   async function sail(db: AppDb, tripId: string, hoursAgo = 2) {
     const departed = new Date(nowMs() - hoursAgo * HOUR);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * HOUR) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   async function mark(
@@ -127,20 +127,26 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
       .where(eq(bookingCapabilities.bookingId, bookingId));
     expect(capability?.revokedAt).toBeNull();
     const released = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, "desk_seat_released")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "desk_seat_released"),
+        ),
       );
     expect(released).toEqual([]);
   }
 
   async function rollCallOf(db: AppDb, bookingId: string) {
     return db
-      .select({ status: rollCallEvents.status, checkpoint: rollCallEvents.checkpoint })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, bookingId))
-      .orderBy(asc(rollCallEvents.seq));
+      .select({
+        status: rollCallEventsBothSubjects.status,
+        checkpoint: rollCallEventsBothSubjects.checkpoint,
+      })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, bookingId))
+      .orderBy(asc(rollCallEventsBothSubjects.seq));
   }
 
   it("refuses to remove a diver boarded at the dock once the boat has sailed", async () => {
@@ -656,9 +662,9 @@ describe("departuresMayBeAtSea", () => {
     const { db, shop } = await seededContext();
     const now = nowDate();
     const rows = await db
-      .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id));
+      .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     const departures = rows.map((row) => ({ tripId: row.id, startsAt: row.startsAt }));
     expect(departures.length).toBeGreaterThan(1);
     const batch = await departuresMayBeAtSea(db, { shopId: shop.id, departures, now });
@@ -673,9 +679,9 @@ describe("departuresMayBeAtSea", () => {
     const now = nowDate();
     const departed = new Date(now.getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
     const single = await departureMayBeAtSea(db, {
       shopId: shop.id,
       tripId: open.id,

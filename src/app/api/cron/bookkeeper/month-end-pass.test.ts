@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -452,9 +452,9 @@ describe("a month-end send that bounced (issue #2798)", () => {
       .returning({ id: shops.id });
     if (!other) throw new Error("no second shop");
     const [otherOwner] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Coral Owner" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!otherOwner) throw new Error("no second owner");
     await db.insert(personRoles).values({ personId: otherOwner.id, role: "owner" });
     await db.insert(userAccounts).values({

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   serializeManifests,
@@ -72,12 +72,12 @@ for (const role of ["diver", "crew"] as const) {
       expect(manifest?.completeness.complete).toBe(false);
       const raw = await db
         .select()
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.shopId, shop.id),
-            eq(rollCallEvents.tripId, fact.tripId),
-            eq(rollCallEvents.checkpoint, "after_dive_1"),
+            eq(rollCallEventsBothSubjects.shopId, shop.id),
+            eq(rollCallEventsBothSubjects.tripId, fact.tripId),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
           ),
         );
       expect(raw).toHaveLength(2);

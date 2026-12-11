@@ -10,7 +10,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { activityEvents, paymentOperationIntents } from "@/db/schema/index";
+import { activityEventsAllAudiences, paymentOperationIntents } from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -289,11 +289,11 @@ describe("attributeUnattributedRefund", () => {
     expect(intent?.resolvedAt).not.toBeNull();
     const [line] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, guest),
-          eq(activityEvents.code, "dashboard_refund_matched"),
+          eq(activityEventsAllAudiences.bookingId, guest),
+          eq(activityEventsAllAudiences.code, "dashboard_refund_matched"),
         ),
       );
     expect(line).toMatchObject({ actorPersonId: actor, params: { diver: "Mo Partyguest" } });

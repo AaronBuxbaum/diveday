@@ -10,7 +10,7 @@ import {
   gearReservations,
   integrationEvents,
   orders,
-  people,
+  peopleWithRemoved,
 } from "@/db/schema";
 import { linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
 import { listOrderLinesForExport } from "@/features/money/order-export";
@@ -27,7 +27,7 @@ const context = fileScopedShopContext();
 it("keeps walk-in receipts in ledger and exports without creating a person or duplicate fee", async () => {
   const { db, shop } = context;
   const actor = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  const before = await db.select({ n: count() }).from(people);
+  const before = await db.select({ n: count() }).from(peopleWithRemoved);
   const input = {
     shopId: shop.id,
     personId: null,
@@ -46,7 +46,7 @@ it("keeps walk-in receipts in ledger and exports without creating a person or du
   expect(sale.ok).toBe(true);
   if (!sale.ok) throw new Error("receipt refused");
   expect((await recordPurchase(db, input)).ok).toBe(true);
-  expect(await db.select({ n: count() }).from(people)).toEqual(before);
+  expect(await db.select({ n: count() }).from(peopleWithRemoved)).toEqual(before);
   expect((await getOrder(db, shop.id, sale.order.id))?.person).toBeNull();
   expect(
     (await listShopOrders(db, shop.id, { q: "Walk-in test receipt" })).rows.map((r) => r.order.id),

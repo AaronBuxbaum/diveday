@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookingCapabilities, bookings, trips, waiverRecords } from "@/db/schema";
+import { bookingCapabilities, bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { recordDoorDraft } from "@/db/waivers/waiver-drafts";
 import {
@@ -14,6 +14,7 @@ import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimedDevice,
@@ -266,12 +267,15 @@ describe("the actual completed waiver branch", () => {
     const { db, shop, booking } = await context();
     vi.mocked(getDb).mockResolvedValue(db);
     const [trip] = await db
-      .select({ title: trips.title })
-      .from(trips)
-      .where(eq(trips.id, booking.tripId));
+      .select({ title: tripsWithDeleted.title })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     if (!trip) throw new Error("trip missing");
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     const { html: departure } = await renderOnDevice(db, link.token);
     expect(departure).toContain(t("waiver.independentTitle"));
     expect(departure).not.toContain(t("waiver.beforeDockTitle"));

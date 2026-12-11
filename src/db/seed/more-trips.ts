@@ -10,9 +10,10 @@ import {
   type DiveSpecialty,
   deals,
   executedDives,
+  includingRemoved,
   interests,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -21,7 +22,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
@@ -71,7 +72,7 @@ type ExtraTripDef = {
   courseTitle?: string;
   isNight?: boolean;
   isWreck?: boolean;
-  status?: "scheduled" | "cancelled";
+  cancelledAt?: Date;
   conditionsHold?: boolean;
   conditionsSummary?: string;
   completedDemo?: boolean;
@@ -237,7 +238,7 @@ export async function seedMoreTrips(
       endsAt: at(10, 19, 30),
       capacity: 10,
       siteName: "Christ of the Abyss",
-      status: "cancelled",
+      cancelledAt: at(-1, 16, 0),
       conditionsHold: true,
       conditionsSummary: "Small-craft advisory through the afternoon — the crew called it early.",
       roster: [],
@@ -270,7 +271,7 @@ export async function seedMoreTrips(
       endsAt: at(17, 14, 30),
       capacity: 10,
       siteName: "French Reef",
-      status: "cancelled",
+      cancelledAt: at(-2, 10, 0),
       conditionsHold: true,
       conditionsSummary: "Small-craft advisory — rescheduled for later in the month.",
       roster: [],
@@ -489,7 +490,7 @@ export async function seedMoreTrips(
   ];
 
   const insertedTrips = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       tripDefs.map((def) => ({
         shopId,
@@ -500,13 +501,12 @@ export async function seedMoreTrips(
         endsAt: def.endsAt,
         capacity: def.capacity,
         plannedDives: def.plannedDives,
-        status: def.status ?? "scheduled",
+        ...(def.cancelledAt ? { status: "cancelled" as const, cancelledAt: def.cancelledAt } : {}),
         conditionsHold: def.conditionsHold ?? false,
         conditionsSummary: def.conditionsSummary,
-        // Every departure on the demo board carries a fare: a run shop does
-        // not sell seats at no price, and
-        // a board of amber "No price set" pills read as a half-built demo. A
-        // course session takes its course's catalog price.
+        // Every departure on the demo board carries a fare: a board of amber
+        // "No price set" pills read as a half-built demo. A course session
+        // takes its course's catalog price.
         priceCents:
           def.courseTitle && courseByTitle.get(def.courseTitle)?.priceCents != null
             ? null
@@ -603,10 +603,10 @@ export async function seedMoreTrips(
   // eight divers to one divemaster is under the shop's default 6:1 target, and
   // every boat read "Under target".
   const [assistant] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
     .limit(1);
   let scenarioCharterIndex = 0;
   await db.insert(tripAssignments).values(
@@ -870,7 +870,7 @@ function dawnCheckpointAt(trip: { startsAt: Date }, index: number): Date {
 async function seedDawnBoatRecord(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   recorderId: string,
 ): Promise<void> {
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
@@ -886,7 +886,10 @@ async function seedDawnBoatRecord(
     .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")))
     .limit(1);
   if (dawnHull) {
-    await db.update(trips).set({ boatId: dawnHull.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: dawnHull.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
     // The papers it sailed with, kept at the checkpoint.
     await seedDepartureBoatSafetySnapshot(db, shopId, { ...trip, boatId: dawnHull.id });
   }

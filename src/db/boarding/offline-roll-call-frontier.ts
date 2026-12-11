@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
-import { crewMarks, seatMarks } from "./roll-call-subject";
+import { markKindIs } from "./roll-call-subject";
 
 /** A newer frontier is safe only when this device observed accepted descendants of the same signed copy. */
 export async function offlineFrontierMatches(
@@ -28,19 +28,19 @@ export async function offlineFrontierMatches(
   if (descendants.some((id) => !id.startsWith("client:"))) return false;
   const rows = await db
     .select()
-    .from(rollCallEvents)
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, input.shopId),
-        eq(rollCallEvents.tripId, input.tripId),
-        eq(rollCallEvents.checkpoint, input.checkpoint),
-        eq(rollCallEvents.meetingDay, input.meetingDay),
-        eq(rollCallEvents.source, "offline"),
-        "bookingId" in input.subject ? seatMarks() : crewMarks(),
+        eq(rollCallEventsBothSubjects.shopId, input.shopId),
+        eq(rollCallEventsBothSubjects.tripId, input.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, input.checkpoint),
+        eq(rollCallEventsBothSubjects.meetingDay, input.meetingDay),
+        eq(rollCallEventsBothSubjects.source, "offline"),
+        markKindIs(rollCallEventsBothSubjects, "bookingId" in input.subject ? "seat" : "crew"),
         "bookingId" in input.subject
-          ? eq(rollCallEvents.bookingId, input.subject.bookingId)
-          : eq(rollCallEvents.crewPersonId, input.subject.personId),
-        sql`lower(${rollCallEvents.captureContext}->>'offlineSnapshotId') = ${input.snapshotId.toLowerCase()}`,
+          ? eq(rollCallEventsBothSubjects.bookingId, input.subject.bookingId)
+          : eq(rollCallEventsBothSubjects.crewPersonId, input.subject.personId),
+        sql`lower(${rollCallEventsBothSubjects.captureContext}->>'offlineSnapshotId') = ${input.snapshotId.toLowerCase()}`,
       ),
     )
     .limit(10001);

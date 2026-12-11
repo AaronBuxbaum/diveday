@@ -12,11 +12,17 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import {
+  INCIDENT_HANDOVER_KINDS,
+  INCIDENT_INVOLVEMENTS,
+  INCIDENT_KINDS,
+  INCIDENT_SEVERITIES,
+} from "@/lib/safety/incident-reports";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * **The shop's own account of something that went wrong on a departure** (ADR
@@ -36,14 +42,7 @@ export const incidentReportStatus = pgEnum("incident_report_status", ["draft", "
  * with the crew. `diver`: the person themselves, released on scene. A null
  * column is a handover nobody has answered yet.
  */
-export const incidentHandoverKind = pgEnum("incident_handover_kind", [
-  "none",
-  "ems",
-  "hospital",
-  "chamber",
-  "diver",
-  "other",
-]);
+export const incidentHandoverKind = pgEnum("incident_handover_kind", INCIDENT_HANDOVER_KINDS);
 
 /**
  * **What kind of incident it was** (ADR 20261012-incident-reports). A missing diver is its own
@@ -51,27 +50,16 @@ export const incidentHandoverKind = pgEnum("incident_handover_kind", [
  * first. A fatality is its own kind too; `injury` reads "Injury or illness".
  * Null on a draft nobody has answered yet; filing needs it.
  */
-export const incidentKind = pgEnum("incident_kind", [
-  "injury",
-  "near_miss",
-  "equipment",
-  "missing_diver",
-  "fatality",
-  "other",
-]);
+export const incidentKind = pgEnum("incident_kind", INCIDENT_KINDS);
 
 /**
  * **How serious it was**, in the crew's own judgement on the day — three
  * words, never a clinical scale. Null until answered; filing needs it.
  */
-export const incidentSeverity = pgEnum("incident_severity", ["minor", "moderate", "serious"]);
+export const incidentSeverity = pgEnum("incident_severity", INCIDENT_SEVERITIES);
 
 /** How a person was part of the incident. */
-export const incidentInvolvement = pgEnum("incident_involvement", [
-  "affected",
-  "witness",
-  "responder",
-]);
+export const incidentInvolvement = pgEnum("incident_involvement", INCIDENT_INVOLVEMENTS);
 
 export const incidentReports = pgTable(
   "incident_reports",
@@ -82,7 +70,7 @@ export const incidentReports = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     status: incidentReportStatus("status").notNull().default("draft"),
     /** When it happened. Entered and shown in the shop's zone; stored as an instant. */
     occurredAt: timestamp("occurred_at", { withTimezone: true }),
@@ -106,11 +94,11 @@ export const incidentReports = pgTable(
     followUp: text("follow_up"),
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     filedAt: timestamp("filed_at", { withTimezone: true }),
-    filedByPersonId: uuid("filed_by_person_id").references(() => people.id),
+    filedByPersonId: uuid("filed_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **A mistaken draft, discarded** (soft, like every delete): an owner took
      * it off the departure's Details tab and the Reports Safety tab. Only a
@@ -182,7 +170,7 @@ export const incidentReports = pgTable(
      */
     missingAlertRaisedAt: timestamp("missing_alert_raised_at", { withTimezone: true }),
     missingAlertRaisedByPersonId: uuid("missing_alert_raised_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /**
      * The raised report's affected person, as its `incident_report_people`
@@ -201,7 +189,9 @@ export const incidentReports = pgTable(
      * again is a new disappearance, and a new report.
      */
     missingFoundAt: timestamp("missing_found_at", { withTimezone: true }),
-    missingFoundByPersonId: uuid("missing_found_by_person_id").references(() => people.id),
+    missingFoundByPersonId: uuid("missing_found_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * When the all-clear was first tried: stamped by the first run, never
      * cleared. Not proof of a send; the report says partial while it is set
@@ -229,7 +219,7 @@ export const incidentReports = pgTable(
      */
     missingAllClearLeasedAt: timestamp("missing_all_clear_leased_at", { withTimezone: true }),
     /** Who discarded the draft, named beside it on the departure log. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
   },
   (table) => [
     index("incident_reports_shop_trip_idx")
@@ -327,7 +317,7 @@ export const incidentReportPeople = pgTable(
       .notNull()
       .references(() => incidentReports.id, { onDelete: "cascade" }),
     bookingId: uuid("booking_id").references(() => bookings.id),
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     outsiderName: text("outsider_name"),
     involvement: incidentInvolvement("involvement").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -364,7 +354,7 @@ export const incidentReportAddenda = pgTable(
     body: text("body").notNull(),
     authorPersonId: uuid("author_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

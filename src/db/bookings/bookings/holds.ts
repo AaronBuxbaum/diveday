@@ -1,7 +1,7 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, trips } from "@/db/schema";
+import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { cancelBookingRow } from "./cancel";
@@ -64,10 +64,11 @@ export async function expireGroupHolds(
       expired += await db.transaction(async (tx) => {
         await boundLockWaits(tx);
         await tx
-          .select({ id: trips.id })
-          .from(trips)
-          // diveday:allow-deleted-trips: expiry releases a due reservation, even on a deleted departure.
-          .where(and(eq(trips.shopId, trip.shopId), eq(trips.id, trip.tripId)))
+          .select({ id: tripsWithDeleted.id })
+          .from(includingDeleted(tripsWithDeleted))
+          .where(
+            and(eq(tripsWithDeleted.shopId, trip.shopId), eq(tripsWithDeleted.id, trip.tripId)),
+          )
           .for("no key update");
         return expireGroupHoldsOnTrip(tx, trip.shopId, trip.tripId, now);
       });

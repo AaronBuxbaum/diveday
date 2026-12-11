@@ -1,15 +1,15 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   courses,
   interests,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   weeklyDigestSends,
 } from "@/db/schema";
@@ -80,10 +80,10 @@ async function context() {
     currency: shop.currency,
   };
   const staff = await db
-    .select({ personId: people.id, email: userAccounts.email })
+    .select({ personId: peopleWithRemoved.id, email: userAccounts.email })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(eq(people.shopId, shop.id));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const owner = staff.find((row) => row.email === "dana@demo.invalid");
   const instructor = staff.find((row) => row.email === "marcus@demo.invalid");
   const captain = staff.find((row) => row.email === "sal@demo.invalid");
@@ -608,7 +608,7 @@ describe("the emergency reads in the Monday email", () => {
       code?: "medical_alert_emergency_read" | "medical_alert_read";
     },
   ) {
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -623,14 +623,18 @@ describe("the emergency reads in the Monday email", () => {
   it("lists each of last week's reads for the owner, and none for the crew", async () => {
     const { db, shop, owner, captain, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({
+        id: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [diver] = await db
-      .select({ id: people.id, name: people.fullName })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, owner.personId)))
+      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, owner.personId)))
       .limit(1);
     if (!departure || !diver) throw new Error("expected a seeded departure and diver");
     const actor = { id: captain.personId, name: "Sal Captain" };
@@ -677,9 +681,9 @@ describe("the emergency reads in the Monday email", () => {
     const [elsewhere] = await db.select({ id: shops.id }).from(shops).where(ne(shops.id, shop.id));
     if (elsewhere) {
       const [stranger] = await db
-        .select({ id: people.id, name: people.fullName })
-        .from(people)
-        .where(eq(people.shopId, elsewhere.id))
+        .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, elsewhere.id))
         .limit(1);
       if (stranger) {
         await emergencyRead(db, {
@@ -734,14 +738,14 @@ describe("the emergency reads in the Monday email", () => {
   it("counts every read past the 50 it lists, and says who opened how many", async () => {
     const { db, shop, owner, captain, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [diver] = await db
-      .select({ id: people.id, name: people.fullName })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, owner.personId)))
+      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, owner.personId)))
       .limit(1);
     if (!departure || !diver) throw new Error("expected a seeded departure and diver");
     const start = new Date(monday.getTime() - 5 * DAY_MS);
@@ -785,12 +789,12 @@ describe("the emergency reads in the Monday email", () => {
   it("keeps a line whose names are blank, and the email still validates", async () => {
     const { db, shop, owner, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!departure) throw new Error("expected a seeded departure");
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       actorPersonId: owner.personId,
       code: "medical_alert_emergency_read",

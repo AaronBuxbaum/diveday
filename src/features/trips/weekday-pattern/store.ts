@@ -1,7 +1,6 @@
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { tripAssignments, tripDives, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone, calendarDateWeekday } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { cachedFormatter } from "@/lib/time/intl-cache";
@@ -50,7 +49,6 @@ export async function departuresOnWeekday(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         gte(trips.startsAt, since),
         lt(trips.startsAt, now),
         eq(trips.status, "scheduled"),

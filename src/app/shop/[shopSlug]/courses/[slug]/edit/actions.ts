@@ -490,6 +490,7 @@ export const pullCourseTemplateUpdatesAction = defineAction({
       staff.user.shopId,
       course.id,
       parsedMode.data,
+      staff.user.personId,
     );
     if (result.status !== "updated") redirect(noticeUrl(base, "template-update-unavailable"));
 

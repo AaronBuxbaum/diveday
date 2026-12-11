@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { countGearItems } from "@/db/gear/gear";
-import { orders, people, shops } from "@/db/schema";
+import { orders, peopleWithRemoved, shops } from "@/db/schema";
 import { countShopTrips } from "@/db/trips/trips";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { shopRenderFacts } from "./shop-render-facts";
@@ -31,9 +31,9 @@ describe("shopRenderFacts", () => {
     await db.delete(orders).where(eq(orders.shopId, shop.id));
     expect((await shopRenderFacts(db, shop.id)).everTakenAnOrder).toBe(false);
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("the seeded shop has no people");
     await db.insert(orders).values({

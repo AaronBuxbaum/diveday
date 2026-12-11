@@ -5,7 +5,6 @@ import {
 } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { tripScheduleDays, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
 import {
   blockedOnNextBoatDay,
   type HorizonReadinessEvidence,
@@ -88,7 +87,6 @@ export async function todaysDepartures(
     )
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         or(

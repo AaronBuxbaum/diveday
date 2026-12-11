@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ComponentProps } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { EmptyState } from "@/components/EmptyState";
 import { StoredPhoto } from "@/components/StoredPhoto";
@@ -85,7 +86,11 @@ export type CrewSectionCopy = {
  * (`updateCrewAction`/`changeTripCrew`) so concurrent edits do not overwrite
  * another staff member's assignment.
  */
-export function CrewSection({
+export function CrewSection(props: ComponentProps<typeof TripCrewSection>) {
+  return <TripCrewSection key={props.tripId} {...props} />;
+}
+
+function TripCrewSection({
   tripId,
   staff,
   crewIds,
@@ -136,8 +141,8 @@ export function CrewSection({
 }) {
   const {
     availableStaff,
-    localCrew,
-    localRoles,
+    crew,
+    roles,
     assignRefusal,
     hydrated,
     handleAssign,
@@ -146,7 +151,7 @@ export function CrewSection({
   } = useCrewRoster({ tripId, staff, crewIds, crewRoles, updateCrewAction });
   const onShift = onShiftIds === null ? null : new Set(onShiftIds);
   const away = new Set(awayPersonIds);
-  const hasUnassignedStaff = localCrew.length < availableStaff.length;
+  const hasUnassignedStaff = crew.length < availableStaff.length;
 
   return (
     /* The About row is the disclosure control; this section uses its text as
@@ -189,7 +194,7 @@ export function CrewSection({
               >
                 <option value="">{copy.assignOption}</option>
                 {availableStaff
-                  .filter((entry) => !localCrew.some((crew) => crew.id === entry.id))
+                  .filter((entry) => !crew.some((member) => member.id === entry.id))
                   .map((entry) => (
                     <option key={entry.id} value={entry.id}>
                       {entry.fullName}
@@ -200,14 +205,14 @@ export function CrewSection({
             </div>
           ) : null}
 
-          {localCrew.length === 0 ? (
+          {crew.length === 0 ? (
             // Keep the shared empty-section grammar; this inline state needs
             // no icon and stays nested in the Crew card.
             <EmptyState title={copy.notAssignedYet} icon={false} nested />
           ) : (
             // The roster is inset within the Crew card.
             <ul className="divide-y divide-border rounded-inset bg-surface-sunken">
-              {localCrew.map((entry) => (
+              {crew.map((entry) => (
                 <li
                   key={entry.id}
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
@@ -257,7 +262,7 @@ export function CrewSection({
                     <span className="w-44 shrink-0">
                       <select
                         aria-label={fill(copy.roleAria, { name: entry.fullName })}
-                        value={localRoles[entry.id] ?? ""}
+                        value={roles[entry.id] ?? ""}
                         onChange={(event) => {
                           const next = event.currentTarget.value;
                           void handleRole(entry.id, next === "" ? null : (next as TripCrewRole));

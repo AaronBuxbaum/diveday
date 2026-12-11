@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, trips } from "@/db/schema";
+import { boats, tripsWithDeleted } from "@/db/schema";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { freeHull } from "./hulls";
@@ -27,9 +27,9 @@ async function fleetByName() {
 async function outOn(
   boatId: string,
   window: { startsAt: Date; endsAt: Date },
-  extra: Partial<typeof trips.$inferInsert> = {},
+  extra: Partial<typeof tripsWithDeleted.$inferInsert> = {},
 ) {
-  await ctx.db.insert(trips).values({
+  await ctx.db.insert(tripsWithDeleted).values({
     shopId: ctx.shop.id,
     title: "Already out",
     ...window,

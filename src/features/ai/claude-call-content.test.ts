@@ -237,7 +237,6 @@ describe("erasing a diver", () => {
         and(
           eq(people.shopId, ctx.shop.id),
           eq(personRoles.role, role),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
         ),
       )

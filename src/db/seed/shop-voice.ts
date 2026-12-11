@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { departureNotes, reviewReplies, tripReviews, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -63,8 +63,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, new Date(nowDate().getTime() - DAY_MS)),
-        notRehearsal(),
-        liveTrip(),
+        notRehearsal(trips),
       ),
     )
     // diveday:allow-time-id-order: seed picks one returned departure; no ordered list is shown.

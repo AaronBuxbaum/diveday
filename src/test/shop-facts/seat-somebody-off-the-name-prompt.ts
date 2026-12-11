@@ -1,6 +1,6 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { people, trips } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
 /**
@@ -34,9 +34,9 @@ export async function seatSomebodyOffTheNamePrompt(
   now: Date,
 ): Promise<{ diver: string; tripId: string; bookingId: string } | null> {
   const [diver] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Zoe Bennett")))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Zoe Bennett")))
     .limit(1);
   if (!diver) return null;
   // The boat the counter is pointed at: the next scheduled departure that has
@@ -45,14 +45,7 @@ export async function seatSomebodyOffTheNamePrompt(
   const [departure] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(
-      and(
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, now),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, now)))
     .orderBy(trips.startsAt)
     .limit(1);
   if (!departure) return null;

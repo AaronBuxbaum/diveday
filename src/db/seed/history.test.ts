@@ -5,12 +5,12 @@ import {
   bookings,
   cards,
   diveSites,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
@@ -84,12 +84,12 @@ describe("seeded history manifests", () => {
       .select({
         id: tripsTable.id,
         title: tripsTable.title,
-        siteId: tripPrimarySiteId,
+        siteId: tripPrimarySiteId(tripsTable),
         siteMaxDepth: diveSites.maxDepthMeters,
         siteGate: diveSites.minimumCertificationLevel,
       })
       .from(tripsTable)
-      .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+      .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsTable)))
       .where(and(eq(tripsTable.shopId, shop.id), eq(tripsTable.description, HISTORY_DESCRIPTION)));
     expect(history.length).toBeGreaterThan(0);
     expect(history.filter((trip) => /Duane|Bibb|Spiegel/.test(trip.title))).toEqual([]);
@@ -97,9 +97,9 @@ describe("seeded history manifests", () => {
 
     const boardedOpenWater = await db
       .select({ title: tripsTable.title, maxDepth: diveSites.maxDepthMeters })
-      .from(rollCallEvents)
-      .innerJoin(bookings, eq(bookings.id, rollCallEvents.bookingId))
-      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEvents.tripId))
+      .from(rollCallEventsBothSubjects)
+      .innerJoin(bookings, eq(bookings.id, rollCallEventsBothSubjects.bookingId))
+      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEventsBothSubjects.tripId))
       // Every dive's site, not just the first: a deep second tank still refuses.
       .innerJoin(tripDives, eq(tripDives.tripId, tripsTable.id))
       .innerJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
@@ -108,7 +108,7 @@ describe("seeded history manifests", () => {
         and(
           eq(tripsTable.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          eq(rollCallEvents.status, "boarded"),
+          eq(rollCallEventsBothSubjects.status, "boarded"),
           eq(cards.level, "open_water"),
         ),
       );
@@ -255,18 +255,18 @@ describe("seeded history crew", () => {
 
     const events = await db
       .select({
-        personId: rollCallEvents.crewPersonId,
+        personId: rollCallEventsBothSubjects.crewPersonId,
         startsAt: tripsTable.startsAt,
-        snapshot: rollCallEvents.credentialSnapshot,
+        snapshot: rollCallEventsBothSubjects.credentialSnapshot,
       })
-      .from(rollCallEvents)
-      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEvents.tripId))
+      .from(rollCallEventsBothSubjects)
+      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEventsBothSubjects.tripId))
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          eq(rollCallEvents.subjectKind, "crew"),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       )
       .orderBy(asc(tripsTable.startsAt));
@@ -284,11 +284,11 @@ describe("seeded history crew", () => {
     const { from, to } = shopMonthBounds({ year: today.year, month: today.month }, shop.timezone);
     const current = await getSafetyMonth(db, shop.id, from, to, shop.timezone, now);
     const members = await db
-      .select({ fullName: people.fullName })
-      .from(people)
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           current.crewCredentialStates.map(({ personId }) => personId),
         ),
       );
@@ -307,12 +307,12 @@ describe("seeded history crew", () => {
       })
       .from(tripAssignments)
       .innerJoin(tripsTable, eq(tripsTable.id, tripAssignments.tripId))
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(
         and(
           eq(tripsTable.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          inArray(people.fullName, ["Dana Reyes", "Talia Okonkwo"]),
+          inArray(peopleWithRemoved.fullName, ["Dana Reyes", "Talia Okonkwo"]),
         ),
       );
     expect(extras).toHaveLength(2);

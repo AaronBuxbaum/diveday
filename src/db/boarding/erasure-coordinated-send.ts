@@ -1,12 +1,12 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { currentSendActor, scopedSendActor, withSendActor } from "@/db/messages/notifications";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
-import { bookings, people, shops } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops } from "@/db/schema";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
-import { livePerson } from "@/db/trips/trips-live";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 
 /**
@@ -62,20 +62,32 @@ export async function withErasureCoordinatedBookingSend<T>(
     await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
     const [recipient] = await tx
       .select({
-        personId: people.id,
+        personId: peopleWithRemoved.id,
         tripId: bookings.tripId,
-        email: bookingAddress,
-        phone: people.phone,
-        deletedAt: people.deletedAt,
-        anonymizedAt: people.anonymizedAt,
-        mergedIntoPersonId: people.mergedIntoPersonId,
+        email: bookingAddress(peopleWithRemoved),
+        phone: peopleWithRemoved.phone,
+        deletedAt: peopleWithRemoved.deletedAt,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), livePerson()))
+      .innerJoin(
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+        ),
+      )
+      .where(
+        and(
+          eq(bookings.id, input.bookingId),
+          eq(bookings.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+        ),
+      )
       // Match erasure's person-before-booking ordering, but do not lock the
       // booking until after the subject identity and contact have been checked.
-      .for("update", { of: people });
+      .for("update", { of: peopleWithRemoved });
     if (
       !recipient ||
       recipient.deletedAt ||
@@ -89,11 +101,12 @@ export async function withErasureCoordinatedBookingSend<T>(
       return null;
     }
 
-    const [booking] = await tx
-      .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (
       !booking ||
       booking.personId !== input.expectedPersonId ||
@@ -133,15 +146,21 @@ export async function withErasureCoordinatedPersonSend<T>(
     await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
     const [person] = await tx
       .select({
-        id: people.id,
-        email: people.email,
-        phone: people.phone,
-        deletedAt: people.deletedAt,
-        anonymizedAt: people.anonymizedAt,
-        mergedIntoPersonId: people.mergedIntoPersonId,
+        id: peopleWithRemoved.id,
+        email: peopleWithRemoved.email,
+        phone: peopleWithRemoved.phone,
+        deletedAt: peopleWithRemoved.deletedAt,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(people)
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId), livePerson()))
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.id, input.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+        ),
+      )
       .for("no key update")
       .limit(1);
     if (

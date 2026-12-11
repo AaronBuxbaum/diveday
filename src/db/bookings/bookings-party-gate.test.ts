@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
@@ -121,7 +121,10 @@ describe("party booking, trip-level checks", () => {
 
   it("stops at the divers-only limit even when the boat has room", async () => {
     const trip = await departure({ capacity: 10 });
-    await ctx.db.update(trips).set({ diverCapacity: 2 }).where(eq(trips.id, trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ diverCapacity: 2 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const outcome = await createBookingParty(ctx.db, seats(trip.id, 3));
     expect(outcome).toEqual({ ok: false, reason: "divers_full", failedIndex: 2 });
     expect(await liveSeats(trip.id)).toHaveLength(0);

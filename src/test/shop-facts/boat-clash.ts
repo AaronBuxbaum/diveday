@@ -1,8 +1,7 @@
 import { and, eq, gte, isNull, or } from "drizzle-orm";
 import type { getDb } from "@/db/client";
-import { boats, trips } from "@/db/schema/index";
+import { boats, trips, tripsWithDeleted } from "@/db/schema/index";
 import { moveTrip } from "@/db/trips/trips";
-import { liveTrip } from "@/db/trips/trips-live";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
@@ -29,7 +28,6 @@ export async function slideOneDepartureOntoAnotherHull(
       and(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         gte(trips.startsAt, new Date(now.getTime() + HOUR_MS)),
       ),
     )
@@ -42,24 +40,24 @@ export async function slideOneDepartureOntoAnotherHull(
   const outcome = await moveTrip(db, shopId, mover.id, host.startsAt, {
     beforeMove: async (tx) => {
       const assigned = await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ boatId: hull.id })
         .where(
           and(
-            eq(trips.shopId, shopId),
-            eq(trips.status, "scheduled"),
-            liveTrip(),
+            eq(tripsWithDeleted.shopId, shopId),
+            eq(tripsWithDeleted.status, "scheduled"),
+            isNull(tripsWithDeleted.deletedAt),
             or(
               and(
-                eq(trips.id, host.id),
-                eq(trips.startsAt, host.startsAt),
-                eq(trips.endsAt, host.endsAt),
+                eq(tripsWithDeleted.id, host.id),
+                eq(tripsWithDeleted.startsAt, host.startsAt),
+                eq(tripsWithDeleted.endsAt, host.endsAt),
               ),
-              eq(trips.id, mover.id),
+              eq(tripsWithDeleted.id, mover.id),
             ),
           ),
         )
-        .returning({ id: trips.id });
+        .returning({ id: tripsWithDeleted.id });
       if (assigned.length !== 2)
         throw new Error("boat-clash fixture trips changed before the move");
     },

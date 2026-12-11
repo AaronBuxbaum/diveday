@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, cards, trips } from "@/db/schema";
+import { bookings, cards, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareWeatherAlternatives } from "./prepare-weather-alternatives";
@@ -11,11 +11,11 @@ it("prepares one admitted source diver and an empty shore option without canceli
   const fact = await prepareWeatherAlternatives(db, shop.id, nowDate());
   const departures = await db
     .select()
-    .from(trips)
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shop.id),
-        inArray(trips.id, [fact.sourceTripId, fact.alternativeTripId]),
+        eq(tripsWithDeleted.shopId, shop.id),
+        inArray(tripsWithDeleted.id, [fact.sourceTripId, fact.alternativeTripId]),
       ),
     );
   expect(departures).toHaveLength(2);

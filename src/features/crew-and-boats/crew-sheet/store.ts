@@ -1,14 +1,14 @@
-import { and, eq, gte, inArray, lt, sum } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
+import { tipNetCents } from "@/db/money/tip-amounts";
+import { tipCheckouts } from "@/db/schema";
 import {
-  bookingCheckouts,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import type { MonthRef } from "@/lib/time/calendar";
 import { shopMonthBounds } from "@/lib/time/zoned";
 import type { CrewSheetAssignment, CrewSheetTripTips } from "./rules";
@@ -24,7 +24,7 @@ export type CrewSheetInput = {
  * departure took.
  *
  * **Which departures count.** Those that *started* inside the month, are still
- * on the board (`liveTrip()`), and were not called off: a cancelled charter is
+ * on the board (the `trips` view), and were not called off: a cancelled charter is
  * not a shift anyone worked. That is the same rule `todaysTrips` applies in
  * `src/features/day/today/closeout-reader.ts`.
  *
@@ -48,36 +48,39 @@ export async function crewSheetForMonth(
 ): Promise<CrewSheetInput> {
   const { from, to } = shopMonthBounds(month, timeZone);
   /**
-   * The month's departures, as both queries below scope them. `liveTrip()` is
+   * The month's departures, as both queries below scope them. the `trips` view is
    * repeated literally at each `.where` rather than only living here: a
    * departure the shop deleted was never a shift anybody worked, and
    * `scripts/check-live-trips.mjs` reads the query text rather than following a
    * variable, so a shared helper would read to it as an unfiltered join.
    */
   const inMonth = and(
-    eq(trips.shopId, shopId),
-    eq(trips.status, "scheduled"),
-    gte(trips.startsAt, from),
-    lt(trips.startsAt, to),
+    eq(tripsWithDeleted.shopId, shopId),
+    eq(tripsWithDeleted.status, "scheduled"),
+    gte(tripsWithDeleted.startsAt, from),
+    lt(tripsWithDeleted.startsAt, to),
   );
 
   const rows = await db
     .select({
-      tripId: trips.id,
-      personId: people.id,
-      personName: people.fullName,
+      tripId: tripsWithDeleted.id,
+      personId: peopleWithRemoved.id,
+      personName: peopleWithRemoved.fullName,
       tripRole: tripAssignments.tripRole,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
     // The person is re-scoped to the shop rather than trusted to belong to it
     // because the trip does: an assignment row is written by staff, and a
     // reader that leaves the tenant condition to whoever wrote the row is one
     // bad write away from putting another shop's crew member on this sheet.
-    .innerJoin(people, and(eq(people.id, tripAssignments.personId), eq(people.shopId, shopId)))
-    .where(and(liveTrip(), inMonth));
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, tripAssignments.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .where(and(isNull(tripsWithDeleted.deletedAt), inMonth));
 
   const tripIds = [...new Set(rows.map((row) => row.tripId))];
   const scheduleDays = tripIds.length
@@ -100,19 +103,18 @@ export async function crewSheetForMonth(
   // crewed ones: a tip on a boat with nobody on its crew list is exactly the
   // money the sheet's unassigned row exists to keep visible.
   const tipRows = await db
-    .select({ tripId: trips.id, total: sum(tipNetCents) })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
+    .select({ tripId: tripsWithDeleted.id, total: sum(tipNetCents) })
+    .from(tipCheckouts)
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tipCheckouts.tripId))
     .where(
       and(
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
         inMonth,
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        tipCheckout(),
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
       ),
     )
-    .groupBy(trips.id);
+    .groupBy(tripsWithDeleted.id);
 
   return {
     assignments: rows.map((row) => ({

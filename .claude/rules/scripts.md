@@ -13,7 +13,8 @@ names what enforces it; the reasoning and incidents are in
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
   ceiling from `SUBPROCESS_TIMEOUTS`; argument arrays, never a shell string built from a payload
-  (an unbounded call hung `pnpm check` on 2026-08-14).
+  (an unbounded call hung `pnpm check` on 2026-08-14). Biome's `noRestrictedImports` refuses
+  `node:child_process` in `scripts/` outside the wrappers and the two long-lived servers.
 - **A hook fails open** on a bad payload, a missing binary, a timeout or its own bug; a `Stop` hook
   honours `stop_hook_active`; a refusal names the correct form. Hooks load at session start. Roster
   and reasoning: [docs/agents/session-hooks.md](../../docs/agents/session-hooks.md).
@@ -24,7 +25,8 @@ names what enforces it; the reasoning and incidents are in
   holder opens with the sentence it holds; `pnpm check:agents` refuses a guard missing from
   `GUARDS`, a holder with no header sentence, or a cited ADR that does not exist. State no counts.
 - **Ratchets turn one way**: `--write` banks a fall, `--absorb "<why>"` records a rise with its
-  reason. `locale`'s count never reaches zero; name a deliberate one in `DELIBERATELY_IDENTICAL`.
+  reason. `locale` refuses any es-ES value identical to the English; name a deliberate one in
+  `DELIBERATELY_IDENTICAL`.
 - **The agent layer is checked** by `scripts/check-agents.mjs`: skill frontmatter, the skill index,
   every backticked path in `AGENTS.md`, these rules, `docs/agents/`, the local skills, the
   reviewer agents and each feature area and concept `README.md`, hook and allowlist commands, and

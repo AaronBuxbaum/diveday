@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { readEnv } from "@/lib/platform/env";
 
 /**
  * A liveness probe should answer fast or not at all — a slow answer is itself
@@ -86,7 +87,7 @@ export async function GET() {
 
   // Vercel sets this on the deployment; anything else (local, a self-hosted
   // runner) simply has no build identity to report.
-  const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? "unknown").slice(0, 7);
+  const commit = (readEnv("VERCEL_GIT_COMMIT_SHA") ?? "unknown").slice(0, 7);
 
   return Response.json({ status: "ok", commit }, { headers: NO_STORE });
 }

@@ -5,11 +5,12 @@ import {
   cards,
   courses,
   interests,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { readOwnerStats } from "./owner-stats";
 
@@ -24,7 +25,7 @@ const YEAR = { since: new Date("2020-01-01T12:00:00Z"), until: NOW };
 const HOUR = 3_600_000;
 
 async function person(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("person");
   return row.id;
 }
@@ -33,11 +34,11 @@ async function trip(
   db: AppDb,
   shopId: string,
   startsAt: string,
-  extra: { courseId?: string; status?: "scheduled" | "cancelled" } = {},
+  extra: { courseId?: string; status?: "scheduled" | "cancelled"; cancelledAt?: Date } = {},
 ): Promise<{ id: string; startsAt: Date }> {
   const start = new Date(startsAt);
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Reef",
@@ -111,7 +112,7 @@ describe("readOwnerStats", () => {
     const a = await trip(db, shop.id, "2020-03-01T09:00:00Z");
     const b = await trip(db, shop.id, "2020-04-01T09:00:00Z");
     const future = await trip(db, shop.id, "2021-02-01T09:00:00Z");
-    const cancelledTrip = await trip(db, shop.id, "2020-05-01T09:00:00Z", { status: "cancelled" });
+    const cancelledTrip = await trip(db, shop.id, "2020-05-01T09:00:00Z", calledOffColumns());
     await seat(db, shop.id, a.id, ana);
     await seat(db, shop.id, b.id, ana);
     await seat(db, shop.id, a.id, ben);

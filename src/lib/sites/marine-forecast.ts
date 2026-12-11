@@ -1,3 +1,4 @@
+import { liveEnvironment } from "@/lib/platform/env";
 import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -405,7 +406,7 @@ export async function fetchAutomatedMarineForecast(
 ): Promise<AutomatedMarineForecast | null> {
   // Browser tests exercise our full Next/database stack, but must not wait on or depend on a
   // third-party forecast. Passing an explicit fetcher still exercises the adapter in unit tests.
-  if (externalHttpBlocked(process.env, fetcher)) return null;
+  if (externalHttpBlocked(liveEnvironment(), fetcher)) return null;
 
   const payloads = await providerPayloads(point, fetcher);
   return payloads ? forecastAt(payloads, startsAt) : null;

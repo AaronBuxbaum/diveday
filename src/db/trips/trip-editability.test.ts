@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
 import { upsertTripRequirements } from "@/db/boarding/readiness";
-import { tripStageEvents, trips } from "@/db/schema";
+import { tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { getMovePreflight } from "@/features/bookings/move-preflight/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -82,7 +82,10 @@ describe("departure definition closes at final return", () => {
         requiresPayment: false,
       }),
     ).toBeNull();
-    const [stored] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [stored] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(stored.title).toBe(trip.title);
     expect(stored.conditionsSummary).toBeNull();
     expect(stored.snorkelerPriceCents).toBeNull();
@@ -182,7 +185,7 @@ it("allows only a narrowly scoped decompression evidence correction after Home, 
   expect(corrected).toMatchObject({ ok: true, trip: { exceedsNoDecoLimits: true } });
   if (!corrected.ok) throw new Error("safety correction refused");
   expect(corrected.flySafe).toBeDefined();
-  const [stored] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [stored] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
   expect(stored.title).toBe(trip.title);
 });
 
@@ -207,7 +210,10 @@ it("refuses stale unchecked safety evidence after a newer decompression record b
       { expectedExceedsNoDecoLimits: false },
     ),
   ).toMatchObject({ ok: false, reason: "stale_safety_record" });
-  const [protectedRecord] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [protectedRecord] = await db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   expect(protectedRecord.exceedsNoDecoLimits).toBe(true);
   expect(
     await editTripSection(
@@ -253,7 +259,7 @@ it("refuses plan, price and timing edits on a cancelled departure, and the parti
       diverCapacity: null,
     }),
   ).toEqual({ ok: false, reason: "finished" });
-  const [stored] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [stored] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
   expect(stored.priceCents).toBe(trip.priceCents);
   expect(stored.plannedDives).toBe(trip.plannedDives);
   expect(stored.startsAt).toEqual(startsAt);

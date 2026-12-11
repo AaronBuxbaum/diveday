@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * **The provider seam** (ADR 20261018-claude-assists), shaped like every other
@@ -47,9 +48,7 @@ function anthropicProvider(apiKey: string): ClaudeProvider {
  * read from `ANTHROPIC_API_KEY` only: the SDK's other credential sources (CLI
  * profiles, federation) are for a developer's machine, not a server.
  */
-export function claudeProviderFromEnv(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): ClaudeProvider | null {
+export function claudeProviderFromEnv(env: Environment = liveEnvironment()): ClaudeProvider | null {
   const key = env.ANTHROPIC_API_KEY?.trim();
   return key ? anthropicProvider(key) : null;
 }

@@ -101,12 +101,12 @@ async function diverWithCredit(db: AppDb, name: string, cents: number, actorPers
 }
 
 async function ownerId(db: AppDb) {
-  const { people, personRoles } = await import("@/db/schema");
+  const { peopleWithRemoved, personRoles } = await import("@/db/schema");
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!row) throw new Error("expected the seeded owner");
   return row.id;

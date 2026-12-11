@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
-import { bookings, rollCallEvents } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects } from "@/db/schema";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -56,10 +56,13 @@ describe("an after-dive count of a turned-away diver", () => {
       .where(eq(bookings.id, bookingId));
     expect(row).toEqual({ status: "booked", reason: null });
     const [event] = await db
-      .select({ status: rollCallEvents.readinessStatus })
-      .from(rollCallEvents)
+      .select({ status: rollCallEventsBothSubjects.readinessStatus })
+      .from(rollCallEventsBothSubjects)
       .where(
-        and(eq(rollCallEvents.bookingId, bookingId), eq(rollCallEvents.checkpoint, "after_dive_1")),
+        and(
+          eq(rollCallEventsBothSubjects.bookingId, bookingId),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
+        ),
       );
     expect(event?.status).toBe("blocked");
   });

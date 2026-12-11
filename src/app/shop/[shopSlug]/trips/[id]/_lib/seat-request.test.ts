@@ -5,7 +5,7 @@ import {
   bookings,
   dateRequestOfferBookings,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
 } from "@/db/schema";
@@ -28,11 +28,19 @@ async function firstTrip() {
 /** A diver on file who is not on `tripId`, with the email a request links by. */
 async function diverOffTheBoat(tripId: string) {
   const rows = await ctx.db
-    .select({ id: people.id, email: people.email, fullName: people.fullName })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({
+      id: peopleWithRemoved.id,
+      email: peopleWithRemoved.email,
+      fullName: peopleWithRemoved.fullName,
+    })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
-      and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "diver"), isNotNull(people.email)),
+      and(
+        eq(peopleWithRemoved.shopId, ctx.shop.id),
+        eq(personRoles.role, "diver"),
+        isNotNull(peopleWithRemoved.email),
+      ),
     );
   for (const row of rows) {
     if (row.email && (await getBookableDiver(ctx.db, ctx.shop.id, tripId, row.id))) {
@@ -297,7 +305,7 @@ describe("readSeatRequest", () => {
     const offer = await offerTo(tripId, id, partySize);
     for (let index = 0; index < seated; index += 1) {
       const [person] = await ctx.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: ctx.shop.id, fullName: `Party Member ${index}` })
         .returning();
       if (!person) throw new Error("setup: person missing");
@@ -382,7 +390,7 @@ describe("addBandFor with ?person=", () => {
       .values({ shopId: ctx.shop.id, tripId: trip.id, personId: diver.id, bookedAs: "diver" });
     const other = await otherShop();
     const [stranger] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Their Diver" })
       .returning();
     if (!stranger) throw new Error("setup: person missing");

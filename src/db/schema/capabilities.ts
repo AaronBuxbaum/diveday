@@ -24,7 +24,7 @@ import {
   spentPurposes,
 } from "@/lib/accounts/capabilities";
 import { appNowTimestamp } from "./columns";
-import { people, shops, userAccounts } from "./core";
+import { peopleWithRemoved, shops, userAccounts } from "./core";
 import { setupRequests } from "./funnel";
 import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
@@ -90,7 +90,7 @@ export const capabilities = pgTable(
     purpose: capabilityPurpose("purpose").notNull(),
     /** Null exactly on a `platform` purpose (`capabilities_scope_by_purpose`). */
     shopId: uuid("shop_id").references(() => shops.id),
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     /** A `user_account` purpose's subject: the sign-in account an account token proves. */
     userAccountId: uuid("user_account_id").references(() => userAccounts.id),
     /** A `setup_request` purpose's subject; the link goes with its request. */

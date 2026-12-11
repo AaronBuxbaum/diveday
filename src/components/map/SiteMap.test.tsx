@@ -605,7 +605,7 @@ describe("SiteMap labels through Leaflet", () => {
 
   it("renders site names and subtitles literally in the popup", async () => {
     const name = '<img src=x onerror="alert(1)"> Reef & <b>Friends</b>';
-    const subtitle = '<svg onload="alert(2)"></svg> <a href="javascript:alert(3)">Bank</a>'; // diveday:allow-scroll-preservation: hostile test input.
+    const subtitle = '<svg onload="alert(2)"></svg> <a href="javascript:alert(3)">Bank</a>';
     const { container } = render(
       <SiteMap center={CENTER} pins={[{ ...PIN, name, subtitle }]} clusterLabel="dive sites" />,
     );

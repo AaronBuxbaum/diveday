@@ -1,6 +1,12 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { people, personRoles, tripAssignments, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -17,7 +23,7 @@ const ctx = fileScopedShopContext();
 /**
  * **Removing someone who also works here** (dive-domain-expert, layer B
  * review). Removal now takes a person off every crew picker and away from
- * sign-in (`livePerson()`), but an assignment already on a boat stays where
+ * sign-in (the live `people` view), but an assignment already on a boat stays where
  * it is, still counted on the manifest and toward the crew ratio. So Remove
  * refuses while they are crew on a departure ahead or still out, and the staffer
  * takes them off those boats first.
@@ -53,9 +59,9 @@ async function dualRolePerson() {
     staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
   );
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Ines Dual-Role", email: "ines.dual@example.invalid" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("insert failed");
   await db.insert(personRoles).values([
     { personId: person.id, role: "diver" },
@@ -71,7 +77,6 @@ async function anUpcomingTrip() {
     .where(
       and(
         eq(trips.shopId, ctx.shop.id),
-        isNull(trips.deletedAt),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, nowDate()),
       ),
@@ -83,9 +88,9 @@ async function anUpcomingTrip() {
 
 async function isRemoved(personId: string) {
   const [row] = await ctx.db
-    .select({ deletedAt: people.deletedAt })
-    .from(people)
-    .where(eq(people.id, personId));
+    .select({ deletedAt: peopleWithRemoved.deletedAt })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   return row?.deletedAt != null;
 }
 
@@ -107,9 +112,9 @@ describe("removing a person who also holds a staff role", () => {
     const tripId = await anUpcomingTrip();
     const now = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 2 * HOUR_MS), endsAt: new Date(now + 2 * HOUR_MS) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
@@ -123,9 +128,9 @@ describe("removing a person who also holds a staff role", () => {
     const tripId = await anUpcomingTrip();
     const now = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * HOUR_MS), endsAt: new Date(now - 26 * HOUR_MS) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));

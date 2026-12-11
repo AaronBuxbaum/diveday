@@ -28,12 +28,15 @@ import {
   bookings,
   courses,
   diveSites,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
+  type TripRows,
   tripAssignments,
   tripDives,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { SEAT_WAITING_CONFLICTS } from "@/lib/boarding/boarding-observations";
 import type { SeatCounts } from "@/lib/bookings/participant-types";
@@ -59,7 +62,7 @@ import {
   type TripDiveSiteSummary,
 } from "@/lib/trips/trip-dives";
 import { tripPrimarySiteId } from "./trip-primary-site";
-import { liveTrip, notRehearsal } from "./trips-live";
+import { notRehearsal } from "./trips-live";
 
 /**
  * Reading the board: the schedule lists, their aggregates, and the calendar
@@ -79,10 +82,7 @@ import { liveTrip, notRehearsal } from "./trips-live";
  * cancelled one, means the shop has had this moment already.
  */
 export async function countShopTrips(db: DbExecutor, shopId: string): Promise<number> {
-  const [row] = await db
-    .select({ total: count() })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), liveTrip()));
+  const [row] = await db.select({ total: count() }).from(trips).where(eq(trips.shopId, shopId));
   return row?.total ?? 0;
 }
 
@@ -134,7 +134,7 @@ type BoardCourse = Omit<
 /** A dive site as a board row carries it ({@link boardDiveSiteColumns}). */
 type BoardDiveSite = Omit<typeof diveSites.$inferSelect, "templateUpdateUndo">;
 
-export type TripWithBookedCount = typeof trips.$inferSelect & {
+export type TripWithBookedCount = typeof tripsWithDeleted.$inferSelect & {
   booked: number;
   /** The boat's raw total-occupant capacity, including assigned crew places. */
   boatCapacity: number | null;
@@ -170,20 +170,20 @@ export async function shopDayTripsWithCounts(
   const startsAtFrom = from > lowerBound ? from : lowerBound;
 
   return db
-    .select({ id: trips.id, booked: count(bookings.id) })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .select({ id: tripsWithDeleted.id, booked: count(bookings.id) })
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, startsAtFrom),
-        lt(trips.startsAt, to),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, startsAtFrom),
+        lt(tripsWithDeleted.startsAt, to),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 }
 
 /**
@@ -209,7 +209,6 @@ export async function listTripIdsInOfflineManifestWindow(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         gte(trips.endsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
@@ -238,7 +237,7 @@ export type ShopDayDeparture = {
  *
  * Cancelled departures are excluded for the reason `todaysTrips` excludes them
  * in `src/features/day/today/closeout-reader.ts` — a boat that will not sail has nothing to hand a
- * captain — and `liveTrip()` keeps a deleted departure off the sheet the same
+ * captain — and the `trips` view keeps a deleted departure off the sheet the same
  * way it keeps it off every other read of `trips`.
  */
 export async function listShopDayDepartures(
@@ -251,29 +250,33 @@ export async function listShopDayDepartures(
   // By meeting day: a course that meets on two Saturdays is on the
   // sheet on both and on none of the days between. The row carries the day's
   // own start; a departure with no day rows is read from `trips.starts_at`.
-  const dayStart = sql<Date>`coalesce(${tripScheduleDays.startsAt}, ${trips.startsAt})`.mapWith(
-    tripScheduleDays.startsAt,
-  );
+  const dayStart =
+    sql<Date>`coalesce(${tripScheduleDays.startsAt}, ${tripsWithDeleted.startsAt})`.mapWith(
+      tripScheduleDays.startsAt,
+    );
   const rows = await db
-    .select({ id: trips.id, title: trips.title, startsAt: dayStart })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title, startsAt: dayStart })
+    .from(tripsWithDeleted)
     .leftJoin(
       tripScheduleDays,
       and(
-        eq(tripScheduleDays.tripId, trips.id),
+        eq(tripScheduleDays.tripId, tripsWithDeleted.id),
         gte(tripScheduleDays.startsAt, from),
         lt(tripScheduleDays.startsAt, to),
       ),
     )
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        or(isNotNull(tripScheduleDays.id), and(gte(trips.startsAt, from), lt(trips.startsAt, to))),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        or(
+          isNotNull(tripScheduleDays.id),
+          and(gte(tripsWithDeleted.startsAt, from), lt(tripsWithDeleted.startsAt, to)),
+        ),
       ),
     )
-    .orderBy(asc(dayStart), asc(trips.title), asc(trips.id));
+    .orderBy(asc(dayStart), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const seen = new Set<string>();
   return rows.filter((row) => !seen.has(row.id) && seen.add(row.id));
 }
@@ -332,21 +335,21 @@ function upcomingTripScope(
   },
 ) {
   return and(
-    eq(trips.shopId, shopId),
-    bounds.tripId ? eq(trips.id, bounds.tripId) : undefined,
-    eq(trips.status, "scheduled"),
-    bounds.publicOnly ? eq(trips.isPrivate, false) : undefined,
-    bounds.notHeld ? eq(trips.conditionsHold, false) : undefined,
+    eq(tripsWithDeleted.shopId, shopId),
+    bounds.tripId ? eq(tripsWithDeleted.id, bounds.tripId) : undefined,
+    eq(tripsWithDeleted.status, "scheduled"),
+    bounds.publicOnly ? eq(tripsWithDeleted.isPrivate, false) : undefined,
+    bounds.notHeld ? eq(tripsWithDeleted.conditionsHold, false) : undefined,
     bounds.byMeetingDay
       ? or(
-          gte(trips.startsAt, bounds.from),
-          sql`exists (select 1 from ${tripScheduleDays} where ${tripScheduleDays.tripId} = ${trips.id} and (${tripScheduleDays.startsAt} >= ${bounds.from} or (${tripScheduleDays.dayNumber} > 1 and ${tripScheduleDays.endsAt} >= ${bounds.from})))`,
+          gte(tripsWithDeleted.startsAt, bounds.from),
+          sql`exists (select 1 from ${tripScheduleDays} where ${tripScheduleDays.tripId} = ${tripsWithDeleted.id} and (${tripScheduleDays.startsAt} >= ${bounds.from} or (${tripScheduleDays.dayNumber} > 1 and ${tripScheduleDays.endsAt} >= ${bounds.from})))`,
         )
-      : gte(trips.startsAt, bounds.from),
-    bounds.monthEnd ? lt(trips.startsAt, bounds.monthEnd) : undefined,
-    bounds.tripType === "fun_dive" ? isNull(trips.courseId) : undefined,
-    bounds.tripType === "course" ? isNotNull(trips.courseId) : undefined,
-    bounds.lensId ? eq(trips.lensId, bounds.lensId) : undefined,
+      : gte(tripsWithDeleted.startsAt, bounds.from),
+    bounds.monthEnd ? lt(tripsWithDeleted.startsAt, bounds.monthEnd) : undefined,
+    bounds.tripType === "fun_dive" ? isNull(tripsWithDeleted.courseId) : undefined,
+    bounds.tripType === "course" ? isNotNull(tripsWithDeleted.courseId) : undefined,
+    bounds.lensId ? eq(tripsWithDeleted.lensId, bounds.lensId) : undefined,
   );
 }
 
@@ -357,7 +360,9 @@ function upcomingTripScope(
  * of the row as functionally dependent on it.
  */
 function hasSpaceHaving(hasSpace: boolean | undefined) {
-  return hasSpace ? sql`count(${bookings.id}) < ${tripSellableSeatsSql()}` : undefined;
+  return hasSpace
+    ? sql`count(${bookings.id}) < ${tripSellableSeatsSql(tripsWithDeleted)}`
+    : undefined;
 }
 
 /**
@@ -367,26 +372,26 @@ function hasSpaceHaving(hasSpace: boolean | undefined) {
  * answer `boatCertifiedPassengers` gives one trip at a time. A subquery rather
  * than a join, so no grouped read has to add the boat to its `group by`.
  */
-export const tripBoatCertifiedPassengers = () =>
+export const tripBoatCertifiedPassengers = (trip: TripRows) =>
   sql<
     number | null
-  >`(select ${boats.certifiedPassengers} from ${boats} where ${boats.id} = ${trips.boatId} and ${boats.shopId} = ${trips.shopId})`;
+  >`(select ${boats.certifiedPassengers} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
 
 /** The same subquery for total persons, crew included: never a seat ceiling. */
-export const tripBoatCertifiedTotalPersons = () =>
+export const tripBoatCertifiedTotalPersons = (trip: TripRows) =>
   sql<
     number | null
-  >`(select ${boats.certifiedTotalPersons} from ${boats} where ${boats.id} = ${trips.boatId} and ${boats.shopId} = ${trips.shopId})`;
+  >`(select ${boats.certifiedTotalPersons} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
 
 /** Raw total occupants allowed aboard the assigned hull, or null without one. */
-export const tripBoatCapacity = () =>
+export const tripBoatCapacity = (trip: TripRows) =>
   sql<
     number | null
-  >`(select ${boats.capacity} from ${boats} where ${boats.id} = ${trips.boatId} and ${boats.shopId} = ${trips.shopId})`;
+  >`(select ${boats.capacity} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
 
 /** Every assigned crew member reserves one occupant place, whether boarded yet or not. */
-export const tripAssignedCrewCount = () =>
-  sql<number>`(select count(*)::int from ${tripAssignments} where ${tripAssignments.tripId} = ${trips.id})`.mapWith(
+export const tripAssignedCrewCount = (trip: TripRows) =>
+  sql<number>`(select count(*)::int from ${tripAssignments} where ${tripAssignments.tripId} = ${trip.id})`.mapWith(
     Number,
   );
 
@@ -396,11 +401,11 @@ export const tripAssignedCrewCount = () =>
  * cannot filter after the fact. Every row read returns the number through
  * `sellableSeats` itself; `certificate-ceiling.test.ts` pins the two together.
  */
-export function tripSellableSeatsSql() {
+export function tripSellableSeatsSql(trip: TripRows) {
   return sql<number>`greatest(0, least(
-    ${trips.capacity},
-    coalesce(${tripBoatCertifiedPassengers()}, ${trips.capacity}),
-    coalesce(${tripBoatCapacity()} - ${tripAssignedCrewCount()}, ${trips.capacity})
+    ${trip.capacity},
+    coalesce(${tripBoatCertifiedPassengers(trip)}, ${trip.capacity}),
+    coalesce(${tripBoatCapacity(trip)} - ${tripAssignedCrewCount(trip)}, ${trip.capacity})
   ))`.mapWith(Number);
 }
 
@@ -461,7 +466,7 @@ const seatAwaitedAtDock = and(
  * than of every row. Exported so every reader counts seats with the same
  * predicate the schedule does, rather than a second spelling of it.
  */
-export const liveBookingJoin = and(eq(bookings.tripId, trips.id), seatHeld);
+export const liveBookingJoin = (trip: TripRows) => and(eq(bookings.tripId, trip.id), seatHeld);
 
 /**
  * The divers among the seats a `liveBookingJoin` counts. `count(bookings.id)`
@@ -693,8 +698,8 @@ export async function pagedUpcomingTripsWithCounts(
   const lowerBound = options.monthStart && options.monthStart > floor ? options.monthStart : floor;
 
   const order = before
-    ? [desc(trips.startsAt), desc(trips.title), desc(trips.id)]
-    : [asc(trips.startsAt), asc(trips.title), asc(trips.id)];
+    ? [desc(tripsWithDeleted.startsAt), desc(tripsWithDeleted.title), desc(tripsWithDeleted.id)]
+    : [asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id)];
   // The keyset cursor carries all three keys (`src/db/platform/cursor.ts`),
   // so this filter resumes exactly after (or, reading back, exactly
   // before) the row the cursor names.
@@ -702,16 +707,24 @@ export async function pagedUpcomingTripsWithCounts(
     upcomingTripScope(shopId, { ...options, from: lowerBound }),
     afterDate && after && !Number.isNaN(afterDate.getTime())
       ? or(
-          gt(trips.startsAt, afterDate),
-          and(eq(trips.startsAt, afterDate), gt(trips.title, after[1])),
-          and(eq(trips.startsAt, afterDate), eq(trips.title, after[1]), gt(trips.id, after[2])),
+          gt(tripsWithDeleted.startsAt, afterDate),
+          and(eq(tripsWithDeleted.startsAt, afterDate), gt(tripsWithDeleted.title, after[1])),
+          and(
+            eq(tripsWithDeleted.startsAt, afterDate),
+            eq(tripsWithDeleted.title, after[1]),
+            gt(tripsWithDeleted.id, after[2]),
+          ),
         )
       : undefined,
     beforeDate && before && !Number.isNaN(beforeDate.getTime())
       ? or(
-          lt(trips.startsAt, beforeDate),
-          and(eq(trips.startsAt, beforeDate), lt(trips.title, before[1])),
-          and(eq(trips.startsAt, beforeDate), eq(trips.title, before[1]), lt(trips.id, before[2])),
+          lt(tripsWithDeleted.startsAt, beforeDate),
+          and(eq(tripsWithDeleted.startsAt, beforeDate), lt(tripsWithDeleted.title, before[1])),
+          and(
+            eq(tripsWithDeleted.startsAt, beforeDate),
+            eq(tripsWithDeleted.title, before[1]),
+            lt(tripsWithDeleted.id, before[2]),
+          ),
         )
       : undefined,
   );
@@ -727,35 +740,40 @@ export async function pagedUpcomingTripsWithCounts(
   const pageIds = countsDecidePage
     ? null
     : db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(liveTrip(), pageScope))
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(and(isNull(tripsWithDeleted.deletedAt), pageScope))
         .orderBy(...order)
         .limit(limit + 1);
 
   const rows = await db
     .select({
-      trip: trips,
+      trip: tripsWithDeleted,
       course: boardCourseColumns,
       diveSite: boardDiveSiteColumns,
       booked: count(bookings.id),
       bookedDivers: bookedDiversCount(),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-    .leftJoin(bookings, liveBookingJoin)
-    .where(and(liveTrip(), pageIds ? inArray(trips.id, pageIds) : pageScope))
-    .groupBy(trips.id, courses.id, diveSites.id)
+    .from(tripsWithDeleted)
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .where(
+      and(
+        isNull(tripsWithDeleted.deletedAt),
+        pageIds ? inArray(tripsWithDeleted.id, pageIds) : pageScope,
+      ),
+    )
+    .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
     .having(
       options.minSeats
-        ? sql`count(${bookings.id}) + ${options.minSeats} <= ${tripSellableSeatsSql()}
-            and (${trips.snorkelerPriceCents} is not null or ${trips.riderPriceCents} is not null
-              or ${trips.diverCapacity} is null
-              or ${bookedDiversCount()} + ${options.minSeats} <= ${trips.diverCapacity})`
+        ? sql`count(${bookings.id}) + ${options.minSeats} <= ${tripSellableSeatsSql(tripsWithDeleted)}
+            and (${tripsWithDeleted.snorkelerPriceCents} is not null or ${tripsWithDeleted.riderPriceCents} is not null
+              or ${tripsWithDeleted.diverCapacity} is null
+              or ${bookedDiversCount()} + ${options.minSeats} <= ${tripsWithDeleted.diverCapacity})`
         : hasSpaceHaving(options.hasSpace),
     )
     .orderBy(...order)
@@ -856,7 +874,7 @@ export async function offsetUpcomingTripsWithCounts(
       tripType: options.tripType,
       publicOnly: options.outward,
     }),
-    options.outward ? notRehearsal() : undefined,
+    options.outward ? notRehearsal(tripsWithDeleted) : undefined,
     // Applied before LIMIT, to both rows and count. A cancelled booking and a
     // future no-show can be reactivated (`rowCanBeReactivated`);
     // the booking transaction still rechecks that lifecycle and every gate.
@@ -868,10 +886,13 @@ export async function offsetUpcomingTripsWithCounts(
             .where(
               and(
                 eq(existingBooking.shopId, shopId),
-                eq(existingBooking.tripId, trips.id),
+                eq(existingBooking.tripId, tripsWithDeleted.id),
                 eq(existingBooking.personId, options.excludeBookedForPersonId),
                 ne(existingBooking.status, "cancelled"),
-                or(ne(existingBooking.status, "no_show"), lte(trips.startsAt, nowDate())),
+                or(
+                  ne(existingBooking.status, "no_show"),
+                  lte(tripsWithDeleted.startsAt, nowDate()),
+                ),
               ),
             ),
         )
@@ -884,11 +905,11 @@ export async function offsetUpcomingTripsWithCounts(
     pageSize: options.limit ?? SCHEDULE_PAGE_SIZE,
     countRows: async () => {
       const matching = db
-        .select({ id: trips.id })
-        .from(trips)
-        .leftJoin(bookings, liveBookingJoin)
-        .where(and(scope, liveTrip()))
-        .groupBy(trips.id)
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
+        .groupBy(tripsWithDeleted.id)
         .having(having)
         .as("matching_trips");
       const [counted] = await db.select({ total: count() }).from(matching);
@@ -897,23 +918,27 @@ export async function offsetUpcomingTripsWithCounts(
     fetchRows: async (offset, limit) =>
       db
         .select({
-          trip: trips,
+          trip: tripsWithDeleted,
           course: boardCourseColumns,
           diveSite: boardDiveSiteColumns,
           booked: count(bookings.id),
           bookedDivers: bookedDiversCount(),
-          certifiedPassengers: tripBoatCertifiedPassengers(),
-          boatCapacity: tripBoatCapacity(),
-          assignedCrewCount: tripAssignedCrewCount(),
+          certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+          boatCapacity: tripBoatCapacity(tripsWithDeleted),
+          assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
         })
-        .from(trips)
-        .leftJoin(courses, eq(courses.id, trips.courseId))
-        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-        .leftJoin(bookings, liveBookingJoin)
-        .where(and(scope, liveTrip()))
-        .groupBy(trips.id, courses.id, diveSites.id)
+        .from(tripsWithDeleted)
+        .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
+        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+        .where(and(scope, isNull(tripsWithDeleted.deletedAt)))
+        .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
         .having(having)
-        .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
+        .orderBy(
+          asc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        )
         .limit(limit)
         .offset(offset),
   });
@@ -973,7 +998,7 @@ export async function tripDiveSiteSummaries(
     .from(trips)
     .leftJoin(tripDives, eq(tripDives.tripId, trips.id))
     .leftJoin(diveSites, and(eq(diveSites.id, tripDives.diveSiteId), eq(diveSites.shopId, shopId)))
-    .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId)))
     .orderBy(asc(trips.id), asc(tripDives.diveNumber));
 
   const byTrip = new Map<string, TripDiveSiteRef[]>();
@@ -1009,21 +1034,21 @@ export async function upcomingScheduleStats(
 ): Promise<{ departures: number; booked: number; openSeats: number; atCapacity: number }> {
   const perTrip = db
     .select({
-      tripId: trips.id,
-      capacity: tripSellableSeatsSql().as("capacity"),
+      tripId: tripsWithDeleted.id,
+      capacity: tripSellableSeatsSql(tripsWithDeleted).as("capacity"),
       booked: count(bookings.id).as("booked"),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     )
-    .groupBy(trips.id)
+    .groupBy(tripsWithDeleted.id)
     .as("per_trip");
 
   const [row] = await db
@@ -1063,7 +1088,6 @@ export async function upcomingScheduleRange(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         options.publicOnly ? eq(trips.isPrivate, false) : undefined,
@@ -1089,37 +1113,37 @@ export async function listUpcomingSessionsForCourse(
 ) {
   const rows = await db
     .select({
-      trip: trips,
+      trip: tripsWithDeleted,
       // The session's site, named on its row as plain text; a deleted site
       // names nothing.
       siteName: diveSites.name,
       booked: count(bookings.id),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .leftJoin(
       diveSites,
       and(
-        eq(diveSites.id, tripPrimarySiteId),
-        eq(diveSites.shopId, trips.shopId),
+        eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)),
+        eq(diveSites.shopId, tripsWithDeleted.shopId),
         isNull(diveSites.deletedAt),
       ),
     )
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.courseId, courseId),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.courseId, courseId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(tripsWithDeleted.isPrivate, false),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     )
-    .groupBy(trips.id, diveSites.id)
-    .orderBy(asc(trips.startsAt));
+    .groupBy(tripsWithDeleted.id, diveSites.id)
+    .orderBy(asc(tripsWithDeleted.startsAt));
   // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(
     ({ trip, siteName, booked, certifiedPassengers, boatCapacity, assignedCrewCount }) => ({
@@ -1171,18 +1195,23 @@ export async function nextSessionStartByCourse(
   if (courseIds.length === 0) return new Map();
   if (scope === "storefront") return nextSellableSessionByCourse(db, shopId, courseIds, now);
   const rows = await db
-    .select({ courseId: trips.courseId, startsAt: sql<Date>`min(${trips.startsAt})` })
-    .from(trips)
+    .select({
+      courseId: tripsWithDeleted.courseId,
+      startsAt: sql<Date>`min(${tripsWithDeleted.startsAt})`,
+    })
+    .from(tripsWithDeleted)
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        inArray(trips.courseId, [...courseIds]),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          inArray(tripsWithDeleted.courseId, [...courseIds]),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.courseId);
+    .groupBy(tripsWithDeleted.courseId);
   return new Map(
     rows.flatMap((row) => (row.courseId ? [[row.courseId, new Date(row.startsAt)] as const] : [])),
   );
@@ -1203,24 +1232,24 @@ async function nextSellableSessionByCourse(
   now: Date,
 ): Promise<Map<string, Date>> {
   const rows = await db
-    .select({ courseId: trips.courseId, startsAt: trips.startsAt })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .select({ courseId: tripsWithDeleted.courseId, startsAt: tripsWithDeleted.startsAt })
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, shopId),
-        inArray(trips.courseId, [...courseIds]),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        eq(trips.conditionsHold, false),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.courseId, [...courseIds]),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(tripsWithDeleted.isPrivate, false),
+        eq(tripsWithDeleted.conditionsHold, false),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     )
-    .groupBy(trips.id)
+    .groupBy(tripsWithDeleted.id)
     .having(hasSpaceHaving(true))
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt));
   const next = new Map<string, Date>();
   for (const row of rows) {
     if (row.courseId && !next.has(row.courseId)) next.set(row.courseId, row.startsAt);
@@ -1238,28 +1267,31 @@ export async function upcomingSessionsByCourse(
   if (courseIds.length === 0) return new Map();
   const rows = await db
     .select({
-      id: trips.id,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      seatsLeft: sql<number>`${tripSellableSeatsSql()} - count(${bookings.id})`.mapWith(Number),
+      id: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
+      startsAt: tripsWithDeleted.startsAt,
+      seatsLeft:
+        sql<number>`${tripSellableSeatsSql(tripsWithDeleted)} - count(${bookings.id})`.mapWith(
+          Number,
+        ),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, shopId),
-        inArray(trips.courseId, [...courseIds]),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        eq(trips.conditionsHold, false),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.courseId, [...courseIds]),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(tripsWithDeleted.isPrivate, false),
+        eq(tripsWithDeleted.conditionsHold, false),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     )
-    .groupBy(trips.id)
+    .groupBy(tripsWithDeleted.id)
     .having(hasSpaceHaving(true))
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const result = new Map<string, { id: string; startsAt: Date; seatsLeft: number }[]>();
   for (const row of rows) {
     if (!row.courseId) continue;
@@ -1370,7 +1402,7 @@ export type WeekBoardHold = { boatId: string; spans: HullHeldSpan[] };
  * here touches `pagedUpcomingTripsWithCounts`'s keyset contract, and the two
  * page by different parameters that deliberately never mix.
  *
- * Reads through `liveTrip()`, so a departure taken off the board is gone from
+ * Reads through the `trips` view, so a departure taken off the board is gone from
  * the week as well as from the stream.
  */
 export async function weekBoard(
@@ -1402,14 +1434,14 @@ export async function weekBoard(
   // than on `trips.startsAt` for exactly that reason.
   const overlapping = await db
     .select({
-      trip: trips,
+      trip: tripsWithDeleted,
       diveSiteName: diveSites.name,
       diveSiteClosedFrom: diveSites.closedFrom,
       diveSiteClosedUntil: diveSites.closedUntil,
       diveSiteClosureReason: diveSites.closureReason,
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
       // `countDistinct`, not `count`: the meeting-window join multiplies a
       // multi-day course's rows by its days, and a plain count would report a
       // three-day class as three times as booked as it is.
@@ -1422,22 +1454,22 @@ export async function weekBoard(
         eLearningPriceCents: courses.eLearningPriceCents,
       },
     })
-    .from(trips)
-    .innerJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
-    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .innerJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
+    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
         lt(tripScheduleDays.startsAt, to),
         gt(tripScheduleDays.endsAt, from),
       ),
     )
-    .groupBy(trips.id, diveSites.id, courses.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id, diveSites.id, courses.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 
   if (overlapping.length === 0) return { days, spans: [], held: [] };
 
@@ -1549,19 +1581,22 @@ export async function weekBoard(
     const teachers = await db
       .select({
         tripId: tripAssignments.tripId,
-        name: people.fullName,
+        name: peopleWithRemoved.fullName,
         role: personRoles.role,
       })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
-      .leftJoin(personRoles, eq(personRoles.personId, people.id))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
+      .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(
         inArray(
           tripAssignments.tripId,
           spans.map((span) => span.tripId),
         ),
       )
-      .orderBy(asc(people.fullName));
+      .orderBy(asc(peopleWithRemoved.fullName));
     for (const span of spans) {
       const crew = teachers.filter((row) => row.tripId === span.tripId);
       span.instructorName =

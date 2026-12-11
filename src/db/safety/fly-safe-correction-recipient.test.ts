@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries } from "@/db/messages/notifications";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -33,7 +33,10 @@ describe("queued fly-safe recipient binding", () => {
   it("retries the recorded recipient after the diver changes their current email", async () => {
     const email = "flysafe-pat@example.com";
     const { db, shop, reef, bookingId } = await setupToldSeat(email);
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const now = new Date(reef.startsAt.getTime() - HOUR_MS);
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
@@ -47,9 +50,9 @@ describe("queued fly-safe recipient binding", () => {
       .where(eq(bookings.id, bookingId));
     if (!booking) throw new Error("booking missing");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "new-address@example.com" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const retry = fakeEmail({ status: "failed", retryable: false });
     const summary = await drainNotificationRetries(db, { now, provider: retry.provider });

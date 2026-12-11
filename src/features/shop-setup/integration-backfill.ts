@@ -1,12 +1,13 @@
 import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
-  bookingCheckouts,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
   integrationDeliveries,
   integrationEvents,
   type ShopIntegration,
   shopIntegrations,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import {
   checkoutPaidKey,
@@ -106,21 +107,26 @@ async function candidatesSince(
   const since = backfillFloor(requestedSince);
   const checkouts = await db
     .select({
-      id: bookingCheckouts.id,
-      purpose: bookingCheckouts.purpose,
-      completedAt: bookingCheckouts.completedAt,
-      refundedCents: bookingCheckouts.refundedCents,
+      id: checkoutsOfEitherPurpose.id,
+      purpose: checkoutsOfEitherPurpose.purpose,
+      completedAt: checkoutsOfEitherPurpose.completedAt,
+      refundedCents: checkoutsOfEitherPurpose.refundedCents,
     })
-    // diveday:any-checkout-purpose: fares and tips both reach the books; each takes its own kind below.
-    .from(bookingCheckouts)
+    .from(checkoutsOfEitherPurpose)
     // diveday:allow-rehearsal: filtered by `notRehearsal()` below; a rehearsal's checkout never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(
+        eq(tripsWithDeleted.id, checkoutsOfEitherPurpose.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+      ),
+    )
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        gte(bookingCheckouts.completedAt, since),
-        notRehearsal(),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "completed"),
+        gte(checkoutsOfEitherPurpose.completedAt, since),
+        notRehearsal(tripsWithDeleted),
       ),
     );
 

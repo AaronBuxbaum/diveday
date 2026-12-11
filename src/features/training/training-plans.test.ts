@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, people, personRoles, shops, tripAssignments } from "@/db/schema/index";
+import { courses, peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema/index";
 import { clearTrainingDive, dropTrainingMarkWithin } from "@/db/training/training-marks";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
@@ -14,7 +14,7 @@ describe("training planning assignments", () => {
   it("records one assistant with one rostered instructor without changing the training mark", async () => {
     const ctx = await charterContext(fileCtx);
     const [helper] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "Plan helper" })
       .returning();
     if (!helper) throw new Error("helper not created");
@@ -160,7 +160,7 @@ describe("training planning assignments", () => {
   it("erases an assistant's planning assignment and refuses to recreate it", async () => {
     const ctx = await charterContext(fileCtx);
     const [helper] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "Plan helper" })
       .returning();
     if (!helper) throw new Error("helper not created");

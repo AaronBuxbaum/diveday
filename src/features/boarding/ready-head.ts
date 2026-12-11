@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import type { ReadyPageData } from "@/features/boarding/ready";
 
 /**
@@ -41,7 +40,7 @@ export async function getReadyPageHead(
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);

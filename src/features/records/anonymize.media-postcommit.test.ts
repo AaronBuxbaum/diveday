@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
-import { mediaDeletionAttempts, people, personRoles } from "@/db/schema";
+import { mediaDeletionAttempts, peopleWithRemoved, personRoles } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
 import { ANONYMIZED_PERSON_NAME } from "./anonymization";
@@ -13,10 +13,10 @@ it("attempts all-version media erasure after local redaction commits", async () 
   const [owner] = await db
     .select({ id: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Media Erasure" })
     .returning();
   if (!owner || !person) throw new Error("missing fixture");
@@ -28,7 +28,10 @@ it("attempts all-version media erasure after local redaction commits", async () 
   });
   const mediaDeleteFn = vi.fn(async (_url: string, purgeVersions?: boolean) => {
     expect(purgeVersions).toBe(true);
-    const [erased] = await db.select().from(people).where(eq(people.id, person.id));
+    const [erased] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(erased?.anonymizedAt).not.toBeNull();
     return { ok: true as const };
   });
@@ -53,10 +56,10 @@ it("retries outstanding media on an erased replay until recovery succeeds", asyn
   const [owner] = await db
     .select({ id: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Retry Erasure" })
     .returning();
   if (!owner || !person) throw new Error("missing fixture");
@@ -94,8 +97,8 @@ it("erases a diver who has nothing but a name", async () => {
   const [owner] = await db
     .select({ id: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
   if (!owner) throw new Error("missing owner");
   const ownerId = owner.id;
   const diver = await createDiver(db, { shopId: shop.id, fullName: "Bare Bernard" });
@@ -111,7 +114,10 @@ it("erases a diver who has nothing but a name", async () => {
     dischargedProcessorErasures: 0,
     owedProcessorErasures: 0,
   });
-  const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, diver.id));
   expect(person).toMatchObject({ fullName: ANONYMIZED_PERSON_NAME, email: null });
   expect(person?.anonymizedAt).toBeInstanceOf(Date);
 });

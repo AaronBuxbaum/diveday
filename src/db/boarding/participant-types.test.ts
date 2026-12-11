@@ -16,16 +16,16 @@ import { recordRentalFit } from "@/db/gear/rental-fit";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  activityEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   gearItems,
   gearReservations,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips/trips";
@@ -34,6 +34,7 @@ import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -70,7 +71,10 @@ async function benwood() {
 }
 
 async function limits(db: AppDb, tripId: string, capacity: number, diverCapacity: number | null) {
-  await db.update(trips).set({ capacity, diverCapacity }).where(eq(trips.id, tripId));
+  await db
+    .update(tripsWithDeleted)
+    .set({ capacity, diverCapacity })
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 let seq = 0;
@@ -134,7 +138,10 @@ describe("two limits on one boat", () => {
   it("rolls a whole party back when one diver in it finds no diver seat", async () => {
     const { db, shop, trip } = await benwood();
     await limits(db, trip.id, 8, 4);
-    await db.update(trips).set({ riderPriceCents: 2500 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ riderPriceCents: 2500 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const outcome = await createBookingParty(db, [
       {
         actor: "public",
@@ -402,7 +409,10 @@ describe("the gates a non-diver is not asked to clear", () => {
       .values({ shopId: shop.id, title: "Participant course", slug: `participant-${trip.id}` })
       .returning();
     if (!course) throw new Error("course setup failed");
-    await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: course.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     for (const type of ["snorkeler", "rider"] as const) {
       expect(await seat(db, shop.id, trip.id, type)).toMatchObject({
@@ -622,11 +632,11 @@ describe("setBookingParticipantType", () => {
 
     const [entry] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(entry?.actorPersonId).toBe(staff.id);
@@ -636,7 +646,7 @@ describe("setBookingParticipantType", () => {
 
     const desk = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(sql`trip_id = ${trip.id} and params->>'type' = 'snorkeler'`);
     expect(desk).toHaveLength(1);
     expect(desk[0]?.bookingId).toBe(diver.bookingId);
@@ -717,11 +727,11 @@ describe("setBookingParticipantType", () => {
     });
     const [entry] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(entry?.params).toMatchObject({ type: "diver", certCheck: "overridden" });
@@ -742,16 +752,16 @@ describe("setBookingParticipantType", () => {
     // Out on the water: between dives a diver may sit the second one out.
     const now = nowDate().getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 3 * 3_600_000), endsAt: new Date(now + 3 * 3_600_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await change(db, ids, a.booking.id, "snorkeler")).toMatchObject({ ok: true });
 
     // Home: the head count is closed and the record stays what it was.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 8 * 3_600_000), endsAt: new Date(now - 3 * 3_600_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await change(db, ids, b.booking.id, "rider")).toMatchObject({
       ok: false,
       reason: "trip_unavailable",
@@ -769,7 +779,7 @@ describe("setBookingParticipantType", () => {
     const diver = await seat(db, shop.id, trip.id, "diver");
     if (!diver.ok) throw new Error("diver not seated");
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -783,7 +793,7 @@ describe("setBookingParticipantType", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout setup failed");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId: shop.id,
       checkoutId: checkout.id,
       bookingId: diver.bookingId,
@@ -792,9 +802,9 @@ describe("setBookingParticipantType", () => {
 
     expect(await change(db, ids, diver.bookingId, "rider")).toMatchObject({ ok: true });
     const [after] = await db
-      .select({ status: bookingCheckouts.status })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .select({ status: checkoutsOfEitherPurpose.status })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(after?.status).toBe("expired");
   });
 });
@@ -872,11 +882,11 @@ describe("a boarding record is not carried into the water", () => {
     expect(row?.participantType).toBe("snorkeler");
     const trail = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(trail).toHaveLength(0);
@@ -890,7 +900,7 @@ describe("a boarding record is not carried into the water", () => {
     expect(await change(db, ids, bookingId, "diver")).toMatchObject({ ok: true, changed: true });
     const desk = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(sql`trip_id = ${trip.id} and params->>'type' = 'diver'`);
     expect(desk).toHaveLength(1);
   });
@@ -969,9 +979,9 @@ describe("what a type change leaves behind", () => {
     await limits(db, trip.id, 8, null);
     await cardOnlyGate(db, shop.id, trip.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ priceCents: 12_000, riderPriceCents: 2_500 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!rider.ok) throw new Error("rider not seated");
     await cardAt(db, shop.id, rider.bookingId, "advanced_open_water");
@@ -989,8 +999,13 @@ describe("what a type change leaves behind", () => {
     });
     const owed = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "desk_balance_owed")));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "desk_balance_owed"),
+        ),
+      );
     expect(owed).toHaveLength(1);
 
     // Cheaper the other way: nothing owed, and nothing said.
@@ -1006,9 +1021,9 @@ describe("what a type change leaves behind", () => {
     await limits(db, trip.id, 8, null);
     await cardOnlyGate(db, shop.id, trip.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ priceCents: 12_000, riderPriceCents: 0 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!rider.ok) throw new Error("rider not seated");
     await cardAt(db, shop.id, rider.bookingId, "advanced_open_water");
@@ -1077,7 +1092,10 @@ describe("the public form sells only what the departure prices", () => {
     });
     // Staff may still seat one; the anonymous form may not.
     expect(await seat(db, shop.id, trip.id, "rider")).toMatchObject({ ok: true });
-    await db.update(trips).set({ riderPriceCents: 0 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ riderPriceCents: 0 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await seat(db, shop.id, trip.id, "rider", "public")).toMatchObject({ ok: true });
   });
 });
@@ -1092,7 +1110,10 @@ describe("the diver's own page asks for the seat's own price", () => {
       payoutsEnabled: true,
       detailsSubmitted: true,
     });
-    await db.update(trips).set({ riderPriceCents: 0 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ riderPriceCents: 0 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const diver = await seat(db, shop.id, trip.id, "diver");
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!diver.ok || !rider.ok) throw new Error("setup seats refused");
@@ -1145,8 +1166,8 @@ describe("the manifest packs each seat its own kit", () => {
       rentsRegulator: true,
       rentsMask: false,
       rentsFins: true,
-      bcdSize: "M",
-      finSize: "M",
+      bcdSize: fitSize.parse("M"),
+      finSize: fitSize.parse("M"),
     });
 
     const manifest = await getTripManifest(db, shop.id, trip.id);
@@ -1169,7 +1190,7 @@ describe("setTripParticipantTerms", () => {
         diverCapacity: 6,
       }),
     ).toEqual({ ok: true });
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(row).toMatchObject({ snorkelerPriceCents: 4500, riderPriceCents: 0, diverCapacity: 6 });
 
     expect(

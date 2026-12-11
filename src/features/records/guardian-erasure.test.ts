@@ -5,7 +5,7 @@ import {
   claudeCallContent,
   claudeCallContentErasures,
   claudeUsage,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   waiverRecords,
@@ -58,10 +58,10 @@ afterEach(() => {
 
 async function staffWithRole(db: AppDb, shopId: string, role: "owner" | "instructor") {
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, role)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, role)))
     .limit(1);
   if (!row) throw new Error(`expected a seeded ${role}`);
   return row.id;
@@ -92,7 +92,10 @@ async function coSignedRelease(
   email: string,
   medicalAnswers: typeof clearAnswers = clearAnswers,
 ) {
-  await db.update(people).set({ dateOfBirth: MINOR_DOB }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: MINOR_DOB })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   const issued = await issueWaiverRequest(db, { shopId, bookingId: seat.booking.id, now });
   if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
   const completed = await completeWaiver(db, issued.key, {
@@ -280,7 +283,10 @@ describe("eraseGuardianEmail", () => {
     const { db, shop, roster, owner } = await fixtures();
     const [seat] = roster;
     if (!seat) throw new Error("seat missing");
-    await db.update(people).set({ dateOfBirth: MINOR_DOB }).where(eq(people.id, seat.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: MINOR_DOB })
+      .where(eq(peopleWithRemoved.id, seat.person.id));
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,
       bookingId: seat.booking.id,
@@ -390,7 +396,7 @@ describe("eraseGuardianEmail", () => {
       .returning();
     if (!other) throw new Error("shop insert failed");
     const [otherOwner] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Other Owner", email: "owner@other.example" })
       .returning();
     if (!otherOwner) throw new Error("person insert failed");
@@ -481,7 +487,10 @@ describe("eraseGuardianEmail", () => {
     expect(moved.integrityVersion).toBe(WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED);
     expect(verifyWaiverIntegrity(moved)).toBe("valid");
 
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, second.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, second.person.id));
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
       personId: second.person.id,
@@ -553,7 +562,10 @@ describe("eraseGuardianEmail", () => {
     expect(verifyWaiverIntegrity(moved)).toBe("valid");
     expect(moved.integrityValid).toBe(true);
 
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, second.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, second.person.id));
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
       personId: second.person.id,

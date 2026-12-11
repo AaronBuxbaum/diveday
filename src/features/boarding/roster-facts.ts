@@ -1,7 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, orders, people, priorVisits, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  bookings,
+  includingRemoved,
+  orders,
+  peopleWithRemoved,
+  priorVisits,
+  trips,
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
@@ -97,7 +104,6 @@ export async function rosterFacts(
           // A cancelled departure is not a visit and not a booking ahead —
           // it is the thing that stopped being either.
           eq(trips.status, "scheduled"),
-          liveTrip(),
         ),
       ),
     db
@@ -120,10 +126,13 @@ export async function rosterFacts(
     // here rather than joined into the roster query, so the fact reaches every
     // surface that asks for roster facts rather than only the list.
     db
-      .select({ id: people.id, origin: people.origin, createdAt: people.createdAt })
-      .from(people)
-      // diveday:allow-deleted-people: facts for people already on this roster.
-      .where(and(eq(people.shopId, shopId), inArray(people.id, ids))),
+      .select({
+        id: peopleWithRemoved.id,
+        origin: peopleWithRemoved.origin,
+        createdAt: peopleWithRemoved.createdAt,
+      })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids))),
   ]);
 
   const importedIds = new Set(visits.map((row) => row.personId));

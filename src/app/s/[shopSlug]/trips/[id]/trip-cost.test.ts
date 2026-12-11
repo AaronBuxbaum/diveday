@@ -7,7 +7,6 @@ import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
-import { liveTrip } from "@/db/trips/trips-live";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -71,7 +70,6 @@ async function upcomingBookableTrip(plain: AppDb, shopId: string) {
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         isNull(trips.courseId),
         gt(trips.startsAt, nowDate()),

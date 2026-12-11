@@ -8,13 +8,14 @@ import {
   gearReservations,
   notificationDeliveries,
   notificationKind,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 
@@ -35,7 +36,10 @@ async function busiestTrip() {
  * preflight path"), and the one a comment saying "read-only" cannot establish.
  */
 async function writableState(shopId: string, tripId: string) {
-  const [trip] = await ctx.db.select().from(trips).where(eq(trips.id, tripId));
+  const [trip] = await ctx.db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   const [seats, reservations, deliveries, rollCall] = await Promise.all([
     ctx.db
       .select()
@@ -54,9 +58,14 @@ async function writableState(shopId: string, tripId: string) {
       .orderBy(asc(notificationDeliveries.id)),
     ctx.db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shopId), eq(rollCallEvents.tripId, tripId)))
-      .orderBy(asc(rollCallEvents.id)),
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+        ),
+      )
+      .orderBy(asc(rollCallEventsBothSubjects.id)),
   ]);
   return { trip, seats, reservations, deliveries, rollCall };
 }
@@ -233,7 +242,10 @@ describe("getMovePreflight", () => {
 
   it("says a canceled departure cannot move, as the mutation does", async () => {
     const trip = await busiestTrip();
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect((await getMovePreflight(ctx.db, ctx.shop.id, trip.id))?.blocked).toBe("not_scheduled");
     expect(
@@ -433,7 +445,10 @@ describe("getMovePreflight's turnaround line", () => {
 
   it("is quiet for a cancelled departure", async () => {
     const { moving, other } = await hullPair("2030-08-05T12:10:00Z", "2030-08-05T16:00:00Z");
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, other.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, other.id));
     const preflight = await getMovePreflight(ctx.db, ctx.shop.id, moving.id, target);
     expect(turnaroundOf(preflight)).toBeUndefined();
   });
@@ -480,9 +495,9 @@ describe("getMovePreflight's turnaround line", () => {
     );
 
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Beach car park" })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
     expect(turnaroundOf(await getMovePreflight(ctx.db, ctx.shop.id, moving.id, target))).toEqual({
       kind: "turnaround",
       items: [

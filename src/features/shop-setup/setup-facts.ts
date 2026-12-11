@@ -2,14 +2,14 @@ import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   setupRequests,
   shops,
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -34,27 +34,31 @@ export async function readShopSetupFacts(db: AppDb, shopId: string): Promise<Sho
   const staffRole = db
     .select({ one: sql`1` })
     .from(personRoles)
-    .where(and(eq(personRoles.personId, people.id), ne(personRoles.role, "diver")));
+    .where(and(eq(personRoles.personId, peopleWithRemoved.id), ne(personRoles.role, "diver")));
   const [firstTrip, divers, accounts, request] = await Promise.all([
     // A rehearsal is private by construction and is never a shop's first departure.
     db
       .select({ id: trips.id, title: trips.title, isPrivate: trips.isPrivate })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+      .where(and(eq(trips.shopId, shopId), notRehearsal(trips)))
       .orderBy(asc(trips.isPrivate), asc(trips.startsAt))
       .limit(1),
     db
       .select({ one: sql`1` })
-      .from(people)
+      .from(peopleWithRemoved)
       .where(
-        and(eq(people.shopId, shopId), isNull(people.deletedAt), sql`not exists (${staffRole})`),
+        and(
+          eq(peopleWithRemoved.shopId, shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          sql`not exists (${staffRole})`,
+        ),
       )
       .limit(1),
     db
       .select({ n: count() })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .where(eq(people.shopId, shopId)),
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .where(eq(peopleWithRemoved.shopId, shopId)),
     db
       .select({ guide: setupRequests.currentSystemGuide })
       .from(capabilities)

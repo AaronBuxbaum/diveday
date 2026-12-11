@@ -8,7 +8,14 @@ import {
 } from "@/db/money/seat-payments";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, orders, people, trips } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  orders,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -80,7 +87,7 @@ function ledgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) 
       kind: sql<"order" | "seat">`'order'`.as("kind"),
       id: sql<string>`${orders.id}`.as("id"),
       at: sql<Date>`${orders.createdAt}`.as("at"),
-      personName: sql<string>`coalesce(${people.fullName}, '')`.as("person_name"),
+      personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, '')`.as("person_name"),
       currency: sql<string>`${orders.currency}`.as("currency"),
       // `status = 'void'` contributes 0; everything else contributes what is
       // left after refunds.
@@ -90,9 +97,9 @@ function ledgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) 
         ),
     })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
   return unionAll(orderEntries, seatLedgerEntries(db, shopId, filter)).as("ledger_entries");
 }
@@ -278,12 +285,11 @@ async function ledgerRowsFor(
     // its rows divide between the kinds (`query-budgets.test.ts`).
     () =>
       db
-        .select({ order: orders, person: people, trip: trips })
+        .select({ order: orders, person: peopleWithRemoved, trip: tripsWithDeleted })
         .from(orders)
-        .leftJoin(people, eq(people.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-        // diveday:allow-deleted-trips: an order names the departure it was raised for, deleted or not.
-        .leftJoin(trips, eq(trips.id, bookings.tripId))
+        .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(and(eq(orders.shopId, shopId), inArray(orders.id, orderIds))),
     () => seatPaymentsByIds(db, shopId, seatIds),
   ]);

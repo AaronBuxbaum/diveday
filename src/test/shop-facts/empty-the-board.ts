@@ -1,8 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema/index";
-import { createTrip, liveTrip } from "@/db/trips/trips";
+import { trips, tripsWithDeleted } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { FactRefused } from "./refusal";
@@ -22,7 +22,7 @@ export const offSeasonArgs = z
  * whose date the card names (`src/features/trips/off-season.ts`).
  *
  * The delete is the product's own soft delete (ADR 20260820-every-delete-is-soft),
- * since every read this exercises filters through `liveTrip()`. Departures
+ * since every read this exercises filters through the `trips` view. Departures
  * already in the past stay: a shop between seasons has a season behind it, and
  * that keeps the deal list and the find-my-link door on the page. "Still ahead"
  * is `hasSailed`, the one place the repository decides it.
@@ -36,10 +36,13 @@ export async function emptyTheBoard(
   const live = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(liveTrip(), eq(trips.shopId, shopId)));
+    .where(eq(trips.shopId, shopId));
   const ahead = live.filter((trip) => !hasSailed(trip.startsAt, now)).map((trip) => trip.id);
   if (ahead.length > 0) {
-    await db.update(trips).set({ deletedAt: now }).where(inArray(trips.id, ahead));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: now })
+      .where(inArray(tripsWithDeleted.id, ahead));
   }
 
   let openedTripId: string | null = null;

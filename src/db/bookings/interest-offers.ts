@@ -2,6 +2,7 @@ import {
   and,
   eq,
   exists,
+  getViewSelectedFields,
   gt,
   inArray,
   isNotNull,
@@ -31,13 +32,15 @@ import {
   dateRequestOfferBookings,
   deals,
   type Interest,
+  includingRemoved,
   interests,
   people,
+  peopleWithRemoved,
   shops,
   trips,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   seatHeld,
@@ -115,18 +118,21 @@ async function getOfferContext(db: AppDb, shopId: string, tripId: string, intere
       interest: interests,
       parentScope: parentInterest.scope,
       parentClosedAt: parentInterest.closedAt,
-      person: people,
-      trip: trips,
+      person: peopleWithRemoved,
+      trip: getViewSelectedFields(trips),
       shop: shops,
     })
     .from(interests)
-    .innerJoin(trips, and(eq(trips.id, interests.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .innerJoin(trips, and(eq(trips.id, interests.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, shopId))
     .leftJoin(
       parentInterest,
       and(eq(parentInterest.id, interests.parentInterestId), eq(parentInterest.shopId, shopId)),
     )
-    .leftJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.id, interestId),
@@ -871,7 +877,10 @@ function madeByTheList(db: AppDb): SQL {
  * Advice for whom to offer, never a gate: the seat is still
  * measured under the trip's lock when the diver books. Exported for its test.
  */
-export async function invitableSeats(db: AppDb, trip: typeof trips.$inferSelect): Promise<number> {
+export async function invitableSeats(
+  db: AppDb,
+  trip: typeof tripsWithDeleted.$inferSelect,
+): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
   const linkedSeats = db
     .select({ seats: sql<number>`count(*)::int` })
@@ -980,7 +989,6 @@ export async function departureOpenToDiver(
         eq(trips.status, "scheduled"),
         eq(trips.isPrivate, false),
         gt(trips.startsAt, now),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -1109,7 +1117,7 @@ export async function offerDepartureToDiver(
     const [diver] = await db
       .select({ fullName: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId), livePerson()))
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1);
     await recordTripActivity(db, {
       shopId: input.shopId,

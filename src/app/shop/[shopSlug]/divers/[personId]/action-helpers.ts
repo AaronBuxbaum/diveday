@@ -14,7 +14,7 @@ import { getMergedIntoPersonId } from "@/db/people/people";
 import { diverRecordIsClear } from "@/features/people/diver-record";
 import { type ActionContext, arrive, land } from "@/features/platform/server-action";
 import { isStaff } from "@/lib/accounts/authz";
-import { noticeUrl } from "@/lib/platform/staff-notices";
+import { type NoticeArg, noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
@@ -49,7 +49,12 @@ const FORM_ANCHORS: Record<string, string> = {
  * The record's URL carrying one form's outcome: the code, the form it belongs
  * to (`resolveDiverNotice`), and the anchor that puts that form on screen.
  */
-export function backTo(base: string, notice: string, form?: string, card?: string) {
+export function backTo<Code extends string>(
+  base: string,
+  notice: NoticeArg<Code>,
+  form?: string,
+  card?: string,
+) {
   // The anchor rides on the path so `noticeUrl` keeps the query ahead of it;
   // `form` and `card` drop out of the query entirely when there is none.
   return noticeUrl(`${base}${form ? (FORM_ANCHORS[form] ?? "") : ""}`, notice, { form, card });

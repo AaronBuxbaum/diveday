@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { trips, tripsWithDeleted } from "@/db/schema/index";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
@@ -43,7 +42,7 @@ export async function sendADepartureOut(
   const [trip] = await db
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) throw new FactRefused("not_found", 404);
 
@@ -59,8 +58,8 @@ export async function sendADepartureOut(
   // re-scoped by every query that touches it (`.claude/rules/db.md`, "Tenant
   // isolation").
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt, endsAt })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
   return { startsAt: startsAt.toISOString() };
 }

@@ -12,7 +12,7 @@ import {
   boats as boatsTable,
   bookings as bookingsTable,
   shops as shopsTable,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   workOrders as workOrdersTable,
 } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -25,6 +25,10 @@ import {
   setWorkOrderStatus,
 } from "@/features/gear/work-orders";
 import { staffTranslator } from "@/i18n/staff-messages";
+import {
+  rentalFitSizeText as fitSize,
+  rentalFitWeightPreferenceText as fitWeight,
+} from "@/lib/gear/rental-fit-text";
 import {
   calendarDateInTimezone,
   formatCalendarDate,
@@ -186,7 +190,7 @@ describe("rental fits on the queue, read through getTodayWork", () => {
         shopId: shop.id,
         personId: entry.person.id,
         ...rents,
-        bcdSize: "M",
+        bcdSize: fitSize.parse("M"),
       });
     }
     const stillPartial = await getTodayWork(
@@ -204,11 +208,11 @@ describe("rental fits on the queue, read through getTodayWork", () => {
         shopId: shop.id,
         personId: entry.person.id,
         ...rents,
-        bcdSize: "M",
-        wetsuitSize: "3 mm / M",
-        bootSize: "9",
-        finSize: "9",
-        weightPreference: "12 lbs",
+        bcdSize: fitSize.parse("M"),
+        wetsuitSize: fitSize.parse("3 mm / M"),
+        bootSize: fitSize.parse("9"),
+        finSize: fitSize.parse("9"),
+        weightPreference: fitWeight.parse("12 lbs"),
       });
     }
 

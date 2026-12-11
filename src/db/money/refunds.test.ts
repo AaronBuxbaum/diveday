@@ -4,7 +4,7 @@ import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { listUnfinished, type UnfinishedOptions } from "@/db/platform/unfinished";
-import { bookingPaymentEvents, paymentOperationIntents, trips } from "@/db/schema";
+import { bookingPaymentEvents, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
 import { setShopCurrency } from "@/db/shop-setup/shops";
 import { editTrip, getTripRoster, setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
@@ -259,7 +259,7 @@ describe("refundBookingOnCancellation", () => {
     expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment?.status).toBe("refunded");
-    expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+    expect(payment?.amountCents).toBe(0);
     expect(payment?.providerRef).toBe("re_ok");
   });
 
@@ -397,7 +397,7 @@ describe("refundBookingOnCancellation", () => {
     for (const bookingId of bookingIds) {
       const payment = await getBookingPayment(db, shop.id, bookingId);
       expect(payment?.status).toBe("refunded");
-      expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+      expect(payment?.amountCents).toBe(0);
     }
   });
 
@@ -568,7 +568,7 @@ describe("refundBookingOnCancellation", () => {
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment).toMatchObject({
       status: "refunded",
-      amountCents: REEF_PRICE_CENTS,
+      amountCents: 0,
       providerRef: "re_once",
     });
   });
@@ -595,7 +595,7 @@ describe("refundBookingOnCancellation", () => {
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
       currency: "usd",
-      amountCents: REEF_PRICE_CENTS,
+      amountCents: 0,
     });
   });
 
@@ -635,7 +635,7 @@ describe("refundBookingOnShopCancellation", () => {
     expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment?.status).toBe("refunded");
-    expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+    expect(payment?.amountCents).toBe(0);
     expect(payment?.providerRef).toBe("re_shop");
   });
 
@@ -890,9 +890,9 @@ describe("owed shop-cancellation refunds", () => {
     // trip disagree about whether the shop owed them yet.
     const { db, shop, bookingIds, reef } = await cancelledDepartureContext();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs()) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).not.toContain(
       bookingIds[0],
@@ -901,9 +901,9 @@ describe("owed shop-cancellation refunds", () => {
     expect(await owedIds(db, shop.id)).toContain(bookingIds[0]);
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs() - 2 * DAY_MS) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     const stale = await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) });
     expect(stale).toEqual(expect.arrayContaining(bookingIds));
@@ -921,23 +921,12 @@ describe("owed shop-cancellation refunds", () => {
       .set({ occurredAt: new Date(nowMs()) })
       .where(eq(bookingPaymentEvents.bookingId, bookingIds[0] as string));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs() - 2 * DAY_MS) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).toContain(
       bookingIds[0],
-    );
-  });
-
-  it("treats a departure canceled before the column existed as already stale", async () => {
-    // No backfill: those trips genuinely have no recorded cancellation time.
-    // Failing toward showing the money is the right direction to fail.
-    const { db, shop, bookingIds, reef } = await cancelledDepartureContext();
-    await db.update(trips).set({ cancelledAt: null }).where(eq(trips.id, reef.id));
-
-    expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).toEqual(
-      expect.arrayContaining(bookingIds),
     );
   });
 

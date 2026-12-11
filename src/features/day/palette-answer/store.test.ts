@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -99,10 +99,13 @@ describe("paletteAnswerFacts", () => {
     const { to } = shopDaysBounds(date, date, timeZone);
     await makeTrip("Palette next day boundary", to);
     await setTripStatus(db, shop.id, cancelled.id, "cancelled");
-    await db.update(trips).set({ deletedAt: now }).where(eq(trips.id, deleted.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: now })
+      .where(eq(tripsWithDeleted.id, deleted.id));
 
     const peopleRows = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         Array.from({ length: 5 }, (_, index) => ({
           shopId: shop.id,
@@ -110,7 +113,7 @@ describe("paletteAnswerFacts", () => {
           email: `palette-diver-${index}@example.test`,
         })),
       )
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (peopleRows.length !== 5) throw new Error("five palette fixture people not created");
     const [diver, snorkeler, rider, cancelledDiver, noShowDiver] = peopleRows;
     if (!diver || !snorkeler || !rider || !cancelledDiver || !noShowDiver) {

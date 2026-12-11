@@ -1,10 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { claimCourseFollowup } from "./followup-store";
 import { getCoursePulse } from "./store";
@@ -71,7 +79,10 @@ describe("course preparation follow-up ownership", () => {
       ownerId: input.personId,
       canRelease: true,
     });
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, input.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, input.personId));
     pulse = await getCoursePulse(db, shop.id, course.id, manager.person.id);
     expect(pulse?.followupByBooking.get(input.bookingId)).toMatchObject({
       ownerId: input.personId,
@@ -124,9 +135,12 @@ describe("course preparation follow-up ownership", () => {
     ).toMatchObject({ ownerId: null, at: null, revision: 2 });
     const audit = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.shopId, shop.id), eq(activityEvents.bookingId, student.bookingId)),
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.bookingId, student.bookingId),
+        ),
       );
     expect(
       audit.filter((row) => row.code.startsWith("course_followup_")).map((row) => row.code),
@@ -161,13 +175,16 @@ describe("course preparation follow-up ownership", () => {
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, input.bookingId));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, input.bookingId));
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(
       await db
         .select()
-        .from(activityEvents)
-        .where(eq(activityEvents.code, "course_followup_claimed")),
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.code, "course_followup_claimed")),
     ).toHaveLength(0);
   });
 

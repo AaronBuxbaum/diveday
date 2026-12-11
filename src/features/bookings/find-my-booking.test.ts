@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -212,12 +212,12 @@ describe("sendFindMyBookingLinks", () => {
     const now = nowDate();
     const shiftMs = now.getTime() - 2 * 60 * 60 * 1000 - trip.startsAt.getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(trip.startsAt.getTime() + shiftMs),
         endsAt: new Date(trip.endsAt.getTime() + shiftMs),
       })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await sendFindMyBookingLinks(db, {
       shopId: shop.id,
@@ -247,7 +247,7 @@ describe("sendFindMyBookingLinks", () => {
     });
     if (!past) throw new Error("trip not created");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lena Ortiz", email: "log.days@example.com" })
       .returning();
     if (!person) throw new Error("person not created");
@@ -400,8 +400,13 @@ describe("sendFindMyBookingLinks", () => {
       .where(eq(bookings.id, bookingId));
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, trip.id)));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+        ),
+      );
     const line = events.find((event) => event.actorPersonId === booking?.personId);
     expect(line?.code).toBe("booking_link_requested");
   });

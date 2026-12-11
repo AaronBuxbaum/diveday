@@ -3,8 +3,9 @@ import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
 import type { ShopSwitchesOn } from "@/lib/shop-setup/shop-features";
-import { commandPaletteCopy, signOutAction } from "./command-palette-props";
+import { commandPaletteCopy } from "./command-palette-props";
 import { LazyCommandPalette } from "./search/LazyCommandPalette";
+import { signOutAction } from "./sign-out-action";
 
 /**
  * **The ⌘K search as a field of its own**, for a page that stands outside the

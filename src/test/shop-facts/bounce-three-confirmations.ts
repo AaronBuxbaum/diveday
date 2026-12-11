@@ -1,7 +1,7 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 
 /**
  * Three booking confirmations on the next departure that never arrived, so
@@ -23,7 +23,6 @@ export async function bounceThreeConfirmations(
       and(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
         eq(bookings.status, "booked"),
       ),
@@ -34,11 +33,11 @@ export async function bounceThreeConfirmations(
   const roster = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(eq(bookings.shopId, shopId), eq(bookings.tripId, next.id), eq(bookings.status, "booked")),
     )
-    .orderBy(people.fullName)
+    .orderBy(peopleWithRemoved.fullName)
     .limit(3);
   for (const booking of roster) {
     await recordNotificationDelivery(db, {

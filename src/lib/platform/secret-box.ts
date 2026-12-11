@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * Authenticated encryption for third-party credentials DiveDay stores on a
@@ -74,10 +75,7 @@ export type SecretKeyResult =
  * to the same standard: a mis-pasted one would quietly fail every value it was
  * there to open, which is the lockout the rotation exists to prevent.
  */
-export function secretKeyFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): SecretKeyResult {
-  // Read by name, not through the constants, so `check-env-reads` sees both reads.
+export function secretKeyFromEnvironment(env: Environment = liveEnvironment()): SecretKeyResult {
   const current = parseKey(env.SECRET_ENCRYPTION_KEY);
   if (current.status === "unset") return { status: "unset" };
   if (current.status === "invalid") {

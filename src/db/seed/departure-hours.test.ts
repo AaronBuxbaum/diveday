@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "./clock";
@@ -19,9 +19,9 @@ describe("the demo's departure hours", () => {
   it("sails every day boat between 5 AM and 8 PM shop time, history included", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const rows = await db
-      .select({ title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id));
+      .select({ title: tripsWithDeleted.title, startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     expect(rows.length).toBeGreaterThan(10);
     const outsideTheDay = rows.filter((row) => {
       if (row.title.startsWith("Night Dive")) return false;

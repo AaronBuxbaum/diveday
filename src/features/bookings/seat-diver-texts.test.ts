@@ -48,10 +48,10 @@ vi.mock("@/lib/messages/notifications/sms", async (importOriginal) => {
 
 import {
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
   smsOptOuts,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema/index";
@@ -65,10 +65,12 @@ async function context() {
   const open = trips.find((trip) => trip.title === "Two-Tank Reef — Christ of the Abyss");
   if (!open) throw new Error("expected seeded trip missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return { db, shop, open, actorPersonId: staff.id };

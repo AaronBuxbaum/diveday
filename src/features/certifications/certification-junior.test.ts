@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import { loadDiverExportBundleInput } from "@/db/export";
-import { cards, certificationJuniorReviews, people } from "@/db/schema/index";
+import { cards, certificationJuniorReviews, peopleWithRemoved } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
@@ -15,9 +15,11 @@ async function setup() {
   const diver = await createDiver(db, { shopId: shop.id, fullName: "Junior Evidence" });
   if (!diver) throw new Error("diver missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+    );
   if (!staff) throw new Error("staff missing");
   const card = await createCertification(db, {
     shopId: shop.id,

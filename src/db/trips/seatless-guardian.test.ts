@@ -1,7 +1,13 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { activityEvents, bookings, capabilities, people, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  capabilities,
+  peopleWithRemoved,
+  waiverRecords,
+} from "@/db/schema";
 import { deliverWaiverBatch, issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
 import {
   completeWaiver,
@@ -34,7 +40,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function diver(input: { dateOfBirth: string | null; email?: string }) {
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: ctx.shop.id,
       fullName: `Mia Seatless ${crypto.randomUUID().slice(0, 6)}`,
@@ -103,9 +109,14 @@ async function pendingRelease(personId: string) {
 
 async function trail(personId: string, code: string) {
   return ctx.db
-    .select({ params: activityEvents.params })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+    .select({ params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 describe("Copy link on a minor's release with no seat (#4019)", () => {
@@ -276,9 +287,9 @@ describe("a mailed release link to a minor's address the lead typed (#4019)", ()
     const token = bodies[0]?.match(/\/waivers\/([A-Za-z0-9_-]+)/)?.[1];
     if (!token) throw new Error("no link texted");
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2012-03-04" })
-      .where(eq(people.id, diverNow.id));
+      .where(eq(peopleWithRemoved.id, diverNow.id));
     const door = await waiverLinkDoor(ctx.db, token, { now });
     if (door?.door !== "release") throw new Error("release door expected");
     expect(await doorNeedsDeskGuardian(ctx.db, door.key, now)).toBe(true);

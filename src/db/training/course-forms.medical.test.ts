@@ -1,6 +1,13 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, bookings, courseFormVersions, people, shops, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  courseFormVersions,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -24,27 +31,30 @@ async function courseContext() {
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   // An adult on file, so the guardian rule is a choice each test makes.
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -146,15 +156,15 @@ describe("course forms — the medical-screening marker (#2337)", () => {
       (
         await ctx.db
           .select({
-            code: activityEvents.code,
-            actorPersonId: activityEvents.actorPersonId,
-            params: activityEvents.params,
+            code: activityEventsAllAudiences.code,
+            actorPersonId: activityEventsAllAudiences.actorPersonId,
+            params: activityEventsAllAudiences.params,
           })
-          .from(activityEvents)
+          .from(activityEventsAllAudiences)
           .where(
             and(
-              eq(activityEvents.shopId, ctx.shop.id),
-              eq(activityEvents.code, "course_form_medical_changed"),
+              eq(activityEventsAllAudiences.shopId, ctx.shop.id),
+              eq(activityEventsAllAudiences.code, "course_form_medical_changed"),
             ),
           )
       ).filter((line) => line.params.form === "Health questionnaire");

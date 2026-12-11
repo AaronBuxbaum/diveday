@@ -1,23 +1,24 @@
-import { and, eq, isNotNull, isNull, ne, notExists } from "drizzle-orm";
+import { and, eq, isNotNull, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { DbExecutor } from "@/db/client";
 import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripHelpRequests,
   tripReadMarks,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { listCatchUpSince, markTripCaughtUp } from "./trip-read-marks";
-import { liveTrip } from "./trips-live";
 
 /**
  * One desk line of the kind the strip says, written the way its writer
@@ -68,7 +69,7 @@ async function catchUpFixture() {
     .select({ id: people.id, role: personRoles.role, name: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), isNull(people.deletedAt)));
+    .where(eq(people.shopId, shop.id));
   const reader = staff.find((row) => row.role === "owner");
   const desk = staff.find((row) => row.role === "instructor" && row.id !== reader?.id);
   const [rosterSeat] = await db
@@ -84,7 +85,6 @@ async function catchUpFixture() {
         eq(bookings.shopId, shop.id),
         eq(trips.shopId, shop.id),
         ne(bookings.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -303,9 +303,9 @@ describe("listCatchUpSince", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("test setup: a second shop is required");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Stranger", email: "stranger@example.invalid" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!stranger) throw new Error("test setup: a second shop’s staffer is required");
 
     // Neither the mark nor the events are reachable across the tenant line, and
@@ -335,7 +335,7 @@ describe("listCatchUpSince", () => {
       .returning();
     if (!otherShop) throw new Error("missing other shop");
     const [subject] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: otherShop.id,
         fullName: "Other shop person",
@@ -368,9 +368,9 @@ describe("listCatchUpSince", () => {
       actorPersonId: desk.id,
     });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-07-21T13:00:00.000Z") })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await listCatchUpSince(db, shop.id, trip.id, reader.id)).toEqual({
       mark: null,
@@ -404,9 +404,14 @@ describe("listCatchUpSince", () => {
     const after = await listCatchUpSince(db, shop.id, trip.id, reader.id);
     expect(after.events).toEqual([]);
     const left = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "desk_gear_changed")));
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "desk_gear_changed"),
+        ),
+      );
     expect(left).toEqual([]);
   });
 });
@@ -507,9 +512,9 @@ describe("listCatchUpSince, over the shared trail", () => {
     // What a hard delete leaves behind: `activity_events.booking_id` is SET
     // NULL, and the seeded seat has dependents that would refuse the delete.
     await db
-      .update(activityEvents)
+      .update(activityEventsAllAudiences)
       .set({ bookingId: null })
-      .where(eq(activityEvents.bookingId, seat.id));
+      .where(eq(activityEventsAllAudiences.bookingId, seat.id));
     expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
   });
 
@@ -531,7 +536,7 @@ describe("listCatchUpSince, over the shared trail", () => {
     // desk line where a diver-facing reader would find it.
     const { db, shop, desk, trip, seat } = await catchUpFixture();
     await expect(
-      db.insert(activityEvents).values({
+      db.insert(activityEventsAllAudiences).values({
         shopId: shop.id,
         tripId: trip.id,
         bookingId: seat.id,
@@ -547,7 +552,9 @@ describe("listCatchUpSince, over the shared trail", () => {
     // The desk-only exemption is for desk-only codes; the trail keeps its rule.
     const { db, shop, trip } = await catchUpFixture();
     await expect(
-      db.insert(activityEvents).values({ shopId: shop.id, tripId: trip.id, code: "seat_added" }),
+      db
+        .insert(activityEventsAllAudiences)
+        .values({ shopId: shop.id, tripId: trip.id, code: "seat_added" }),
     ).rejects.toThrow();
   });
 });
@@ -604,7 +611,6 @@ describe("listCatchUpSince, against the roster it sits above", () => {
           eq(trips.shopId, shop.id),
           ne(trips.id, trip.id),
           eq(trips.status, "scheduled"),
-          liveTrip(),
           notExists(
             db
               .select({ id: bookings.id })
@@ -673,10 +679,10 @@ describe("the seeded morning handoff", () => {
   it("leaves the owner behind on the desk's acts, and two consented welcome cues", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("the seeded demo lost its owner");
 
@@ -685,9 +691,9 @@ describe("the seeded morning handoff", () => {
     // "the first trip" is one from three months ago. Exactly one mark is also
     // the assertion — the seed marks one boat, today's.
     const marks = await db
-      .select({ tripId: tripReadMarks.tripId, title: trips.title })
+      .select({ tripId: tripReadMarks.tripId, title: tripsWithDeleted.title })
       .from(tripReadMarks)
-      .innerJoin(trips, eq(trips.id, tripReadMarks.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReadMarks.tripId))
       .where(and(eq(tripReadMarks.shopId, shop.id), eq(tripReadMarks.personId, owner.id)));
     expect(marks).toHaveLength(1);
     const reefId = marks[0]?.tripId;
@@ -703,18 +709,18 @@ describe("the seeded morning handoff", () => {
     // arrival is a checked-in seat, and the
     // meeting point the strip says moved is one the departure actually has.
     const checkedIn = await db
-      .select({ name: people.fullName })
+      .select({ name: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.tripId, reefId), seatCheckedIn));
     const arrivals = catchUp.events.filter((event) => event.kind === "arrival");
     expect(arrivals.map((event) => event.subjectName).sort()).toEqual(
       checkedIn.map((row) => row.name).sort(),
     );
     const [reef] = await db
-      .select({ label: trips.meetingPointLabel })
-      .from(trips)
-      .where(eq(trips.id, reefId));
+      .select({ label: tripsWithDeleted.meetingPointLabel })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, reefId));
     expect(reef?.label).toBeTruthy();
 
     const consented = await db

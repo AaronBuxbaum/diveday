@@ -3,6 +3,7 @@
  * guardian's co-signature, emergency contacts, and completing the release.
  * Imported through the `./waivers` barrel.
  */
+
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   capabilityClaim,
@@ -13,10 +14,18 @@ import {
 } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
-import { activityEvents, bookings, capabilities, people, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  capabilities,
+  includingRemoved,
+  peopleWithRemoved,
+  waiverRecords,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/messages/contact";
@@ -804,7 +813,7 @@ async function saveEmergencyContact(
 ): Promise<void> {
   const submitted = readEmergencyContact(contact);
   if (submitted.kind !== "pair") return;
-  const patch: Partial<typeof people.$inferInsert> = {
+  const patch: Partial<typeof peopleWithRemoved.$inferInsert> = {
     emergencyContactName: submitted.name,
     emergencyContactPhone: submitted.phone,
   };
@@ -816,7 +825,7 @@ async function saveEmergencyContact(
   // A held seat's link may be in someone else's hands: never write onto the
   // diver record it was matched to until staff confirm who it is.
   if (!booking || booking.identityUnconfirmedAt) return;
-  await db.update(people).set(patch).where(eq(people.id, booking.personId));
+  await db.update(peopleWithRemoved).set(patch).where(eq(peopleWithRemoved.id, booking.personId));
 }
 
 /**
@@ -832,12 +841,12 @@ export async function getEmergencyContactForBearer(
 ): Promise<{ name: string | null; phone: string | null; held: boolean } | null> {
   const [row] = await db
     .select({
-      name: people.emergencyContactName,
-      phone: people.emergencyContactPhone,
+      name: peopleWithRemoved.emergencyContactName,
+      phone: peopleWithRemoved.emergencyContactPhone,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!row) return null;
@@ -852,10 +861,12 @@ export async function getEmergencyContactForPerson(
   personId: string,
 ): Promise<{ name: string | null; phone: string | null } | null> {
   const [row] = await db
-    .select({ name: people.emergencyContactName, phone: people.emergencyContactPhone })
-    .from(people)
-    // diveday:allow-deleted-people: the emergency contact of a person on this manifest.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({
+      name: peopleWithRemoved.emergencyContactName,
+      phone: peopleWithRemoved.emergencyContactPhone,
+    })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row ?? null;
 }
@@ -888,7 +899,7 @@ export async function recordBookingEmergencyContact(
 ): Promise<boolean> {
   const submitted = readEmergencyContact(input);
   if (submitted.kind !== "pair") return false;
-  const patch: Partial<typeof people.$inferInsert> = {
+  const patch: Partial<typeof peopleWithRemoved.$inferInsert> = {
     emergencyContactName: submitted.name,
     emergencyContactPhone: submitted.phone,
   };
@@ -921,7 +932,7 @@ export async function recordBookingEmergencyContact(
     return Boolean(held);
   }
   const [updated] = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set(patch)
     // The shop is restated rather than inherited from the read above. That
     // read proves the *booking* is this shop's; it does not prove
@@ -929,8 +940,10 @@ export async function recordBookingEmergencyContact(
     // bearer-token page reaches, so a row that ever goes wrong that way is
     // non-exploitable instead of merely unlikely — the same predicate
     // `recordPersonEmergencyContact` below makes.
-    .where(and(eq(people.id, booking.personId), eq(people.shopId, input.shopId)))
-    .returning({ id: people.id });
+    .where(
+      and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
+    .returning({ id: peopleWithRemoved.id });
   return Boolean(updated);
 }
 
@@ -944,15 +957,17 @@ export async function recordPersonEmergencyContact(
 ): Promise<boolean> {
   const submitted = readEmergencyContact(input);
   if (submitted.kind !== "pair") return false;
-  const patch: Partial<typeof people.$inferInsert> = {
+  const patch: Partial<typeof peopleWithRemoved.$inferInsert> = {
     emergencyContactName: submitted.name,
     emergencyContactPhone: submitted.phone,
   };
   const [updated] = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set(patch)
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
-    .returning({ id: people.id });
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
+    .returning({ id: peopleWithRemoved.id });
   return Boolean(updated);
 }
 
@@ -994,27 +1009,28 @@ async function lockWaiverForWriting(
   // waiver record.
   const [person] = await tx
     .select({
-      id: people.id,
-      anonymizedAt: people.anonymizedAt,
-      mergedIntoPersonId: people.mergedIntoPersonId,
+      id: peopleWithRemoved.id,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
     })
-    .from(people)
-    // diveday:allow-deleted-people: an issued release may belong to a removed person; erasure is refused below.
-    .where(and(eq(people.id, initial.personId), eq(people.shopId, initial.shopId)))
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, initial.personId), eq(peopleWithRemoved.shopId, initial.shopId)),
+    )
     // diveday:allow-update-lock: the signer and guardian facts must not change while the signature is recorded.
     .for("update")
     .limit(1);
   if (!person || person.anonymizedAt || person.mergedIntoPersonId) return "unavailable";
   if (initial.bookingId) {
-    const [seat] = await tx
-      .select({
-        personId: bookings.personId,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.id, initial.bookingId), eq(bookings.shopId, initial.shopId)))
-      .for("update")
-      .limit(1);
+    const [seat] = await lockSeatRows(
+      tx
+        .select({
+          personId: bookings.personId,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        })
+        .from(bookings)
+        .where(and(eq(bookings.id, initial.bookingId), eq(bookings.shopId, initial.shopId))),
+    );
     if (!seat || seat.personId !== initial.personId) return "unavailable";
     if (seat.identityUnconfirmedAt) return "identity_unconfirmed";
   }
@@ -1080,10 +1096,9 @@ async function completeWaiverLocked(
   // signable rather than burning it. A diver whose booking genuinely holds the
   // wrong name is directed to the shop, which can correct the record.
   const [signer] = await db
-    .select({ fullName: people.fullName, dateOfBirth: people.dateOfBirth })
-    .from(people)
-    // diveday:allow-deleted-people: the signer of a release already issued.
-    .where(eq(people.id, state.record.personId))
+    .select({ fullName: peopleWithRemoved.fullName, dateOfBirth: peopleWithRemoved.dateOfBirth })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(eq(peopleWithRemoved.id, state.record.personId))
     .limit(1);
   if (!signer || !personNamesMatch(evidence.signerName, signer.fullName)) {
     return { ok: false, reason: "name_mismatch" };
@@ -1436,15 +1451,15 @@ async function deskSawGuardian(
   personId: string,
 ): Promise<boolean> {
   const [line] = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, key.shopId),
-        eq(activityEvents.code, "waiver_counter_guardian_confirmed"),
-        eq(activityEvents.subjectPersonId, personId),
-        sql`${activityEvents.params}->>'record' = ${key.recordId}`,
-        sql`${activityEvents.params}->>'link' = ${key.linkId}`,
+        eq(activityEventsAllAudiences.shopId, key.shopId),
+        eq(activityEventsAllAudiences.code, "waiver_counter_guardian_confirmed"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        sql`${activityEventsAllAudiences.params}->>'record' = ${key.recordId}`,
+        sql`${activityEventsAllAudiences.params}->>'link' = ${key.linkId}`,
       ),
     )
     .limit(1);
@@ -1478,9 +1493,12 @@ export async function doorNeedsDeskGuardian(
   now: Date = nowDate(),
 ): Promise<boolean> {
   const [signer] = await db
-    .select({ personId: waiverRecords.personId, dateOfBirth: people.dateOfBirth })
+    .select({ personId: waiverRecords.personId, dateOfBirth: peopleWithRemoved.dateOfBirth })
     .from(waiverRecords)
-    .innerJoin(people, eq(people.id, waiverRecords.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, waiverRecords.personId),
+    )
     .where(and(eq(waiverRecords.id, key.recordId), eq(waiverRecords.shopId, key.shopId)))
     .limit(1);
   if (!signer) return false;

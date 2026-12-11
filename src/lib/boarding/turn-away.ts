@@ -26,7 +26,6 @@ import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessResult } from "./
  * 20260731-domain-layer-copy-leaks).
  */
 
-/** Kept in step with the `turn_away_reason` pg enum (src/db/schema/bookings.ts). */
 export const TURN_AWAY_REASONS = [
   "medical",
   "waiver",

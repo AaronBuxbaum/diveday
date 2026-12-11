@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9430a2aa-b5ed-4eb6-a45a-917b591f2449",
+  "prevIds": [
+    "43c58cce-321d-4da2-baea-6226c0774414"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "crew_marks"
+      ],
+      "writes": [
+        "s|view|public.crew_marks",
+        "n|view|public.crew_marks",
+        "e|view|public.crew_marks",
+        "n|rel|public.crew_marks",
+        "n|type|public.crew_marks"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "seat_marks"
+      ],
+      "writes": [
+        "s|view|public.seat_marks",
+        "n|view|public.seat_marks",
+        "e|view|public.seat_marks",
+        "n|rel|public.seat_marks",
+        "n|type|public.seat_marks"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "crew_marks",
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"subject_kind\", \"booking_id\", \"crew_person_id\", \"recorded_by_person_id\", \"effective_status\", \"statement_status\", \"offline_meeting_generation\", \"offline_assignment_generation\", \"offline_crew_assignment_id\", \"capture_context\", \"observed_evidence_ids\", \"reconciles_evidence\", \"meeting_day\", \"causal_frontier\", \"evidence_conflict\", \"evidence_ordering_unknown\", \"checkpoint\", \"source\", \"client_event_id\", \"retracts_event_id\", \"offline_snapshot_saved_at\", \"note\", \"readiness_status\", \"certification_snapshot\", \"certification_snapshot_started_at\", \"certification_snapshot_captured_at\", \"readiness_blockers\", \"credential_snapshot\", \"credential_snapshot_started_at\", \"credential_snapshot_captured_at\", \"occurred_at\", \"created_at\", \"seq\" from \"roll_call_events\" where \"roll_call_events\".\"subject_kind\" = 'crew'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "seat_marks",
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"subject_kind\", \"booking_id\", \"crew_person_id\", \"recorded_by_person_id\", \"effective_status\", \"statement_status\", \"offline_meeting_generation\", \"offline_assignment_generation\", \"offline_crew_assignment_id\", \"capture_context\", \"observed_evidence_ids\", \"reconciles_evidence\", \"meeting_day\", \"causal_frontier\", \"evidence_conflict\", \"evidence_ordering_unknown\", \"checkpoint\", \"source\", \"client_event_id\", \"retracts_event_id\", \"offline_snapshot_saved_at\", \"note\", \"readiness_status\", \"certification_snapshot\", \"certification_snapshot_started_at\", \"certification_snapshot_captured_at\", \"readiness_blockers\", \"credential_snapshot\", \"credential_snapshot_started_at\", \"credential_snapshot_captured_at\", \"occurred_at\", \"created_at\", \"seq\" from \"roll_call_events\" where \"roll_call_events\".\"subject_kind\" = 'seat'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    }
+  ]
+}

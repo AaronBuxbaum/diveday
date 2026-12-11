@@ -14,7 +14,10 @@ const { POST } = await import("./route");
 const ctx = fileScopedShopContext();
 const secret = "settings-state-secret";
 
-beforeEach(() => {
+const slug = "settings-states";
+
+beforeEach(async () => {
+  await ctx.db.update(shops).set({ slug }).where(eq(shops.id, ctx.shop.id));
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
   vi.mocked(getDb).mockResolvedValue(ctx.db);
@@ -26,7 +29,7 @@ const request = () =>
   new Request("http://localhost/api/test/shop", {
     method: "POST",
     headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-    body: JSON.stringify({ slug: ctx.shop.slug, facts: ["backupFailed"] }),
+    body: JSON.stringify({ slug, facts: ["backupFailed"] }),
   });
 
 it("seeds actual last-success and newer failed-delivery facts without running a provider", async () => {
@@ -40,6 +43,14 @@ it("seeds actual last-success and newer failed-delivery facts without running a 
   expect(latest.rows[0].startedAt.getTime()).toBeGreaterThan(
     destination?.verifiedAt?.getTime() ?? 0,
   );
+});
+
+it("refuses the shared demo shop, whose backup a reset would not restore", async () => {
+  await ctx.db.update(shops).set({ slug: ctx.shop.slug }).where(eq(shops.id, ctx.shop.id));
+  const shared = new Request(request(), {
+    body: JSON.stringify({ slug: ctx.shop.slug, facts: ["backupFailed"] }),
+  });
+  expect((await POST(shared)).status).toBe(404);
 });
 
 it("refuses to seed a real shop", async () => {

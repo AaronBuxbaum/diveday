@@ -11,12 +11,12 @@ import {
   executedDives,
   interests,
   orders,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripBlowouts,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { weatherCallsInWindow } from "@/db/trips/blowouts";
-import { liveTrip } from "@/db/trips/trips-live";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { openLostItemsByPerson } from "@/features/day/lost-items/store";
 import { moneyByBoat, moneyByKind } from "@/features/money/departure-money";
@@ -78,13 +78,13 @@ describe("the demo's booth stories", () => {
     const [seat] = await db
       .select({ provider: bookingPayments.provider, amountCents: bookingPayments.amountCents })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
       .where(
         and(
           eq(bookings.personId, card?.personId ?? ""),
-          gte(trips.startsAt, tomorrow.from),
-          lt(trips.startsAt, tomorrow.to),
+          gte(tripsWithDeleted.startsAt, tomorrow.from),
+          lt(tripsWithDeleted.startsAt, tomorrow.to),
         ),
       );
     expect(seat).toEqual({ provider: "dive_package", amountCents: 0 });
@@ -111,8 +111,10 @@ describe("the demo's booth stories", () => {
     const { db, shop } = context;
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, WEATHER_CALLED_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, WEATHER_CALLED_TITLE)),
+      );
     expect(trip?.status).toBe("cancelled");
     expect(trip?.startsAt.getTime()).toBeLessThan(nowDate().getTime());
     const wall = utcToWallTime(trip?.startsAt ?? nowDate(), TZ);
@@ -140,12 +142,12 @@ describe("the demo's booth stories", () => {
         level: cards.level,
         issuedAt: cards.issuedByShopAt,
         tripId: cards.issuedFromTripId,
-        title: trips.title,
-        tripEnds: trips.endsAt,
+        title: tripsWithDeleted.title,
+        tripEnds: tripsWithDeleted.endsAt,
         by: cards.issuedByPersonId,
       })
       .from(cards)
-      .innerJoin(trips, eq(trips.id, cards.issuedFromTripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, cards.issuedFromTripId))
       .where(
         and(eq(cards.kind, "level"), eq(cards.shopId, shop.id), isNotNull(cards.issuedByShopAt)),
       );
@@ -184,8 +186,10 @@ describe("the demo's booth stories", () => {
     const { db, shop } = context;
     const [session] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, SHOP_CERTIFIED_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, SHOP_CERTIFIED_TITLE)),
+      );
     if (!session) throw new Error("expected the certified course session");
     expect(session.priceCents).toBeNull();
     expect(session.boatId).not.toBeNull();
@@ -230,9 +234,11 @@ describe("the demo's booth stories", () => {
   it("counts the course session at the dock and after every dive, so the safety month reads clean", async () => {
     const { db, shop } = context;
     const [session] = await db
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, SHOP_CERTIFIED_TITLE)));
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, SHOP_CERTIFIED_TITLE)),
+      );
     if (!session) throw new Error("expected the certified course session");
     const wall = utcToWallTime(session.startsAt, TZ);
     for (const month of [
@@ -251,13 +257,15 @@ describe("the demo's booth stories", () => {
     const { db, shop } = context;
     const [session] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, SHOP_CERTIFIED_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, SHOP_CERTIFIED_TITLE)),
+      );
     if (!session) throw new Error("expected Rescue course");
     const marks = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, session.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, session.id));
     for (const subjectKind of ["seat", "crew"] as const) {
       const rows = marks.filter((mark) => mark.subjectKind === subjectKind);
       expect(rows).toHaveLength(subjectKind === "seat" ? 10 : 5);
@@ -281,9 +289,11 @@ describe("the demo's booth stories", () => {
   it("leaves no unclosed roll call on Today for the course session", async () => {
     const { db, shop } = context;
     const [session] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, SHOP_CERTIFIED_TITLE)));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, SHOP_CERTIFIED_TITLE)),
+      );
     if (!session) throw new Error("expected the certified course session");
     expect(await listRollCallGaps(db, shop.id, nowDate(), [session.id])).toEqual([]);
   });
@@ -299,7 +309,6 @@ describe("the demo's booth stories", () => {
         and(
           eq(bookings.shopId, shop.id),
           ne(bookings.status, "cancelled"),
-          liveTrip(),
           gte(trips.startsAt, tomorrow.from),
           lt(trips.startsAt, tomorrow.to),
         ),
@@ -322,7 +331,6 @@ describe("the demo's booth stories", () => {
           eq(trips.shopId, shop.id),
           eq(trips.title, DEMO_WEEKLY_RUN_TITLE),
           eq(trips.status, "scheduled"),
-          liveTrip(),
           gt(trips.startsAt, nowDate()),
         ),
       )

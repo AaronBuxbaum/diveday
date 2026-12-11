@@ -1,6 +1,6 @@
 import { Client } from "pg";
 import { expect, it } from "vitest";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { mintDemoLink } from "../../../scripts/demo-link";
@@ -21,7 +21,7 @@ describePostgres("magic sign-in contention", () => {
         })
         .returning();
       const [person] = await pg.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Magic owner" })
         .returning();
       const [account] = await pg.db
@@ -59,7 +59,7 @@ describePostgres("operator demo handoff integration", () => {
       .values({ name: "Operator sample", slug: "operator-sample", timezone: "UTC", isDemo: true })
       .returning();
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Sample owner" })
       .returning();
     const [account] = await pg.db
@@ -114,7 +114,7 @@ describePostgres("magic sign-in and staff writer lock order", () => {
       .values({ name: "Staff race", slug: "staff-race", timezone: "UTC", isDemo: false })
       .returning();
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Staff owner" })
       .returning();
     const [account] = await pg.db

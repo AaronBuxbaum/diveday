@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { importedPaymentHistory, people, shops } from "@/db/schema/index";
+import { importedPaymentHistory, peopleWithRemoved, shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { listImportedPaymentHistory } from "./imported-payment-history";
 
@@ -11,9 +11,9 @@ let sequence = 0;
 
 async function makePerson(db: AppDb, shopId: string, fullName: string): Promise<string> {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("failed to insert person");
   return person.id;
 }

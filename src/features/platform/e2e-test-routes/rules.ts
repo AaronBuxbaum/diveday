@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { claudeFixturesArmed } from "@/features/ai/assists";
+import { readEnv } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
@@ -31,7 +32,7 @@ export function e2eTestRouteAuthorized(request: Request): boolean {
   const provided = Buffer.from(request.headers.get("authorization") ?? "", "utf8");
   if (!runtimeMode().testRoutesOpen) return false;
 
-  const secret = process.env.DIVEDAY_E2E_SECRET;
+  const secret = readEnv("DIVEDAY_E2E_SECRET");
   if (!secret) return false;
   const expected = Buffer.from(`Bearer ${secret}`, "utf8");
   return expected.length === provided.length && timingSafeEqual(expected, provided);
@@ -45,6 +46,21 @@ export function e2eTestRouteAuthorized(request: Request): boolean {
  */
 export function testRouteRefused(): Response {
   return Response.json({ error: "not_available" }, { status: 404 });
+}
+
+type TestRouteHandler = (request: Request) => Promise<Response>;
+
+const doorMade = new WeakSet<TestRouteHandler>();
+
+export function defineTestRoute(handler: TestRouteHandler): TestRouteHandler {
+  const guarded: TestRouteHandler = async (request) =>
+    e2eTestRouteAuthorized(request) ? handler(request) : testRouteRefused();
+  doorMade.add(guarded);
+  return guarded;
+}
+
+export function isDoorMadeTestRoute(handler: unknown): boolean {
+  return typeof handler === "function" && doorMade.has(handler as TestRouteHandler);
 }
 
 /** What `requireDemoTenant` hands back: the demo shop, or the one refusal. */

@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { shops } from "@/db/schema";
+import { readEnv } from "@/lib/platform/env";
 
 // The demo bootstrap `getDb()` runs on a database's first open: the seeded demo
 // shop, and the local playground's schedule refresh. Apart from `client.ts`
@@ -93,7 +94,7 @@ export async function seedProductionDb(
  * The explicit URL guard stays here as well as at the call site so a future
  * caller cannot accidentally run the demo keeper against a configured pool.
  */
-export async function refreshPgliteDemo(db: AppDb, databaseUrl = process.env.DATABASE_URL) {
+export async function refreshPgliteDemo(db: AppDb, databaseUrl = readEnv("DATABASE_URL")) {
   if (databaseUrl) return;
   // Imported here, not at module scope: the demo keeper reaches the trips
   // modules and the Stripe account reads, and a deployment (which runs

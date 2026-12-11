@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, shops, trips, walletPasses } from "@/db/schema";
+import { bookings, shops, tripsWithDeleted, walletPasses } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { appleServiceResponse, walletDepartureResponse, walletUrlForToken } from "./http";
@@ -27,12 +27,12 @@ async function capability() {
   const [booking] = await ctx.db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, ctx.shop.id),
         eq(bookings.status, "booked"),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
       ),
     )
     .limit(1);

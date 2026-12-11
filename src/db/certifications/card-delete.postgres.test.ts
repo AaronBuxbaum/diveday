@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { deleteCertification } from "@/db/boarding/readiness";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
-import { bookings, cards, courses, people } from "@/db/schema";
+import { bookings, cards, courses, peopleWithRemoved } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
@@ -44,7 +44,7 @@ describePostgres("a card delete and an undone removal", () => {
       throw new Error("session not created");
     }
     const [student] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Race Student", email: "race-student@example.com" })
       .returning();
     if (!student) throw new Error("student missing");

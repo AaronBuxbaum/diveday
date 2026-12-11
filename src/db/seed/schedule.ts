@@ -1,7 +1,15 @@
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { boats, crewAvailabilityBlocks, people, personRoles, shops } from "@/db/schema";
+import {
+  boats,
+  crewAvailabilityBlocks,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+} from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { seedBoatAtSea } from "./boat-at-sea";
@@ -199,10 +207,10 @@ async function seedTheBoard(
   const instructorsByName = new Map(
     (
       await db
-        .select({ id: people.id, fullName: people.fullName })
-        .from(people)
-        .innerJoin(personRoles, eq(people.id, personRoles.personId))
-        .where(and(eq(people.shopId, shopId), eq(personRoles.role, "instructor")))
+        .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+        .from(includingRemoved(peopleWithRemoved))
+        .innerJoin(personRoles, eq(peopleWithRemoved.id, personRoles.personId))
+        .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "instructor")))
     ).map((row) => [row.fullName, { id: row.id }]),
   );
   const instructor = instructorsByName.get(LEAD_INSTRUCTOR_NAME);
@@ -213,9 +221,9 @@ async function seedTheBoard(
   // relief skipper on the three departures the shop's one captain could not
   // physically be on; `cast.ts`'s `OWNER_NAME` argues it.
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, OWNER_NAME)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, OWNER_NAME)))
     .limit(1);
   if (!owner) throw new Error("seed: owner missing from stable staff");
 
@@ -322,7 +330,6 @@ async function seedTheWeeklyRun(db: DbExecutor, c: SeedContext): Promise<void> {
       and(
         eq(people.shopId, shopId),
         eq(people.id, c.staff.owner.id),
-        isNull(people.deletedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     )
@@ -331,21 +338,13 @@ async function seedTheWeeklyRun(db: DbExecutor, c: SeedContext): Promise<void> {
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        eq(personRoles.role, "assistant_instructor"),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
     .limit(1);
   const [divemaster] = await db
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
-    .where(
-      and(eq(people.shopId, shopId), isNull(people.deletedAt), eq(personRoles.role, "divemaster")),
-    )
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "divemaster")))
     .limit(1);
   // Everyone else on the crew, for a date a standing member is out on a
   // longer boat; the owner skippers, so she is not a relief.
@@ -356,7 +355,6 @@ async function seedTheWeeklyRun(db: DbExecutor, c: SeedContext): Promise<void> {
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         ne(people.id, c.staff.owner.id),
         inArray(personRoles.role, ["instructor", "assistant_instructor", "divemaster", "captain"]),
       ),

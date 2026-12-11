@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
-import { cards, people, shops } from "@/db/schema";
+import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -64,7 +64,7 @@ async function context() {
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");

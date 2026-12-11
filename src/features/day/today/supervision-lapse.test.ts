@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   staffCredentials,
   tripAssignments,
@@ -57,7 +57,7 @@ async function staffer(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: name, email: `lapse-staff-${seq}@example.com` })
     .returning();
   if (!person) throw new Error("failed to insert staffer");
@@ -92,7 +92,7 @@ async function seat(db: AppDb, shopId: string, tripId: string, count: number) {
   for (let i = 0; i < count; i++) {
     seq += 1;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Student ${seq}`, email: `lapse-student-${seq}@example.com` })
       .returning();
     if (!diver) throw new Error("failed to insert student");

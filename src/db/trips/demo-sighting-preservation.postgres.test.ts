@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { accountSessions, boardingObservations, bookings, shops, trips } from "@/db/schema";
+import {
+  accountSessions,
+  boardingObservations,
+  bookings,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { createDemoShop, resetDemoSchedule, seedDemo } from "@/db/seed";
 import {
   deleteDemoShopCascade,
@@ -31,7 +37,10 @@ describePostgres("demo cleanup encountering a dock sighting", () => {
         .select()
         .from(bookings)
         .where(eq(bookings.id, seat.booking.id));
-      const [tripBefore] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [tripBefore] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       const observations = await pg.db
         .insert(boardingObservations)
         .values([
@@ -89,7 +98,9 @@ describePostgres("demo cleanup encountering a dock sighting", () => {
       expect(await pg.db.select().from(bookings).where(eq(bookings.id, seat.booking.id))).toEqual([
         bookingBefore,
       ]);
-      expect(await pg.db.select().from(trips).where(eq(trips.id, trip.id))).toEqual([tripBefore]);
+      expect(
+        await pg.db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id)),
+      ).toEqual([tripBefore]);
     });
   }
 
@@ -141,7 +152,9 @@ describePostgres("demo cleanup encountering a dock sighting", () => {
     expect(
       await pg.db.select().from(bookings).where(eq(bookings.id, seat.booking.id)),
     ).toHaveLength(1);
-    expect(await pg.db.select().from(trips).where(eq(trips.id, trip.id))).toHaveLength(1);
+    expect(
+      await pg.db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id)),
+    ).toHaveLength(1);
   });
 
   it("keeps the protected expired shop and reaps an unrelated expired shop", async () => {

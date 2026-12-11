@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, reviewModerationEvents, trips as tripsTable } from "@/db/schema/index";
+import {
+  bookings,
+  reviewModerationEvents,
+  tripsWithDeleted as tripsTable,
+} from "@/db/schema/index";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

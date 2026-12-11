@@ -8,9 +8,6 @@ import type { PaymentStatus } from "@/db/schema";
  * writer, `setBookingPaymentIfNotFinal` in `src/db/money/payments.ts`, asks here and
  * decides nothing of its own, so the rule can be attacked with generated pairs
  * (`payment-transition.properties.test.ts`) without copying it.
- *
- * Staff writes are not judged here: a refund or a waive is how a final status
- * comes to exist, and `setBookingPayment` trusts its caller.
  */
 
 /**
@@ -44,6 +41,32 @@ export type CurrentPayment = {
  */
 export type PaymentTransitionRefusal = "final" | "partly_refunded";
 
+export type PaymentWriter = "provider" | "hand";
+
+export type PaymentMove = { status: PaymentStatus; takesNewMoney?: boolean };
+
+const STATUSES_A_NEW_RECEIPT_REACHES: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
+  "paid",
+  "deposit_paid",
+]);
+
+export function handMarkRefusedOnCancelledSeat(bookingStatus: string, next: PaymentStatus) {
+  return bookingStatus === "cancelled" && STATUSES_A_NEW_RECEIPT_REACHES.has(next);
+}
+
+function isNewReceiptAfterRefund(
+  current: CurrentPayment,
+  next: PaymentMove,
+  by: PaymentWriter,
+): boolean {
+  return (
+    by === "hand" &&
+    current.status === "refunded" &&
+    next.takesNewMoney === true &&
+    STATUSES_A_NEW_RECEIPT_REACHES.has(next.status)
+  );
+}
+
 /**
  * Why a reconciliation may not write `next` over `current`, or null when it
  * may. A final status is always allowed in: a refund or a waive ends the
@@ -51,12 +74,15 @@ export type PaymentTransitionRefusal = "final" | "partly_refunded";
  */
 export function paymentTransitionRefusal(
   current: CurrentPayment | null | undefined,
-  next: PaymentStatus,
+  next: PaymentMove,
+  by: PaymentWriter,
 ): PaymentTransitionRefusal | null {
-  if (isFinalPaymentStatus(next)) return null;
+  if (isFinalPaymentStatus(next.status)) return null;
   if (!current) return null;
+  if (isNewReceiptAfterRefund(current, next, by)) return null;
   if (isFinalPaymentStatus(current.status)) return "final";
   if (
+    by === "provider" &&
     current.status === "partly_refunded" &&
     (current.provider === "stripe" || current.provider === "mixed")
   )
@@ -67,7 +93,8 @@ export function paymentTransitionRefusal(
 /** Whether a reconciliation may write `next` over `current`. */
 export function paymentTransitionAllowed(
   current: CurrentPayment | null | undefined,
-  next: PaymentStatus,
+  next: PaymentMove,
+  by: PaymentWriter,
 ): boolean {
-  return paymentTransitionRefusal(current, next) === null;
+  return paymentTransitionRefusal(current, next, by) === null;
 }

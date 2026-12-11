@@ -128,6 +128,17 @@ constrain a value the visitor never typed, so a staffer recording a
 The numbers are the staff side's, because the staff box is the free-text one
 and widening the diver's cap loses nothing a staffer could not already type.
 
+**The cap is on the writer, by type.** `src/lib/gear/rental-fit-text.ts` holds
+two branded zod strings, `rentalFitSizeText` and
+`rentalFitWeightPreferenceText`, and the eight text fields of `RentalFitInput`
+(`src/db/gear/rental-fit.ts`) take only those brands, so a boundary schema with
+an unbounded size field fails `tsc` at the `recordRentalFit` call. The brands
+live beside, not inside, `rentals.ts` because client forms import `rentals.ts`
+for `maxLength`, and zod must not ride into their bundle. The general rule
+"never refuse a save on an over-long value the submitter did not change" was
+declined (#1794): an HTML post cannot tell a retyped value from an unchanged
+one without a hidden copy of every stored value.
+
 ## sizedRentalKindOfGearKind
 
 The sized fit kind one tracked gear unit answers for, or null when the unit

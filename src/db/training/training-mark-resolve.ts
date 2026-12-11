@@ -1,22 +1,31 @@
-import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNotNull,
+  ne,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
+  crewMarks,
   diveSites,
+  includingDeleted,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
@@ -102,7 +111,6 @@ export async function readTrainingEnrollments(
         eq(bookings.shopId, shopId),
         inArray(bookings.id, [...new Set(bookingIds)]),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     );
   for (const row of rows) {
@@ -177,7 +185,6 @@ export async function trustedCrewOfTrips(
             inArray(tripAssignments.tripId, ids),
             isNotNull(tripAssignments.assignedByPersonId),
             ne(tripAssignments.assignedByPersonId, tripAssignments.personId),
-            liveTrip(),
           ),
         )
         // Stable input for crew grouping and its role list; the training-room
@@ -191,16 +198,14 @@ export async function trustedCrewOfTrips(
     () =>
       db
         .select({
-          event: rollCallEvents,
-          day: rollCallDayIndex(),
-          currentDay: rollCallCurrentDayIndex(),
+          event: getViewSelectedFields(crewMarks),
+          day: rollCallDayIndex(crewMarks),
+          currentDay: rollCallCurrentDayIndex(crewMarks),
         })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), crewMarks(), inArray(rollCallEvents.tripId, ids)),
-        )
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, ids)))
         // diveday:allow-time-id-order: the latest mark per person wins; nobody is shown this order.
-        .orderBy(...oldestMarkFirst()),
+        .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
   // The latest crew-count mark per (trip, person): "not boarded" keeps them off.
   const latest = new Map<string, string>();
@@ -276,7 +281,7 @@ export async function trainingDiveRoom(
   const room = new Map<string, TrainingRoom>();
   if (pairs.length === 0) return room;
   const enrollmentSeats = alias(bookings, "training_room_enrollments");
-  const enrollmentTrips = alias(trips, "training_room_sessions");
+  const enrollmentTrips = alias(includingDeleted(tripsWithDeleted), "training_room_sessions");
   const marked = await db
     .select({
       id: bookings.id,
@@ -441,7 +446,6 @@ export async function teachesSessionAsRostered(
         eq(tripAssignments.personId, personId),
         isNotNull(tripAssignments.assignedByPersonId),
         ne(tripAssignments.assignedByPersonId, personId),
-        liveTrip(),
       ),
     );
   return rows.some((row) =>
@@ -464,7 +468,7 @@ export async function trainingDiveReachOn(
       db
         .select({ plannedDives: trips.plannedDives })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
     () =>
       db
@@ -509,7 +513,6 @@ export async function markableTrainingDives(
         eq(trips.shopId, shopId),
         isNotNull(trips.courseId),
         ne(trips.id, departure.id),
-        liveTrip(),
       ),
     );
   if (seats.length === 0) return [];

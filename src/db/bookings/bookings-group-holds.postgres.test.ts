@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, shops, trips } from "@/db/schema";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -16,7 +16,7 @@ describePostgres("group hold expiry under real contention", () => {
       .returning();
     if (!shop) throw new Error("shop missing");
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Held departure",

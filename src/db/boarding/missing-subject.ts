@@ -3,8 +3,9 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   incidentReportPeople,
-  people,
-  rollCallEvents,
+  includingRemoved,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   tripAssignments,
 } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/boarding/roll-call-days";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { oldestMarkFirst } from "./roll-call-order";
-import { crewMarks, seatMarks } from "./roll-call-subject";
+import { markKindIs } from "./roll-call-subject";
 
 /**
  * **Who is missing, as the roll call says**: the subject of a
@@ -72,21 +73,27 @@ export async function subjectRollCallEvents(
   const { subject } = input;
   const rows = await tx
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
-      currentDay: rollCallCurrentDayIndex(),
+      event: rollCallEventsBothSubjects,
+      day: rollCallDayIndex(rollCallEventsBothSubjects),
+      currentDay: rollCallCurrentDayIndex(rollCallEventsBothSubjects),
     })
-    .from(rollCallEvents)
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, input.shopId),
-        eq(rollCallEvents.tripId, input.tripId),
+        eq(rollCallEventsBothSubjects.shopId, input.shopId),
+        eq(rollCallEventsBothSubjects.tripId, input.tripId),
         subject.kind === "diver"
-          ? and(seatMarks(), eq(rollCallEvents.bookingId, subject.bookingId))
-          : and(crewMarks(), eq(rollCallEvents.crewPersonId, subject.personId)),
+          ? and(
+              markKindIs(rollCallEventsBothSubjects, "seat"),
+              eq(rollCallEventsBothSubjects.bookingId, subject.bookingId),
+            )
+          : and(
+              markKindIs(rollCallEventsBothSubjects, "crew"),
+              eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
+            ),
       ),
     )
-    .orderBy(...oldestMarkFirst());
+    .orderBy(...oldestMarkFirst(rollCallEventsBothSubjects));
   return (await effectiveCausalRowsForDb(tx, rows)).map(({ event, day, currentDay }) => ({
     id: event.id,
     retracts: event.retractsEventId,
@@ -123,12 +130,15 @@ export async function subjectOnDeparture(
   const [member] = await tx
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(
       and(
         eq(tripAssignments.tripId, input.tripId),
         eq(tripAssignments.personId, subject.personId),
-        eq(people.shopId, input.shopId),
+        eq(peopleWithRemoved.shopId, input.shopId),
       ),
     )
     .limit(1);

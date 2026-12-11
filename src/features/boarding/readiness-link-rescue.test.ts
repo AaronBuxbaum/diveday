@@ -13,8 +13,8 @@ import {
   bookings,
   courses,
   notificationDeliveries,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -138,7 +138,10 @@ describe("emailFreshReadinessLink", () => {
       .from(bookings)
       .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shop.id)));
     if (!booking) throw new Error("expected the booking");
-    await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: course.id })
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     expect(await emailFreshReadinessLink(db, token)).toBe("sent");
     expect(sent.mock.calls[0]?.[0]).toMatchObject({ courseSession: true });
   });
@@ -225,7 +228,10 @@ describe("emailFreshReadinessLink", () => {
 
   it("says no_email when there is no address to send to, and issues nothing", async () => {
     const { db, shop, bookingId, token } = await bookingWithDeadLink();
-    await db.update(people).set({ email: null }).where(eq(people.shopId, shop.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.shopId, shop.id));
 
     expect(await emailFreshReadinessLink(db, token)).toBe("no_email");
     expect(sent).not.toHaveBeenCalled();

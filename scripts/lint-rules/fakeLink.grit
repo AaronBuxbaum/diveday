@@ -1,0 +1,6 @@
+language js
+
+JsxAttribute() as $attr where {
+  $attr <: r"(?is)href\s*=\s*[\"'{`\s]*(?:#|javascript:.*)[\"'}`\s]*",
+  register_diagnostic(span=$attr, message="fakeLink: a link that goes nowhere scrolls the page to the top and loses the reader's place. Something that acts is a <button type='button'>; something that goes somewhere takes a real href.", severity="error")
+}

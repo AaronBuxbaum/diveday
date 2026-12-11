@@ -1,4 +1,6 @@
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { readEnv } from "@/lib/platform/env";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { rollCallEvidenceIdPattern } from "./roll-call-causality";
@@ -23,8 +25,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Normal runtimes always validate witnesses; test fixtures can opt in independently. */
 export function offlineRollCallWitnessEnabled(): boolean {
   return (
-    (process.env.NODE_ENV !== "test" && !runtimeMode().e2eHarness) ||
-    process.env.DIVEDAY_OFFLINE_ROLL_CALL_WITNESS === "1"
+    (inlinedEnvironment.NODE_ENV !== "test" && !runtimeMode().e2eHarness) ||
+    readEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS") === "1"
   );
 }
 

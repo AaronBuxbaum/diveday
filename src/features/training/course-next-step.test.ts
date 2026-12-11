@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -191,9 +191,9 @@ describe("courseNextStepForBooking", () => {
   it("signs with the name the instructor agreed to show divers, never their full name", async () => {
     const { db, shop, instructorId, studentBookingId } = await courseContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicName: "Keiko", crewPublicConsentAt: new Date("2026-01-01T00:00:00Z") })
-      .where(eq(people.id, instructorId));
+      .where(eq(peopleWithRemoved.id, instructorId));
     await recordCourseNextStep(db, {
       shopId: shop.id,
       bookingId: studentBookingId,
@@ -209,9 +209,9 @@ describe("courseNextStepForBooking", () => {
   it("keeps the words but names nobody when the instructor shows divers no name", async () => {
     const { db, shop, instructorId, studentBookingId } = await courseContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicName: null, crewPublicConsentAt: null })
-      .where(eq(people.id, instructorId));
+      .where(eq(peopleWithRemoved.id, instructorId));
     await recordCourseNextStep(db, {
       shopId: shop.id,
       bookingId: studentBookingId,

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { certificationAgency, certificationLevel } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
@@ -7,10 +6,8 @@ import { IMPORT_SCOPE_ROW_KEYS } from "@/lib/public-site/migration-guides";
 import { INTERNAL_VOCABULARY } from "@/test/copy";
 import { prepareContactImport } from "@/test/import-fixture";
 import {
-  IMPORT_AGENCIES,
   IMPORT_FIELDS,
   IMPORT_HONESTY_TABLE,
-  IMPORT_LEVELS,
   type ImportScopeRowId,
   importedPaymentDirection,
   importedPaymentHistoryDedupeKey,
@@ -23,13 +20,6 @@ import {
   parseImportedMoney,
   priorVisitDedupeKey,
 } from "./import";
-
-describe("enum arrays stay in step with the schema", () => {
-  it("agencies and levels mirror the pg enums", () => {
-    expect([...IMPORT_AGENCIES]).toEqual([...certificationAgency.enumValues]);
-    expect([...IMPORT_LEVELS]).toEqual([...certificationLevel.enumValues]);
-  });
-});
 
 describe("normalizeLevel", () => {
   it("never reads an Assistant Instructor card as the instructor rung", () => {

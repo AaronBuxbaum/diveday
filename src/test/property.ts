@@ -11,6 +11,7 @@ import {
   CERTIFICATION_LEVELS,
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { Requirement } from "@/lib/waivers/requirement";
@@ -87,7 +88,7 @@ export function checkProperty<Ts extends [unknown, ...unknown[]]>(
 
 /** The settings a registered property reads from the environment. */
 export function settingsFromEnv(
-  env: Record<string, string | undefined>,
+  env: Environment,
   options: PropertyOptions,
   file: string,
 ): CheckSettings {
@@ -115,7 +116,11 @@ export function property<Ts extends [unknown, ...unknown[]]>(
   options: PropertyOptions = {},
 ): void {
   it(name, () => {
-    checkProperty(arbitraries, predicate, settingsFromEnv(process.env, options, currentTestFile()));
+    checkProperty(
+      arbitraries,
+      predicate,
+      settingsFromEnv(liveEnvironment(), options, currentTestFile()),
+    );
   });
 }
 

@@ -1,13 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { interests, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips-live";
 
 export async function ownerId(db: AppDb, shopId: string) {
   const [row] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes"), livePerson()));
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")));
   if (!row) throw new Error("seed owner missing");
   return row.id;
 }

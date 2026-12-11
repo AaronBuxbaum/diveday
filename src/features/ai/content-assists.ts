@@ -2,7 +2,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { courses, diveSites, tripDives, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { parseRequirement } from "@/lib/waivers/requirement";
 
 /**
@@ -18,7 +17,7 @@ export async function tripWords(db: AppDb, shopId: string, tripId: string) {
       diveMode: trips.diveMode,
     })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return null;
   const dives = await db

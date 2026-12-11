@@ -8,19 +8,22 @@ import {
   type OnTheWater,
 } from "@/db/boarding/manifests";
 import { getBookingReadiness, listTripsReadiness } from "@/db/boarding/readiness";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { recordActivityRow } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   priorVisits,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";
 import {
@@ -158,7 +161,6 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
       and(
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         seatNotCancelled,
         gte(trips.startsAt, arrivals.from),
@@ -192,44 +194,47 @@ export async function listCheckInQueue(
   const arrivals = arrivalsWindow(now);
   const query = options.query?.trim() ?? "";
   const queryFilter = query
-    ? or(personSearchMatch(query), isUuid(query) ? eq(bookings.id, query) : undefined)
+    ? or(
+        personSearchMatch(peopleWithRemoved, query),
+        isUuid(query) ? eq(bookings.id, query) : undefined,
+      )
     : undefined;
   const rows = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      personName: people.fullName,
-      email: people.email,
-      dateOfBirth: people.dateOfBirth,
+      personId: peopleWithRemoved.id,
+      personName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
       identityBookedAs: bookings.identityBookedAs,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
       bookingStatus: bookings.status,
       checkedIn: seatCheckedIn,
       turnedAwayReason: bookings.turnedAwayReason,
       turnedAwayAt: bookings.turnedAwayAt,
       runningLateAt: bookings.runningLateAt,
-      emergencyContactName: people.emergencyContactName,
-      emergencyContactPhone: people.emergencyContactPhone,
+      emergencyContactName: peopleWithRemoved.emergencyContactName,
+      emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
         seatNotCancelled,
-        gte(trips.startsAt, arrivals.from),
-        lte(trips.startsAt, arrivals.to),
-        options.tripId ? eq(trips.id, options.tripId) : undefined,
+        gte(tripsWithDeleted.startsAt, arrivals.from),
+        lte(tripsWithDeleted.startsAt, arrivals.to),
+        options.tripId ? eq(tripsWithDeleted.id, options.tripId) : undefined,
         queryFilter,
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(people.fullName));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(peopleWithRemoved.fullName));
 
   const tripIds = [...new Set(rows.map((row) => row.tripId))];
   const readinessByBooking = new Map<string, ReadinessResult>();
@@ -310,7 +315,6 @@ async function queueVisitHistory(
           inArray(bookings.personId, personIds),
           seatNotCancelled,
           ne(bookings.status, "no_show"),
-          liveTrip(),
           lte(trips.startsAt, through),
         ),
       ),
@@ -627,40 +631,41 @@ export async function checkInBooking(
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`): one joined
-    // `for update` took both in the planner's order, booking first.
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
+    const seat = await lockSeat(tx, input);
+    if (!seat) return { ok: false, reason: "not_found" };
+    const tripId = seat.departureId;
     // A queued tap was about the departure the device was reading; on a seat
     // since moved it says nothing about the new one.
     if (input.expectedTripId && input.expectedTripId !== tripId) {
       return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
     }
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-        claimedAt: bookings.claimedAt,
-        seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: trips.startsAt,
-        tripId: trips.id,
-        tripStatus: trips.status,
-        personId: people.id,
-        personName: people.fullName,
-      })
-      .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, people] });
+    const [booking] = await seat.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
+          claimedAt: bookings.claimedAt,
+          seatReopenedAt: bookings.seatReopenedAt,
+          tripStartsAt: tripsWithDeleted.startsAt,
+          tripId: tripsWithDeleted.id,
+          tripStatus: tripsWithDeleted.status,
+          personId: peopleWithRemoved.id,
+          personName: peopleWithRemoved.fullName,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     // Asked before anything else this transaction could repeat: a retried sync
     // must not re-run readiness, re-stamp the trail, or tell the crew a second
@@ -821,38 +826,39 @@ export async function undoCheckInBooking(
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`): one joined
-    // `for update` took both in the planner's order, booking first.
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
+    const seat = await lockSeat(tx, input);
+    if (!seat) return { ok: false, reason: "not_found" };
+    const tripId = seat.departureId;
     // A queued tap was about the departure the device was reading; on a seat
     // since moved it says nothing about the new one.
     if (input.expectedTripId && input.expectedTripId !== tripId) {
       return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
     }
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-        claimedAt: bookings.claimedAt,
-        seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: trips.startsAt,
-        tripId: trips.id,
-        personName: people.fullName,
-      })
-      .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, people] });
+    const [booking] = await seat.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
+          claimedAt: bookings.claimedAt,
+          seatReopenedAt: bookings.seatReopenedAt,
+          tripStartsAt: tripsWithDeleted.startsAt,
+          tripId: tripsWithDeleted.id,
+          personName: peopleWithRemoved.fullName,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     if (source === "offline" && input.clientEventId) {
       const applied = await appliedArrivalEvent(tx, input.shopId, input.clientEventId);
@@ -934,7 +940,7 @@ export async function undoCheckInBooking(
       offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
       occurredAt,
     });
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: booking.tripId,
       bookingId: booking.id,

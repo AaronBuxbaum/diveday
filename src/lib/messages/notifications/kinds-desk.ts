@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
-import { CREW_NOTICE_CHANGES, CREW_TRIP_ROLES } from "@/lib/crew-and-boats/crew-notices";
+import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
+import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
 import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
 import { DEPARTURE_NOTE_MAX, departureNoteProblem } from "@/lib/trips/departure-notes";
 import {
@@ -371,7 +372,7 @@ export const crewScheduleChangeSchema = z.object({
     .array(
       z.object({
         change: z.enum(CREW_NOTICE_CHANGES),
-        role: z.enum(CREW_TRIP_ROLES).nullable().optional(),
+        role: z.enum(TRIP_CREW_ROLES).nullable().optional(),
         tripTitle: tripTitleSchema,
         startsAt: z.date(),
         /** On `time_moved`: when it left before the move. */

@@ -48,6 +48,7 @@ import {
   PAYMENT_FIELD,
   PRICE_FIELD_PREFIX,
   RENTAL_PAYMENTS,
+  RENTAL_UNITS_MAX,
   SET_PRICE_FIELD,
   UNIT_FIELD,
 } from "./rental-form";
@@ -69,7 +70,7 @@ const rentalSchema = z.object({
   personId: z.uuid(),
   from: dateSchema,
   until: dateSchema,
-  units: z.array(z.uuid()).max(40),
+  units: z.array(z.uuid()).max(RENTAL_UNITS_MAX),
 });
 
 /**

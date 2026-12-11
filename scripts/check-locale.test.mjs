@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  auditIdenticalBaseline,
   compareValues,
   DELIBERATELY_IDENTICAL,
+  identicalValueFailures,
   locateKey,
   nothingToTranslate,
 } from "./check-locale.mjs";
@@ -13,9 +13,8 @@ import {
  * be wrong quietly, because its floor is a number and a number nobody can
  * reproduce is worse than no number. So the counting rule is pinned here (what
  * counts, what is skipped, and that a missing key is rule 2's failure rather
- * than an identical value), and so is the ratchet in **both** directions: a
- * rise refused and a fall that must be banked. The fall is the half these tests
- * usually skip and the half that breaks.
+ * than an identical value), and so is the gate: any undeclared identical value
+ * fails on its own file's line.
  */
 
 const DIVER = { file: "diver.json", minimumKeys: 40 };
@@ -107,58 +106,16 @@ describe("counting identical values", () => {
   });
 });
 
-describe("the ratchet", () => {
-  const counts = new Map([
-    ["es-ES/diver.json", 57],
-    ["es-ES/staff/shared.json", 16],
-  ]);
-
-  it("is silent when the baseline matches reality", () => {
-    expect(
-      auditIdenticalBaseline(counts, { "es-ES/diver.json": 57, "es-ES/staff/shared.json": 16 }),
-    ).toEqual([]);
-  });
-
-  it("fails a file with no baseline entry", () => {
-    const failures = auditIdenticalBaseline(counts, { "es-ES/diver.json": 57 });
+describe("an identical value", () => {
+  it("fails on its own file's line, with the declaration escape hatch named", () => {
+    const failures = identicalValueFailures(new Map([["es-ES/staff/gear.json", 1]]));
     expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("es-ES/staff/shared.json: 16 es-ES values identical");
-  });
-
-  it("fails a count that rose, and names the declaration escape hatch", () => {
-    const failures = auditIdenticalBaseline(counts, {
-      "es-ES/diver.json": 56,
-      "es-ES/staff/shared.json": 16,
-    });
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("baseline allows 56");
+    expect(failures[0]).toContain("es-ES/staff/gear.json: 1 es-ES value identical");
     expect(failures[0]).toContain("DELIBERATELY_IDENTICAL");
   });
 
-  it("fails an unbanked fall, so a translation lands with its own baseline edit", () => {
-    const failures = auditIdenticalBaseline(counts, {
-      "es-ES/diver.json": 58,
-      "es-ES/staff/shared.json": 16,
-    });
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("down to 57 from 58");
-    expect(failures[0]).toContain("--write");
-  });
-
-  it("fails a stale entry for a file that is clean or gone", () => {
-    const failures = auditIdenticalBaseline(counts, {
-      "es-ES/diver.json": 57,
-      "es-ES/staff/shared.json": 16,
-      "es-ES/staff/deleted.json": 2,
-    });
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("es-ES/staff/deleted.json");
-  });
-
-  it("says nothing at all before the ratchet file has a locale section", () => {
-    // The first run writes it; a repo with no baseline is being set up, not
-    // failing, and this is the branch every other ratchet here takes too.
-    expect(auditIdenticalBaseline(counts, {}, false)).toEqual([]);
+  it("is silent when every bundle file is translated or declared", () => {
+    expect(identicalValueFailures(new Map())).toEqual([]);
   });
 });
 

@@ -6,7 +6,14 @@ import {
   revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
-import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  courseFormRecords,
+  peopleWithRemoved,
+  shops,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import {
   createCourseForm,
   getCourseFormsForBooking,
@@ -75,28 +82,28 @@ async function enrolled(options: { forms?: number; dateOfBirth?: string } = {}) 
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      courseId: trips.courseId,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, nowDate()),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ dateOfBirth: options.dateOfBirth ?? "1990-04-02" })
-    .where(eq(people.id, seat.personId));
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -223,14 +230,14 @@ describe("the course-form page", () => {
     const [seat] = await db
       .select({ bookingId: bookings.id })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.shopId, shop.id),
-          isNull(trips.courseId),
+          isNull(tripsWithDeleted.courseId),
           ne(bookings.status, "cancelled"),
-          ne(trips.status, "cancelled"),
-          gt(trips.startsAt, nowDate()),
+          ne(tripsWithDeleted.status, "cancelled"),
+          gt(tripsWithDeleted.startsAt, nowDate()),
         ),
       )
       .limit(1);
@@ -292,7 +299,7 @@ describe("signing a course form from the link", () => {
       .where(eq(bookings.id, ctx.seat.bookingId));
     if (!seat) throw new Error("seat missing");
     const [instructor] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "New Instructor" })
       .returning();
     if (!instructor) throw new Error("instructor missing");

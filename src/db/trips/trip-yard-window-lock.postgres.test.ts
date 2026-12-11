@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, trips } from "@/db/schema";
+import { boats, shops, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -78,7 +78,9 @@ describePostgres("the yard window read by a single write", () => {
       await window.save;
     }
     expect(await add).toEqual({ refusal: "boat_out_of_service", firstDay: "2031-01-08" });
-    expect(await pg.db.select().from(trips).where(eq(trips.shopId, shop.id))).toEqual([]);
+    expect(
+      await pg.db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shop.id)),
+    ).toEqual([]);
   });
 
   it("holds a details save's hull swap at the read, then refuses it for the saved yard day", async () => {
@@ -109,9 +111,9 @@ describePostgres("the yard window read by a single write", () => {
     }
     expect(await swap).toEqual({ ok: false, reason: "boat_out_of_service", on: "2031-01-08" });
     const [kept] = await pg.db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(kept?.boatId).toBe(hullA.id);
   });
 });

@@ -8,17 +8,14 @@ import {
   courseFormRequirements,
   courseForms,
   courses,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
-import {
-  getCourseBySlug,
-  getCourseTemplateUpdate,
-  pullCourseTemplateUpdates,
-} from "@/features/training/courses/store";
+import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createCourseForm,
@@ -44,27 +41,30 @@ async function courseContext() {
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   // An adult on file, so the guardian rule is a choice each test makes.
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -136,15 +136,15 @@ describe("course forms — a form bound to an age (in-memory PGlite)", () => {
 
     // Ten on the session's first day, in the shop's zone.
     const [trip] = await ctx.db
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.id, ctx.seat.tripId));
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, ctx.seat.tripId));
     if (!trip) throw new Error("session missing");
     const firstDay = calendarDateInTimezone(trip.startsAt, ctx.shop.timezone);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: shiftCalendarDateMonths(firstDay, -120) })
-      .where(eq(people.id, ctx.seat.personId));
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     expect(await codes()).toContain("course_form_unsigned");
     expect(
       (await getCourseFormsForBooking(ctx.db, ctx.shop.id, ctx.seat.bookingId))?.outstanding.map(
@@ -163,7 +163,10 @@ describe("course forms — a form bound to an age (in-memory PGlite)", () => {
       formIds: [form.id],
       maxAgeYears: new Map([[form.id, 11]]),
     });
-    await ctx.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, ctx.seat.personId));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     const readiness = await getBookingReadiness(ctx.db, ctx.shop.id, ctx.seat.bookingId);
     expect(readiness?.blockers).toContainEqual({
       code: "course_form_unsigned",
@@ -327,7 +330,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
     await db.delete(courseFormRequirements).where(eq(courseFormRequirements.formId, youth.id));
 
     expect(await getCourseTemplateUpdate(db, shop.id, openWater.id)).not.toBeNull();
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toContain(youth.id);
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(11);
@@ -340,7 +343,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
       .set({ maxAgeYears: null })
       .where(eq(courseFormRequirements.formId, youth.id));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(11);
   });
@@ -352,7 +355,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
       .set({ maxAgeYears: 13 })
       .where(eq(courseFormRequirements.formId, youth.id));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(13);
   });

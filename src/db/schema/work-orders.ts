@@ -13,8 +13,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear";
 
 /**
@@ -44,13 +45,7 @@ import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear
  * every other delete (ADR 20260820-every-delete-is-soft), and one the customer
  * calls off is collected — `picked_up` with nothing performed.
  */
-export const workOrderStatus = pgEnum("work_order_status", [
-  "received",
-  "in_progress",
-  "waiting_on_parts",
-  "ready",
-  "picked_up",
-]);
+export const workOrderStatus = pgEnum("work_order_status", WORK_ORDER_STATUSES);
 
 /** What a line on the ticket is: a part fitted, or bench time. */
 export const workOrderLineKind = pgEnum("work_order_line_kind", ["part", "labor"]);
@@ -106,7 +101,7 @@ export const customerGearItems = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     kind: gearItemKind("kind").notNull(),
     /** One free-text field ("Apeks XTX200"), exactly like the register's. Never a catalog. */
     brandModel: text("brand_model"),
@@ -120,7 +115,7 @@ export const customerGearItems = pgTable(
     /** A cylinder's next hydrostatic test. */
     hydroDueOn: date("hydro_due_on"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -163,7 +158,7 @@ export const workOrders = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The customer whose gear this is; null on a ticket about the shop's own unit. */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     /** The shop's own unit this ticket is about; null on a customer's ticket. */
     gearItemId: uuid("gear_item_id").references(() => gearItems.id, { onDelete: "cascade" }),
     /** The shop's own ticket number, from 1 — what the claim tag and a phone call use. */
@@ -174,7 +169,7 @@ export const workOrders = pgTable(
     /** The day the shop said it would be ready, in the shop's own calendar. */
     promisedOn: date("promised_on"),
     /** The staff member working it. Assignment, never authorization. */
-    technicianPersonId: uuid("technician_person_id").references(() => people.id),
+    technicianPersonId: uuid("technician_person_id").references(() => peopleWithRemoved.id),
     /** Bench notes. **Staff only** — never rendered on anything a customer reads. */
     technicianNotes: text("technician_notes"),
     /** What was done, written for the customer. */
@@ -188,7 +183,9 @@ export const workOrders = pgTable(
     /** Why, in the technician's words: required for unserviceable and condemned. Staff only. */
     outcomeNote: text("outcome_note"),
     outcomeRecordedAt: timestamp("outcome_recorded_at", { withTimezone: true }),
-    outcomeRecordedByPersonId: uuid("outcome_recorded_by_person_id").references(() => people.id),
+    outcomeRecordedByPersonId: uuid("outcome_recorded_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * A shop unit's status and service note from before this ticket pulled it
      * off the wall, so deleting the ticket puts back exactly what opening it
@@ -197,7 +194,7 @@ export const workOrders = pgTable(
     unitPriorStatus: gearItemStatus("unit_prior_status"),
     unitPriorServiceNote: text("unit_prior_service_note"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -307,14 +304,14 @@ export const workOrderEvents = pgTable(
     /** The status after the move; null on a technician hand-over. */
     toStatus: workOrderStatus("to_status"),
     /** Who it was handed to, on a `technician_assigned` row; null means unassigned. */
-    technicianPersonId: uuid("technician_person_id").references(() => people.id),
+    technicianPersonId: uuid("technician_person_id").references(() => peopleWithRemoved.id),
     /**
      * Who acted. Attribution only, and kept: the house pattern for an actor
      * column (`gear_service_events.recorded_by_person_id`) — erasing a staff
      * member anonymizes the `people` row this points at, so the joined name
      * reads as erased while the history keeps its shape.
      */
-    actorPersonId: uuid("actor_person_id").references(() => people.id),
+    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     /**
      * The order these actually happened in, which `created_at` cannot answer:

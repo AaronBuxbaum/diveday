@@ -33,19 +33,21 @@ import type {
   ProcessorErasureObligation,
 } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   mediaDeletionAttempts,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   processorErasureObligations,
   stripeRefundFailures,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
@@ -77,7 +79,7 @@ export type OwedShopCancellationRefund = {
   currency: string;
   /** Only the deposit was ever captured, so only the deposit is owed back. */
   depositOnly: boolean;
-  /** When this money became owed: the trip's `cancelled_at`, else the payment's stamp. */
+  /** When this money became owed: the trip's `cancelled_at`. */
   since: Date;
 };
 
@@ -249,11 +251,13 @@ const paymentOperations: KindReader<"payment_operation"> = async (
   const [checkoutRows, orderRows, bookingRows] = await Promise.all([
     checkoutIds.length
       ? db
-          .select({ id: bookingCheckouts.id, tripId: bookingCheckouts.tripId })
-          .from(bookingCheckouts)
-          // diveday:any-checkout-purpose: names the trip of whichever checkout a stuck intent is about
+          .select({ id: checkoutsOfEitherPurpose.id, tripId: checkoutsOfEitherPurpose.tripId })
+          .from(checkoutsOfEitherPurpose)
           .where(
-            and(inArray(bookingCheckouts.id, checkoutIds), eq(bookingCheckouts.shopId, shopId)),
+            and(
+              inArray(checkoutsOfEitherPurpose.id, checkoutIds),
+              eq(checkoutsOfEitherPurpose.shopId, shopId),
+            ),
           )
       : [],
     orderIds.length
@@ -292,14 +296,15 @@ const paymentOperations: KindReader<"payment_operation"> = async (
       ? db
           .select({ id: trips.id, title: trips.title })
           .from(trips)
-          .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), liveTrip()))
+          .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId)))
       : [],
     personIds.length
       ? db
-          .select({ id: people.id, fullName: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: names for the stuck-operation queue, removed people included.
-          .where(and(inArray(people.id, personIds), eq(people.shopId, shopId)))
+          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(inArray(peopleWithRemoved.id, personIds), eq(peopleWithRemoved.shopId, shopId)),
+          )
       : [],
   ]);
   const tripTitleById = new Map(tripRows.map((row) => [row.id, row.title]));
@@ -391,10 +396,10 @@ function shopCancellationRefundQuery(
       .select({
         kind: sql<OwedSeatRefundKind>`'shop_cancellation_refund'`.as("kind"),
         bookingId: bookings.id,
-        tripId: trips.id,
-        tripTitle: trips.title,
-        tripStartsAt: trips.startsAt,
-        diverName: people.fullName,
+        tripId: tripsWithDeleted.id,
+        tripTitle: tripsWithDeleted.title,
+        tripStartsAt: tripsWithDeleted.startsAt,
+        diverName: peopleWithRemoved.fullName,
         amountCents: bookingPayments.amountCents,
         currency: bookingPayments.currency,
         paymentStatus: bookingPayments.status,
@@ -403,37 +408,29 @@ function shopCancellationRefundQuery(
         owedReason: bookings.cancellationRefundOwedReason,
         owedBy: bookings.cancellationRefundOwedBy,
         // When the money became owed, which is when the shop called the trip off
-        // -- not when the diver paid. `cancelledAt` is null only for departures
-        // cancelled before that column existed, and those fall back to the
-        // payment stamp so the panel still has a date to show.
-        since: sql<Date>`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`.as("since"),
+        // -- not when the diver paid.
+        since: sql<Date>`${tripsWithDeleted.cancelledAt}`.as("since"),
       })
       .from(bookingPayments)
       .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookingPayments.shopId, shopId),
           inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-          eq(trips.status, "cancelled"),
+          eq(tripsWithDeleted.status, "cancelled"),
           // The forfeit carve-out — see the doc comment above.
           seatNotCancelled,
-          // Bounded on the cancellation, with a NULL treated as **stale**: a trip
-          // cancelled before this column existed has been owed for a while by
-          // definition, and failing toward showing the money is the right
-          // direction to fail.
-          olderThan
-            ? (or(isNull(trips.cancelledAt), lt(trips.cancelledAt, olderThan)) as SQL<unknown>)
-            : undefined,
+          olderThan ? lt(tripsWithDeleted.cancelledAt, olderThan) : undefined,
         ),
       )
       // Refunds owed on one cancelled trip share its cancellation time; the
       // diver's name, then the id, break that tie so the limit always keeps the
       // same rows in the same order.
       .orderBy(
-        desc(sql`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`),
-        asc(people.fullName),
+        desc(tripsWithDeleted.cancelledAt),
+        asc(peopleWithRemoved.fullName),
         asc(bookingPayments.id),
       )
       .limit(limit)
@@ -473,42 +470,44 @@ const QUEUE_LIMIT = 50;
  * Its columns match `shopCancellationRefundQuery`'s, so Today reads both in one statement.
  */
 function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
-  return (
-    db
-      .select({
-        kind: sql<OwedSeatRefundKind>`'owed_cancellation_refund'`.as("kind"),
-        bookingId: bookings.id,
-        tripId: trips.id,
-        tripTitle: trips.title,
-        tripStartsAt: trips.startsAt,
-        diverName: people.fullName,
-        amountCents: bookingPayments.amountCents,
-        currency: bookingPayments.currency,
-        paymentStatus: bookingPayments.status,
-        provider: bookingPayments.provider,
-        providerRef: bookingPayments.providerRef,
-        owedReason: bookings.cancellationRefundOwedReason,
-        owedBy: bookings.cancellationRefundOwedBy,
-        since: sql<Date>`coalesce(${bookings.cancellationRefundOwedAt}, ${trips.startsAt})`.as(
+  return db
+    .select({
+      kind: sql<OwedSeatRefundKind>`'owed_cancellation_refund'`.as("kind"),
+      bookingId: bookings.id,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      diverName: peopleWithRemoved.fullName,
+      amountCents: bookingPayments.amountCents,
+      currency: bookingPayments.currency,
+      paymentStatus: bookingPayments.status,
+      provider: bookingPayments.provider,
+      providerRef: bookingPayments.providerRef,
+      owedReason: bookings.cancellationRefundOwedReason,
+      owedBy: bookings.cancellationRefundOwedBy,
+      since:
+        sql<Date>`coalesce(${bookings.cancellationRefundOwedAt}, ${tripsWithDeleted.startsAt})`.as(
           "since",
         ),
-      })
-      .from(bookings)
-      .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
-      // diveday:allow-deleted-trips: money owed on a deleted departure is still owed
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.shopId, shopId),
-          eq(bookings.status, "cancelled"),
-          not(isNull(bookings.cancellationRefundOwedAt)),
-          inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-        ),
-      )
-      .orderBy(desc(bookings.cancellationRefundOwedAt), asc(people.fullName), asc(bookings.id))
-      .limit(limit)
-  );
+    })
+    .from(bookings)
+    .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.status, "cancelled"),
+        not(isNull(bookings.cancellationRefundOwedAt)),
+        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+      ),
+    )
+    .orderBy(
+      desc(bookings.cancellationRefundOwedAt),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    )
+    .limit(limit);
 }
 
 function toOwedCancellationRefund({
@@ -578,7 +577,7 @@ export async function listOwedSeatRefunds(
  * (`listPaidAfterCloseCheckouts`), which already owes it.
  */
 const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan, options) => {
-  const targetRefunded = sql<number>`coalesce(${orders.refundedCents}, ${bookingCheckouts.refundedCents}, 0)`;
+  const targetRefunded = sql<number>`coalesce(${orders.refundedCents}, ${checkoutsOfEitherPurpose.refundedCents}, 0)`;
   const rows = await db
     .select({
       id: stripeRefundFailures.id,
@@ -587,7 +586,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       bookingId: stripeRefundFailures.bookingId,
       orderPersonId: orders.personId,
       orderBookingId: orders.bookingId,
-      checkoutTripId: bookingCheckouts.tripId,
+      checkoutTripId: checkoutsOfEitherPurpose.tripId,
       amountCents: stripeRefundFailures.amountCents,
       owedUntil: stripeRefundFailures.owedUntilRefundedCents,
       refundedNow: targetRefunded,
@@ -598,17 +597,16 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
     .from(stripeRefundFailures)
     .leftJoin(orders, and(eq(orders.id, stripeRefundFailures.orderId), eq(orders.shopId, shopId)))
     .leftJoin(
-      bookingCheckouts,
-      // diveday:any-checkout-purpose: a refund failure is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+      checkoutsOfEitherPurpose,
       and(
-        eq(bookingCheckouts.id, stripeRefundFailures.checkoutId),
-        eq(bookingCheckouts.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.id, stripeRefundFailures.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
       ),
     )
     .where(
       and(
         eq(stripeRefundFailures.shopId, shopId),
-        isNull(bookingCheckouts.paidAfterCloseAt),
+        isNull(checkoutsOfEitherPurpose.paidAfterCloseAt),
         sql`${targetRefunded} < ${stripeRefundFailures.owedUntilRefundedCents}`,
       ),
     )
@@ -627,37 +625,50 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
     checkoutIds.length
       ? db
           .select({
-            checkoutId: bookingCheckoutBookings.checkoutId,
-            fullName: people.fullName,
+            checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+            fullName: peopleWithRemoved.fullName,
           })
-          .from(bookingCheckoutBookings)
-          // diveday:any-checkout-purpose: a refund failure is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+          .from(checkoutBookingsOfEitherPurpose)
           .innerJoin(
             bookings,
-            and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+            and(
+              eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+              eq(bookings.shopId, shopId),
+            ),
           )
-          .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+          )
           .where(
             and(
-              eq(bookingCheckoutBookings.shopId, shopId),
-              inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+              eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
             ),
           )
           .orderBy(asc(bookings.createdAt))
       : [],
     seatIds.length
       ? db
-          .select({ id: bookings.id, tripId: bookings.tripId, fullName: people.fullName })
+          .select({
+            id: bookings.id,
+            tripId: bookings.tripId,
+            fullName: peopleWithRemoved.fullName,
+          })
           .from(bookings)
-          .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+          )
           .where(and(eq(bookings.shopId, shopId), inArray(bookings.id, seatIds)))
       : [],
     personIds.length
       ? db
-          .select({ id: people.id, fullName: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: the name on a past refund, which a later removal does not change.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, personIds)))
+          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, personIds)),
+          )
       : [],
   ]);
   const seatById = new Map(seats.map((seat) => [seat.id, seat]));
@@ -674,10 +685,9 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
   ];
   const tripRows = tripIds.length
     ? await db
-        .select({ id: trips.id, title: trips.title })
-        .from(trips)
-        // diveday:allow-deleted-trips: a departure deleted since still names the money owed on it.
-        .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds)))
+        .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
+        .from(includingDeleted(tripsWithDeleted))
+        .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds)))
     : [];
   const tripTitle = new Map(tripRows.map((trip) => [trip.id, trip.title]));
 

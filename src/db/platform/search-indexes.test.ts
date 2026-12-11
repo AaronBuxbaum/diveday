@@ -1,7 +1,18 @@
 import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { getTableName, isTable, sql } from "drizzle-orm";
+import {
+  type Column,
+  getTableName,
+  getViewSelectedFields,
+  is,
+  isTable,
+  type SQL,
+  sql,
+  type Table,
+  ViewBaseConfig,
+} from "drizzle-orm";
+import { PgView } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
@@ -49,6 +60,18 @@ function walk(node: SourceNode, visit: (node: SourceNode) => void): void {
     }
   }
 }
+function searchable(value: unknown): value is Table | PgView {
+  return isTable(value) || is(value, PgView);
+}
+function tableUnder(source: Table | PgView): Table {
+  if (isTable(source)) return source;
+  const config = (source as unknown as { [ViewBaseConfig]: { name: string; query?: SQL } })[
+    ViewBaseConfig
+  ];
+  const table = config.query?.queryChunks.find((chunk) => isTable(chunk));
+  if (!isTable(table)) throw new Error(`view ${config.name} reads no table`);
+  return table;
+}
 function columnsInSource(source: string, file: string): SearchedColumn[] {
   if (!/\bilike\b/.test(source)) return [];
   const parsed = parse(source, { sourceType: "module", plugins: ["typescript"] });
@@ -60,7 +83,19 @@ function columnsInSource(source: string, file: string): SearchedColumn[] {
     const local = identifier(node.local);
     if (!original || !local) return;
     if (original === "ilike") ilikeNames.add(local);
-    if (isTable((schema as Record<string, unknown>)[original])) aliases.set(local, original);
+    if (searchable((schema as Record<string, unknown>)[original])) aliases.set(local, original);
+  });
+  walk(parsed, (node) => {
+    if (node.type !== "TSTypeQuery") return;
+    const typed = identifier(node.exprName);
+    if (!typed || !searchable((schema as Record<string, unknown>)[typed])) return;
+    walk(parsed, (param) => {
+      const name = identifier(param);
+      if (!name || !param.typeAnnotation || aliases.has(name)) return;
+      walk(param.typeAnnotation as SourceNode, (inner) => {
+        if (inner === node) aliases.set(name, typed);
+      });
+    });
   });
   walk(parsed, (node) => {
     if (node.type !== "VariableDeclarator") return;
@@ -82,11 +117,12 @@ function columnsInSource(source: string, file: string): SearchedColumn[] {
     const columnName = arm ? identifier(arm.property) : undefined;
     if (!tableName || !columnName) throw new Error(`${file}: unaudited ilike expression`);
     const tableRef = aliases.get(tableName) ?? tableName;
-    const table = (schema as Record<string, unknown>)[tableRef];
-    if (!isTable(table)) throw new Error(`${file}: ilike on unknown table ${tableRef}`);
-    const column = (table as unknown as Record<string, { name?: string }>)[columnName];
+    const source = (schema as Record<string, unknown>)[tableRef];
+    if (!searchable(source)) throw new Error(`${file}: ilike on unknown table ${tableRef}`);
+    const columns = is(source, PgView) ? getViewSelectedFields(source) : source;
+    const column = (columns as unknown as Record<string, Column | undefined>)[columnName];
     if (!column?.name) throw new Error(`${file}: ilike on unknown column ${columnName}`);
-    found.push({ file, table: getTableName(table), column: column.name });
+    found.push({ file, table: getTableName(tableUnder(source)), column: column.name });
   });
   return found;
 }
@@ -184,14 +220,14 @@ describe("leading-wildcard ILIKE search is indexed (DATA-L6)", () => {
  * no such arm is left. The query and the index must carry the same expression.
  */
 describe("the accent-blind name search expression", () => {
-  const NAME_EXPRESSION = "immutable_unaccent(${people.fullName})";
+  const NAME_EXPRESSION = "immutable_unaccent(${person.fullName})";
 
   it("is the same expression in the query and in the index", () => {
     const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
     const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
     expect(query).toContain(`${NAME_EXPRESSION} ilike`);
     expect(schemaSource).toContain(
-      `${NAME_EXPRESSION.replace("people.fullName", "table.fullName")} gin_trgm_ops`,
+      `${NAME_EXPRESSION.replace("person.fullName", "table.fullName")} gin_trgm_ops`,
     );
   });
 
@@ -248,16 +284,16 @@ describe("the phone-digits search expression", () => {
   // Deliberately a plain string, `${…}` and all: this *is* the source text the
   // two files must share, so interpolating it here would compare something
   // neither of them contains. The placeholder is drizzle's, not JavaScript's.
-  const DIGITS_EXPRESSION = "regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g')";
+  const DIGITS_EXPRESSION = "regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g')";
 
   it("is the same expression in the query and in the index", async () => {
     const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
     const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
 
     expect(query).toContain(DIGITS_EXPRESSION);
-    // The schema writes it against `table.phone` rather than `people.phone`,
+    // The schema writes it against `table.phone` rather than `person.phone`,
     // which is the only difference allowed — everything else must match.
-    expect(schemaSource).toContain(DIGITS_EXPRESSION.replace("people.phone", "table.phone"));
+    expect(schemaSource).toContain(DIGITS_EXPRESSION.replace("person.phone", "table.phone"));
   });
 
   it("is backed by a committed index", async () => {

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordPaymentOnOpenOrder } from "@/db/money/orders";
-import { orders, people } from "@/db/schema/index";
+import { orders, peopleWithRemoved } from "@/db/schema/index";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -24,7 +24,7 @@ describe("room charges (fifth-loop ideas, item 57)", () => {
     const { db, shop } = ctx;
     const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const [guest] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Room Guest", email: "room-guest@example.com" })
       .returning();
     const open = async (totalCents: number, invoice: string) => {

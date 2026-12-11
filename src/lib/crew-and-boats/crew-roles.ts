@@ -28,9 +28,7 @@ import {
 /**
  * The jobs a person can be rostered to do on one trip. A deliberate subset of
  * `person_role`: `owner`, `manager`, and `diver` are standing facts about a
- * person in the shop, never a job on a boat.
- *
- * Keep aligned with the `trip_assignment_role` pg enum in src/db/schema.ts.
+ * person in the shop, never a job on a boat. The `trip_assignment_role` pg enum is built from it.
  */
 export const TRIP_CREW_ROLES = ["instructor", "divemaster", "captain", "crew"] as const;
 

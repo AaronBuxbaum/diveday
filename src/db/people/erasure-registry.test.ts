@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, people, peopleWithRemoved, personRoles } from "@/db/schema";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
@@ -195,19 +195,17 @@ describe("the registry's erase fates", () => {
   it("deletes the erased diver's plain rows and leaves another diver's", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const seats = await db
       .select({ id: bookings.id, personId: bookings.personId, tripId: bookings.tripId })
       .from(bookings)
       .innerJoin(people, eq(people.id, bookings.personId))
-      .where(
-        and(eq(bookings.shopId, shop.id), isNull(people.anonymizedAt), isNull(people.deletedAt)),
-      )
+      .where(and(eq(bookings.shopId, shop.id), isNull(people.anonymizedAt)))
       .orderBy(bookings.personId);
     const erased = seats[0];
     const other = seats.find((seat) => seat.personId !== erased?.personId);
@@ -215,7 +213,7 @@ describe("the registry's erase fates", () => {
     // A record merged into the erased diver, still holding a note a writer
     // left on it after the merge: the erasure takes it with the survivor's.
     const [shell] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Merged Away Diver",
@@ -224,7 +222,7 @@ describe("the registry's erase fates", () => {
         mergedByPersonId: owner.id,
         deletedAt: nowDate(),
       })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!shell) throw new Error("fixture insert failed");
     await db.insert(schema.internalNotes).values({
       shopId: shop.id,

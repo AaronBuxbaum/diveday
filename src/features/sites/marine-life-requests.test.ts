@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { marineLifeRequests, people } from "@/db/schema/index";
+import { marineLifeRequests, peopleWithRemoved } from "@/db/schema/index";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { recordMarineLifeRequest } from "./marine-life-requests";
 
@@ -24,7 +24,7 @@ describe("marine-life requests", () => {
     const context = ctx;
     db = context.db;
     shopId = context.shop.id;
-    const [person] = await db.select({ id: people.id }).from(people).limit(1);
+    const [person] = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).limit(1);
     if (!person) throw new Error("seeded shop has no people");
     personId = person.id;
   });

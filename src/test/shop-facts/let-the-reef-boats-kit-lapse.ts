@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { createGearItem, recordGearService } from "@/db/gear/gear";
 import { boats, bookings, trips } from "@/db/schema/index";
@@ -27,7 +27,6 @@ export async function letTheReefBoatsKitLapse(
         eq(trips.shopId, shopId),
         eq(trips.title, REEF_TRIP_TITLE),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )

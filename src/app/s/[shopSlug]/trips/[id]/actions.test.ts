@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { bookingCapabilities, bookings, cards, people, shops } from "@/db/schema";
+import { bookingCapabilities, bookings, cards, peopleWithRemoved, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { issueBookingHandoff, readKnownDiver } from "@/features/bookings/booking-handoff/store";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -169,14 +169,14 @@ async function seats(db: AppDb, tripId: string) {
   return db
     .select({
       personId: bookings.personId,
-      email: people.email,
+      email: peopleWithRemoved.email,
       diveIntent: bookings.diveIntent,
       reEntryAsk: bookings.reEntryAsk,
       minorDeclaredAt: bookings.minorDeclaredAt,
       declaredAge: bookings.declaredAge,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(eq(bookings.tripId, tripId));
 }
 
@@ -371,9 +371,14 @@ describe("joining the wait list", () => {
     ).rejects.toThrow(/REDIRECT:.*\?interest=/);
 
     const [joiner] = await db
-      .select({ phone: people.phone })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "waiting@example.com")));
+      .select({ phone: peopleWithRemoved.phone })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "waiting@example.com"),
+        ),
+      );
     expect(joiner).toBeDefined();
     expect(joiner?.phone).toBeNull();
   });
@@ -485,13 +490,13 @@ describe("the readiness link after booking", () => {
       if (repointed || purpose !== "readiness") return;
       targetBookingId = bookingId;
       const [replacement] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId: shop.id,
           fullName: "Replacement Diver",
           email: "replacement@example.com",
         })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!replacement) throw new Error("replacement person was not created");
       await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, bookingId));
       repointed = true;
@@ -521,13 +526,13 @@ describe("the readiness link after booking", () => {
     capabilityIssueHook.beforeIssue = async ({ bookingId, purpose }) => {
       if (repointed || purpose !== "confirm") return;
       const [replacement] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId: shop.id,
           fullName: "Replacement Diver",
           email: "replacement@example.com",
         })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!replacement) throw new Error("replacement person was not created");
       await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, bookingId));
       repointed = true;
@@ -591,13 +596,13 @@ describe("unnamed companion seats", () => {
     expect(await post(shop.slug, tripId, form)).toBeNull();
     const rows = await db
       .select({
-        name: people.fullName,
-        email: people.email,
+        name: peopleWithRemoved.fullName,
+        email: peopleWithRemoved.email,
         held: bookings.identityUnconfirmedAt,
         bookedAs: bookings.identityBookedAs,
       })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(eq(bookings.tripId, tripId));
     expect(rows).toHaveLength(3);
     for (const number of [2, 3]) {

@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { type ComponentProps, useActionState, useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { fill } from "@/i18n/fill";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
 import {
@@ -43,7 +44,11 @@ export type ImportWizardAssist = {
   };
 };
 
-export function ImportWizard({
+export function ImportWizard(props: ComponentProps<typeof ImportWizardVisit>) {
+  return <ImportWizardVisit key={useRouter().bfcacheId} {...props} />;
+}
+
+function ImportWizardVisit({
   diversHref,
   intro,
   copy,
@@ -82,40 +87,11 @@ export function ImportWizard({
   const [mapped, setMapped] = useState<ImportAssist | null>(null);
   const [mapNothing, setMapNothing] = useState(false);
   const [mapping, startMapping] = useTransition();
-  const inputRef = useRef<HTMLInputElement>(null);
   // Bumped whenever the file in hand changes. An answer for an older file (a
   // mapping still running when the staffer picks another) is dropped, so the
   // preview never shows one file while the hidden `csv` posts another.
   const fileGeneration = useRef(0);
-  // The whole preview runs in the browser off this input's change event, so a
-  // file chosen before hydration is silently dropped. Marked here so a test can
-  // wait for the real thing rather than race it (same pattern as the booking
-  // party fields).
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-
-  // Import/export is security- and data-sensitive (AGENTS.md). This route has
-  // no dynamic id, so if `cacheComponents: true`'s Activity-based navigation
-  // is ever re-enabled, a stale parsed preview — and the hidden `csvText` a
-  // submit would commit — could otherwise survive a navigate-away-and-back
-  // for a file the staffer no longer has open (docs ADR
-  // 20260801-cache-components-activity-state, currently reverted, commit
-  // 100fcf8). Clear the whole preview on the leading edge of any
-  // (re)navigation, same pattern as InlineConfirm.
-  const pathname = usePathname();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pathname` is a trigger, not a value the effect body reads — any change clears the preview, which is the point.
-  useEffect(() => {
-    fileGeneration.current += 1;
-    setFileName(null);
-    setFileReadFailed(false);
-    setCsvText("");
-    setPrepared(null);
-    setMapped(null);
-    setManual({});
-    setMatches(null);
-    setMapNothing(false);
-    if (inputRef.current) inputRef.current.value = "";
-  }, [pathname]);
+  const hydrated = useHydrated();
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -241,7 +217,6 @@ export function ImportWizard({
         <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
           {fileName ? copy.chooseDifferentFile : copy.chooseFile}
           <input
-            ref={inputRef}
             type="file"
             accept=".csv,text/csv"
             data-hydrated={hydrated ? "true" : "false"}

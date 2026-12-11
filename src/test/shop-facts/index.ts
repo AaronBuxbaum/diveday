@@ -111,6 +111,7 @@ import {
 import { prepareSignedInDiver } from "./signed-in-diver";
 import { slideOneDepartureOntoAnother } from "./slide-one-departure-onto-another";
 import { seedDisconnectedSquareReceipt } from "./square-receipt";
+import { holdAStaffCalendarFeed } from "./staff-calendar-feed";
 import { standingCrewShifts, standingCrewShiftsArgs } from "./standing-crew-shifts";
 import {
   connectStripe,
@@ -208,6 +209,7 @@ const FACTS = {
   owedMoney: ({ db, shop, now }) => seedOwedMoney(db, shop.id, now),
   owedRefund: ({ db, shop }) => cancelADepartureSomebodyPaidFor(db, shop.id),
   stuckMediaDeletion: ({ db, shop, now }) => refuseAPhotoDelete(db, shop.id, now),
+  staffCalendarFeed: ({ db, shop, actorId }) => holdAStaffCalendarFeed(db, shop.id, actorId),
   owedErasures: ({ db, shop, actorId, now }) => oweStripeTwoErasures(db, shop.id, actorId, now),
   ratingWithheld: ({ db, shop, actorId }) =>
     hideEnoughReviewsToWithholdTheRating(db, shop.id, actorId),
@@ -274,7 +276,7 @@ const FACTS = {
     ({ db, shop, now }, args) => putABoatOnTheWater(db, shop, args, now),
     { privateOnly: true },
   ),
-  fiveDivePrint: ({ db, shop, now }) => logFiveDivesForPrint(db, shop, now),
+  fiveDivePrint: privateOnly(({ db, shop, now }) => logFiveDivesForPrint(db, shop, now)),
   flySafeFollowUp: ({ db, shop, now }) => failTheFlySafeCorrections(db, shop, now),
   publicStaffProfile: privateOnly(introduceAssignedInstructor),
   futureCrew: privateOnly(({ db, shop, now }) => crewARatingThatStartsTomorrow(db, shop, now)),
@@ -286,7 +288,7 @@ const FACTS = {
   mixedDepth: ({ db, shop, now }) => markTwoDepthsOnOneCharter(db, shop, now),
   mixedTraining: ({ db, shop, now }) => bookOneInstructorTwice(db, shop, now),
   boatPhoto: privateOnly(({ db, shop }) => giveTheFirstBoatAPhoto(db, shop)),
-  backupFailed: ({ db, shop, now }) => failTheLatestBackup(db, shop, now),
+  backupFailed: privateOnly(({ db, shop, now }) => failTheLatestBackup(db, shop, now)),
   staffSessionsSeenNow: privateOnly(({ db, shop, now }) => pinStaffSessionsSeenNow(db, shop, now)),
   disconnectedSquareReceipt: privateOnly(seedDisconnectedSquareReceipt),
   cashReceipt: privateOnly(({ db, shop, actorId, now }) => seedCashReceipt(db, shop, actorId, now)),
@@ -346,7 +348,9 @@ const FACTS = {
     handADiverTheNextDeparture(db, shop, args, now),
   ),
   accountToken: withArgs(accountTokenArgs, ({ db }, args) => mintAnAccountToken(db, args)),
-  contactEmailConfirmation: ({ db, shop }) => mintAContactEmailConfirmation(db, shop.id),
+  contactEmailConfirmation: privateOnly(({ db, shop }) =>
+    mintAContactEmailConfirmation(db, shop.id),
+  ),
   demoPreview: withArgs(demoPreviewArgs, ({ db, now }, args) => buildADemoPreview(db, args, now)),
   diverSignIn: withArgs(emailArgs, ({ db, shop }, args) => mintADiverSignIn(db, shop.id, args)),
   courtesyEmailUnsubscribe: withArgs(emailArgs, ({ db, shop }, args) =>
@@ -414,7 +418,12 @@ export function knownFactNames(): string[] {
 }
 
 /** One entry of a caller's list: a fact or set by name, or a fact with its arguments. */
-export type FactRequest = string | ({ name: string } & Record<string, unknown>);
+export type FactRequest =
+  | FactName
+  | keyof typeof FACT_SETS
+  | ({ name: FactName } & Record<string, unknown>);
+
+type FactAsked = string | ({ name: string } & Record<string, unknown>);
 
 /** A fact the door will write, with the arguments its schema accepted. */
 export type ResolvedFact = { name: FactName; args: unknown; privateOnly: boolean };
@@ -429,7 +438,7 @@ export type FactResolution =
  * A set expands to its members; naming one fact twice with arguments is refused,
  * because which of the two was meant is the caller's to say.
  */
-export function resolveFacts(requested: readonly FactRequest[]): FactResolution {
+export function resolveFacts(requested: readonly FactAsked[]): FactResolution {
   const unknown: string[] = [];
   const invalid: Array<{ name: string; issues: string[] }> = [];
   const wanted = new Map<FactName, unknown>();
@@ -486,7 +495,7 @@ export function resolveFacts(requested: readonly FactRequest[]): FactResolution 
  * error. A fact that cannot be written throws {@link FactRefused}.
  */
 export async function applyFacts(
-  requested: readonly FactRequest[],
+  requested: readonly FactAsked[],
   context: FactContext,
 ): Promise<Record<string, unknown>> {
   const resolved = resolveFacts(requested);

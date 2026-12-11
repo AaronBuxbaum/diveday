@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { askAnytime, issueInterestUnsubscribeToken } from "@/db/bookings/interests";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { findOrCreatePerson } from "@/db/people/people";
-import { interests, people, shops, userAccounts } from "@/db/schema/index";
+import { interests, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper/store";
@@ -90,9 +90,9 @@ async function fixture() {
       .from(interests)
       .where(eq(interests.id, joined.interestId));
     const [courtesy] = await db
-      .select({ at: people.courtesyEmailOptOutAt })
-      .from(people)
-      .where(eq(people.id, person.id));
+      .select({ at: peopleWithRemoved.courtesyEmailOptOutAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     const [digest] = await db
       .select({ on: userAccounts.weeklyDigest })
       .from(userAccounts)
@@ -245,7 +245,10 @@ describe("the one unsubscribe resolver", () => {
       const { db, shop, tokens, state } = await fixture();
       const [staff] = await listStaff(db, shop.id);
       if (!staff) throw new Error("fixture staff missing");
-      await db.update(people).set({ deletedAt: at }).where(eq(people.id, staff.person.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: at })
+        .where(eq(peopleWithRemoved.id, staff.person.id));
 
       expect(await resolveUnsubscribeToken(db, tokens.weeklyDigest)).toBeNull();
       expect(await unsubscribeByToken(db, { token: tokens.weeklyDigest, now: at })).toBeNull();

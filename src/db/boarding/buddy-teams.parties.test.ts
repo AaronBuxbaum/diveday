@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, people, shops } from "@/db/schema";
+import { bookings, cards, courses, peopleWithRemoved, shops } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { partyLeftReason } from "@/lib/boarding/party-teams";
@@ -171,7 +171,7 @@ describe("which parties one tap leaves for the divemaster", () => {
     for (const member of members) {
       made += 1;
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId,
           fullName: `Party member ${made}`,
@@ -179,7 +179,7 @@ describe("which parties one tap leaves for the divemaster", () => {
             member.dateOfBirth ??
             (member.age === null ? null : bornYearsBefore(trip.startsAt, member.age)),
         })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!person) throw new Error("person not created");
       const card = member.card ?? true;
       if (card !== false) {
@@ -650,9 +650,9 @@ describe("which parties one tap leaves for the divemaster", () => {
       const confirmed = partyConfirmKey(ids);
       // A third seat books into the party between the panel's render and the tap.
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Late joiner" })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!person) throw new Error("person not created");
       await db.insert(bookings).values({
         shopId: shop.id,

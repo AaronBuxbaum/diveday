@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
-import { trips } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { seedOperationalTrust } from "./operational-trust";
@@ -49,9 +49,9 @@ describe("operational trust trouble states", () => {
       radio: { callSign: "TRUST1" },
     });
     const [trip] = await db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(eq(trips.id, state.tripId));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, state.tripId));
     expect(trip?.boatId).toBe(state.replacementBoatId);
   });
 

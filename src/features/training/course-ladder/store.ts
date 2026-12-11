@@ -14,11 +14,17 @@ import {
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, cards, courses, people, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  courses,
+  includingDeleted,
+  people,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import {
   liveBookingJoin,
-  livePerson,
-  liveTrip,
   notRehearsal,
   tripAssignedCrewCount,
   tripBoatCapacity,
@@ -115,28 +121,28 @@ export async function getCourseLadder(
                 eq(trips.courseId, course.id),
                 gte(trips.startsAt, since),
                 lt(trips.startsAt, sailedBefore),
-                liveTrip(),
-                notRehearsal(),
+                notRehearsal(trips),
                 notInArray(bookings.status, ["cancelled", "no_show"]),
-                livePerson(),
                 isNull(people.mergedIntoPersonId),
               ),
             )
         : await db
             .selectDistinct({ personId: people.id, fullName: people.fullName })
             .from(cards)
-            .innerJoin(trips, eq(trips.id, cards.issuedFromTripId))
+            .innerJoin(
+              includingDeleted(tripsWithDeleted),
+              eq(tripsWithDeleted.id, cards.issuedFromTripId),
+            )
             .innerJoin(people, eq(people.id, cards.personId))
             .where(
               and(
                 eq(cards.shopId, shopId),
                 eq(cards.kind, "level"),
-                eq(trips.shopId, shopId),
-                eq(trips.courseId, course.id),
+                eq(tripsWithDeleted.shopId, shopId),
+                eq(tripsWithDeleted.courseId, course.id),
                 isNull(cards.deletedAt),
                 isNotNull(cards.issuedByShopAt),
                 gte(cards.issuedByShopAt, since),
-                livePerson(),
                 isNull(people.mergedIntoPersonId),
               ),
             );
@@ -151,8 +157,7 @@ export async function getCourseLadder(
             eq(bookings.shopId, shopId),
             inArray(bookings.personId, ids),
             eq(trips.courseId, next.id),
-            liveTrip(),
-            notRehearsal(),
+            notRehearsal(trips),
             notInArray(bookings.status, ["cancelled", "no_show"]),
           ),
         );
@@ -183,7 +188,6 @@ export async function getCourseLadder(
                 isNotNull(people.email),
                 isNull(people.courtesyEmailOptOutAt),
                 isNull(people.anonymizedAt),
-                livePerson(),
               ),
             )
         : [],
@@ -259,7 +263,7 @@ async function ladderFacts(
       db
         .select({ id: people.id, dateOfBirth: people.dateOfBirth })
         .from(people)
-        .where(and(eq(people.shopId, shopId), inArray(people.id, personIds), livePerson())),
+        .where(and(eq(people.shopId, shopId), inArray(people.id, personIds))),
   ]);
   for (const row of births) facts.set(row.id, { heldLevels: [], dateOfBirth: row.dateOfBirth });
   for (const card of levelRows) {
@@ -291,7 +295,7 @@ export async function ladderInviteRefusal(
     })
     .from(trips)
     .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, input.shopId)))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!session) return "not_a_course_session";
   const facts = await ladderFacts(db, input.shopId, [input.personId]);
@@ -311,30 +315,32 @@ async function nextSessionsFor(
 ): Promise<Map<string, NonNullable<LadderStep["nextSession"]>>> {
   const rows = await db
     .select({
-      tripId: trips.id,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      capacity: trips.capacity,
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
+      startsAt: tripsWithDeleted.startsAt,
+      capacity: tripsWithDeleted.capacity,
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
       booked: count(bookings.id),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        inArray(trips.courseId, courseIds),
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        gt(trips.startsAt, now),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          inArray(tripsWithDeleted.courseId, courseIds),
+          notRehearsal(tripsWithDeleted),
+          eq(tripsWithDeleted.status, "scheduled"),
+          eq(tripsWithDeleted.isPrivate, false),
+          gt(tripsWithDeleted.startsAt, now),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const soonest = new Map<string, NonNullable<LadderStep["nextSession"]>>();
   for (const row of rows) {
     if (!row.courseId || soonest.has(row.courseId)) continue;
@@ -395,7 +401,7 @@ export async function nextCourseForDiver(
             isNull(cards.deletedAt),
           ),
         )
-        .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson())),
+        .where(and(eq(people.id, personId), eq(people.shopId, shopId))),
     () =>
       db
         .selectDistinct({ courseId: trips.courseId })
@@ -406,7 +412,6 @@ export async function nextCourseForDiver(
             eq(bookings.shopId, shopId),
             eq(bookings.personId, personId),
             isNotNull(trips.courseId),
-            liveTrip(),
             notInArray(bookings.status, ["cancelled", "no_show"]),
           ),
         ),

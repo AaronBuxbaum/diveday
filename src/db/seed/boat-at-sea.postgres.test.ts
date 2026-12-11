@@ -4,12 +4,12 @@ import { expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import {
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -41,7 +41,7 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
     if (!shop) throw new Error("shop missing");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: AT_SEA_DAY_TITLE,
@@ -52,7 +52,7 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
       .returning();
     if (!trip) throw new Error("trip missing");
     const [captain, guide] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Race Captain" },
         { shopId: shop.id, fullName: "Race Guide" },
@@ -94,13 +94,13 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
 
     expect((await first) + (await second)).toBe(1);
     const guideBack = await pg.db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.crewPersonId, guide.id),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, guide.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
         ),
       );
     expect(guideBack).toHaveLength(1);

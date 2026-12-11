@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { nowMs } from "@/lib/time/clock";
@@ -15,9 +15,9 @@ describe("readDayLoadOut (in-memory PGlite)", () => {
   it("adds each departure's own tank tiles, and says nothing for an empty day", async () => {
     const { db, shop } = ctx;
     const [first] = await db
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.status, "scheduled")))
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.status, "scheduled")))
       .limit(1);
     if (!first) throw new Error("demo trip missing");
     const now = new Date(nowMs());

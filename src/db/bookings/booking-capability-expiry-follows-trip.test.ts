@@ -2,7 +2,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookingCapabilities, trips } from "@/db/schema";
+import { bookingCapabilities, tripsWithDeleted } from "@/db/schema";
 import { editTripSection, moveTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
@@ -82,9 +82,9 @@ describe("a moved departure's links", () => {
     expect(edited.ok).toBe(true);
 
     const [saved] = await db
-      .select({ endsAt: trips.endsAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     if (!saved) throw new Error("expected the trip");
     const target = capabilityExpiryFor(saved.endsAt, nowDate()).getTime();
     for (const row of (await expiries(db, bookingId)).filter((r) => r.purpose !== "handoff")) {

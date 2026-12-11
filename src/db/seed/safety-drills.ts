@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
@@ -40,13 +40,7 @@ export async function seedSafetyDrills(db: DbExecutor, shopId: string) {
     .select({ id: people.id, role: personRoles.role })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    );
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const recorder = staff.find((member) => member.role === "owner")?.id;
   if (!recorder) return;
   const participants = [...new Set(staff.map((member) => member.id))];

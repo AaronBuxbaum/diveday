@@ -17,7 +17,7 @@ import {
 import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
 import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
 import { appNowTimestamp } from "./columns";
-import { type certificationLevel, type diveSpecialty, people, shops } from "./core";
+import { type certificationLevel, type diveSpecialty, peopleWithRemoved, shops } from "./core";
 import { requirementColumns } from "./requirement";
 
 /**
@@ -325,7 +325,9 @@ export const diveSites = pgTable(
      */
     planningNote: text("planning_note"),
     planningNoteAt: timestamp("planning_note_at", { withTimezone: true }),
-    planningNoteByPersonId: uuid("planning_note_by_person_id").references(() => people.id),
+    planningNoteByPersonId: uuid("planning_note_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * **A site closed for a while** (glossary "Site closure"):
      * a shop-local calendar window, both ends inclusive, and the shop's one-line
@@ -532,7 +534,7 @@ export const marineLifeRequests = pgTable(
     /** Whoever was at the form; the person to ask what they meant. */
     requestedByPersonId: uuid("requested_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /**
      * What the staffer typed into the picker, verbatim and trimmed. Free text
      * because that is the point — a common name, a Latin binomial, or a

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
+import { notificationDeliveries, notificationSendQueue, peopleWithRemoved } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
@@ -45,9 +45,11 @@ async function shortDeparture(divers: Array<{ name: string; email?: string; phon
     bookingIds.push(outcome.bookingId);
     if (diver.phone) {
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ phone: diver.phone })
-        .where(and(eq(people.shopId, shop.id), eq(people.fullName, diver.name)));
+        .where(
+          and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, diver.name)),
+        );
     }
   }
   return { db, trip, bookingIds };

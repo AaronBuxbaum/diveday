@@ -1,24 +1,37 @@
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, max, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getViewSelectedFields,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  ne,
+} from "drizzle-orm";
 import { listDepartureRollCallByTrip, readAfterDiveRollCallByTrip } from "@/db/boarding/manifests";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst, oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import {
   bookings,
+  crewMarks,
   diveSites,
   executedDives,
+  includingRemoved,
   notificationDeliveries,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  seatMarks,
   tripAssignments,
   tripDives,
   trips,
 } from "@/db/schema";
 import { AT_SEA_DUSK_TITLE, DEMO_SHOP_TIMEZONE, demoFinishedDuskDeparture } from "@/db/seed";
 import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { listShopDayDepartures, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import {
   listCrewRecapPhotosForTrips,
   listRecapPhotosForTrips,
@@ -113,12 +126,11 @@ async function dayTrips(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         // A cancelled trip never sailed; it has no end-state to confirm.
         eq(trips.status, "scheduled"),
         // diveday:allow-rehearsal: Today keeps a rehearsal in the water on its spine; a past day does not.
-        ...(options.rehearsals === false ? [notRehearsal()] : []),
+        ...(options.rehearsals === false ? [notRehearsal(trips)] : []),
         ...(options.tripId ? [eq(trips.id, options.tripId)] : []),
         gte(trips.startsAt, bounds.from),
         lt(trips.startsAt, bounds.to),
@@ -223,7 +235,7 @@ async function dayTrips(
       .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
+      .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
     // Their results, joined back to the roster with the same guard
     // `listRollCallGaps` uses, so a person taken off the trip cannot answer
     // for it. Oldest first: the last row read per (trip, person, checkpoint)
@@ -231,25 +243,19 @@ async function dayTrips(
     // walks it in.
     db
       .select({
-        event: rollCallEvents,
-        day: rollCallDayIndex(),
+        event: getViewSelectedFields(crewMarks),
+        day: rollCallDayIndex(crewMarks),
       })
-      .from(rollCallEvents)
+      .from(crewMarks)
       .innerJoin(
         tripAssignments,
         and(
-          eq(tripAssignments.tripId, rollCallEvents.tripId),
-          eq(tripAssignments.personId, rollCallEvents.crewPersonId),
+          eq(tripAssignments.tripId, crewMarks.tripId),
+          eq(tripAssignments.personId, crewMarks.crewPersonId),
         ),
       )
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          crewMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
-      .orderBy(...oldestMarkFirst()),
+      .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+      .orderBy(...oldestMarkFirst(crewMarks)),
     // **D24** — dives whose actual site was not the planned one. A dive with no
     // planned site is deliberately not a change: there was no plan to depart
     // from, and "the plan changed" would be the surface inventing one.
@@ -272,7 +278,6 @@ async function dayTrips(
       )
       .where(
         and(
-          liveTrip(),
           eq(executedDives.shopId, shopId),
           inArray(executedDives.tripId, tripIds),
           isNull(executedDives.deletedAt),
@@ -522,7 +527,6 @@ async function demoDuskCarryover(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.title, AT_SEA_DUSK_TITLE),
@@ -645,49 +649,53 @@ export async function listHeadCountCloses(
     db
       .select({ id: trips.id, plannedDives: trips.plannedDives })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]), liveTrip())),
+      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]))),
     db
       .select({
-        tripId: rollCallEvents.tripId,
-        checkpoint: rollCallEvents.checkpoint,
-        occurredAt: rollCallEvents.occurredAt,
-        createdAt: rollCallEvents.createdAt,
-        seq: rollCallEvents.seq,
-        closedBy: people.fullName,
+        tripId: seatMarks.tripId,
+        checkpoint: seatMarks.checkpoint,
+        occurredAt: seatMarks.occurredAt,
+        createdAt: seatMarks.createdAt,
+        seq: seatMarks.seq,
+        closedBy: peopleWithRemoved.fullName,
       })
-      .from(rollCallEvents)
-      .innerJoin(people, eq(people.id, rollCallEvents.recordedByPersonId))
+      .from(seatMarks)
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, seatMarks.recordedByPersonId),
+      )
       .where(
         and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.tripId, [...tripIds]),
-          ne(rollCallEvents.status, "cleared"),
+          eq(seatMarks.shopId, shopId),
+          inArray(seatMarks.tripId, [...tripIds]),
+          ne(seatMarks.status, "cleared"),
         ),
       )
-      .orderBy(...newestMarkFirst()),
+      .orderBy(...newestMarkFirst(seatMarks)),
     crewClosedTripIds.length === 0
       ? []
       : db
           .select({
-            tripId: rollCallEvents.tripId,
-            checkpoint: rollCallEvents.checkpoint,
-            occurredAt: rollCallEvents.occurredAt,
-            createdAt: rollCallEvents.createdAt,
-            seq: rollCallEvents.seq,
-            closedBy: people.fullName,
+            tripId: crewMarks.tripId,
+            checkpoint: crewMarks.checkpoint,
+            occurredAt: crewMarks.occurredAt,
+            createdAt: crewMarks.createdAt,
+            seq: crewMarks.seq,
+            closedBy: peopleWithRemoved.fullName,
           })
-          .from(rollCallEvents)
-          .innerJoin(people, eq(people.id, rollCallEvents.recordedByPersonId))
+          .from(crewMarks)
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, crewMarks.recordedByPersonId),
+          )
           .where(
             and(
-              eq(rollCallEvents.shopId, shopId),
-              crewMarks(),
-              inArray(rollCallEvents.tripId, crewClosedTripIds),
-              ne(rollCallEvents.status, "cleared"),
+              eq(crewMarks.shopId, shopId),
+              inArray(crewMarks.tripId, crewClosedTripIds),
+              ne(crewMarks.status, "cleared"),
             ),
           )
-          .orderBy(...newestMarkFirst()),
+          .orderBy(...newestMarkFirst(crewMarks)),
   ]);
   const closingCheckpoint = new Map(
     tripRows.map((trip) => [trip.id, rollCallCheckpoints(trip.plannedDives).at(-1) ?? "departure"]),
@@ -727,15 +735,14 @@ export async function listNotBackAfterDive(
   const firstDive = new Map<string, number>();
   if (tripIds.length === 0) return firstDive;
   const rows = await db
-    .select({ tripId: rollCallEvents.tripId, checkpoint: rollCallEvents.checkpoint })
-    .from(rollCallEvents)
+    .select({ tripId: seatMarks.tripId, checkpoint: seatMarks.checkpoint })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-        eq(rollCallEvents.status, "not_boarded"),
-        ne(rollCallEvents.checkpoint, "departure"),
+        eq(seatMarks.shopId, shopId),
+        inArray(seatMarks.tripId, [...tripIds]),
+        eq(seatMarks.status, "not_boarded"),
+        ne(seatMarks.checkpoint, "departure"),
       ),
     );
   for (const row of rows) {
@@ -769,14 +776,7 @@ export async function shopHasSailedBefore(
   const [row] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(
-      and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        lt(trips.endsAt, before),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), lt(trips.endsAt, before)))
     .limit(1);
   return Boolean(row);
 }

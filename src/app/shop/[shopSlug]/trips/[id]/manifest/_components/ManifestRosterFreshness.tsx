@@ -15,7 +15,9 @@ import {
   sessionInvalidationGeneration,
   subscribeSessionInvalidation,
 } from "@/components/session-invalidation";
-import { useGraceWindow } from "@/components/use-grace-window";
+import { useDeadlinePassed } from "@/components/use-deadline-passed";
+import { useHydrated } from "@/components/use-hydrated";
+import { useOnline } from "@/components/use-online";
 import { nowMs } from "@/lib/time/clock";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
 
@@ -56,9 +58,14 @@ export function ManifestRosterFreshness({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const drawnWithThePage = !useHydrated();
+  const [firstCheckHeld] = useState(drawnWithThePage);
+  const [firstCheckDeadline] = useState(() => performance.now() + READ_DEADLINE_MS);
+  const firstCheckOverdue = useDeadlinePassed(firstCheckDeadline);
+  const [firstCheckAnswered, setFirstCheckAnswered] = useState(false);
+  const online = useOnline();
   const [requestToken, setRequestToken] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const firstCheck = useGraceWindow(READ_DEADLINE_MS);
   const [confirmedHistory, setConfirmedHistory] = useState<{
     scope: string;
     generation: number;
@@ -81,6 +88,7 @@ export function ManifestRosterFreshness({
     if (!navigator.onLine || sessionInvalidated.current) {
       activeToken.current = null;
       setRequestToken(null);
+      setFirstCheckAnswered(true);
       return false;
     }
     if (!historyScope) {
@@ -121,10 +129,9 @@ export function ManifestRosterFreshness({
     sessionInvalidated.current = false;
     const unsubscribeReread = subscribeManifestReread(tripId, requestRead);
     if (!isManifestRereadRunning(tripId, requestRead)) requestRead();
-    if (!navigator.onLine) firstCheck.close();
     window.addEventListener("online", requestRead);
     const offline = () => {
-      firstCheck.close();
+      setFirstCheckAnswered(true);
       confirmedRef.current = false;
       activeToken.current = null;
       requested.current = null;
@@ -148,7 +155,7 @@ export function ManifestRosterFreshness({
       unsubscribeStale();
       unsubscribeReread();
     };
-  }, [requestRead, tripId, firstCheck.close]);
+  }, [requestRead, tripId]);
 
   useLayoutEffect(() => {
     if (
@@ -187,6 +194,7 @@ export function ManifestRosterFreshness({
     const controller = new AbortController();
     const sessionGeneration = sessionInvalidationGeneration();
     let unsubscribeCommit = () => {};
+    let superseded = false;
     const timeout = setTimeout(() => controller.abort(), 10_000);
     void fetch(`/api/offline-manifests/${tripId}/roster-confirmation`, {
       method: "POST",
@@ -203,6 +211,7 @@ export function ManifestRosterFreshness({
       signal: controller.signal,
     })
       .then((response) => {
+        if (response.status !== 204 || response.redirected) setFirstCheckAnswered(true);
         if (
           response.status !== 204 ||
           response.redirected ||
@@ -247,12 +256,16 @@ export function ManifestRosterFreshness({
             label: readCompletedLabel,
           });
           setConfirmed(true);
+          setFirstCheckAnswered(true);
         };
         if (requireCommit) unsubscribeCommit = subscribeManifestRosterCommit(tripId, finish);
         finish();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!superseded) setFirstCheckAnswered(true);
+      });
     return () => {
+      superseded = true;
       controller.abort();
       unsubscribeCommit();
       clearTimeout(timeout);
@@ -296,22 +309,24 @@ export function ManifestRosterFreshness({
     confirmedHistory.generation === sessionInvalidationGeneration()
       ? confirmedHistory.label
       : "";
-  const freshness = confirmed && historicalLabel ? "confirmed" : "unconfirmed";
-  if (compact && freshness === "confirmed")
+  const checkingQuietly = firstCheckHeld && online && !firstCheckAnswered && !firstCheckOverdue;
+  const freshness =
+    confirmed && historicalLabel ? "confirmed" : checkingQuietly ? "checking" : "unconfirmed";
+  if (compact && freshness !== "unconfirmed")
     return <span hidden data-roster-freshness={freshness} />;
-  if (freshness === "unconfirmed" && firstCheck.open && !historicalLabel)
-    return (
-      <p
-        role="status"
-        data-roster-freshness="checking"
-        className="invisible text-sm font-medium text-muted"
-      >
-        <span>{copy.unconfirmed}</span>
-      </p>
-    );
   return (
     <p role="status" data-roster-freshness={freshness} className="text-sm font-medium text-muted">
-      <span>{freshness === "confirmed" ? copy.confirmed : copy.unconfirmed}</span>
+      {freshness === "checking" && drawnWithThePage ? (
+        <span className="roster-warning-held">{copy.unconfirmed}</span>
+      ) : (
+        <span>
+          {
+            { confirmed: copy.confirmed, checking: "\u00a0", unconfirmed: copy.unconfirmed }[
+              freshness
+            ]
+          }
+        </span>
+      )}
       {historicalLabel ? (
         <>
           {" "}

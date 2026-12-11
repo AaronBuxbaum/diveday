@@ -194,6 +194,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Payout
 - Pricing configuration
 - Promotional trip credit
+- Receipt after a refund
 - Recorded collection
 - Recorded purchase
 - Recorded receipt day summary

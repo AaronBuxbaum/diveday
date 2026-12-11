@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, people, personRoles, userAccounts, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, userAccounts, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
@@ -277,7 +277,10 @@ describe("the in-person attestor must be live staff (defense in depth)", () => {
     const staff = await liveStaff(db, shop.id);
     // `deleteDiver`'s soft delete, which touches nothing but this column — the
     // staff roles that authorized them are all still sitting there.
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     expect(
       await recordInPersonWaiver(db, {
@@ -372,7 +375,10 @@ describe("the in-person attestor must be live staff (defense in depth)", () => {
     const staff = await liveStaff(db, shop.id);
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     expect(
       await recordInPersonWaiver(db, {

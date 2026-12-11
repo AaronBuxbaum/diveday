@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { editTripConditions } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -30,8 +30,8 @@ async function reminderContext() {
   const bookingId = party.bookings[0].bookingId;
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-wren@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-wren@example.com"));
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
   return { db, shop, reef, bookingId, personId: person.id, inWeekBucket };
 }
@@ -42,7 +42,10 @@ const emailsFor = (email: ReturnType<typeof fakeEmail>, bookingId: string) =>
 describe("the night-before brief on WhatsApp", () => {
   it("puts the night-before conditions and contact on WhatsApp, not the SMS or the email", async () => {
     const { db, shop, reef, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     await editTripConditions(db, shop.id, reef.id, {
       conditionsSummary: "Warm and glassy — a perfect first-dive day",
       waterTemperatureC: 27,
@@ -85,7 +88,10 @@ describe("the night-before brief on WhatsApp", () => {
     // shop's two display settings differ, and the text must follow them or it
     // will disagree with the trip page it links to.
     const { db, shop, reef, personId } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     await editTripConditions(db, shop.id, reef.id, {
       waterTemperatureC: 27,
       visibilityMeters: 20,

@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import {
   bookings as bookingsTable,
-  people,
+  peopleWithRemoved,
   personRoles as personRolesTable,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips/trips";
@@ -41,9 +41,9 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
   async function divemaster(name: string) {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: name })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("fixture insert failed");
     await db.insert(personRolesTable).values({ personId: person.id, role: "divemaster" });
     return person.id;
@@ -303,9 +303,9 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
       .returning();
     if (!later) throw new Error("fixture trip not created");
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     const [staff] = await listStaff(db, shop.id);
     if (!diver || !staff) throw new Error("seed people missing");

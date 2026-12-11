@@ -6,17 +6,17 @@ import { hasMoveAsk, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { listTripActivity } from "@/db/platform/operations";
 import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   cards,
   courses,
   dateRequestOfferBookings,
   inboundMessages,
   interests,
-  people,
+  peopleWithRemoved,
   tripHelpRequests,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listCatchUpSince, markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
@@ -159,12 +159,12 @@ describe("moveBooking", () => {
     // strip read: one fewer here, one more there.
     const lines = await db
       .select({
-        tripId: activityEvents.tripId,
-        code: activityEvents.code,
-        params: activityEvents.params,
+        tripId: activityEventsAllAudiences.tripId,
+        code: activityEventsAllAudiences.code,
+        params: activityEventsAllAudiences.params,
       })
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, seat.bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, seat.bookingId));
     expect(
       lines.map((line) => ({ tripId: line.tripId, kind: catchUpKind(line.code, line.params) })),
     ).toEqual(
@@ -408,9 +408,9 @@ describe("moveBooking", () => {
     // The new departure's conditions were posted before the diver had any
     // reason to read them: a stamp carried over would say they had.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ conditionsUpdatedAt: new Date(nowMs() - DAY_MS) })
-      .where(eq(trips.id, to.id));
+      .where(eq(tripsWithDeleted.id, to.id));
     await db
       .update(bookings)
       .set({
@@ -501,7 +501,10 @@ describe("moveSeat (the consequence path)", () => {
       hours: 24,
       recipientEmail: "ada-other@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, to.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, to.id));
     const email = fakeEmail();
     const moved = await moveSeat(
       db,
@@ -617,12 +620,12 @@ describe("moveSeat (the consequence path)", () => {
     expect(await codes(to.id)).toContain("seat_moved_here");
     // Both lines name whose seat by record, written with the move.
     const subjects = await db
-      .select({ subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
+      .select({ subject: activityEventsAllAudiences.subjectPersonId })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          inArray(activityEvents.tripId, [from.id, to.id]),
-          inArray(activityEvents.code, ["seat_moved_away", "seat_moved_here"]),
+          inArray(activityEventsAllAudiences.tripId, [from.id, to.id]),
+          inArray(activityEventsAllAudiences.code, ["seat_moved_away", "seat_moved_here"]),
         ),
       );
     expect(subjects).toHaveLength(2);
@@ -639,9 +642,9 @@ describe("listSeatMoveTargets", () => {
     expect(ids).toContain(to.id);
     expect(ids).not.toContain(from.id);
     const sessions = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.courseId)));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), isNotNull(tripsWithDeleted.courseId)));
     for (const session of sessions) expect(ids).not.toContain(session.id);
     expect(targets.map((target) => target.startsAt.getTime())).toEqual(
       [...targets.map((target) => target.startsAt.getTime())].sort((a, b) => a - b),
@@ -707,7 +710,10 @@ describe("moveBooking between sessions of one course", () => {
       birthday.getUTCMonth() + 1,
     ).padStart(2, "0")}-${String(birthday.getUTCDate()).padStart(2, "0")}`;
     const student = await seatOn(db, shop.id, later.id, "Young Student");
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, student.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await move(db, shop.id, later.id, earlier.id, student.bookingId)).toEqual({
       ok: false,

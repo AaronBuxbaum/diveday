@@ -1,6 +1,6 @@
 import { inboundReplyAddress } from "@/lib/messages/inbox";
 import { configuredValue } from "@/lib/platform/configured";
-import type { NotificationEnvironment } from "./provider";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * Where a diver's reply is addressed (ADR 20260907-two-way-inbox).
@@ -18,14 +18,14 @@ import type { NotificationEnvironment } from "./provider";
 export const DEFAULT_INBOUND_EMAIL_DOMAIN = "inbound.ses.dive.day";
 
 /** The receiving domain, or undefined when inbound mail is switched off. */
-export function inboundEmailDomain(env: NotificationEnvironment = process.env): string | undefined {
+export function inboundEmailDomain(env: Environment = liveEnvironment()): string | undefined {
   return configuredValue(env.EMAIL_INBOUND_DOMAIN, DEFAULT_INBOUND_EMAIL_DOMAIN)?.toLowerCase();
 }
 
 /** `reply+<token>@<domain>` for one shop, or undefined when inbound mail is switched off. */
 export function shopInboundReplyAddress(
   inboundEmailToken: string,
-  env: NotificationEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): string | undefined {
   const domain = inboundEmailDomain(env);
   return domain ? inboundReplyAddress(inboundEmailToken, domain) : undefined;

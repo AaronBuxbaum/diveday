@@ -8,7 +8,12 @@ import {
 import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEvents, people, shops } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
@@ -52,14 +57,17 @@ export async function readBookkeeper(
       email: shops.bookkeeperEmail,
       setAt: shops.bookkeeperEmailSetAt,
       setByPersonId: shops.bookkeeperEmailSetByPersonId,
-      setByName: people.fullName,
+      setByName: peopleWithRemoved.fullName,
       confirmedAt: shops.bookkeeperConfirmedAt,
       bouncedAt: shops.bookkeeperBouncedAt,
     })
     .from(shops)
     .leftJoin(
-      people,
-      and(eq(people.id, shops.bookkeeperEmailSetByPersonId), eq(people.shopId, shops.id)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, shops.bookkeeperEmailSetByPersonId),
+        eq(peopleWithRemoved.shopId, shops.id),
+      ),
     )
     .where(eq(shops.id, shopId))
     .limit(1);
@@ -563,7 +571,7 @@ export async function stopBookkeeperByToken(
     if (!spent || !row?.email || row.email.toLowerCase() !== spent.subjectId) return null;
     await tx.update(shops).set(BOOKKEEPER_CLEARED).where(eq(shops.id, row.id));
     await withdrawUnspentCapabilities(tx, { purpose: "bookkeeper_stop", shopId: row.id });
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: row.id,
       actorPersonId: null,
       systemReason: "bookkeeper_stopped",

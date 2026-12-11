@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, createBookingParty } from "./bookings";
@@ -34,9 +34,9 @@ describe("a booking's declared age", () => {
     ]);
     if (!outcome.ok) throw new Error(`setup booking failed: ${outcome.reason}`);
     const seats = await db
-      .select({ name: people.fullName, declaredAge: bookings.declaredAge })
+      .select({ name: peopleWithRemoved.fullName, declaredAge: bookings.declaredAge })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(eq(bookings.tripId, open.id));
     const age = new Map(seats.map((seat) => [seat.name, seat.declaredAge]));
     expect(age.get("Ines Marlow")).toBeNull();

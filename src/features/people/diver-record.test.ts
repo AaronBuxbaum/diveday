@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people } from "@/db/schema/index";
+import { peopleWithRemoved } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { loadDiverGear } from "./diver-record";
 
@@ -9,7 +9,11 @@ const ctx = fileScopedShopContext();
 describe("loadDiverGear", () => {
   it("offers the rent door only when the shop has a fleet and the record is live", async () => {
     const { db, shop } = ctx;
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("seeded person missing");
 
     const live = await loadDiverGear(db, shop, person.id, { removed: false });

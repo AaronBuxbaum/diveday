@@ -1,7 +1,12 @@
-import { and, asc, eq, gte, inArray, min, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, min, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, trips, type WaiverRecord, waiverRecords, waiverTemplates } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  tripsWithDeleted,
+  type WaiverRecord,
+  waiverRecords,
+  waiverTemplates,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowMs } from "@/lib/time/clock";
 import {
@@ -105,15 +110,17 @@ async function earliestDepartureByPerson(
   shopId: string,
 ): Promise<Map<string, Date>> {
   const rows = await db
-    .select({ personId: bookings.personId, startsAt: min(trips.startsAt) })
+    .select({ personId: bookings.personId, startsAt: min(tripsWithDeleted.startsAt) })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
         seatNotCancelled,
-        liveTrip(),
-        gte(trips.startsAt, at(-SIGNING_SPREAD_DAYS - 1, 0)),
+        gte(tripsWithDeleted.startsAt, at(-SIGNING_SPREAD_DAYS - 1, 0)),
       ),
     )
     .groupBy(bookings.personId);

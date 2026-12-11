@@ -1,10 +1,21 @@
 import { and, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  courses,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  shops,
+  tripDives,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -54,36 +65,37 @@ export type MarkTrainingDiveOutcome =
 
 /** The seat a writer locks before it reads or changes the mark. */
 async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
-  const [seat] = await tx
-    .select({
-      bookingId: bookings.id,
-      personId: bookings.personId,
-      diverName: people.fullName,
-      status: bookings.status,
-      participantType: bookings.participantType,
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      minorDeclaredAt: bookings.minorDeclaredAt,
-      enrollmentBookingId: bookings.trainingEnrollmentBookingId,
-      tripId: trips.id,
-      tripStatus: trips.status,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-    })
-    .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(bookings.id, bookingId),
-        eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
-        liveTrip(),
+  const [seat] = await lockSeatRows(
+    tx
+      .select({
+        bookingId: bookings.id,
+        personId: bookings.personId,
+        diverName: peopleWithRemoved.fullName,
+        status: bookings.status,
+        participantType: bookings.participantType,
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        minorDeclaredAt: bookings.minorDeclaredAt,
+        enrollmentBookingId: bookings.trainingEnrollmentBookingId,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
+        courseId: tripsWithDeleted.courseId,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
+      })
+      .from(bookings)
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(peopleWithRemoved.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
       ),
-    )
-    .limit(1)
-    .for("update", { of: bookings });
+    { of: bookings },
+  );
   return seat ?? null;
 }
 
@@ -91,7 +103,7 @@ async function staffName(tx: DbExecutor, shopId: string, personId: string): Prom
   const [row] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row?.name ?? "";
 }
@@ -161,7 +173,7 @@ export async function markTrainingDive(
           trainingMarkedByPersonId: input.actorPersonId,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -219,11 +231,10 @@ async function enrollmentOwesForms(
     () => courseFormSignaturesForBookings(tx, shopId, [enrollment.bookingId]),
     () =>
       tx
-        .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
-        .from(people)
-        .innerJoin(shops, eq(shops.id, people.shopId))
-        // diveday:allow-deleted-people: the student's date of birth, read for the guardian rule.
-        .where(and(eq(people.id, seat.personId), eq(people.shopId, shopId)))
+        .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
+        .from(includingRemoved(peopleWithRemoved))
+        .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+        .where(and(eq(peopleWithRemoved.id, seat.personId), eq(peopleWithRemoved.shopId, shopId)))
         .limit(1),
   ]);
   const [signer] = signerRows;
@@ -317,7 +328,7 @@ export async function clearTrainingDive(
           trainingClearedReason: reason,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -478,17 +489,17 @@ export async function trainingMarksForRoster(
                 ne(trips.status, "cancelled"),
                 isNotNull(trips.courseId),
                 gte(trips.endsAt, trip.startsAt),
-                liveTrip(),
               ),
             ),
     () =>
       staffIds.length === 0
         ? Promise.resolve([])
         : db
-            .select({ id: people.id, name: people.fullName })
-            .from(people)
-            // diveday:allow-deleted-people: the name of whoever marked or cleared, kept as history.
-            .where(and(eq(people.shopId, shopId), inArray(people.id, staffIds))),
+            .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+            .from(includingRemoved(peopleWithRemoved))
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, staffIds)),
+            ),
   ]);
   const room = await trainingDiveRoom(
     db,
@@ -593,7 +604,7 @@ export async function dropTrainingMarkWithin(
       trainingMarkedByPersonId: null,
     })
     .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-  await tx.insert(activityEvents).values({
+  await tx.insert(activityEventsAllAudiences).values({
     shopId: input.shopId,
     tripId: seat.tripId,
     bookingId: seat.bookingId,

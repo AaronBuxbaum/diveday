@@ -3,24 +3,13 @@
  * history, saving a new version, and what a change would expose. Imported
  * through the `./waivers` barrel.
  */
-import {
-  and,
-  countDistinct,
-  desc,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNull,
-  lte,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingRemoved,
   people,
+  peopleWithRemoved,
   shops,
   trips,
   type waiverDeliveryChannel,
@@ -28,7 +17,6 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
@@ -38,7 +26,7 @@ import {
   type ShopQuestion,
   shopQuestionsEqual,
 } from "@/lib/waivers/waiver-questions";
-import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { DEFAULT_WAIVER_TITLE, isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 
 /** The three ways a shop hands a link over — the schema enum, named for callers. */
 export type WaiverDeliveryChannel = (typeof waiverDeliveryChannel.enumValues)[number];
@@ -235,9 +223,7 @@ export async function recordWaiverTemplate(
       const [actor] = await tx
         .select({ id: people.id })
         .from(people)
-        .where(
-          and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()),
-        )
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!actor) throw new Error("waiver materiality actor is not a person of this shop");
       await tx.insert(waiverMaterialityDecisions).values({
@@ -294,8 +280,8 @@ export async function recordWaiverTemplate(
  * reason and need no decision — they have no booking yet, and counter check-in
  * evaluates readiness live.
  *
- * Mirrors the conditions in `isCompletedWaiverCurrent` (`src/lib/waivers/waivers.ts`)
- * that a version bump is what breaks, and only those:
+ * The records `isCompletedWaiverCurrent` (`src/lib/waivers/waivers.ts`) calls standing,
+ * that a version bump is what breaks:
  *
  * - **`completed`, not superseded** — a record parked in medical review or
  *   already replaced is not standing evidence, so a bump costs it nothing.
@@ -335,24 +321,8 @@ export async function standingWaiverExposure(
     .orderBy(desc(waiverTemplates.version))
     .limit(1);
   if (!current) return { divers: 0, boardingSoon: 0 };
-  const signedAfter = new Date(now.getTime() - WAIVER_SIGNATURE_VALIDITY_MS);
-  const window = operationalWindow(now);
-  const [row] = await db
-    .select({
-      // `count(distinct person_id)`, so a diver holding two standing records is
-      // one diver. Drizzle's `countDistinct` over the joined column.
-      divers: countDistinct(waiverRecords.personId),
-      // The same set, narrowed to those with an active booking on a live
-      // departure inside the horizon. `filter (where …)` rather than a second
-      // query: one scan, and the two numbers cannot disagree about which
-      // records they counted.
-      // Keyed on `trips.id`, not `bookings.id`: the booking join matches any
-      // non-cancelled seat the diver holds, on any departure ever, so filtering
-      // on it counted every booked diver and the second sentence read "127 of
-      // them board in the next 7 days" beside "127 divers have signed". It is
-      // the *trip* join that carries the window.
-      boardingSoon: sql<number>`count(distinct ${waiverRecords.personId}) filter (where ${trips.id} is not null)::int`,
-    })
+  const candidates = await db
+    .select({ record: waiverRecords })
     .from(waiverRecords)
     // **Erased, not deleted.** An erased person genuinely will never sign
     // anything again, so their standing record is not exposure — and
@@ -368,17 +338,39 @@ export async function standingWaiverExposure(
     // *smaller than the boat*, which is the one direction it must never err
     //. A shop merging a duplicate diver
     // mid-season is the ordinary way that happens.
-    .innerJoin(people, and(eq(people.id, waiverRecords.personId), isNull(people.anonymizedAt)))
-    .leftJoin(bookings, and(eq(bookings.personId, waiverRecords.personId), seatNotCancelled))
-    .leftJoin(
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, waiverRecords.personId), isNull(peopleWithRemoved.anonymizedAt)),
+    )
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        inArray(waiverRecords.status, ["completed", "medical_review"]),
+        isNull(waiverRecords.supersededAt),
+        or(isNull(waiverRecords.signatureMethod), ne(waiverRecords.signatureMethod, "imported")),
+        eq(waiverRecords.templateGeneration, current.materialGeneration),
+      ),
+    );
+  const standing = [
+    ...new Set(
+      candidates
+        .map(({ record }) => record)
+        .filter((record) => isCompletedWaiverCurrent(record, current.materialGeneration, now))
+        .map((record) => record.personId),
+    ),
+  ];
+  const window = operationalWindow(now);
+  const boarding = await db
+    .selectDistinct({ personId: bookings.personId })
+    .from(bookings)
+    .innerJoin(
       trips,
       and(
         eq(trips.id, bookings.tripId),
         // Re-proved here rather than rested on the person being shop-scoped
         // (CR-007), the way every other reader in `src/db` does it.
         eq(trips.shopId, shopId),
-        liveTrip(),
-        // `liveTrip()` is only `deleted_at is null`. A blow-out sets
+        // the `trips` view is only `deleted_at is null`. A blow-out sets
         // `status = 'cancelled'` and leaves the bookings alone until staff
         // work the cascade per seat, so without this a called-off Saturday
         // still counts a boatload of divers as boarding — the same filter
@@ -389,23 +381,9 @@ export async function standingWaiverExposure(
       ),
     )
     .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.status, "completed"),
-        isNull(waiverRecords.supersededAt),
-        // `or(isNull, ne)`, not a bare `ne`: in SQL `x <> 'imported'` is NULL for
-        // a NULL column and the row silently drops out, while the JS predicate
-        // this mirrors (`isCompletedWaiverCurrent`) treats the same record as
-        // *not* imported and does apply the version check. These two exist to
-        // agree; a bare `ne` is where they stop.
-        or(isNull(waiverRecords.signatureMethod), ne(waiverRecords.signatureMethod, "imported")),
-        eq(waiverRecords.templateGeneration, current.materialGeneration),
-        // `signedAt ?? completedAt`, the same fallback `isCompletedWaiverCurrent`
-        // applies, resolved in SQL so this stays one counting query.
-        gt(sql`coalesce(${waiverRecords.signedAt}, ${waiverRecords.completedAt})`, signedAfter),
-      ),
+      and(eq(bookings.shopId, shopId), seatNotCancelled, inArray(bookings.personId, standing)),
     );
-  return { divers: row?.divers ?? 0, boardingSoon: row?.boardingSoon ?? 0 };
+  return { divers: standing.length, boardingSoon: boarding.length };
 }
 
 /**

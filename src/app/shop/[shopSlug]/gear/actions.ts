@@ -72,6 +72,11 @@ export const restoreGearItemAction = defineAction({
   },
 });
 
+const reservationForm = z.object({
+  reservationId: single(z.uuid()),
+  gearItemId: single(z.uuid().optional()),
+});
+
 /**
  * A reservation verb, from the register or from a unit's own page. A form that
  * posts its `gearItemId` lands back on that unit; a missing reservation is not a
@@ -81,34 +86,33 @@ function reservationVerb(
   success: "returned" | "checked-out" | "released",
   act: (ctx: ActionContext, reservationId: string) => ReturnType<typeof returnGearReservation>,
 ) {
-  return defineAction({
-    gate: "staff",
-    input: z.object({
-      reservationId: single(z.uuid()),
-      gearItemId: single(z.uuid().optional()),
-    }),
-    invalid: ({ path }) => land(path("gear"), "invalid"),
-    async run(ctx, { reservationId, gearItemId }) {
+  return {
+    gate: "staff" as const,
+    input: reservationForm,
+    invalid: ({ path }: ActionContext) => land(path("gear"), "invalid"),
+    async run(ctx: ActionContext, { reservationId, gearItemId }: z.infer<typeof reservationForm>) {
       const page = gearItemId ? ctx.path("gear", gearItemId) : ctx.path("gear");
       const outcome = await act(ctx, reservationId);
       return outcome.ok ? land(page, success) : land(page, reasonNotice(outcome.reason));
     },
-  });
+  };
 }
 
-export const returnGearReservationAction = reservationVerb(
-  "returned",
-  ({ db, shopId }, reservationId) => returnGearReservation(db, { shopId, reservationId }),
+export const returnGearReservationAction = defineAction(
+  reservationVerb("returned", ({ db, shopId }, reservationId) =>
+    returnGearReservation(db, { shopId, reservationId }),
+  ),
 );
 
-export const checkOutGearReservationAction = reservationVerb(
-  "checked-out",
-  ({ db, shopId }, reservationId) => checkOutGearReservation(db, { shopId, reservationId }),
+export const checkOutGearReservationAction = defineAction(
+  reservationVerb("checked-out", ({ db, shopId }, reservationId) =>
+    checkOutGearReservation(db, { shopId, reservationId }),
+  ),
 );
 
 /** The close for a unit that never left the counter. */
-export const releaseGearReservationAction = reservationVerb(
-  "released",
-  ({ db, shopId, personId }, reservationId) =>
+export const releaseGearReservationAction = defineAction(
+  reservationVerb("released", ({ db, shopId, personId }, reservationId) =>
     releaseGearReservation(db, { shopId, reservationId, releasedByPersonId: personId }),
+  ),
 );

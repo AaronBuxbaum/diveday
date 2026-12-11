@@ -4,12 +4,12 @@ import { expect, it } from "vitest";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import {
   diveNotMadeEvents,
-  people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
@@ -35,7 +35,7 @@ describePostgres("a dive not made raced against its first count", () => {
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
     const [crew] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Sal Moretti" })
       .returning();
     if (!crew) throw new Error("person insert returned no row");
@@ -48,7 +48,7 @@ describePostgres("a dive not made raced against its first count", () => {
     });
     const left = nowMs() - 2 * 60 * 60 * 1000;
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Not made race",
@@ -72,13 +72,16 @@ describePostgres("a dive not made raced against its first count", () => {
         checkpoint: "after_dive_2",
       });
     const gate = () =>
-      holdRowLock(pg, sql`select 1 from ${trips} where id = ${trip.id} for update`);
+      holdRowLock(pg, sql`select 1 from ${tripsWithDeleted} where id = ${trip.id} for update`);
     const counted = async () =>
       pg.db
-        .select({ id: rollCallEvents.id })
-        .from(rollCallEvents)
+        .select({ id: rollCallEventsBothSubjects.id })
+        .from(rollCallEventsBothSubjects)
         .where(
-          and(eq(rollCallEvents.tripId, trip.id), eq(rollCallEvents.checkpoint, "after_dive_2")),
+          and(
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
+          ),
         );
     const words = async () =>
       pg.db

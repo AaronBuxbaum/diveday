@@ -8,17 +8,17 @@ import { LedgerGroup } from "@/components/ui/ledger";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   stripePayouts,
   stripeRefundFailures,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { setTripStatus } from "@/db/trips/trips";
@@ -265,7 +265,7 @@ async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
     .limit(1);
   if (!seat) throw new Error("the seed has no booking");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: session.user.shopId,
@@ -279,10 +279,10 @@ async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
       paidAfterCloseAt: nowDate(),
       paidAfterCloseCents: 12_500,
     })
-    .returning({ id: bookingCheckouts.id });
+    .returning({ id: checkoutsOfEitherPurpose.id });
   if (!checkout) throw new Error("checkout insert returned no row");
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId: session.user.shopId, checkoutId: checkout.id, bookingId: seat.id });
 }
 
@@ -612,9 +612,9 @@ describe("imported payment history", () => {
 
   async function addImportedHistory(db: AppDb, session: DiveDaySession) {
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, session.user.shopId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, session.user.shopId))
       .limit(1);
     if (!person) throw new Error("seeded shop has no diver");
     const [history] = await db
@@ -698,9 +698,9 @@ describe("the trip filter", () => {
     const { db, session } = await sessionFor("owner");
     const shopId = session.user.shopId;
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shopId), eq(trips.title, TRIP_TITLE)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, TRIP_TITLE)))
       .limit(1);
     if (!trip) throw new Error(`the seed has no trip titled ${TRIP_TITLE}`);
     const [booking] = await db
@@ -796,8 +796,8 @@ describe("the diver filter", () => {
     const booked = await db
       .select({ personId: bookings.personId })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(eq(trips.shopId, shopId));
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .where(eq(tripsWithDeleted.shopId, shopId));
     const [first, second] = [...new Set(booked.map((row) => row.personId))];
     if (!first || !second) throw new Error("the seed has fewer than two booked divers");
     await db.insert(orders).values(
@@ -864,9 +864,9 @@ describe("the day ledger", () => {
     const { db, session } = await sessionFor("owner");
     const shopId = session.user.shopId;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shopId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shopId))
       .limit(1);
     if (!diver) throw new Error("the seeded shop has no people");
     await db.insert(orders).values(

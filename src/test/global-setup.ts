@@ -1,4 +1,5 @@
 import type { TestProject } from "vitest/node";
+import type { Environment } from "../lib/platform/env";
 import { ensureTestDbTemplate } from "./db-template";
 import { inputsFingerprint } from "./db-template-inputs";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
@@ -14,10 +15,12 @@ import { TEST_FROZEN_CLOCK } from "./frozen-clock";
  * falls on. Freeze it here too, to the same instant.
  */
 export default async function globalSetup(project: TestProject): Promise<void> {
-  process.env.DATABASE_URL = "";
-  process.env.DATABASE_URL_UNPOOLED = "";
-  process.env.DIVEDAY_CLOCK = TEST_FROZEN_CLOCK;
-  process.env.TZ = "UTC";
+  Object.assign(process.env, {
+    DATABASE_URL: "",
+    DATABASE_URL_UNPOOLED: "",
+    DIVEDAY_CLOCK: TEST_FROZEN_CLOCK,
+    TZ: "UTC",
+  } satisfies Environment);
   const publish = async () => {
     project.provide("divedayTemplateGeneration", await ensureTestDbTemplate());
   };

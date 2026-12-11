@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound-messages";
-import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
 import { AFTER_HOURS_PING_INTERVAL_MS } from "@/lib/messages/desk-hours";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
@@ -55,13 +55,13 @@ async function context() {
 async function loginsWith(roles: ("owner" | "manager" | "crew" | "divemaster")[]) {
   const { db, shop } = ctx;
   const rows = await db
-    .selectDistinct({ personId: people.id, email: userAccounts.email })
+    .selectDistinct({ personId: peopleWithRemoved.id, email: userAccounts.email })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shop.id),
+        eq(peopleWithRemoved.shopId, shop.id),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, roles),
       ),

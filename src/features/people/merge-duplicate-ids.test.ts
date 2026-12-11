@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
@@ -12,9 +12,9 @@ async function divers(
 ) {
   const { db, shop } = ctx;
   const inserted = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(rows.map((row) => ({ shopId: shop.id, ...row })))
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   await db
     .insert(personRoles)
     .values(inserted.map((row) => ({ personId: row.id, role: "diver" as const })));
@@ -25,10 +25,10 @@ describe("the roster's possible-duplicate badges", () => {
   it("never reads the seeded plus-tagged addresses as one family", async () => {
     const { db, shop } = ctx;
     const roster = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "diver")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "diver")));
     expect(roster.length).toBeGreaterThan(20);
     const flagged = await listDiverMergeDuplicateIds(
       db,

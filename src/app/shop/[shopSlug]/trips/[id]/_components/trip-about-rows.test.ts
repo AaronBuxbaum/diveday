@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { courses, diveSites, trips } from "@/db/schema";
+import { courses, diveSites, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listBoats } from "@/features/crew-and-boats/boats/store";
@@ -257,7 +257,10 @@ describe("tripAboutRows (in-memory PGlite)", () => {
     );
     if (!reef) throw new Error("demo reef trip missing");
     await db.update(diveSites).set({ snorkelSuitable: false }).where(eq(diveSites.shopId, shop.id));
-    await db.update(trips).set({ snorkelerPriceCents: null }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ snorkelerPriceCents: null })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const terms = (await rowsFor()).find((row) => row.id === "participant-terms");
     expect(renderToStaticMarkup(terms?.value)).toContain(
       "A snorkeler is booked, but every planned site is marked not good for snorkeling.",

@@ -30,7 +30,9 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { getCourseBySlug } = await import("@/features/training/courses/store");
 const { listBookableDivers } = await import("@/features/people/divers/store");
-const { capabilities, notificationSendQueue, interests, people } = await import("@/db/schema");
+const { capabilities, notificationSendQueue, interests, peopleWithRemoved } = await import(
+  "@/db/schema"
+);
 const { deliverSeatOffer } = await import("./interest-offers");
 const { ensureDepartureInterest } = await import("./interests");
 const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
@@ -38,9 +40,9 @@ const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-
 async function context(base: { db: typeof fileCtx.db; shop: typeof fileCtx.shop } = fileCtx) {
   const { db, shop } = base;
   const [author] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
     (row) => row.title === "Two-Tank Reef — Christ of the Abyss",
@@ -74,9 +76,9 @@ async function answerToRequest(ctx: Awaited<ReturnType<typeof context>>, email: 
   const course = await getCourseBySlug(db, shop.id, "open-water-diver");
   if (!course) throw new Error("expected seeded course missing");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Rae Asker", email })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("person insert failed");
   const [request] = await db
     .insert(interests)
@@ -150,9 +152,9 @@ describe("deliverSeatOffer", () => {
     const ctx = await context();
     const { interestId, personId } = await directInvitation(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
       deliverSeatOffer(ctx.db, {
@@ -169,9 +171,9 @@ describe("deliverSeatOffer", () => {
     const ctx = await context();
     const { interestId, personId } = await directInvitation(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
       deliverSeatOffer(ctx.db, {
@@ -199,9 +201,9 @@ describe("deliverSeatOffer", () => {
     const ctx = await context();
     const { interestId, personId } = await answerToRequest(ctx, "rae.asker@example.com");
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
 
     await expect(
       deliverSeatOffer(ctx.db, {

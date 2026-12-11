@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
@@ -10,18 +10,23 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { ALL_ROLES } from "@/lib/accounts/authz";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
+import { DEPTH_UNITS } from "@/lib/sites/depth-units";
+import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import type { TripDefaults } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
 
@@ -35,7 +40,7 @@ import { appNowTimestamp } from "./columns";
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
 
 /** How a shop reads depth. Storage stays metres either way (src/lib/sites/depth-units.ts). */
-export const depthUnit = pgEnum("depth_unit", ["meters", "feet"]);
+export const depthUnit = pgEnum("depth_unit", DEPTH_UNITS);
 
 /**
  * The six display faces a shop may choose for its storefront's headings
@@ -58,7 +63,7 @@ export const brandDisplayFont = pgEnum("brand_display_font", [
  * How a shop reads water temperature. Storage stays Celsius either way
  * (src/lib/sites/temperature-units.ts).
  */
-export const temperatureUnit = pgEnum("temperature_unit", ["celsius", "fahrenheit"]);
+export const temperatureUnit = pgEnum("temperature_unit", TEMPERATURE_UNITS);
 
 /** How a shop takes money at the desk (src/lib/money/desk-payment.ts). */
 export const deskPayment = pgEnum("desk_payment", DESK_PAYMENTS);
@@ -589,23 +594,13 @@ export const shops = pgTable(
 export type MedicalJurisdiction = (typeof medicalJurisdiction.enumValues)[number];
 
 /**
- * The standing roles a person holds in a shop. Keep aligned with `ALL_ROLES`
- * in src/lib/accounts/authz.ts.
+ * The standing roles a person holds in a shop.
  *
  * `assistant_instructor` is a **rung**, not a job on a boat, so it is not in
  * `trip_assignment_role`: filed as `instructor`, an AI would earn a full
  * instructor's student allowance and clear a "needs an instructor" gap.
  */
-export const personRole = pgEnum("person_role", [
-  "owner",
-  "manager",
-  "instructor",
-  "assistant_instructor",
-  "divemaster",
-  "captain",
-  "crew",
-  "diver",
-]);
+export const personRole = pgEnum("person_role", ALL_ROLES);
 
 /**
  * **How a person came to be**: the door that minted the row,
@@ -613,7 +608,7 @@ export const personRole = pgEnum("person_role", [
  * A code, not a sentence, so a destination system and the counter can read it
  * the same way. `seed` is the database default and means nobody's door wrote the
  * row (a seed, a test fixture); a production row that carries it went around
- * `createPerson`, which `scripts/check-person-door.mjs` refuses.
+ * `createPerson`, which the `personInsert` lint rule refuses.
  */
 export const PERSON_ORIGINS = [
   "public_booking",
@@ -631,7 +626,7 @@ export const PERSON_ORIGINS = [
 export type PersonOrigin = (typeof PERSON_ORIGINS)[number];
 export const personOrigin = pgEnum("person_origin", PERSON_ORIGINS);
 
-export const people = pgTable(
+export const peopleWithRemoved = pgTable(
   "people",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -777,15 +772,21 @@ export const people = pgTable(
      */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     /** The owner who ordered the erasure: a one-way act is never anonymous. */
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references((): AnyPgColumn => people.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     /**
      * The surviving person record after an explicit staff merge. The source
      * row remains as a soft-deleted, auditable shell so old activity trails and
      * exported identifiers never silently change owners.
      */
-    mergedIntoPersonId: uuid("merged_into_person_id").references((): AnyPgColumn => people.id),
+    mergedIntoPersonId: uuid("merged_into_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     mergedAt: timestamp("merged_at", { withTimezone: true }),
-    mergedByPersonId: uuid("merged_by_person_id").references((): AnyPgColumn => people.id),
+    mergedByPersonId: uuid("merged_by_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     /**
      * **The booking whose name-only seat made this person.** The parent's door
      * (ADR 20261014-parent-signs-minor-release) opens only where this equals
@@ -849,12 +850,18 @@ export const people = pgTable(
   ],
 );
 
+export const people = pgView("live_people").as((qb) =>
+  qb.select().from(peopleWithRemoved).where(isNull(peopleWithRemoved.deletedAt)),
+);
+
+export const includingRemoved = (table: typeof peopleWithRemoved) => table;
+
 export const personRoles = pgTable(
   "person_roles",
   {
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     role: personRole("role").notNull(),
   },
   (table) => [primaryKey({ columns: [table.personId, table.role] })],
@@ -870,14 +877,7 @@ export const certificationAgency = pgEnum("certification_agency", CERTIFICATION_
 /** One name for the agency list, so a widening lands everywhere at once. */
 export type CertificationAgency = (typeof certificationAgency.enumValues)[number];
 
-/** Ordered in src/lib/boarding/readiness/ — extend deliberately with the rank map. */
-export const certificationLevel = pgEnum("certification_level", [
-  "open_water",
-  "advanced_open_water",
-  "rescue",
-  "divemaster",
-  "instructor",
-]);
+export const certificationLevel = pgEnum("certification_level", CERTIFICATION_LEVELS);
 
 export const certificationStatus = pgEnum("certification_status", ["pending", "verified"]);
 
@@ -909,7 +909,7 @@ export const userAccounts = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     email: text("email").notNull(),
     /**
      * Ours, not better-auth's, and nullable because its adapter refuses a
@@ -981,6 +981,6 @@ export const userAccounts = pgTable(
 
 export type Shop = typeof shops.$inferSelect;
 
-export type Person = typeof people.$inferSelect;
+export type Person = typeof peopleWithRemoved.$inferSelect;
 
 export type DiveSpecialty = (typeof diveSpecialty.enumValues)[number];

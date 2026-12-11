@@ -1,12 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
-  people,
+  activityEventsAllAudiences,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -104,9 +104,14 @@ async function readLines(
   code: "medical_alert_read" | "medical_alert_emergency_read" = "medical_alert_read",
 ) {
   return db
-    .select({ actor: activityEvents.actorPersonId })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+    .select({ actor: activityEventsAllAudiences.actorPersonId })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 /** An active owner of a second shop: the session's shop, not the ids, decides whose seat it is. */
@@ -121,7 +126,7 @@ async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
     .returning();
   if (!shop) throw new Error("expected a second shop");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Synthetic Shop B Owner" })
     .returning();
   if (!person) throw new Error("expected a second-shop owner");
@@ -137,9 +142,9 @@ async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
 
 async function linesBy(db: Awaited<ReturnType<typeof alerted>>["db"], actorPersonId: string) {
   return db
-    .select({ code: activityEvents.code })
-    .from(activityEvents)
-    .where(eq(activityEvents.actorPersonId, actorPersonId));
+    .select({ code: activityEventsAllAudiences.code })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.actorPersonId, actorPersonId));
 }
 
 describe("showSeatMedicalAlertAction", () => {
@@ -189,9 +194,9 @@ describe("showSeatMedicalAlertAction", () => {
   it("refuses a seat that is not on the departure named, even to its crew", async () => {
     const { db, shop, trip, booking, person, captain, owner } = await alerted();
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.id, trip.id)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, trip.id)))
       .limit(1);
     if (!other) throw new Error("expected a second seeded departure");
     const elsewhere = other.id;
@@ -295,9 +300,9 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     at: Date,
   ) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: at, endsAt: new Date(at.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   it("hands a captain off the crew the words today and records both of two reads in a row", async () => {

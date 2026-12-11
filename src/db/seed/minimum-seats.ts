@@ -2,14 +2,14 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   type diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   type TripAssignmentRole,
   tripAssignments,
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
@@ -79,7 +79,7 @@ export async function seedMinimumSeats(
   const startsAt = at(4, 6, 30);
   const endsAt = at(4, 17, 0);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: DEMO_MINIMUM_TRIP,
@@ -129,7 +129,7 @@ export async function seedMinimumSeats(
 
   for (const diver of DEMO_MINIMUM_DIVERS) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, ...diver, createdAt: nextCreatedAt() })
       .returning();
     if (!person) throw new Error("seed: minimum-seat diver insert returned no row");

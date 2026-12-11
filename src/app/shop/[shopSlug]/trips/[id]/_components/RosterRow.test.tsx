@@ -142,6 +142,7 @@ describe("RosterRow", () => {
           paymentCurrency: "usd",
           onlineHeldCents: 0,
           balanceOwedCents: null,
+          seatPriceCents: null,
           mark: { amountCents: 7_000, currency: "usd", method: "cash", recordedByName: null },
         },
       ],
@@ -362,6 +363,7 @@ describe("RosterRow party payment", () => {
     const marks = (owed: number | null) => ({
       shopCurrency: "usd",
       balanceOwedCents: owed,
+      seatPriceCents: owed,
       mark: null,
     });
     context.trip.requiresPayment = true;

@@ -109,6 +109,8 @@
       "title": "Updates from the source template",
       "updated": "Template updates applied. Your edited fields were kept.",
       "replaced": "Template updates applied and the listed template fields were replaced.",
+      "belowLevel": "{count, plural, one {# booked student is below their session’s level.} other {# booked students are below their session’s level.}} Their seats stay booked.",
+      "belowLevelSeat": "{name}, {date}",
       "unavailable": "That template update is no longer available. Reload the course and review it again.",
       "description": "This course follows template version {current}. Version {latest} is available.",
       "keepEditsDescription": "Prices, visibility, public URL, and photos always stay with the shop.",

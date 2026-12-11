@@ -5,8 +5,9 @@ import { lintFixtures, refusals } from "./lint-fixtures.mjs";
 /**
  * The Biome rules in this folder, run through the repository's real `biome.json` on fixture
  * files, so each case exercises the rule *and* the override that scopes it. They replaced
- * nine `check:repo` guards (check-clock, check-intl-cache, check-timezone,
- * check-redirect-in-try, check-soft-delete, check-sentry-imports, check-seat-status, check-open-graph, check-redirect-slugs); the cases below are those guards' cases, and the "leaves alone"
+ * `check:repo` guards (check-clock, check-intl-cache, check-timezone, check-redirect-in-try,
+ * check-soft-delete, check-sentry-imports, check-seat-status, check-open-graph, check-redirect-slugs,
+ * and, with the types in src/lib/platform/env.ts, check-env-reads and check-harness-env); the cases below are those guards' cases, and the "leaves alone"
  * ones carry as much weight as the refusals.
  */
 
@@ -611,6 +612,130 @@ describe("actionInTry", () => {
           "src/components/F.test.tsx": client("  try {\n    await saveThing(1);\n  } catch {}"),
         },
         "actionInTry",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("processEnv", () => {
+  it.each([
+    ["a key read", "export const a = process.env.CRON_SECRET;\n"],
+    ["a bracket read", 'export const a = process.env["CRON_SECRET"];\n'],
+    [
+      "a public key read outside inlined-env",
+      "export const a = process.env.NEXT_PUBLIC_RUM_REGION;\n",
+    ],
+    ["the bare object", "export const env = process.env;\n"],
+    ["a default parameter", "export function f(env = process.env) {\n  return env;\n}\n"],
+    [
+      "env imported from Node",
+      'import { env } from "node:process";\nexport const a = env.CRON_SECRET;\n',
+    ],
+    [
+      "env imported from the bare module",
+      'import { env } from "process";\nexport const a = env.CRON_SECRET;\n',
+    ],
+    [
+      "the whole module imported",
+      'import * as node from "node:process";\nexport const a = node.env.CRON_SECRET;\n',
+    ],
+    ["env pulled out of process", "const { env } = process;\nexport const a = env.CRON_SECRET;\n"],
+  ])("refuses %s in src", (_name, source) => {
+    expect(refusals({ "src/features/x/y.ts": source }, "processEnv")).toEqual([
+      "src/features/x/y.ts:1",
+    ]);
+  });
+
+  it.each(["src/app/x.tsx", "src/lib/x.ts", "src/db/x.ts", "src/test/x.ts", "src/i18n/x.ts"])(
+    "covers %s",
+    (file) => {
+      expect(
+        refusals({ [file]: "export const a = process.env.CRON_SECRET;\n" }, "processEnv"),
+      ).toEqual([`${file}:1`]);
+    },
+  );
+
+  it("leaves the env modules, the clock writer, the harness setup and tests alone", () => {
+    const read = "export const a = process.env.CRON_SECRET;\n";
+    expect(
+      refusals(
+        {
+          "src/lib/platform/env.ts": read,
+          "src/lib/platform/inlined-env.ts": read,
+          "src/features/platform/test-clock.ts": read,
+          "src/test/global-setup.ts": read,
+          "src/test/db-template-profile.ts": read,
+          "src/test/setup.ts": read,
+          "src/lib/x.test.ts": read,
+          "src/lib/x.ts":
+            'import { readEnv } from "@/lib/platform/env";\nexport const a = readEnv("CRON_SECRET");\n// process.env.CRON_SECRET\n',
+        },
+        "processEnv",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("harnessSwitch", () => {
+  it.each([
+    ["a member read", "export const a = (env: Environment) => env.DIVEDAY_E2E;\n"],
+    ["a bracket read", 'export const a = (env: Environment) => env["DIVEDAY_CLOCK"];\n'],
+    ["a read off any object", 'export const a = settings.DIVEDAY_E2E === "1";\n'],
+    [
+      "a destructured read",
+      "export const a = ({ DIVEDAY_CLOCK }: Environment) => DIVEDAY_CLOCK;\n",
+    ],
+    ["a renamed destructured read", "export const a = ({ DIVEDAY_E2E: on }: Environment) => on;\n"],
+  ])("refuses %s", (_name, source) => {
+    expect(refusals({ "src/lib/x.ts": source }, "harnessSwitch")).toEqual(["src/lib/x.ts:1"]);
+  });
+
+  it("leaves runtimeMode, the clock writer, the test harness, tests and longer names alone", () => {
+    const read = "export const a = (env: Environment) => env.DIVEDAY_E2E;\n";
+    expect(
+      refusals(
+        {
+          "src/lib/platform/runtime-mode.ts": read,
+          "src/features/platform/test-clock.ts": read,
+          "src/test/x.ts": read,
+          "src/lib/x.test.ts": read,
+          "src/lib/y.ts":
+            "export const a = (env: Environment) => env.DIVEDAY_E2E_SECRET;\n// env.DIVEDAY_E2E\n",
+        },
+        "harnessSwitch",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("envType", () => {
+  it.each([
+    [
+      "a loose record parameter",
+      "export function f(env: Readonly<Record<string, string | undefined>>) {}\n",
+    ],
+    ["a process-env parameter", "export function f(env: NodeJS.ProcessEnv) {}\n"],
+    ["a widened Environment", "export function f(env: Environment & { EXTRA?: string }) {}\n"],
+    ["an options property", "export type Options = { env?: Record<string, string> };\n"],
+    ["an annotated variable", "export const env: Record<string, string> = {};\n"],
+  ])("refuses %s", (_name, source) => {
+    expect(refusals({ "src/features/x/y.ts": source }, "envType")).toEqual([
+      "src/features/x/y.ts:1",
+    ]);
+  });
+
+  it("leaves Environment, an inferred env, other names, the worker, the clock writer and tests alone", () => {
+    const loose = "export function f(env: Record<string, string>) {}\n";
+    expect(
+      refusals(
+        {
+          "src/lib/a.ts":
+            "export function f(env: Environment = liveEnvironment(), options: { env?: Environment } = {}) {\n  const local = options.env ?? env;\n  const env2: Record<string, string> = {};\n  return [local, env2];\n}\nexport const env = liveEnvironment();\n",
+          "src/worker/x.ts": loose,
+          "src/features/platform/test-clock.ts": loose,
+          "src/lib/x.test.ts": loose,
+        },
+        "envType",
       ),
     ).toEqual([]);
   });

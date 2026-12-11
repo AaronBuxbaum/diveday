@@ -1,12 +1,8 @@
 // Route → test-coverage ledger.
 //
-// AGENTS.md says every important flow a user runs gets an `e2e/` spec and every
-// important surface they look at gets a screenshot assertion in a
-// `e2e/visual-*.spec.ts`. Nothing enforced it, and the gap was not theoretical: a
-// 2026-08-03 evaluation of the test system found three staff pages that had
-// shipped with neither — the new-order page (now the Orders add panel),
-// `/shop/[shopSlug]/dive-sites/catalog`, and `/shop/[shopSlug]/staffing`. A page
-// with no coverage is silent by construction; it produces no failure to notice.
+// Every route a person reaches is driven by an `e2e/` spec and photographed by a capture in an
+// `e2e/visual-*.spec.ts`, or says in writing why not. A page with no coverage is silent by
+// construction; it produces no failure to notice.
 //
 // So the coverage is checked against the tree. For every `page.tsx` under
 // `src/app`, the check works out which specs exercise it and which visual
@@ -19,17 +15,7 @@
 //   - every capture name it names appears as `capture(page, "<name>"` in
 //     a visual spec (`e2e/visual-*.spec.ts`) or a visual registration module one imports.
 //
-// That first one used to read "a route with *neither* carries a written reason",
-// which left a fourth state the ledger tolerated in silence: a spec, no capture,
-// no exemption. Three routes were in it (issue #727) — the add-diver form the
-// front desk fills in most often, the long dive-site form, and `/invite/[token]`,
-// the first DiveDay screen a new hire ever sees, which has an `error.tsx` of its
-// own and had never been looked at in light or dark. Nothing said so: the report
-// line read "66 with a visual capture" as a summary rather than a shortfall.
-//
-// AGENTS.md asks for both — every important *flow* gets a spec, every important
-// *surface* gets a capture — so a route that has one and not the other is a
-// decision, and this is where it gets written down.
+// A route with a spec and no capture is a decision too, and this is where it gets written down.
 //
 // ## Derived coverage, and the exceptions written by hand
 //

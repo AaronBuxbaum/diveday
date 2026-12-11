@@ -134,7 +134,11 @@ describe("setBookingPaymentIfNotFinal", () => {
             .catch((error) => {
               if (error !== rollback) throw error;
             });
-          const refusal = paymentTransitionRefusal({ status: currentStatus, provider }, next);
+          const refusal = paymentTransitionRefusal(
+            { status: currentStatus, provider },
+            { status: next, takesNewMoney: true },
+            "provider",
+          );
           // A deposit event replayed after the balance settled keeps "paid".
           const written = currentStatus === "paid" && next === "deposit_paid" ? "paid" : next;
           const expected = refusal === null ? written : currentStatus;
@@ -347,6 +351,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     const current = await getBookingPayment(db, shop.id, entry.booking.id);
     expect(current?.status).toBe("refunded");
     expect(current?.providerRef).toBe("re_reversal");
+    expect(current?.amountCents).toBe(0);
 
     // …while the trail still knows money actually arrived, and against what.
     const events = await listBookingPaymentEvents(db, shop.id, entry.booking.id);

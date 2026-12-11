@@ -1,8 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { requireStaffSession } from "@/features/accounts/session";
-import { formValue, readForm } from "@/features/platform/form-parse";
+import { formValue } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import { AGENCY_CHECKS } from "@/lib/certifications/agency-check";
 import { agencyCheckReportContext, PAGE_SHAPE_LOG_EVENT } from "@/lib/certifications/page-shape";
 import { log } from "@/lib/platform/log";
@@ -28,29 +28,31 @@ const agencyCheckReportForm = z.object({
   pageShape: formValue(),
 });
 
-export async function reportAgencyCheckPageAction(formData: FormData): Promise<void> {
-  const session = await requireStaffSession();
-  const byPerson = await checkRateLimit(
-    rateLimitKey("agency-check-report", "person", session.user.personId),
-    RATE_LIMITS.agencyCheckReportByPerson,
-  );
-  if (!byPerson.allowed) return;
-  const byShop = await checkRateLimit(
-    rateLimitKey("agency-check-report", "shop", session.user.shopId),
-    RATE_LIMITS.agencyCheckReportByShop,
-  );
-  if (!byShop.allowed) return;
-  const form = readForm(agencyCheckReportForm, formData);
-  const context = agencyCheckReportContext(
-    { ...form, pageShape: form.pageShape ?? "" },
-    {
-      agencies: Object.keys(AGENCY_CHECKS),
-      reasons: ["fill_failed", "timeout", "tab_failed", "captcha", "page_changed", "unsupported"],
-    },
-  );
-  if (!context) return;
-  log(PAGE_SHAPE_LOG_EVENT, "warn", { shopId: session.user.shopId, ...context });
-}
+export const reportAgencyCheckPageAction = defineAnswer({
+  gate: "staff",
+  input: agencyCheckReportForm,
+  run: async ({ session }, form): Promise<void> => {
+    const byPerson = await checkRateLimit(
+      rateLimitKey("agency-check-report", "person", session.user.personId),
+      RATE_LIMITS.agencyCheckReportByPerson,
+    );
+    if (!byPerson.allowed) return;
+    const byShop = await checkRateLimit(
+      rateLimitKey("agency-check-report", "shop", session.user.shopId),
+      RATE_LIMITS.agencyCheckReportByShop,
+    );
+    if (!byShop.allowed) return;
+    const context = agencyCheckReportContext(
+      { ...form, pageShape: form.pageShape ?? "" },
+      {
+        agencies: Object.keys(AGENCY_CHECKS),
+        reasons: ["fill_failed", "timeout", "tab_failed", "captcha", "page_changed", "unsupported"],
+      },
+    );
+    if (!context) return;
+    log(PAGE_SHAPE_LOG_EVENT, "warn", { shopId: session.user.shopId, ...context });
+  },
+});
 
 const SAMPLE_RESULTS = ["passed", "failed", "not_listed", "no_answer"] as const;
 const tryReportSchema = z.object({
@@ -87,41 +89,46 @@ const tryReportSchema = z.object({
  * diver is made up and no agency was searched, so nothing about a person is
  * in it. Dropped unread past a staffer's hour's allowance.
  */
-export async function sendCertCheckTryReportAction(report: string): Promise<{ ok: boolean }> {
-  const session = await requireStaffSession();
-  const allowed = await checkRateLimit(
-    rateLimitKey("cert-check-try", "person", session.user.personId),
-    RATE_LIMITS.agencyCheckReportByPerson,
-  );
-  if (!allowed.allowed) return { ok: false };
-  if (typeof report !== "string" || report.length > 20_000) return { ok: false };
-  let parsed: z.infer<typeof tryReportSchema>;
-  try {
-    const result = tryReportSchema.safeParse(JSON.parse(report));
-    if (!result.success) return { ok: false };
-    parsed = result.data;
-  } catch {
-    return { ok: false };
-  }
-  // A log line holds flat values: each sample as `agency:result`, with what kept it from passing.
-  const samples = Object.entries(parsed.samples)
-    .map(([agency, sample]) =>
-      [
-        `${agency}:${sample.result}`,
-        sample.hostAccess === false ? "blocked" : null,
-        sample.missing?.length ? `missing=${sample.missing.join("+")}` : null,
-        sample.reason ?? null,
-      ]
-        .filter(Boolean)
-        .join(":"),
-    )
-    .join(" ");
-  log("cert_check.try_report", "info", {
-    shopId: session.user.shopId,
-    extension: parsed.extension,
-    padi: parsed.padi,
-    browser: parsed.browser,
-    samples,
-  });
-  return { ok: true };
-}
+export const sendCertCheckTryReportAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([z.string()]),
+  invalid: () => ({ ok: false }),
+  run: async ({ session }, [report]): Promise<{ ok: boolean }> => {
+    const allowed = await checkRateLimit(
+      rateLimitKey("cert-check-try", "person", session.user.personId),
+      RATE_LIMITS.agencyCheckReportByPerson,
+    );
+    if (!allowed.allowed) return { ok: false };
+    if (report.length > 20_000) return { ok: false };
+    let parsed: z.infer<typeof tryReportSchema>;
+    try {
+      const result = tryReportSchema.safeParse(JSON.parse(report));
+      if (!result.success) return { ok: false };
+      parsed = result.data;
+    } catch {
+      return { ok: false };
+    }
+    // A log line holds flat values: each sample as `agency:result`, with what kept it from passing.
+    const samples = Object.entries(parsed.samples)
+      .map(([agency, sample]) =>
+        [
+          `${agency}:${sample.result}`,
+          sample.hostAccess === false ? "blocked" : null,
+          sample.missing?.length ? `missing=${sample.missing.join("+")}` : null,
+          sample.reason ?? null,
+        ]
+          .filter(Boolean)
+          .join(":"),
+      )
+      .join(" ");
+    log("cert_check.try_report", "info", {
+      shopId: session.user.shopId,
+      extension: parsed.extension,
+      padi: parsed.padi,
+      browser: parsed.browser,
+      samples,
+    });
+    return { ok: true };
+  },
+});

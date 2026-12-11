@@ -8,6 +8,7 @@ import * as schema from "@/db/schema";
 import {
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   processorErasureTarget,
   walletPasses,
@@ -444,10 +445,10 @@ describe("erasure coverage", () => {
   it("writes no table the sweep above cannot see", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     // A seeded diver who actually holds a seat, not a bare `people` row. The
@@ -460,12 +461,7 @@ describe("erasure coverage", () => {
       .innerJoin(bookings, eq(bookings.personId, people.id))
       .innerJoin(personRoles, eq(personRoles.personId, people.id))
       .where(
-        and(
-          eq(people.shopId, shop.id),
-          eq(personRoles.role, "diver"),
-          isNull(people.deletedAt),
-          isNull(people.anonymizedAt),
-        ),
+        and(eq(people.shopId, shop.id), eq(personRoles.role, "diver"), isNull(people.anonymizedAt)),
       )
       .orderBy(people.id)
       .limit(1);

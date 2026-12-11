@@ -16,8 +16,8 @@
  * Plain `.mjs` rather than TypeScript because all three consumers must import
  * it: the `scripts/*.mjs` tooling runs under bare `node`, `infra/` is a separate
  * CDK app with its own tsconfig, and `src/` is the Next application. Types come
- * from inference -- the exported literal is `const`-asserted by the `.d.mts`
- * beside it.
+ * from inference -- `ENV_GROUPS` is `const`-asserted in JSDoc, so `ENV_KEYS` is
+ * the union of key names `readEnv` (src/lib/platform/env.ts) accepts.
  *
  * ## Adding a variable
  *
@@ -48,9 +48,10 @@
  * - `platform` -- Node, Next, Vercel, GitHub Actions or the test setup sets it.
  *   Nobody supplies it, it goes to no target, and `.env.example` leaves it out.
  *
- * Every key `src/` reads has a row (`scripts/check-env-reads.mjs` has no
- * exemption list), so this file answers for the whole configuration surface,
- * including what nobody supplies.
+ * Every key `src/` reads has a row: `readEnv` and `Environment`
+ * (src/lib/platform/env.ts) take only these keys, and Biome's `processEnv` rule
+ * keeps `process.env` out of the rest of `src/`, so this file answers for the
+ * whole configuration surface, including what nobody supplies.
  *
  * There used to be a fourth, `constant`: a non-secret identifier of DiveDay's
  * own, checked in here and carried through Secrets Manager to Vercel on every
@@ -103,7 +104,7 @@ const LOCAL_AND_VERCEL = ["local", "vercel"];
 const LOCAL_AND_GITHUB = ["local", "github"];
 const NOWHERE = [];
 
-export const ENV_GROUPS = [
+export const ENV_GROUPS = /** @type {const} */ ([
   {
     seam: null,
     doc: [
@@ -1482,6 +1483,18 @@ export const ENV_GROUPS = [
         absent: "the cron route checks in under its compiled-in `diveday-<id>` monitor",
       },
       {
+        key: "SENTRY_DIETARY_RETENTION_CRON_MONITOR_SLUG",
+        from: "override",
+        targets: NOWHERE,
+        absent: "the cron route checks in under its compiled-in `diveday-<id>` monitor",
+      },
+      {
+        key: "SENTRY_FOUNDER_METRICS_CRON_MONITOR_SLUG",
+        from: "override",
+        targets: NOWHERE,
+        absent: "the cron route checks in under its compiled-in `diveday-<id>` monitor",
+      },
+      {
         key: "SENTRY_INTEGRATIONS_CRON_MONITOR_SLUG",
         from: "override",
         targets: NOWHERE,
@@ -1631,7 +1644,7 @@ export const ENV_GROUPS = [
       },
     ],
   },
-];
+]);
 
 /** Every entry, flattened, in `.env.example` order. */
 export const ENV_ENTRIES = ENV_GROUPS.flatMap((group) => group.keys);

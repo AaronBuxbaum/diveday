@@ -11,7 +11,6 @@ afterEach(cleanup);
 
 const t = staffTranslator("en-US");
 const base = {
-  cancelled: true,
   canConfigure: false,
   blowoutCalled: null,
   shopSlug: "blue-mantis",
@@ -44,7 +43,7 @@ describe("the cancellation", () => {
   });
 
   it("draws nothing on a trip that is not cancelled", () => {
-    const { container } = render(<TripCancellation {...base} cancelled={false} />);
+    const { container } = render(<TripCancellation {...base} cancelledAt={null} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

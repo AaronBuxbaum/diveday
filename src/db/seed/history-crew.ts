@@ -1,17 +1,15 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
   crewAvailabilityBlocks,
+  crewMarks,
   people,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   trips,
 } from "@/db/schema";
 import { crewBusyElsewhere } from "@/db/trips/trips-crew";
-import { liveTrip } from "@/db/trips/trips-live";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -45,7 +43,6 @@ export async function seedHistoryCrew(
       .innerJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
         ),
@@ -69,7 +66,6 @@ export async function seedHistoryCrew(
           eq(people.shopId, shopId),
           eq(people.id, visitor.personId),
           eq(personRoles.role, visitor.staffRole),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
         ),
       )
@@ -116,13 +112,12 @@ export async function seedHistoryCrew(
     }
   }
   const existing = await db
-    .select({ tripId: rollCallEvents.tripId, personId: rollCallEvents.crewPersonId })
-    .from(rollCallEvents)
+    .select({ tripId: crewMarks.tripId, personId: crewMarks.crewPersonId })
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(history.map(({ tripId }) => tripId))]),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, [...new Set(history.map(({ tripId }) => tripId))]),
       ),
     );
   const marked = new Set(existing.map(({ tripId, personId }) => `${tripId}:${personId}`));

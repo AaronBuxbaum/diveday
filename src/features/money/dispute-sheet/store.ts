@@ -1,18 +1,19 @@
 import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
+import { seatMarks } from "@/db/schema";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
+  includingDeleted,
+  includingRemoved,
   orderLineItems,
   orders,
-  people,
-  rollCallEvents,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
@@ -75,22 +76,27 @@ export async function getDisputeSheet(
     .select({
       tripId: bookings.tripId,
       personId: bookings.personId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       heldAt: bookings.identityUnconfirmedAt,
       bookedAs: bookings.identityBookedAs,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      plannedDives: trips.plannedDives,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      plannedDives: tripsWithDeleted.plannedDives,
     })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-    // diveday:allow-deleted-trips: a dispute is about a departure that happened, deleted since or not.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!seat) return null;
 
-  const recorders = alias(people, "recorders");
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const identityHeld = seat.heldAt !== null;
 
   const [lines, waivers, arrivals, rollCalls, activity] = await queryAll(db, [
@@ -145,7 +151,6 @@ export async function getDisputeSheet(
           recordedByName: recorders.fullName,
         })
         .from(bookingArrivalEvents)
-        // diveday:allow-deleted-people: who recorded it, removed since or not.
         .innerJoin(
           recorders,
           and(
@@ -164,56 +169,51 @@ export async function getDisputeSheet(
     () =>
       db
         .select({
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
-          statementStatus: rollCallEvents.statementStatus,
-          evidenceConflict: rollCallEvents.evidenceConflict,
-          occurredAt: rollCallEvents.occurredAt,
-          createdAt: rollCallEvents.createdAt,
-          seq: rollCallEvents.seq,
-          source: rollCallEvents.source,
+          checkpoint: seatMarks.checkpoint,
+          status: seatMarks.status,
+          statementStatus: seatMarks.statementStatus,
+          evidenceConflict: seatMarks.evidenceConflict,
+          occurredAt: seatMarks.occurredAt,
+          createdAt: seatMarks.createdAt,
+          seq: seatMarks.seq,
+          source: seatMarks.source,
           recordedByName: recorders.fullName,
         })
-        .from(rollCallEvents)
-        // diveday:allow-deleted-people: who recorded it, removed since or not.
+        .from(seatMarks)
         .innerJoin(
           recorders,
-          and(eq(recorders.id, rollCallEvents.recordedByPersonId), eq(recorders.shopId, shopId)),
+          and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
         )
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            seatMarks(),
-            eq(rollCallEvents.bookingId, bookingId),
-          ),
-        ),
+        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId))),
     () =>
       db
         .select({
-          code: activityEvents.code,
-          params: activityEvents.params,
-          occurredAt: activityEvents.occurredAt,
-          seq: activityEvents.seq,
+          code: activityEventsAllAudiences.code,
+          params: activityEventsAllAudiences.params,
+          occurredAt: activityEventsAllAudiences.occurredAt,
+          seq: activityEventsAllAudiences.seq,
         })
-        .from(activityEvents)
-        // diveday:allow-staff-events: Authorized dispute evidence includes only the allowlisted booking history, including staff-recorded seat changes.
+        .from(activityEventsAllAudiences)
 
         .where(
           and(
-            eq(activityEvents.shopId, shopId),
-            inArray(activityEvents.code, [...DISPUTE_ACTIVITY_CODES]),
+            eq(activityEventsAllAudiences.shopId, shopId),
+            inArray(activityEventsAllAudiences.code, [...DISPUTE_ACTIVITY_CODES]),
             or(
               // The writers that name the seat: check-in, no-show, the money acts.
-              eq(activityEvents.bookingId, bookingId),
+              eq(activityEventsAllAudiences.bookingId, bookingId),
               // The diver's own cancel from their trip link is written on the
               // departure with the diver as its actor. A held seat's matched
               // person is not known to be who booked, so it claims none.
               identityHeld
                 ? undefined
                 : and(
-                    eq(activityEvents.tripId, seat.tripId),
-                    eq(activityEvents.actorPersonId, seat.personId),
-                    inArray(activityEvents.code, ["seat_self_cancelled", "seat_self_refunded"]),
+                    eq(activityEventsAllAudiences.tripId, seat.tripId),
+                    eq(activityEventsAllAudiences.actorPersonId, seat.personId),
+                    inArray(activityEventsAllAudiences.code, [
+                      "seat_self_cancelled",
+                      "seat_self_refunded",
+                    ]),
                   ),
             ),
           ),

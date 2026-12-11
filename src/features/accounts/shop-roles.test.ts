@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { listShopRolesPresent } from "./shop-roles";
 
@@ -22,17 +22,17 @@ describe("the roles a shop's people hold (in-memory PGlite)", () => {
   it("leaves out a role only removed people hold", async () => {
     const { db, shop } = ctx;
     const captains = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "captain")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "captain")));
     expect(captains.length).toBeGreaterThan(0);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-10-01T12:00:00Z") })
       .where(
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           captains.map((captain) => captain.id),
         ),
       );

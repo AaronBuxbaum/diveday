@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { tripScheduleDays, trips } from "@/db/schema";
+import { tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -80,9 +80,9 @@ function courseForm(timeZone: string, laterOffsets: number[], extra: Record<stri
 
 async function departures(db: Awaited<ReturnType<typeof signedInOwner>>["db"], shopId: string) {
   return db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, TITLE)));
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, TITLE)));
 }
 
 describe("adding a course that meets on named days", () => {
@@ -157,9 +157,9 @@ describe("adding a course that meets on named days", () => {
       ["18:00", "21:30"],
     ]);
     const [row] = await db
-      .select({ endsAt: trips.endsAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.endsAt).toEqual(days[2]?.endsAt);
   });
 

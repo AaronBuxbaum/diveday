@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { mediaDeletionAttempts, people, personRoles } from "@/db/schema";
+import { mediaDeletionAttempts, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { anonymizeDiver } from "./anonymize";
 
@@ -9,10 +9,10 @@ const MANAGED_BLOB_HOST = "https://diveday-media.s3.us-east-1.amazonaws.com";
 async function erasureFixtures() {
   const { db, shop } = fileCtx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("missing owner fixture");
   return { db, shop, owner };
@@ -22,7 +22,7 @@ describe("erasure of recoverable detached media", () => {
   it("purges prior replaced versions even when the current record no longer references their URL", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [diver, other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Erased diver" },
         { shopId: shop.id, fullName: "Other diver" },

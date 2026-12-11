@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { courses, departureBoatSafetySnapshots, tripDives, trips } from "@/db/schema";
+import { courses, departureBoatSafetySnapshots, tripDives, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { createTripLens, deleteTripLens } from "@/features/trips/trip-lenses";
@@ -355,7 +355,7 @@ describe("schedule edits after roll-call evidence", () => {
 
     // The row survives, stamped. This is the half that makes the delete
     // reversible; everything below is the half that makes it invisible.
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.deletedAt).toBeInstanceOf(Date);
 
     // The children stay attached — they were hard-deleted before this change,
@@ -395,13 +395,19 @@ describe("schedule edits after roll-call evidence", () => {
     if (!trip) throw new Error("failed to create trip");
 
     expect(await deleteTrip(db, shop.id, trip.id)).toEqual({ ok: true });
-    const [first] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [first] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     // The guard read at the top of `deleteTrip` filters deleted rows like every
     // other resolver, so a replayed submit finds nothing rather than re-stamping
     // a later time over the moment the departure actually came off the board.
     expect(await deleteTrip(db, shop.id, trip.id)).toEqual({ ok: false, reason: "not_found" });
-    const [second] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [second] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(second?.deletedAt?.getTime()).toBe(first?.deletedAt?.getTime());
 
     // Same reasoning for the move beside it: a deleted departure is not on the
@@ -450,7 +456,10 @@ describe("a self-guided departure keeps its mark when copied", () => {
     );
 
     if (!copied) throw new Error("duplicateTrip returned nothing");
-    const [row] = await db.select().from(trips).where(eq(trips.id, copied.id));
+    const [row] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, copied.id));
     expect(row?.selfGuided).toBe(true);
   });
 });
@@ -480,7 +489,10 @@ describe("a departure past no-decompression limits keeps its mark when copied", 
       wallTimeToUtc({ year: 2026, month: 9, day: 12, hour: 8, minute: 0 }, shop.timezone),
     );
     if (!copied) throw new Error("duplicateTrip returned nothing");
-    const [row] = await db.select().from(trips).where(eq(trips.id, copied.id));
+    const [row] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, copied.id));
     expect(row?.exceedsNoDecoLimits).toBe(true);
   });
 });
@@ -522,7 +534,7 @@ describe("a course session is never self-guided", () => {
       selfGuided: true,
     });
     if (!trip) throw new Error("failed to create the course session");
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.selfGuided).toBe(false);
   });
 
@@ -540,7 +552,10 @@ describe("a course session is never self-guided", () => {
     if (!source) throw new Error("failed to create the source departure");
 
     await expect(
-      db.update(trips).set({ selfGuided: true }).where(eq(trips.id, source.id)),
+      db
+        .update(tripsWithDeleted)
+        .set({ selfGuided: true })
+        .where(eq(tripsWithDeleted.id, source.id)),
     ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "23514" }) });
   });
 
@@ -570,7 +585,7 @@ describe("a course session is never self-guided", () => {
       selfGuided: true,
     });
     expect(result.ok).toBe(true);
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.selfGuided).toBe(false);
   });
 
@@ -588,7 +603,7 @@ describe("a course session is never self-guided", () => {
       selfGuided: true,
     });
     if (!trip) throw new Error("failed to create the shore dive");
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.selfGuided).toBe(true);
   });
 });
@@ -617,14 +632,20 @@ describe("moveTrip and the calendar revision", () => {
 
     const moved = await moveTrip(db, shop.id, source.id, at(6, 8, shop.timezone));
     expect(moved.ok).toBe(true);
-    const [afterMove] = await db.select().from(trips).where(eq(trips.id, source.id));
+    const [afterMove] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, source.id));
     expect(afterMove?.revision).toBe(1);
 
     // `moveTrip` early-returns on an unchanged instant, so this proves the bump
     // cannot fire on a drag that puts the boat back where it already was.
     const again = await moveTrip(db, shop.id, source.id, at(6, 8, shop.timezone));
     expect(again.ok).toBe(true);
-    const [afterNoop] = await db.select().from(trips).where(eq(trips.id, source.id));
+    const [afterNoop] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, source.id));
     expect(afterNoop?.revision).toBe(1);
   });
 
@@ -645,7 +666,10 @@ describe("moveTrip and the calendar revision", () => {
     // it to compare against — starting anywhere but zero would be a lie.
     const copied = await duplicateTrip(db, shop.id, source.id, at(12, 8, shop.timezone));
     if (!copied) throw new Error("duplicateTrip returned nothing");
-    const [row] = await db.select().from(trips).where(eq(trips.id, copied.id));
+    const [row] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, copied.id));
     expect(row?.revision).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { diveSites, people, shops } from "@/db/schema";
+import { diveSites, peopleWithRemoved, shops } from "@/db/schema";
 import {
   DIVE_SITE_IMPORT_COLUMNS,
   prepareDiveSiteImport,
@@ -17,7 +17,7 @@ async function bareContext() {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [staff] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Importer", email: "import-closure@example.com" })
     .returning();
   if (!staff) throw new Error("person insert failed");

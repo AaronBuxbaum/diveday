@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { people } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { currentPrivatePersonPhoto } from "./delivery";
@@ -20,25 +20,37 @@ it("only returns a live person's current asset in the given shop", async () => {
     phone: null,
     origin: "counter",
   });
-  await db.update(people).set({ diverPhotoPath: url }).where(eq(people.id, person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ diverPhotoPath: url })
+    .where(eq(peopleWithRemoved.id, person.id));
   const read = (shopId = shop.id, asset = id) =>
     currentPrivatePersonPhoto(db, shopId, person.id, asset);
   expect(await read()).toBe(url);
   expect(await read("00000000-0000-4000-8000-000000000000")).toBeNull();
   expect(await read(shop.id, other)).toBeNull();
-  await db.update(people).set({ diverPhotoSuppressed: true }).where(eq(people.id, person.id));
-  expect(await read()).toBeNull();
-  await db.update(people).set({ diverPhotoSuppressed: false }).where(eq(people.id, person.id));
-  await db.update(people).set({ diverPhotoPath: null }).where(eq(people.id, person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ diverPhotoSuppressed: true })
+    .where(eq(peopleWithRemoved.id, person.id));
   expect(await read()).toBeNull();
   await db
-    .update(people)
+    .update(peopleWithRemoved)
+    .set({ diverPhotoSuppressed: false })
+    .where(eq(peopleWithRemoved.id, person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ diverPhotoPath: null })
+    .where(eq(peopleWithRemoved.id, person.id));
+  expect(await read()).toBeNull();
+  await db
+    .update(peopleWithRemoved)
     .set({ diverPhotoPath: url, anonymizedAt: nowDate(), deletedAt: nowDate() })
-    .where(eq(people.id, person.id));
+    .where(eq(peopleWithRemoved.id, person.id));
   expect(await read()).toBeNull();
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ anonymizedAt: null, deletedAt: nowDate() })
-    .where(eq(people.id, person.id));
+    .where(eq(peopleWithRemoved.id, person.id));
   expect(await read()).toBeNull();
 });

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { clearTrainingDive } from "@/db/training/training-marks";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -58,7 +58,10 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
     personId: string,
     dateOfBirth = MINOR_DOB,
   ) {
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, personId));
   }
 
   async function liveLink(ctx: Awaited<ReturnType<typeof waiverContext>>) {
@@ -111,7 +114,10 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
   it("lets a same-named family through by the routes the error names", async () => {
     const ctx = await waiverContext();
     await makeMinor(ctx.db, ctx.person.id);
-    await ctx.db.update(people).set({ fullName: "John Smith" }).where(eq(people.id, ctx.person.id));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "John Smith" })
+      .where(eq(peopleWithRemoved.id, ctx.person.id));
 
     // A middle initial is dropped, so this is still the diver's own name.
     const initial = await liveLink(ctx);
@@ -155,7 +161,10 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
   it("accepts a same-named parent who writes his middle name in full", async () => {
     const ctx = await waiverContext();
     await makeMinor(ctx.db, ctx.person.id);
-    await ctx.db.update(people).set({ fullName: "John Smith" }).where(eq(people.id, ctx.person.id));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "John Smith" })
+      .where(eq(peopleWithRemoved.id, ctx.person.id));
     const issued = await liveLink(ctx);
 
     expect(
@@ -654,7 +663,10 @@ describe("a seat marked Under 18 by its booker", () => {
 
   async function declaredSeat() {
     const ctx = await waiverContext();
-    await ctx.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, ctx.person.id));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, ctx.person.id));
     await ctx.db
       .update(bookings)
       .set({ minorDeclaredAt: now })
@@ -765,9 +777,9 @@ describe("a charter seat whose training enrollment was declared Under 18", () =>
   async function declaredEnrollment() {
     const ctx = await charterContext(fileCtx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: null })
-      .where(eq(people.id, ctx.course.personId));
+      .where(eq(peopleWithRemoved.id, ctx.course.personId));
     await ctx.db
       .update(bookings)
       .set({ minorDeclaredAt: now })
@@ -831,13 +843,13 @@ describe("a charter seat whose training enrollment was declared Under 18", () =>
     const hour = 60 * 60 * 1000;
     const clock = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(clock - 2 * hour), endsAt: new Date(clock + 2 * hour) })
-      .where(eq(trips.id, ctx.charter.id));
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(clock - 5 * hour), endsAt: new Date(clock - 2 * hour) })
-      .where(eq(trips.id, ctx.course.tripId));
+      .where(eq(tripsWithDeleted.id, ctx.course.tripId));
     expect(await signer(null)).toMatchObject({ dateOfBirth: null, minorDeclared: true });
   });
 });

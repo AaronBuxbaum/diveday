@@ -1,6 +1,7 @@
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { CrewNoticeChange, CrewTripRole } from "@/lib/crew-and-boats/crew-notices";
+import type { CrewNoticeChange } from "@/lib/crew-and-boats/crew-notices";
+import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { escapeHtml } from "@/lib/platform/html";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
@@ -19,7 +20,7 @@ export type CrewScheduleChangeEmailInput = {
   changes: readonly {
     change: CrewNoticeChange;
     /** Their role on the departure now, when they are on it and one is set. */
-    role?: CrewTripRole | null;
+    role?: TripCrewRole | null;
     tripTitle: string;
     startsAt: Date;
     /** On `time_moved`: when it left before the move. */
@@ -55,14 +56,14 @@ const ROLE_KEY = {
   divemaster: "notifications.crewSchedule.roles.divemaster",
   captain: "notifications.crewSchedule.roles.captain",
   crew: "notifications.crewSchedule.roles.crew",
-} as const satisfies Record<CrewTripRole, string>;
+} as const satisfies Record<TripCrewRole, string>;
 
 /** The changes that leave somebody aboard, and so can say in what role. */
 const ABOARD: ReadonlySet<CrewNoticeChange> = new Set(["assigned", "request_approved"]);
 
 function line(
   t: DiverTranslator,
-  entry: { change: CrewNoticeChange; role?: CrewTripRole | null },
+  entry: { change: CrewNoticeChange; role?: TripCrewRole | null },
   values: { tripTitle: string; when: string; previousWhen: string },
 ): string {
   const role = entry.role ? t(ROLE_KEY[entry.role]) : null;

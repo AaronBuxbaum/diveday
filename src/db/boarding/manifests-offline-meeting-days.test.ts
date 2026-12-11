@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { rollCallEvents, tripAssignments, tripScheduleDays } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripAssignments, tripScheduleDays } from "@/db/schema";
 import { log } from "@/lib/platform/log";
 import { nowMs } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -106,7 +106,7 @@ describe("offline roll call across meeting days", () => {
     expect(row?.rollCall).toMatchObject({ state: "not_boarded" });
     expect(row?.rollCallContext?.conflict).toBe(false);
     expect(
-      (await db.select().from(rollCallEvents))
+      (await db.select().from(rollCallEventsBothSubjects))
         .filter((item) => item.tripId === reef.id)
         .map((item) => item.meetingDay)
         .sort(),
@@ -146,7 +146,7 @@ describe("offline roll call across meeting days", () => {
     expect(row?.rollCallContext).toMatchObject({ orderingUnknown: true });
     expect(row?.rollCallContext?.evidence).toHaveLength(2);
     expect(
-      (await db.select().from(rollCallEvents))
+      (await db.select().from(rollCallEventsBothSubjects))
         .filter((item) => item.tripId === reef.id)
         .map((item) => item.statementStatus)
         .sort(),
@@ -197,7 +197,7 @@ describe("offline roll call across meeting days", () => {
     expect(row?.rollCallContext).toMatchObject({ orderingUnknown: true });
     expect(row?.rollCallContext?.evidence).toHaveLength(2);
     expect(
-      (await db.select().from(rollCallEvents))
+      (await db.select().from(rollCallEventsBothSubjects))
         .filter((item) => item.tripId === reef.id)
         .map((item) => item.meetingDay)
         .sort(),

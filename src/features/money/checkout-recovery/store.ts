@@ -1,26 +1,40 @@
-import { and, asc, eq, gt, inArray, isNull, lte, ne, not, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getViewSelectedFields,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  not,
+  sql,
+} from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
   issuePersonCourtesyEmailUnsubscribeToken,
 } from "@/db/messages/courtesy-email";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   recordCheckoutStripeCustomer,
 } from "@/db/money/checkouts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   type NotificationDelivery,
@@ -135,19 +149,16 @@ export async function sendDueCheckoutRecoveries(
   // batch rather than an arbitrary scan order silently starving them behind
   // fresher candidates.
   const candidates = await db
-    .select({ checkout: bookingCheckouts, trip: trips, shop: shops })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
-    .innerJoin(shops, eq(shops.id, bookingCheckouts.shopId))
+    .select({ checkout: getViewSelectedFields(fareCheckouts), trip: tripsWithDeleted, shop: shops })
+    .from(fareCheckouts)
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, fareCheckouts.tripId))
+    .innerJoin(shops, eq(shops.id, fareCheckouts.shopId))
     .where(
       and(
-        eq(bookingCheckouts.status, "pending"),
-        // A seat's abandoned checkout, never a tip the diver chose not to
-        // finish: nobody is chased for a tip.
-        fareCheckout(),
-        isNull(bookingCheckouts.abandonedRecoverySentAt),
-        lte(bookingCheckouts.createdAt, staleBefore),
-        gt(bookingCheckouts.expiresAt, now),
+        eq(fareCheckouts.status, "pending"),
+        isNull(fareCheckouts.abandonedRecoverySentAt),
+        lte(fareCheckouts.createdAt, staleBefore),
+        gt(fareCheckouts.expiresAt, now),
         // Only shops inside their send window right now. A shop that is asleep
         // would otherwise fill the batch oldest-first with rows the loop below
         // can only defer, and starve a shop whose window is open.
@@ -155,7 +166,7 @@ export async function sendDueCheckoutRecoveries(
           and extract(hour from (${now.toISOString()}::timestamptz at time zone ${shops.timezone})) < ${DEFAULT_SEND_WINDOW.endHour}`,
       ),
     )
-    .orderBy(asc(bookingCheckouts.createdAt))
+    .orderBy(asc(fareCheckouts.createdAt))
     .limit(options.batchLimit ?? BATCH_LIMIT);
 
   const summary: CheckoutRecoveryRunSummary = {
@@ -180,13 +191,12 @@ export async function sendDueCheckoutRecoveries(
   // longer matches who's actually still booked).
   const candidateIds = candidates.map((c) => c.checkout.id);
   const cancelledBookingLinks = await db
-    .select({ checkoutId: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of the fare candidates read above
-    .innerJoin(bookings, eq(bookings.id, bookingCheckoutBookings.bookingId))
+    .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
     .where(
       and(
-        inArray(bookingCheckoutBookings.checkoutId, candidateIds),
+        inArray(checkoutBookingsOfEitherPurpose.checkoutId, candidateIds),
         // Cancelled, or released at the desk (turned away, not here): a seat
         // no longer held makes "your spot is still held" false (dde-3 #3).
         not(seatHeld),
@@ -202,19 +212,18 @@ export async function sendDueCheckoutRecoveries(
   // ledger is the only place that knows. One settled diver in a party makes
   // the whole checkout's held-total stale, same as one cancelled diver does.
   const settledBookingLinks = await db
-    .select({ checkoutId: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of the fare candidates read above
+    .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookingPayments,
       and(
-        eq(bookingPayments.shopId, bookingCheckoutBookings.shopId),
-        eq(bookingPayments.bookingId, bookingCheckoutBookings.bookingId),
+        eq(bookingPayments.shopId, checkoutBookingsOfEitherPurpose.shopId),
+        eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
       ),
     )
     .where(
       and(
-        inArray(bookingCheckoutBookings.checkoutId, candidateIds),
+        inArray(checkoutBookingsOfEitherPurpose.checkoutId, candidateIds),
         ne(bookingPayments.status, "unpaid"),
       ),
     );
@@ -330,7 +339,7 @@ export async function sendDueCheckoutRecoveries(
     const [freshTrip] = await db
       .select({ status: trips.status })
       .from(trips)
-      .where(and(eq(trips.id, trip.id), liveTrip()))
+      .where(eq(trips.id, trip.id))
       .limit(1);
     if (freshTrip?.status !== "scheduled") {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
@@ -338,11 +347,10 @@ export async function sendDueCheckoutRecoveries(
       continue;
     }
     const [freshlyCancelled] = await db
-      .select({ checkoutId: bookingCheckoutBookings.checkoutId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the links of the fare candidates read above
-      .innerJoin(bookings, eq(bookings.id, bookingCheckoutBookings.bookingId))
-      .where(and(eq(bookingCheckoutBookings.checkoutId, checkout.id), not(seatHeld)))
+      .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+      .from(checkoutBookingsOfEitherPurpose)
+      .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
+      .where(and(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id), not(seatHeld)))
       .limit(1);
     if (freshlyCancelled) {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
@@ -350,19 +358,18 @@ export async function sendDueCheckoutRecoveries(
       continue;
     }
     const [freshlySettled] = await db
-      .select({ checkoutId: bookingCheckoutBookings.checkoutId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the links of the fare candidates read above
+      .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+      .from(checkoutBookingsOfEitherPurpose)
       .innerJoin(
         bookingPayments,
         and(
-          eq(bookingPayments.shopId, bookingCheckoutBookings.shopId),
-          eq(bookingPayments.bookingId, bookingCheckoutBookings.bookingId),
+          eq(bookingPayments.shopId, checkoutBookingsOfEitherPurpose.shopId),
+          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
         ),
       )
       .where(
         and(
-          eq(bookingCheckoutBookings.checkoutId, checkout.id),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
           ne(bookingPayments.status, "unpaid"),
         ),
       )
@@ -419,20 +426,21 @@ export async function sendDueCheckoutRecoveries(
     // a second overlapping run, sent the nudge again. Whoever flips the column
     // from null owns this checkout's one send.
     const [claimed] = await db
-      .update(bookingCheckouts)
-      // diveday:any-checkout-purpose: a fare candidate read above, by its id
+      .update(checkoutsOfEitherPurpose)
       .set({ abandonedRecoverySentAt: now })
       .where(
-        and(eq(bookingCheckouts.id, checkout.id), isNull(bookingCheckouts.abandonedRecoverySentAt)),
+        and(
+          eq(checkoutsOfEitherPurpose.id, checkout.id),
+          isNull(checkoutsOfEitherPurpose.abandonedRecoverySentAt),
+        ),
       )
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!claimed) continue;
     const release = () =>
       db
-        .update(bookingCheckouts)
-        // diveday:any-checkout-purpose: a fare candidate read above, by its id
+        .update(checkoutsOfEitherPurpose)
         .set({ abandonedRecoverySentAt: null })
-        .where(eq(bookingCheckouts.id, checkout.id));
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
 
     let delivery: NotificationDelivery;
     try {

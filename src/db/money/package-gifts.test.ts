@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { assert, describe, expect, it } from "vitest";
-import { packageGifts, people } from "@/db/schema";
+import { packageGifts, peopleWithRemoved } from "@/db/schema";
 import { setShopTimezone } from "@/db/shop-setup/shops";
 import type { CreateInvoiceRequest, InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { fileScopedShopContext } from "@/test/db";
@@ -106,7 +106,10 @@ describe("a dive package bought as a gift (issue 4629)", () => {
   it("grants the dives to the recipient's email when paid, and the buyer keeps the order", async () => {
     const { db, shop, order, buyerId, gift } = await giftOrder();
     expect(order.personId).toBe(buyerId);
-    const [recipient] = await db.select().from(people).where(eq(people.id, gift.recipientPersonId));
+    const [recipient] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, gift.recipientPersonId));
     expect(recipient).toMatchObject({ fullName: "Rita Recipient", email: "rita@example.com" });
     expect(await countSpendableDives(db, shop.id, gift.recipientPersonId)).toBe(0);
     await markOrderPaidByInvoiceId(db, invoiceIdOf(order), order.totalCents);
@@ -162,7 +165,7 @@ describe("a dive package bought as a gift (issue 4629)", () => {
   it("gives the dives to the diver who already holds the recipient's email", async () => {
     const ctx = await packageShop();
     const [existing] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "Rita R.", email: "rita.known@example.com" })
       .returning();
     assert(existing);

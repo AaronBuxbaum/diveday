@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   authProviderAccounts,
   authVerifications,
   bookings,
@@ -14,11 +14,11 @@ import {
   gearReservations,
   interests,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   tripBlowoutDivers,
   tripBlowouts,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
@@ -69,7 +69,11 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     const [unit] = await db
       .insert(gearItems)
@@ -103,8 +107,16 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
-    const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .limit(1);
     if (!person || !trip) throw new Error("test setup: demo shop needs a person and departure");
     await db
       .insert(crewAssignmentRequests)
@@ -123,7 +135,11 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     const [pkg] = await db
       .insert(divePackages)
@@ -193,7 +209,11 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     const [interest] = await db
       .insert(interests)
@@ -230,14 +250,18 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     const [bookedDeparture] = await db
-      .select({ trip: trips, booking: bookings })
-      .from(trips)
-      .innerJoin(bookings, eq(bookings.tripId, trips.id))
-      .where(and(eq(trips.shopId, shop.id), eq(bookings.shopId, shop.id)))
-      .orderBy(asc(trips.startsAt), asc(trips.id), asc(bookings.id))
+      .select({ trip: tripsWithDeleted, booking: bookings })
+      .from(tripsWithDeleted)
+      .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(bookings.shopId, shop.id)))
+      .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id), asc(bookings.id))
       .limit(1);
     if (!bookedDeparture) throw new Error("test setup: demo shop has no booked trip");
     const { trip, booking } = bookedDeparture;
@@ -284,9 +308,17 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
-    const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .limit(1);
     if (!trip) throw new Error("test setup: demo shop has no trips");
 
     await db.insert(buddyTeamEvents).values({
@@ -320,7 +352,11 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     await db.insert(capabilities).values({
       purpose: "courtesy_email_unsubscribe",
@@ -355,9 +391,13 @@ describe("deleteDemoShopCascade", () => {
     const { db } = ctx;
     const { slug } = await createDemoShop(db, { shape: "lean" });
     const shop = await requireShop(db, slug);
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       actorPersonId: person.id,
       code: "seat_added",
@@ -369,7 +409,12 @@ describe("deleteDemoShopCascade", () => {
 
     expect(await findShop(db, slug)).toBeUndefined();
     expect(
-      (await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id))).length,
+      (
+        await db
+          .select()
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.shopId, shop.id))
+      ).length,
     ).toBe(0);
   });
 

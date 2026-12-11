@@ -10,9 +10,9 @@ import {
   bookings,
   lostItems,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
@@ -20,6 +20,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
@@ -40,9 +41,9 @@ let seq = 0;
 async function person(db: AppDb, shopId: string, fullName: string) {
   seq += 1;
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, email: `namesake-${seq}@example.com` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("person insert failed");
   return row.id;
 }
@@ -55,7 +56,10 @@ async function namesakes(name = "Alex Kim") {
   const trips = await upcomingTripsWithCounts(db, shop.id, nowDate());
   const [trip, other] = trips.filter((row) => !row.courseId);
   if (!trip || !other) throw new Error("expected two seeded charters");
-  const [owner] = await db.select({ email: people.email }).from(people).where(eq(people.id, first));
+  const [owner] = await db
+    .select({ email: peopleWithRemoved.email })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, first));
   const booked = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,
@@ -80,7 +84,10 @@ describe("otherSameNamePeople", () => {
   it("offers the shop's other live namesakes, by name, only for the same-name reason", async () => {
     const { db, shop, first, second, bookingId } = await namesakes();
     const removed = await person(db, shop.id, "Alex Kim");
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, removed));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, removed));
 
     const offered = await otherSameNamePeople(db, shop.id, [
       { bookingId, personId: first, bookedAs: "Alex Kim" },
@@ -101,7 +108,10 @@ describe("repointHeldBooking", () => {
       hours: 18,
       recipientEmail: "original@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -134,7 +144,10 @@ describe("repointHeldBooking", () => {
       hours: 18,
       recipientEmail: "original@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -241,8 +254,14 @@ describe("repointHeldBooking", () => {
     });
     if (!recorded.ok) throw new Error(`lost item refused: ${recorded.reason}`);
     const email = fakeEmail();
-    const [firstRow] = await db.select().from(people).where(eq(people.id, first));
-    const [secondRow] = await db.select().from(people).where(eq(people.id, second));
+    const [firstRow] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, first));
+    const [secondRow] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, second));
     expect(
       await tellLostItemOwner(
         db,
@@ -365,7 +384,10 @@ describe("repointHeldBooking", () => {
   it("refuses a removed namesake, someone of another name, and the same record", async () => {
     const { db, shop, first, bookingId, staff } = await namesakes();
     const removed = await person(db, shop.id, "Alex Kim");
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, removed));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, removed));
     const stranger = await person(db, shop.id, "Alexa Kim");
     for (const toPersonId of [removed, stranger, first]) {
       expect(
@@ -430,9 +452,9 @@ describe("repointHeldBooking", () => {
   it("refuses a namesake already on that departure", async () => {
     const { db, shop, trip, second, bookingId, staff } = await namesakes();
     const [owner] = await db
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, second));
+      .select({ email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, second));
     const theirs = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -458,10 +480,10 @@ describe("repointHeldBooking", () => {
       "returned",
       { startsAt: new Date("2020-01-01T09:00:00Z"), endsAt: new Date("2020-01-01T12:00:00Z") },
     ],
-    ["cancelled", { status: "cancelled" as const }],
+    ["cancelled", calledOffColumns()],
   ])("refuses a seat on a %s departure, by re-point and by split", async (_label, patch) => {
     const { db, shop, trip, first, second, bookingId, staff } = await namesakes();
-    await db.update(trips).set(patch).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set(patch).where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await repointHeldBooking(db, {
         shopId: shop.id,
@@ -516,9 +538,9 @@ describe("repointHeldBooking", () => {
   it("moves the booker's other same-name held seats along when named", async () => {
     const { db, shop, other, first, second, bookingId, staff } = await namesakes();
     const [owner] = await db
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, first));
+      .select({ email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, first));
     const again = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,

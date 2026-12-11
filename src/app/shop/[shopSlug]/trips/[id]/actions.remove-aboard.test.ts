@@ -2,7 +2,12 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
-import { activityEvents, bookings, notificationDeliveries, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  notificationDeliveries,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -53,8 +58,14 @@ async function paidSeatAboardAtSea(db: AppDb, shopId: string, recorder: string) 
   const [seat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.status, "booked"), isNull(trips.courseId)))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.status, "booked"),
+        isNull(tripsWithDeleted.courseId),
+      ),
+    )
     .limit(1);
   if (!seat) throw new Error("seeded shop has no booked seat");
   await setBookingPayment(db, {
@@ -66,9 +77,9 @@ async function paidSeatAboardAtSea(db: AppDb, shopId: string, recorder: string) 
   });
   const departed = new Date(nowMs() - 2 * 60 * 60 * 1000);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * 60 * 60 * 1000) })
-    .where(eq(trips.id, seat.tripId));
+    .where(eq(tripsWithDeleted.id, seat.tripId));
   await seedRollCallEvidence(db, {
     shopId,
     tripId: seat.tripId,
@@ -107,10 +118,13 @@ describe("removing a diver marked aboard at sea", () => {
     expect(refundBookingOnCancellation).not.toHaveBeenCalled();
     expect(
       await db
-        .select({ id: activityEvents.id })
-        .from(activityEvents)
+        .select({ id: activityEventsAllAudiences.id })
+        .from(activityEventsAllAudiences)
         .where(
-          and(eq(activityEvents.bookingId, seat.id), eq(activityEvents.code, "booking_removed")),
+          and(
+            eq(activityEventsAllAudiences.bookingId, seat.id),
+            eq(activityEventsAllAudiences.code, "booking_removed"),
+          ),
         ),
     ).toEqual([]);
     expect(

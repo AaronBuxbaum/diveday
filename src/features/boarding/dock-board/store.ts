@@ -8,9 +8,16 @@ import {
 } from "@/db/accounts/capabilities";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  boats,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { firstNameOf } from "@/lib/people/person-name";
@@ -99,7 +106,7 @@ export async function readDockBoard(
     })
     .from(trips)
     .leftJoin(boats, eq(boats.id, trips.boatId))
-    .where(and(liveTrip(), notRehearsal(), eq(trips.shopId, input.shopId), meetsOnShopDaySql(day)));
+    .where(and(notRehearsal(trips), eq(trips.shopId, input.shopId), meetsOnShopDaySql(trips, day)));
   const [windows, taps] = await Promise.all([
     meetingWindowsByTrip(db, today),
     latestTripStagesByTrip(
@@ -144,11 +151,14 @@ export async function readDockBoard(
     ids.length === 0
       ? Promise.resolve([])
       : db
-          .select({ tripId: tripAssignments.tripId, fullName: people.fullName })
+          .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
           .from(tripAssignments)
-          .innerJoin(people, eq(people.id, tripAssignments.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, tripAssignments.personId),
+          )
           .where(and(inArray(tripAssignments.tripId, ids), eq(tripAssignments.tripRole, "captain")))
-          .orderBy(asc(people.fullName)),
+          .orderBy(asc(peopleWithRemoved.fullName)),
     listTripsReadiness(db, input.shopId, ids, input.now),
   ]);
   const captainOf = new Map<string, string>();

@@ -1,18 +1,19 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { fareCheckout } from "@/db/money/checkout-purpose";
-import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { heldUnattributedRefund } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   paymentOperationIntents,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { isUuid } from "@/lib/platform/uuid";
@@ -71,39 +72,39 @@ export async function listUnattributedRefunds(
   const held = await db
     .select({
       intentId: paymentOperationIntents.id,
-      checkoutId: bookingCheckouts.id,
+      checkoutId: fareCheckouts.id,
       amountCents: paymentOperationIntents.amountCents,
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
-      currency: bookingCheckouts.currency,
-      sessionId: bookingCheckouts.stripeSessionId,
-      tripId: bookingCheckouts.tripId,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      currency: fareCheckouts.currency,
+      sessionId: fareCheckouts.stripeSessionId,
+      tripId: fareCheckouts.tripId,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
     })
     .from(paymentOperationIntents)
     .innerJoin(
-      bookingCheckouts,
+      fareCheckouts,
       and(
-        eq(bookingCheckouts.id, paymentOperationIntents.checkoutId),
-        eq(bookingCheckouts.shopId, paymentOperationIntents.shopId),
+        eq(fareCheckouts.id, paymentOperationIntents.checkoutId),
+        eq(fareCheckouts.shopId, paymentOperationIntents.shopId),
       ),
     )
-    // diveday:allow-deleted-trips: money refunded on a deleted departure is
-    // still somebody's; the row names the departure as it stood.
-    .leftJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         eq(paymentOperationIntents.status, "started"),
         heldUnattributedRefund(),
         gt(paymentOperationIntents.amountCents, 0),
-        fareCheckout(),
       ),
     )
     .orderBy(
       asc(paymentOperationIntents.startedAt),
-      asc(trips.title),
+      asc(tripsWithDeleted.title),
       asc(paymentOperationIntents.amountCents),
       asc(paymentOperationIntents.id),
     )
@@ -113,36 +114,41 @@ export async function listUnattributedRefunds(
   const checkoutIds = [...new Set(held.map((row) => row.checkoutId))];
   const seatRows = await db
     .select({
-      checkoutId: bookingCheckoutBookings.checkoutId,
-      bookingId: bookingCheckoutBookings.bookingId,
-      diverName: people.fullName,
+      checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      diverName: peopleWithRemoved.fullName,
       heldCents: bookingPayments.amountCents,
       manualHeldCents: bookingPayments.manualHeldCents,
       providerRef: bookingPayments.providerRef,
     })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the seats of a fare read above
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
       and(
-        eq(bookings.id, bookingCheckoutBookings.bookingId),
-        eq(bookings.shopId, bookingCheckoutBookings.shopId),
+        eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookings.shopId, checkoutBookingsOfEitherPurpose.shopId),
       ),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .innerJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, bookings.shopId)),
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
         inArray(bookingPayments.status, [...capturedPaymentStatuses]),
         gt(bookingPayments.amountCents, 0),
       ),
     )
-    .orderBy(asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
 
   return held.map((row) => ({
     intentId: row.intentId,
@@ -216,25 +222,18 @@ export async function attributeUnattributedRefund(
 
     const [checkout] = await tx
       .select()
-      .from(bookingCheckouts)
-      .where(
-        and(
-          eq(bookingCheckouts.id, peek.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          fareCheckout(),
-        ),
-      )
+      .from(fareCheckouts)
+      .where(and(eq(fareCheckouts.id, peek.checkoutId), eq(fareCheckouts.shopId, shopId)))
       .limit(1);
     if (!checkout) return { status: "not_found" };
     const [covered] = await tx
-      .select({ bookingId: bookingCheckoutBookings.bookingId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the seats of a fare read above
+      .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.shopId, shopId),
-          eq(bookingCheckoutBookings.checkoutId, checkout.id),
-          eq(bookingCheckoutBookings.bookingId, bookingId),
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
         ),
       )
       .limit(1);
@@ -271,7 +270,7 @@ export async function attributeUnattributedRefund(
       // The shape a one-seat dashboard refund writes: a partial leaves what the
       // shop still holds and stays `partly_refunded`.
       status: kept + manualHeldCents > 0 ? "partly_refunded" : "refunded",
-      amountCents: kept + manualHeldCents > 0 ? kept + manualHeldCents : heldCents,
+      amountCents: kept + manualHeldCents,
       manualHeldCents,
       method: payment.method,
       currency: payment.currency,

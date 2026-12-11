@@ -14,10 +14,10 @@ import {
   gearItems,
   gearReservations,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
@@ -67,7 +67,8 @@ const OUTWARD_MODULES = [
   "src/features/crew-and-boats/calendar-sync/feed-trips.ts",
 ] as const;
 
-const ANCHOR = /\.from\(trips\)|\.(?:inner|left)Join\(\s*trips\b/;
+const ANCHOR = /\.from\(trips(?:WithDeleted)?\)|\.(?:inner|left)Join\(\s*trips(?:WithDeleted)?\b/;
+const FILTERED = /notRehearsal\(trips(?:WithDeleted)?\)/;
 const ALLOW = "diveday:allow-rehearsal:";
 
 /**
@@ -88,7 +89,7 @@ function carriersWithoutFilter(source: string, name: string): number[] {
     return lines
       .slice(index, end + 1)
       .join("\n")
-      .includes("notRehearsal()")
+      .match(FILTERED)
       ? []
       : [index + 1];
   });
@@ -104,9 +105,7 @@ function unguardedRehearsalReads(source: string, carriers: readonly string[] = [
     const end = Math.min(index + 60, anchors[position + 1] ?? lines.length);
     const window = lines.slice(Math.max(0, index - 3), end).join("\n");
     const carried = carriers.some((name) => new RegExp(`\\b${name}\\b`).test(window));
-    return window.includes("notRehearsal()") || window.includes(ALLOW) || carried
-      ? []
-      : [index + 1];
+    return FILTERED.test(window) || window.includes(ALLOW) || carried ? [] : [index + 1];
   });
 }
 
@@ -129,7 +128,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
   },
   {
     file: "src/db/trips/trips-record.ts",
-    holds: "liveTrip(), notRehearsal()",
+    holds: "notRehearsal(trips)",
     why: "`tripExistsForShop`: the edge refuses a rehearsal's public URL",
   },
   {
@@ -169,9 +168,15 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
   },
   {
     file: "src/db/bookings/interests.ts",
-    holds: "liveTrip(), notRehearsal()",
+    holds: "notRehearsal(trips",
     times: 3,
     why: "no wait list: a departure interest is only written for a departure that is not a rehearsal",
+  },
+  {
+    file: "src/db/bookings/interests.ts",
+    holds:
+      'isNull(tripsWithDeleted.deletedAt),\n        notRehearsal(tripsWithDeleted),\n      ),\n    )\n    .limit(1)\n    .for("update")',
+    why: "the locked wait-list read takes neither a deleted departure nor a rehearsal",
   },
   {
     file: "src/db/money/checkouts/start.ts",
@@ -180,7 +185,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
   },
   {
     file: "src/db/money/orders/create.ts",
-    holds: "notRehearsal()",
+    holds: "notRehearsal(tripsWithDeleted)",
     why: "no invoice",
   },
   {
@@ -219,22 +224,22 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
   },
   {
     file: "src/features/messages/reminders.ts",
-    holds: "notRehearsal()",
+    holds: "notRehearsal(tripsWithDeleted)",
     why: "no reminder, by email or text",
   },
   {
     file: "src/features/after-the-dive/recap/recap-send.store.ts",
-    holds: "notRehearsal()",
+    holds: "notRehearsal(tripsWithDeleted)",
     why: "no recap, by email or text",
   },
   {
     file: "src/db/crew-and-boats/crew-notices.ts",
-    holds: "eq(trips.isRehearsal, true)",
+    holds: "eq(tripsWithDeleted.isRehearsal, true)",
     why: "crew news about a rehearsal is never written down to be told",
   },
   {
     file: "src/db/messages/push-subscriptions.ts",
-    holds: "notRehearsal()",
+    holds: "notRehearsal(trips)",
     times: 2,
     why: "no push subscription and no push",
   },
@@ -256,7 +261,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
   },
   {
     file: "src/db/export/count-scope.ts",
-    holds: "eq(trips.shopId, shopId), eq(trips.isRehearsal, true)",
+    holds: "eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.isRehearsal, true)",
     why: "the excluded departure set belongs to this shop, including historical rehearsals",
   },
   {
@@ -387,9 +392,17 @@ function sourceFiles(directory: string): string[] {
 
 describe("rehearsal coverage: the static walk", () => {
   it("finds a read that forgets the filter", () => {
-    const forgot = ["db", "  .select()", "  .from(trips)", "  .where(liveTrip());"].join("\n");
+    const forgot = [
+      "db",
+      "  .select()",
+      "  .from(trips)",
+      "  .where(eq(trips.shopId, shopId));",
+    ].join("\n");
     expect(unguardedRehearsalReads(forgot)).toEqual([3]);
-    const remembered = forgot.replace("liveTrip()", "and(liveTrip(), notRehearsal())");
+    const remembered = forgot.replace(
+      "eq(trips.shopId, shopId)",
+      "and(eq(trips.shopId, shopId), notRehearsal(trips))",
+    );
     expect(unguardedRehearsalReads(remembered)).toEqual([]);
   });
 
@@ -420,10 +433,10 @@ async function rehearsalWithASeat(
 ) {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const startsAt = at.startsAt ?? new Date(NOW.getTime() + 48 * HOUR_MS);
   const trip = await createTrip(db, {
@@ -471,7 +484,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
   it("refuses to exist in public at the database", async () => {
     const { db, trip } = await rehearsalWithASeat();
     await expect(
-      db.update(trips).set({ isPrivate: false }).where(eq(trips.id, trip.id)),
+      db.update(tripsWithDeleted).set({ isPrivate: false }).where(eq(tripsWithDeleted.id, trip.id)),
     ).rejects.toThrow();
   });
 
@@ -578,9 +591,9 @@ describe("rehearsal coverage: a real rehearsal", () => {
     const deletedOthers = async () =>
       (
         await db
-          .select({ deletedAt: trips.deletedAt })
-          .from(trips)
-          .where(and(eq(trips.shopId, shop.id), eq(trips.isRehearsal, false)))
+          .select({ deletedAt: tripsWithDeleted.deletedAt })
+          .from(tripsWithDeleted)
+          .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.isRehearsal, false)))
       ).filter((row) => row.deletedAt !== null).length;
     const before = await deletedOthers();
     const settled = new Date(
@@ -589,7 +602,10 @@ describe("rehearsal coverage: a real rehearsal", () => {
     expect(await clearFinishedRehearsals(db, trip.endsAt)).toBe(0);
     expect(await clearFinishedRehearsals(db, new Date(settled.getTime() - 1))).toBe(0);
     expect(await clearFinishedRehearsals(db, settled)).toBe(1);
-    const [cleared] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [cleared] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(cleared?.deletedAt).not.toBeNull();
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.status).toBe("cancelled");
@@ -614,7 +630,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
     // 08:00-12:00 Brisbane is 22:00Z-02:00Z; the 03:15Z tick is 13:15 local.
     const { trip } = await rehearsalWithASeat({ startsAt: new Date("2031-05-09T22:00:00Z") });
     expect(await clearFinishedRehearsals(db, new Date("2031-05-10T03:15:00Z"))).toBe(0);
-    const [live] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [live] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(live?.deletedAt).toBeNull();
   });
 
@@ -635,9 +651,15 @@ describe("rehearsal coverage: a real rehearsal", () => {
         ...event,
       });
       await clearFinishedRehearsals(db, late(trip));
-      const [kept] = await db.select().from(trips).where(eq(trips.id, trip.id));
+      const [kept] = await db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(kept?.deletedAt, `${event.status} at ${event.checkpoint}`).toBeNull();
-      await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ deletedAt: NOW })
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
     const { db, shop, trip } = await rehearsalWithASeat();
     await db.insert(executedDives).values({ shopId: shop.id, tripId: trip.id, diveNumber: 1 });
@@ -662,7 +684,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
   it("spends none of a seated diver's prepaid dives", async () => {
     const { db, shop } = ctx;
     const [holder] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Pack Holder", email: "pack-holder@example.com" })
       .returning();
     if (!holder) throw new Error("person insert failed");

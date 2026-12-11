@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripLenses, trips } from "@/db/schema";
+import { tripLenses, tripsWithDeleted } from "@/db/schema";
 import { listTripLenses } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
 import { seedLenses } from "./lenses";
@@ -39,7 +39,10 @@ describe("the demo's trip tags", () => {
     const before = await listTripLenses(db, shop.id);
     // A reset rebuilds the departures, so every assignment is cleared and has
     // to come back.
-    await db.update(trips).set({ lensId: null }).where(eq(trips.shopId, shop.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lensId: null })
+      .where(eq(tripsWithDeleted.shopId, shop.id));
 
     await seedLenses(db, shop.id);
 
@@ -47,10 +50,13 @@ describe("the demo's trip tags", () => {
       before.map((lens) => lens.id),
     );
     const wearing = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), isNull(trips.lensId)));
-    const all = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), isNull(tripsWithDeleted.lensId)));
+    const all = await db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     expect(wearing.length).toBeLessThan(all.length);
   });
 
@@ -60,9 +66,14 @@ describe("the demo's trip tags", () => {
     const { db, shop } = ctx;
 
     const [unlensed] = await db
-      .select({ lensId: trips.lensId })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Morning Two-Tank — Molasses Reef")))
+      .select({ lensId: tripsWithDeleted.lensId })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, "Morning Two-Tank — Molasses Reef"),
+        ),
+      )
       .limit(1);
 
     expect(unlensed).toBeDefined();

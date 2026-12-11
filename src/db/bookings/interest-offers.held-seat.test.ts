@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -18,7 +19,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
-const { bookings, interests, people, trips } = await import("@/db/schema");
+const { bookings, interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -52,7 +53,7 @@ beforeEach(() => {
 
 describe("a held offer rechecks its departure when it fires", () => {
   it.each([
-    ["cancelled", { status: "cancelled" as const }],
+    ["cancelled", calledOffColumns()],
     ["on a conditions hold", { conditionsHold: true }],
     [
       "already gone",
@@ -61,7 +62,10 @@ describe("a held offer rechecks its departure when it fires", () => {
   ])("offers nobody on a departure %s, and stamps nothing", async (_label, change) => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -75,7 +79,7 @@ describe("a held offer rechecks its departure when it fires", () => {
       })
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
-    await db.update(trips).set(change).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set(change).where(eq(tripsWithDeleted.id, trip.id));
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,
@@ -98,7 +102,10 @@ describe("a seat released as the boat loads", () => {
   it("is offered to the wait list inside the departure's grace", async () => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -114,9 +121,9 @@ describe("a seat released as the boat loads", () => {
     if (!own) throw new Error("setup: wait-list row missing");
     const startsAt = new Date(nowDate().getTime() - 10 * 60_000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await offerSeats(db, {
       shopId: shop.id,
@@ -136,7 +143,10 @@ describe("an offer to someone already aboard", () => {
   it("offers nobody who holds a seat on the departure, by their row or by the list", async () => {
     const { db, shop, trip } = await context();
     const joined = await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -176,7 +186,10 @@ describe("an offer to someone already aboard", () => {
   it("still offers someone whose seat on it was cancelled", async () => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)

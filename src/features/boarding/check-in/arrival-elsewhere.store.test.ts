@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -15,7 +15,7 @@ describe("arrivalElsewhere (fifth loop, item 12)", () => {
     const later = trips.at(-1);
     if (!later) throw new Error("demo needs an upcoming trip");
     const [bjorn] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Bjorn Aasen", email: "bjorn@example.com" })
       .returning();
     if (!bjorn) throw new Error("no person");
@@ -31,7 +31,7 @@ describe("arrivalElsewhere (fifth loop, item 12)", () => {
   it("says nobody is booked ahead, and answers nothing for a stray letter", async () => {
     const { db, shop } = ctx;
     await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Quentin Zabriskie", email: "qz@example.com" });
     const [match] = await arrivalElsewhere(db, shop.id, "Zabriskie", nowDate());
     expect(match?.next).toBeNull();

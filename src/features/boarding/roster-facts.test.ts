@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { orders, priorVisits, trips } from "@/db/schema/index";
+import { orders, priorVisits, tripsWithDeleted } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
 import { rosterFacts } from "./roster-facts";
@@ -34,7 +34,7 @@ async function seat(db: AppDb, shopId: string, tripId: string, personId: string)
 
 async function departure(db: AppDb, shopId: string, title: string, startsAt: Date) {
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,

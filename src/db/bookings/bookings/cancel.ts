@@ -5,13 +5,12 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
-import { bookings, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -44,7 +43,7 @@ export type CancelBookingOutcome =
  * roll-call reader, so the removal would drop a person on the water from the
  * count, and after the boat is home it would erase that they sailed. Asked
  * inside the transaction, under the trip and the seat locks the crew's
- * roll-call write takes in the same order (`lockSeatDeparture`), so a tap at
+ * roll-call write takes in the same order (`lockSeat`), so a tap at
  * the rail and a removal at the desk cannot both decide against the same
  * pre-state. No override: roll-call marks correct a mistaken tap, and money
  * goes back through the order's refund.
@@ -83,22 +82,22 @@ export async function cancelBookingRow(
   expireHold = false,
 ): Promise<CancelBookingOutcome> {
   return db.transaction(async (tx): Promise<CancelBookingOutcome> => {
-    // The departure, then the seat: the order every seat writer takes, the
-    // crew's roll call among them.
-    const tripId = await lockSeatDeparture(tx, shopId, bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
+    const seat = await lockSeat(tx, { shopId, bookingId });
+    if (!seat) return { ok: false, reason: "not_found" };
+    const tripId = seat.departureId;
     // What the seat was before this, read under the row's lock: only a seat
     // that was `booked` becomes a diver's "your booking is canceled" email, and
     // a roster removal of a checked-in or no-show row is not one.
-    const [prior] = await tx
-      .select({
-        status: bookings.status,
-        groupHoldUntil: bookings.groupHoldUntil,
-        pendingCheckoutIntentId: bookings.pendingCheckoutIntentId,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-      .for("update");
+    const [prior] = await seat.seatRows(
+      tx
+        .select({
+          status: bookings.status,
+          groupHoldUntil: bookings.groupHoldUntil,
+          pendingCheckoutIntentId: bookings.pendingCheckoutIntentId,
+        })
+        .from(bookings)
+        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
+    );
     if (!prior) return { ok: false, reason: "not_found" };
     if (expireHold) {
       if (prior.status !== "booked" || !prior.groupHoldUntil || prior.groupHoldUntil > now)
@@ -263,17 +262,17 @@ export async function selfCancelBooking(
     // check this seat in or flip it to no_show between the check below and
     // the write, which the unconditional update this replaced could then
     // blindly stomp back to cancelled (security review finding on this ADR).
-    const [row] = await tx
-      .select({
-        status: bookings.status,
-        tripId: bookings.tripId,
-        personId: bookings.personId,
-        partyLeadBookingId: bookings.partyLeadBookingId,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      .limit(1)
-      .for("update");
+    const [row] = await lockSeatRows(
+      tx
+        .select({
+          status: bookings.status,
+          tripId: bookings.tripId,
+          personId: bookings.personId,
+          partyLeadBookingId: bookings.partyLeadBookingId,
+        })
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (!row) return { ok: false, reason: "not_found" };
     if (row.status === "cancelled") return { ok: false, reason: "already_cancelled" };
     if (row.status !== "booked") return { ok: false, reason: "not_cancellable" };
@@ -287,7 +286,7 @@ export async function selfCancelBooking(
     const [trip] = await tx
       .select({ startsAt: trips.startsAt })
       .from(trips)
-      .where(and(eq(trips.id, row.tripId), liveTrip()))
+      .where(eq(trips.id, row.tripId))
       .limit(1);
     if (trip && hasSailed(trip.startsAt, now)) {
       return { ok: false, reason: "trip_departed" };
@@ -436,36 +435,38 @@ async function cancelUnclaimedPartySeats(
   input: { shopId: string; leadBookingId: string; tripId: string; now: Date },
 ): Promise<PartyCancelOutcome> {
   const [lead] = await tx
-    .select({ email: bookingAddress })
+    .select({ email: bookingAddress(peopleWithRemoved) })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   const leadAddress = normalizeEmailAddress(lead?.email);
-  const seats = await tx
-    .select({
-      bookingId: bookings.id,
-      status: bookings.status,
-      claimedAt: bookings.claimedAt,
-      checkedIn: seatCheckedIn,
-      personId: bookings.personId,
-      fullName: people.fullName,
-      email: bookingAddress,
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      identityBookedAs: bookings.identityBookedAs,
-    })
-    .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.partyLeadBookingId, input.leadBookingId),
-        eq(bookings.tripId, input.tripId),
-        seatNotCancelled,
-      ),
-    )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id))
-    .for("update", { of: bookings });
+  const seats = await lockSeatRows(
+    tx
+      .select({
+        bookingId: bookings.id,
+        status: bookings.status,
+        claimedAt: bookings.claimedAt,
+        checkedIn: seatCheckedIn,
+        personId: bookings.personId,
+        fullName: peopleWithRemoved.fullName,
+        email: bookingAddress(peopleWithRemoved),
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        identityBookedAs: bookings.identityBookedAs,
+      })
+      .from(bookings)
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(
+        and(
+          eq(bookings.shopId, input.shopId),
+          eq(bookings.partyLeadBookingId, input.leadBookingId),
+          eq(bookings.tripId, input.tripId),
+          seatNotCancelled,
+        ),
+      )
+      .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id)),
+    { of: bookings },
+  );
   // A party seat counted aboard a boat that has left stays, like a claimed one
   // (H-20261015-aboard-diver-removal-at).
   const atSea = await aboardAtSeaBookingIds(tx, {

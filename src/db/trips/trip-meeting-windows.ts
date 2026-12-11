@@ -1,6 +1,6 @@
-import { and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { type AnyColumn, and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tripScheduleDays, trips } from "@/db/schema";
+import { type TripRows, tripScheduleDays } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import type { MeetingWindow } from "@/lib/trips/trip-phase";
 
@@ -48,15 +48,17 @@ export async function meetingWindowsByTrip(
  * starting inside it, so day two of a course that began yesterday is today's
  * too. The rule `listShopDayDepartures` and `meetsOnShopDay` keep.
  */
-export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
+export function meetsOnShopDaySql(trip: TripRows, day: { from: Date; to: Date }): SQL {
   return or(
-    and(gte(trips.startsAt, day.from), lt(trips.startsAt, day.to)),
+    and(gte(trip.startsAt, day.from), lt(trip.startsAt, day.to)),
     inArray(
-      trips.id,
+      trip.id,
       sql`(select ${tripScheduleDays.tripId} from ${tripScheduleDays} where ${tripScheduleDays.startsAt} >= ${day.from.toISOString()}::timestamptz and ${tripScheduleDays.startsAt} < ${day.to.toISOString()}::timestamptz)`,
     ),
   ) as SQL;
 }
+
+type DayMarks = { tripId: AnyColumn; meetingDay: AnyColumn };
 
 /**
  * **Only the roll call of the meeting day being counted now**, as a
@@ -75,24 +77,24 @@ export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
  * aboard on day one stays missing until they are counted again
  * (`listRollCallGaps`, `listUnaccountedForByTrip`).
  */
-export function currentMeetingDayMarks(now: Date = nowDate()): SQL {
-  return sql`${rollCallDayIndex()} = ${rollCallCurrentDayIndex(now)}`;
+export function currentMeetingDayMarks(marks: DayMarks, now: Date = nowDate()): SQL {
+  return sql`${rollCallDayIndex(marks)} = ${rollCallCurrentDayIndex(marks, now)}`;
 }
 
 /**
  * Each later meeting day's roll-call boundary for the row's departure, as a
  * derived table (`boundary`, null for day one). `rollCallDayStarts`'s rule in
- * SQL; correlated on `roll_call_events.trip_id`, spelled out because inside a
+ * SQL; correlated on the marks' `trip_id`, qualified because inside a
  * subquery a bare column name would bind to "d".
  */
-function dayBoundaries(): SQL {
+function dayBoundaries(marks: DayMarks): SQL {
   return sql`(
     select case when lag(d.ends_at) over w is null then null else least(
       d.starts_at,
       d.starts_at - (d.starts_at - lag(d.ends_at) over w) / 2
     ) end as boundary
     from ${tripScheduleDays} d
-    where d.trip_id = "roll_call_events"."trip_id"
+    where d.trip_id = ${marks.tripId}
     window w as (order by d.starts_at)
   )`;
 }
@@ -102,16 +104,16 @@ function dayBoundaries(): SQL {
  * in SQL): the day selected at capture. Absent retained multi-day context
  * remains -1; capture timestamps never assign it. One-day departures use 0.
  */
-export function rollCallDayIndex(): SQL<number> {
-  return sql<number>`coalesce("roll_call_events"."meeting_day", case when
-    (select count(*) from ${tripScheduleDays} d where d.trip_id = "roll_call_events"."trip_id") > 1
+export function rollCallDayIndex(marks: DayMarks): SQL<number> {
+  return sql<number>`coalesce(${marks.meetingDay}, case when
+    (select count(*) from ${tripScheduleDays} d where d.trip_id = ${marks.tripId}) > 1
     then -1 else 0 end)`;
 }
 
 /** The meeting day being counted at `now` for the row's departure (0-based). */
-export function rollCallCurrentDayIndex(now: Date = nowDate()): SQL<number> {
+export function rollCallCurrentDayIndex(marks: DayMarks, now: Date = nowDate()): SQL<number> {
   return sql<number>`(
-    select count(*)::int from ${dayBoundaries()} b
+    select count(*)::int from ${dayBoundaries(marks)} b
     where b.boundary <= ${now.toISOString()}::timestamptz
   )`;
 }

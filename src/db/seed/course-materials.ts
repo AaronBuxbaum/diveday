@@ -1,7 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, courses, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, courses, includingRemoved, peopleWithRemoved, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CourseLearningMaterial } from "@/lib/training/courses";
 import { at } from "./clock";
@@ -66,19 +65,18 @@ export async function seedCourseMaterials(
     .select({ id: bookings.id })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),
         eq(trips.courseId, advanced.id),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
-        liveTrip(),
       ),
     )
     // By name before the id: under the frozen clock every seat shares one
     // instant, and a uuid choosing the ticked student would re-pick it per seed.
-    .orderBy(asc(trips.startsAt), asc(people.fullName), asc(bookings.id))
+    .orderBy(asc(trips.startsAt), asc(peopleWithRemoved.fullName), asc(bookings.id))
     .limit(1);
   if (!student) return;
   await db

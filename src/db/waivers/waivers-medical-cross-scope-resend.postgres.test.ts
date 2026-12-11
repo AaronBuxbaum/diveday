@@ -3,10 +3,10 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -30,11 +30,11 @@ describePostgres("person-scoped waiver issuance against a physician update", () 
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Referred Diver" })
       .returning();
     const [owner] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Shop Owner" })
       .returning();
     if (!person || !owner) throw new Error("people insert returned no rows");
@@ -49,7 +49,7 @@ describePostgres("person-scoped waiver issuance against a physician update", () 
     const signedAt = new Date("2026-07-18T12:00:00.000Z");
     const startsAt = new Date(signedAt.getTime() + 7 * 24 * 60 * 60 * 1000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Referral race",

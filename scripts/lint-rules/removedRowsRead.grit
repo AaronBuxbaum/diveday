@@ -1,0 +1,88 @@
+language js
+
+pattern raw_table() { r"(?:peopleWithRemoved|tripsWithDeleted)" }
+
+pattern filtered_here($table, $read) {
+  and { contains or {
+    `isNull($table.deletedAt)` as $filter where { not $filter <: within `or($_)` },
+    `livePublicTripForShop($table, $_)`,
+    `seatCanBeDiveDay($table)`,
+    `diveDay($table)`,
+    `numberedDiveDay($table)`,
+    `activeDiverWhere($_)` where { $table <: `peopleWithRemoved` }
+  },
+  not contains or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsFunctionDeclaration(),
+    JsMethodObjectMember(),
+    JsMethodClassMember()
+  } as $fn where { $fn <: contains $read } }
+}
+
+or {
+  or {
+    `$_.from($source)`,
+    `$_.$join($source, $_)` where { $join <: r"(?:inner|left|right|full|cross)Join(?:Lateral)?" },
+    `alias($source, $_)`
+  } as $read where {
+    or {
+      and {
+        $source <: raw_table(),
+        $table = $source,
+        not $read <: within or {
+          JsReturnStatement(),
+          JsVariableDeclarator(),
+          JsExpressionStatement()
+        } as $scope where { $scope <: filtered_here($table, $read) },
+        not $read <: within JsArrowFunctionExpression(body=$scope) where {
+          $scope <: not JsFunctionBody(),
+          $scope <: filtered_here($table, $read)
+        }
+      },
+      and {
+        $source <: `$wrap($table)`,
+        $table <: raw_table(),
+        $wrap <: not r"(?:includingRemoved|includingDeleted)"
+      }
+    },
+    register_diagnostic(span=$read, message="removedRowsRead: this reads a table that still holds removed people or deleted departures. Read the live view (people or trips, from @/db/schema) when you mean live rows. When the view cannot serve (a row lock, a GROUP BY that selects more than the id), keep the table and put isNull(<table>.deletedAt) in this same statement. When removed rows are the point (erasure, export, history, who-recorded-it), wrap the table: includingRemoved(peopleWithRemoved) or includingDeleted(tripsWithDeleted).", severity="error")
+  },
+  JsTemplateExpression(tag=`sql`) as $template where {
+    $template <: contains JsTemplateElement(expression=$table) as $hole where {
+      $table <: JsIdentifierExpression(),
+      $table <: raw_table()
+    },
+    not $template <: r"(?s).*(?:deletedAt\}\s+is\s+null|deleted_at\s+is\s+null|isNull\([a-zA-Z.]*deletedAt\)|[dD]iveDay\(tripsWithDeleted\)|activeDiverWhere\().*",
+    not $template <: r"(?is)sql\s*`\s*(?:update|insert|delete)\b.*",
+    not $template <: within or {
+      JsReturnStatement(),
+      JsVariableDeclarator(),
+      JsExpressionStatement()
+    } as $scope where { $scope <: filtered_here($table, $template) },
+    register_diagnostic(span=$hole, message="removedRowsRead: this sql template reads a table that still holds removed people or deleted departures. Interpolate the live view (people or trips) when you mean live rows, filter deleted_at in this template, or wrap the table when removed rows are the point: ${includingRemoved(peopleWithRemoved)} or ${includingDeleted(tripsWithDeleted)}.", severity="error")
+  },
+  or {
+    `$_ ? $picked : $_` where { $picked <: raw_table() },
+    `$_ ? $_ : $picked` where { $picked <: raw_table() },
+    `$_ || $picked` where { $picked <: raw_table() },
+    `$_ ?? $picked` where { $picked <: raw_table() },
+    JsAssignmentExpression(right=$picked) where { $picked <: raw_table() },
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=$picked)) where {
+      $picked <: raw_table()
+    },
+    JsVariableDeclarator() as $picked where {
+      $picked <: r"(?s)\{[^=]*\b(?:peopleWithRemoved|tripsWithDeleted)\b[^=]*\}\s*=.*"
+    }
+  } where {
+    register_diagnostic(span=$picked, message="removedRowsRead: name peopleWithRemoved or tripsWithDeleted at the read itself. A copy in a variable, a pick by condition or a destructured name hides the read from this rule.", severity="error")
+  },
+  JsNamedImportSpecifier(name=$name) where {
+    $name <: raw_table(),
+    register_diagnostic(span=$name, message="removedRowsRead: import peopleWithRemoved and tripsWithDeleted under their own names, so every read of the table stays visible to this rule.", severity="error")
+  },
+  JsStaticMemberExpression(member=$member) as $access where {
+    $member <: raw_table(),
+    register_diagnostic(span=$access, message="removedRowsRead: import peopleWithRemoved and tripsWithDeleted by name from @/db/schema rather than reading them off a namespace, so every read of the table stays visible to this rule.", severity="error")
+  }
+}

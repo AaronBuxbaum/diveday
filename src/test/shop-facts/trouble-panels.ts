@@ -7,11 +7,13 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
+  includingDeleted,
+  includingRemoved,
   mediaDeletionAttempts,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   processorErasureObligations,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
 import { ATTEMPT_RULES } from "@/lib/platform/attempts";
@@ -43,9 +45,11 @@ import { HOUR_MS } from "@/lib/time/clock";
  */
 export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [nadia] = await db
-    .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Nadia Petrov")))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Nadia Petrov")),
+    )
     .limit(1);
   if (nadia) {
     await db.delete(cards).where(and(eq(cards.kind, "nitrox"), eq(cards.personId, nadia.id)));
@@ -53,13 +57,15 @@ export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promi
     await db.delete(cards).where(and(eq(cards.kind, "level"), eq(cards.personId, nadia.id)));
   }
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       noCertificationDeclaredAt: now,
       noCertificationClearedAt: null,
       noCertificationClearedByPersonId: null,
     })
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Nadia Petrov")));
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Nadia Petrov")),
+    );
 }
 
 /**
@@ -70,10 +76,10 @@ export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promi
  */
 export async function leavePaymentUnconfirmed(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [firstTrip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
-    .orderBy(trips.startsAt)
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   await db
     .insert(paymentOperationIntents)
@@ -139,7 +145,7 @@ export async function oweStripeTwoErasures(
   const hash = createHash("sha256").update(`owed-erasures:${shopId}`).digest("hex");
   const personId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
   await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       id: personId,
       shopId,
@@ -148,7 +154,7 @@ export async function oweStripeTwoErasures(
       anonymizedAt: now,
       anonymizedByPersonId: actorId,
     })
-    .onConflictDoNothing({ target: people.id });
+    .onConflictDoNothing({ target: peopleWithRemoved.id });
   await recordProcessorErasureObligations(db, {
     shopId,
     personId,

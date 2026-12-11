@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { interests, people, shops } from "@/db/schema/index";
+import { interests, peopleWithRemoved, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { MINUTE_MS } from "@/lib/time/clock";
@@ -23,9 +23,9 @@ describe("noShowSalvage with the wait list switched off", () => {
     if (!trip) throw new Error("seeded reef trip missing");
     const [seat] = await getTripRoster(db, shop.id, trip.id);
     const [waiting] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!seat || !waiting) throw new Error("seeded rows missing");
     await db

@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, staffShifts, trips } from "@/db/schema";
+import { peopleWithRemoved, staffShifts, tripsWithDeleted } from "@/db/schema";
 import { createTripSeries } from "@/db/trips/trips";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
@@ -33,10 +33,13 @@ it("covers every materialized date with separate shifts for private fixture crew
   expect(result.dates).toBe(created.trips.length);
   expect(result.dates).toBeGreaterThan(3);
   const members = await db
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
-      and(eq(people.shopId, shop.id), inArray(people.fullName, ["Alex Series", "Sam Series"])),
+      and(
+        eq(peopleWithRemoved.shopId, shop.id),
+        inArray(peopleWithRemoved.fullName, ["Alex Series", "Sam Series"]),
+      ),
     );
   expect(members).toHaveLength(2);
   const shifts = await db
@@ -50,8 +53,8 @@ it("covers every materialized date with separate shifts for private fixture crew
     );
   const dates = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Series Fixture")));
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, "Series Fixture")));
   for (const member of members) {
     const own = shifts.filter((shift) => shift.personId === member.id);
     expect(own).toHaveLength(dates.length);

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { bookings, people, shops, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, waiverRecords } from "@/db/schema";
 import {
   emptyMedicalAnswers,
   findQuestionnaireVersion,
@@ -158,7 +158,10 @@ describe("waiver records (in-memory PGlite)", () => {
 
   it("accepts the noise that isn't a different person — case, accents, and a middle initial", async () => {
     const { db, shop, booking, person } = await waiverContext();
-    await db.update(people).set({ fullName: "José Q. Díaz" }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "José Q. Díaz" })
+      .where(eq(peopleWithRemoved.id, person.id));
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -201,9 +204,9 @@ describe("emergency contact captured with the waiver", () => {
   it("never splices a new name onto the contact's old number", async () => {
     const { db, person, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Old Contact", emergencyContactPhone: "555-0000" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
 
@@ -227,9 +230,9 @@ describe("emergency contact captured with the waiver", () => {
   it("never wipes a contact already on file when the diver leaves it blank", async () => {
     const { db, person, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Existing Contact", emergencyContactPhone: "555-0000" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
 
@@ -299,9 +302,9 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
   it("writes nothing when a name arrives with the number cleared", async () => {
     const { db, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Old Contact", emergencyContactPhone: "555-0000" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const saved = await recordBookingEmergencyContact(db, {
       shopId: shop.id,
@@ -321,9 +324,9 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
   it("writes nothing when a number arrives with the name cleared", async () => {
     const { db, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Old Contact", emergencyContactPhone: "555-0000" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const saved = await recordBookingEmergencyContact(db, {
       shopId: shop.id,
@@ -355,7 +358,7 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
       .returning();
     if (!otherShop) throw new Error("second shop insert failed");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: otherShop.id,
         fullName: "Stranger Diver",
@@ -377,20 +380,20 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
     expect(saved).toBe(false);
     const [after] = await db
       .select({
-        name: people.emergencyContactName,
-        phone: people.emergencyContactPhone,
+        name: peopleWithRemoved.emergencyContactName,
+        phone: peopleWithRemoved.emergencyContactPhone,
       })
-      .from(people)
-      .where(eq(people.id, stranger.id));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, stranger.id));
     expect(after).toEqual({ name: "Their Own Contact", phone: "555-0042" });
   });
 
   it("is a no-op when both fields are blank, never wiping what's on file", async () => {
     const { db, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Kept Contact", emergencyContactPhone: "555-0099" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const saved = await recordBookingEmergencyContact(db, {
       shopId: shop.id,
@@ -414,9 +417,9 @@ describe("an emergency contact on a held seat", () => {
   async function heldSeat(given?: Awaited<ReturnType<typeof waiverContext>>) {
     const ctx = given ?? (await waiverContext());
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Kept Contact", emergencyContactPhone: "555-0099" })
-      .where(eq(people.id, ctx.booking.personId));
+      .where(eq(peopleWithRemoved.id, ctx.booking.personId));
     await ctx.db
       .update(bookings)
       .set({ identityUnconfirmedAt: now })
@@ -425,9 +428,12 @@ describe("an emergency contact on a held seat", () => {
   }
   async function contactOnFile(db: Awaited<ReturnType<typeof heldSeat>>["db"], personId: string) {
     const [row] = await db
-      .select({ name: people.emergencyContactName, phone: people.emergencyContactPhone })
-      .from(people)
-      .where(eq(people.id, personId));
+      .select({
+        name: peopleWithRemoved.emergencyContactName,
+        phone: peopleWithRemoved.emergencyContactPhone,
+      })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     return row;
   }
 

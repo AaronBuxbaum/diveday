@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 
 /** The freshly inserted fictional cast only; never match existing people by name. */
 export const DEMO_DIVER_PORTRAITS: Readonly<Record<string, string>> = {
@@ -88,19 +88,23 @@ export async function seedDiverPortraits(
     return path ? [{ id: person.id, path }] : [];
   });
   if (!assignments.length) return;
-  const cases = assignments.map(({ id, path }) => sql`when ${people.id} = ${id} then ${path}`);
+  const cases = assignments.map(
+    ({ id, path }) => sql`when ${peopleWithRemoved.id} = ${id} then ${path}`,
+  );
   await db
-    .update(people)
-    .set({ staffPhotoPath: sql`case ${sql.join(cases, sql` `)} else ${people.staffPhotoPath} end` })
+    .update(peopleWithRemoved)
+    .set({
+      staffPhotoPath: sql`case ${sql.join(cases, sql` `)} else ${peopleWithRemoved.staffPhotoPath} end`,
+    })
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           assignments.map(({ id }) => id),
         ),
-        isNull(people.deletedAt),
-        isNull(people.staffPhotoPath),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.staffPhotoPath),
       ),
     );
 }

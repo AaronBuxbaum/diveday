@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { setBookingPayment } from "@/db/money/payments";
-import { notificationDeliveries, people } from "@/db/schema/index";
+import { notificationDeliveries, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { notificationIdempotencyKey } from "@/lib/messages/notifications/kind-policy";
@@ -96,9 +96,11 @@ describe("sendBookingCancelledNotice", () => {
   it("writes in the diver's own locale, not the shop's", async () => {
     const { db, shop, bookingId } = await canceledBooking();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ locale: "es-ES" })
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "nora@example.com")));
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, "nora@example.com")),
+      );
     const seen: Notification[] = [];
 
     await sendBookingCancelledNotice(

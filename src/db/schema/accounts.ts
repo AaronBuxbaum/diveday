@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
-import { people, shops, userAccounts } from "./core";
+import { peopleWithRemoved, shops, userAccounts } from "./core";
 
 /**
  * Sign-in machinery around `user_accounts`: tokens, sessions, step-ups,
@@ -80,7 +80,7 @@ export const accountSessions = pgTable(
     userAgent: text("user_agent"),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),

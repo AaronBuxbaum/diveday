@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
@@ -323,11 +323,11 @@ describe("editing a teammate's emergency contact", () => {
   async function contactOf(db: AppDb, personId: string) {
     const [row] = await db
       .select({
-        name: people.emergencyContactName,
-        phone: people.emergencyContactPhone,
+        name: peopleWithRemoved.emergencyContactName,
+        phone: peopleWithRemoved.emergencyContactPhone,
       })
-      .from(people)
-      .where(eq(people.id, personId));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     return row ?? null;
   }
 

@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
-  bookingCheckoutBookings,
   bookingPaymentEvents,
+  checkoutBookingsOfEitherPurpose,
   divePackageEntitlements,
   orders,
   paymentOperationIntents,
@@ -15,7 +15,7 @@ export function unsupportedTripCreditSource(shopId: string, bookingId: string | 
       and (${bookingPaymentEvents.amountCents} > 0 or ${bookingPaymentEvents.manualHeldCents} > 0
         or (${bookingPaymentEvents.provider} is not null and ${bookingPaymentEvents.provider} not in ('trip_credit', 'trip_credit_returned'))
         or (${bookingPaymentEvents.provider} is null and ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'partly_refunded', 'refunded'))))
-    or exists(select 1 from ${bookingCheckoutBookings} where ${bookingCheckoutBookings.shopId} = ${shopId} and ${bookingCheckoutBookings.bookingId} = ${bookingId})
+    or exists(select 1 from ${checkoutBookingsOfEitherPurpose} where ${checkoutBookingsOfEitherPurpose.shopId} = ${shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookingId})
     or exists(select 1 from ${orders} where ${orders.shopId} = ${shopId} and ${orders.bookingId} = ${bookingId})
     or exists(select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${shopId} and ${divePackageEntitlements.bookingId} = ${bookingId})
     or exists(select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${shopId} and ${paymentOperationIntents.bookingId} = ${bookingId})

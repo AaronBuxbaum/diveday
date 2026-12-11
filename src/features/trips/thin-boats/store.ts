@@ -1,11 +1,10 @@
-import { and, asc, count, eq, gt, lte } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, shops, trips } from "@/db/schema/index";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import {
   liveBookingJoin,
-  liveTrip,
   notRehearsal,
   tripAssignedCrewCount,
   tripBoatCapacity,
@@ -67,34 +66,40 @@ export async function listThinBoats(
     () =>
       db
         .select({
-          id: trips.id,
-          title: trips.title,
-          startsAt: trips.startsAt,
-          capacity: trips.capacity,
-          minimumBookings: trips.minimumBookings,
-          minimumDecisionHours: trips.minimumDecisionHours,
-          diveSiteId: tripPrimarySiteId,
-          courseId: trips.courseId,
-          certifiedPassengers: tripBoatCertifiedPassengers(),
-          boatCapacity: tripBoatCapacity(),
-          assignedCrewCount: tripAssignedCrewCount(),
+          id: tripsWithDeleted.id,
+          title: tripsWithDeleted.title,
+          startsAt: tripsWithDeleted.startsAt,
+          capacity: tripsWithDeleted.capacity,
+          minimumBookings: tripsWithDeleted.minimumBookings,
+          minimumDecisionHours: tripsWithDeleted.minimumDecisionHours,
+          diveSiteId: tripPrimarySiteId(tripsWithDeleted),
+          courseId: tripsWithDeleted.courseId,
+          certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+          boatCapacity: tripBoatCapacity(tripsWithDeleted),
+          assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
           booked: count(bookings.id),
         })
-        .from(trips)
-        .leftJoin(bookings, liveBookingJoin)
+        .from(tripsWithDeleted)
+        .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
         .where(
           and(
-            eq(trips.shopId, shopId),
-            liveTrip(),
-            notRehearsal(),
-            eq(trips.status, "scheduled"),
-            eq(trips.isPrivate, false),
-            gt(trips.startsAt, now),
-            lte(trips.startsAt, new Date(now.getTime() + THIN_BOATS_HORIZON_MS)),
+            and(
+              eq(tripsWithDeleted.shopId, shopId),
+              notRehearsal(tripsWithDeleted),
+              eq(tripsWithDeleted.status, "scheduled"),
+              eq(tripsWithDeleted.isPrivate, false),
+              gt(tripsWithDeleted.startsAt, now),
+              lte(tripsWithDeleted.startsAt, new Date(now.getTime() + THIN_BOATS_HORIZON_MS)),
+            ),
+            isNull(tripsWithDeleted.deletedAt),
           ),
         )
-        .groupBy(trips.id)
-        .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id)),
+        .groupBy(tripsWithDeleted.id)
+        .orderBy(
+          asc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        ),
   ]);
 
   const thin = rows.flatMap((row) => {

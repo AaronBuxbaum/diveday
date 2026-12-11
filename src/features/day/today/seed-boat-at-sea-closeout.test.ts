@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import {
   AT_SEA_ABOARD,
@@ -30,8 +30,10 @@ describe("the boat at sea", () => {
     const { db, shop } = context;
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+      );
     if (!trip) throw new Error("expected the boat at sea");
     return { db, shop, trip };
   }

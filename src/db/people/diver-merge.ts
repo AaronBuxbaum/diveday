@@ -18,22 +18,24 @@ import {
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
   cards,
+  includingDeleted,
+  includingRemoved,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   personRoles,
   privatePersonPhotoUploads,
   rentalFitProfiles,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { refileCourseFormRecords } from "@/db/training/course-forms";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { reconcileRecoveryActivityIdentity } from "@/db/trips/recovery-activities-merge";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waivers/waiver-refile";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
@@ -246,21 +248,21 @@ async function holdsStaffRecord(db: DbExecutor, shopId: string, personIds: reado
 }
 
 const duplicateSignals = {
-  id: people.id,
-  fullName: people.fullName,
-  email: people.email,
-  phone: people.phone,
-  dateOfBirth: people.dateOfBirth,
+  id: peopleWithRemoved.id,
+  fullName: peopleWithRemoved.fullName,
+  email: peopleWithRemoved.email,
+  phone: peopleWithRemoved.phone,
+  dateOfBirth: peopleWithRemoved.dateOfBirth,
 };
 
 /** Active, unmerged, unerased diver records in one shop: the only ones a merge may touch. */
 export function activeDiverWhere(shopId: string) {
   return and(
-    eq(people.shopId, shopId),
+    eq(peopleWithRemoved.shopId, shopId),
     eq(personRoles.role, "diver"),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
-    isNull(people.mergedIntoPersonId),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
+    isNull(peopleWithRemoved.mergedIntoPersonId),
   );
 }
 
@@ -277,18 +279,18 @@ export async function listDiverMergeCandidates(
 ): Promise<DiverMergeCandidate[]> {
   const [source] = await db
     .select(duplicateSignals)
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.id, personId), activeDiverWhere(shopId)))
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.id, personId), activeDiverWhere(shopId)))
     .limit(1);
   if (!source) return [];
 
   const candidates = await db
     .select(duplicateSignals)
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(ne(people.id, personId), activeDiverWhere(shopId)))
-    .orderBy(asc(people.fullName), asc(people.id));
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(ne(peopleWithRemoved.id, personId), activeDiverWhere(shopId)))
+    .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
 
   const found = candidates.flatMap((person) => {
     const reasons = diverDuplicateReasons(source, person);
@@ -385,7 +387,7 @@ function oldestDate(left: Date | null, right: Date | null): Date | null {
   return left <= right ? left : right;
 }
 
-type PersonRow = typeof people.$inferSelect;
+type PersonRow = typeof peopleWithRemoved.$inferSelect;
 
 /** A departure both records hold a seat on, cancelled or not. */
 type DiverMergeSharedDeparture = {
@@ -569,11 +571,23 @@ async function assessMerge(
   }
   if (conflicts.size > 0) {
     const departures = await db
-      .select({ tripId: trips.id, title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      // diveday:allow-deleted-trips: the ids come from the seats above, and a live seat's departure is named whatever its state
-      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...conflicts.keys()])))
-      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+      .select({
+        tripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(includingDeleted(tripsWithDeleted))
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          inArray(tripsWithDeleted.id, [...conflicts.keys()]),
+        ),
+      )
+      .orderBy(
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      );
     const sharedDepartures = departures.map((departure) => ({
       ...departure,
       keptSeatOver: conflicts.get(departure.tripId) === true,
@@ -597,7 +611,6 @@ async function assessMerge(
         inArray(bookings.personId, ids),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
-        liveTrip(),
         or(lte(trips.startsAt, now), seatCheckedIn),
       ),
     );
@@ -881,9 +894,13 @@ export async function getDiverMergePreview(
   if (personId === survivorId) return null;
   const rows = await db
     .select()
-    .from(people)
-    // diveday:allow-deleted-people: both records as they stand; the merge's own checks decide what may merge.
-    .where(and(eq(people.shopId, shopId), inArray(people.id, [personId, survivorId])));
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.id, [personId, survivorId]),
+      ),
+    );
   const source = rows.find((row) => row.id === personId);
   const survivor = rows.find((row) => row.id === survivorId);
   if (!source || !survivor) return null;
@@ -958,11 +975,12 @@ export async function mergeDiverRecords(input: {
       const lockedIds = [input.personId, input.survivorId].sort();
       const locked = await tx
         .select()
-        .from(people)
-        // diveday:allow-deleted-people: both records locked as they stand; the merge's own checks decide.
+        .from(includingRemoved(peopleWithRemoved))
         // diveday:allow-update-lock: the merge soft-deletes the source and repoints every key at the survivor; nothing may hold either row meanwhile.
-        .where(and(eq(people.shopId, input.shopId), inArray(people.id, lockedIds)))
-        .orderBy(asc(people.id))
+        .where(
+          and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, lockedIds)),
+        )
+        .orderBy(asc(peopleWithRemoved.id))
         .for("update");
       const byId = new Map(locked.map((person) => [person.id, person]));
       const source = byId.get(input.personId);
@@ -1023,7 +1041,7 @@ export async function mergeDiverRecords(input: {
       // (`people_shop_email_unique` is partial on `deleted_at is null`) before
       // the kept record takes it, when the staffer chose the source's address.
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({
           deletedAt: mergedAt,
           mergedIntoPersonId: survivor.id,
@@ -1032,7 +1050,7 @@ export async function mergeDiverRecords(input: {
           diverPhotoPath: null,
           diverPhotoSuppressed: true,
         })
-        .where(eq(people.id, source.id));
+        .where(eq(peopleWithRemoved.id, source.id));
 
       const fullName =
         choices.fullName === "source" && source.fullName.trim()
@@ -1054,7 +1072,7 @@ export async function mergeDiverRecords(input: {
         phone: chosen(choices.phone, survivor.phone, source.phone),
       };
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({
           fullName,
           ...mergedContact,
@@ -1107,7 +1125,7 @@ export async function mergeDiverRecords(input: {
             source.courtesyEmailOptOutAt,
           ),
         })
-        .where(eq(people.id, survivor.id));
+        .where(eq(peopleWithRemoved.id, survivor.id));
 
       // Make room for the singleton the repoint below moves. Where both records
       // hold one, the kept record's wins unless the staffer chose the other's
@@ -1267,15 +1285,19 @@ export async function mergeDiverRecords(input: {
       });
 
       const [actor] = await tx
-        .select({ name: people.fullName })
-        .from(people)
-        // diveday:allow-deleted-people: the actor's name for the activity line.
-        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
+        .select({ name: peopleWithRemoved.fullName })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.id, input.actorPersonId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+          ),
+        )
         .limit(1);
       if (setAside.length > 0) {
         // The hold governs again, and the diver's trail says why an imported
         // release no longer stands.
-        await tx.insert(activityEvents).values({
+        await tx.insert(activityEventsAllAudiences).values({
           shopId: input.shopId,
           tripId: null,
           bookingId: null,
@@ -1286,7 +1308,7 @@ export async function mergeDiverRecords(input: {
           occurredAt: mergedAt,
         });
       }
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: null,
         bookingId: null,

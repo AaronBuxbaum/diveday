@@ -1,8 +1,15 @@
 import { and, asc, eq, inArray, isNull, max, min } from "drizzle-orm";
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, people, rentalFitProfiles, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  bookings,
+  cards,
+  people,
+  rentalFitProfiles,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import type { SamePersonRecord } from "@/features/people/same-person";
 
 import { matchRestsOnNameAlone } from "@/lib/people/diver-duplicates";
@@ -63,7 +70,6 @@ export async function readUnsurePair(
       and(
         eq(people.shopId, shopId),
         inArray(people.id, [sourceId, survivorId]),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),
@@ -87,15 +93,24 @@ export async function readUnsurePair(
     )
     .orderBy(asc(cards.level));
   const visits = await db
-    .select({ personId: bookings.personId, first: min(trips.startsAt), last: max(trips.startsAt) })
+    .select({
+      personId: bookings.personId,
+      first: min(tripsWithDeleted.startsAt),
+      last: max(tripsWithDeleted.startsAt),
+    })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
         inArray(bookings.personId, [sourceId, survivorId]),
         seatNotCancelled,
-        liveTrip(),
       ),
     )
     .groupBy(bookings.personId);

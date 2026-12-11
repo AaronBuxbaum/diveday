@@ -1,19 +1,12 @@
+import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops } from "@/db/schema";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
-import { lockSeatDeparture } from "./seat-locks";
-
-/**
- * `lockSeatDeparture` is the lock order five call sites depend on against a
- * deadlock (two in `check-in.ts`, two in `no-show.ts`, one in
- * `manifests.ts`): **the departure, then the seat**. `seat-lock-order.postgres.test.ts` races those
- * callers; this file pins the helper itself, and `seat-locks.postgres.test.ts`
- * shows the order holding on a real server.
- */
+import { lockDeparture, lockSeat } from "./seat-locks";
 
 async function seatOn(db: AppDb, shopId: string) {
   const startsAt = new Date(Date.UTC(2031, 4, 12, 13));
@@ -32,13 +25,15 @@ async function seatOn(db: AppDb, shopId: string) {
   return { tripId: trip.id, bookingId: party.bookings[0].bookingId };
 }
 
-describe("lockSeatDeparture", () => {
+describe("lockSeat", () => {
   const ctx = fileScopedShopContext();
 
   it("returns the departure the seat is on", async () => {
     const { db, shop } = ctx;
     const seat = await seatOn(db, shop.id);
-    expect(await lockSeatDeparture(db, shop.id, seat.bookingId)).toBe(seat.tripId);
+    expect((await lockSeat(db, { shopId: shop.id, bookingId: seat.bookingId }))?.departureId).toBe(
+      seat.tripId,
+    );
   });
 
   it("finds no seat in another shop, and none that does not exist", async () => {
@@ -49,7 +44,30 @@ describe("lockSeatDeparture", () => {
       .values({ name: "Other Reef", slug: "other-reef-seat-locks", timezone: "UTC" })
       .returning();
     if (!other) throw new Error("other shop insert failed");
-    expect(await lockSeatDeparture(db, other.id, seat.bookingId)).toBeNull();
-    expect(await lockSeatDeparture(db, shop.id, "00000000-0000-4000-8000-000000000000")).toBeNull();
+    expect(await lockSeat(db, { shopId: other.id, bookingId: seat.bookingId })).toBeNull();
+    expect(
+      await lockSeat(db, { shopId: shop.id, bookingId: "00000000-0000-4000-8000-000000000000" }),
+    ).toBeNull();
+  });
+});
+
+describe("lockDeparture", () => {
+  const ctx = fileScopedShopContext();
+
+  it("returns the departure's rows and locks the seat under it", async () => {
+    const { db, shop } = ctx;
+    const seat = await seatOn(db, shop.id);
+    const departure = await lockDeparture(
+      db,
+      db
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(and(eq(tripsWithDeleted.id, seat.tripId), isNull(tripsWithDeleted.deletedAt))),
+    );
+    expect(departure.rows).toEqual([{ id: seat.tripId }]);
+    const seats = await departure.seatRows(
+      db.select({ id: bookings.id }).from(bookings).where(eq(bookings.tripId, seat.tripId)),
+    );
+    expect(seats).toEqual([{ id: seat.bookingId }]);
   });
 });

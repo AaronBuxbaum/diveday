@@ -1,6 +1,6 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bookingCapabilities, bookings, people, trips } from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
@@ -17,24 +17,28 @@ afterEach(() => vi.unstubAllEnvs());
 async function signedCourseSeat() {
   const { db, shop } = ctx;
   const [seat] = await db
-    .select({ bookingId: bookings.id, personId: bookings.personId, courseId: trips.courseId })
+    .select({
+      bookingId: bookings.id,
+      personId: bookings.personId,
+      courseId: tripsWithDeleted.courseId,
+    })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, nowDate()),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("demo course seat missing");
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ fullName: "Nora Quinn", email: "delivered@dive.day", dateOfBirth: "1990-04-02" })
-    .where(eq(people.id, seat.personId));
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })

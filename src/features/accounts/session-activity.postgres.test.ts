@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { accountSessions, people, shops, userAccounts } from "@/db/schema/index";
+import { accountSessions, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { touchStaffSession } from "./session-activity";
@@ -14,7 +14,7 @@ describePostgres("staff session activity under row contention", () => {
       .returning();
     if (!shop) throw new Error("shop missing");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Owner" })
       .returning();
     if (!person) throw new Error("person missing");

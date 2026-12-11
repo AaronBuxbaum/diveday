@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { cards, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { redirectedTo, staffSession } from "@/test/staff-session";
@@ -88,13 +88,13 @@ describePostgres("diver erasure racing a merge", () => {
       .returning({ id: shops.id });
     if (!shop) throw new Error("shop fixture missing");
     const [owner, source, survivor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Owner" },
         { shopId: shop.id, fullName: "Example Diver", email: `source-${suffix}@example.com` },
         { shopId: shop.id, fullName: "Example Diver" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!owner || !source || !survivor) throw new Error("people fixtures missing");
     await pg.db.insert(personRoles).values([
       { personId: owner.id, role: "owner" },
@@ -147,9 +147,9 @@ describePostgres("diver erasure racing a merge", () => {
     }
     const outcome = await erasure;
     const [kept] = await pg.db
-      .select({ email: people.email, anonymizedAt: people.anonymizedAt })
-      .from(people)
-      .where(eq(people.id, survivor.id));
+      .select({ email: peopleWithRemoved.email, anonymizedAt: peopleWithRemoved.anonymizedAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     const [keptCard] = await pg.db
       .select({ personId: cards.personId, identifier: cards.identifier })
       .from(cards)
@@ -169,7 +169,7 @@ describePostgres("diver erasure racing a merge", () => {
       .returning({ id: shops.id });
     if (!shop) throw new Error("shop fixture missing");
     const [owner, source, survivor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Owner" },
         {
@@ -180,7 +180,7 @@ describePostgres("diver erasure racing a merge", () => {
         },
         { shopId: shop.id, fullName: "Example Diver" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!owner || !source || !survivor) throw new Error("people fixtures missing");
     await pg.db.insert(personRoles).values([
       { personId: owner.id, role: "owner" },
@@ -232,9 +232,9 @@ describePostgres("diver erasure racing a merge", () => {
     }
     const notice = await erasure;
     const [kept] = await pg.db
-      .select({ email: people.email, anonymizedAt: people.anonymizedAt })
-      .from(people)
-      .where(eq(people.id, survivor.id));
+      .select({ email: peopleWithRemoved.email, anonymizedAt: peopleWithRemoved.anonymizedAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     const [keptCard] = await pg.db
       .select({ identifier: cards.identifier })
       .from(cards)
@@ -254,7 +254,7 @@ describePostgres("diver erasure racing a merge", () => {
       .returning({ id: shops.id });
     if (!shop) throw new Error("shop fixture missing");
     const [owner, source, survivor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Owner" },
         {
@@ -265,7 +265,7 @@ describePostgres("diver erasure racing a merge", () => {
         },
         { shopId: shop.id, fullName: "Example Diver" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!owner || !source || !survivor) throw new Error("people fixtures missing");
     await pg.db.insert(personRoles).values([
       { personId: owner.id, role: "owner" },
@@ -313,9 +313,9 @@ describePostgres("diver erasure racing a merge", () => {
     }
     const notice = await erasure;
     const [restored] = await pg.db
-      .select({ email: people.email, anonymizedAt: people.anonymizedAt })
-      .from(people)
-      .where(eq(people.id, source.id));
+      .select({ email: peopleWithRemoved.email, anonymizedAt: peopleWithRemoved.anonymizedAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(notice).toContain("notice=erase-requires-delete");
     expect(restored).toMatchObject({ anonymizedAt: null, email: `source-${suffix}@example.com` });
   });
@@ -329,7 +329,7 @@ describePostgres("diver erasure racing a merge", () => {
       .returning({ id: shops.id });
     if (!shop) throw new Error("shop fixture missing");
     const [owner, source, survivor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Owner" },
         {
@@ -340,7 +340,7 @@ describePostgres("diver erasure racing a merge", () => {
         },
         { shopId: shop.id, fullName: "Example Diver" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!owner || !source || !survivor) throw new Error("people fixtures missing");
     await pg.db.insert(personRoles).values([
       { personId: owner.id, role: "owner" },
@@ -403,9 +403,9 @@ describePostgres("diver erasure racing a merge", () => {
     }
     const notice = await erasure;
     const [restored] = await pg.db
-      .select({ email: people.email, anonymizedAt: people.anonymizedAt })
-      .from(people)
-      .where(eq(people.id, source.id));
+      .select({ email: peopleWithRemoved.email, anonymizedAt: peopleWithRemoved.anonymizedAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(notice).toContain("notice=erase-name-mismatch");
     expect(restored).toMatchObject({ anonymizedAt: null, email: `source-${suffix}@example.com` });
   });

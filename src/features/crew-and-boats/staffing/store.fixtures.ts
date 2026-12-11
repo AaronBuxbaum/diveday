@@ -8,7 +8,7 @@
  * src/lib/crew-and-boats/divemaster-ratio.ts).
  */
 import type { AppDb } from "@/db/client";
-import { bookings, people } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 
 export async function seatDiver(
   db: AppDb,
@@ -17,7 +17,7 @@ export async function seatDiver(
   tag: string,
 ): Promise<void> {
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Aboard ${tag}`, email: `staffing-aboard-${tag}@example.com` })
     .returning();
   if (!diver) throw new Error("failed to insert diver");

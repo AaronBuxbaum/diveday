@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, trips } from "@/db/schema/index";
+import { courses, tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readFirstBoatAfterwards } from "./first-boat-afterwards";
@@ -9,10 +9,10 @@ const ctx = fileScopedShopContext();
 
 async function session(title: string) {
   const [row] = await ctx.db
-    .select({ trip: trips, course: courses })
-    .from(trips)
-    .innerJoin(courses, eq(courses.id, trips.courseId))
-    .where(eq(trips.title, title))
+    .select({ trip: tripsWithDeleted, course: courses })
+    .from(tripsWithDeleted)
+    .innerJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .where(eq(tripsWithDeleted.title, title))
     .limit(1);
   if (!row) throw new Error(`no seeded session ${title}`);
   return { endsAt: row.trip.endsAt, course: row.course };
@@ -31,8 +31,8 @@ describe("a good first boat afterwards", () => {
     expect(pick?.seatsOpen).toBeGreaterThan(0);
     const [row] = await ctx.db
       .select()
-      .from(trips)
-      .where(eq(trips.id, pick?.tripId ?? ""));
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, pick?.tripId ?? ""));
     expect(row?.courseId).toBeNull();
     expect(row?.shopId).toBe(ctx.shop.id);
   });

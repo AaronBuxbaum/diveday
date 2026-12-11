@@ -2,12 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -248,9 +248,12 @@ describe("a draft, then a filed report", () => {
 
     const [line] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "incident_report_filed")),
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "incident_report_filed"),
+        ),
       );
     // Who filed it, and nothing about who was hurt.
     expect(line?.params).toEqual({ actor: crew.fullName });
@@ -375,11 +378,11 @@ describe("a draft, then a filed report", () => {
     ]);
     const lines = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "incident_report_addendum_added"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "incident_report_addendum_added"),
         ),
       );
     expect(lines).toHaveLength(1);
@@ -802,11 +805,11 @@ describe("discarding a draft", () => {
     });
     const trail = await d.db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, d.f.trip.id),
-          eq(activityEvents.code, "incident_draft_discarded"),
+          eq(activityEventsAllAudiences.tripId, d.f.trip.id),
+          eq(activityEventsAllAudiences.code, "incident_draft_discarded"),
         ),
       );
     expect(trail).toHaveLength(1);
@@ -880,7 +883,10 @@ describe("discarding a draft", () => {
   it("lets a discarded draft's departure keep reading as a trip with no report", async () => {
     const d = await draftBy((await fixture(ctx.db, ctx.shop.id)).crew.id);
     await discardIncidentDraft(d.db, d.target(d.f.owner.id));
-    const [trip] = await d.db.select({ id: trips.id }).from(trips).where(eq(trips.id, d.f.trip.id));
+    const [trip] = await d.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, d.f.trip.id));
     expect(trip?.id).toBe(d.f.trip.id);
   });
 });
@@ -918,7 +924,10 @@ describe("a legal hold", () => {
     ).toBe(true);
     await setIncidentLegalHold(r.db, { ...r.base(r.f.owner.id), held: false });
     const codes = (
-      await r.db.select().from(activityEvents).where(eq(activityEvents.tripId, r.f.trip.id))
+      await r.db
+        .select()
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.tripId, r.f.trip.id))
     ).map((event) => event.code);
     expect(codes.filter((code) => code === "incident_legal_hold_set")).toHaveLength(1);
     expect(codes.filter((code) => code === "incident_legal_hold_released")).toHaveLength(1);

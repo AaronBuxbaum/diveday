@@ -1,7 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookingCapabilities, bookings, people, shops, trips } from "@/db/schema";
+import {
+  bookingCapabilities,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { nowDate } from "@/lib/time/clock";
@@ -25,7 +31,7 @@ async function seat(pg: Awaited<ReturnType<typeof postgresTestDb>>) {
   if (!shop) throw new Error("shop insert returned no row");
   const now = nowDate();
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Live link",
@@ -36,7 +42,7 @@ async function seat(pg: Awaited<ReturnType<typeof postgresTestDb>>) {
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Live Diver", email: `live-${suffix}@example.org` })
     .returning();
   if (!person) throw new Error("person insert returned no row");

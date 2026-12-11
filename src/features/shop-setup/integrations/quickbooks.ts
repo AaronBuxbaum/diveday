@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "@/db/schema";
 import { orderHasIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { minorToMajor } from "@/lib/money/money";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
@@ -72,7 +73,7 @@ const quickBooksOrderPayload = z.object({
 type QuickBooksOrderPayload = z.infer<typeof quickBooksOrderPayload>;
 
 export function quickBooksConfigFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): QuickBooksConfig | null {
   const clientId = env.QUICKBOOKS_CLIENT_ID?.trim();
   const clientSecret = env.QUICKBOOKS_CLIENT_SECRET?.trim();

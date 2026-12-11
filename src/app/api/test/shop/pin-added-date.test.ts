@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -50,24 +50,28 @@ describe("the pinAddedDate fact", () => {
     });
 
     // Rows added long ago, as the e2e database's seed leaves them.
-    await db.update(people).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
+    await db.update(peopleWithRemoved).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
 
     const response = await POST(pinRequest({ fullName: "Priya Sharma" }));
     expect(response.status).toBe(200);
     expect((await response.json()).values).toEqual({ pinAddedDate: { pinned: 2 } });
 
     const priyas = await db
-      .select({ created: people.createdAt })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")));
+      .select({ created: peopleWithRemoved.createdAt })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+      );
     expect(priyas.map((row) => row.created.getTime())).toEqual([
       nowDate().getTime(),
       nowDate().getTime(),
     ]);
     const [tom] = await db
-      .select({ created: people.createdAt })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Tom Okafor")));
+      .select({ created: peopleWithRemoved.createdAt })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Tom Okafor")),
+      );
     expect(tom?.created.getTime()).not.toBe(nowDate().getTime());
   }, 60_000);
 
@@ -75,16 +79,18 @@ describe("the pinAddedDate fact", () => {
     const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
+    await db.update(peopleWithRemoved).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
 
     const response = await POST(pinRequest({ fullName: "Priya Sharma" }));
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "not_available" });
 
     const [priya] = await db
-      .select({ created: people.createdAt })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")));
+      .select({ created: peopleWithRemoved.createdAt })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+      );
     expect(priya?.created.getTime()).not.toBe(nowDate().getTime());
   }, 60_000);
 

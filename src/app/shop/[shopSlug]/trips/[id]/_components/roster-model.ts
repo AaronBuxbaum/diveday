@@ -24,7 +24,11 @@ import { isDiver } from "@/lib/bookings/participant-types";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
-import type { ManualPaymentMethodCode, MarkRetry } from "@/lib/money/payment-marks";
+import {
+  HAND_MARK_STATUSES,
+  type ManualPaymentMethodCode,
+  type MarkRetry,
+} from "@/lib/money/payment-marks";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
 import type { PaperWaiverAction } from "@/lib/waivers/paper-waiver-form";
@@ -492,13 +496,7 @@ export type RosterSlots = {
 };
 
 /** Everything the enum holds — for a staffer who may write money off. */
-export const PAYMENT_STATUSES_ALL: readonly PaymentStatus[] = [
-  "unpaid",
-  "deposit_paid",
-  "paid",
-  "waived",
-  "refunded",
-];
+export const PAYMENT_STATUSES_ALL: readonly PaymentStatus[] = HAND_MARK_STATUSES;
 
 /**
  * Recording money received or not yet received. Counter cash at the dock is
@@ -674,6 +672,7 @@ export function rosterPaymentStatusCopy(t: StaffTranslator): PaymentStatusContro
       card: t("trips.roster.paymentMethodCard"),
       other: t("trips.roster.paymentMethodOther"),
     },
+    overPrice: t.raw("trips.roster.paymentOverPrice"),
     forgiving: forgivingCopy(t),
   };
 }

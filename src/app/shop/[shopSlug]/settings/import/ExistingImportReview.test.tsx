@@ -7,7 +7,7 @@ import { type ExistingImportCopy, ExistingImportReview } from "./ExistingImportR
 import { existingImportCopy } from "./existing-import-copy";
 import { reviewExistingImportAction } from "./review-actions";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/shop/test/settings/import" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: "_b_0_" }) }));
 vi.mock("./review-actions", () => ({ reviewExistingImportAction: vi.fn() }));
 afterEach(() => {
   cleanup();

@@ -11,6 +11,7 @@ import {
   listenForPoolErrors,
   retryConnectOnce,
 } from "@/lib/platform/db-pool-config";
+import { readEnv } from "@/lib/platform/env";
 import { queryTimingLogger, withStatementTiming } from "@/lib/platform/observability/query-timing";
 import { closePglite } from "./platform/close-pglite";
 import { withExplicitSslMode } from "./platform/connection-string";
@@ -88,7 +89,7 @@ function loadBootstrap() {
  * database, which is the isolation the e2e and visual fleets are built on.
  */
 async function init(): Promise<AppDb> {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = readEnv("DATABASE_URL");
   if (databaseUrl) {
     const pool = new Pool({
       connectionString: withExplicitSslMode(databaseUrl),
@@ -109,6 +110,7 @@ async function init(): Promise<AppDb> {
     // the driver classes differ only in how they execute over the wire.
     // Every statement timed at the driver for the render's `db_ms`
     // (`withStatementTiming`); the logger counts them.
+    // biome-ignore lint/plugin/unknownCast: AppDb is the PGlite driver's type; node-postgres builds the same query surface over the wire, and the two drivers share no exported type that keeps execute()'s rows
     const db = drizzleNodePostgres({
       client: withStatementTiming(pool),
       logger: queryTimingLogger,
@@ -130,7 +132,7 @@ async function init(): Promise<AppDb> {
     return db;
   }
 
-  return openLocalDb(process.env.PGLITE_DATA_DIR ?? ".pglite", { databaseUrl });
+  return openLocalDb(readEnv("PGLITE_DATA_DIR") ?? ".pglite", { databaseUrl });
 }
 
 /**

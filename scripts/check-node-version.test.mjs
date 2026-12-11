@@ -15,6 +15,7 @@ import {
   NODE_FLOOR,
   NODE_MAJOR,
   STACK_SOURCE,
+  WORKFLOW_SOURCE,
 } from "./check-node-version.mjs";
 import { installedNodeRanges } from "./installed-node-ranges.mjs";
 import { GUARDS } from "./rules-registry.mjs";
@@ -48,6 +49,14 @@ function repoFiles() {
     ]
       .filter((name) => name.endsWith(".ts"))
       .map((name) => readFileSync(path.join(ROOT, name), "utf8"))
+      .join("\n"),
+  );
+  files.set(
+    WORKFLOW_SOURCE,
+    readdirSync(path.join(ROOT, ".github/workflows"))
+      .filter((name) => /\.ya?ml$/.test(name))
+      .sort()
+      .map((name) => readFileSync(path.join(ROOT, ".github/workflows", name), "utf8"))
       .join("\n"),
   );
   return files;
@@ -97,6 +106,17 @@ describe("findNodeVersionDrift", () => {
     files.set(action, files.get(action).replace(/node-version: \d+(?:\.\d+)*/, "node-version: 22"));
     expect(findNodeVersionDrift(readerFor(files))).toEqual([
       `${action} (node-version:) says 22, and every other declaration says ${CI_NODE_VERSION}.`,
+    ]);
+  });
+
+  it("catches one workflow's own setup-node pin drifting from the action's", () => {
+    const files = repoFiles();
+    files.set(
+      WORKFLOW_SOURCE,
+      `${files.get(WORKFLOW_SOURCE)}\n      - uses: actions/setup-node@v7\n        with:\n          node-version: 26.12.0\n`,
+    );
+    expect(findNodeVersionDrift(readerFor(files))).toEqual([
+      `${WORKFLOW_SOURCE} (every workflow's node-version:) says ${CI_NODE_VERSION}, 26.12.0, and every other declaration says ${CI_NODE_VERSION}.`,
     ]);
   });
 

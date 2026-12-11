@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookingCheckouts, bookings, shops, trips } from "@/db/schema";
+import { bookings, checkoutsOfEitherPurpose, shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fakeCheckout } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -55,7 +55,7 @@ async function pendingCheckout(db: AppDb) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",
@@ -119,16 +119,16 @@ describePostgres("checkout completion under real concurrency", () => {
     });
     const expiring = pg.connect().transaction(async (tx) => {
       await tx
-        .select({ id: bookingCheckouts.id })
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, checkout.id))
+        .select({ id: checkoutsOfEitherPurpose.id })
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
         .for("update");
       locked();
       await expireNow;
       await tx
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ status: "expired" })
-        .where(eq(bookingCheckouts.id, checkout.id));
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     });
     await Promise.race([lockedNow, expiring]);
 
@@ -142,8 +142,8 @@ describePostgres("checkout completion under real concurrency", () => {
     expect(result).toBeNull();
     const [row] = await pg.db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(row?.status).toBe("expired");
     expect(row?.completedAt).toBeNull();
     expect(await getBookingPayment(pg.db, shopId, bookingId)).toBeNull();
@@ -176,9 +176,9 @@ describePostgres("checkout completion under real concurrency", () => {
       locked();
       await expireNow;
       await tx
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ status: "expired" })
-        .where(eq(bookingCheckouts.id, checkout.id));
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     });
     await Promise.race([lockedNow, expiring]);
 
@@ -191,8 +191,8 @@ describePostgres("checkout completion under real concurrency", () => {
     expect(completed).toEqual({ status: "fulfilled", value: null });
     const [row] = await pg.db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(row?.status).toBe("expired");
     expect(await getBookingPayment(pg.db, shopId, bookingId)).toBeNull();
   });
@@ -228,9 +228,9 @@ describePostgres("checkout completion under real concurrency", () => {
       locked();
       await countNow;
       await tx
-        .update(bookingCheckouts)
-        .set({ refundedCents: sql`${bookingCheckouts.refundedCents}` })
-        .where(eq(bookingCheckouts.id, checkout.id));
+        .update(checkoutsOfEitherPurpose)
+        .set({ refundedCents: sql`${checkoutsOfEitherPurpose.refundedCents}` })
+        .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     });
     await Promise.race([lockedNow, seatFirst]);
 

@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { staffShifts, tripAssignments, trips } from "@/db/schema";
+import { staffShifts, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { demoTodayDepartureStart } from "@/db/seed/clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
@@ -14,27 +14,31 @@ const historyCtx = fileScopedShopContext({ history: true });
 async function pushTheBoardLater(db: AppDb, shopId: string, days: number): Promise<void> {
   const shift = sql.raw(`interval '${days} days'`);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
-      startsAt: sql`${trips.startsAt} + ${shift}`,
-      endsAt: sql`${trips.endsAt} + ${shift}`,
+      startsAt: sql`${tripsWithDeleted.startsAt} + ${shift}`,
+      endsAt: sql`${tripsWithDeleted.endsAt} + ${shift}`,
     })
-    .where(and(eq(trips.shopId, shopId), gte(trips.startsAt, nowDate())));
+    .where(and(eq(tripsWithDeleted.shopId, shopId), gte(tripsWithDeleted.startsAt, nowDate())));
 
   // The close-out fixture is an ended departure on today's calendar day, and
   // the boat at sea sailed earlier today. Move both out of the way for tests
   // whose premise is an empty day; production refresh still treats a boat
   // that sailed today as a real boat.
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
-      startsAt: sql`${trips.startsAt} - interval '1 day'`,
-      endsAt: sql`${trips.endsAt} - interval '1 day'`,
+      startsAt: sql`${tripsWithDeleted.startsAt} - interval '1 day'`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - interval '1 day'`,
     })
     .where(
       and(
-        eq(trips.shopId, shopId),
-        inArray(trips.title, [DEMO_COMPLETED_TRIP_TITLE, AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE]),
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.title, [
+          DEMO_COMPLETED_TRIP_TITLE,
+          AT_SEA_DAY_TITLE,
+          AT_SEA_DUSK_TITLE,
+        ]),
       ),
     );
 }
@@ -42,12 +46,20 @@ async function pushTheBoardLater(db: AppDb, shopId: string, days: number): Promi
 /** Just the departures still ahead — the pool the today nudge picks from. */
 async function upcoming(db: AppDb, shopId: string) {
   return db
-    .select({ id: trips.id, startsAt: trips.startsAt, endsAt: trips.endsAt })
-    .from(trips)
+    .select({
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+    })
+    .from(tripsWithDeleted)
     .where(
-      and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, nowDate())),
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, nowDate()),
+      ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt));
 }
 
 it("preserves a crew member's day off and clears stale acknowledgements when a demo departure moves", async () => {

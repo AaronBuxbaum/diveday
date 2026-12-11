@@ -6,7 +6,7 @@ import {
   computerDiveProfiles,
   computerDives,
   computerImportBatches,
-  people,
+  peopleWithRemoved,
   personRoles,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
@@ -39,7 +39,10 @@ describe("personal computer import", () => {
     const history = await historyComputerDives(db, scope);
     expect(history.dives[0].record.startInstant).toBeNull();
     expect(history.dives[0].record.localStart).toContain("23:50");
-    const [person] = await db.select().from(people).where(eq(people.id, scope.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, scope.personId));
     expect(person.lastDiveOn).toBeNull();
   });
   it("keeps deletion reversible, annotation separate and removed imports deduplicated", async () => {
@@ -106,9 +109,9 @@ describe("personal computer import", () => {
     expect(await db.select().from(computerDives)).toEqual([]);
     await db.insert(personRoles).values({ personId: scope.actorPersonId, role: "owner" });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-01-02T00:00:00Z") })
-      .where(eq(people.id, scope.personId));
+      .where(eq(peopleWithRemoved.id, scope.personId));
     await expect(commitComputerFiles(db, scope, input)).rejects.toThrow("not_found");
   });
   it("requires timezone choice and target confirmation; explicit offset preserves wall time across midnight", async () => {

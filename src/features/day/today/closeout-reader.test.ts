@@ -7,10 +7,10 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings as bookingsTable,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   tripAssignments,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -38,7 +38,10 @@ async function uncountDawnBoatCrew(db: AppDb, shopId: string): Promise<void> {
     .select({ id: tripsTable.id })
     .from(tripsTable)
     .where(and(eq(tripsTable.shopId, shopId), eq(tripsTable.title, DEMO_COMPLETED_TRIP_TITLE)));
-  if (dawn) await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, dawn.id));
+  if (dawn)
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, dawn.id));
 }
 
 describe("day close-out (in-memory PGlite)", () => {
@@ -123,9 +126,9 @@ describe("day close-out (in-memory PGlite)", () => {
       .returning();
     if (!trip) throw new Error("fixture trip insert returned no row");
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!diver) throw new Error("seed has no people");
     const [booking] = await db
@@ -408,7 +411,9 @@ describe("day close-out (in-memory PGlite)", () => {
 
     it("reads a trip whose only marks are crew marks", async () => {
       const { db, shop, completed, crewMarker, late, crewMark } = await closingFixture();
-      await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, completed.tripId));
+      await db
+        .delete(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, completed.tripId));
       await crewMark(late(60));
       const closes = await listHeadCountCloses(db, shop.id, [
         { tripId: completed.tripId, crewClosed: true },
@@ -508,9 +513,9 @@ describe("day close-out (in-memory PGlite)", () => {
         .returning();
       if (!trip) throw new Error("fixture trip insert returned no row");
       const divers = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.shopId, shop.id))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shop.id))
         .limit(3);
       if (divers.length < 3) throw new Error("seed has too few people");
       return { db, shop, staff, now, trip, divers };

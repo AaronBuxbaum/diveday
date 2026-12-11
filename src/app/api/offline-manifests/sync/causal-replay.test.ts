@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { rollCallEvents, tripScheduleDays } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
@@ -124,8 +124,8 @@ it("syncs an explicit blocked-person physical observation once without convertin
   });
   const rows = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, presence.clientEventId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, presence.clientEventId));
   expect(rows).toHaveLength(1);
   expect(rows[0].captureContext).toMatchObject({ physicalPresenceOnly: true });
 });
@@ -150,11 +150,11 @@ for (const role of ["diver", "crew"] as const) {
     });
     const rows = await db
       .select()
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          eq(rollCallEvents.clientEventId, event.clientEventId),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.clientEventId, event.clientEventId),
         ),
       );
     expect(rows).toHaveLength(1);
@@ -178,7 +178,10 @@ for (const role of ["diver", "crew"] as const) {
       status: "rejected",
       reason: "client_event_conflict",
     });
-    const rows = await db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id));
+    const rows = await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.shopId, shop.id));
     const first = rows.find((row) => row.clientEventId === event.clientEventId);
     const second = rows.find((row) => row.clientEventId === other.clientEventId);
     const retraction = rows.filter((row) => row.clientEventId === undo.clientEventId);

@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { boardingObservations, bookings, trips } from "@/db/schema/index";
+import { boardingObservations, bookings, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MINUTE_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   dismissBoardingObservation,
@@ -89,7 +90,10 @@ async function observationRows(ctx: Ctx) {
 /** Every place on the boat is held by somebody else. */
 async function fillTheBoat(ctx: Ctx) {
   const held = await heldSeatCounts(ctx.db, ctx.shopId, ctx.trip.id);
-  await ctx.db.update(trips).set({ capacity: held.aboard }).where(eq(trips.id, ctx.trip.id));
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set({ capacity: held.aboard })
+    .where(eq(tripsWithDeleted.id, ctx.trip.id));
 }
 
 describe("recording a dock sighting", () => {
@@ -161,7 +165,10 @@ describe("taking the seat back", () => {
     const during = await heldSeatCounts(ctx.db, ctx.shopId, ctx.trip.id);
     expect(during.aboard).toBe(before.aboard + 1);
     // Nobody can sell that place while the sighting waits.
-    await ctx.db.update(trips).set({ capacity: during.aboard }).where(eq(trips.id, ctx.trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ capacity: during.aboard })
+      .where(eq(tripsWithDeleted.id, ctx.trip.id));
     const walkUp = await createBooking(ctx.db, {
       actor: "staff",
       shopId: ctx.shopId,
@@ -202,9 +209,9 @@ describe("taking the seat back", () => {
 
     // A place opens; the sweep gives it to the diver at the dock.
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: (await heldSeatCounts(ctx.db, ctx.shopId, ctx.trip.id)).aboard })
-      .where(eq(trips.id, ctx.trip.id));
+      .where(eq(tripsWithDeleted.id, ctx.trip.id));
     const swept = await settleOpenBoardingObservations(ctx.db, { now: ctx.now });
     expect(swept.applied).toBeGreaterThanOrEqual(1);
     expect(await seatStatus(ctx)).toBe("booked");
@@ -252,7 +259,10 @@ describe("a later edit to the seat", () => {
   it("reads a called-off departure as cancelled", async () => {
     const ctx = await released();
     await record(ctx);
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, ctx.trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, ctx.trip.id));
     expect(
       await settleBoardingObservations(ctx.db, {
         shopId: ctx.shopId,

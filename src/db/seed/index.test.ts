@@ -13,17 +13,17 @@ import {
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   accountSessions,
-  activityEvents,
+  activityEventsAllAudiences,
   boats,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   capabilities,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   interests,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   personRoles,
   shopStripeAccounts,
   shops,
@@ -84,7 +84,11 @@ describe("resetDemoSchedule", () => {
 
   it("clears Today read marks so the next visit gets a fresh baseline", async () => {
     const { db, shop } = ctx;
-    const [staff] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [staff] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!staff) throw new Error("expected a seeded person");
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("expected a seeded trip");
@@ -97,7 +101,7 @@ describe("resetDemoSchedule", () => {
       })
       .returning();
     const [event] = await db
-      .insert(activityEvents)
+      .insert(activityEventsAllAudiences)
       .values({
         shopId: shop.id,
         tripId: trip.id,
@@ -157,8 +161,13 @@ describe("resetDemoSchedule", () => {
     // The walk-up and their booking are gone.
     const walkUp = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "wanda@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "wanda@example.com"),
+        ),
+      );
     expect(walkUp).toHaveLength(0);
   });
 
@@ -189,8 +198,13 @@ describe("resetDemoSchedule", () => {
     );
     const wendy = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "wendy@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "wendy@example.com"),
+        ),
+      );
     expect(wendy).toHaveLength(0);
   });
 
@@ -205,7 +219,11 @@ describe("resetDemoSchedule", () => {
    */
   it("clears last-minute unsubscribe tokens instead of FK-violating on their interests", async () => {
     const { db, shop } = ctx;
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: seeded shop has no people");
     const [interest] = await db
       .insert(interests)
@@ -237,7 +255,11 @@ describe("resetDemoSchedule", () => {
    */
   it("clears courtesy-email unsubscribe tokens instead of FK-violating on their person", async () => {
     const { db, shop } = ctx;
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("test setup: seeded shop has no people");
     await db.insert(capabilities).values({
       purpose: "courtesy_email_unsubscribe",
@@ -437,8 +459,10 @@ describe("resetDemoSchedule", () => {
     );
     const leaked = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Nair")));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Nair")),
+      );
     expect(leaked).toHaveLength(0);
   });
 
@@ -527,7 +551,7 @@ describe("resetDemoSchedule", () => {
     // trips.spec flake once a payment test (refunds/checkout) ran ahead of it in
     // the same worker.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -541,7 +565,7 @@ describe("resetDemoSchedule", () => {
       .returning();
     if (!checkout) throw new Error("checkout insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: outcome.bookingId });
     await db.insert(paymentOperationIntents).values({
       shopId: shop.id,
@@ -559,8 +583,8 @@ describe("resetDemoSchedule", () => {
     expect(
       await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.stripeSessionId, `cs_test_${outcome.bookingId}`)),
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.stripeSessionId, `cs_test_${outcome.bookingId}`)),
     ).toHaveLength(0);
     expect(
       await db
@@ -590,9 +614,14 @@ describe("resetDemoSchedule", () => {
     // violation (23503) and aborted the whole reset, leaking the churned
     // schedule into every later e2e spec's fixture.
     const [logan] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "logan@example.com")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "logan@example.com"),
+        ),
+      );
     if (!logan) throw new Error("expected booked diver row");
     const [loganAccount] = await db
       .insert(userAccounts)
@@ -623,7 +652,10 @@ describe("resetDemoSchedule", () => {
     );
     // The diver and their orphaned login are both gone.
     expect(
-      await db.select().from(people).where(eq(people.email, "logan@example.com")),
+      await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.email, "logan@example.com")),
     ).toHaveLength(0);
     expect(
       await db.select().from(userAccounts).where(eq(userAccounts.email, "logan@example.com")),
@@ -656,7 +688,7 @@ describe("resetDemoSchedule", () => {
     const roster = await db
       .select({ bookingId: bookings.id })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(eq(bookings.shopId, shop.id));
     const allBookings = await db.select().from(bookings).where(eq(bookings.shopId, shop.id));
     expect(roster).toHaveLength(allBookings.length);
@@ -666,7 +698,7 @@ describe("resetDemoSchedule", () => {
     const orphanedRoles = await db
       .select({ personId: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId));
     expect(orphanedRoles).toHaveLength(roles.length);
   });
 });
@@ -722,13 +754,15 @@ describe("seeded addresses", () => {
         await db
           .select({ personId: personRoles.personId })
           .from(personRoles)
-          .innerJoin(people, eq(people.id, personRoles.personId))
-          .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, [...STAFF_ROLES])))
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+          .where(
+            and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, [...STAFF_ROLES])),
+          )
       ).map((row) => row.personId),
     );
-    const divers = (await db.select().from(people).where(eq(people.shopId, shop.id))).filter(
-      (person) => person.email && !staffIds.has(person.id),
-    );
+    const divers = (
+      await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.shopId, shop.id))
+    ).filter((person) => person.email && !staffIds.has(person.id));
     expect(staffIds.size).toBeGreaterThan(0);
     expect(divers.length).toBeGreaterThan(20);
     const shopDesks = (await db.select({ email: shops.contactEmail }).from(shops))

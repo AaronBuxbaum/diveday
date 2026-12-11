@@ -6,17 +6,19 @@ import { recordTripActivity } from "@/db/platform/operations";
 import {
   diveNotMadeEvents,
   executedDives,
-  people,
-  rollCallEvents,
+  includingRemoved,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
+  type TripRows,
   tripAssignments,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import { rollCallDayIndex } from "./trip-meeting-windows";
-import { liveTrip } from "./trips-live";
 
 /**
  * **A planned dive recorded as not made**. The safety contract, kept here in
@@ -92,9 +94,19 @@ async function writeWord(
     // The trip row's lock serializes two crew tapping the same dive at once,
     // the same lock the stage word and the roll call take.
     const [trip] = await tx
-      .select({ startsAt: trips.startsAt, status: trips.status, plannedDives: trips.plannedDives })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .select({
+        startsAt: tripsWithDeleted.startsAt,
+        status: tripsWithDeleted.status,
+        plannedDives: tripsWithDeleted.plannedDives,
+      })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip || trip.status === "cancelled") return refused("trip_unavailable");
@@ -156,7 +168,6 @@ export async function activeCrewOn(
         eq(tripAssignments.tripId, input.tripId),
         eq(tripAssignments.personId, input.personId),
         eq(trips.shopId, input.shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -189,15 +200,14 @@ async function countBegun(
   input: { shopId: string; tripId: string; diveNumber: number; day: number },
 ): Promise<boolean> {
   const rows = await db
-    .select({ day: rollCallDayIndex() })
-    .from(rollCallEvents)
+    .select({ day: rollCallDayIndex(rollCallEventsBothSubjects) })
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, input.shopId),
-        eq(rollCallEvents.tripId, input.tripId),
-        // diveday:roll-call-both-subjects: a result for a diver or a crew member begins the count.
-        eq(rollCallEvents.checkpoint, `after_dive_${input.diveNumber}`),
-        inArray(rollCallEvents.status, ["boarded", "not_boarded"]),
+        eq(rollCallEventsBothSubjects.shopId, input.shopId),
+        eq(rollCallEventsBothSubjects.tripId, input.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, `after_dive_${input.diveNumber}`),
+        inArray(rollCallEventsBothSubjects.status, ["boarded", "not_boarded"]),
       ),
     );
   // A result whose day is unknown (-1) may be today's, so it refuses too.
@@ -254,11 +264,13 @@ async function standingWords(
       diveNumber: diveNotMadeEvents.diveNumber,
       word: diveNotMadeEvents.word,
       at: diveNotMadeEvents.recordedAt,
-      // diveday:allow-deleted-people: the trail names whoever recorded it, as recorded.
-      by: people.fullName,
+      by: peopleWithRemoved.fullName,
     })
     .from(diveNotMadeEvents)
-    .innerJoin(people, eq(people.id, diveNotMadeEvents.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, diveNotMadeEvents.recordedByPersonId),
+    )
     .where(
       and(
         eq(diveNotMadeEvents.shopId, shopId),
@@ -302,7 +314,7 @@ export async function diveNotMadeStanding(
  * null for none. A count of the dive is the reader's to weigh, since it holds
  * the roll call; the log is weighed here, and either wins over the record.
  */
-export function standingNotMadeDivesOf(trip: { id: typeof trips.id; shopId: typeof trips.shopId }) {
+export function standingNotMadeDivesOf(trip: TripRows) {
   return sql<{ day: number; dive: number }[] | null>`(
     select json_agg(json_build_object('day', newest.meeting_day, 'dive', newest.dive_number))
     from (

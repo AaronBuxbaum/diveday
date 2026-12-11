@@ -1,6 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import process from "node:process";
 
 /**
  * One process at a time on a file-backed PGlite directory.

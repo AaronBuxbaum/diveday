@@ -22,10 +22,11 @@
 // **last**, after the one-line summaries of everything that passed. A session reading the
 // tail of a long run then lands on what it has to fix instead of on a wall of green.
 
-import { spawn } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+
+import { captureBoundedAsync } from "./subprocess.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -62,55 +63,23 @@ export const phases = [
   { label: "test", command: "pnpm", args: ["exec", "vitest", "run", "--reporter=dot"] },
 ];
 
-function run({ label, command, args }) {
-  return new Promise((resolve) => {
-    const started = Date.now();
-    // Its own process group, so a timeout kills the whole tree rather than orphaning the
-    // grandchildren — a vitest run is a pool of forks, and killing only the parent leaves
-    // every one of them alive and holding a database. Same reasoning as check-repo.mjs.
-    const child = spawn(command, args, {
-      cwd: ROOT,
-      stdio: ["ignore", "pipe", "pipe"],
-      detached: true,
-      shell: false,
-    });
-
-    const chunks = [];
-    child.stdout.on("data", (chunk) => chunks.push(chunk));
-    child.stderr.on("data", (chunk) => chunks.push(chunk));
-
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {
-        child.kill("SIGKILL");
-      }
-    }, PHASE_TIMEOUT_MS);
-
-    const finish = (code, extra = "") => {
-      clearTimeout(timer);
-      resolve({
-        label,
-        code,
-        seconds: (Date.now() - started) / 1000,
-        output: (Buffer.concat(chunks).toString("utf8").trim() + extra).trim(),
-      });
-    };
-
-    child.on("error", (error) =>
-      finish(1, `\ncheck:${label} could not start ${command}: ${error.message}`),
-    );
-    child.on("close", (code) =>
-      finish(
-        timedOut ? 1 : code,
-        timedOut
-          ? `\ncheck:${label} timed out after ${PHASE_TIMEOUT_MS / 60_000} minutes and its process group was killed`
-          : "",
-      ),
-    );
+async function run({ label, command, args }) {
+  const started = Date.now();
+  const result = await captureBoundedAsync(command, args, {
+    cwd: ROOT,
+    timeoutMs: PHASE_TIMEOUT_MS,
   });
+  const extra = result.error
+    ? `\ncheck:${label} could not start ${command}: ${result.error.message}`
+    : result.timedOut
+      ? `\ncheck:${label} timed out after ${PHASE_TIMEOUT_MS / 60_000} minutes and its process group was killed`
+      : "";
+  return {
+    label,
+    code: result.timedOut ? 1 : result.status,
+    seconds: (Date.now() - started) / 1000,
+    output: (result.output + extra).trim(),
+  };
 }
 
 /** A phase with an `andThen` is two commands that share one label and fail as one. */

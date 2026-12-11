@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { courses, people, personRoles, tripAssignments } from "@/db/schema";
+import { courses, peopleWithRemoved, personRoles, tripAssignments } from "@/db/schema";
 import { trainingPlanView } from "@/features/training/training-plan-view";
 import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { advanceClock } from "@/test/clock";
@@ -23,7 +23,7 @@ it("keeps plans unresolved when a not-aboard instructor later returns", async ()
     })
     .where(eq(courses.id, f.course.courseId));
   const [helper] = await f.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: f.shop.id, fullName: "Plan helper" })
     .returning();
   if (!helper) throw new Error("helper missing");

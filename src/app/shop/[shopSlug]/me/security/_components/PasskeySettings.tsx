@@ -29,12 +29,10 @@ export type PasskeyWords = Record<
 
 export function PasskeySettings({
   locked,
-  shopSlug,
   passkeys,
   words,
 }: {
   locked: boolean;
-  shopSlug: string;
   passkeys: { id: string; name: string; lastUsed: string }[];
   words: PasskeyWords;
 }) {
@@ -67,9 +65,7 @@ export function PasskeySettings({
                 onSubmit={(event) => {
                   event.preventDefault();
                   const form = new FormData(event.currentTarget);
-                  change(() =>
-                    renamePasskeyAction(shopSlug, key.id, String(form.get("name") ?? "")),
-                  );
+                  change(() => renamePasskeyAction(key.id, String(form.get("name") ?? "")));
                 }}
               >
                 <Field label={words.name}>
@@ -106,7 +102,7 @@ export function PasskeySettings({
                     className={buttonClass({ variant: "danger" })}
                     onClick={() =>
                       change(async () => {
-                        const result = await deletePasskeyAction(shopSlug, key.id);
+                        const result = await deletePasskeyAction(key.id);
                         if (result) setDeleting(null);
                         return result;
                       })
@@ -137,12 +133,11 @@ export function PasskeySettings({
             const form = new FormData(event.currentTarget);
             const element = event.currentTarget;
             change(async () => {
-              const options = await beginPasskeyRegistrationAction(shopSlug);
+              const options = await beginPasskeyRegistrationAction();
               if (!options) return false;
               const { startRegistration } = await import("@simplewebauthn/browser");
               const response = await startRegistration({ optionsJSON: options });
               const accepted = await completePasskeyRegistrationAction(
-                shopSlug,
                 response,
                 String(form.get("name") ?? ""),
               );

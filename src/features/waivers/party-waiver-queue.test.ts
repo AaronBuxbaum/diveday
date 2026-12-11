@@ -6,10 +6,10 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import * as operationsDb from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverRecords,
 } from "@/db/schema/index";
@@ -70,10 +70,12 @@ async function family() {
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const trip = trips.find((item) => item.title === "Two-Tank Reef — Christ of the Abyss");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!trip || !staff) throw new Error("seeded trip or staff missing");
   const stamp = crypto.randomUUID().slice(0, 8);
@@ -176,12 +178,15 @@ describe("party release QR handoff", () => {
     });
     if (!issued || !("token" in issued)) throw new Error("link missing");
     const lines = await f.db
-      .select({ actor: activityEvents.actorPersonId, subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
+      .select({
+        actor: activityEventsAllAudiences.actorPersonId,
+        subject: activityEventsAllAudiences.subjectPersonId,
+      })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.shopId, f.shop.id),
-          eq(activityEvents.code, "waiver_counter_code_shown"),
+          eq(activityEventsAllAudiences.shopId, f.shop.id),
+          eq(activityEventsAllAudiences.code, "waiver_counter_code_shown"),
         ),
       );
     expect(lines).toEqual([{ actor: f.staff.id, subject: f.third.personId }]);
@@ -218,12 +223,15 @@ describe("party release QR handoff", () => {
   describe("a minor at the counter needs a staff check that a guardian is here (issue #3986)", () => {
     const guardianLines = (f: Awaited<ReturnType<typeof family>>) =>
       f.db
-        .select({ actor: activityEvents.actorPersonId, subject: activityEvents.subjectPersonId })
-        .from(activityEvents)
+        .select({
+          actor: activityEventsAllAudiences.actorPersonId,
+          subject: activityEventsAllAudiences.subjectPersonId,
+        })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.shopId, f.shop.id),
-            eq(activityEvents.code, "waiver_counter_guardian_confirmed"),
+            eq(activityEventsAllAudiences.shopId, f.shop.id),
+            eq(activityEventsAllAudiences.code, "waiver_counter_guardian_confirmed"),
           ),
         );
 
@@ -706,9 +714,9 @@ describe("party release QR handoff", () => {
         }),
       ).toBeNull();
       const shown = await f.db
-        .select({ id: activityEvents.id })
-        .from(activityEvents)
-        .where(eq(activityEvents.code, "waiver_counter_code_shown"));
+        .select({ id: activityEventsAllAudiences.id })
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.code, "waiver_counter_code_shown"));
       expect(shown).toEqual([]);
     });
 
@@ -736,9 +744,9 @@ describe("party release QR handoff", () => {
         .where(eq(bookings.id, f.lead.bookingId));
       if (!booking) throw new Error("booking missing");
       await f.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "1985-04-02" })
-        .where(eq(people.id, booking.personId));
+        .where(eq(peopleWithRemoved.id, booking.personId));
       const input = {
         shopId: f.shop.id,
         tripId: f.trip.id,
@@ -779,12 +787,18 @@ describe("party release QR handoff", () => {
         locale: null,
         minor: false,
       });
-      await f.db.update(people).set({ locale: "es-ES" }).where(eq(people.id, booking.personId));
+      await f.db
+        .update(peopleWithRemoved)
+        .set({ locale: "es-ES" })
+        .where(eq(peopleWithRemoved.id, booking.personId));
       expect(await getCounterDoctorReferral(f.db, input)).toMatchObject({ locale: "es-ES" });
       // A date of birth under 18 puts the release back in the guardian's queue,
       // so read the doctor's page itself, as the diver's own link does.
       const born = shiftCalendarDate(calendarDateInTimezone(nowDate(), f.shop.timezone), -365 * 12);
-      await f.db.update(people).set({ dateOfBirth: born }).where(eq(people.id, booking.personId));
+      await f.db
+        .update(peopleWithRemoved)
+        .set({ dateOfBirth: born })
+        .where(eq(peopleWithRemoved.id, booking.personId));
       const [record] = await f.db
         .select()
         .from(waiverRecords)

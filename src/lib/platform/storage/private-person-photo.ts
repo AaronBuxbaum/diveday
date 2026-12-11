@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { managedStorageOrigins } from "../blob-host";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "../image-limits";
 import { sha256S3Payload } from "../s3-signing";
@@ -11,7 +12,6 @@ const KEY_PATH = /^\/private-person-photos\/[A-Za-z0-9_-]{22}\.jpg$/;
 const ALLOWED_TYPES = new Set<string>(ALLOWED_IMAGE_CONTENT_TYPES);
 const PUT_TIMEOUT_MS = 30_000;
 
-type Environment = Readonly<Record<string, string | undefined>>;
 type PhotoUpload = { filename: string; contentType: string; bytes: ArrayBuffer | Buffer };
 
 type Options = { env?: Environment; fetchImpl?: typeof fetch };
@@ -21,7 +21,9 @@ type Options = { env?: Environment; fetchImpl?: typeof fetch };
  * returned URL before issuing a PUT: even a refused or timed-out PUT can leave
  * an object at that key. Never derive a key from the supplied filename.
  */
-export function allocatePrivatePersonPhoto(env: Environment = process.env): { url: string } | null {
+export function allocatePrivatePersonPhoto(
+  env: Environment = liveEnvironment(),
+): { url: string } | null {
   const parsed = mediaStorageConfigFromEnvironment(env);
   if (!parsed.success) return null;
   const origin = bucketOrigin(parsed.data, env);
@@ -47,7 +49,7 @@ export async function uploadPrivatePersonPhoto(
   file: PhotoUpload,
   options: Options = {},
 ): Promise<"stored" | "rejected" | "uncertain"> {
-  const env = options.env ?? process.env;
+  const env = options.env ?? liveEnvironment();
   const parsed = mediaStorageConfigFromEnvironment(env);
   if (!parsed.success) return "rejected";
   const origin = bucketOrigin(parsed.data, env);

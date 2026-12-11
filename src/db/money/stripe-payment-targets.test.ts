@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, orders, people } from "@/db/schema";
+import { bookings, orders, peopleWithRemoved } from "@/db/schema";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
@@ -11,7 +11,11 @@ const ctx = fileScopedShopContext();
 /** A paid invoiced order on `acct_demo`, with no PaymentIntent recorded yet. */
 async function seededOrder() {
   const { db, shop } = ctx;
-  const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
+    .limit(1);
   if (!person) throw new Error("seeded person missing");
   const [order] = await db
     .insert(orders)

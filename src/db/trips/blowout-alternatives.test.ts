@@ -3,9 +3,10 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
-import { shops, tripBlowoutDivers, tripBlowouts, trips } from "@/db/schema";
+import { shops, tripBlowoutDivers, tripBlowouts, tripsWithDeleted } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -178,7 +179,10 @@ describe("staff-selected non-boat recovery offers", () => {
       .from(tripBlowoutDivers)
       .where(eq(tripBlowoutDivers.blowoutId, call.id));
     expect(before[0].messageStatus).toBe("queued");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, shore.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, shore.id));
     const email = fakeEmail();
     await callTripBlowout(db, {
       ...input,
@@ -211,9 +215,10 @@ describe("staff-selected non-boat recovery offers", () => {
     expect(
       await db.select().from(tripBlowouts).where(eq(tripBlowouts.tripId, input.tripId)),
     ).toEqual([]);
-    expect((await db.select().from(trips).where(eq(trips.id, input.tripId)))[0].status).toBe(
-      "scheduled",
-    );
+    expect(
+      (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, input.tripId)))[0]
+        .status,
+    ).toBe("scheduled");
   });
 
   it("never offers or changes an underway departure, and validates preference shape before cancellation", async () => {
@@ -246,14 +251,18 @@ describe("staff-selected non-boat recovery offers", () => {
         .from(tripBlowouts)
         .where(and(eq(tripBlowouts.tripId, source.id), eq(tripBlowouts.shopId, shop.id))),
     ).toEqual([]);
-    expect((await db.select().from(trips).where(eq(trips.id, source.id)))[0].status).toBe(
-      "scheduled",
-    );
+    expect(
+      (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, source.id)))[0]
+        .status,
+    ).toBe("scheduled");
   });
 
   it("the picker lists only current non-boat noncourse options and omits full or canceled choices", async () => {
     const { db, shop, shore, pool, source } = await setup();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, pool.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, pool.id));
     const options = await listNonBoatOfferOptions(db, shop.id, nowDate(), [source.id]);
     expect(options.some((option) => option.id === shore.id)).toBe(true);
     expect(options.some((option) => option.id === pool.id || option.id === source.id)).toBe(false);
@@ -264,16 +273,19 @@ describe("staff-selected non-boat recovery offers", () => {
   it("retains same-call exclusion when a sister is reinstated before a pending cascade resumes", async () => {
     const { db, shore, pool, input } = await setup();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() + 5 * HOUR) })
-      .where(eq(trips.id, shore.id));
+      .where(eq(tripsWithDeleted.id, shore.id));
     vi.stubEnv("APP_HOST", "");
     await callDayBlowout(db, {
       ...input,
       tripIds: [input.tripId, shore.id],
       preferredAlternativeTripIds: [pool.id],
     });
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, shore.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(tripsWithDeleted.id, shore.id));
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const email = fakeEmail();
     await resumeTripBlowout(db, { ...input, provider: email.provider });

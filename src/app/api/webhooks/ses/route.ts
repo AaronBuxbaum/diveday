@@ -10,6 +10,7 @@ import {
 } from "@/features/messages/email-events";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
 import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -26,7 +27,7 @@ import { nowDate } from "@/lib/time/clock";
  * it never tracked — would buy an endless redelivery loop and nothing else.
  */
 export async function POST(request: Request) {
-  const gate = await gateSnsWebhook(request, process.env.SES_SNS_TOPIC_ARN, "ses");
+  const gate = await gateSnsWebhook(request, readEnv("SES_SNS_TOPIC_ARN"), "ses");
   if (gate.kind === "response") return gate.response;
   const { message } = gate;
 

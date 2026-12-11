@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { notificationSendQueue, trips } from "@/db/schema";
+import { notificationSendQueue, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
@@ -58,12 +58,12 @@ describe("queued reschedule revisions", () => {
 
     for (const offsetDays of [1, 2]) {
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: new Date(notification.startsAt.getTime() + offsetDays * 24 * 60 * 60 * 1000),
           endsAt: new Date(notification.endsAt.getTime() + offsetDays * 24 * 60 * 60 * 1000),
         })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
     const send = vi.fn(async () => ({
       status: "sent" as const,

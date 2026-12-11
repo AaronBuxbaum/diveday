@@ -59,8 +59,8 @@ export async function readMorningReport(
         and(
           eq(executedDives.shopId, input.shopId),
           isNull(executedDives.deletedAt),
-          livePublicTripForShop(input.shopId),
-          notRehearsal(),
+          livePublicTripForShop(trips, input.shopId),
+          notRehearsal(trips),
           gte(at, from),
           lte(at, input.now),
         ),

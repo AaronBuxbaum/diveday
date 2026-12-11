@@ -1,9 +1,9 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
+import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
 import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
@@ -95,10 +95,10 @@ export async function sailedRebooking(
       id: trips.id,
       endsAt: trips.endsAt,
       courseId: trips.courseId,
-      diveSiteId: tripPrimarySiteId,
+      diveSiteId: tripPrimarySiteId(trips),
     })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return result;
   const home = Math.min(trip.endsAt.getTime(), homeAt?.getTime() ?? Number.POSITIVE_INFINITY);
@@ -106,9 +106,16 @@ export async function sailedRebooking(
   if (sinceHome < 0 || sinceHome > REBOOK_WINDOW_MS) return result;
 
   const heldSeats = await db
-    .select({ bookingId: bookings.id, personId: bookings.personId, personName: people.fullName })
+    .select({
+      bookingId: bookings.id,
+      personId: bookings.personId,
+      personName: peopleWithRemoved.fullName,
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld));
   const seats = heldSeats.filter((seat) => cameBackAboard(seat.bookingId, rollCall));
   if (seats.length === 0) return result;
@@ -131,7 +138,6 @@ export async function sailedRebooking(
           ne(trips.id, tripId),
           ne(trips.status, "cancelled"),
           gt(trips.startsAt, now),
-          liveTrip(),
         ),
       )
       .orderBy(bookings.personId, asc(trips.startsAt)),

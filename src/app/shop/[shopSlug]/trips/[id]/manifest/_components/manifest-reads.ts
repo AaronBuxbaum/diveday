@@ -11,13 +11,14 @@ import {
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
 import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
-import { departureBoatSafetyFor, departureKitRecord } from "@/db/safety/boat-safety";
+import { departureKitRecord } from "@/db/safety/boat-safety";
 import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
 import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { listCatchUpSince } from "@/db/trips/trip-read-marks";
 import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";
 import { diveParticipationForTrip } from "@/features/after-the-dive/dive-participation";
 import { latestDeckCounts } from "@/features/boarding/deck-counts";
+import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
 import { readOfflineManifestRosterWithWindows } from "@/features/boarding/offline-manifest-snapshots";
 import { openSnagsForTrip } from "@/features/crew-and-boats/boat-snags";
 import { departureVessels } from "@/features/crew-and-boats/boats";
@@ -26,9 +27,7 @@ import { lastAtSites } from "@/features/sites/site-history";
 import { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
 import { diveIntentTallyForTrip } from "@/features/trips/dive-intent";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
 import { cancelledRollCall } from "@/lib/boarding/roll-call";
-import { departureCrewCount } from "@/lib/safety/boat-safety";
 import { nowDate, nowMs } from "@/lib/time/clock";
 
 /**
@@ -84,15 +83,10 @@ export async function readManifestPage(
   const safety = Promise.all([roster, vesselRows]).then(([rows, vessels]) => {
     const departure = rows?.manifests[0];
     return departure
-      ? departureBoatSafetyFor(db, shopId, {
-          tripId,
+      ? departureBoatSafetyOfManifest(db, shopId, departure, {
           boatId: vessels.get(tripId)?.boatId ?? null,
-          startsAt: departure.trip.startsAt,
           timeZone: shop.timezone,
           now: nowDate(),
-          passengers: { booked: departure.summary.totalDivers, boarded: departure.summary.boarded },
-          persons: manifestPhysicalCounts(departure),
-          crew: departureCrewCount(departure.crew),
         })
       : null;
   });

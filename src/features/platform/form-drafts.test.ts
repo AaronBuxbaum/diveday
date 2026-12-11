@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import {
   discardFormDraft,
@@ -17,8 +17,8 @@ async function fixture() {
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(eq(people.shopId, shop.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!owner) throw new Error("fixture needs a staffer");
   return { db, shop, personId: owner.personId };

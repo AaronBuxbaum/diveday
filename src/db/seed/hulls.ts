@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { boats, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { boats, trips, tripsWithDeleted } from "@/db/schema";
 
 /**
  * **Every demo boat day sails on a hull**.
@@ -27,14 +26,7 @@ export async function seedHulls(db: DbExecutor, shopId: string): Promise<void> {
       endsAt: trips.endsAt,
     })
     .from(trips)
-    .where(
-      and(
-        eq(trips.shopId, shopId),
-        eq(trips.diveMode, "boat"),
-        ne(trips.status, "cancelled"),
-        liveTrip(),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.diveMode, "boat"), ne(trips.status, "cancelled")))
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const outOn = new Map<string, { startsAt: Date; endsAt: Date }[]>(
     fleet.map((hull) => [hull.id, []]),
@@ -60,11 +52,10 @@ export async function seedHulls(db: DbExecutor, shopId: string): Promise<void> {
     assigned.map((row) => sql`(${row.tripId}::uuid, ${row.boatId}::uuid)`),
     sql`, `,
   );
-  // diveday:allow-deleted-trips: the seed's own departures, read live above.
   await db.execute(sql`
-    update ${trips} set boat_id = hull.boat_id
+    update ${tripsWithDeleted} set boat_id = hull.boat_id
     from (values ${hulls}) as hull(trip_id, boat_id)
-    where ${trips.id} = hull.trip_id and ${trips.boatId} is null`);
+    where ${tripsWithDeleted.id} = hull.trip_id and ${tripsWithDeleted.boatId} is null`);
 }
 
 /** The shop's boats still in its fleet, by name: the order every seed hands them out in. */
@@ -96,7 +87,6 @@ export async function freeHull(
           eq(trips.shopId, shopId),
           eq(trips.boatId, hull.id),
           ne(trips.status, "cancelled"),
-          liveTrip(),
           lt(trips.startsAt, window.endsAt),
           gt(trips.endsAt, window.startsAt),
         ),

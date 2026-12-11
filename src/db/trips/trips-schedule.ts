@@ -2,7 +2,6 @@ import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
@@ -14,13 +13,15 @@ import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import type { Trip } from "@/db/schema";
 import {
   bookings,
+  crewMarks,
   interests,
-  rollCallEvents,
+  seatMarks,
   shops,
   tripDives,
   tripScheduleDays,
   tripStageEvents,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { forgetTranslationsOf } from "@/db/shop-setup/shop-text-translations";
 import { shiftWeek } from "@/lib/crew-and-boats/week-board";
@@ -39,7 +40,6 @@ import { tripHasFinalHome } from "./trip-editability";
 import { rememberUnnotifiedTripStart } from "./trip-reschedule-marker";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { copiedRequirement, insertTripInstance, resolveCourse, validateBoat } from "./trips-create";
-import { liveTrip } from "./trips-live";
 import { boatCertifiedPassengers, firstYardDayOn } from "./trips-queries";
 import { recordSeriesSkip } from "./trips-series";
 
@@ -130,7 +130,7 @@ export type MoveTripOutcome =
  * guards that turn on that fact (`moveTrip`, `deleteTrip`) have to ask the
  * whole question.
  *
- * Counting only `rollCallEvents` was the hole: a bookingless charter that
+ * Counting only `rollCallEventsBothSubjects` was the hole: a bookingless charter that
  * carried crew — a boat with a divemaster and no paying divers, or one whose
  * only head count was of its crew — walked past the guard, and `deleteTrip`
  * then deleted it straight into a foreign-key violation instead of refusing
@@ -158,17 +158,13 @@ export async function countRollCallEvidence(
     () =>
       tx
         .select({ n: count() })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.tripId, tripId)),
-        ),
+        .from(seatMarks)
+        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId))),
     () =>
       tx
         .select({ n: count() })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), crewMarks(), eq(rollCallEvents.tripId, tripId)),
-        ),
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId))),
   ]);
   return (divers?.n ?? 0) + (crew?.n ?? 0);
 }
@@ -218,8 +214,14 @@ export async function moveTrip(
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [existing] = await tx
       .select()
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!existing) return { ok: false, reason: "not_found" };
@@ -260,13 +262,13 @@ export async function moveTrip(
     await options.beforeMove?.(tx);
 
     const [trip] = await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt,
         endsAt: shift(existing.endsAt),
-        offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
+        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
       })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
 
@@ -358,7 +360,7 @@ export type DeleteTripOutcome =
  * **Soft, like every other delete** (ADR 20260820-every-delete-is-soft). It
  * stamps `trips.deleted_at` and leaves the row and all five child tables where
  * they are; the children are unreachable the moment the parent stops matching
- * {@link liveTrip}, which is what makes putting the departure back a single
+ * the `trips` view, which is what makes putting the departure back a single
  * column write instead of a rebuild of its dive plan and crew.
  *
  * The guard is checked under a row lock, so a booking landing mid-delete loses
@@ -375,13 +377,19 @@ export async function deleteTrip(
   return db.transaction(async (tx) => {
     const [existing] = await tx
       .select({
-        id: trips.id,
-        shopId: trips.shopId,
-        seriesId: trips.seriesId,
-        seriesOccurrenceDate: trips.seriesOccurrenceDate,
+        id: tripsWithDeleted.id,
+        shopId: tripsWithDeleted.shopId,
+        seriesId: tripsWithDeleted.seriesId,
+        seriesOccurrenceDate: tripsWithDeleted.seriesOccurrenceDate,
       })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!existing) return { ok: false, reason: "not_found" };
@@ -428,9 +436,15 @@ export async function deleteTrip(
     await recordSeriesSkip(tx, existing);
 
     await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: nowDate() })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), isNull(trips.deletedAt)));
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      );
     // Its Spanish description goes with it: a removed date is never shown again.
     await forgetTranslationsOf(tx, shopId, "trip", tripId);
     return { ok: true };
@@ -476,7 +490,7 @@ export async function duplicateTripOrRefusal(
     const [source] = await tx
       .select()
       .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
       .limit(1);
     if (!source) return null;
 
@@ -609,7 +623,6 @@ export async function departuresWeekBefore(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.isRehearsal, false),
@@ -652,7 +665,6 @@ export async function copyWeekFromYearBefore(
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.status, "scheduled"),
           gte(trips.startsAt, from),

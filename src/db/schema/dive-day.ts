@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigserial,
@@ -11,6 +11,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -27,8 +28,8 @@ import { DRILL_KINDS } from "@/lib/safety/safety-drills";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
-import { boats, trips } from "./trips";
+import { peopleWithRemoved, shops } from "./core";
+import { boats, tripsWithDeleted } from "./trips";
 
 /**
  * The day on the boat: roll call (divers and crew), the pre-departure
@@ -51,9 +52,9 @@ export const rollCallSubjectKind = pgEnum("roll_call_subject_kind", ROLL_CALL_SU
  * newest row per (trip, checkpoint, subject) answers their current state
  * without rewriting what staff recorded earlier.
  *
- * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEvents".
+ * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEventsBothSubjects".
  */
-export const rollCallEvents = pgTable(
+export const rollCallEventsBothSubjects = pgTable(
   "roll_call_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -62,7 +63,7 @@ export const rollCallEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /**
      * Seat or crew, always named by the writer: there is no default, so a
      * writer that forgets fails at the database instead of writing a diver row.
@@ -75,10 +76,10 @@ export const rollCallEvents = pgTable(
      * exactly when `subject_kind = 'crew'`. Writers prove the person is
      * assigned to the trip, joining through `trips`.
      */
-    crewPersonId: uuid("crew_person_id").references(() => people.id),
+    crewPersonId: uuid("crew_person_id").references(() => peopleWithRemoved.id),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: rollCallStatus("effective_status").notNull(),
     /** Original crew intent; status above is the separately maintained risk projection. */
     statementStatus: rollCallStatus("statement_status").notNull(),
@@ -127,7 +128,9 @@ export const rollCallEvents = pgTable(
      * carried "did not come back" reach that day (`standingByDay`). Null on
      * every other status and on a bare dock undo.
      */
-    retractsEventId: uuid("retracts_event_id").references((): AnyPgColumn => rollCallEvents.id),
+    retractsEventId: uuid("retracts_event_id").references(
+      (): AnyPgColumn => rollCallEventsBothSubjects.id,
+    ),
     /**
      * Which encrypted snapshot supplied the offline readiness evidence. Seat
      * rows only: crew have no readiness to evidence (nothing gates a crew
@@ -240,6 +243,20 @@ export const rollCallEvents = pgTable(
   ],
 );
 
+export const seatMarks = pgView("seat_marks").as((qb) =>
+  qb
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.subjectKind, "seat")),
+);
+
+export const crewMarks = pgView("crew_marks").as((qb) =>
+  qb
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.subjectKind, "crew")),
+);
+
 /** The four drills (`DRILL_KINDS`, src/lib/safety/safety-drills.ts). */
 export const safetyDrillKind = pgEnum("safety_drill_kind", DRILL_KINDS);
 
@@ -264,11 +281,11 @@ export const safetyDrills = pgTable(
     note: text("note"),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** Who deleted the drill: an insurer's record says who took a line out. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
   },
   (table) => [
     check(
@@ -299,7 +316,7 @@ export const safetyDrillParticipants = pgTable(
       .references(() => safetyDrills.id, { onDelete: "cascade" }),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
   },
   (table) => [
     uniqueIndex("safety_drill_participants_drill_person_unique").on(table.drillId, table.personId),
@@ -331,7 +348,7 @@ export const preDepartureChecklistItems = pgTable(
     /** Set when staff remove an item (ADR 20260820-every-delete-is-soft). The
      * row stays so `pre_departure_check_events` naming it keeps reading. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -362,7 +379,7 @@ export const preDepartureCheckStatus = pgEnum("pre_departure_check_status", ["ch
  * recorded as an open call, H-20261025-shop-authored-pre-departure, not decided by this table's shape).
  *
  * The newest event per `checklistItemId` is the current answer, exactly like
- * `rollCallEvents`; absence means not yet checked, and the manifest and the
+ * `rollCallEventsBothSubjects`; absence means not yet checked, and the manifest and the
  * departure log both say so explicitly rather than rendering nothing.
  */
 export const preDepartureCheckEvents = pgTable(
@@ -374,22 +391,22 @@ export const preDepartureCheckEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     checklistItemId: uuid("checklist_item_id")
       .notNull()
       .references(() => preDepartureChecklistItems.id, { onDelete: "cascade" }),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: preDepartureCheckStatus("status").notNull(),
-    /** Same offline contract as `rollCallEvents.source` — rides the same queue. */
+    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
     source: rollCallSource("source").notNull().default("live"),
     /** Tap-generated idempotency key for live and offline statements. */
     clientEventId: uuid("client_event_id"),
     note: text("note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEvents.seq` carries, and for the same
+    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
      * reason: this document is hashed for the incident export, and `occurred_at`
      * ties constantly under a frozen e2e clock or a batched offline sync. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -428,13 +445,13 @@ export const rollCallDeckCounts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** `departure` or `after_dive_N`, validated against the trip's planned dives. */
     checkpoint: text("checkpoint").notNull(),
     counted: integer("counted").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /** Final tiebreak for "the newest", since `recorded_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -476,7 +493,7 @@ export const diveParticipationNotes = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id),
@@ -485,7 +502,7 @@ export const diveParticipationNotes = pgTable(
     participation: diveParticipation("participation").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /** Final tiebreak for "the newest", since `recorded_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -538,17 +555,17 @@ export const boatSnags = pgTable(
     /** The departure whose crew wrote it. */
     notedOnTripId: uuid("noted_on_trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     note: text("note").notNull(),
     notedByPersonId: uuid("noted_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     notedAt: timestamp("noted_at", { withTimezone: true }).notNull(),
-    stillThereOnTripId: uuid("still_there_on_trip_id").references(() => trips.id),
-    stillThereByPersonId: uuid("still_there_by_person_id").references(() => people.id),
+    stillThereOnTripId: uuid("still_there_on_trip_id").references(() => tripsWithDeleted.id),
+    stillThereByPersonId: uuid("still_there_by_person_id").references(() => peopleWithRemoved.id),
     stillThereAt: timestamp("still_there_at", { withTimezone: true }),
-    fixedOnTripId: uuid("fixed_on_trip_id").references(() => trips.id),
-    fixedByPersonId: uuid("fixed_by_person_id").references(() => people.id),
+    fixedOnTripId: uuid("fixed_on_trip_id").references(() => tripsWithDeleted.id),
+    fixedByPersonId: uuid("fixed_by_person_id").references(() => peopleWithRemoved.id),
     fixedAt: timestamp("fixed_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
@@ -594,7 +611,7 @@ export const arrivalStatus = pgEnum("arrival_status", ["arrived", "cleared"]);
 /**
  * **One tap at the counter** — a diver turned up, or that was taken back.
  * Append-only, one row per tap, and the newest row per booking is the current
- * answer, exactly like `rollCallEvents` and `preDepartureCheckEvents`.
+ * answer, exactly like `rollCallEventsBothSubjects` and `preDepartureCheckEvents`.
  *
  * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "bookingArrivalEvents".
  */
@@ -607,7 +624,7 @@ export const bookingArrivalEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id, { onDelete: "cascade" }),
@@ -616,9 +633,9 @@ export const bookingArrivalEvents = pgTable(
      */
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: arrivalStatus("status").notNull(),
-    /** Same offline contract as `rollCallEvents.source` — rides the same queue. */
+    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
     source: rollCallSource("source").notNull().default("live"),
     /** Device-generated idempotency key. Live taps leave this null. */
     clientEventId: uuid("client_event_id"),
@@ -627,12 +644,12 @@ export const bookingArrivalEvents = pgTable(
      * staleness bound is checked against it before the event is applied, and
      * it stays on the row so a later reader can see how old the copy behind a
      * queued arrival was — the same field and the same reason as
-     * `rollCallEvents.offlineSnapshotSavedAt`.
+     * `rollCallEventsBothSubjects.offlineSnapshotSavedAt`.
      */
     offlineSnapshotSavedAt: timestamp("offline_snapshot_saved_at", { withTimezone: true }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEvents.seq` carries, and for the same
+    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
      * reason: `occurred_at` ties constantly under a frozen e2e clock or a
      * batched offline sync, and this trail is replayed in order. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -667,7 +684,7 @@ export const buddyTeamMembers = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** Groups the two members of one pair. Writer-generated, no parent row. */
     pairId: uuid("pair_id").notNull(),
     /**
@@ -681,11 +698,11 @@ export const buddyTeamMembers = pgTable(
      * *not* unique: one DM commonly leads several teams on one boat, which is how
      * guided diving runs. The uniqueness rule below is about divers only.
      */
-    crewPersonId: uuid("crew_person_id").references(() => people.id),
+    crewPersonId: uuid("crew_person_id").references(() => peopleWithRemoved.id),
     /** Who made the pairing call. A pairing is never anonymous. */
     pairedByPersonId: uuid("paired_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -737,7 +754,7 @@ export const buddyTeamEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The team this act was about. No parent row — teams are a grouping, not an entity. */
     pairId: uuid("pair_id").notNull(),
     action: buddyTeamEventAction("action").notNull(),
@@ -745,7 +762,7 @@ export const buddyTeamEvents = pgTable(
     memberNames: jsonb("member_names").$type<string[]>().notNull().default([]),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /**
      * The recorder said everyone on the team is 18 or over, where no date of
      * birth or "Under 18" box on file said so ("Team up each party", issue
@@ -808,11 +825,11 @@ export const tripBlowouts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The staff member who made the call — the go/no-go is a named act. */
     calledByPersonId: uuid("called_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     calledAt: timestamp("called_at", { withTimezone: true }).notNull(),
     /** What the diver is told the cancellation was; see `blowoutCause`. */
     cause: blowoutCause("cause").notNull().default("weather"),
@@ -859,7 +876,7 @@ export const tripBlowoutDivers = pgTable(
       .references(() => bookings.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     messageStatus: blowoutMessageStatus("message_status").notNull().default("pending"),
     /** When the message settled as sent; null while pending/queued/failed/no_email. */
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
@@ -892,7 +909,7 @@ export const disruptionRecoveryEvents = pgTable(
       .references(() => tripBlowoutDivers.id, { onDelete: "cascade" }),
     actorPersonId: uuid("actor_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     outcome: text("outcome").$type<RecoveryOutcome>().notNull(),
     replacementBookingId: uuid("replacement_booking_id").references(() => bookings.id),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
@@ -953,7 +970,7 @@ export const departureBoatSafetySnapshots = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     boatId: uuid("boat_id")
       .notNull()
       .references(() => boats.id),

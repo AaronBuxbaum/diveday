@@ -11,13 +11,21 @@ import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import { listDepartureInterests } from "@/db/bookings/interests";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
+import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 
 import { isStaff } from "@/lib/accounts/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
@@ -102,7 +110,7 @@ export async function activeStaffRecorderId(
   const [row] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row ? { id: personId, name: row.name } : null;
 }
@@ -146,32 +154,37 @@ export async function markBookingNoShow(
     const recorder = await activeStaffRecorderId(tx, input.shopId, input.recordedByPersonId);
     if (!recorder) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`).
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
-    const [seat] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        tripId: trips.id,
-        tripStatus: trips.status,
-        startsAt: trips.startsAt,
-        fullName: people.fullName,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        identityBookedAs: bookings.identityBookedAs,
-      })
-      .from(bookings)
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, people] });
+    const locked = await lockSeat(tx, input);
+    if (!locked) return { ok: false, reason: "not_found" };
+    const tripId = locked.departureId;
+    const [seat] = await locked.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          tripId: tripsWithDeleted.id,
+          tripStatus: tripsWithDeleted.status,
+          startsAt: tripsWithDeleted.startsAt,
+          fullName: peopleWithRemoved.fullName,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          identityBookedAs: bookings.identityBookedAs,
+        })
+        .from(bookings)
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+        )
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     // Another shop's booking id, or one whose departure has been taken off the
     // board, is simply not found — a staff surface must never learn that a row
     // it may not see exists.
@@ -217,7 +230,7 @@ export async function markBookingNoShow(
     // The released seat is not the diver's to pay for any more (dde-3 #3).
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: seat.tripId,
       bookingId: seat.id,
@@ -352,9 +365,9 @@ export async function noShowSalvage(
       on ? listDepartureInterests(db, input.shopId, input.tripId) : [],
     ),
     db
-      .select({ id: trips.id, courseId: trips.courseId, diveSiteId: tripPrimarySiteId })
+      .select({ id: trips.id, courseId: trips.courseId, diveSiteId: tripPrimarySiteId(trips) })
       .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1),
   ]);
   const waitlistCount = waitlist.filter(

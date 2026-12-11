@@ -4,13 +4,13 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
   crewAwayAcknowledgements,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -47,21 +47,24 @@ export async function acknowledgeCrewAway(
   return db.transaction(async (tx) => {
     const [assigned] = await tx
       .select({
-        startsAt: trips.startsAt,
-        endsAt: trips.endsAt,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
         timeZone: shops.timezone,
       })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
-      .innerJoin(shops, eq(shops.id, trips.shopId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
+      .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
       .where(
         and(
           eq(tripAssignments.tripId, input.tripId),
           eq(tripAssignments.personId, input.personId),
-          eq(trips.shopId, input.shopId),
-          eq(people.shopId, input.shopId),
-          liveTrip(),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
       .limit(1)
@@ -217,18 +220,21 @@ export async function listCrewAwayAcknowledgements(
 ): Promise<
   { personId: string; fullName: string; acknowledgedByName: string | null; acknowledgedAt: Date }[]
 > {
-  const by = alias(people, "acknowledged_by");
+  const by = alias(includingRemoved(peopleWithRemoved), "acknowledged_by");
   return db
     .select({
       personId: crewAwayAcknowledgements.personId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       acknowledgedByName: by.fullName,
       acknowledgedAt: crewAwayAcknowledgements.createdAt,
     })
     .from(crewAwayAcknowledgements)
     .innerJoin(
-      people,
-      and(eq(people.id, crewAwayAcknowledgements.personId), eq(people.shopId, shopId)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, crewAwayAcknowledgements.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .leftJoin(by, eq(by.id, crewAwayAcknowledgements.acknowledgedByPersonId))
     .where(
@@ -238,5 +244,5 @@ export async function listCrewAwayAcknowledgements(
         isNull(crewAwayAcknowledgements.deletedAt),
       ),
     )
-    .orderBy(desc(crewAwayAcknowledgements.createdAt), asc(people.fullName));
+    .orderBy(desc(crewAwayAcknowledgements.createdAt), asc(peopleWithRemoved.fullName));
 }

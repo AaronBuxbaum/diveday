@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, trips } from "@/db/schema/index";
+import { boats, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
@@ -27,7 +27,7 @@ describePostgres("packet identity against concurrent committed ABA hull edits", 
     const boat = await createBoat(pg.db, shop.id, "Original Hull", 12);
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         boatId: boat.id,

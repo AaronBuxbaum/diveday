@@ -1,6 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, courses, people, personRoles, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  courses,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
@@ -36,7 +43,7 @@ describe("getCourseLadder", () => {
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: `Session ${courseId} ${days}`,
@@ -54,7 +61,7 @@ describe("getCourseLadder", () => {
     const nextAdvanced = await session(advanced.id, 20);
 
     const people_ = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         ["Ana Went", "Bo Stayed", "Cy Carded", "Di Carded"].map((fullName) => ({
           shopId: shop.id,
@@ -81,7 +88,7 @@ describe("getCourseLadder", () => {
         seat(nextEntry.id, ana.id),
       ]);
     const [staff] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Ladder Instructor",
@@ -155,7 +162,7 @@ describe("getCourseLadder", () => {
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: `Elig ${courseId} ${days}`,
@@ -173,7 +180,7 @@ describe("getCourseLadder", () => {
     const nextAdvanced = await session(advanced.id, 20);
     const named = ["Eve Elsewhere", "Fay Fresh", "Gus Imported", "Hal Minor", "Ida Adult"];
     const rows = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         named.map((fullName, index) => ({
           shopId: shop.id,
@@ -285,7 +292,7 @@ describe("nextCourseForDiver", () => {
       .returning();
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
     const [session] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "NFD Advanced session",
@@ -296,7 +303,10 @@ describe("nextCourseForDiver", () => {
       })
       .returning();
     const person = async (fullName: string, level: "open_water" | "advanced_open_water" | null) => {
-      const [row] = await db.insert(people).values({ shopId: shop.id, fullName }).returning();
+      const [row] = await db
+        .insert(peopleWithRemoved)
+        .values({ shopId: shop.id, fullName })
+        .returning();
       if (level) {
         await db.insert(cards).values({
           kind: "level",

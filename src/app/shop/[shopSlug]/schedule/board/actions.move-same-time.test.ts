@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, notExists } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings, trips } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -62,7 +62,6 @@ async function emptyFutureTrip(db: AppDb, shopId: string) {
     .where(
       and(
         eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
         isNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(nowDate().getTime() + 2 * 24 * 60 * 60 * 1000)),
@@ -80,8 +79,10 @@ async function emptyFutureTrip(db: AppDb, shopId: string) {
 async function linesOn(db: AppDb, tripId: string, code: string) {
   return db
     .select()
-    .from(activityEvents)
-    .where(and(eq(activityEvents.tripId, tripId), eq(activityEvents.code, code)));
+    .from(activityEventsAllAudiences)
+    .where(
+      and(eq(activityEventsAllAudiences.tripId, tripId), eq(activityEventsAllAudiences.code, code)),
+    );
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");

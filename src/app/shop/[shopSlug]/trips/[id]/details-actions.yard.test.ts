@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { boats, trips } from "@/db/schema";
+import { boats, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -99,9 +99,9 @@ describe("a section save on a course that meets on two Saturdays", () => {
     );
     expect(to).toContain("notice=saved");
     const [saved] = await db
-      .select({ label: trips.meetingPointLabel })
-      .from(trips)
-      .where(eq(trips.id, course.id));
+      .select({ label: tripsWithDeleted.meetingPointLabel })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(saved?.label).toBe("North pier");
   });
 
@@ -144,9 +144,9 @@ describe("a section save on a course that meets on two Saturdays", () => {
     expect(to).toContain("notice=boat-out-of-service");
     expect(to).toContain("on=2031-01-18");
     const [kept] = await db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(eq(trips.id, course.id));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(kept?.boatId).toBe(hullA.id);
   });
 });

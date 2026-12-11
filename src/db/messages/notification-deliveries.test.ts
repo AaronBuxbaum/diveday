@@ -2,7 +2,12 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { notificationDeliveries, notificationKind, people, personRoles } from "@/db/schema";
+import {
+  notificationDeliveries,
+  notificationKind,
+  peopleWithRemoved,
+  personRoles,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import {
@@ -509,10 +514,10 @@ describe("erasure", () => {
       .where(eq(notificationDeliveries.bookingId, bookingId));
 
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const erased = await anonymizeDiver(db, { shopId: shop.id, personId, actorPersonId: owner.id });

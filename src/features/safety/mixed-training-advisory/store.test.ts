@@ -1,10 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
+import {
+  bookings,
+  courses,
+  tripAssignments,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { mixedTrainingAdvisories } from "./store";
 
@@ -76,9 +83,9 @@ describe("mixed training advisory", () => {
     const { db, shop, a, b } = await fixture();
     expect(await mixedTrainingAdvisories(db, crypto.randomUUID(), a.id)).toEqual([]);
     await db
-      .update(trips)
-      .set({ status: "cancelled" })
-      .where(and(eq(trips.shopId, shop.id), eq(trips.id, b.id)));
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.id, b.id)));
     expect(await mixedTrainingAdvisories(db, shop.id, a.id)).toEqual([]);
   });
 

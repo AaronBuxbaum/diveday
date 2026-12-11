@@ -3,7 +3,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
@@ -35,7 +35,7 @@ async function partySeat(db: AppDb, throughGroup: boolean) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",
@@ -101,9 +101,9 @@ describePostgres("claimPartySeat under real concurrency", () => {
         .where(eq(bookings.id, bookingId));
       expect(seat?.claimedAt).not.toBeNull();
       const claimants = await pg.db
-        .select({ id: people.id, email: people.email })
-        .from(people)
-        .where(inArray(people.email, emails));
+        .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
+        .from(peopleWithRemoved)
+        .where(inArray(peopleWithRemoved.email, emails));
       // The winner's row, and nobody else's: a refused claim creates no person.
       expect(claimants).toHaveLength(1);
       expect(seat?.personId).toBe(claimants[0]?.id);

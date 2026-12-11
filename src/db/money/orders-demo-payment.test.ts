@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { orders, people, shops } from "@/db/schema";
+import { orders, peopleWithRemoved, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordDemoPaymentOnOpenOrder } from "./orders";
@@ -33,7 +33,7 @@ async function fixture({ demo }: { demo: boolean }) {
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, shop.id));
   const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const [guest] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Counter Guest", email: "counter-guest@example.com" })
     .returning();
   const open = async (values: Partial<typeof orders.$inferInsert> = {}) => {

@@ -15,6 +15,7 @@ import {
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -38,10 +39,10 @@ const SOFT_DEADLINE_MS = 240_000;
 
 /** Its own Sentry monitor: a missed platform backup is a different incident from a missed shop one. */
 const CRON_MONITOR_SLUG =
-  process.env.SENTRY_PLATFORM_BACKUP_CRON_MONITOR_SLUG || "diveday-platform-backup";
+  readEnv("SENTRY_PLATFORM_BACKUP_CRON_MONITOR_SLUG") || "diveday-platform-backup";
 
 /**
- * Must stay in lockstep with the `crons` entry in config/crons.json. Generous
+ * Generous
  * `checkinMargin` for the same reason as the shop-owned pass -- a weekly backup
  * running hours late is not an incident -- and `maxRuntime` above `maxDuration`
  * so a platform-killed run reads as timed-out rather than still running.

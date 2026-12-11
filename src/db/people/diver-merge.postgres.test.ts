@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { mergeDiverRecords } from "./diver-merge";
 
@@ -27,13 +27,13 @@ async function pair(db: AppDb) {
     .returning({ id: shops.id });
   if (!shop) throw new Error("shop insert returned no row");
   const rows = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Owner Person" },
       { shopId: shop.id, fullName: "Maya Rivera" },
       { shopId: shop.id, fullName: "Maya Rivera" },
     ])
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   const [owner, a, b] = rows;
   if (!owner || !a || !b) throw new Error("people insert returned no rows");
   await db.insert(personRoles).values([
@@ -84,9 +84,9 @@ describePostgres("mergeDiverRecords under real concurrency", () => {
       { ok: false, reason: "already_merged" },
     ]);
     const pointers = await pg.db
-      .select({ id: people.id, into: people.mergedIntoPersonId })
-      .from(people)
-      .where(inArray(people.id, [a, b]));
+      .select({ id: peopleWithRemoved.id, into: peopleWithRemoved.mergedIntoPersonId })
+      .from(peopleWithRemoved)
+      .where(inArray(peopleWithRemoved.id, [a, b]));
     expect(pointers.filter((row) => row.into !== null)).toHaveLength(1);
   });
 });

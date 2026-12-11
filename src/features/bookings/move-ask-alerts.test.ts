@@ -9,9 +9,10 @@ import {
   personRoles,
   shops,
   trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -48,7 +49,6 @@ async function ownerAndManagerEmails() {
     .where(
       and(
         eq(people.shopId, shop.id),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, ["owner", "manager"]),
@@ -73,9 +73,7 @@ async function anAsk(index: number) {
         not(seatCheckedIn),
         isNull(bookings.identityUnconfirmedAt),
         ne(trips.status, "cancelled"),
-        liveTrip(),
-        notRehearsal(),
-        isNull(people.deletedAt),
+        notRehearsal(trips),
         isNull(people.anonymizedAt),
       ),
     )
@@ -219,13 +217,13 @@ describe("alertStaffToMoveAsk", () => {
     if (!seat) throw new Error("ask's seat missing");
     // A rehearsal is always private (`trips_rehearsal_is_private`).
     const [before] = await db
-      .select({ isPrivate: trips.isPrivate })
-      .from(trips)
-      .where(eq(trips.id, seat.tripId));
+      .select({ isPrivate: tripsWithDeleted.isPrivate })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, seat.tripId));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, seat.tripId));
+      .where(eq(tripsWithDeleted.id, seat.tripId));
     const { sent, provider } = recorder();
     const outcome = await alertStaffToMoveAsk(db, {
       shopId: shop.id,
@@ -235,9 +233,9 @@ describe("alertStaffToMoveAsk", () => {
       provider,
     });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: false, isPrivate: before?.isPrivate ?? false })
-      .where(eq(trips.id, seat.tripId));
+      .where(eq(tripsWithDeleted.id, seat.tripId));
     expect(outcome).toEqual({ status: "not_found" });
     expect(sent).toEqual([]);
   });

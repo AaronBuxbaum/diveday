@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -37,7 +38,10 @@ describe("getDoctorReferral", () => {
   ) {
     const context = await waiverContext();
     const { db, shop, booking, person } = context;
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, person.id));
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {
@@ -109,9 +113,9 @@ describe("getDoctorReferral", () => {
   it("closes once the departure has ended and its grace has passed", async () => {
     const { db, booking, record } = await signed(medicalReferralAnswers);
     const [trip] = await db
-      .select({ endsAt: trips.endsAt })
-      .from(trips)
-      .where(eq(trips.id, booking.tripId));
+      .select({ endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     if (!trip) throw new Error("trip missing");
     const duringTrip = new Date(trip.endsAt.getTime() - 60_000);
     const dayAfter = new Date(trip.endsAt.getTime() + 25 * 60 * 60 * 1000);
@@ -132,14 +136,20 @@ describe("getDoctorReferral", () => {
   it("closes for a canceled seat or a canceled departure", async () => {
     const { db, booking, record } = await signed(medicalReferralAnswers);
     const [trip] = await db
-      .select({ endsAt: trips.endsAt })
-      .from(trips)
-      .where(eq(trips.id, booking.tripId));
+      .select({ endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     if (!trip) throw new Error("trip missing");
     const at = new Date(trip.endsAt.getTime() - 60_000);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     expect(await doctorPageOpen(db, record, at)).toBe(false);
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
     expect(await doctorPageOpen(db, record, at)).toBe(false);
   });
@@ -171,7 +181,10 @@ describe("getDoctorReferral", () => {
 
   it("has nothing for a removed diver", async () => {
     const { db, person, record } = await signed(medicalReferralAnswers);
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(await getDoctorReferral(db, record)).toBeNull();
   });
 

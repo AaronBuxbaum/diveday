@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
@@ -7,10 +7,10 @@ import {
   computerDives,
   computerImportBatches,
   people,
+  peopleWithRemoved,
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips";
 import { canExportShopData, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,
@@ -54,7 +54,6 @@ async function authorize(db: DbExecutor, scope: ComputerScope, lock = false) {
     .where(
       and(
         eq(people.shopId, scope.shopId),
-        livePerson(),
         inArray(people.id, [...new Set([scope.personId, scope.actorPersonId])]),
       ),
     )
@@ -457,12 +456,12 @@ async function datedComputerDives(
     .select({ dive: computerDives, samples: computerDiveProfiles.samples })
     .from(computerDives)
     .innerJoin(
-      people,
+      peopleWithRemoved,
       and(
-        eq(people.id, computerDives.personId),
-        eq(people.shopId, input.shopId),
-        sql`${people.deletedAt} is null`,
-        sql`${people.anonymizedAt} is null`,
+        eq(peopleWithRemoved.id, computerDives.personId),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        sql`${peopleWithRemoved.anonymizedAt} is null`,
       ),
     )
     .leftJoin(

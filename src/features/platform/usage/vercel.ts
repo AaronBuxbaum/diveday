@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { periodBounds, type UsageSample } from "@/lib/platform/cost-guardrails";
-import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
+import type { Environment } from "@/lib/platform/env";
+import { liveEnvironment } from "@/lib/platform/env";
+import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -71,7 +73,7 @@ function credentials(env: Environment): { token: string; teamId: string } | null
  * distinction between the last two is the whole point — see `./probe.ts`.
  */
 export async function fetchVercelSpend(options: ProbeOptions = {}): Promise<VercelSpendResult> {
-  const env = options.env ?? process.env;
+  const env = options.env ?? liveEnvironment();
   const fetcher: Fetch = options.fetcher ?? fetch;
   const now = options.now ?? nowDate();
 

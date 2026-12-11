@@ -1,7 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookingCapabilities, bookings, people, shops, trips } from "@/db/schema";
+import {
+  bookingCapabilities,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueBookingCapability, issueReturningDiverReceipt } from "./booking-capabilities";
@@ -17,7 +23,7 @@ describePostgres("returning-diver receipt lock bounds", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Receipt lock test",
@@ -28,7 +34,7 @@ describePostgres("returning-diver receipt lock bounds", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Receipt Lock Diver",

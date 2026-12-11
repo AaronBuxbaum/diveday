@@ -61,7 +61,7 @@ describe("verifyCredentials (in-memory PGlite)", () => {
     // dual-role person, so the captain is given the diver role here.
     const db = ctx.db;
     const { email, password } = DEV_STAFF_LOGINS.captain;
-    const { personRoles, people } = await import("@/db/schema");
+    const { personRoles, peopleWithRemoved } = await import("@/db/schema");
     const { deleteDiver } = await import("@/features/people/divers/store");
     const [account] = await db
       .select({ personId: userAccounts.personId })
@@ -69,9 +69,9 @@ describe("verifyCredentials (in-memory PGlite)", () => {
       .where(eq(userAccounts.email, email));
     if (!account) throw new Error("seeded captain account missing");
     const [person] = await db
-      .select({ shopId: people.shopId })
-      .from(people)
-      .where(eq(people.id, account.personId));
+      .select({ shopId: peopleWithRemoved.shopId })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, account.personId));
     if (!person) throw new Error("seeded captain missing");
     await db.insert(personRoles).values({ personId: account.personId, role: "diver" });
     expect(await verifyCredentials(db, email, password)).not.toBeNull();

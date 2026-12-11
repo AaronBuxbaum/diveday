@@ -129,6 +129,16 @@ Actions; left out of `.env.example`) and a widened `harness` (the test and dev s
 its `seam`, the vendor it configures as a kebab-case id or null for DiveDay's own setting, so a
 vendor is findable from its configuration; the registry refuses at import a group without one.
 
+## Amendment, 2026-12-10: the compiler reads the registry
+
+`ENV_GROUPS` is `const`-asserted, so its key names are a type. `src/lib/platform/env.ts` takes only
+those: `readEnv(key)` for one value, `Environment` for a parameter that is the environment (defaulted
+to `liveEnvironment()`), so a key with no row fails `tsc`. `NODE_ENV` and `NEXT_PUBLIC_*` are read in
+`src/lib/platform/inlined-env.ts`, written literally because Next inlines only literal reads. Three
+Biome plugins hold the rest: `processEnv` keeps `process.env` out of the rest of `src/`, `envType`
+types every `env` as `Environment`, and `harnessSwitch` keeps `DIVEDAY_E2E` and `DIVEDAY_CLOCK`
+inside `runtimeMode()`. They replaced the `env-reads` and `harness-env` guards.
+
 ## Alternatives considered
 
 - **Add the minted credentials to `stackManaged` and keep the merge.** The one-line version of this

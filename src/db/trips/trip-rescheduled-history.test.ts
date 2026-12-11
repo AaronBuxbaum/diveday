@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, notificationDeliveries, people, trips } from "@/db/schema";
+import { bookings, notificationDeliveries, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -132,7 +132,10 @@ describe("reschedule copy without per-seat delivery history", () => {
   it("does not put a previous schedule in a reschedule text", async () => {
     const { db, shop, reef, kid, previousStartsAt, now } = await movedTrip();
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, kid));
-    await db.update(people).set({ phone: "+13055550143" }).where(eq(people.id, booking.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550143" })
+      .where(eq(peopleWithRemoved.id, booking.personId));
     const { sms, options } = providers();
     await sendRescheduleNotices(
       db,
@@ -188,9 +191,9 @@ describe("reschedule copy without per-seat delivery history", () => {
       ),
     ).toEqual({ [priya]: "sent", [sam]: "failed" });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const { email, options } = providers();
     await sendRescheduleNotices(
       db,

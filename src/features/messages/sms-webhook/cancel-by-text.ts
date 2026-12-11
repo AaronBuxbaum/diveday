@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { recordCancelByText } from "@/db/messages/inbound-messages";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal, seatHeld } from "@/db/trips/trips";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
   type NotificationProvider,
@@ -50,12 +50,10 @@ export async function noteCancelByText(
     .where(
       and(
         eq(people.phone, input.phone),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         seatHeld,
         eq(trips.status, "scheduled"),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         gt(trips.startsAt, now),
         lte(trips.startsAt, new Date(now.getTime() + CANCEL_LOOKAHEAD_MS)),
       ),

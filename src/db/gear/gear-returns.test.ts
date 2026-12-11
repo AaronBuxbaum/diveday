@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, gearReservations } from "@/db/schema";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -129,7 +130,7 @@ describe("listFitAdjustedReturns", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "S",
+      bcdSize: fitSize.parse("S"),
     });
 
     // The regulator came home fine, and a regulator has no size to learn
@@ -182,7 +183,7 @@ describe("listFitAdjustedReturns", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
+      bcdSize: fitSize.parse("M"),
     });
     await returnGearReservation(db, {
       shopId: shop.id,
@@ -293,7 +294,7 @@ describe("listFitAdjustedReturns", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      drysuitSize,
+      drysuitSize: drysuitSize === undefined ? undefined : fitSize.parse(drysuitSize),
     });
   }
 

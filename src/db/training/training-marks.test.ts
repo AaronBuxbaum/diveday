@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   courseFormRecords,
   courses,
-  people,
+  peopleWithRemoved,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -47,11 +47,11 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     expect(forms?.outstanding.map((form) => form.formId)).toEqual([ctx.form.id]);
     const [line] = await ctx.db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, ctx.seat.id),
-          eq(activityEvents.code, "training_dive_marked"),
+          eq(activityEventsAllAudiences.bookingId, ctx.seat.id),
+          eq(activityEventsAllAudiences.code, "training_dive_marked"),
         ),
       );
     expect(line?.actorPersonId).toBe(ctx.owner);
@@ -108,9 +108,9 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     const ctx = await charterContext();
     await mark(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2014-01-01" })
-      .where(eq(people.id, ctx.course.personId));
+      .where(eq(peopleWithRemoved.id, ctx.course.personId));
     expect(
       await signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
@@ -165,20 +165,20 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     it("on a session that ends before the charter leaves", async () => {
       const ctx = await charterContext();
       await ctx.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: new Date(ctx.charter.startsAt.getTime() - 4 * HOUR),
           endsAt: new Date(ctx.charter.startsAt.getTime() - HOUR),
           revision: 2,
         })
-        .where(eq(trips.id, ctx.course.tripId));
+        .where(eq(tripsWithDeleted.id, ctx.course.tripId));
       expect(await mark(ctx)).toEqual({ ok: false, reason: "ends_before_departure" });
     });
 
     it("on a seat that is not on a course session, or from a seat that is", async () => {
       const ctx = await charterContext();
       const [second] = await ctx.db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: ctx.shop.id,
           title: "Night dive",
@@ -272,13 +272,13 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     const ctx = await charterContext();
     await mark(ctx);
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(ctx.charter.startsAt.getTime() - 4 * HOUR),
         endsAt: new Date(ctx.charter.startsAt.getTime() - HOUR),
         revision: 2,
       })
-      .where(eq(trips.id, ctx.course.tripId));
+      .where(eq(tripsWithDeleted.id, ctx.course.tripId));
     expect(await codes(ctx)).toContain("training_mark_invalid");
   });
 
@@ -341,12 +341,12 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       ).toEqual({ ok: true, changed: true });
       expect(await codes(ctx)).not.toContain("training_mark_invalid");
       const [line] = await ctx.db
-        .select({ params: activityEvents.params })
-        .from(activityEvents)
+        .select({ params: activityEventsAllAudiences.params })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.bookingId, ctx.seat.id),
-            eq(activityEvents.code, "training_dive_cleared"),
+            eq(activityEventsAllAudiences.bookingId, ctx.seat.id),
+            eq(activityEventsAllAudiences.code, "training_dive_cleared"),
           ),
         );
       expect(line?.params.formsOwed).toBe("yes");

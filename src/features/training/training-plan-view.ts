@@ -6,7 +6,7 @@ import {
   readTrainingEnrollments,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { readTrainingPlan } from "@/features/training/training-plans";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -36,8 +36,6 @@ export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: s
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
         eq(trips.id, tripId),
-        liveTrip(),
-        livePerson(),
         isNull(people.anonymizedAt),
         isNotNull(bookings.trainingEnrollmentBookingId),
         seatNotCancelled,
@@ -60,14 +58,7 @@ export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: s
     ? await db
         .select({ id: people.id, name: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.shopId, shopId),
-            livePerson(),
-            isNull(people.anonymizedAt),
-            inArray(people.id, ids),
-          ),
-        )
+        .where(and(eq(people.shopId, shopId), isNull(people.anonymizedAt), inArray(people.id, ids)))
     : [];
   const nameById = new Map(names.map((n) => [n.id, n.name]));
   const departureCrew = rosteredCrew.filter((c) => nameById.has(c.personId));

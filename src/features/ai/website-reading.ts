@@ -3,6 +3,7 @@ import { z } from "zod";
 import { webFetchTool } from "@/features/ai/claude";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { parseDeskHours } from "@/lib/messages/desk-hours";
+import { majorToMinor, maxPriceMinor } from "@/lib/money/money";
 
 /**
  * **Setting a shop up from its own website** (ADR 20261018-claude-assists; the
@@ -142,12 +143,10 @@ const SETUP_LIMITS = {
 } as const;
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const PRICE_CENTS_MAX = 10_000_000;
-
-function cents(price: number | null): number | undefined {
+function minorUnits(price: number | null, currency: string): number | undefined {
   if (price === null || !Number.isFinite(price) || price <= 0) return undefined;
-  const value = Math.round(price * 100);
-  return value <= PRICE_CENTS_MAX ? value : undefined;
+  const value = majorToMinor(price, currency);
+  return value <= maxPriceMinor(currency) ? value : undefined;
 }
 
 function text(value: string, max: number): string | null {
@@ -161,7 +160,11 @@ function text(value: string, max: number): string | null {
  * course that is not one of the shop's, a time that is not a time, a price of
  * nothing. Every kept line keeps its source sentence, clipped.
  */
-export function setupLines(reading: WebsiteReading, courses: readonly SetupCourse[]): SetupLine[] {
+export function setupLines(
+  reading: WebsiteReading,
+  courses: readonly SetupCourse[],
+  currency: string,
+): SetupLine[] {
   if (reading.unreadable) return [];
   const lines: SetupLine[] = [];
   const source = (value: string) => value.replace(/\s+/g, " ").trim().slice(0, SETUP_LIMITS.source);
@@ -191,7 +194,7 @@ export function setupLines(reading: WebsiteReading, courses: readonly SetupCours
   const priced = new Set<string>();
   for (const item of reading.coursePrices) {
     const name = known.get(item.courseId);
-    const priceCents = cents(item.price);
+    const priceCents = minorUnits(item.price, currency);
     if (!name || !priceCents || priced.has(item.courseId)) continue;
     priced.add(item.courseId);
     push({
@@ -205,7 +208,7 @@ export function setupLines(reading: WebsiteReading, courses: readonly SetupCours
   for (const item of reading.departures) {
     const title = text(item.title, SETUP_LIMITS.departureTitle);
     if (!title || !TIME.test(item.startTime)) continue;
-    const priceCents = cents(item.price);
+    const priceCents = minorUnits(item.price, currency);
     push({
       kind: "departure",
       text: title,

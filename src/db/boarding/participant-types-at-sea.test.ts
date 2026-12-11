@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   cards,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -51,7 +51,10 @@ async function benwood() {
 }
 
 async function limits(db: AppDb, tripId: string, capacity: number, diverCapacity: number | null) {
-  await db.update(trips).set({ capacity, diverCapacity }).where(eq(trips.id, tripId));
+  await db
+    .update(tripsWithDeleted)
+    .set({ capacity, diverCapacity })
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 let seq = 0;
@@ -191,9 +194,9 @@ describe("joining the dive after departure", () => {
     if (!rider.ok) throw new Error("rider not seated");
     const now = nowDate().getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * 60_000), endsAt: new Date(now + 3 * 3_600_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: context.staff.id };
     return { ...context, ids, bookingId: rider.bookingId };
   }
@@ -201,9 +204,12 @@ describe("joining the dive after departure", () => {
   async function trail(db: AppDb, tripId: string) {
     return db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.tripId, tripId), eq(activityEvents.code, "participant_type_changed")),
+        and(
+          eq(activityEventsAllAudiences.tripId, tripId),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
+        ),
       );
   }
 
@@ -223,8 +229,8 @@ describe("joining the dive after departure", () => {
     });
     const desk = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.tripId, trip.id))
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.tripId, trip.id))
       .then((rows) => rows.filter((row) => catchUpKind(row.code, row.params) === "now_diving"));
     expect(desk.map((row) => [row.bookingId, row.actorPersonId])).toEqual([[bookingId, staff.id]]);
   });
@@ -277,9 +283,9 @@ describe("joining the dive after departure", () => {
     const { db, shop, trip, staff, ids, bookingId } = await atSea();
     const now = nowDate().getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now + 3_600_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     await openWaterCard(db, shop.id, bookingId);
 
     expect(await change(db, ids, bookingId, "diver", true)).toMatchObject({ ok: true });
@@ -299,9 +305,9 @@ describe("joining the dive after departure", () => {
     // Boarded before the time on the board, then the clock ran on.
     const now = nowDate().getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now + 30 * 60_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await recordRollCall(db, {
         shopId: shop.id,
@@ -312,9 +318,9 @@ describe("joining the dive after departure", () => {
       }),
     ).toMatchObject({ ok: true });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * 60_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     await openWaterCard(db, shop.id, bookingId);
 
     expect(await change(db, ids, bookingId, "diver", true)).toEqual({
@@ -328,9 +334,9 @@ describe("joining the dive after departure", () => {
     const { db, shop, trip, ids, bookingId } = await atSea();
     const now = nowDate().getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now + 3_600_000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     await cardAt(db, shop.id, bookingId, "advanced_open_water");
     expect(await change(db, ids, bookingId, "diver")).toMatchObject({ ok: true });
     const [entry] = await trail(db, trip.id);

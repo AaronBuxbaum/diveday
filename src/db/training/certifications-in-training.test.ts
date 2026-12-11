@@ -8,7 +8,13 @@ import {
 } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { cards, type certificationLevel, courses, tripAssignments, trips } from "@/db/schema";
+import {
+  cards,
+  type certificationLevel,
+  courses,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -306,9 +312,9 @@ describe("a course that ended without a card (issue #2058)", () => {
     // The session ran last week, and nobody issued the card.
     const lastWeek = nowMs() - 7 * DAY;
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(lastWeek), endsAt: new Date(lastWeek + 8 * 60 * 60 * 1000) })
-      .where(eq(trips.id, ow.id));
+      .where(eq(tripsWithDeleted.id, ow.id));
     const fun = await funDive(db, shop.id, "open_water", start);
     const seat = await book(db, shop.id, fun.id, student.personId);
     if (!seat.ok) throw new Error(`fun dive refused: ${seat.reason}`);

@@ -81,7 +81,7 @@ describe("websiteReadingCall", () => {
 
 describe("setupLines", () => {
   it("turns a reading into lines, each beside its source", () => {
-    const lines = setupLines(reading, courses);
+    const lines = setupLines(reading, courses, "usd");
     expect(lines.map((line) => [line.kind, line.text])).toEqual([
       ["tagline", "Small boats, big reefs"],
       ["description", "Family-run since 1998 in Key Largo."],
@@ -116,6 +116,7 @@ describe("setupLines", () => {
         deskHours: { opens: "17:00", closes: "08:00", source: "x" },
       },
       courses,
+      "usd",
     );
     expect(lines.map((line) => line.kind)).not.toContain("tagline");
     expect(lines.map((line) => line.kind)).not.toContain("deskHours");
@@ -123,13 +124,13 @@ describe("setupLines", () => {
   });
 
   it("is nothing for a site that could not be read", () => {
-    expect(setupLines({ ...reading, unreadable: true }, courses)).toEqual([]);
+    expect(setupLines({ ...reading, unreadable: true }, courses, "usd")).toEqual([]);
   });
 });
 
 describe("readSetupLines", () => {
   it("reads stored lines back and treats a malformed store as none", () => {
-    const lines = setupLines(reading, courses);
+    const lines = setupLines(reading, courses, "usd");
     expect(readSetupLines(JSON.parse(JSON.stringify(lines)))).toEqual(lines);
     expect(readSetupLines([{ key: "x" }])).toEqual([]);
     expect(readSetupLines(null)).toEqual([]);

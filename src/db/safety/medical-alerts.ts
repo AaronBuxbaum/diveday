@@ -24,8 +24,7 @@ import {
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { activityEventsAllAudiences, bookings, people, trips, waiverRecords } from "@/db/schema";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
@@ -161,19 +160,22 @@ async function recordUnlessRecent(
   input: Parameters<typeof recordMedicalAlertTrailLine>[1],
 ): Promise<boolean> {
   const [recent] = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, input.shopId),
-        eq(activityEvents.code, input.code),
-        eq(activityEvents.actorPersonId, input.actorPersonId),
-        eq(activityEvents.subjectPersonId, input.personId),
-        isNull(activityEvents.tripId),
+        eq(activityEventsAllAudiences.shopId, input.shopId),
+        eq(activityEventsAllAudiences.code, input.code),
+        eq(activityEventsAllAudiences.actorPersonId, input.actorPersonId),
+        eq(activityEventsAllAudiences.subjectPersonId, input.personId),
+        isNull(activityEventsAllAudiences.tripId),
         input.departureId
-          ? sql`${activityEvents.params}->>'departure' = ${input.departureId}`
-          : sql`${activityEvents.params}->>'departure' is null`,
-        gte(activityEvents.occurredAt, new Date(nowMs() - MEDICAL_ALERT_READ_WINDOW_MS)),
+          ? sql`${activityEventsAllAudiences.params}->>'departure' = ${input.departureId}`
+          : sql`${activityEventsAllAudiences.params}->>'departure' is null`,
+        gte(
+          activityEventsAllAudiences.occurredAt,
+          new Date(nowMs() - MEDICAL_ALERT_READ_WINDOW_MS),
+        ),
       ),
     )
     .limit(1);
@@ -292,7 +294,7 @@ export async function medicalAlertsForOfflineSave(
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   if (!(await canPersonReadMedicalAlertOnTrip(db, input.shopId, input.readerId, trip.id))) {
@@ -301,7 +303,7 @@ export async function medicalAlertsForOfflineSave(
   const [reader] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.readerId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.readerId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!reader) return { ok: false, reason: "forbidden" };
   const texts: Record<string, string> = {};
@@ -360,7 +362,7 @@ export async function readMedicalAlertsForPrint(
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   if (!(await canPersonPrintMedicalAlerts(db, input.shopId, input.printerId))) {
@@ -369,7 +371,7 @@ export async function readMedicalAlertsForPrint(
   const [printer] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.printerId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.printerId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!printer) return { ok: false, reason: "forbidden" };
   const texts = new Map<string, string>();

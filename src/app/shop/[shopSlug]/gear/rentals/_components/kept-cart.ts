@@ -8,10 +8,10 @@ import {
   CART_SET_PRICE_FIELD,
   CART_UNITS_FIELD,
   COUNTER_RENTAL_FORM,
-  KEPT_CART_UNITS_MAX,
   PAYMENT_FIELD,
   PRICE_FIELD_PREFIX,
   RENTAL_PAYMENTS,
+  RENTAL_UNITS_MAX,
   type RentalPayment,
   SET_PRICE_FIELD,
   UNIT_FIELD,
@@ -43,7 +43,7 @@ export function readKeptCart(
         .split(" ")
         .filter((id) => id !== "" && isOnRegister(id)),
     ),
-  ].slice(0, KEPT_CART_UNITS_MAX);
+  ].slice(0, RENTAL_UNITS_MAX);
   const prices: Record<string, string> = {};
   for (const id of ids) {
     const price =

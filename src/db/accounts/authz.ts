@@ -2,7 +2,6 @@ import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import {
   canAddDiver,
   canBackfillIntegrations,
@@ -97,7 +96,7 @@ export async function readActiveStaffRoles(
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   if (!person) return null;
   return activeStaffRolesFor(db, personId);
@@ -122,7 +121,7 @@ async function readActiveStaffRolesByPerson(
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.id, personId), livePerson()))
+    .where(eq(people.id, personId))
     .limit(1);
   if (!person) return null;
   return activeStaffRolesFor(db, personId);
@@ -343,7 +342,6 @@ export async function canPersonReadMedicalAlertOnTrip(
         isNotNull(tripAssignments.assignedByPersonId),
         ne(tripAssignments.assignedByPersonId, tripAssignments.personId),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -404,7 +402,7 @@ export async function emergencyMedicalAlertStanding(
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, timezone: shops.timezone })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!departure) return "refused";
   // Someone the rule would never admit, even on the day, hears nothing about the window.

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { getTripManifests } from "@/db/boarding/manifests";
-import { bookings, offlineManifestSnapshotRevisions, people } from "@/db/schema";
+import { bookings, offlineManifestSnapshotRevisions, peopleWithRemoved } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, editTrip } from "@/db/trips/trips";
@@ -70,9 +70,9 @@ describePostgres("page snapshot claims against second-day schedule edits", () =>
   it("keeps roster and windows in one view when an old writer edits during the read", async () => {
     const { pg, shop, trip, edit, days } = await setup();
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Meeting Day Diver" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     await pg.db
       .insert(bookings)
       .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" });

@@ -5,12 +5,12 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripDives,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -41,7 +41,7 @@ async function freshShop(slug: string) {
 }
 
 async function aStaffer(db: AppDb, shopId: string, fullName = "Keiko Tanaka") {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   await db.insert(personRoles).values({ personId: person.id, role: "instructor" });
   // A role alone is not staff: `loadActiveStaffRoles` reads the account's
@@ -55,7 +55,7 @@ async function aStaffer(db: AppDb, shopId: string, fullName = "Keiko Tanaka") {
 }
 
 async function aDiver(db: AppDb, shopId: string, fullName = "Ada Lindqvist") {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   return person.id;
 }
@@ -75,7 +75,11 @@ async function aDeparture(
     plannedDives: 2,
   });
   if (!trip) throw new Error("test trip insert failed");
-  if (opts.isPrivate) await db.update(trips).set({ isPrivate: true }).where(eq(trips.id, trip.id));
+  if (opts.isPrivate)
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
   if (opts.siteName !== null) {
     const [site] = await db
       .insert(diveSites)
@@ -135,7 +139,10 @@ describe("recordTripStage", () => {
     const { db, shopId } = await freshShop("stage-deleted");
     const trip = await aDeparture(db, shopId);
     const staffer = await aStaffer(db, shopId);
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await recordTripStage(db, {
         shopId,

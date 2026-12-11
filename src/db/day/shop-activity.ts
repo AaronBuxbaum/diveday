@@ -1,19 +1,21 @@
-import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
-  activityEvents,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   orders,
   people,
+  peopleWithRemoved,
   personRoles,
   reviewModerationEvents,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
@@ -159,7 +161,7 @@ function linesUnion(shopId: string, filter: ShopActivityFilter): SQL | null {
         ae.actor_person_id::text as actor_person_id, ae.trip_id::text as trip_id,
         ae.order_id::text as order_id, ae.subject_person_id::text as subject_person_id,
         ae.occurred_at as occurred_at, ae.seq as seq
-      from ${activityEvents} ae
+      from ${activityEventsAllAudiences} ae
       where ae.shop_id = ${shopId}
         and ae.code not in (${sql.join(
           DESK_ONLY_CODES.map((code) => sql`${code}`),
@@ -236,18 +238,19 @@ export async function pagedShopActivity(
   const [actors, tripRows] = await Promise.all([
     actorIds.length > 0
       ? db
-          .select({ id: people.id, name: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: names for the trail, removed staff included.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, actorIds)))
+          .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
       : Promise.resolve([]),
     tripIds.length > 0
       ? db
-          .select({ id: trips.id, title: trips.title, deletedAt: trips.deletedAt })
-          .from(trips)
-          // diveday:allow-deleted-trips: the log keeps naming a departure after
-          // it is deleted ("Ana deleted the departure"), and says it has no page.
-          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds)))
+          .select({
+            id: tripsWithDeleted.id,
+            title: tripsWithDeleted.title,
+            deletedAt: tripsWithDeleted.deletedAt,
+          })
+          .from(includingDeleted(tripsWithDeleted))
+          .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds)))
       : Promise.resolve([]),
   ]);
   const actorName = new Map(actors.map((actor) => [actor.id, actor.name]));
@@ -290,13 +293,7 @@ export async function listShopActivityPeople(db: AppDb, shopId: string) {
     .selectDistinct({ id: people.id, name: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(asc(people.fullName), asc(people.id));
   return rows;
 }
@@ -459,7 +456,7 @@ async function writeShopActivity(
   const [actor] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId)))
     .limit(1);
   if (!actor) return false;
 
@@ -489,10 +486,14 @@ async function writeShopActivity(
   } else if (write.code === "paid_after_close_refunded") {
     if (!isUuid(write.checkoutId)) return false;
     const [checkout] = await db
-      .select({ tripId: bookingCheckouts.tripId })
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: names the departure of a checkout already refunded by id
-      .where(and(eq(bookingCheckouts.id, write.checkoutId), eq(bookingCheckouts.shopId, shopId)))
+      .select({ tripId: checkoutsOfEitherPurpose.tripId })
+      .from(checkoutsOfEitherPurpose)
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, write.checkoutId),
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+        ),
+      )
       .limit(1);
     if (!checkout) return false;
     values = {
@@ -505,9 +506,9 @@ async function writeShopActivity(
   } else if ("bookingId" in write) {
     if (!isUuid(write.bookingId)) return false;
     const [seat] = await db
-      .select({ id: bookings.id, tripId: bookings.tripId, diver: people.fullName })
+      .select({ id: bookings.id, tripId: bookings.tripId, diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, write.bookingId), eq(bookings.shopId, shopId)))
       .limit(1);
     if (!seat) return false;
@@ -554,11 +555,9 @@ async function writeShopActivity(
   } else if ("tripId" in write) {
     if (!isUuid(write.tripId)) return false;
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      // diveday:allow-deleted-trips: `departure_deleted` is written after the
-      // delete it records, so the row it names is already off the board.
-      .where(and(eq(trips.id, write.tripId), eq(trips.shopId, shopId)))
+      .select({ id: tripsWithDeleted.id })
+      .from(includingDeleted(tripsWithDeleted))
+      .where(and(eq(tripsWithDeleted.id, write.tripId), eq(tripsWithDeleted.shopId, shopId)))
       .limit(1);
     if (!departure) return false;
     values = {
@@ -611,7 +610,7 @@ async function writeShopActivity(
     };
   }
 
-  await db.insert(activityEvents).values({
+  await db.insert(activityEventsAllAudiences).values({
     shopId,
     tripId: values.tripId,
     bookingId: values.bookingId,

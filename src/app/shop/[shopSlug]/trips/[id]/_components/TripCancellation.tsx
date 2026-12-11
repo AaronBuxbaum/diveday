@@ -19,7 +19,6 @@ import { blowoutPath } from "./blowout/blowout-path";
  * every phase of a cancelled trip, for every staffer.
  */
 export function TripCancellation({
-  cancelled,
   canConfigure,
   blowoutCalled,
   lifecycleStatus,
@@ -31,11 +30,10 @@ export function TripCancellation({
   timeZone,
   t,
 }: {
-  cancelled: boolean;
   canConfigure: boolean;
   blowoutCalled: string | null;
   lifecycleStatus?: FormNotice;
-  /** When it was cancelled (`trips.cancelled_at`, stamped by `setTripStatus`). */
+  /** When it was cancelled (`trips.cancelled_at`, stamped by `setTripStatus`); null while it sails. */
   cancelledAt: Date | null;
   /** "Was scheduled for …", from the trip's sentence. */
   scheduledFor: string | null;
@@ -45,13 +43,11 @@ export function TripCancellation({
   timeZone: string;
   t: StaffTranslator;
 }) {
-  if (!cancelled) return null;
-  const sentence = cancelledAt
-    ? t("trips.clock.cancelledOn", {
-        cause: blowoutCalled ?? "none",
-        date: formatShortDate(cancelledAt, locale, timeZone),
-      })
-    : t("trips.clock.sentence.cancelled");
+  if (!cancelledAt) return null;
+  const sentence = t("trips.clock.cancelledOn", {
+    cause: blowoutCalled ?? "none",
+    date: formatShortDate(cancelledAt, locale, timeZone),
+  });
   return (
     <section
       data-trip-cancelled=""

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { people, personRoles, waiverRecords } from "@/db/schema";
+import { peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { restoreDraftShopAnswers, type ShopQuestion } from "@/lib/waivers/waiver-questions";
@@ -93,10 +93,10 @@ describe("shop questions on the waiver", () => {
 
   async function ownerOf(db: Awaited<ReturnType<typeof waiverContext>>["db"], shopId: string) {
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     return owner.id;

@@ -7,7 +7,7 @@ import {
   interests,
   notificationDeliveries,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   shops,
   waiverRecords,
   waiverTemplates,
@@ -441,9 +441,9 @@ describe("a courtesy message waiting in the retry queue", () => {
       retryable: true,
     });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, await personOf(db, booking.bookingId)));
+      .where(eq(peopleWithRemoved.id, await personOf(db, booking.bookingId)));
     await db
       .update(notificationSendQueue)
       .set({ nextAttemptAt: new Date(0) })
@@ -1745,7 +1745,7 @@ describe("provider-reported delivery events", () => {
       .returning();
     if (!otherShop) throw new Error("second shop insert failed");
     const [otherPerson] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Other Diver" })
       .returning();
     if (!otherPerson) throw new Error("second shop person insert failed");
@@ -1841,7 +1841,10 @@ describe("resend language (docs ADR 20260731-per-person-notification-locale)", (
     // diver's inbox, so it follows what the diver told us on their own booking.
     const { db, shop, booking } = await seededBooking();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ locale: "en-US" }).where(eq(people.email, "nora@example.com"));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "en-US" })
+      .where(eq(peopleWithRemoved.email, "nora@example.com"));
 
     const { sent, provider } = capturingProvider();
     await retryBookingConfirmation(db, shop.id, booking.bookingId, provider);
@@ -1852,7 +1855,10 @@ describe("resend language (docs ADR 20260731-per-person-notification-locale)", (
   it("falls back to the shop's locale for a diver DiveDay has never heard from", async () => {
     const { db, shop, booking } = await seededBooking();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ locale: null }).where(eq(people.email, "nora@example.com"));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: null })
+      .where(eq(peopleWithRemoved.email, "nora@example.com"));
 
     const { sent, provider } = capturingProvider();
     await retryBookingConfirmation(db, shop.id, booking.bookingId, provider);

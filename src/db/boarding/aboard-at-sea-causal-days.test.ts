@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, tripScheduleDays, trips } from "@/db/schema";
+import { bookings, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -12,9 +12,9 @@ for (const role of ["diver", "crew"] as const) {
     const { db, shop, reef, booking, staff } = await manifestContext();
     const base = nowMs();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(base - 2 * 3_600_000), endsAt: new Date(base + 3_600_000) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, reef.id));
     await db.insert(tripScheduleDays).values(
       [0, 1].map((day) => ({

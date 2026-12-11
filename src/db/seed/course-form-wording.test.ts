@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, courseFormRecords, courses, trips } from "@/db/schema";
+import { bookings, courseFormRecords, courses, tripsWithDeleted } from "@/db/schema";
 import { courseFormsAwaitingTextByCourse, listCourseForms } from "@/db/training/course-forms";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -40,14 +40,14 @@ describe("the seeded course forms", () => {
   it("leave no booked student owing one", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const sessions = await db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, shop.id),
-          isNotNull(trips.courseId),
-          eq(trips.status, "scheduled"),
-          gt(trips.startsAt, nowDate()),
+          eq(tripsWithDeleted.shopId, shop.id),
+          isNotNull(tripsWithDeleted.courseId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.startsAt, nowDate()),
         ),
       );
     expect(sessions.length).toBeGreaterThan(0);

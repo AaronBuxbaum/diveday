@@ -2,7 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import {
+  getBookingPayment,
+  listBookingPaymentEvents,
+  setBookingPayment,
+} from "@/db/money/payments";
 import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew";
@@ -184,7 +188,7 @@ describe("markOwedCancellationReturned", () => {
     expect(await owedAt(db, shop.id, bookingId)).toBeNull();
   });
 
-  it("records the hand return as a refund of what was paid, with the staffer's note", async () => {
+  it("records the hand return as a refund that leaves nothing held, with the staffer's note", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
     await setBookingPayment(db, {
@@ -208,9 +212,12 @@ describe("markOwedCancellationReturned", () => {
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment).toMatchObject({
       status: "refunded",
-      amountCents: 5000,
+      amountCents: 0,
       note: "Given back by hand",
     });
+    expect(
+      (await listBookingPaymentEvents(db, shop.id, bookingId)).map((e) => e.amountCents),
+    ).toEqual([0, 5000]);
     expect(await owedAt(db, shop.id, bookingId)).toBeNull();
   });
 });

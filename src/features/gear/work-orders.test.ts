@@ -12,7 +12,7 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -76,7 +76,7 @@ async function diver(db: AppDb, shopId: string, fullName: string) {
 
 /** A member of the shop's staff — the only kind of person a ticket may be handed to. */
 async function staff(db: AppDb, shopId: string, fullName: string, role: Role = "instructor") {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("staff insert failed");
   await db.insert(personRoles).values({ personId: person.id, role });
   return person;

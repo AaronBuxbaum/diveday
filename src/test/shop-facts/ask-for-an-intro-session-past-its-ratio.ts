@@ -1,8 +1,18 @@
-import { and, count, eq, gt, gte, isNull, lt, ne } from "drizzle-orm";
+import { and, count, eq, gt, gte, lt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -44,7 +54,6 @@ export async function askForAnIntroSessionPastItsRatio(
         eq(trips.shopId, shopId),
         eq(trips.title, INTRO_SESSION_TITLE),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )
@@ -56,14 +65,17 @@ export async function askForAnIntroSessionPastItsRatio(
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
-    .where(
-      and(eq(people.shopId, shopId), eq(personRoles.role, "instructor"), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "instructor")))
     .orderBy(people.fullName);
   const [asker] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-    .where(and(eq(people.shopId, shopId), eq(people.email, DEV_STAFF_LOGINS.divemaster.email)))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(peopleWithRemoved.email, DEV_STAFF_LOGINS.divemaster.email),
+      ),
+    )
     .limit(1);
   const [kept, relief] = instructors;
   if (!kept || !relief || !asker) return null;
@@ -104,13 +116,13 @@ export async function askForAnIntroSessionPastItsRatio(
   const overlapping = await db
     .select({ tripId: tripAssignments.tripId })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(
       and(
         eq(tripAssignments.personId, asker.id),
-        ne(trips.id, session.id),
-        lt(trips.startsAt, session.endsAt),
-        gt(trips.endsAt, session.startsAt),
+        ne(tripsWithDeleted.id, session.id),
+        lt(tripsWithDeleted.startsAt, session.endsAt),
+        gt(tripsWithDeleted.endsAt, session.startsAt),
       ),
     );
   for (const row of overlapping) {

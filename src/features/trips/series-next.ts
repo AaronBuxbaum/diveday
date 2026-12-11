@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { tripSeries, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { includingDeleted, tripSeries, trips, tripsWithDeleted } from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips/trips";
 
 /**
  * **The next date of the same run**, for a diver whose seat on one occurrence
@@ -16,10 +16,9 @@ export async function nextPublicTripInSeries(
   input: { shopId: string; tripId: string; now: Date },
 ): Promise<{ id: string; title: string; startsAt: Date } | null> {
   const [current] = await db
-    .select({ seriesId: trips.seriesId })
-    .from(trips)
-    // diveday:allow-deleted-trips: only the series id of the seat's own departure, which may be the one taken off the board; the next date below is read live.
-    .where(and(eq(trips.shopId, input.shopId), eq(trips.id, input.tripId)))
+    .select({ seriesId: tripsWithDeleted.seriesId })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.shopId, input.shopId), eq(tripsWithDeleted.id, input.tripId)))
     .limit(1);
   if (!current?.seriesId) return null;
   const [next] = await db
@@ -33,8 +32,7 @@ export async function nextPublicTripInSeries(
         eq(trips.status, "scheduled"),
         eq(trips.isPrivate, false),
         gt(trips.startsAt, input.now),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .orderBy(asc(trips.startsAt))
@@ -74,7 +72,7 @@ export async function publicRunOf(
       tripSeries,
       and(eq(tripSeries.id, trips.seriesId), eq(tripSeries.shopId, trips.shopId)),
     )
-    .where(and(eq(trips.shopId, input.shopId), eq(trips.id, input.tripId), liveTrip()))
+    .where(and(eq(trips.shopId, input.shopId), eq(trips.id, input.tripId)))
     .limit(1);
   if (!current?.seriesId) return null;
   const after = current.startsAt > input.now ? current.startsAt : input.now;
@@ -89,8 +87,7 @@ export async function publicRunOf(
         eq(trips.status, "scheduled"),
         eq(trips.isPrivate, false),
         gt(trips.startsAt, after),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .orderBy(asc(trips.startsAt))

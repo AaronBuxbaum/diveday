@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   reviewModerationEvents,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -24,17 +24,20 @@ const ctx = fileScopedShopContext({ history: true });
  */
 async function owner(db: AppDb, shopId: string) {
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!row) throw new Error("expected the seeded owner");
   return row;
 }
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName }).returning({ id: people.id });
+  const [row] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName })
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("fixture insert failed");
   await db.insert(personRoles).values({ personId: row.id, role: "diver" });
   return row;
@@ -43,7 +46,7 @@ async function diver(db: AppDb, shopId: string, fullName: string) {
 async function departure(db: AppDb, shopId: string, title: string, isPrivate = false) {
   const startsAt = new Date("2026-11-20T13:00:00Z");
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
@@ -52,7 +55,7 @@ async function departure(db: AppDb, shopId: string, title: string, isPrivate = f
       capacity: 8,
       isPrivate,
     })
-    .returning({ id: trips.id });
+    .returning({ id: tripsWithDeleted.id });
   if (!row) throw new Error("fixture insert failed");
   return row;
 }
@@ -67,7 +70,10 @@ async function seat(db: AppDb, shopId: string, tripId: string, personId: string)
 }
 
 async function titleOf(db: AppDb, tripId: string) {
-  const [row] = await db.select({ title: trips.title }).from(trips).where(eq(trips.id, tripId));
+  const [row] = await db
+    .select({ title: tripsWithDeleted.title })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   return row?.title;
 }
 
@@ -92,9 +98,9 @@ describe("anonymizeDiver — words other people wrote that mention the diver", (
     expect(await titleOf(db, publicTrip.id)).toBe("Ruth Abernathy birthday dive");
     expect(await titleOf(db, privateTrip.id)).toBe("Abernathy charter");
     const [row] = await db
-      .select({ name: people.fullName })
-      .from(people)
-      .where(eq(people.id, person.id));
+      .select({ name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.name).not.toContain("Abernathy");
   });
 

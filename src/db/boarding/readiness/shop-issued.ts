@@ -8,8 +8,15 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
-import { bookings, cards, certificationAgency, courses, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  cards,
+  certificationAgency,
+  courses,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
@@ -112,7 +119,7 @@ export async function courseCertifiesOnTrip(
     .select({ isIntroCourse: courses.isIntroCourse })
     .from(trips)
     .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!row) return "unknown";
   return row.isIntroCourse ? "not_a_certifying_course" : "certifies";
@@ -194,17 +201,18 @@ export async function issueShopCertification(
     // `no key update`, as `recordSelfDeclaredCards` takes it: a booking insert
     // naming this diver holds a `KEY SHARE` here, and `update` would conflict.
     const [person] = await tx
-      .select({ id: people.id })
-      .from(people)
-      // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .select({ id: peopleWithRemoved.id })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1)
       .for("no key update");
     if (!person) return null;
     const [trip] = await tx
       .select({ id: trips.id, courseId: trips.courseId })
       .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!trip?.courseId) return null;
     const [course] = await tx
@@ -447,17 +455,18 @@ async function shopIssuedCourseContext(
   input: { shopId: string; personId: string; tripId: string },
 ): Promise<{ courseAgency: string | null } | null> {
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1)
     .for("no key update");
   if (!person) return null;
   const [trip] = await tx
     .select({ id: trips.id, courseId: trips.courseId })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip?.courseId) return null;
   const [course] = await tx

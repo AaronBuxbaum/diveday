@@ -11,10 +11,10 @@ import {
   courseFormRequirements,
   courseFormVersions,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -22,7 +22,6 @@ import {
   coursesAwaitingFormText,
   getCourseBySlug,
   pagedCourses,
-  pullCourseTemplateUpdates,
 } from "@/features/training/courses/store";
 import {
   calendarDateInTimezone,
@@ -31,6 +30,7 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import {
   attachStandardCourseForms,
@@ -62,27 +62,30 @@ async function courseContext() {
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   // An adult on file, so the guardian rule is a choice each test makes.
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -299,12 +302,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
       formIds: [],
     });
 
-    const pulled = await pullCourseTemplateUpdates(
-      db,
-      shop.id,
-      openWater.id,
-      "preserve-shop-edits",
-    );
+    const pulled = await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect(pulled.status).toBe("updated");
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toEqual([]);
@@ -329,7 +327,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
       formIds: before.filter((id) => id !== secondId),
     });
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     // New in this version, but taken off by the shop: its soft-deleted row is the shop's no.
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toEqual(
@@ -351,7 +349,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
     if (!secondId) throw new Error("seeded second form missing");
     await db.delete(courseFormRequirements).where(eq(courseFormRequirements.formId, secondId));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     const required = await listCourseFormRequirements(db, shop.id, openWater.id);
     expect(required).toHaveLength(titles.length);
@@ -603,9 +601,9 @@ describe("course forms — signing and readiness (in-memory PGlite)", () => {
     const ctx = await courseContext();
     const form = await requireOneForm(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2013-03-03" })
-      .where(eq(people.id, ctx.seat.personId));
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     const base = {
       shopId: ctx.shop.id,
       bookingId: ctx.seat.bookingId,
@@ -708,10 +706,10 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
     });
     if (!signed.ok) throw new Error(`sign failed: ${signed.reason}`);
     const [owner] = await ctx.db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     return { ...ctx, form, recordId: signed.recordId, owner };
@@ -848,7 +846,7 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
       .set({ formTitle: "Something else" })
       .where(eq(courseFormRecords.id, ctx.recordId));
     const [survivor] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: ctx.seat.fullName, dateOfBirth: "1990-04-02" })
       .returning();
     if (!survivor) throw new Error("survivor insert failed");
@@ -900,7 +898,7 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
   it("follows the diver into the record a merge keeps", async () => {
     const ctx = await signedSeat();
     const [survivor] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       // The same name and date as the seat's diver (`courseContext` sets
       // 1990-04-02), so the merge asks for no "two people" acknowledgement.
       .values({ shopId: ctx.shop.id, fullName: ctx.seat.fullName, dateOfBirth: "1990-04-02" })
@@ -945,12 +943,12 @@ async function retime(
 ) {
   const day = 24 * 60 * 60 * 1000;
   await ctx.db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date(ctx.now.getTime() + startDays * day),
       endsAt: new Date(ctx.now.getTime() + endDays * day),
     })
-    .where(eq(trips.id, ctx.seat.tripId));
+    .where(eq(tripsWithDeleted.id, ctx.seat.tripId));
 }
 
 /** Backdate a form's requirement and its first version to before the session began. */
@@ -1099,7 +1097,10 @@ describe("course forms — a minor's guardian, and a paper copy's own rules (in-
   it("lets a guardian complete a form a minor signed before their date of birth was on file", async () => {
     const ctx = await courseContext();
     const form = await requireOneForm(ctx);
-    await ctx.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, ctx.seat.personId));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     const student = {
       shopId: ctx.shop.id,
       bookingId: ctx.seat.bookingId,
@@ -1111,9 +1112,9 @@ describe("course forms — a minor's guardian, and a paper copy's own rules (in-
     expect(first).toMatchObject({ ok: true, alreadySigned: false });
     // The date of birth arrives after the signature: a minor, signed alone.
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2013-03-03" })
-      .where(eq(people.id, ctx.seat.personId));
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
 
     const blocked = await getBookingReadiness(ctx.db, ctx.shop.id, ctx.seat.bookingId);
     expect(blocked?.blockers).toContainEqual({
@@ -1197,9 +1198,9 @@ describe("course forms — a minor's guardian, and a paper copy's own rules (in-
     // Eighteen two days ago; the paper is dated five days ago, when they were not.
     const birthday = shiftCalendarDateMonths(shiftCalendarDate(today, -2), -18 * 12);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: birthday })
-      .where(eq(people.id, ctx.seat.personId));
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     const paper = {
       shopId: ctx.shop.id,
       bookingId: ctx.seat.bookingId,

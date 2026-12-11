@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { orderLineItems, orders, type people } from "@/db/schema";
+import { orderLineItems, orders, type peopleWithRemoved } from "@/db/schema";
 import { at } from "./clock";
 
 /**
@@ -257,7 +257,7 @@ export async function seedOrders(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    customers: (typeof people.$inferSelect)[];
+    customers: (typeof peopleWithRemoved.$inferSelect)[];
     /** Who raised them — the same staff member the history back-fill invoices under. */
     createdByPersonId: string;
   },

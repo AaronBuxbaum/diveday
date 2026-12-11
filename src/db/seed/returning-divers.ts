@@ -5,10 +5,11 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
+  includingDeleted,
   orderLineItems,
   orders,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -26,26 +27,26 @@ export async function seedReturningDivers(
   db: DbExecutor,
   shopId: string,
   actorId: string,
-  customers: (typeof people.$inferSelect)[],
+  customers: (typeof peopleWithRemoved.$inferSelect)[],
 ): Promise<void> {
   // These three already have signed current releases and verified cards; do
   // not clear the deliberately unsigned release on the first reef seat.
   const regulars = [customers[3], customers[4], customers[5]].filter(
-    (person): person is typeof people.$inferSelect => !!person,
+    (person): person is typeof peopleWithRemoved.$inferSelect => !!person,
   );
   if (regulars.length !== 3) throw new Error("seed: returning divers missing");
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seed: waiver template missing");
   const history = await db
     .select()
-    .from(trips)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(desc(trips.startsAt));
+    .orderBy(desc(tripsWithDeleted.startsAt));
   const tripIds = history.map((trip) => trip.id);
   const existing = await db
     .select({ tripId: bookings.tripId })
@@ -65,9 +66,9 @@ export async function seedReturningDivers(
   // Their profiles and reviewed cards were on file before these departures.
   const ids = regulars.map((person) => person.id);
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: at(-500, 9) })
-    .where(and(eq(people.shopId, shopId), inArray(people.id, ids)));
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids)));
   await db
     .update(cards)
     .set({ createdAt: at(-450, 15) })

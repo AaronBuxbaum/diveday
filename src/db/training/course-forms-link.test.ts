@@ -5,7 +5,7 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
 } from "@/db/bookings/booking-capabilities";
-import { courseFormRecords, people } from "@/db/schema";
+import { courseFormRecords, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { type CharterContext, charterContext, markSeat } from "@/test/training-mark-context";
 import {
@@ -152,9 +152,9 @@ describe("course forms link authorization at signing", () => {
     const setup = await charterContext(ctx);
     const input = await courseSeatSigning(setup);
     await setup.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: setup.now })
-      .where(eq(people.id, setup.course.personId));
+      .where(eq(peopleWithRemoved.id, setup.course.personId));
     expect(await verifyCourseFormsLink(setup.db, input.token)).not.toBeNull();
     expect(await signCourseFormForLink(setup.db, input)).toEqual({
       ok: false,

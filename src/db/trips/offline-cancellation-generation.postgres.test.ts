@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
@@ -53,7 +53,10 @@ describePostgres("offline evidence across trip cancellation", () => {
       };
       if (order === "intake first")
         expect(await recordRollCall(pg.db, input)).toMatchObject({ ok: true });
-      const [before] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [before] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       if (!before) throw new Error("trip missing");
       expect(await setTripStatus(pg.db, shop.id, trip.id, "cancelled")).toMatchObject({
         status: "cancelled",
@@ -72,7 +75,10 @@ describePostgres("offline evidence across trip cancellation", () => {
       expect(
         manifest?.divers.find((diver) => diver.bookingId === subject.booking.id)?.rollCall?.state,
       ).not.toBe("boarded");
-      const [after] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [after] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(after?.offlineMeetingGeneration).not.toBe(before.offlineMeetingGeneration);
     });
   }

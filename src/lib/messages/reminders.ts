@@ -8,11 +8,14 @@
  */
 
 import type { ChecklistState } from "@/lib/boarding/readiness-summary";
+import type { NotificationDeliveryKind } from "@/lib/messages/once-only-delivery-kinds";
 import { HOUR_MS } from "@/lib/time/clock";
 import { hasCrossed, rungOffsetMs } from "@/lib/trips/departure-clock";
 
-/** The cadence kinds, kept in sync with the `notification_kind` enum. */
-export type ReminderKind = "trip_reminder_7d" | "trip_reminder_24h";
+export type ReminderKind = Extract<
+  NotificationDeliveryKind,
+  "trip_reminder_7d" | "trip_reminder_24h"
+>;
 
 /** The departure-clock rungs a reminder opens on. */
 type ReminderRung = "week_out" | "day_before";

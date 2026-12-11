@@ -1,5 +1,5 @@
 import { ilike, or, type SQL, sql } from "drizzle-orm";
-import { people } from "@/db/schema";
+import type { people, peopleWithRemoved } from "@/db/schema";
 import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
@@ -22,7 +22,10 @@ import { containsPattern } from "@/lib/platform/like-pattern";
  * palette scopes to the shop and live people but has no person-role filter, so
  * it can surface a colleague's stored phone within that tenant.
  */
-export function personSearchMatch(rawQuery: string): SQL | undefined {
+export function personSearchMatch(
+  person: typeof people | typeof peopleWithRemoved,
+  rawQuery: string,
+): SQL | undefined {
   const query = rawQuery.trim();
   if (!query) return undefined;
   const like = containsPattern(query);
@@ -30,11 +33,11 @@ export function personSearchMatch(rawQuery: string): SQL | undefined {
   const phoneMatch =
     digits.length >= MIN_PHONE_SEARCH_DIGITS
       ? or(
-          ilike(people.phone, like),
-          sql`regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
+          ilike(person.phone, like),
+          sql`regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
         )
-      : ilike(people.phone, like);
-  return or(personNameLike(like), ilike(people.email, like), phoneMatch);
+      : ilike(person.phone, like);
+  return or(personNameLike(person, like), ilike(person.email, like), phoneMatch);
 }
 
 /**
@@ -43,10 +46,13 @@ export function personSearchMatch(rawQuery: string): SQL | undefined {
  * `people_full_name_trgm_idx` in `src/db/schema/core.ts` (`src/db/platform/search-indexes.test.ts`
  * holds the two together), or Postgres scans every person on each keystroke.
  */
-export function personNameMatch(rawQuery: string): SQL {
-  return personNameLike(containsPattern(rawQuery.trim()));
+export function personNameMatch(
+  person: typeof people | typeof peopleWithRemoved,
+  rawQuery: string,
+): SQL {
+  return personNameLike(person, containsPattern(rawQuery.trim()));
 }
 
-function personNameLike(like: string): SQL {
-  return sql`immutable_unaccent(${people.fullName}) ilike immutable_unaccent(${like})`;
+function personNameLike(person: typeof people | typeof peopleWithRemoved, like: string): SQL {
+  return sql`immutable_unaccent(${person.fullName}) ilike immutable_unaccent(${like})`;
 }

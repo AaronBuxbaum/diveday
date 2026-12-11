@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, divePackageEntitlements, orders, people } from "@/db/schema";
+import { bookings, divePackageEntitlements, orders, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   consumeEntitlementsForBooking,
@@ -20,9 +20,9 @@ const fileCtx = fileScopedShopContext();
 async function packageContext() {
   const { db, shop } = fileCtx;
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   const [booking] = await db
     .select({ id: bookings.id })

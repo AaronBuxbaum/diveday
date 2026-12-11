@@ -3,8 +3,16 @@ import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { boatSnags, boats, people, preDepartureChecklistItems, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  boatSnags,
+  boats,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  preDepartureChecklistItems,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { isStaff } from "@/lib/accounts/authz";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
@@ -53,7 +61,7 @@ async function tripBoat(
   const [trip] = await tx
     .select({ boatId: trips.boatId, startsAt: trips.startsAt, status: trips.status })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip || (sailing && trip.status === "cancelled")) return "trip_unavailable";
   return trip.boatId ? { boatId: trip.boatId, startsAt: trip.startsAt } : "no_boat";
@@ -114,8 +122,8 @@ export async function noteSnag(
   return outcome;
 }
 
-const stillThereBy = alias(people, "still_there_by");
-const notedOn = alias(trips, "noted_on");
+const stillThereBy = alias(includingRemoved(peopleWithRemoved), "still_there_by");
+const notedOn = alias(includingDeleted(tripsWithDeleted), "noted_on");
 
 /**
  * The next crew's answer: **Fixed** closes the snag for good, **Still there**
@@ -142,7 +150,6 @@ export async function answerSnag(
     const boat = await tripBoat(tx, input.shopId, input.tripId, true);
     if (typeof boat === "string") return { ok: false, reason: boat };
     const now = nowDate();
-    // diveday:allow-deleted-trips: the departure a snag was written on dates it; the boat's problem outlives a deleted departure.
     const wornHere = tx
       .select({ id: notedOn.id })
       .from(notedOn)
@@ -212,7 +219,7 @@ export async function openSnagsForTrip(
       checklistItemId: boatSnags.checklistItemId,
       itemLabel: preDepartureChecklistItems.label,
       note: boatSnags.note,
-      notedByName: people.fullName,
+      notedByName: peopleWithRemoved.fullName,
       notedAt: boatSnags.notedAt,
       notedOnTripId: boatSnags.notedOnTripId,
       stillThereByName: stillThereBy.fullName,
@@ -228,12 +235,17 @@ export async function openSnagsForTrip(
         eq(preDepartureChecklistItems.shopId, shopId),
       ),
     )
-    .innerJoin(people, and(eq(people.id, boatSnags.notedByPersonId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .leftJoin(
       stillThereBy,
       and(eq(stillThereBy.id, boatSnags.stillThereByPersonId), eq(stillThereBy.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: the departure a snag was written on dates it; the boat's problem outlives a deleted departure.
     .innerJoin(notedOn, and(eq(notedOn.id, boatSnags.notedOnTripId), eq(notedOn.shopId, shopId)))
     .where(
       and(
@@ -295,7 +307,7 @@ export async function openSnagsForShop(
       boatName: boats.name,
       itemLabel: preDepartureChecklistItems.label,
       note: boatSnags.note,
-      notedByName: people.fullName,
+      notedByName: peopleWithRemoved.fullName,
       notedAt: boatSnags.notedAt,
       notedOnTripId: boatSnags.notedOnTripId,
       notedOnStartsAt: notedOn.startsAt,
@@ -313,8 +325,13 @@ export async function openSnagsForShop(
         eq(preDepartureChecklistItems.shopId, shopId),
       ),
     )
-    .innerJoin(people, and(eq(people.id, boatSnags.notedByPersonId), eq(people.shopId, shopId)))
-    // diveday:allow-deleted-trips: the departure a snag was written on dates it; the boat's problem outlives a deleted departure.
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .innerJoin(notedOn, and(eq(notedOn.id, boatSnags.notedOnTripId), eq(notedOn.shopId, shopId)))
     .where(and(eq(boatSnags.shopId, shopId), isNull(boatSnags.fixedAt)))
     .orderBy(
@@ -341,7 +358,6 @@ export async function openSnagsForShop(
         inArray(trips.boatId, boatIds),
         gt(trips.startsAt, oldest),
         ne(trips.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
@@ -397,7 +413,7 @@ export async function snagsOpenWhenSailed(
       id: boatSnags.id,
       itemLabel: preDepartureChecklistItems.label,
       note: boatSnags.note,
-      notedByName: people.fullName,
+      notedByName: peopleWithRemoved.fullName,
       notedAt: boatSnags.notedAt,
     })
     .from(boatSnags)
@@ -408,7 +424,13 @@ export async function snagsOpenWhenSailed(
         eq(preDepartureChecklistItems.shopId, shopId),
       ),
     )
-    .innerJoin(people, and(eq(people.id, boatSnags.notedByPersonId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .where(
       and(
         eq(boatSnags.shopId, shopId),

@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { loadShopExportBundleInput, loadShopExportCounts } from ".";
@@ -25,12 +31,15 @@ describe("export counts (the settings page's cheap view)", () => {
   it("counts mixed rehearsal/history rows with scalar queries, matching the bundle", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("no seeded departure");
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const bundle = await loadShopExportBundleInput(db, shop.id);
     const counted = countQueries(db);
     const counts = await loadShopExportCounts(counted.db, shop.id);
@@ -55,7 +64,7 @@ describe("export counts (the settings page's cheap view)", () => {
     const before = await loadShopExportCounts(db, shop.id);
     for (const [index, refundedCents] of [0, 1500].entries()) {
       const [checkout] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.id,
@@ -69,8 +78,8 @@ describe("export counts (the settings page's cheap view)", () => {
           totalCents: 1500,
           refundedCents,
         })
-        .returning({ id: bookingCheckouts.id });
-      await db.insert(bookingCheckoutBookings).values(
+        .returning({ id: checkoutsOfEitherPurpose.id });
+      await db.insert(checkoutBookingsOfEitherPurpose).values(
         seats.map((seat) => ({
           shopId: shop.id,
           checkoutId: checkout.id,
@@ -88,7 +97,12 @@ describe("export counts (the settings page's cheap view)", () => {
   it("refuses a new exported reference without a SQL count mapping", async () => {
     const { db, shop } = await seededShopContext();
     expect(() =>
-      exportCountScope(db, shop.id, { file: "future.csv", header: ["booking_id"] }, people),
+      exportCountScope(
+        db,
+        shop.id,
+        { file: "future.csv", header: ["booking_id"] },
+        peopleWithRemoved,
+      ),
     ).toThrow("future.csv has no SQL column for booking_id");
   });
 

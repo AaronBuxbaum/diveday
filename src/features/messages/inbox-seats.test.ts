@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, buddyTeamMembers, people } from "@/db/schema/index";
+import { bookings, buddyTeamMembers, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,9 +34,9 @@ async function context() {
   });
   if (!booked.ok) throw new Error("setup booking failed");
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.email, DIVER.email)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, DIVER.email)))
     .limit(1);
   if (!diver) throw new Error("setup diver missing");
   const [seat] = await db

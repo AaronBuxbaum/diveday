@@ -1,9 +1,20 @@
-import { and, count, eq, gt, inArray, lte, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  getTableColumns,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, trips } from "@/db/schema";
+import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import {
   BLOWOUT_MAX_OFFERS,
   BLOWOUT_OFFER_HORIZON_DAYS,
@@ -12,7 +23,6 @@ import {
   qualifyingAlternatives,
 } from "@/lib/trips/blowout";
 import { departureUnderway } from "@/lib/trips/day-blowout";
-import { liveTrip } from "./trips-live";
 import { seatNotCancelled, tripSellableSeatsSql } from "./trips-queries";
 import { rollCallStartedOn } from "./trips-record";
 
@@ -25,29 +35,34 @@ async function offerRows(
 ) {
   return db
     .select({
-      trip: trips,
-      sellableCapacity: tripSellableSeatsSql(),
+      trip: getTableColumns(tripsWithDeleted),
+      sellableCapacity: tripSellableSeatsSql(tripsWithDeleted),
       activeBookings: count(bookings.id),
       activeDivers:
         sql<number>`count(*) filter (where ${bookings.participantType} = 'diver')`.mapWith(Number),
-      started: rollCallStartedOn(trips.id),
+      started: rollCallStartedOn(tripsWithDeleted.id),
     })
-    .from(trips)
+    .from(tripsWithDeleted)
     .leftJoin(
       bookings,
-      and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatNotCancelled),
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatNotCancelled),
     )
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gt(trips.startsAt, now),
-        lte(trips.startsAt, new Date(now.getTime() + BLOWOUT_OFFER_HORIZON_DAYS * 86400000)),
-        excluded.length ? notInArray(trips.id, [...excluded]) : undefined,
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.startsAt, now),
+          lte(
+            tripsWithDeleted.startsAt,
+            new Date(now.getTime() + BLOWOUT_OFFER_HORIZON_DAYS * 86400000),
+          ),
+          excluded.length ? notInArray(tripsWithDeleted.id, [...excluded]) : undefined,
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id);
+    .groupBy(tripsWithDeleted.id);
 }
 
 /** Only this shop's existing non-course shore/pool ids can become durable preference intent. */
@@ -61,14 +76,13 @@ export async function scopedNonBoatPreferenceIds(
   const unique = [...new Set(submitted)];
   const rows = await db
     .select({
-      id: trips.id,
-      diveMode: trips.diveMode,
-      courseId: trips.courseId,
-      deletedAt: trips.deletedAt,
+      id: tripsWithDeleted.id,
+      diveMode: tripsWithDeleted.diveMode,
+      courseId: tripsWithDeleted.courseId,
+      deletedAt: tripsWithDeleted.deletedAt,
     })
-    .from(trips)
-    // diveday:allow-deleted-trips: a stale own choice is omitted; a foreign id must refuse before cancellation.
-    .where(and(eq(trips.shopId, shopId), inArray(trips.id, unique)));
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, unique)));
   if (rows.length !== unique.length) return null;
   const valid = new Set(
     rows
@@ -94,7 +108,7 @@ export async function scopedWeatherCallTripIds(
   const rows = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...submitted]), liveTrip()));
+    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...submitted])));
   return rows.map((row) => row.id);
 }
 

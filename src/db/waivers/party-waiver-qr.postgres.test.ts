@@ -1,7 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { bookings, people, tripRequirements, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  tripRequirements,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -26,12 +32,12 @@ async function fixture() {
     body: "I understand the risks of diving.",
   });
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Alex Lagoon" })
     .returning();
   const now = nowDate();
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",
@@ -115,7 +121,10 @@ describePostgres("counter waiver locking", () => {
       const result = await action;
       if (operation === "sign") expect(result).toMatchObject({ ok: false });
       else expect(result).toBe(false);
-      const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+      const [person] = await f.pg.db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, f.person.id));
       expect(person?.emergencyContactName).toBeNull();
       expect(await draftsOf(f.pg.db, f.issued.recordId)).toEqual([]);
     },
@@ -149,9 +158,9 @@ describePostgres("counter waiver locking", () => {
     const current = nowDate().getTime();
     clock.mockReturnValue(current);
     await f.pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(current - 3600000), endsAt: new Date(current - 1800000) })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     const gate = await holdRowLock(
       f.pg,
       sql`select id from bookings where id = ${f.booking.id} for update`,
@@ -218,9 +227,9 @@ describePostgres("counter waiver locking", () => {
     const gate = await updateAndHold(f.pg, async (tx) => {
       await lockBoardingCertificationEvidence(tx, f.shop.id, "rewrite");
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-        .where(eq(people.id, f.person.id));
+        .where(eq(peopleWithRemoved.id, f.person.id));
     });
     const action = completeWaiver(f.pg.connect(), f.issued.key, {
       signerName: "Alex Lagoon",

@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { people, personRoles } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 
 /**
@@ -17,11 +17,11 @@ export async function anActiveStaffPerson(
   shopId: string,
 ): Promise<{ id: string } | null> {
   const rows = await db
-    .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
-    .orderBy(people.fullName, people.id);
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
+    .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id);
   for (const row of new Map(rows.map((r) => [r.id, r])).values()) {
     if (await requireActiveStaffId(db, shopId, row.id)) return row;
   }

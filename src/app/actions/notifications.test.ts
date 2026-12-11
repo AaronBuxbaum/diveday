@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(async () => ({
-    session: { user: { shopId: "shop-1", roles: ["owner"] } },
+  requireStaffSession: vi.fn(async () => ({
+    user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-1", roles: ["owner"] },
   })),
 }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
@@ -47,7 +47,7 @@ describe("resendConfirmationAction", () => {
       issue("b1"),
       issue("b2"),
     ] as never);
-    await expect(resendConfirmationAction("blue-mantis", idle, form("b1", "b2"))).resolves.toEqual({
+    await expect(resendConfirmationAction(idle, form("b1", "b2"))).resolves.toEqual({
       status: "sent",
     });
     expect(vi.mocked(retryBookingConfirmation).mock.calls.map((call) => call[2])).toEqual([
@@ -61,13 +61,13 @@ describe("resendConfirmationAction", () => {
       issue("b1"),
       issue("b2", "waiver_request"),
     ] as never);
-    await resendConfirmationAction("blue-mantis", idle, form("b1", "b2", "forged"));
+    await resendConfirmationAction(idle, form("b1", "b2", "forged"));
     expect(vi.mocked(retryBookingConfirmation).mock.calls.map((call) => call[2])).toEqual(["b1"]);
   });
 
   it("sends nothing when no posted id is on the failed list", async () => {
     vi.mocked(listNotificationDeliveryIssues).mockResolvedValue([] as never);
-    await expect(resendConfirmationAction("blue-mantis", idle, form("forged"))).resolves.toEqual({
+    await expect(resendConfirmationAction(idle, form("forged"))).resolves.toEqual({
       status: "error",
       reason: "invalid",
     });
@@ -79,7 +79,7 @@ describe("resendConfirmationAction", () => {
     vi.mocked(listNotificationDeliveryIssues).mockResolvedValue(
       ids.map((id) => issue(id)) as never,
     );
-    await expect(resendConfirmationAction("blue-mantis", idle, form(...ids))).resolves.toEqual({
+    await expect(resendConfirmationAction(idle, form(...ids))).resolves.toEqual({
       status: "error",
       reason: "invalid",
     });
@@ -94,7 +94,7 @@ describe("resendConfirmationAction", () => {
     vi.mocked(retryBookingConfirmation)
       .mockResolvedValueOnce({ status: "sent" } as never)
       .mockResolvedValueOnce({ status: "failed" } as never);
-    await expect(resendConfirmationAction("blue-mantis", idle, form("b1", "b2"))).resolves.toEqual({
+    await expect(resendConfirmationAction(idle, form("b1", "b2"))).resolves.toEqual({
       status: "error",
       reason: "failed",
     });

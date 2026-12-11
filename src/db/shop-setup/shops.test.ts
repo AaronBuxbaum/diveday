@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, divePackages, shops, trips } from "@/db/schema";
+import { courses, divePackages, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
@@ -119,17 +119,20 @@ describe("setShopTemperatureUnit", () => {
   it("moves no stored water temperature when the unit flips", async () => {
     const { db, shop } = ctx;
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seed produced no trip");
-    await db.update(trips).set({ waterTemperatureC: 24 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ waterTemperatureC: 24 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await setShopTemperatureUnit(db, shop.id, "fahrenheit");
     const [after] = await db
-      .select({ waterTemperatureC: trips.waterTemperatureC })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ waterTemperatureC: tripsWithDeleted.waterTemperatureC })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after?.waterTemperatureC).toBe(24);
   });
 });
@@ -416,7 +419,10 @@ describe("shopHasPricedRecords", () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-trip");
     const trip = await unpricedTrip(db, shop.id);
-    await db.update(trips).set({ priceCents: 9500 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ priceCents: 9500 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await shopHasPricedRecords(db, shop.id)).toBe(true);
   });
 
@@ -424,7 +430,10 @@ describe("shopHasPricedRecords", () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-deposit");
     const trip = await unpricedTrip(db, shop.id);
-    await db.update(trips).set({ depositCents: 2500 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ depositCents: 2500 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await shopHasPricedRecords(db, shop.id)).toBe(true);
   });
 
@@ -482,7 +491,10 @@ describe("shopHasPricedRecords", () => {
     const bare = await bareShop(db, "bare-isolated");
     const rival = await bareShop(db, "rival-priced");
     const trip = await unpricedTrip(db, rival.id);
-    await db.update(trips).set({ priceCents: 9500 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ priceCents: 9500 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db
       .insert(divePackages)
       .values({ shopId: rival.id, name: "Ten dives", diveCount: 10, priceCents: 40000 });

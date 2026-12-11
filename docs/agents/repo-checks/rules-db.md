@@ -124,11 +124,22 @@ teardown. This does **not** touch the rule above it: "There is no legacy" govern
 one governs *rows at runtime*.
 
 `deleteTrip` (`src/db/trips/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
-attached, and `scripts/check-live-trips.mjs` (in `pnpm check:repo`) fails the build on any read of
-`trips`, or any join from a surviving child table, that neither carries `liveTrip()`
-(`src/db/trips/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
-failure is silent and public: an unfiltered read shows an anonymous visitor a departure the shop
-took off the board. `deleted_at` is the only spelling in the tree, internal names included.
+attached. `trips` in code is the `live_trips` view, so a read that names no filter gets live
+departures; the table is `tripsWithDeleted`. `people` and `peopleWithRemoved` work the same way.
+The view cannot serve a row lock, and Postgres refuses a `GROUP BY` on a view's id that selects
+its other columns, so some live reads stay on the table. The `removedRowsRead` lint rule
+(`scripts/lint-rules/removedRowsRead.grit`, tests excepted) makes every read of a table say which
+rows it means: the same statement (the nearest return, declaration or expression statement, with
+no function between) carries `isNull(<table>.deletedAt)` or a helper that expands to it
+(`livePublicTripForShop`, `seatCanBeDiveDay`, `diveDay`, `numberedDiveDay`, `activeDiverWhere`),
+or the table is wrapped in `includingRemoved(peopleWithRemoved)` /
+`includingDeleted(tripsWithDeleted)`, identity functions whose name is the intent (erasure,
+export, history, who recorded it). A filter built in a fragment elsewhere does not count: put it
+in the query. A `sql` template that interpolates a table must mention `deleted_at`, write, sit in
+a filtered statement, or interpolate the wrapper. Importing a table under another name, or
+reading it off a namespace, is refused, so no read hides from the rule. The default matters because the failure
+is silent and public: an unfiltered read shows an anonymous visitor a departure the shop took off
+the board. `deleted_at` is the only spelling in the tree, internal names included.
 
 A departure that *moves* has a second obligation: `trips.revision` is published as the RFC 5545
 `SEQUENCE` (`src/features/trips/trip-calendar.ts`), so a write of `trips.starts_at` that leaves the revision

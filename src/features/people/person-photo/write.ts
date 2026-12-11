@@ -2,16 +2,18 @@ import { and, eq, isNull } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookingCapabilities,
   bookings,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   privatePersonPhotoUploads,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
@@ -42,14 +44,16 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
   if (actor.kind === "readiness" && subject.tripId) {
     if (
       !subject.bookingId ||
-      (await lockSeatDeparture(tx, subject.shopId, subject.bookingId)) !== subject.tripId
+      (await lockSeat(tx, { shopId: subject.shopId, bookingId: subject.bookingId }))
+        ?.departureId !== subject.tripId
     )
       return false;
     const [trip] = await tx
-      .select({ status: trips.status, deleted: trips.deletedAt })
-      .from(trips)
-      // diveday:allow-deleted-trips: deleted trips are checked under the lock and refused.
-      .where(and(eq(trips.id, subject.tripId), eq(trips.shopId, subject.shopId)));
+      .select({ status: tripsWithDeleted.status, deleted: tripsWithDeleted.deletedAt })
+      .from(includingDeleted(tripsWithDeleted))
+      .where(
+        and(eq(tripsWithDeleted.id, subject.tripId), eq(tripsWithDeleted.shopId, subject.shopId)),
+      );
     if (!trip || trip.deleted || trip.status === "cancelled") return false;
   }
   if (actor.kind === "staff") {
@@ -61,27 +65,27 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
       .where(eq(userAccounts.personId, actor.staffPersonId))
       .for("share");
     await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, subject.shopId),
-          eq(people.id, actor.staffPersonId),
-          isNull(people.deletedAt),
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, actor.staffPersonId),
+          isNull(peopleWithRemoved.deletedAt),
         ),
       )
       .for("share", { noWait: true });
   }
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, subject.shopId),
-        eq(people.id, subject.personId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-        isNull(people.mergedIntoPersonId),
+        eq(peopleWithRemoved.shopId, subject.shopId),
+        eq(peopleWithRemoved.id, subject.personId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
+        isNull(peopleWithRemoved.mergedIntoPersonId),
       ),
     )
     // diveday:allow-update-lock: serialize publication with erasure and identity changes.
@@ -92,15 +96,16 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
     return Boolean(roles && isStaff(roles));
   }
   if (!subject.bookingId) return false;
-  const [booking] = await tx
-    .select({
-      personId: bookings.personId,
-      held: bookings.identityUnconfirmedAt,
-      tripId: bookings.tripId,
-    })
-    .from(bookings)
-    .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, subject.shopId)))
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select({
+        personId: bookings.personId,
+        held: bookings.identityUnconfirmedAt,
+        tripId: bookings.tripId,
+      })
+      .from(bookings)
+      .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, subject.shopId))),
+  );
   if (
     !booking ||
     booking.personId !== subject.personId ||
@@ -191,10 +196,14 @@ async function changePhoto(
       if (!staged) return "failed";
     }
     const [person] = await tx
-      .select({ privatePath: people.diverPhotoPath })
-      .from(people)
-      // diveday:allow-deleted-people: the live subject was checked and locked by lockedSubject above.
-      .where(and(eq(people.shopId, subject.shopId), eq(people.id, subject.personId)));
+      .select({ privatePath: peopleWithRemoved.diverPhotoPath })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, subject.personId),
+        ),
+      );
     if (!person) throw new Error("person disappeared under lock");
     if (person.privatePath && person.privatePath !== url) {
       await tx
@@ -215,12 +224,17 @@ async function changePhoto(
       });
     }
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         diverPhotoPath: url,
         diverPhotoSuppressed: !url,
       })
-      .where(and(eq(people.shopId, subject.shopId), eq(people.id, subject.personId)));
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, subject.personId),
+        ),
+      );
     return "saved";
   });
 }

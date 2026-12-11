@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { Environment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 export const PENDING_SIGN_IN_TTL_SECONDS = 300;
@@ -42,10 +43,7 @@ export function readPendingHandle(
 }
 
 /** The test fleet prints a canonical example hostname but serves a configured loopback port. */
-export function signInOrigins(
-  configuredOrigin: string,
-  env: Readonly<Record<string, string | undefined>>,
-): readonly string[] {
+export function signInOrigins(configuredOrigin: string, env: Environment): readonly string[] {
   const port = Number(env.PORT);
   if (runtimeMode(env).e2eHarness && Number.isInteger(port) && port > 0 && port <= 65535)
     return [`http://127.0.0.1:${port}`, `http://localhost:${port}`];

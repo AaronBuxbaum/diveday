@@ -3,14 +3,14 @@ import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
 import {
   cards,
-  type GearItemKindValue,
   gearReservations,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
 } from "@/db/schema/index";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
 import { unseededTestDb } from "@/test/db";
 
 /** Shared by `gear-counter-rentals.test.ts` and `gear-counter-rentals.screens.test.ts`. */
@@ -54,7 +54,7 @@ export async function person(
   options: { card?: boolean } = {},
 ) {
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, email: email ?? null })
     .returning();
   if (!row) throw new Error("person insert failed");
@@ -73,12 +73,7 @@ export async function person(
   return row;
 }
 
-export async function unit(
-  db: AppDb,
-  shopId: string,
-  label: string,
-  kind: GearItemKindValue = "bcd",
-) {
+export async function unit(db: AppDb, shopId: string, label: string, kind: GearItemKind = "bcd") {
   const created = await createGearItem(db, { shopId, kind, label, size: "M" });
   if (!created.ok) throw new Error(`unit refused: ${created.reason}`);
   return created.item;
@@ -120,7 +115,10 @@ export async function heldBy(db: AppDb, personId: string) {
 }
 
 export async function staffer(db: AppDb, shopId: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName: "Dana Desk" }).returning();
+  const [row] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName: "Dana Desk" })
+    .returning();
   if (!row) throw new Error("staff insert failed");
   await db.insert(personRoles).values({ personId: row.id, role: "owner" });
   await db.insert(userAccounts).values({

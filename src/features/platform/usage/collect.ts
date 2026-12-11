@@ -1,4 +1,5 @@
 import type { UsageSample } from "@/lib/platform/cost-guardrails";
+import { liveEnvironment } from "@/lib/platform/env";
 import { nowDate } from "@/lib/time/clock";
 import { type AnthropicSpendReader, readAnthropicSpend } from "./anthropic";
 import { fetchNeonUsage, type NeonProjectUsage } from "./neon";
@@ -38,7 +39,7 @@ export async function collectUsageEvidence(
       return { compute: sample, storage: sample, egress: sample, projects: 0, projectUsage: [] };
     }),
     readAnthropicSpend({
-      env: options.env ?? process.env,
+      env: options.env ?? liveEnvironment(),
       now,
       readSpendUsd: options.readAnthropicSpendUsd,
     }).catch((): UsageSample => ({ status: "unavailable", reason: "probe_threw" })),

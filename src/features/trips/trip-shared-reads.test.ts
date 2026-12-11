@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
+import { peopleWithRemoved, personRoles, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
@@ -15,14 +14,14 @@ async function upcomingTripContext() {
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.shopId, shop.id), liveTrip(), gt(trips.startsAt, nowDate())))
+    .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, nowDate())))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   const [owner] = await db
-    .select({ id: people.id })
+    .select({ id: peopleWithRemoved.id })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!trip || !owner) throw new Error("the seeded shop has no upcoming departure or owner");
   return { db, shop, tripId: trip.id, ownerId: owner.id };

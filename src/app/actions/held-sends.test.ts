@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, personRoles, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
@@ -32,14 +32,14 @@ async function context() {
   const staff = await db
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(eq(people.shopId, shop.id));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const owner = staff.find((row) => row.role === "owner");
   const captain = staff.find((row) => row.role === "captain");
   const [seat] = await db
-    .select({ bookingId: bookings.id, tripId: trips.id })
+    .select({ bookingId: bookings.id, tripId: tripsWithDeleted.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.shopId, shop.id), eq(bookings.status, "booked")))
     .limit(1);
   if (!owner || !captain || !seat) throw new Error("fixture needs an owner, a captain and a seat");
@@ -147,7 +147,7 @@ describe("holdSendAction", () => {
     const { db, shop, captain } = await context();
     signIn(shop, captain);
     const [walkIn] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Counter Walk-In" })
       .returning();
     if (!walkIn) throw new Error("person insert failed");
@@ -179,7 +179,7 @@ describe("holdSendAction", () => {
     const { db, shop, captain } = await context();
     signIn(shop, captain);
     const [minor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Counter Minor", dateOfBirth: "2012-03-04" })
       .returning();
     if (!minor) throw new Error("person insert failed");
@@ -266,11 +266,15 @@ describe("holdSendAction wait-list invite", () => {
  */
 async function movableTrip(db: AppDb, shopId: string) {
   const candidates = await db
-    .selectDistinct({ id: trips.id, startsAt: trips.startsAt })
-    .from(trips)
-    .innerJoin(bookings, eq(bookings.tripId, trips.id))
+    .selectDistinct({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+    .from(tripsWithDeleted)
+    .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
     .where(
-      and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), eq(bookings.status, "booked")),
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(bookings.status, "booked"),
+      ),
     );
   for (const trip of candidates.filter((row) => row.startsAt.getTime() > nowMs())) {
     const moved = await moveTrip(

@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tripLenses, trips } from "@/db/schema";
+import { tripLenses, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { lensSlugFrom } from "@/lib/trips/trip-lenses";
 
@@ -136,10 +136,8 @@ export async function seedLenses(db: DbExecutor, shopId: string): Promise<void> 
 
   for (const [lensId, titles] of titlesByLens) {
     await db
-      .update(trips)
-      // diveday:allow-deleted-trips: this is the seed hanging its own fixture
-      // rows on a word, not a surface reading the board.
+      .update(tripsWithDeleted)
       .set({ lensId })
-      .where(and(eq(trips.shopId, shopId), inArray(trips.title, titles)));
+      .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.title, titles)));
   }
 }

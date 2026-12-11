@@ -13,9 +13,9 @@ import {
   bookings,
   courses,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
 import { editTrip, listStaff, moveTrip } from "@/db/trips/trips";
@@ -58,8 +58,8 @@ async function reminderContext(source: Awaited<ReturnType<typeof seededShopConte
   const bookingId = party.bookings[0].bookingId;
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-pat@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-pat@example.com"));
   // 100h out lands in the 7-day bucket (T-168h .. T-24h).
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
   return { db, shop, reef, bookingId, personId: person.id, inWeekBucket };
@@ -147,7 +147,10 @@ describe("sendDueReminders", () => {
 
   it("adds a courtesy SMS when the diver has a textable phone and email sent", async () => {
     const { db, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     await sendDueReminders(db, {
       now: inWeekBucket,
@@ -161,15 +164,18 @@ describe("sendDueReminders", () => {
 
   it("texts where to meet and the diver's own trip-prep link (ux review 2026-10-11, items 4 and 6)", async () => {
     const { db, reef, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
     await db
-      .update(trips)
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
+    await db
+      .update(tripsWithDeleted)
       .set({
         meetingPointLabel: "North Pier",
         meetingPointAddress: "1 Dock St",
         arrivalLandmark: "Blue awning",
       })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const sms = fakeSms();
     const email = fakeEmail();
     await sendDueReminders(db, {
@@ -194,7 +200,10 @@ describe("sendDueReminders", () => {
 
   it("sends the courtesy text over the shop's WhatsApp when it has connected one", async () => {
     const { db, shop, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     const whatsapp = fakeWhatsApp();
 
@@ -216,7 +225,10 @@ describe("sendDueReminders", () => {
 
   it("falls back to SMS when the shop's WhatsApp rejects the diver's number", async () => {
     const { db, shop, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     // 131026: the diver simply is not on WhatsApp — the common real-world case.
     const whatsapp = fakeWhatsApp({ status: "failed", retryable: false, errorCode: "131026" });
@@ -234,7 +246,10 @@ describe("sendDueReminders", () => {
 
   it("tracks a phone-only diver from a WhatsApp send when that is the channel used", async () => {
     const { db, shop, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const whatsapp = fakeWhatsApp({ status: "sent", providerMessageId: "wamid.only" });
 
     await sendDueReminders(db, {
@@ -255,7 +270,10 @@ describe("sendDueReminders", () => {
 
   it("ends every text with how to stop them, in the diver's language", async () => {
     const { db, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ phone: PHONE, locale: "es-ES" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE, locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     await sendDueReminders(db, {
       now: inWeekBucket,
@@ -269,7 +287,10 @@ describe("sendDueReminders", () => {
 
   it("never texts a phone-only diver who replied STOP, and records why", async () => {
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     await recordSmsKeyword(db, { phone: PHONE, optedOut: true, keywordAt: inWeekBucket });
     const sms = fakeSms();
 
@@ -286,7 +307,10 @@ describe("sendDueReminders", () => {
 
   it("tracks a phone-only diver from the SMS result, not email", async () => {
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const email = fakeEmail();
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_only" });
 
@@ -349,7 +373,10 @@ describe("sendDueReminders", () => {
     // token would only count against the booking's cap (security review of
     // code review 2026-10-13b).
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: null }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: null })
+      .where(eq(peopleWithRemoved.id, personId));
     await sendDueReminders(db, {
       now: inWeekBucket,
       emailProvider: fakeEmail().provider,
@@ -374,7 +401,7 @@ describe("sendDueReminders", () => {
 describe("a moved departure's reminders", () => {
   const DAY = 24 * 60 * 60 * 1000;
   /** The minimum patch `editTrip` takes: everything as it stands. */
-  const tripPatchOf = (trip: typeof trips.$inferSelect) => ({
+  const tripPatchOf = (trip: typeof tripsWithDeleted.$inferSelect) => ({
     title: trip.title,
     startsAt: trip.startsAt,
     endsAt: trip.endsAt,
@@ -429,7 +456,7 @@ describe("a moved departure's reminders", () => {
     await send(nightBefore);
     expect(await rowsFor(db, bookingId)).toHaveLength(1);
 
-    const [trip] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     const outcome = await editTrip(db, shop.id, reef.id, {
       ...tripPatchOf(trip),
       startsAt: new Date(reef.startsAt.getTime() + 2 * DAY),
@@ -449,7 +476,7 @@ describe("a moved departure's reminders", () => {
       whatsAppProviders: new Map(),
       appOrigin: null,
     });
-    const [trip] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     const outcome = await editTrip(db, shop.id, reef.id, {
       ...tripPatchOf(trip),
       title: "Renamed reef",
@@ -463,7 +490,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
   it("uses the shop's locale when the diver has never told us what they read", async () => {
     const { db, shop, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ phone: PHONE, locale: null }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE, locale: null })
+      .where(eq(peopleWithRemoved.id, personId));
     const email = fakeEmail();
     const sms = fakeSms();
     await sendDueReminders(db, {
@@ -481,7 +511,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
     // the shop.
     const { db, shop, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ phone: PHONE, locale: "en-US" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE, locale: "en-US" })
+      .where(eq(peopleWithRemoved.id, personId));
     const email = fakeEmail();
     const sms = fakeSms();
     await sendDueReminders(db, {
@@ -495,7 +528,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
 
   it("teaches LATE on the night-before text, and only there (J3)", async () => {
     const { db, reef, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     const week = fakeSms();
     await sendDueReminders(db, {
       now: inWeekBucket,
@@ -517,8 +553,14 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
 
   it("teaches LATE only when the day is a boat, by dive mode (J3)", async () => {
     const { db, reef, personId } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
-    await db.update(trips).set({ diveMode: "shore" }).where(eq(trips.id, reef.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diveMode: "shore" })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const day = fakeSms();
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
@@ -534,7 +576,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
   it("keeps both channels in one language — the SMS never diverges from the email", async () => {
     const { db, shop, personId, inWeekBucket } = await reminderContext();
     await db.update(shops).set({ defaultLocale: "en-US" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ phone: PHONE, locale: "es-ES" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: PHONE, locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = fakeSms();
     await sendDueReminders(db, {
       now: inWeekBucket,
@@ -552,7 +597,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
   it("ignores a stored value DiveDay carries no bundle for", async () => {
     const { db, shop, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
-    await db.update(people).set({ locale: "de-DE" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "de-DE" })
+      .where(eq(peopleWithRemoved.id, personId));
     const email = fakeEmail();
     await sendDueReminders(db, {
       now: inWeekBucket,
@@ -759,9 +807,9 @@ describe("sendDueReminders and the reminder rhythm", () => {
     const ctx = await reminderContext();
     await makeReady(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: null })
-      .where(eq(people.id, ctx.personId));
+      .where(eq(peopleWithRemoved.id, ctx.personId));
 
     const summary = await pass(ctx.db, ctx.inWeekBucket);
 
@@ -781,7 +829,10 @@ describe("sendDueReminders and the reminder rhythm", () => {
         .where(and(eq(courses.shopId, ctx.shop.id), eq(courses.title, "Open Water Diver")))
         .returning({ id: courses.id });
       if (!course) throw new Error("the seeded shop has no Open Water course");
-      await ctx.db.update(trips).set({ courseId: course.id }).where(eq(trips.id, ctx.reef.id));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ courseId: course.id })
+        .where(eq(tripsWithDeleted.id, ctx.reef.id));
     }
 
     it("still nudges a ready student whose materials are not done, and lists them", async () => {
@@ -838,9 +889,9 @@ describe("sendDueReminders and the reminder rhythm", () => {
       const ctx = await reminderContext();
       await asCourseSession(ctx);
       await ctx.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ email: null, phone: PHONE })
-        .where(eq(people.id, ctx.personId));
+        .where(eq(peopleWithRemoved.id, ctx.personId));
       const sms = fakeSms();
 
       await sendDueReminders(ctx.db, {

@@ -5,7 +5,7 @@ import {
   courses,
   personRoles as personRolesTable,
   tripAssignments,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

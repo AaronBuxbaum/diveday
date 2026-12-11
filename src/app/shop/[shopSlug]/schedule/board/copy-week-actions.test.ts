@@ -1,6 +1,12 @@
-import { and, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, tripDives, tripScheduleDays, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  tripDives,
+  tripScheduleDays,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -45,7 +51,7 @@ async function context() {
   const start = new Date("2029-06-05T13:00:00Z");
   const end = new Date(start.getTime() + 3 * 3_600_000);
   const [source] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({ shopId: shop.id, title: "Year-ago wreck", startsAt: start, endsAt: end, capacity: 8 })
     .returning();
   if (!source) throw new Error("trip insert failed");
@@ -72,12 +78,7 @@ async function weekTrips(db: typeof ctx.db, shopId: string) {
     .select({ id: trips.id, title: trips.title })
     .from(trips)
     .where(
-      and(
-        eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, WEEK_FROM),
-        lt(trips.startsAt, WEEK_TO),
-      ),
+      and(eq(trips.shopId, shopId), gte(trips.startsAt, WEEK_FROM), lt(trips.startsAt, WEEK_TO)),
     );
 }
 
@@ -98,11 +99,11 @@ describe("copyLastYearWeekAction", () => {
     expect(copies.map((row) => row.title)).toEqual(["Year-ago wreck"]);
     const lines = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, copies[0]?.id ?? ""),
-          eq(activityEvents.code, "departure_copied"),
+          eq(activityEventsAllAudiences.tripId, copies[0]?.id ?? ""),
+          eq(activityEventsAllAudiences.code, "departure_copied"),
         ),
       );
     expect(lines).toEqual([expect.objectContaining({ actorPersonId: owner })]);

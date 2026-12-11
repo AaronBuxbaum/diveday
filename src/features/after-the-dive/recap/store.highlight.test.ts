@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { sendDueRecaps } from "@/test/words-wiring";
@@ -12,9 +12,9 @@ describe("the recap email's warmth", () => {
   it("names the diver and carries the crew's highlight of the day", async () => {
     const { db, reef, bookingId, afterTrip } = await recapFixtureContext(ctx);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ recapShoutout: "A hawksbill turtle at Molasses Reef." })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const email = fakeEmail();
 
     await sendDueRecaps(db, {

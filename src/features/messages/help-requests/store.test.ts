@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripHelpRequests,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import {
@@ -20,6 +20,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { deleteDiver } from "@/features/people/divers/store";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   assignHelpRequestHelper,
@@ -514,7 +515,7 @@ describe("day-of help requests", () => {
     const { db, shop } = ctx;
     const { requested, helper, now } = await requestedHelp(db, shop.id);
     const [ghost] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Roleless Account" })
       .returning();
     if (!ghost) throw new Error("person insert failed");
@@ -615,9 +616,9 @@ describe("day-of help requests", () => {
       const { db, shop } = ctx;
       const setup = await assignedRequest(db, shop.id);
       const [row] = await db
-        .select({ endsAt: trips.endsAt })
-        .from(trips)
-        .where(eq(trips.id, setup.trip.id));
+        .select({ endsAt: tripsWithDeleted.endsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       if (!row) throw new Error("trip missing");
       vi.stubEnv("DIVEDAY_CLOCK", new Date(row.endsAt.getTime() + 1).toISOString());
       expect(await deleteDiver(db, shop.id, setup.helper.id)).toBe(true);
@@ -679,7 +680,10 @@ describe("day-of help requests", () => {
     it("refuses on a cancelled departure", async () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, setup.trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       expect(await undo(db, shop.id, setup)).toEqual({ ok: false, reason: "invalid_transition" });
       expect((await storedRequest(db, setup.handled.id))?.status).toBe("handled");
     });
@@ -688,9 +692,9 @@ describe("day-of help requests", () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
       const [row] = await db
-        .select({ endsAt: trips.endsAt })
-        .from(trips)
-        .where(eq(trips.id, setup.trip.id));
+        .select({ endsAt: tripsWithDeleted.endsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       if (!row) throw new Error("trip missing");
       expect(await undo(db, shop.id, setup, new Date(row.endsAt.getTime() + 1))).toEqual({
         ok: false,
@@ -752,7 +756,10 @@ describe("day-of help requests", () => {
     it("reopens the request for the desk when the recorded helper was deleted", async () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
-      await db.update(people).set({ deletedAt: setup.now }).where(eq(people.id, setup.helper.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: setup.now })
+        .where(eq(peopleWithRemoved.id, setup.helper.id));
       await expectReopened(db, shop.id, setup);
     });
 

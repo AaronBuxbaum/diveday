@@ -1,9 +1,9 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { crewNotices, people, trips } from "@/db/schema";
+import { crewNotices, peopleWithRemoved, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -49,9 +49,9 @@ function seriesInput(overrides: Partial<NewTripSeries> & { shopId: string }): Ne
 
 async function ownerId(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return owner.id;
@@ -65,7 +65,7 @@ async function occurrenceDatesOf(
   const rows = await db
     .select({ date: trips.seriesOccurrenceDate })
     .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), isNull(trips.deletedAt)));
+    .where(eq(trips.seriesId, seriesId));
   return rows
     .map((row) => row.date)
     .filter((date): date is string => date !== null)

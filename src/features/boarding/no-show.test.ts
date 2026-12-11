@@ -4,25 +4,25 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   interests,
   orderLineItems,
   orders,
   paymentOperationIntents,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   shops,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -58,8 +58,8 @@ const MONEY_TABLES = {
   orderLineItems,
   bookingPayments,
   bookingPaymentEvents,
-  bookingCheckouts,
-  bookingCheckoutBookings,
+  checkoutsOfEitherPurpose,
+  checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
 } as const;
 
@@ -210,11 +210,11 @@ async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: D
     .returning();
   if (!shop) throw new Error("other shop insert failed");
   const [stranger] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Someone Else" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Their Reef Run",
@@ -269,10 +269,13 @@ describe("markBookingNoShow", () => {
     expect(outcome).toEqual({ ok: true, bookingId, tripId: trip.id, personName });
     expect(await statusOf(db, bookingId)).toBe("no_show");
     const trail = await db
-      .select({ code: activityEvents.code, params: activityEvents.params })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, "booking_no_show")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show"),
+        ),
       );
     expect(trail).toHaveLength(1);
     expect(trail[0]?.params).toMatchObject({ diver: personName });
@@ -326,8 +329,13 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
-        .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, trip.id))),
+        .from(rollCallEventsBothSubjects)
+        .where(
+          and(
+            eq(rollCallEventsBothSubjects.shopId, shop.id),
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+          ),
+        ),
     ).toEqual([{ rows: 0 }]);
   });
 
@@ -491,9 +499,12 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
-          and(eq(rollCallEvents.bookingId, bookingId), eq(rollCallEvents.checkpoint, "departure")),
+          and(
+            eq(rollCallEventsBothSubjects.bookingId, bookingId),
+            eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          ),
         ),
     ).toEqual([{ rows: 1 }]);
 
@@ -549,9 +560,9 @@ describe("markBookingNoShow", () => {
   it("refuses a recorder who is not this shop's staff", async () => {
     const { db, shop, bookingId, personName, now } = await context();
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, personName)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, personName)))
       .limit(1);
     if (!diver) throw new Error("seeded diver missing");
     expect(
@@ -594,12 +605,12 @@ describe("undoBookingNoShow", () => {
     ).toEqual({ ok: true, bookingId, tripId: trip.id, state: "applied" });
     expect(await statusOf(db, bookingId)).toBe("booked");
     const trail = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          inArray(activityEvents.code, ["booking_no_show", "booking_no_show_undone"]),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          inArray(activityEventsAllAudiences.code, ["booking_no_show", "booking_no_show_undone"]),
         ),
       );
     expect(trail.map((row) => row.code).sort()).toEqual([
@@ -700,33 +711,33 @@ describe("undoBookingNoShow", () => {
       .from(bookings)
       .where(and(eq(bookings.tripId, trip.id), seatHeld));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: held?.seats ?? 0 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
       await undoBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toMatchObject({ ok: true, state: "conflict", conflict: "trip_full" });
     expect(await statusOf(db, bookingId)).toBe("no_show");
     const undone = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undone"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undone"),
         ),
       );
     expect(undone).toHaveLength(0);
     // Which limit refused, because the two ask for different next acts: a sold
     // seat means find the diver another boat.
     const refused = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     expect(refused).toHaveLength(1);
@@ -773,12 +784,12 @@ describe("undoBookingNoShow", () => {
     // The ratio refusal reads as itself on the trail, not as the sold-seat one:
     // this session needs another instructor, not another boat.
     const refused = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, late),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     expect(refused).toHaveLength(1);
@@ -833,12 +844,18 @@ describe("undoBookingNoShow", () => {
     // the diver, and the trail keeps that the called-off boat could not take
     // them. Reinstating the departure is still the recovery.
     const written = await db
-      .select({ code: activityEvents.code, reason: sql`${activityEvents.params}->>'reason'` })
-      .from(activityEvents)
+      .select({
+        code: activityEventsAllAudiences.code,
+        reason: sql`${activityEventsAllAudiences.params}->>'reason'`,
+      })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          inArray(activityEvents.code, ["booking_no_show_undone", "booking_no_show_undo_refused"]),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          inArray(activityEventsAllAudiences.code, [
+            "booking_no_show_undone",
+            "booking_no_show_undo_refused",
+          ]),
         ),
       );
     expect(written).toEqual([{ code: "booking_no_show_undo_refused", reason: "trip_cancelled" }]);
@@ -888,9 +905,9 @@ describe("undoBookingNoShow", () => {
     expect(await statusOf(db, theirSeat.id)).toBe("no_show");
     expect(
       await db
-        .select({ code: activityEvents.code })
-        .from(activityEvents)
-        .where(eq(activityEvents.bookingId, theirSeat.id)),
+        .select({ code: activityEventsAllAudiences.code })
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.bookingId, theirSeat.id)),
     ).toHaveLength(0);
   });
 });
@@ -909,9 +926,9 @@ describe("noShowSalvage", () => {
   it("offers the wait list ahead of anything else, and counts only the uninvited", async () => {
     const { db, shop, trip, personId, now } = await context();
     const waiting = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(2);
     const [uninvited, invited] = waiting;
     if (!uninvited || !invited) throw new Error("seeded people missing");
@@ -929,7 +946,7 @@ describe("noShowSalvage", () => {
     const { db, shop, trip, personId, now } = await context();
     const siteId = await siteOfTrip(db, trip.id);
     const [alternative] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Second Reef Run",
@@ -963,7 +980,7 @@ describe("noShowSalvage", () => {
       capacity: 8,
     });
     const [alreadyOn, gated, open] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")])
       .returning();
     if (!alreadyOn || !gated || !open) throw new Error("alternative trip insert failed");
@@ -1024,7 +1041,7 @@ describe("noShowSalvage", () => {
       capacity: 8,
     });
     const [first, held, rescue, master, fifth] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         day(20, "Rank One Reef Run"),
         day(21, "Rank Two Reef Run"),
@@ -1039,9 +1056,14 @@ describe("noShowSalvage", () => {
     // the salvage board never reads.
     const pool = [first, held, rescue, master, fifth].map((row) => row.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isPrivate: true })
-      .where(and(eq(trips.shopId, shop.id), notInArray(trips.id, [trip.id, ...pool])));
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          notInArray(tripsWithDeleted.id, [trip.id, ...pool]),
+        ),
+      );
     const seat = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -1080,7 +1102,7 @@ describe("noShowSalvage", () => {
     if (!other) throw new Error("expected a second seat on the reef trip");
     const siteId = await siteOfTrip(db, trip.id);
     const [alternative] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Third Reef Run",
@@ -1117,7 +1139,10 @@ describe("noShowSalvage", () => {
   it("says there is nothing rather than inventing an offer", async () => {
     const { db, shop, trip, personId, now } = await context();
     // Nothing else on this shop's board shares the reef trip's site or course.
-    await db.update(trips).set({ courseId: null }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: null })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db.update(tripDives).set({ diveSiteId: null }).where(eq(tripDives.tripId, trip.id));
     expect(await salvageFor(db, { shopId: shop.id, tripId: trip.id, personId, now })).toEqual({
       kind: "none",

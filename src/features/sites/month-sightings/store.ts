@@ -1,7 +1,13 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { executedDives, tripSightings, trips } from "@/db/schema/index";
+import {
+  executedDives,
+  type TripRows,
+  tripSightings,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -33,8 +39,9 @@ export async function monthSightings(
   now: Date = nowDate(),
 ): Promise<MonthSightings | null> {
   const month = utcToWallTime(now, timeZone).month;
-  const inMonth = sql`extract(month from ${trips.startsAt} at time zone ${timeZone}) = ${month}`;
-  const sailed = lt(trips.startsAt, now);
+  const inMonth = (trip: TripRows) =>
+    sql`extract(month from ${trip.startsAt} at time zone ${timeZone}) = ${month}`;
+  const sailed = (trip: TripRows) => lt(trip.startsAt, now);
 
   const [logged, tapped, tallies] = await queryAll(db, [
     () =>
@@ -46,10 +53,10 @@ export async function monthSightings(
           and(
             eq(executedDives.shopId, shopId),
             isNull(executedDives.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
-            sailed,
-            inMonth,
+            livePublicTripForShop(trips, shopId),
+            notRehearsal(trips),
+            sailed(trips),
+            inMonth(trips),
           ),
         ),
     () =>
@@ -61,10 +68,10 @@ export async function monthSightings(
           and(
             eq(tripSightings.shopId, shopId),
             isNull(tripSightings.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
-            sailed,
-            inMonth,
+            livePublicTripForShop(trips, shopId),
+            notRehearsal(trips),
+            sailed(trips),
+            inMonth(trips),
           ),
         ),
     () =>
@@ -74,16 +81,19 @@ export async function monthSightings(
           trips: sql<number>`count(distinct ${tripSightings.tripId})::int`,
         })
         .from(tripSightings)
-        .innerJoin(trips, eq(trips.id, tripSightings.tripId))
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, tripSightings.tripId), isNull(tripsWithDeleted.deletedAt)),
+        )
         .where(
           and(
             eq(tripSightings.shopId, shopId),
             isNull(tripSightings.customName),
             isNull(tripSightings.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
-            sailed,
-            inMonth,
+            livePublicTripForShop(tripsWithDeleted, shopId),
+            notRehearsal(tripsWithDeleted),
+            sailed(tripsWithDeleted),
+            inMonth(tripsWithDeleted),
           ),
         )
         .groupBy(tripSightings.speciesSlug),

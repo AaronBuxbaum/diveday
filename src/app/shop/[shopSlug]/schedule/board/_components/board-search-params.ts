@@ -41,6 +41,15 @@ export type BoardSearchParams = {
   week?: string;
 };
 
+export const ADD_PANEL_PARAMS = [
+  "add",
+  "date",
+  "course",
+  "requests",
+  "site",
+  "carryFrom",
+] as const satisfies readonly (keyof BoardSearchParams)[];
+
 /** Result-only parameters are consumed by the board notice and scrubbed afterward. */
 const BOARD_RESULT_PARAMS = ["builder", "count", "created", "on", "result", "series"] as const;
 

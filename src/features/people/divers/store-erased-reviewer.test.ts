@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, people, personRoles } from "@/db/schema/index";
+import { cards, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { getDiverProfile } from "./store";
 
@@ -10,15 +10,15 @@ describe("a diver's certification cards", () => {
   it("does not name an erased staffer as a card's reviewer", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "diver")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "diver")))
       .limit(1);
     const [reviewer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, diver?.id ?? "")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, diver?.id ?? "")))
       .limit(1);
     if (!diver || !reviewer) throw new Error("seed has no diver and second person");
     await db.insert(cards).values({
@@ -35,13 +35,13 @@ describe("a diver's certification cards", () => {
     const named = await getDiverProfile(db, shop.id, diver.id);
     expect(named?.certifications.find((c) => c.identifier === "OW-1")?.reviewedByName).toBeTruthy();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         anonymizedAt: new Date("2026-02-01T00:00:00Z"),
         deletedAt: new Date("2026-02-01T00:00:00Z"),
         fullName: "Erased person",
       })
-      .where(eq(people.id, reviewer.id));
+      .where(eq(peopleWithRemoved.id, reviewer.id));
     const erased = await getDiverProfile(db, shop.id, diver.id);
     expect(erased?.certifications.find((c) => c.identifier === "OW-1")?.reviewedByName).toBeNull();
   });

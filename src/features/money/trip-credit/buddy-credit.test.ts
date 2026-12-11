@@ -6,14 +6,15 @@ import { createPerson } from "@/db/people/people";
 import {
   bookingReferrals,
   bookings,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   shops,
   tripCreditEntries,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";
@@ -55,7 +56,7 @@ async function referral(options: { endsAgoMs?: number } = {}) {
   });
   const endsAt = new Date(nowDate().getTime() - (options.endsAgoMs ?? DAY));
   const [past] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Yesterday's reef",
@@ -139,9 +140,9 @@ describe("buddy credit", () => {
     const second = await referral();
     await first.db.update(shops).set({ currency: "USD" }).where(eq(shops.id, first.shop.id));
     await first.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: new Date(first.past.endsAt.getTime() - 60_000) })
-      .where(eq(trips.id, first.past.id));
+      .where(eq(tripsWithDeleted.id, first.past.id));
     expect(await grantBuddyCredits(first.db, { now: nowDate() })).toEqual({
       granted: 1,
       busy: 0,
@@ -178,7 +179,10 @@ describe("buddy credit", () => {
   it("rechecks that the referrer is live after the candidate read", async () => {
     const { db, shop, referrerId } = await referral();
     const interleaved = beforeGrantTransaction(db, () =>
-      db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, referrerId)),
+      db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: nowDate() })
+        .where(eq(peopleWithRemoved.id, referrerId)),
     );
     expect(await grantBuddyCredits(interleaved, { now: nowDate() })).toEqual({
       granted: 0,
@@ -313,7 +317,7 @@ describe("buddy credit", () => {
   it("credits a friend once, not each seat they book on the same link", async () => {
     const { db, shop, booking, friend, past, referrerId } = await referral();
     const [again] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Another past reef",
@@ -354,12 +358,15 @@ describe("buddy credit", () => {
 
   it("earns nothing for a cancelled departure or a rehearsal", async () => {
     const { db, shop, past } = await referral();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, past.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     await db
-      .update(trips)
-      .set({ status: "scheduled", isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, past.id));
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null, isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     expect(await referralEntries(shop.id)).toHaveLength(0);
   });
@@ -374,7 +381,7 @@ describe("buddy credit", () => {
 
   it("earns nothing when the departure roll call says the friend stayed ashore", async () => {
     const { db, shop, actor, past, seat } = await referral();
-    await db.insert(rollCallEvents).values({
+    await db.insert(rollCallEventsBothSubjects).values({
       shopId: shop.id,
       tripId: past.id,
       subjectKind: "seat",
@@ -405,9 +412,9 @@ describe("buddy credit", () => {
   it("earns nothing for an erased referrer", async () => {
     const { db, shop, referrerId } = await referral();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, referrerId));
+      .where(eq(peopleWithRemoved.id, referrerId));
     await grantBuddyCredits(db, { now: nowDate() });
     expect(await referralEntries(shop.id)).toHaveLength(0);
   });

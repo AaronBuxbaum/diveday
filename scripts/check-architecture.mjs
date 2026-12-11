@@ -2,7 +2,6 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
 
@@ -87,15 +86,6 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    `release`, `consume`, `restore`, `cancel`, `edit`), so a grep for a
  *    transition finds every place it is written.
  *
- * 4. **Server-only modules stay out of client bundles.** A module in
- *    `SERVER_ONLY_MODULES` (or a `libphonenumber-js` import) must not be
- *    reachable by value imports from any `"use client"` file. The phone line-type
- *    metadata is about 100 kB the browser has no use for (ADR
- *    20261014-phone-line-type-metadata); the repo has no `server-only` package, so the
- *    import graph is the only thing keeping it out, and this walks it. The walk stops at a
- *    `"use server"` module (a Server Action file): a client file gets a call stub for it, and
- *    nothing it imports reaches the browser (issue #3635).
- *
  * 9. **Leaving a concept folder names the target by `@/`.** Inside `src/features` a
  *    relative `../` import that lands outside the importer's own concept is refused,
  *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
@@ -109,21 +99,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
  *    Type-only, dynamic, nested and index imports count; tests and fixtures do not.
- *    The separate architecture-leaves ratchet cannot hide new boundary debt.
- *
- * ## The ratchet
- *
- * Widening the forbidden table found pre-existing debt (shared components in
- * `src/components/today/` importing server actions from `src/app/actions/`),
- * and unwinding it means moving files, not deleting an import — too structural
- * to mass-fix in the change that adds the rule. So, exactly like
- * `check-copy.mjs`, its section of `scripts/ratchets.json` records how many violations
- * each file still carries. A file not in the baseline may have none, a file's
- * count may never rise, and a count that falls must be banked in the same
- * change (`node scripts/check-architecture.mjs --write`, which refuses to
- * raise anything; `--absorb` records growth arriving from a merge). The
- * baseline can only ever go down. There is no inline-disable comment on
- * purpose: the escape hatch is a reviewable baseline entry, nothing else.
+ *    A leaf with no owner fails the check; there is no allowance.
  */
 
 const ROOT = process.cwd();
@@ -256,18 +232,6 @@ export const seams = [
   },
 ];
 
-/** Modules a client bundle must never reach, by value import, at any depth. */
-export const SERVER_ONLY_MODULES = [
-  "src/features/after-the-dive/logbook-connections/index.ts",
-  // CSV setup shares header grammar; the complete vendor decoders stay on the server.
-  "src/lib/after-the-dive/computer-import/index.ts",
-  "src/features/messages/phone-line-type.ts",
-  "src/lib/money/payments/stripe-keys.ts",
-  "src/lib/money/payments/stripe-client.ts",
-  "src/features/money/payments/webhook.ts",
-];
-const SERVER_ONLY_PACKAGE = /^libphonenumber-js(?:\/|$)/;
-
 const MODULE_ROOTS = ["src/lib", "src/db"];
 
 /** Every `src/lib/<name>` and `src/db/<name>` directory that has an `index.ts(x)`. */
@@ -305,97 +269,6 @@ async function hasIndex(root, directory) {
     } catch {}
   }
   return false;
-}
-
-/** The repo file a specifier names, or null for a package or a file not on disk. */
-async function resolveFile(root, importer, specifier) {
-  const base = resolveSpecifier(importer, specifier);
-  if (!base) return null;
-  const candidates = [
-    base,
-    ...[".ts", ".tsx", ".js", ".mjs"].map((extension) => base + extension),
-    ...[".ts", ".tsx"].map((extension) => path.join(base, `index${extension}`)),
-  ];
-  for (const candidate of candidates) {
-    try {
-      if ((await stat(path.join(root, candidate))).isFile()) return candidate;
-    } catch {}
-  }
-  return null;
-}
-
-/**
- * Rule 4: from each `"use client"` file, follow value imports; a server-only
- * module or package reached anywhere on the way is a violation on that file.
- */
-async function clientReachViolations(root, record) {
-  const sources = new Map();
-  const read = async (file) => {
-    if (!sources.has(file)) sources.set(file, await readFile(path.join(root, file), "utf8"));
-    return sources.get(file);
-  };
-  const reach = new Map();
-  const reaches = async (file) => {
-    if (reach.has(file)) return reach.get(file);
-    reach.set(file, null);
-    let found = null;
-    if (startsWithDirective(await read(file), "use server")) return null;
-    for (const { specifier, typeOnly } of importsOf(await read(file))) {
-      if (typeOnly) continue;
-      if (SERVER_ONLY_PACKAGE.test(specifier)) {
-        found = specifier;
-        break;
-      }
-      const target = await resolveFile(root, file, specifier);
-      if (!target) continue;
-      if (SERVER_ONLY_MODULES.includes(target.replaceAll(path.sep, "/"))) {
-        found = target;
-        break;
-      }
-      found = await reaches(target);
-      if (found) break;
-    }
-    reach.set(file, found);
-    return found;
-  };
-  for (const file of await walk(root, "src")) {
-    if (isTestFile(file)) continue;
-    const contents = await read(file);
-    if (!startsWithUseClient(contents)) continue;
-    const found = await reaches(file);
-    if (found) {
-      record(
-        file,
-        `${file.replaceAll(path.sep, "/")}: a "use client" file reaches server-only ${found} — the browser would download it; keep the import on the server side`,
-      );
-    }
-  }
-}
-
-/** True when the first statement is a "use client" directive, after leading comments. */
-function startsWithUseClient(contents) {
-  return startsWithDirective(contents, "use client");
-}
-
-/**
- * True when the first statement is the `directive` string, after leading comments. A
- * `"use server"` module imported from a client file is a reference the framework swaps in, not
- * code the browser downloads, so the reach walk stops there.
- */
-function startsWithDirective(contents, directive) {
-  let rest = contents.trimStart();
-  for (;;) {
-    if (rest.startsWith("/*")) {
-      const end = rest.indexOf("*/");
-      if (end < 0) return false;
-      rest = rest.slice(end + 2).trimStart();
-    } else if (rest.startsWith("//")) {
-      const end = rest.indexOf("\n");
-      if (end < 0) return false;
-      rest = rest.slice(end + 1).trimStart();
-    } else break;
-  }
-  return rest.startsWith(`"${directive}"`) || rest.startsWith(`'${directive}'`);
 }
 
 /**
@@ -516,7 +389,7 @@ function isDoor(target, concept) {
 
 /**
  * Every violation in the tree, as a Map of repo-relative file (posix
- * separators, so the baseline is stable across platforms) → messages. The
+ * separators, so paths are stable across platforms) → messages. The
  * feature-contract rule keys on the module directory, the import rules on the
  * importing file.
  */
@@ -616,9 +489,6 @@ export async function collectViolations(root = ROOT) {
       }
     }
   }
-
-  // 4. Server-only modules never reach a client bundle.
-  await clientReachViolations(root, record);
 
   // 3. Feature areas and concept doors.
   let areaEntries = [];
@@ -726,78 +596,6 @@ export async function collectViolations(root = ROOT) {
   return violations;
 }
 
-/**
- * The ratchet verdict: every violation in a file with no baseline entry, every
- * file whose count rose, and every file whose count fell without the baseline
- * being lowered in the same change. Identical semantics to `check-copy.mjs`.
- */
-/**
- * The banked violations split by rule, largest first, so a wave of fixes can be planned: each
- * entry is `{ rule, count, modules }`, `rule` the message's reason with its paths left out and
- * `modules` (door violations only) the module folders most often reached past, with counts.
- */
-export function ruleSplit(violations) {
-  const rules = new Map();
-  for (const message of [...violations.values()].flat()) {
-    const reason = message.split(" — ").slice(1).join(" — ");
-    const door = reason.match(/^(\S+) is a module, reach it through/);
-    const rule = door
-      ? "past a module's door instead of through its index.ts"
-      : reason.replace(/"?@\/[^\s",;]+"?/g, "<import>");
-    const entry = rules.get(rule) ?? { rule, count: 0, modules: new Map() };
-    entry.count += 1;
-    if (door) entry.modules.set(door[1], (entry.modules.get(door[1]) ?? 0) + 1);
-    rules.set(rule, entry);
-  }
-  return [...rules.values()]
-    .sort((a, b) => b.count - a.count)
-    .map(({ rule, count, modules }) => ({
-      rule,
-      count,
-      modules: [...modules].sort((a, b) => b[1] - a[1]),
-    }));
-}
-
-/** `ruleSplit` as lines for the guard's output; the five most-reached modules per door rule. */
-export function renderRuleSplit(split) {
-  return split.map(({ rule, count, modules }) => {
-    const top = modules
-      .slice(0, 5)
-      .map(([module, n]) => `${module} ${n}`)
-      .join(", ");
-    return `- ${count}: ${rule}${top ? ` (most reached: ${top})` : ""}`;
-  });
-}
-
-export function auditBaseline(violations, baselineCounts) {
-  const failures = [];
-  for (const [file, messages] of violations) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      failures.push(...messages.map((message) => message));
-      continue;
-    }
-    if (messages.length > allowed) {
-      failures.push(
-        `${file}: ${messages.length} boundary violations, baseline allows ${allowed}. Fix the new import instead of raising the number.`,
-      );
-    }
-    if (messages.length < allowed) {
-      failures.push(
-        `${file}: down to ${messages.length} from ${allowed} — lower the baseline in this change (\`node scripts/check-architecture.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!violations.has(file)) {
-      failures.push(
-        `${file}: clean or gone — remove its baseline entry (\`node scripts/check-architecture.mjs --write\`).`,
-      );
-    }
-  }
-  return failures;
-}
-
 async function main() {
   const primitives = JSON.parse(
     await readFile(path.join(ROOT, "scripts/substrate-primitives.json"), "utf8"),
@@ -809,39 +607,15 @@ async function main() {
       violations: await collectSubstrateLeaves(ROOT, { importsOf, resolveSpecifier }, primitives),
     },
   ];
-  const { write, absorb } = ratchetFlags();
   let failed = false;
   for (const { guard, violations } of groups) {
-    const { counts, exists } = await readCounts(ROOT, guard);
-    if (write || absorb !== null) {
-      const code = await bankCounts({
-        root: ROOT,
-        guard,
-        script: "check-architecture",
-        counts: violations,
-        allowed: counts,
-        exists,
-        note: `${guard}: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas.`,
-        refusal: "The ratchet only turns one way — fix ownership and imports instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} violations still to unwind`,
-      });
-      failed ||= code !== 0;
-      continue;
-    }
-    const failures = auditBaseline(violations, counts);
+    const failures = [...violations.values()].flat();
     if (failures.length > 0) {
       console.error(`${guard} violations:\n${failures.map((item) => `- ${item}`).join("\n")}`);
       failed = true;
       continue;
     }
-    const total = [...violations.values()].reduce((sum, messages) => sum + messages.length, 0);
-    console.log(
-      total > 0
-        ? `${guard}: no new violations — ${total} pre-existing across ${violations.size} files still to unwind`
-        : `${guard}: valid`,
-    );
-    if (total > 0) console.log(renderRuleSplit(ruleSplit(violations)).join("\n"));
+    console.log(`${guard}: valid`);
   }
   if (failed) process.exitCode = 1;
 }

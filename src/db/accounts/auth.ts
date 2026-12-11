@@ -40,6 +40,7 @@ import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
+import { liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import {
   checkRateLimit,
@@ -79,7 +80,7 @@ import { nowMs } from "@/lib/time/clock";
  * presence.
  */
 function diveDayCredentialsPlugin(db: DbExecutor) {
-  const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, process.env);
+  const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
   const cookie = pendingCookie(origins[0], !runtimeMode().secureSessionCookies);
   return {
     id: "diveday-credentials",

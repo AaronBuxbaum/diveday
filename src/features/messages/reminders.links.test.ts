@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import { bookingCapabilities, bookings, people, trips } from "@/db/schema/index";
+import {
+  bookingCapabilities,
+  bookings,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -34,8 +39,8 @@ async function reminderContext() {
   const bookingId = party.bookings[0].bookingId;
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-pat@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-pat@example.com"));
   // 100h out lands in the 7-day bucket (T-168h .. T-24h).
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
   return { db, shop, reef, bookingId, personId: person.id, inWeekBucket };
@@ -56,7 +61,10 @@ describe("the trip-prep link on a reminder that does not go", () => {
 
   it("mints nothing for a phone-only diver on the STOP list", async () => {
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
-    await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null, phone: PHONE })
+      .where(eq(peopleWithRemoved.id, personId));
     await recordSmsKeyword(db, { phone: PHONE, optedOut: true, keywordAt: inWeekBucket });
     const sms = fakeSms();
     await sendDueReminders(db, {
@@ -116,9 +124,9 @@ describe("the trip-prep link on a reminder that does not go", () => {
 
     // The night-before reminder bounces: the 7-day link in the diver's inbox stays live.
     const [trip] = await db
-      .select({ startsAt: trips.startsAt })
+      .select({ startsAt: tripsWithDeleted.startsAt })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(eq(bookings.id, bookingId));
     await sendDueReminders(db, {
       now: new Date(trip.startsAt.getTime() - 30 * 60 * 60 * 1000),

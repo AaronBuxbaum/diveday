@@ -4,11 +4,11 @@ import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   walletPasses,
   walletPassRegistrations,
 } from "@/db/schema";
@@ -16,6 +16,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
@@ -53,11 +54,11 @@ async function fixture(
   const db = ctx.db,
     shopId = ctx.shop.id;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Yara Wallet Test" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Wallet reef",
@@ -171,9 +172,9 @@ describe("native departure pass lifecycle", () => {
     send.apple.mockClear();
     advanceClock(60_000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date("2026-07-22T13:00:00Z"), revision: trip.revision + 1 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await pushChangedWalletPasses(db, { providers: send })).toMatchObject({
       pushed: 1,
       failed: 0,
@@ -287,7 +288,10 @@ describe("native departure pass lifecycle", () => {
     const { db, pass, trip } = await fixture("google");
     const send = providers();
     await pushChangedWalletPasses(db, { providers: send });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     send.google.mockRejectedValueOnce(new Error("private provider failure"));
     expect(await pushChangedWalletPasses(db, { providers: send })).toMatchObject({
       failed: 1,
@@ -367,8 +371,8 @@ describe("native departure pass lifecycle", () => {
     const [actor] = await db
       .select({ id: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     const erased = await anonymizeDiver(db, {
       shopId,

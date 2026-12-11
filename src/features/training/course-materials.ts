@@ -1,7 +1,7 @@
 import { aliasedTable, and, asc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { nowDate } from "@/lib/time/clock";
 
@@ -38,7 +38,7 @@ export async function courseMaterialsDoneByPerson(
 ): Promise<Map<string, CourseMaterialsDone>> {
   const done = new Map<string, CourseMaterialsDone>();
   if (input.personIds.length === 0) return done;
-  const marker = aliasedTable(people, "materials_marker");
+  const marker = aliasedTable(peopleWithRemoved, "materials_marker");
   const rows = await db
     .select({
       personId: bookings.personId,
@@ -59,7 +59,6 @@ export async function courseMaterialsDoneByPerson(
         isNotNull(bookings.courseMaterialsDoneAt),
         gte(trips.startsAt, new Date(input.around.getTime() - WINDOW_MS)),
         lte(trips.startsAt, new Date(input.around.getTime() + WINDOW_MS)),
-        liveTrip(),
       ),
     )
     .orderBy(asc(bookings.courseMaterialsDoneAt));
@@ -116,7 +115,7 @@ export async function recordCourseMaterialsDone(
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), liveTrip()))
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return { ok: false, reason: "not_found" };
   if (!seat.courseId) return { ok: false, reason: "not_a_course_session" };
@@ -152,7 +151,6 @@ export async function recordCourseMaterialsDone(
         eq(bookings.personId, seat.personId),
         gte(trips.startsAt, new Date(seat.startsAt.getTime() - WINDOW_MS)),
         lte(trips.startsAt, new Date(seat.startsAt.getTime() + WINDOW_MS)),
-        liveTrip(),
       ),
     );
   const cleared = { courseMaterialsDoneAt: null, courseMaterialsDoneByPersonId: null };

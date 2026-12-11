@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  bookingCheckoutBookings,
   bookings,
-  people,
+  checkoutBookingsOfEitherPurpose,
+  peopleWithRemoved,
   rentalFitProfiles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -101,9 +101,9 @@ async function gearShop(db: AppDb, shopId: string) {
   });
   if (!trip) throw new Error("test trip could not be created");
   const [dana] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Dry Dana", email: EMAIL })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   await db
     .insert(rentalFitProfiles)
     .values({ shopId, personId: dana.id, rentsDrysuit: true, divesDry: true });
@@ -245,11 +245,11 @@ async function gearCentsOn(db: AppDb, tripId: string) {
     .from(bookings)
     .where(eq(bookings.tripId, tripId));
   return db
-    .select({ gearCents: bookingCheckoutBookings.gearCents })
-    .from(bookingCheckoutBookings)
+    .select({ gearCents: checkoutBookingsOfEitherPurpose.gearCents })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       inArray(
-        bookingCheckoutBookings.bookingId,
+        checkoutBookingsOfEitherPurpose.bookingId,
         seats.map((seat) => seat.id),
       ),
     );
@@ -308,9 +308,14 @@ describe("gear on a course whose fee includes it", () => {
     // The seed's Discover Scuba session: its course includes the gear, and its
     // instructor is already on the crew.
     const [session] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Discover Scuba — Pool & Reef")));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, "Discover Scuba — Pool & Reef"),
+        ),
+      );
     expect(session, "the seeded Discover Scuba session").toBeDefined();
     const stripe = fakeStripe();
     const email = "nora.student@example.com";
@@ -324,9 +329,9 @@ describe("gear on a course whose fee includes it", () => {
     // Nothing written as the student's fit either: `/ready` asks for the
     // scuba unit's sizes from a blank form, not from "rents nothing".
     const [student] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, email)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, email)));
     expect(await fitOf(db, shop.id, student.id)).toBeUndefined();
     const [seat] = await db
       .select({ paidRentalKinds: bookings.paidRentalKinds })

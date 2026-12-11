@@ -1,5 +1,6 @@
 import type * as SentrySdk from "@sentry/nextjs";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
+import { readEnv } from "@/lib/platform/env";
 
 /**
  * **The Sentry calls a cron or webhook route makes, loaded on first use**.
@@ -41,7 +42,8 @@ function sdk(): Promise<Sdk | null> {
  * Failures still reach Sentry as errors and CloudWatch as `scan_failed`.
  */
 function monitorAllowed(slug: string): boolean {
-  const list = process.env.SENTRY_CRON_MONITORS?.split(",")
+  const list = readEnv("SENTRY_CRON_MONITORS")
+    ?.split(",")
     .map((entry) => entry.trim())
     .filter(Boolean);
   return !list?.length || list.includes(slug);

@@ -8,7 +8,12 @@ import {
   startBookingCheckout,
 } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "@/db/schema/index";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  peopleWithRemoved,
+} from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -188,7 +193,7 @@ describe("sendPartyPaymentReceipt", () => {
     // A newer, completed attempt over the same seats: the lead's latest.
     const { id: _id, ...rest } = checkout;
     const [newer] = await g.db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         ...rest,
         stripeSessionId: "cs_newer_attempt",
@@ -198,10 +203,10 @@ describe("sendPartyPaymentReceipt", () => {
     if (!newer) throw new Error("expected a newer checkout");
     const seats = await g.db
       .select()
-      .from(bookingCheckoutBookings)
-      .where(eq(bookingCheckoutBookings.checkoutId, checkout.id));
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
     await g.db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values(seats.map(({ id: _seat, ...seat }) => ({ ...seat, checkoutId: newer.id })));
     expect(
       await sendPartyPaymentReceipt(
@@ -244,7 +249,10 @@ describe("sendPartyPaymentReceipt", () => {
 
   it("sends nothing to a lead with no address", async () => {
     const g = await group(["Pat Party", "Sam Second"]);
-    await g.db.update(people).set({ email: null }).where(eq(people.fullName, "Pat Party"));
+    await g.db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.fullName, "Pat Party"));
     const email = fakeEmail();
     expect((await deliverPaid(g, email)).result).toBe("no_address");
     expect(email.sent).toHaveLength(0);
@@ -252,7 +260,10 @@ describe("sendPartyPaymentReceipt", () => {
 
   it("sends a lead who booked from a shared inbox the receipt there", async () => {
     const g = await group(["Pat Party", "Sam Second"]);
-    await g.db.update(people).set({ email: null }).where(eq(people.fullName, "Pat Party"));
+    await g.db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.fullName, "Pat Party"));
     const [lead] = g.bookingIds;
     await g.db
       .update(bookings)

@@ -10,7 +10,7 @@ import {
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEvents, shops } from "@/db/schema/index";
+import { activityEventsAllAudiences, shops } from "@/db/schema/index";
 import {
   type NotificationProvider,
   publicAppUrl,
@@ -287,7 +287,7 @@ export async function stopShoreAlertsByToken(
     if (!cleared) return null;
     // Every other alert's link to that address goes with it (review S1).
     await withdrawUnspentCapabilities(tx, { purpose: "shore_alert_stop", shopId: cleared.id });
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: cleared.id,
       actorPersonId: null,
       systemReason: "shore_contact_stopped",

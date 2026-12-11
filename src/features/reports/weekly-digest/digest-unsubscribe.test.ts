@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { capabilities, people, shops, userAccounts, weeklyDigestSends } from "@/db/schema";
+import {
+  capabilities,
+  peopleWithRemoved,
+  shops,
+  userAccounts,
+  weeklyDigestSends,
+} from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { sendWeeklyDigestForShop } from "./digest";
@@ -60,10 +66,10 @@ async function context() {
     currency: shop.currency,
   };
   const staff = await db
-    .select({ personId: people.id, email: userAccounts.email })
+    .select({ personId: peopleWithRemoved.id, email: userAccounts.email })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(eq(people.shopId, shop.id));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const owner = staff.find((row) => row.email === "dana@demo.invalid");
   const instructor = staff.find((row) => row.email === "marcus@demo.invalid");
   const captain = staff.find((row) => row.email === "sal@demo.invalid");
@@ -158,7 +164,10 @@ describe("the Monday email's opt-out link", () => {
     const notification = sent[0];
     if (notification?.kind !== "weekly_digest") throw new Error("no digest sent");
     const token = notification.turnOffUrl.split("/unsubscribe/")[1] ?? "";
-    await db.update(people).set({ deletedAt: monday }).where(eq(people.id, owner.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: monday })
+      .where(eq(peopleWithRemoved.id, owner.personId));
 
     expect(await resolveWeeklyDigestUnsubscribeToken(db, token)).toBeNull();
     expect(await turnOffWeeklyDigestByToken(db, { token })).toBeNull();

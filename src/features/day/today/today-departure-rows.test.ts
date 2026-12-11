@@ -5,7 +5,7 @@ import { askAnytime } from "@/db/bookings/interests";
 import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { setBookingNitrox } from "@/db/gear/nitrox";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { boats, bookings, cards, interests, orders, people, shops } from "@/db/schema";
+import { boats, bookings, cards, interests, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { listStaff } from "@/db/trips/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -196,7 +196,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     expect(reef.booked).toBeLessThan(reef.capacity);
 
     const [front, later] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Marina Reyes", email: "marina@example.com" },
         { shopId: shop.id, fullName: "Theo Park", email: "theo@example.com" },
@@ -260,7 +260,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
     const [waiter] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ola Offswitch", email: "ola-off@example.com" })
       .returning();
     if (!waiter) throw new Error("could not seed a waiter");
@@ -299,7 +299,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     const open = reef.capacity - reef.booked;
     expect(open).toBeGreaterThan(0);
     const [big, small] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Big Party", email: "big-party@example.com" },
         { shopId: shop.id, fullName: "Solo Diver", email: "solo@example.com" },
@@ -356,7 +356,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
     const [seated, waiting] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Ines Seated", email: "ines@example.com" },
         { shopId: shop.id, fullName: "Omar Waiting", email: "omar@example.com" },
@@ -602,9 +602,9 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     // Strip any seeded contacts so today's whole boat is missing one.
     for (const entry of roster) {
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ emergencyContactName: null, emergencyContactPhone: null })
-        .where(eq(people.id, entry.person.id));
+        .where(eq(peopleWithRemoved.id, entry.person.id));
     }
 
     const contactRows = (work: Awaited<ReturnType<typeof getTodayWork>>) =>
@@ -634,9 +634,9 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     // A name with no phone is unreachable in an incident — still flagged.
     for (const entry of roster) {
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ emergencyContactName: "Kin Ashford", emergencyContactPhone: null })
-        .where(eq(people.id, entry.person.id));
+        .where(eq(peopleWithRemoved.id, entry.person.id));
     }
     const nameOnly = await getTodayWork(
       db,
@@ -651,9 +651,9 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     // A contact is only "on file" with a reachable number, so fill both.
     for (const entry of roster) {
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ emergencyContactName: "Kin Ashford", emergencyContactPhone: "+1 305 555 0175" })
-        .where(eq(people.id, entry.person.id));
+        .where(eq(peopleWithRemoved.id, entry.person.id));
     }
     const cleared = await getTodayWork(
       db,

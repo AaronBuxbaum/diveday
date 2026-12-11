@@ -2,8 +2,17 @@ import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { bookings, people, rentalFitProfiles, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  rentalFitProfiles,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { handoffHref } from "@/features/bookings/booking-handoff/rules";
 import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
 import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/certifications/dive-declaration";
@@ -16,13 +25,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string, missing: 
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        eq(people.email, email.toLowerCase()),
-        isNull(people.deletedAt),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())))
     .limit(1);
   if (!person) throw new FactRefused(missing, 404);
   return person;
@@ -59,10 +62,11 @@ export async function makeADiverReturning(
 ) {
   const diver = await personByEmail(db, shopId, email, "diver_not_found");
   const [keeper] = await db
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: an e2e seed finds the divers it just seeded; nobody is removed yet.
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, KEEPER_FULL_NAME)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, KEEPER_FULL_NAME)),
+    )
     .limit(1);
   if (!keeper) throw new FactRefused("keeper_not_found", 404);
 
@@ -100,12 +104,12 @@ export async function makeADiverReturning(
       set: fit,
     });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       emergencyContactName: "Marisol Vega (sister)",
       emergencyContactPhone: "+1-305-555-0148",
     })
-    .where(and(eq(people.id, diver.id), eq(people.shopId, shopId)));
+    .where(and(eq(peopleWithRemoved.id, diver.id), eq(peopleWithRemoved.shopId, shopId)));
 }
 
 export const bookingHandoffArgs = z.object({ email: z.string().trim().email() }).strict();
@@ -128,16 +132,9 @@ export async function handADiverTheNextDeparture(
     .select({ bookingId: bookings.id, tripId: bookings.tripId })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(
-      and(
-        eq(people.shopId, shop.id),
-        eq(people.email, email.toLowerCase()),
-        isNull(people.deletedAt),
-        seatNotCancelled,
-      ),
-    )
-    .orderBy(desc(trips.startsAt))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(and(eq(people.shopId, shop.id), eq(people.email, email.toLowerCase()), seatNotCancelled))
+    .orderBy(desc(tripsWithDeleted.startsAt))
     .limit(1);
   if (!own) throw new FactRefused("booking_not_found", 404);
   const [next] = await db
@@ -150,7 +147,6 @@ export async function handADiverTheNextDeparture(
         eq(trips.isPrivate, false),
         ne(trips.id, own.tripId),
         gte(trips.startsAt, now),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt))
@@ -212,9 +208,15 @@ export async function pinWhenARecordWasAdded(
   now: Date,
 ) {
   const pinned = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: now })
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName), isNull(people.deletedAt)))
-    .returning({ id: people.id });
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(peopleWithRemoved.fullName, fullName),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
+    .returning({ id: peopleWithRemoved.id });
   return { pinned: pinned.length };
 }

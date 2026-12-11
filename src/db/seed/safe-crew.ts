@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, staffCredentials } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
@@ -11,13 +11,7 @@ export async function seedSafeCrew(db: DbExecutor, shopId: string) {
     .select({ personId: people.id, role: personRoles.role })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    );
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const now = nowDate();
   const day = now.toISOString().slice(0, 10) as CalendarDate;
   const issuedAt = shiftCalendarDate(day, -365);

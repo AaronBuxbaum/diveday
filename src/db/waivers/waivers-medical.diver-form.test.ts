@@ -2,12 +2,12 @@ import { and, eq, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   mediaDeletionAttempts,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -180,9 +180,9 @@ describe("the doctor's form a diver sends", () => {
 
     const removed = await signed();
     await removed.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: later })
-      .where(eq(people.id, removed.person.id));
+      .where(eq(peopleWithRemoved.id, removed.person.id));
     expect(
       await attachDiverMedicalForm(
         removed.db,
@@ -193,9 +193,9 @@ describe("the doctor's form a diver sends", () => {
       ),
     ).toBe("closed");
     await removed.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: null })
-      .where(eq(people.id, removed.person.id));
+      .where(eq(peopleWithRemoved.id, removed.person.id));
     await setAside(removed.db, removed.record.id);
 
     const { db, booking, record } = await signed();
@@ -206,9 +206,9 @@ describe("the doctor's form a diver sends", () => {
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, booking.id));
     const longAgo = new Date("2020-01-01T12:00:00.000Z");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(longAgo.getTime() - 3_600_000), endsAt: longAgo })
-      .where(eq(trips.id, booking.tripId));
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     expect(
       await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later),
     ).toBe("closed");
@@ -292,9 +292,12 @@ describe("the doctor's form a diver sends", () => {
 
   async function trail(db: Awaited<ReturnType<typeof waiverContext>>["db"], code: string) {
     return db
-      .select({ actor: activityEvents.actorPersonId, subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
-      .where(eq(activityEvents.code, code));
+      .select({
+        actor: activityEventsAllAudiences.actorPersonId,
+        subject: activityEventsAllAudiences.subjectPersonId,
+      })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, code));
   }
 
   it("becomes the evaluation only for a staffer who opened it and typed the physician", async () => {
@@ -447,7 +450,9 @@ describe("the doctor's form a diver sends", () => {
       ]);
       await setAside(db, record.id);
       await db.delete(mediaDeletionAttempts);
-      await db.delete(activityEvents).where(eq(activityEvents.code, "medical_diver_form_not_used"));
+      await db
+        .delete(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.code, "medical_diver_form_not_used"));
     }
   });
 
@@ -455,9 +460,9 @@ describe("the doctor's form a diver sends", () => {
     const { db, shop, person, staff, token, record } = await signed();
     // Somebody else's held release at this shop, with a form on it.
     const [stranger] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, person.id)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, person.id)))
       .limit(1);
     if (!stranger) throw new Error("expected a second person at the demo shop");
     const [foreign] = await db

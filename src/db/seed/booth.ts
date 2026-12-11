@@ -1,5 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getViewSelectedFields,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+} from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
@@ -16,11 +27,14 @@ import {
   divePackages,
   diveSites,
   executedDives,
+  includingDeleted,
+  includingRemoved,
   interests,
   lostItems,
   orderLineItems,
   orders,
   people,
+  peopleWithRemoved,
   tripAssignments,
   tripBlowoutDivers,
   tripBlowouts,
@@ -29,10 +43,10 @@ import {
   tripRequirements,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -102,12 +116,12 @@ async function castIds(
   shopId: string,
 ): Promise<{ owner: string; captain: string; instructor: string } | null> {
   const rows = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
-        eq(people.shopId, shopId),
-        inArray(people.fullName, [OWNER_NAME, CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME]),
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.fullName, [OWNER_NAME, CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME]),
       ),
     );
   const id = (name: string) => rows.find((row) => row.fullName === name)?.id;
@@ -131,13 +145,7 @@ async function historyCohort(db: DbExecutor, shopId: string): Promise<Cohort> {
         isNull(cards.deletedAt),
       ),
     )
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        inArray(people.fullName, [...HISTORY_DIVER_NAMES]),
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(people.shopId, shopId), inArray(people.fullName, [...HISTORY_DIVER_NAMES])));
   return HISTORY_DIVER_NAMES.flatMap((name) => {
     const row = rows.find((candidate) => candidate.fullName === name);
     return row ? [row] : [];
@@ -160,7 +168,6 @@ async function busy(
         eq(bookings.shopId, shopId),
         eq(bookings.personId, personId),
         seatNotCancelled,
-        liveTrip(),
         lt(trips.startsAt, window.endsAt),
         gt(trips.endsAt, window.startsAt),
       ),
@@ -203,7 +210,7 @@ async function tomorrowsBoat(db: DbExecutor, shopId: string) {
   const tomorrow = shopDayBounds(new Date(nowDate().getTime() + DAY_MS), DEMO_SHOP_TIMEZONE);
   const rows = await db
     .select({
-      trip: trips,
+      trip: getViewSelectedFields(trips),
       requiresNitrox: tripRequirements.requiresNitrox,
     })
     .from(trips)
@@ -214,7 +221,6 @@ async function tomorrowsBoat(db: DbExecutor, shopId: string) {
         eq(trips.status, "scheduled"),
         eq(trips.diveMode, "boat"),
         isNull(trips.courseId),
-        liveTrip(),
         lt(trips.startsAt, tomorrow.to),
         gt(trips.startsAt, tomorrow.from),
       ),
@@ -255,13 +261,13 @@ async function seedDiveCard(
   const sailed = await db
     .select({ personId: bookings.personId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
         // Seen at the desk on a boat that has sailed: the history plans that dived.
         seatCheckedIn,
-        lt(trips.startsAt, nowDate()),
+        lt(tripsWithDeleted.startsAt, nowDate()),
         inArray(
           bookings.personId,
           ctx.cohort.map((diver) => diver.id),
@@ -368,14 +374,17 @@ async function seedLostMask(
   const boat = await tomorrowsBoat(db, shopId);
   if (!boat) return;
   const recent = await db
-    .select({ trip: trips, bookingId: bookings.id, personId: bookings.personId })
+    .select({
+      trip: getViewSelectedFields(trips),
+      bookingId: bookings.id,
+      personId: bookings.personId,
+    })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
         seatCheckedIn,
-        liveTrip(),
         isNull(trips.courseId),
         lt(trips.endsAt, nowDate()),
         inArray(
@@ -477,7 +486,7 @@ async function seedWeatherCall(
     "Easygoing reef",
   );
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: WEATHER_CALLED_TITLE,
@@ -557,16 +566,12 @@ async function seedWeatherCall(
       })
       .returning({ id: bookings.id });
     if (!booking) continue;
+    const seatEntry = { shopId, bookingId: booking.id, currency: "usd", createdAt: bookedAt };
     await db.insert(bookingPaymentEvents).values(
-      paymentEntries({
-        shopId,
-        bookingId: booking.id,
-        status: "refunded",
-        amountCents: WEATHER_PRICE_CENTS,
-        currency: "usd",
-        createdAt: bookedAt,
-        updatedAt: refundedAt,
-      }),
+      paymentEntries([
+        { ...seatEntry, status: "paid", amountCents: WEATHER_PRICE_CENTS, updatedAt: bookedAt },
+        { ...seatEntry, status: "refunded", amountCents: 0, updatedAt: refundedAt },
+      ]),
     );
     const [canceledDiver] = await db
       .insert(tripBlowoutDivers)
@@ -677,21 +682,28 @@ async function seedShopCertified(
   for (let candidate = 9; candidate <= 40; candidate += 1) {
     const span = { startsAt: at(-candidate, 8, 0), endsAt: at(-candidate + 1, 16, 0) };
     const overlapping = and(
-      eq(trips.shopId, shopId),
-      liveTrip(),
-      lt(trips.startsAt, span.endsAt),
-      gt(trips.endsAt, span.startsAt),
+      eq(tripsWithDeleted.shopId, shopId),
+      lt(tripsWithDeleted.startsAt, span.endsAt),
+      gt(tripsWithDeleted.endsAt, span.startsAt),
     );
     const [clash] = await db
-      .select({ id: trips.id })
+      .select({ id: tripsWithDeleted.id })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(eq(tripAssignments.personId, ctx.instructorId), overlapping))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+      .where(
+        and(
+          eq(tripAssignments.personId, ctx.instructorId),
+          overlapping,
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1);
     const [hullOut] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.boatId, hull.id), overlapping))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.boatId, hull.id), overlapping, isNull(tripsWithDeleted.deletedAt)),
+      )
       .limit(1);
     if (!clash && !hullOut) {
       back = candidate;
@@ -713,7 +725,7 @@ async function seedShopCertified(
     ).map((row) => [row.name, row.id]),
   );
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       courseId: course.id,
@@ -914,7 +926,6 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
         eq(trips.shopId, shopId),
         eq(trips.title, DEMO_WEEKLY_RUN_TITLE),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         gt(trips.startsAt, now),
       ),
     )
@@ -939,10 +950,13 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
     })
     .from(tripBlowoutDivers)
     .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-    .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
-    .innerJoin(people, eq(people.id, tripBlowoutDivers.personId))
-    .where(and(eq(tripBlowouts.shopId, shopId), eq(trips.title, WEATHER_CALLED_TITLE)))
-    .orderBy(asc(people.fullName), asc(tripBlowoutDivers.id));
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripBlowouts.tripId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+    )
+    .where(and(eq(tripBlowouts.shopId, shopId), eq(tripsWithDeleted.title, WEATHER_CALLED_TITLE)))
+    .orderBy(asc(peopleWithRemoved.fullName), asc(tripBlowoutDivers.id));
   if (moved.length > 0) {
     // What the call offered them: the next Saturday.
     await db

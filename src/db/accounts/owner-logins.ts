@@ -31,7 +31,6 @@ export async function roleLogins(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
         hasRole,

@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { people, privatePersonPhotoUploads } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
 import { purgeStoredImageTracked } from "@/lib/platform/storage";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
@@ -47,10 +47,14 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
         .for("update");
       if (!row || row.state === "active") return;
       const [held] = await tx
-        .select({ id: people.id })
-        .from(people)
-        // diveday:allow-deleted-people: any surviving reference prevents deletion, including removed records.
-        .where(and(eq(people.shopId, row.shopId), eq(people.diverPhotoPath, row.url)))
+        .select({ id: peopleWithRemoved.id })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, row.shopId),
+            eq(peopleWithRemoved.diverPhotoPath, row.url),
+          ),
+        )
         .limit(1);
       if (held) {
         await tx

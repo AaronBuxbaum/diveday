@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, courses, people, trips } from "@/db/schema/index";
+import { boats, bookings, courses, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { seedOperationalTrust } from "./operational-trust";
 
@@ -28,22 +28,21 @@ export async function logFiveDivesForPrint(
     .set({ capacity: 20, certifiedTotalPersons: 22 })
     .where(eq(boats.id, state.boatId));
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ courseId: course.id, plannedDives: 5, capacity: 20 })
-    .where(and(eq(trips.shopId, shop.id), eq(trips.id, state.tripId)));
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.id, state.tripId)));
   const [first] = state.seats;
   if (!first) throw new Error("five-dive print fixture requires a passenger");
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       emergencyContactName: "Alexandria Fitzgerald-Sullivan",
       emergencyContactPhone: "+1-305-555-0148",
     })
-    .where(and(eq(people.shopId, shop.id), eq(people.id, first.personId)));
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, first.personId)));
   for (let index = 0; index < 10; index++) {
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: `Print passenger ${index + 1}`,

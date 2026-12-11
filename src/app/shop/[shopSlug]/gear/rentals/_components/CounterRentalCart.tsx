@@ -36,9 +36,9 @@ import {
   CART_UNITS_FIELD,
   CONFIRM_FIELD_PREFIX,
   FILL_FIELD_PREFIX,
-  KEPT_CART_UNITS_MAX,
   PAYMENT_FIELD,
   PRICE_FIELD_PREFIX,
+  RENTAL_UNITS_MAX,
   type RentalPayment,
   SET_PRICE_FIELD,
   UNIT_FIELD,
@@ -262,7 +262,7 @@ export function CounterRentalCart({
   };
   // Save the supported cart before per-row fields use up the 80-name draft.
   // Separate price fields let each raw price keep its own value-length budget.
-  const keptPicked = picked.slice(0, KEPT_CART_UNITS_MAX);
+  const keptPicked = picked.slice(0, RENTAL_UNITS_MAX);
   const rowError = (unit: PickerUnit) => counterRentalRowError(unit, refusal, rawFillOf(unit));
   const updateInvoiceAddress = useCallback(() => {
     setInvoiceAddressInvalid(

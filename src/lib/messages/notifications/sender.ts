@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { parseBrandColor } from "@/lib/shop-setup/brand";
 import { shopAddressLines } from "@/lib/shop-setup/shop-address";
 import { shopNameUnderReview } from "@/lib/shop-setup/shop-name-review";
 import { publicAppUrl } from "./app-url";
 import { shopInboundReplyAddress } from "./inbound-address";
 import { type NotificationSender, notificationSenderSchema } from "./kinds";
-import type { NotificationEnvironment } from "./provider";
 
 /**
  * The shop-row columns that become a notification's `sender` profile
@@ -54,7 +54,7 @@ export type ShopSenderSource = {
  */
 export function emailLogoUrl(
   logoUrl: string | null | undefined,
-  env: NotificationEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): string | null {
   const value = logoUrl?.trim();
   if (!value) return null;
@@ -112,7 +112,7 @@ export function deliverableShopContactEmail(shop: {
  */
 export function shopSenderOf(
   shop: ShopSenderSource,
-  env: NotificationEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): NotificationSender | undefined {
   const inboundAddress = shop.inboundEmailToken
     ? shopInboundReplyAddress(shop.inboundEmailToken, env)

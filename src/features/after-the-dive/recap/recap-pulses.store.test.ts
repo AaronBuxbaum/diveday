@@ -1,7 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people, recapPulses, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  recapPulses,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -69,9 +75,9 @@ async function pulseContext(divers = ["Pulse Diver"]) {
   );
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return {
@@ -301,7 +307,7 @@ describe("the shop's panel", () => {
   });
 
   it("keeps a pulse about a departure the shop later took off the board", async () => {
-    // The `diveday:allow-deleted-trips` half of the trips join: the thing the
+    // The `tripsWithDeleted` half of the trips join: the thing the
     // shop was asked to fix outlives the departure it happened on, and
     // filtering here would empty the panel rather than answer it.
     const { db, shop, bookingIds } = await pulseContext();
@@ -309,9 +315,9 @@ describe("the shop's panel", () => {
     const [open] = await listOpenRecapPulses(db, shop.id);
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-07-21T13:30:00.000Z") })
-      .where(eq(trips.id, open.tripId));
+      .where(eq(tripsWithDeleted.id, open.tripId));
     expect((await listOpenRecapPulses(db, shop.id)).map((row) => row.id)).toEqual([open.id]);
   });
 
@@ -330,7 +336,10 @@ describe("the shop's panel", () => {
     if (!otherShop) throw new Error("shop insert failed");
     // The composite key now refuses this row, so lift it for this transaction to probe the read.
     await db.execute(sql`set local session_replication_role = replica`);
-    await db.update(trips).set({ shopId: otherShop.id }).where(eq(trips.id, open.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ shopId: otherShop.id })
+      .where(eq(tripsWithDeleted.id, open.tripId));
 
     expect(await listOpenRecapPulses(db, shop.id)).toHaveLength(0);
   });

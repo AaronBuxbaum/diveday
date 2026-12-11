@@ -1,4 +1,5 @@
 import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type {
@@ -8,15 +9,20 @@ import type {
   PaymentStatus,
 } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  includingDeleted,
   paymentOperationIntents,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
-import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/money/payment-transition";
+import {
+  handMarkRefusedOnCancelledSeat,
+  isFinalPaymentStatus,
+  paymentTransitionRefusal,
+} from "@/lib/money/payment-transition";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
@@ -50,11 +56,12 @@ async function withBookingPaymentLock<T>(
 ): Promise<T | null> {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
-    const [booking] = await tx
-      .select({ id: bookings.id, status: bookings.status })
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ id: bookings.id, status: bookings.status })
+        .from(bookings)
+        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
+    );
     if (!booking) return null;
     return fn(tx, booking);
   });
@@ -181,20 +188,25 @@ export async function setBookingPayment(
   db: DbExecutor,
   input: SetPaymentInput,
 ): Promise<BookingPayment | null> {
-  return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx) => {
+  return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
+    const { operation = "manual_mark" } = input;
+    const byHand = operation === "manual_mark";
+    if (byHand && handMarkRefusedOnCancelledSeat(booking.status, input.status)) return null;
     const now = nowDate();
+    const refundedInFull = input.status === "refunded";
     const next = {
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: input.status,
-      amountCents: input.amountCents ?? null,
-      manualHeldCents:
-        input.manualHeldCents ??
-        (input.provider
-          ? 0
-          : ["paid", "deposit_paid", "partly_refunded"].includes(input.status)
-            ? (input.amountCents ?? 0)
-            : 0),
+      amountCents: refundedInFull ? 0 : (input.amountCents ?? null),
+      manualHeldCents: refundedInFull
+        ? 0
+        : (input.manualHeldCents ??
+          (input.provider
+            ? 0
+            : ["paid", "deposit_paid", "partly_refunded"].includes(input.status)
+              ? (input.amountCents ?? 0)
+              : 0)),
       currency: input.currency,
       provider: input.provider ?? null,
       providerRef: input.providerRef ?? null,
@@ -212,19 +224,18 @@ export async function setBookingPayment(
       (previous?.id ?? null) !== input.expectedPaymentEntryId
     )
       return null;
-    if ((input.operation ?? "manual_mark") === "manual_mark") {
+    if (byHand) {
       const [refund] = await tx
         .select({ id: paymentOperationIntents.id })
         .from(paymentOperationIntents)
         .leftJoin(
-          bookingCheckoutBookings,
+          checkoutBookingsOfEitherPurpose,
           and(
-            eq(bookingCheckoutBookings.shopId, input.shopId),
-            eq(bookingCheckoutBookings.checkoutId, paymentOperationIntents.checkoutId),
-            eq(bookingCheckoutBookings.bookingId, input.bookingId),
+            eq(checkoutBookingsOfEitherPurpose.shopId, input.shopId),
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, paymentOperationIntents.checkoutId),
+            eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),
           ),
         )
-        // diveday:any-checkout-purpose: membership of the seat's held refund source only.
         .where(
           and(
             eq(paymentOperationIntents.shopId, input.shopId),
@@ -232,7 +243,7 @@ export async function setBookingPayment(
             eq(paymentOperationIntents.status, "started"),
             or(
               eq(paymentOperationIntents.bookingId, input.bookingId),
-              eq(bookingCheckoutBookings.bookingId, input.bookingId),
+              eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),
             ),
           ),
         )
@@ -251,7 +262,7 @@ export async function setBookingPayment(
       .values({
         ...next,
         previousStatus: previous?.status ?? null,
-        operation: input.operation ?? "manual_mark",
+        operation,
         occurredAt: now,
       })
       .returning({
@@ -378,7 +389,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     }
     const current = await currentPayment(tx, input.shopId, input.bookingId);
     if (!isFinalPaymentStatus(input.status)) {
-      const refusal = paymentTransitionRefusal(current, input.status);
+      const refusal = paymentTransitionRefusal(current, { status: input.status }, "provider");
       if (input.provider === "stripe" && current && current.providerRef !== input.providerRef) {
         if (await providerSourceWasApplied(tx, input)) return current;
         if (
@@ -502,10 +513,14 @@ export async function paymentsByBooking(db: DbExecutor, shopId: string, bookingI
 /** Current booking payment records for one diver, with the trip that owns each booking. */
 export async function listPersonBookingPayments(db: DbExecutor, shopId: string, personId: string) {
   return db
-    .select({ payment: getViewSelectedFields(bookingPayments), booking: bookings, trip: trips })
+    .select({
+      payment: getViewSelectedFields(bookingPayments),
+      booking: bookings,
+      trip: tripsWithDeleted,
+    })
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookingPayments.shopId, shopId),
@@ -513,7 +528,7 @@ export async function listPersonBookingPayments(db: DbExecutor, shopId: string, 
         eq(bookings.personId, personId),
       ),
     )
-    .orderBy(trips.startsAt);
+    .orderBy(tripsWithDeleted.startsAt);
 }
 
 export type PaymentEntrySeed = {

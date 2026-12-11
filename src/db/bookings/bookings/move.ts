@@ -1,31 +1,31 @@
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
   moveDateRequestOfferBooking,
 } from "@/db/bookings/date-request-offer-bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   inboundMessages,
-  people,
-  rollCallEvents,
+  includingRemoved,
+  peopleWithRemoved,
+  seatMarks,
   tripHelpRequests,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   liveBookingJoin,
@@ -122,7 +122,7 @@ export type MoveBookingOutcome =
 async function moveAdmissionRefusal(
   tx: DbExecutor,
   shopId: string,
-  target: typeof trips.$inferSelect,
+  target: typeof tripsWithDeleted.$inferSelect,
   booking: typeof bookings.$inferSelect,
 ): Promise<Extract<MoveBookingOutcome, { ok: false }> | null> {
   // Capacity, participant type, course ratio, and admission are checked under
@@ -217,12 +217,12 @@ async function moveBookingIn(
     tx
       .select()
       .from(trips)
-      .where(and(eq(trips.id, id), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, id), eq(trips.shopId, shopId)))
       .limit(1);
   const lockSource = () => tripRow(fromTripId).for("no key update");
   const lockTarget = () => tripRow(toTripId).for("update");
-  let source: typeof trips.$inferSelect | undefined;
-  let target: typeof trips.$inferSelect | undefined;
+  let source: typeof tripsWithDeleted.$inferSelect | undefined;
+  let target: typeof tripsWithDeleted.$inferSelect | undefined;
   if (fromTripId < toTripId) {
     [source] = await lockSource();
     [target] = await lockTarget();
@@ -243,14 +243,18 @@ async function moveBookingIn(
         })
       : null;
   if (typeof dateRequestOffer === "string") return { ok: false, reason: dateRequestOffer };
-  const [booking] = await tx
-    .select()
-    .from(bookings)
-    .where(
-      and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), eq(bookings.tripId, fromTripId)),
-    )
-    .limit(1)
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(bookings.tripId, fromTripId),
+        ),
+      ),
+  );
   if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
   // **A seat the desk turned away moves too** (layer 3 review, dde-2 #3):
   // the desk's money line sends staff here before the boat leaves. It lands booked on
@@ -322,11 +326,9 @@ async function moveBookingIn(
     .limit(1);
   if (teamed) return { ok: false, reason: "on_buddy_team" };
   const [rolled] = await tx
-    .select({ id: rollCallEvents.id })
-    .from(rollCallEvents)
-    .where(
-      and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.bookingId, booking.id)),
-    )
+    .select({ id: seatMarks.id })
+    .from(seatMarks)
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, booking.id)))
     .limit(1);
   if (rolled) return { ok: false, reason: "roll_call_started" };
 
@@ -443,32 +445,30 @@ async function moveBookingIn(
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.
   const linked = tx
-    .select({ id: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the update below names the fare.
+    .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.bookingId, booking.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, booking.id),
       ),
     );
   await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "pending"),
-        fareCheckout(),
-        inArray(bookingCheckouts.id, linked),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        inArray(checkoutsOfEitherPurpose.id, linked),
       ),
     );
 
   const [person] = await tx
-    .select({ fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: the seat's own diver, named on both trails.
-    .where(and(eq(people.id, booking.personId), eq(people.shopId, shopId)))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   // Each departure's trail says what happened to its own roster, committed
   // with the move so neither line can be missing from the log. The same two
@@ -566,9 +566,15 @@ export async function moveParty(
       // Both trips, in id order, before any seat (the lock order `moveBookingIn` keeps).
       const lock = (id: string, mode: "update" | "no key update") =>
         tx
-          .select({ id: trips.id })
-          .from(trips)
-          .where(and(eq(trips.id, id), eq(trips.shopId, shopId), liveTrip()))
+          .select({ id: tripsWithDeleted.id })
+          .from(tripsWithDeleted)
+          .where(
+            and(
+              eq(tripsWithDeleted.id, id),
+              eq(tripsWithDeleted.shopId, shopId),
+              isNull(tripsWithDeleted.deletedAt),
+            ),
+          )
           .limit(1)
           .for(mode);
       if (fromTripId < toTripId) {
@@ -578,33 +584,34 @@ export async function moveParty(
         await lock(toTripId, "update");
         await lock(fromTripId, "no key update");
       }
-      const [lead] = await tx
-        .select({ id: bookings.id })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.id, leadBookingId),
-            eq(bookings.shopId, shopId),
-            eq(bookings.tripId, fromTripId),
-            seatNotCancelled,
+      const [lead] = await lockSeatRows(
+        tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.id, leadBookingId),
+              eq(bookings.shopId, shopId),
+              eq(bookings.tripId, fromTripId),
+              seatNotCancelled,
+            ),
           ),
-        )
-        .limit(1)
-        .for("update");
+      );
       const followers = lead
-        ? await tx
-            .select({ id: bookings.id })
-            .from(bookings)
-            .where(
-              and(
-                eq(bookings.shopId, shopId),
-                eq(bookings.partyLeadBookingId, leadBookingId),
-                seatNotCancelled,
-              ),
-            )
-            // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
-            .orderBy(asc(bookings.createdAt), asc(bookings.id))
-            .for("update")
+        ? await lockSeatRows(
+            tx
+              .select({ id: bookings.id })
+              .from(bookings)
+              .where(
+                and(
+                  eq(bookings.shopId, shopId),
+                  eq(bookings.partyLeadBookingId, leadBookingId),
+                  seatNotCancelled,
+                ),
+              )
+              // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
+              .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+          )
         : [];
       if (!lead || followers.length === 0) {
         return {
@@ -659,36 +666,40 @@ export async function listSeatMoveTargets(
   const [trip] = await db
     .select({ courseId: trips.courseId })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return [];
   const rows = await db
     .select({
-      id: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      capacity: trips.capacity,
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      capacity: tripsWithDeleted.capacity,
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
       held: sql<number>`count(${bookings.id})::int`,
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        eq(trips.conditionsHold, false),
-        eq(trips.isRehearsal, false),
-        ne(trips.id, tripId),
-        gt(trips.startsAt, now),
-        trip.courseId ? eq(trips.courseId, trip.courseId) : isNull(trips.courseId),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          eq(tripsWithDeleted.conditionsHold, false),
+          eq(tripsWithDeleted.isRehearsal, false),
+          ne(tripsWithDeleted.id, tripId),
+          gt(tripsWithDeleted.startsAt, now),
+          trip.courseId
+            ? eq(tripsWithDeleted.courseId, trip.courseId)
+            : isNull(tripsWithDeleted.courseId),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt))
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(limit);
   return rows.map(
     ({

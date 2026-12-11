@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,9 +28,9 @@ it("refuses an existing link when its booking remains on a merged-away subject",
     .where(eq(bookings.id, created.bookingId));
   if (!booking) throw new Error("expected booking subject");
   const [survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Merged Subject Survivor" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!survivor) throw new Error("expected survivor");
   const issued = await issueBookingCapability(db, {
     shopId: shop.id,
@@ -40,14 +40,14 @@ it("refuses an existing link when its booking remains on a merged-away subject",
   if (!issued) throw new Error("expected capability");
   const now = nowDate();
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       mergedIntoPersonId: survivor.id,
       mergedAt: now,
       mergedByPersonId: survivor.id,
       deletedAt: now,
     })
-    .where(eq(people.id, booking.personId));
+    .where(eq(peopleWithRemoved.id, booking.personId));
 
   expect(
     await verifyBookingCapability(db, { token: issued.token, purpose: "readiness" }),

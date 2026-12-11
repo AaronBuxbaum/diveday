@@ -14,7 +14,12 @@ import {
 } from "@/components/ui/form";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ageOnDate, isMinorOnDate, maxPlausibleBirthDate } from "@/lib/people/age";
+import {
+  ageOnDate,
+  isMinorOnDate,
+  MIN_PLAUSIBLE_BIRTH_DATE,
+  maxPlausibleBirthDate,
+} from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { savePersonAction } from "../details-actions";
@@ -171,10 +176,8 @@ export function DiverDetailsGroup({
           <DateField
             id="diver-date-of-birth"
             name="dateOfBirth"
-            // Mirrors the server-side plausibility bound so a mistyped year
-            // is caught in the field, not by a redirect to `?notice=invalid`.
             max={maxPlausibleBirthDate()}
-            min="1900-01-01"
+            min={MIN_PLAUSIBLE_BIRTH_DATE}
             defaultValue={diver.person.dateOfBirth ?? ""}
           />
         </Field>

@@ -1,24 +1,20 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { listShopIncidentReports } from "@/db/safety/incident-reports";
+import { crewMarks, seatMarks } from "@/db/schema";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips/trips";
@@ -63,7 +59,6 @@ export async function getSafetyMonth(
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.status, "scheduled"),
           gte(trips.startsAt, from),
@@ -78,16 +73,15 @@ export async function getSafetyMonth(
 
   const [certOverrideRow] = await db
     .select({ n: count() })
-    .from(activityEvents)
-    // diveday:allow-staff-events: Owner/manager safety totals count staff certification overrides; no activity lines leave this reader.
+    .from(activityEventsAllAudiences)
 
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.code, "participant_type_changed"),
-        sql`${activityEvents.params}->>'certCheck' = 'overridden'`,
-        gte(activityEvents.occurredAt, from),
-        lt(activityEvents.occurredAt, to),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.code, "participant_type_changed"),
+        sql`${activityEventsAllAudiences.params}->>'certCheck' = 'overridden'`,
+        gte(activityEventsAllAudiences.occurredAt, from),
+        lt(activityEventsAllAudiences.occurredAt, to),
       ),
     );
   const certOverrides = certOverrideRow?.n ?? 0;
@@ -120,48 +114,39 @@ export async function getSafetyMonth(
           tripRole: tripAssignments.tripRole,
         })
         .from(tripAssignments)
-        .innerJoin(people, eq(people.id, tripAssignments.personId))
-        .where(and(inArray(tripAssignments.tripId, tripIds), eq(people.shopId, shopId))),
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, tripAssignments.personId),
+        )
+        .where(and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId))),
     () =>
       db
         .select({
-          tripId: rollCallEvents.tripId,
-          subjectId: markBookingId(),
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
+          tripId: seatMarks.tripId,
+          subjectId: markBookingId(seatMarks),
+          checkpoint: seatMarks.checkpoint,
+          status: seatMarks.status,
         })
-        .from(rollCallEvents)
+        .from(seatMarks)
         // A seat cancelled after the boat left keeps its events; they must not
         // answer for a roster it is no longer on (as `listRollCallGaps` reads).
-        .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            seatMarks(),
-            inArray(rollCallEvents.tripId, tripIds),
-          ),
-        )
-        .orderBy(...oldestMarkFirst()),
+        .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
+        .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, tripIds)))
+        .orderBy(...oldestMarkFirst(seatMarks)),
     () =>
       db
         .select({
-          tripId: rollCallEvents.tripId,
-          subjectId: markCrewPersonId(),
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
-          credentialSnapshot: rollCallEvents.credentialSnapshot,
-          credentialSnapshotStartedAt: rollCallEvents.credentialSnapshotStartedAt,
-          credentialSnapshotCapturedAt: rollCallEvents.credentialSnapshotCapturedAt,
+          tripId: crewMarks.tripId,
+          subjectId: markCrewPersonId(crewMarks),
+          checkpoint: crewMarks.checkpoint,
+          status: crewMarks.status,
+          credentialSnapshot: crewMarks.credentialSnapshot,
+          credentialSnapshotStartedAt: crewMarks.credentialSnapshotStartedAt,
+          credentialSnapshotCapturedAt: crewMarks.credentialSnapshotCapturedAt,
         })
-        .from(rollCallEvents)
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            crewMarks(),
-            inArray(rollCallEvents.tripId, tripIds),
-          ),
-        )
-        .orderBy(...oldestMarkFirst()),
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+        .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
 
   const crewIds = [...new Set(crew.map((row) => row.personId))];
@@ -169,17 +154,23 @@ export async function getSafetyMonth(
     ? await queryAll(db, [
         () =>
           db
-            .select({ id: people.id, fullName: people.fullName })
-            .from(people)
-            // diveday:allow-deleted-people: names for crew already on these trips; removed or not, they were aboard.
-            .where(and(eq(people.shopId, shopId), inArray(people.id, crewIds))),
+            .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+            .from(includingRemoved(peopleWithRemoved))
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, crewIds)),
+            ),
         // The standing roles, which name the job when the roster does not.
         () =>
           db
             .select({ personId: personRoles.personId, role: personRoles.role })
             .from(personRoles)
-            .innerJoin(people, eq(people.id, personRoles.personId))
-            .where(and(eq(people.shopId, shopId), inArray(personRoles.personId, crewIds))),
+            .innerJoin(
+              includingRemoved(peopleWithRemoved),
+              eq(peopleWithRemoved.id, personRoles.personId),
+            )
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.personId, crewIds)),
+            ),
       ])
     : [[], []];
 

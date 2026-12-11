@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { fileScopedShopContext } from "@/test/db";
 import { basePatch, revisionOf } from "./trip-revision.test-support";
@@ -29,9 +29,9 @@ describe("trips_revision_follows_the_clock", () => {
     expect(trip.revision).toBe(0);
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date("2030-09-05T13:00:00.000Z") })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await revisionOf(db, shop.id, trip.id)).toBe(1);
   });
@@ -40,9 +40,9 @@ describe("trips_revision_follows_the_clock", () => {
     const { db, shop, trip } = await departure();
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ title: "Revision — retitled by hand", startsAt: trip.startsAt })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await revisionOf(db, shop.id, trip.id)).toBe(0);
   });
@@ -51,9 +51,9 @@ describe("trips_revision_follows_the_clock", () => {
     const { db, shop, trip } = await departure();
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: new Date("2030-09-05T17:00:00.000Z") })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await revisionOf(db, shop.id, trip.id)).toBe(0);
   });

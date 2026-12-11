@@ -33,7 +33,7 @@ vi.mock("@/i18n/request", async () => {
 const { getDb } = await import("@/db/client");
 const { GET } = await import("./route");
 const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-const { courses, shops, trips, tripScheduleDays } = await import("@/db/schema");
+const { courses, shops, tripsWithDeleted, tripScheduleDays } = await import("@/db/schema");
 const { eq } = await import("drizzle-orm");
 
 /** The seeded demo's next departure, with the fields this route reads set. */
@@ -44,14 +44,14 @@ async function aDeparture(meetingPoint: { label: string; address: string } | nul
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find((row) => !row.courseId);
   if (!trip) throw new Error("seed has no upcoming departure");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date("2030-08-05T13:00:00Z"),
       endsAt: new Date("2030-08-05T17:30:00Z"),
       meetingPointLabel: meetingPoint?.label ?? null,
       meetingPointAddress: meetingPoint?.address ?? null,
     })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   return { db, shop, tripId: trip.id };
 }
 
@@ -90,14 +90,14 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
     if (!trip?.course) throw new Error("seed has no Open Water session");
     await db.update(shops).set({ dockCallMinutes: 30 }).where(eq(shops.id, shop.id));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date("2026-11-20T13:00:00Z"),
         endsAt: new Date("2026-11-22T21:00:00Z"),
         meetingPointLabel: null,
         meetingPointAddress: null,
       })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, trip.id));
     await db.insert(tripScheduleDays).values(
       [20, 21, 22].map((date, index) => ({
@@ -146,9 +146,9 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
         })
         .where(eq(courses.id, course.id));
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ courseId: course.id, meetingPointLabel: label, meetingPointAddress: address })
-        .where(eq(trips.id, tripId));
+        .where(eq(tripsWithDeleted.id, tripId));
       await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, tripId));
       const file = await fetchIcs(shop.slug, tripId);
       expect(file.match(/BEGIN:VEVENT/g)).toHaveLength(1);
@@ -196,9 +196,9 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
   it("has no file for a rehearsal, which has no public URL", async () => {
     const { db, shop, tripId } = await aDeparture(null);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true, priceCents: null })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     const response = await GET(
       new Request(`https://diveday.example/s/${shop.slug}/trips/${tripId}/calendar`) as never,
       { params: Promise.resolve({ shopSlug: shop.slug, id: tripId }) },

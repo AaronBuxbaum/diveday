@@ -34,7 +34,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { reviewAnswered, reviewsSection } from "./check-pr-body.mjs";
-import { areasOf, escapeHtml, isTestFile, ruleFileKind } from "./guardrail-areas.mjs";
+import {
+  areasOf,
+  escapeHtml,
+  isTestFile,
+  ruleFileKind,
+  SNAPSHOT_FILE,
+} from "./guardrail-areas.mjs";
 import { bodySection } from "./risk-card.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { parseNameStatus } from "./warn-untested-logic.mjs";
@@ -262,6 +268,11 @@ export function statementOf(body) {
   return text.length >= 20 && !GENERIC_NONE.test(text) ? text : "";
 }
 
+/** Whether a biome.json patch adds a `"!…"` line, which exempts a path from the rules it scopes. */
+const addsExclusion = (file, hunks) =>
+  file === "biome.json" &&
+  hunks.some((hunk) => hunk.file === file && hunk.added.some((line) => /^\s*"!/.test(line)));
+
 /** Rule files that decide what every later change is told or allowed to skip. */
 const JUDGES = new Set(["verdict", "allowlist", "policy"]);
 
@@ -319,6 +330,21 @@ export function refereeReport({ changes, before, after, hunks, body }) {
 
   for (const change of changes) {
     if (!isTestFile(change.path)) continue;
+    if (SNAPSHOT_FILE.test(change.path)) {
+      if (change.status === "A" || change.removed === 0) continue;
+      loosens += 1;
+      record(
+        change.path,
+        item(
+          change.path,
+          change.status === "D"
+            ? "A stored snapshot was deleted: the expected answers it held are gone"
+            : `A stored snapshot's expected answer changed (${plural(change.removed, "line")} removed, ${change.added} added)`,
+          "Was the old answer wrong, or was the code made to fit?",
+        ),
+      );
+      continue;
+    }
     if (change.status === "D") {
       if (sourceFor(change.path).some((source) => deleted.has(source))) continue;
       const loss = testLoss(before(change.path) ?? "", null);
@@ -464,6 +490,9 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     } else if (change.status === "D") {
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "removed" });
+    } else if (kind.kind === "lint" && addsExclusion(change.path, hunks)) {
+      loosens += 1;
+      ruleEdits.push({ ...change, ...kind, how: "exempted" });
     } else if (
       kind.kind === "allowlist"
         ? change.added > 0
@@ -500,6 +529,14 @@ export function refereeReport({ changes, before, after, hunks, body }) {
           "Does the edit make a bad change easier to merge or harder to see?",
         ),
       );
+    } else if (edit.how === "exempted") {
+      needsEyes.push(
+        item(
+          edit.path,
+          'A lint rule\'s scope gained an exclusion (a `"!…"` line): a file or folder it judged is now exempt',
+          "Why may that path skip the rule?",
+        ),
+      );
     } else if (edit.how === "grew") {
       watch.push(
         `${edit.words[0].toUpperCase()}${edit.words.slice(1)} grew by ${plural(edit.added, "line")} (\`${edit.path}\`); an added line can switch a check off, so this is not counted as protection.`,
@@ -520,7 +557,9 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-/.test(line),
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|including(?:Removed|Deleted)\(/.test(
+            line,
+          ),
         )
         .map(() => hunk.file),
     );
@@ -606,10 +645,14 @@ export function reportFor({ base, head, body }) {
     added: numstat.get(file)?.added ?? 0,
     removed: numstat.get(file)?.removed ?? 0,
   }));
-  // Test files, for changed answers, and product files, for new switched-off rules.
+  // Test files, for changed answers; product files, for new switched-off rules; biome.json, for
+  // an added exclusion.
   const interesting = changes
     .filter((change) => change.status !== "D")
-    .filter((change) => isTestFile(change.path) || /^src\//.test(change.path))
+    .filter(
+      (change) =>
+        isTestFile(change.path) || /^src\//.test(change.path) || change.path === "biome.json",
+    )
     .map((change) => change.path);
   const patch =
     interesting.length > 0 ? git(["diff", "-U0", "--no-renames", range, "--", ...interesting]) : "";

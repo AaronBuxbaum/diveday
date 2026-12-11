@@ -143,9 +143,7 @@ export async function sendStaffReply(
   const [person] = await db
     .select({ locale: people.locale })
     .from(people)
-    .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!shop || !person) return { status: "refused", reason: "message_not_found" };
 
@@ -336,9 +334,7 @@ export async function sendWhatsAppReopen(
   const [person] = await db
     .select({ locale: people.locale })
     .from(people)
-    .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!shop || !person) return { status: "refused", reason: "message_not_found" };
 

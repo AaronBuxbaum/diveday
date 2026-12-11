@@ -14,7 +14,8 @@ red run. Each rule names what enforces it; the reasoning and the incidents are i
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
   `pnpm e2e:build`; `scripts/guard-bash.mjs` refuses the bare form.
 - **A test that writes shop-wide settings takes `privateShop`** (`e2e/fixtures.ts`), never a
-  `finally` that puts the setting back; `/api/test/reset` restores the schedule, not the
+  `finally` that puts the setting back; a fact that writes a table the reset keeps is `privateOnly`, and
+  `/api/test/shop` refuses it on the shared shop (`src/test/shop-facts/index.shared-shop.test.ts`); `/api/test/reset` restores the schedule, not the
   configuration (`RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`; ADR
   20260815-per-test-private-shops).
 - **No timing guesses**: `waitForTimeout`, `networkidle`, spec-level `retries:` and retry loops fail
@@ -64,7 +65,7 @@ red run. Each rule names what enforces it; the reasoning and the incidents are i
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
   `pnpm check:route-coverage`.
 - **Fixtures**: `staffContext.newPage()` and the exported fixtures (`pnpm check:e2e-fixtures`).
-- **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text.
+- **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
 - **Visual baselines live in S3 by commit**, rendered on CI's Linux runners (ADR
   20260729-reg-suit-visual-regression); approving a change is saying in the PR why the pixels moved.
   A capture whose test you rename or delete reads as deleted, not as a lost capture; one whose test

@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { people, processorErasureObligations, shopStripeAccounts, shops } from "@/db/schema/index";
+import {
+  peopleWithRemoved,
+  processorErasureObligations,
+  shopStripeAccounts,
+  shops,
+} from "@/db/schema/index";
 import type { CustomerProvider, DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { setLogSink } from "@/lib/platform/log";
 import { fileScopedShopContext } from "@/test/db";
@@ -47,9 +52,9 @@ const SESSION = (externalId: string, stripeAccountId = "acct_test") => ({
 
 async function personIdByName(db: AppDb, shopId: string, fullName: string) {
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)));
   if (!row) throw new Error(`seed person missing: ${fullName}`);
   return row.id;
 }
@@ -69,7 +74,7 @@ async function twoShops() {
     .returning();
   if (!otherShop) throw new Error("second shop insert failed");
   const [otherPerson] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: otherShop.id, fullName: "Other Diver" })
     .returning();
   if (!otherPerson) throw new Error("second shop person insert failed");

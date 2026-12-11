@@ -1,18 +1,33 @@
-import { and, asc, eq, exists, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  getViewSelectedFields,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
+  includingRemoved,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   tripHelpRequests,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
 import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
@@ -32,7 +47,6 @@ const helperPerson = alias(people, "help_request_helper");
 function helperStillServes(db: DbExecutor) {
   return and(
     eq(helperPerson.id, tripHelpRequests.helperPersonId),
-    isNull(helperPerson.deletedAt),
     exists(
       db
         .select({ one: sql`1` })
@@ -103,7 +117,6 @@ export async function getHelpRequestForBooking(
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripHelpRequests.tripId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         ne(tripHelpRequests.status, "withdrawn"),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
@@ -166,13 +179,13 @@ export async function listTodayHelpWork(
   const rows = await db
     .select({
       request: tripHelpRequests,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       helperPersonName: helperPerson.fullName,
-      trip: trips,
+      trip: getViewSelectedFields(trips),
     })
     .from(tripHelpRequests)
     .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
     .leftJoin(helperPerson, and(eq(helperPerson.shopId, shopId), helperStillServes(db)))
     .where(
@@ -181,9 +194,8 @@ export async function listTodayHelpWork(
         inArray(tripHelpRequests.tripId, tripIds),
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripHelpRequests.tripId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         inArray(tripHelpRequests.status, [...activeStatuses, "handled"]),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
@@ -193,7 +205,7 @@ export async function listTodayHelpWork(
     .orderBy(
       asc(trips.startsAt),
       asc(tripHelpRequests.createdAt),
-      asc(people.fullName),
+      asc(peopleWithRemoved.fullName),
       asc(tripHelpRequests.id),
     );
   const openRows = rows.filter(({ request }) => request.status !== "handled");
@@ -208,9 +220,7 @@ export async function listTodayHelpWork(
           and(
             inArray(tripAssignments.tripId, [...tripIds]),
             eq(trips.shopId, shopId),
-            liveTrip(),
             eq(people.shopId, shopId),
-            livePerson(),
             inArray(personRoles.role, [...STAFF_ROLES]),
           ),
         )
@@ -299,22 +309,22 @@ export async function recordHelpRequest(
           helpRequestsOn: shops.helpRequestsEnabled,
         })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .innerJoin(shops, eq(shops.id, bookings.shopId))
         .where(
           and(
             eq(bookings.id, input.bookingId),
             eq(bookings.shopId, input.shopId),
-            eq(trips.shopId, input.shopId),
-            liveTrip(),
-            eq(bookings.tripId, trips.id),
+            eq(tripsWithDeleted.shopId, input.shopId),
+            isNull(tripsWithDeleted.deletedAt),
+            eq(bookings.tripId, tripsWithDeleted.id),
             seatNotCancelled,
-            eq(trips.status, "scheduled"),
-            gt(trips.endsAt, now),
+            eq(tripsWithDeleted.status, "scheduled"),
+            gt(tripsWithDeleted.endsAt, now),
           ),
         )
         .limit(1)
-        .for("update", { of: trips });
+        .for("update", { of: tripsWithDeleted });
       if (!booking) return { ok: false, reason: "unavailable" };
       // **Help requests are a Features switch.** Off, nobody asks for a new one;
       // a request already open stays on Today until the crew handles it, and
@@ -442,18 +452,18 @@ async function isEligibleHelper(
   helperPersonId: string,
 ): Promise<boolean> {
   const [helper] = await tx
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .innerJoin(
       tripAssignments,
-      and(eq(tripAssignments.personId, people.id), eq(tripAssignments.tripId, tripId)),
+      and(eq(tripAssignments.personId, peopleWithRemoved.id), eq(tripAssignments.tripId, tripId)),
     )
     .where(
       and(
-        eq(people.id, helperPersonId),
-        eq(people.shopId, shopId),
-        livePerson(),
+        eq(peopleWithRemoved.id, helperPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     )
@@ -484,8 +494,8 @@ export async function assignHelpRequestHelper(
       .select({ request: tripHelpRequests })
       .from(tripHelpRequests)
       .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripHelpRequests.tripId))
       .where(
         and(
           eq(tripHelpRequests.id, input.requestId),
@@ -494,13 +504,13 @@ export async function assignHelpRequestHelper(
           eq(tripHelpRequests.status, input.expectedStatus),
           eq(bookings.shopId, input.shopId),
           eq(bookings.tripId, tripHelpRequests.tripId),
-          eq(trips.shopId, input.shopId),
-          liveTrip(),
-          eq(people.shopId, input.shopId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          eq(peopleWithRemoved.shopId, input.shopId),
           inArray(tripHelpRequests.status, [...activeStatuses]),
           seatNotCancelled,
-          eq(trips.status, "scheduled"),
-          gt(trips.endsAt, now),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.endsAt, now),
         ),
       )
       .limit(1)
@@ -559,7 +569,7 @@ export async function completeHelpRequest(
       .select({ request: tripHelpRequests })
       .from(tripHelpRequests)
       .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-      .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripHelpRequests.tripId))
       .where(
         and(
           eq(tripHelpRequests.id, input.requestId),
@@ -570,10 +580,10 @@ export async function completeHelpRequest(
           eq(bookings.shopId, input.shopId),
           eq(bookings.tripId, tripHelpRequests.tripId),
           seatNotCancelled,
-          eq(trips.shopId, input.shopId),
-          liveTrip(),
-          eq(trips.status, "scheduled"),
-          gt(trips.endsAt, now),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.endsAt, now),
         ),
       )
       .limit(1)
@@ -646,7 +656,7 @@ export async function undoHelpRequestCompletion(
       .select({ request: tripHelpRequests })
       .from(tripHelpRequests)
       .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-      .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripHelpRequests.tripId))
       .where(
         and(
           eq(tripHelpRequests.id, input.requestId),
@@ -657,10 +667,10 @@ export async function undoHelpRequestCompletion(
           eq(bookings.shopId, input.shopId),
           eq(bookings.tripId, tripHelpRequests.tripId),
           seatNotCancelled,
-          eq(trips.shopId, input.shopId),
-          liveTrip(),
-          eq(trips.status, "scheduled"),
-          gt(trips.endsAt, now),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.endsAt, now),
         ),
       )
       .limit(1)
@@ -729,13 +739,13 @@ export async function releaseHelpRequestsOfPerson(
 ): Promise<void> {
   const now = input.now ?? nowDate();
   const departures = await tx
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, input.shopId),
-        liveTrip(),
-        gt(trips.endsAt, now),
+        eq(tripsWithDeleted.shopId, input.shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        gt(tripsWithDeleted.endsAt, now),
         or(
           exists(
             tx
@@ -743,7 +753,7 @@ export async function releaseHelpRequestsOfPerson(
               .from(tripAssignments)
               .where(
                 and(
-                  eq(tripAssignments.tripId, trips.id),
+                  eq(tripAssignments.tripId, tripsWithDeleted.id),
                   eq(tripAssignments.personId, input.personId),
                 ),
               ),
@@ -754,7 +764,7 @@ export async function releaseHelpRequestsOfPerson(
               .from(tripHelpRequests)
               .where(
                 and(
-                  eq(tripHelpRequests.tripId, trips.id),
+                  eq(tripHelpRequests.tripId, tripsWithDeleted.id),
                   eq(tripHelpRequests.helperPersonId, input.personId),
                 ),
               ),
@@ -762,7 +772,7 @@ export async function releaseHelpRequestsOfPerson(
         ),
       ),
     )
-    .orderBy(asc(trips.id))
+    .orderBy(asc(tripsWithDeleted.id))
     .for("update");
   if (departures.length === 0) return;
   await tx

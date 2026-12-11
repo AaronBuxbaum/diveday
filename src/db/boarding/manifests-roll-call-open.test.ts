@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rollCallEvents, shops, tripAssignments, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, shops, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripManifest,
@@ -32,8 +33,8 @@ async function reefDeparture() {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("demo staff missing");
   // Start from a departure nobody has counted on, whatever the seed recorded.
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
   await db
     .insert(tripAssignments)
     .values({ tripId: reef.id, personId: staff.person.id })
@@ -42,7 +43,10 @@ async function reefDeparture() {
 }
 
 async function cancel(tripId: string) {
-  await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set(calledOffColumns())
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 describe("rollCallOpenOnTrip", () => {
@@ -169,9 +173,9 @@ describe("rollCallOpenOnTrip", () => {
     const { db, shop, reef, bookingId, staffId } = await reefDeparture();
     const cancelledAt = nowDate();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const offline = (occurredAt: Date, clientEventId: string) =>
       recordCrewRollCall(db, {
         shopId: shop.id,

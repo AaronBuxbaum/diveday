@@ -1,3 +1,4 @@
+import { majorToMinor } from "@/lib/money/money";
 import { earlyAccessPriceAmount } from "@/lib/public-site/marketing";
 
 /** Configured monthly fee plus a share of money recorded received by any method. */
@@ -13,7 +14,7 @@ export type PricingPlanSource = (typeof PRICING_PLAN_SOURCES)[number];
  * (`earlyAccessPrice`, H-20260724-public-founding-shop-price's single source), never restated. The config's
  * legacy fallback, and the amount the existing `BILLING_STRIPE_PRICE_ID` charges.
  */
-export const FLAT_MONTHLY_CENTS = Math.round(Number(earlyAccessPriceAmount) * 100);
+export const FLAT_MONTHLY_CENTS = majorToMinor(Number(earlyAccessPriceAmount), "usd");
 
 /** The bounds every number in the config (and every per-shop deal) is held to. */
 export const PRICING_BOUNDS = {

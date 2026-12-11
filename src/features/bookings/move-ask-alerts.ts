@@ -3,7 +3,7 @@ import { roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { moveAskAlertDue } from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
@@ -71,9 +71,8 @@ export async function alertStaffToMoveAsk(
           eq(inboundMessages.channel, "page"),
           isNull(inboundMessages.answeredAt),
           isNull(inboundMessages.deletedAt),
-          liveTrip(),
           // A practice departure's ask is the drill's, never anyone's inbox.
-          notRehearsal(),
+          notRehearsal(trips),
         ),
       )
       .limit(1);

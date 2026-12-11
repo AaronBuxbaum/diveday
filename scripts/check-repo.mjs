@@ -12,13 +12,13 @@
 // spawns is `GUARDS` in scripts/rules-registry.mjs, the one index of the repo's written rules;
 // `--list` prints that index (every guard and rule test, the sentence it holds, its holder).
 
-import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkRepoRecord, checkRepoSummary, guardDocLine } from "./repo-check-report.mjs";
 import { GUARDS, renderRegistry, rulesRegistry } from "./rules-registry.mjs";
+import { captureBoundedAsync } from "./subprocess.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -34,47 +34,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // (.github/workflows/follow-ups.yml) and as `pnpm check:follow-ups`.
 const CHECK_TIMEOUT_MS = 90_000;
 
-function runCheck(label, scriptFile) {
-  return new Promise((resolve) => {
-    const scriptPath = path.join(__dirname, scriptFile);
-    // `detached: true` makes the child its own process-group leader, so a timeout can
-    // kill the whole tree (e.g. a `git`/`spawnSync` grandchild a check shells out to) via
-    // the negative-pid form below — killing just the immediate child would otherwise
-    // leave a wedged grandchild running as an orphan, un-diagnosed and un-detected.
-    const child = spawn(process.execPath, [scriptPath], {
-      cwd: path.join(__dirname, ".."),
-      stdio: ["ignore", "pipe", "pipe"],
-      detached: true,
-    });
-
-    const stdoutChunks = [];
-    const stderrChunks = [];
-    child.stdout.on("data", (chunk) => stdoutChunks.push(chunk));
-    child.stderr.on("data", (chunk) => stderrChunks.push(chunk));
-
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {
-        child.kill("SIGKILL");
-      }
-    }, CHECK_TIMEOUT_MS);
-
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      resolve({
-        label,
-        scriptFile,
-        code: timedOut ? 1 : code,
-        stdout: Buffer.concat(stdoutChunks).toString("utf8").trim(),
-        stderr: timedOut
-          ? `check:${label} timed out after ${CHECK_TIMEOUT_MS / 1000}s and was killed (this check should never take this long — a subprocess it shells out to is likely wedged)\n${Buffer.concat(stderrChunks).toString("utf8").trim()}`.trim()
-          : Buffer.concat(stderrChunks).toString("utf8").trim(),
-      });
-    });
+async function runCheck(label, scriptFile) {
+  const result = await captureBoundedAsync(process.execPath, [path.join(__dirname, scriptFile)], {
+    cwd: path.join(__dirname, ".."),
+    timeoutMs: CHECK_TIMEOUT_MS,
   });
+  return {
+    label,
+    scriptFile,
+    code: result.timedOut ? 1 : result.status,
+    stdout: result.stdout,
+    stderr: result.timedOut
+      ? `check:${label} timed out after ${CHECK_TIMEOUT_MS / 1000}s and was killed (this check should never take this long — a subprocess it shells out to is likely wedged)\n${result.stderr}`.trim()
+      : result.stderr,
+  };
 }
 
 if (process.argv.includes("--list")) {

@@ -201,7 +201,8 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     functions: [
       "bookings/bookings/course-seats.ts:tripCourseCrewCounts",
       "bookings/bookings/course-seats.ts:courseSeatRefusal",
-      "money/checkouts/settle.ts:lockSeatsInOrder",
+      "bookings/seat-locks.ts:lockSeatsInOrder",
+      "bookings/seat-locks.ts:lockDeparture",
       "trips/departure-notes.ts:lastDayStartsAt",
       "sites/dive-site-photos.ts:diveSitePhotosNoOtherSiteHolds",
       "sites/dive-site-photos.ts:diveSitePhotoStillHeld",

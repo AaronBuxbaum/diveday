@@ -26,7 +26,6 @@ describe("getDiverProfile's dive-day and day-out flags", () => {
           eq(bookings.participantType, "diver"),
           isNull(bookings.identityUnconfirmedAt),
           eq(trips.status, "scheduled"),
-          isNull(trips.deletedAt),
         ),
       )
       .limit(1);

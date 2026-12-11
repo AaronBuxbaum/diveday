@@ -25,6 +25,7 @@ import {
   type StructuredResult,
 } from "@/lib/ai/claude/structured";
 import { periodBounds } from "@/lib/platform/cost-guardrails";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
@@ -64,12 +65,10 @@ import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
  * reservation for the same reason.
  */
 
-type AssistEnvironment = Readonly<Record<string, string | undefined>>;
-
 export type AssistOptions = {
   /** A test's provider. Absent, the provider comes from `ANTHROPIC_API_KEY`. */
   readonly provider?: ClaudeProvider;
-  readonly env?: AssistEnvironment;
+  readonly env?: Environment;
   readonly now?: Date;
   /**
    * When the caller read the words it sends, for a caller that reads first and
@@ -83,7 +82,7 @@ export type AssistOptions = {
 const FEATURE_KEY = /^[a-z][a-z0-9_]{1,47}$/;
 
 function providerFor(options: AssistOptions): ClaudeProvider | null {
-  return options.provider ?? claudeProviderFromEnv(options.env ?? process.env);
+  return options.provider ?? claudeProviderFromEnv(options.env ?? liveEnvironment());
 }
 
 /**
@@ -94,7 +93,7 @@ function providerFor(options: AssistOptions): ClaudeProvider | null {
  */
 function withE2eFixture(shopId: string, options: AssistOptions): AssistOptions {
   if (options.provider) return options;
-  const provider = e2eClaudeFixtureProvider(shopId, options.env ?? process.env);
+  const provider = e2eClaudeFixtureProvider(shopId, options.env ?? liveEnvironment());
   return provider ? { ...options, provider } : options;
 }
 
@@ -188,7 +187,7 @@ async function shopCapTerms(
 }
 
 /** The shop's own monthly cap: the small demo one for a minted demo. */
-function capFor(isDemo: boolean, env: Readonly<Record<string, string | undefined>>): number {
+function capFor(isDemo: boolean, env: Environment): number {
   return isDemo ? demoShopMonthlyCapMicroUsd(env) : shopMonthlyCapMicroUsd(env);
 }
 
@@ -199,7 +198,7 @@ export async function assistDarkReasonFor(
   given: AssistOptions = {},
 ): Promise<AssistDarkReason | null> {
   const options = withE2eFixture(shopId, given);
-  const env = options.env ?? process.env;
+  const env = options.env ?? liveEnvironment();
   const hasKey = providerFor(options) !== null;
   // A test that injects its own provider is exercising the seam on purpose;
   // the fleet switch blocks only the real one (the `marine-forecast.ts` rule).
@@ -302,7 +301,7 @@ export async function assistAllowanceFor(
   const now = options.now ?? nowDate();
   return {
     spentMicroUsd: await shopClaudeSpendMicroUsd(db, shopId, now, timeZone),
-    capMicroUsd: capFor(false, options.env ?? process.env),
+    capMicroUsd: capFor(false, options.env ?? liveEnvironment()),
     resetsOn: calendarDateInTimezone(allowanceMonth(now, timeZone).end, timeZone),
   };
 }
@@ -554,7 +553,7 @@ export async function runAssistOutcome<S extends z.ZodType>(
     const provider = providerFor(input);
     if (!provider) return skipped;
     const reserve = reservedMicroUsd(input.call);
-    const env = input.env ?? process.env;
+    const env = input.env ?? liveEnvironment();
     const { isDemo, timeZone } = await shopCapTerms(db, shopId);
     const now = input.now ?? nowDate();
     const usageId = await reserveClaudeCall(

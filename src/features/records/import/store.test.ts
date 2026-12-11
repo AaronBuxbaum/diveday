@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
@@ -11,16 +11,18 @@ import {
   internalNotes,
   orders,
   people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
@@ -36,7 +38,7 @@ async function personByEmail(
   const [row] = await db
     .select()
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
     .limit(1);
   return row ?? null;
 }
@@ -118,8 +120,13 @@ describe("commitContactImport", () => {
     // One person, phone updated in place.
     const [person] = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "rita.import@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "rita.import@example.com"),
+        ),
+      );
     expect(person).toMatchObject({ phone: "222" });
 
     // Re-importing the same card number does not touch it a second time.
@@ -213,7 +220,7 @@ describe("commitContactImport", () => {
       rentsWetsuit: true,
       rentsMask: false,
       rentsFins: true,
-      wetsuitSize: "3mm/M",
+      wetsuitSize: fitSize.parse("3mm/M"),
     });
 
     // A later file carrying a size must merge with that, not flatten it: the
@@ -449,7 +456,7 @@ describe("commitContactImport", () => {
       .values({ name: "Rival Reef", slug: "rival-reef-import", timezone: "America/New_York" })
       .returning();
     const [rivalDiver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Rival Rae", email: "shared.import@example.com" })
       .returning();
     await db.insert(cards).values({
@@ -817,18 +824,28 @@ describe("commitContactImport — prior visits and imported payment history", ()
     const { db, shop } = ctx;
     const importer = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
     const before = {
-      trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
-      bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
-      rollCall: (await db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id)))
+      trips: (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shop.id)))
         .length,
+      bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
+      rollCall: (
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.shopId, shop.id))
+      ).length,
       orders: (await db.select().from(orders).where(eq(orders.shopId, shop.id))).length,
     };
     await commitContactImport(db, shop.id, prepareContactImport(bookingsExport), importer);
     expect({
-      trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
-      bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
-      rollCall: (await db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id)))
+      trips: (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shop.id)))
         .length,
+      bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
+      rollCall: (
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.shopId, shop.id))
+      ).length,
       orders: (await db.select().from(orders).where(eq(orders.shopId, shop.id))).length,
     }).toEqual(before);
   });

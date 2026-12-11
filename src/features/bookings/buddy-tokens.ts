@@ -1,5 +1,6 @@
 import { isBuddyReferralIdShape } from "@/features/bookings/buddy-links";
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { readEnv } from "@/lib/platform/env";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
 
@@ -41,7 +42,7 @@ const BUDDY_PURPOSE = "buddy:";
 const TAG_LENGTH = 16;
 
 function buddySecret(): string {
-  const dedicated = process.env.BUDDY_LINK_SECRET;
+  const dedicated = readEnv("BUDDY_LINK_SECRET");
   if (dedicated) return dedicated;
   // Only ever null in dev/e2e, where auth-secret.ts supplies a fixed fallback.
   if (!authSecret) throw new Error("AUTH_SECRET is required to sign buddy links.");

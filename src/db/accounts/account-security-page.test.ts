@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { accountSessions, people, userAccounts } from "@/db/schema";
+import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -46,9 +46,9 @@ describe("getAccountSecurityPage", () => {
     expect(await getAccountSecurityPage(ctx.db, account.personId, ctx.shop.id)).not.toBeNull();
     expect(await getAccountSecurityPage(ctx.db, account.personId, randomUUID())).toBeNull();
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
-      .where(eq(people.id, account.personId));
+      .where(eq(peopleWithRemoved.id, account.personId));
     expect(await getAccountSecurityPage(ctx.db, account.personId, ctx.shop.id)).toBeNull();
   });
 

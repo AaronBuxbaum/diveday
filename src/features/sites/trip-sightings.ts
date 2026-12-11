@@ -9,8 +9,9 @@ import {
   people,
   tripSightings,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips/trips";
+import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips";
 import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import {
   rankSiteSightings,
@@ -97,7 +98,7 @@ export async function recordTripSighting(
       .from(trips)
       // diveday:allow-rehearsal: staff log a sighting on a rehearsal for practice;
       // every public read of sightings leaves rehearsals out.
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!trip) return { ok: false, reason: "unknown_trip" };
     // **A boat that has not left has seen nothing.** The surface does not offer
@@ -127,13 +128,7 @@ export async function recordTripSighting(
     const [recorder] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.recordedByPersonId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.recordedByPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!recorder) return { ok: false, reason: "unknown_recorder" };
     // One statement, not select-then-increment. Two crew members tapping the
@@ -276,8 +271,8 @@ export async function siteSightings(
             eq(executedDives.shopId, shopId),
             inArray(executedDives.actualSiteId, sites),
             isNull(executedDives.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
+            livePublicTripForShop(trips, shopId),
+            notRehearsal(trips),
             gte(trips.startsAt, since),
           ),
         ),
@@ -293,8 +288,8 @@ export async function siteSightings(
             eq(tripSightings.shopId, shopId),
             inArray(tripSightings.diveSiteId, sites),
             isNull(tripSightings.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
+            livePublicTripForShop(trips, shopId),
+            notRehearsal(trips),
             gte(trips.startsAt, since),
           ),
         ),
@@ -306,18 +301,21 @@ export async function siteSightings(
           customName: sql<string | null>`min(${tripSightings.customName})`,
           dives: sql<number>`count(distinct ${tripSightings.tripId})::int`,
           total: sql<number>`sum(${tripSightings.count})::int`,
-          lastSeenAt: sql<Date>`max(${trips.startsAt})`,
+          lastSeenAt: sql<Date>`max(${tripsWithDeleted.startsAt})`,
         })
         .from(tripSightings)
-        .innerJoin(trips, eq(trips.id, tripSightings.tripId))
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, tripSightings.tripId), isNull(tripsWithDeleted.deletedAt)),
+        )
         .where(
           and(
             eq(tripSightings.shopId, shopId),
             inArray(tripSightings.diveSiteId, sites),
             isNull(tripSightings.deletedAt),
-            livePublicTripForShop(shopId),
-            notRehearsal(),
-            gte(trips.startsAt, since),
+            livePublicTripForShop(tripsWithDeleted, shopId),
+            notRehearsal(tripsWithDeleted),
+            gte(tripsWithDeleted.startsAt, since),
           ),
         )
         .groupBy(tripSightings.diveSiteId, tripSightings.speciesSlug),

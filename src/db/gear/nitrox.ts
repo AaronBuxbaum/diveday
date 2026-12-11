@@ -13,8 +13,9 @@ import {
   bookings,
   type CertificationAgency,
   cards,
+  includingRemoved,
   type NitroxCertification,
-  people,
+  peopleWithRemoved,
   shops,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -50,10 +51,11 @@ export type NewNitroxCertification = {
  */
 export async function createNitroxCertification(db: AppDb, input: NewNitroxCertification) {
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1);
   if (!person) return null;
   try {

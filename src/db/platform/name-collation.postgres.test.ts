@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { courses, diveSites, gearItems, people, shops } from "@/db/schema";
+import { courses, diveSites, gearItems, peopleWithRemoved, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 
 /**
@@ -46,12 +46,14 @@ describePostgres("people.full_name on a real Postgres server", () => {
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
 
-    await db.insert(people).values(NAMES.map((fullName) => ({ shopId: shop.id, fullName })));
+    await db
+      .insert(peopleWithRemoved)
+      .values(NAMES.map((fullName) => ({ shopId: shop.id, fullName })));
 
     const rows = await db
-      .select({ fullName: people.fullName })
-      .from(people)
-      .orderBy(asc(people.fullName));
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .orderBy(asc(peopleWithRemoved.fullName));
 
     expect(rows.map((row) => row.fullName)).toEqual(ICU_ORDER);
   });

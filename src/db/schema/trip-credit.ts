@@ -14,7 +14,7 @@ import {
 import type { TripCreditKind, TripCreditReason } from "@/lib/money/trip-credit";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 
 /** Economic entries never change. Audited identity merge may repoint only personId. */
 export const tripCreditEntries = pgTable(
@@ -26,7 +26,7 @@ export const tripCreditEntries = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     currency: text("currency").notNull(),
     kind: text("kind").$type<TripCreditKind>().notNull(),
     amountCents: integer("amount_cents").notNull(),
@@ -35,7 +35,7 @@ export const tripCreditEntries = pgTable(
     bookingId: uuid("booking_id").references(() => bookings.id),
     restoresEntryId: uuid("restores_entry_id").references((): AnyPgColumn => tripCreditEntries.id),
     /** Who acted. A referral grant has none: the shop tick writes it. */
-    actorPersonId: uuid("actor_person_id").references(() => people.id),
+    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id),
     occurredAt: appNowTimestamp("occurred_at").notNull(),
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },

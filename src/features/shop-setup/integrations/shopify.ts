@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { divePackages, type IntegrationCredentials, shops } from "@/db/schema";
 import { type RentalPricing, toRentableKinds } from "@/lib/gear/rentals";
 import { minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { escapeHtml } from "@/lib/platform/html";
 import {
   getShopIntegration,
@@ -48,7 +49,7 @@ export type ShopifyCatalogItem = {
 };
 
 export function shopifyConfigFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): ShopifyConfig | null {
   const clientId = env.SHOPIFY_CLIENT_ID?.trim();
   const clientSecret = env.SHOPIFY_CLIENT_SECRET?.trim();

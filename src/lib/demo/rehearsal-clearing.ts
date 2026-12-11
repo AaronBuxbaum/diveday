@@ -26,6 +26,6 @@ export function rehearsalMayClear(endsAt: Date, now: Date, timeZone: string): bo
   const today = { ...utcToWallTime(now, timeZone), hour: 0, minute: 0 };
   const yesterdayStarts = wallTimeToUtc(addCalendarDays(today, -1), timeZone);
   const lookBackEnds = endsAt.getTime() + REHEARSAL_KEPT_DAYS * DAY_MS;
-  // diveday:allow-departure-offset: whole days and a local night, far past any late return.
+  // biome-ignore lint/plugin/departureOffset: whole days and a local night, far past any late return
   return endsAt.getTime() < yesterdayStarts.getTime() && lookBackEnds <= now.getTime();
 }

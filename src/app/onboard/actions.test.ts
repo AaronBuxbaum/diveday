@@ -60,7 +60,7 @@ const { unseededTestDb } = await import("@/test/db");
 const { cookies } = await import("next/headers");
 const { SETUP_LINK_COOKIE } = await import("@/lib/shop-setup/setup-links");
 type cookieJar = typeof import("@/test/next-headers").cookieJar;
-const { people, shops, userAccounts } = await import("@/db/schema");
+const { peopleWithRemoved, shops, userAccounts } = await import("@/db/schema");
 const { eq } = await import("drizzle-orm");
 
 /**
@@ -252,8 +252,8 @@ describe("onboardAction when the first departure cannot be written", () => {
     expect(shop?.name).toBe("Reef Runners");
     const [owner] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "owner@first-day-fails.example"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "owner@first-day-fails.example"));
     expect(owner?.fullName).toBe("Marisol Vega");
     const [account] = await db
       .select()

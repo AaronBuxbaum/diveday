@@ -11,7 +11,8 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
 - The counter and the dock: `check-in/`, `dock-day-page.ts`, `dock-rider.ts`, `deck-counts/`,
   `arrival-card-document.ts`, `print-pass.ts`, `wallet-pass/`.
 - The roster and roll call: `roster-facts.ts`, `roster-filters.ts`, `roll-call-gaps.ts` (the one
-  detector of open head counts), `roll-call-alerts/`, `standing-sailed-roll-call.ts`.
+  detector of open head counts), `roll-call-alerts/`, `standing-sailed-roll-call.ts`, and
+  `manifest-boat-safety.ts` (the boat section the live manifest and the offline copy both show).
 - Offline manifests: `offline-manifest-snapshots/` (the server's saved copies), `offline/` (the
   device's encrypted store: storage, queue, review, the service worker's shell),
   `offline-manifest/` (the offline viewer), `manifest-deck/` (the deck roll call and the save-to-phone

@@ -1,32 +1,31 @@
-import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import {
   boats,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
   collectionEntries,
   diveSites,
   executedDives,
+  fareCheckouts,
   gearItems,
   gearReservations,
   interestReplies,
   interests,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   preDepartureCheckEvents,
   recapPulses,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
   tripSightings,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
@@ -42,8 +41,13 @@ describe("a shop with an operating history", () => {
     const { db, shop } = ctx;
     const history = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.description, historyDescription)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.description, historyDescription),
+        ),
+      );
     expect(history.length).toBeGreaterThan(20);
     const plans = await db
       .select({
@@ -62,11 +66,19 @@ describe("a shop with an operating history", () => {
       .where(eq(preDepartureCheckEvents.shopId, shop.id));
     const crew = await db.select().from(tripAssignments);
     const hulls = await db.select().from(boats).where(eq(boats.shopId, shop.id));
-    const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
+    const staff = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const counts = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.subjectKind, "crew")));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+        ),
+      );
     for (const trip of history) {
       const dives = logged.filter((dive) => dive.tripId === trip.id);
       expect(dives.length, trip.title).toBe(trip.plannedDives);
@@ -155,21 +167,21 @@ describe("a shop with an operating history", () => {
     const rows = await db
       .select({
         reservation: gearReservations,
-        trip: trips,
+        trip: tripsWithDeleted,
         status: bookings.status,
         gearCreated: gearItems.createdAt,
         fit: rentalFitProfiles,
       })
       .from(gearReservations)
       .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
       .leftJoin(rentalFitProfiles, eq(rentalFitProfiles.personId, bookings.personId))
       .where(
         and(
           eq(gearReservations.shopId, shop.id),
           isNotNull(gearReservations.returnedAt),
-          lt(trips.endsAt, nowDate()),
+          lt(tripsWithDeleted.endsAt, nowDate()),
         ),
       );
     expect(rows.length).toBeGreaterThan(20);
@@ -208,14 +220,14 @@ describe("a shop with an operating history", () => {
   it("shows current divers returning, with profiles and cards predating their visits", async () => {
     const { db, shop } = ctx;
     const rows = await db
-      .select({ person: people, booking: bookings, trip: trips })
-      .from(people)
-      .innerJoin(bookings, eq(bookings.personId, people.id))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .select({ person: peopleWithRemoved, booking: bookings, trip: tripsWithDeleted })
+      .from(peopleWithRemoved)
+      .innerJoin(bookings, eq(bookings.personId, peopleWithRemoved.id))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
-          eq(people.shopId, shop.id),
-          inArray(people.fullName, ["Diego Alvarez", "June Park", "Omar Haddad"]),
+          eq(peopleWithRemoved.shopId, shop.id),
+          inArray(peopleWithRemoved.fullName, ["Diego Alvarez", "June Park", "Omar Haddad"]),
         ),
       );
     for (const name of ["Diego Alvarez", "June Park", "Omar Haddad"]) {
@@ -344,19 +356,16 @@ describe("a shop with an operating history", () => {
     ).toBeGreaterThan(0);
 
     const [promo] = await db
-      .select({ checkout: bookingCheckouts, bookingId: bookingCheckoutBookings.bookingId })
-      .from(bookingCheckouts)
+      .select({
+        checkout: getViewSelectedFields(fareCheckouts),
+        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      })
+      .from(fareCheckouts)
       .innerJoin(
-        bookingCheckoutBookings,
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
+        checkoutBookingsOfEitherPurpose,
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
       )
-      .where(
-        and(
-          eq(bookingCheckouts.shopId, shop.id),
-          fareCheckout(),
-          eq(bookingCheckouts.status, "completed"),
-        ),
-      );
+      .where(and(eq(fareCheckouts.shopId, shop.id), eq(fareCheckouts.status, "completed")));
     if (!promo) throw new Error("no completed fare checkout");
     const [promoPayment] = await db
       .select()
@@ -377,19 +386,24 @@ describe("a shop with an operating history", () => {
 
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("no dawn departure");
     const dawnBoarded = await db
       .select({ bookedAt: bookings.createdAt })
       .from(bookings)
       .innerJoin(
-        rollCallEvents,
+        rollCallEventsBothSubjects,
         and(
-          eq(rollCallEvents.bookingId, bookings.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "departure"),
-          eq(rollCallEvents.status, "boarded"),
+          eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.status, "boarded"),
         ),
       )
       .where(and(eq(bookings.shopId, shop.id), eq(bookings.tripId, dawn.id)));
@@ -407,14 +421,14 @@ describe("a shop with an operating history", () => {
       .select({
         bookingId: bookings.id,
         bookedAt: bookings.createdAt,
-        personCreatedAt: people.createdAt,
+        personCreatedAt: peopleWithRemoved.createdAt,
         paidAt: bookingPayments.updatedAt,
         method: bookingPayments.method,
         amountCents: bookingPayments.amountCents,
       })
       .from(bookings)
       .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.shopId, shop.id),

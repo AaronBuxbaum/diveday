@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, trips } from "@/db/schema";
+import { boats, shops, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -76,9 +76,14 @@ describePostgres("the yard window read in the nightly roll", () => {
     const result = await roll;
     expect(result?.inTheYard).toEqual(["2031-01-08"]);
     const [inYard] = await pg.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.seriesId, made.series.id), eq(trips.startsAt, at(2031, 1, 8))));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.seriesId, made.series.id),
+          eq(tripsWithDeleted.startsAt, at(2031, 1, 8)),
+        ),
+      );
     expect(inYard).toBeUndefined();
   });
 });

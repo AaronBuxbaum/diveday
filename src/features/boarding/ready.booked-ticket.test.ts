@@ -1,7 +1,13 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { diveSites, people, shops, tripSightings, trips as tripTable } from "@/db/schema/index";
+import {
+  diveSites,
+  peopleWithRemoved,
+  shops,
+  tripSightings,
+  tripsWithDeleted as tripTable,
+} from "@/db/schema/index";
 import { listTripDives } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -41,9 +47,9 @@ describe("getBookedCard's ticket", () => {
       .set({ imageUrls: ["https://example.com/reef.jpg"] })
       .where(eq(diveSites.id, site.id));
     const [crew] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     const [past] = await db
       .select({ id: tripTable.id, startsAt: tripTable.startsAt })

@@ -1,14 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
-  people,
-  rollCallEvents,
-  trips,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  seatMarks,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
@@ -48,8 +49,8 @@ export async function seedBuddyPairs(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    customers: (typeof people.$inferSelect)[];
-    tripRows: (typeof trips.$inferSelect)[];
+    customers: (typeof peopleWithRemoved.$inferSelect)[];
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
     bookingRows: (typeof bookings.$inferSelect)[];
     /** Who made the call — the seeded divemaster (Keiko). */
     pairedByPersonId: string;
@@ -61,9 +62,9 @@ export async function seedBuddyPairs(
   // here rather than threaded through the orchestrator, which would make every
   // caller carry a field only this scenario uses.
   const [recorder] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, ctx.pairedByPersonId))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(eq(peopleWithRemoved.id, ctx.pairedByPersonId))
     .limit(1);
   if (!recorder) throw new Error("seed: buddy teams need a recorder");
   const customerFor = (customerIndex: number) => {
@@ -152,30 +153,28 @@ export async function seedDawnBuddyTeams(
   recorder: { personId: string; fullName: string },
 ): Promise<void> {
   const [dawn] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: the seed's own departure, inserted moments ago.
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+      ),
+    )
     .limit(1);
   if (!dawn) return;
   const dockEvents = await db
     .select({
       bookingId: bookings.id,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       bookedAt: bookings.createdAt,
-      status: rollCallEvents.status,
+      status: seatMarks.status,
     })
-    .from(rollCallEvents)
-    .innerJoin(bookings, eq(bookings.id, rollCallEvents.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(rollCallEvents.tripId, dawn.id),
-        seatMarks(),
-        eq(rollCallEvents.checkpoint, "departure"),
-      ),
-    )
-    .orderBy(...oldestMarkFirst());
+    .from(seatMarks)
+    .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .where(and(eq(seatMarks.tripId, dawn.id), eq(seatMarks.checkpoint, "departure")))
+    .orderBy(...oldestMarkFirst(seatMarks));
   // The newest word per booking stands; a `cleared` undo leaves none.
   const standing = new Map<string, (typeof dockEvents)[number]>();
   for (const event of dockEvents) {

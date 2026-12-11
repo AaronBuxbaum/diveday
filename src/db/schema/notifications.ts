@@ -16,7 +16,7 @@ import type { HeldSendPayload } from "@/lib/messages/held-sends";
 import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 
 /**
  * Outbound and inbound messaging: deliveries, the send queue, rate limits,
@@ -238,7 +238,7 @@ export const emailBounces = pgTable(
      * The staff member whose action sent it (the `diveday_sender` tag), null
      * for mail nobody pressed a button for: reminders, recaps, digests.
      */
-    sentByPersonId: uuid("sent_by_person_id").references(() => people.id, {
+    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
@@ -329,7 +329,9 @@ export const notificationSendQueue = pgTable(
      */
     intent: jsonb("intent").$type<HeldSendPayload>(),
     /** Who tapped Send on a held row; the trail's actor. Null once the row settles, or they are gone. */
-    actorPersonId: uuid("actor_person_id").references(() => people.id, { onDelete: "set null" }),
+    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id, {
+      onDelete: "set null",
+    }),
     status: notificationQueueStatus("status").notNull().default("queued"),
     /** Every drain pass that has claimed this row, incremented at the claim. */
     attempts: integer("attempts").notNull().default(0),
@@ -433,7 +435,7 @@ export const inboundMessages = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The diver the address matched, or null for an unknown sender. */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     channel: inboundChannel("channel").notNull(),
     /** The bare address as the provider gave it: a lowercased email, or WhatsApp's digits-only number. */
     fromAddress: text("from_address").notNull(),
@@ -563,7 +565,7 @@ export const staffReplies = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** The message this answers; null once that message is gone, or for a reply started cold. */
     inboundMessageId: uuid("inbound_message_id").references(() => inboundMessages.id, {
       onDelete: "set null",
@@ -580,7 +582,7 @@ export const staffReplies = pgTable(
      * name on a sentence nobody wrote; the record says "sent automatically"
      * instead.
      */
-    sentByPersonId: uuid("sent_by_person_id").references(() => people.id),
+    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     sendErrorCode: text("send_error_code"),
@@ -721,7 +723,7 @@ export const pushSubscriptions = pgTable(
     /** The staff member this device belongs to: whose departures it follows. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     /** The push service's URL for this device. Re-subscribing updates in place. */
     endpoint: text("endpoint").notNull(),
     p256dh: text("p256dh").notNull(),

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { readEnv } from "@/lib/platform/env";
 
 /**
  * The one gate every `/api/cron/*` route opens with.
@@ -28,7 +29,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
  */
 export function requireCronSecret(
   request: Request,
-  secret: string | undefined = process.env.CRON_SECRET,
+  secret: string | undefined = readEnv("CRON_SECRET"),
 ): Response | null {
   if (!secret) return Response.json({ error: "not_configured" }, { status: 503 });
   const presented = request.headers.get("authorization") ?? "";

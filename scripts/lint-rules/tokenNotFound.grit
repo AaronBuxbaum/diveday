@@ -1,0 +1,5 @@
+language js
+
+`$_.notFound($...)` as $call where {
+  register_diagnostic(span=$call, message="tokenNotFound: a capability page answers its own dead token in the page with its expired-link card; notFound() sends a diver holding a real but expired link to the marketing 404 (issue 914). Render the page's expired state instead.", severity="error")
+}

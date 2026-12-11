@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import { createDiver } from "./divers/store";
 import { lastKnownDive, latestKnownDive, recordLastDive } from "./last-dive";
@@ -42,7 +48,7 @@ async function seat(
   } = {},
 ) {
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Two-Tank Reef",
@@ -132,7 +138,7 @@ describe("lastKnownDive", () => {
     const personId = await diver(db, shopId);
     await seat(db, shopId, personId, new Date("2031-09-01T13:00:00Z"));
     const [pool] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         title: "Refresher — pool",
@@ -198,14 +204,18 @@ describe("recordLastDive", () => {
     const shopId = await freshShop(db);
     const personId = await diver(db, shopId);
     const stored = async () =>
-      (await db.select({ on: people.lastDiveOn }).from(people).where(eq(people.id, personId)))[0]
-        ?.on;
+      (
+        await db
+          .select({ on: peopleWithRemoved.lastDiveOn })
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, personId))
+      )[0]?.on;
     const reportedOn = async () =>
       (
         await db
-          .select({ on: people.lastDiveReportedOn })
-          .from(people)
-          .where(eq(people.id, personId))
+          .select({ on: peopleWithRemoved.lastDiveReportedOn })
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, personId))
       )[0]?.on;
     expect(await record(db, shopId, personId, "2031-04-02")).toEqual({ ok: true });
     expect(await stored()).toBe("2031-04-02");
@@ -268,7 +278,10 @@ describe("recordLastDive", () => {
       ok: false,
       reason: "not_found",
     });
-    await db.update(people).set({ deletedAt: NOW }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: NOW })
+      .where(eq(peopleWithRemoved.id, personId));
     expect(await record(db, shopId, personId, "2031-04-02")).toEqual({
       ok: false,
       reason: "not_found",

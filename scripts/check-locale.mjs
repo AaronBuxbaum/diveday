@@ -2,10 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { placeholders } from "./locale-placeholders.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
- * Locale guard contracts (details and ratchet history:
+ * Locale guard contracts (details:
  * `docs/agents/repo-checks/locale.md`):
  *
  * - UI under `guardedRoots` uses the negotiated locale for date, time and money
@@ -538,42 +537,11 @@ export function compareValues(bundle, reference, other, declared = DELIBERATELY_
   return { identical, stale };
 }
 
-/**
- * The ratchet. Exactly `check-architecture.mjs`'s `auditBaseline` shape: a file
- * with no entry fails, a count that rose fails, a count that fell fails until
- * it is banked, and an entry for a file that is clean or gone fails. Both
- * directions, so the baseline always describes what is on disk.
- */
-export function auditIdenticalBaseline(counts, baselineCounts, baselineExists = true) {
-  if (!baselineExists) return [];
-  const failures = [];
-  for (const [file, count] of counts) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      failures.push(
-        `${file}: ${count} es-ES value${count === 1 ? "" : "s"} identical to the English, in a file with no baseline entry`,
-      );
-      continue;
-    }
-    if (count > allowed) {
-      failures.push(
-        `${file}: ${count} identical values, baseline allows ${allowed}. Translate the string rather than raising the number — or, if it is a brand, an acronym or a course name, add it to DELIBERATELY_IDENTICAL in scripts/check-locale.mjs with its reason.`,
-      );
-    }
-    if (count < allowed) {
-      failures.push(
-        `${file}: down to ${count} from ${allowed}. Lower the baseline in this change (\`node scripts/check-locale.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!counts.has(file)) {
-      failures.push(
-        `${file}: no identical values left, or the file is gone. Remove its baseline entry (\`node scripts/check-locale.mjs --write\`).`,
-      );
-    }
-  }
-  return failures;
+export function identicalValueFailures(counts) {
+  return [...counts].map(
+    ([file, count]) =>
+      `${file}: ${count} es-ES value${count === 1 ? "" : "s"} identical to the English. Translate the string, or, if it is a brand, an acronym or a course name, add it to DELIBERATELY_IDENTICAL in scripts/check-locale.mjs with its reason. \`node scripts/check-locale.mjs --report\` lists them.`,
+  );
 }
 
 async function main() {
@@ -715,26 +683,7 @@ async function main() {
     process.exit(0);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "locale");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "locale",
-        counts: identicalCounts,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Undeclared es-ES values still byte-identical to their en-US counterpart, per bundle file. Written by `node scripts/check-locale.mjs --write`. This number may only go down, and it will never reach zero — the acronyms, the course-name ladder and the placeholder-only templates are the same string in Spanish on purpose. See scripts/check-locale.mjs and docs/agents/repo-checks.md.",
-        refusal:
-          "Translate the string, or declare it in DELIBERATELY_IDENTICAL with its reason if it is a brand, an acronym or a course name",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} identical`,
-      }),
-    );
-  }
-
-  violations.push(...auditIdenticalBaseline(identicalCounts, baselineCounts, baselineExists));
+  violations.push(...identicalValueFailures(identicalCounts));
 
   if (violations.length > 0) {
     console.error(`Localization violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
@@ -744,9 +693,8 @@ async function main() {
     process.exit(1);
   }
 
-  const identical = [...identicalCounts.values()].reduce((sum, n) => sum + n, 0);
   console.log(
-    `locale: no compiled-in locales, ${BUNDLES.map((b) => b.file ?? `${b.dir}/`).join(" + ")} are fully translated, and ${identical} value${identical === 1 ? "" : "s"} still read as English (baseline)`,
+    `locale: no compiled-in locales, and ${BUNDLES.map((b) => b.file ?? `${b.dir}/`).join(" + ")} are fully translated`,
   );
 }
 

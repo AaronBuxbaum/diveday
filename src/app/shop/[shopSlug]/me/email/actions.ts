@@ -18,26 +18,26 @@ type Choice = (
  * reaches the row, since a server action's arguments arrive off the wire.
  */
 function choice(save: Choice) {
-  return defineAnswer({
-    gate: "staff",
-    takes: "args",
+  return {
+    gate: "staff" as const,
+    takes: "args" as const,
     input: z.tuple([z.boolean()]),
     invalid: () => undefined,
-    run: async (ctx, [wanted]): Promise<void> => {
+    run: async (ctx: ActionContext, [wanted]: [boolean]): Promise<void> => {
       await save(ctx.db, { shopId: ctx.shopId, personId: ctx.personId, wanted });
       ctx.revalidate(ctx.path("me", "email"));
     },
-  });
+  };
 }
 
 /** The Monday email. */
-export const setWeeklyDigestAction = choice(setWeeklyDigestChoice);
+export const setWeeklyDigestAction = defineAnswer(choice(setWeeklyDigestChoice));
 
 /** The after-hours desk ping. */
-export const setAfterHoursPingAction = choice(setAfterHoursPingChoice);
+export const setAfterHoursPingAction = defineAnswer(choice(setAfterHoursPingChoice));
 
 /** The How it went email: a non-owner's answer is stored and never read, since only owners are sent it. */
-export const setHowItWentEmailAction = choice(setHowItWentEmailChoice);
+export const setHowItWentEmailAction = defineAnswer(choice(setHowItWentEmailChoice));
 
 /** The seat-sold email, for owners and managers. */
-export const setSeatSoldEmailAction = choice(setSeatSoldEmailChoice);
+export const setSeatSoldEmailAction = defineAnswer(choice(setSeatSoldEmailChoice));

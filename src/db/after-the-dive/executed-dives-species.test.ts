@@ -1,21 +1,21 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, personRoles, trips } from "@/db/schema";
+import { peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { upsertExecutedDive } from "./executed-dives";
 
 it("records several species and preserves them when sightings are switched off", async () => {
   const { db, shop } = await seededShopContext();
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!owner || !trip) throw new Error("missing fixture");
   const entries = [

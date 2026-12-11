@@ -361,3 +361,51 @@ export function runBoundedAsync(command, args, { timeoutMs, ...options } = {}) {
     child.once("exit", (status, signal) => finish({ status: status ?? 1, signal }));
   });
 }
+
+export function captureBoundedAsync(command, args, { timeoutMs, ...options } = {}) {
+  requireBound(timeoutMs, "captureBoundedAsync");
+  requireArgv(command, args, options, "captureBoundedAsync");
+  return new Promise((resolve) => {
+    let settled = false;
+    const stdout = [];
+    const stderr = [];
+    const output = [];
+    const child = spawn(command, args, {
+      ...options,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    });
+    registerGroup(child.pid);
+    child.stdout.on("data", (chunk) => {
+      stdout.push(chunk);
+      output.push(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr.push(chunk);
+      output.push(chunk);
+    });
+    const text = (chunks) => Buffer.concat(chunks).toString("utf8").trim();
+    const finish = (status, { timedOut = false, error } = {}) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (child.pid) {
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch {}
+      }
+      releaseGroup(child.pid);
+      resolve({
+        status,
+        timedOut,
+        error,
+        stdout: text(stdout),
+        stderr: text(stderr),
+        output: text(output),
+      });
+    };
+    const timer = setTimeout(() => finish(TIMEOUT_EXIT_CODE, { timedOut: true }), timeoutMs);
+    child.once("error", (error) => finish(1, { error }));
+    child.once("close", (status) => finish(status ?? 1));
+  });
+}

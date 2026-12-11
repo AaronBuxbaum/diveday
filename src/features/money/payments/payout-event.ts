@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts";
 import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
+import { liveEnvironment } from "@/lib/platform/env";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { type PayoutSummaryLookup, payoutSummaryLookupFromEnvironment } from "./payout-summary";
@@ -79,7 +80,7 @@ export async function applyPayoutEvent(
       after(() =>
         summarizePayoutSafely(
           db,
-          payoutSummaryLookupFromEnvironment(process.env, fetch, { livemode }),
+          payoutSummaryLookupFromEnvironment(liveEnvironment(), fetch, { livemode }),
           { stripeAccountId, payoutId: payout.data.id, automatic },
         ),
       );

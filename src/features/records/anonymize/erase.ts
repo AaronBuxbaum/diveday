@@ -51,7 +51,6 @@
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
@@ -60,17 +59,19 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
+import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
   bookings,
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
+  includingRemoved,
   mediaDeletionAttempts,
   people,
+  peopleWithRemoved,
   personRoles,
   privatePersonPhotoUploads,
-  rollCallEvents,
   shops,
   tripAssignments,
   userAccounts,
@@ -233,11 +234,10 @@ async function linkedToHeldIncident(
           sql`exists (select 1 from ${tripAssignments}
             where ${tripAssignments.tripId} = ${incidentReports.tripId}
             and ${tripAssignments.personId} = ${personId})`,
-          sql`exists (select 1 from ${rollCallEvents}
-            where ${rollCallEvents.tripId} = ${incidentReports.tripId}
-            and ${rollCallEvents.shopId} = ${shopId}
-            and ${crewMarks()}
-            and ${rollCallEvents.crewPersonId} = ${personId})`,
+          sql`exists (select 1 from ${crewMarks}
+            where ${crewMarks.tripId} = ${incidentReports.tripId}
+            and ${crewMarks.shopId} = ${shopId}
+            and ${crewMarks.crewPersonId} = ${personId})`,
         ),
       ),
     )
@@ -292,15 +292,20 @@ export async function anonymizeDiver(
     await tx
       .select({ id: userAccounts.id })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      // diveday:allow-deleted-people: erasure owns live and removed records, authorized above.
-      .where(and(eq(userAccounts.personId, input.personId), eq(people.shopId, input.shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, userAccounts.personId),
+      )
+      .where(
+        and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .for("update", { of: userAccounts });
     const [person] = await tx
       .select()
-      .from(people)
-      // diveday:allow-deleted-people: erasure acts on a removed record; it is the usual subject.
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1)
       // diveday:allow-update-lock: restore and rename must not invalidate an erasure confirmation after it is checked.
       .for("update");
@@ -519,7 +524,6 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
               and(
                 eq(people.shopId, shopId),
                 ne(people.id, personId),
-                isNull(people.deletedAt),
                 inArray(sql`lower(${people.email})`, candidates),
               ),
             )),

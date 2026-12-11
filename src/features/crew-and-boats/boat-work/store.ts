@@ -2,7 +2,14 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { countOpenOrdersBySeat } from "@/db/money/orders";
-import { bookings, cards, people, rentalFitProfiles, shops } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  rentalFitProfiles,
+  shops,
+} from "@/db/schema/index";
 import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";
 
@@ -127,13 +134,13 @@ async function readSeatWork(
     .select({
       bookingId: bookings.id,
       personId: bookings.personId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       participantType: bookings.participantType,
       wantsNitrox: bookings.wantsNitrox,
       fit: rentalFitProfiles,
       rentalItems: shops.rentalItems,
-      contactName: people.emergencyContactName,
-      contactPhone: people.emergencyContactPhone,
+      contactName: peopleWithRemoved.emergencyContactName,
+      contactPhone: peopleWithRemoved.emergencyContactPhone,
       nitroxCard: sql<boolean>`exists (${db
         .select({ one: sql`1` })
         .from(cards)
@@ -149,7 +156,7 @@ async function readSeatWork(
         )})`.mapWith(Boolean),
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(
       rentalFitProfiles,

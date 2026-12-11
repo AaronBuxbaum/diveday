@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tripDives, trips } from "@/db/schema";
+import { includingDeleted, tripDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -92,9 +92,15 @@ export async function seedTripLegs(db: DbExecutor, shopId: string, now = nowDate
   // match would have been a silent no-op rather than a wrong answer; a back-fill
   // that ever gained a dive plan would have started rewriting history.
   const departures = await db
-    .select({ id: trips.id, title: trips.title })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), inArray(trips.title, titles), gte(trips.startsAt, now)));
+    .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.title, titles),
+        gte(tripsWithDeleted.startsAt, now),
+      ),
+    );
 
   // Fail loudly rather than seed a demo that quietly went back to twenty
   // minutes everywhere — the same rule `seedMinimumSeats` states about its

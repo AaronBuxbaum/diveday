@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { recordingCheckout } from "@/test/fakes";
@@ -31,7 +31,7 @@ describePostgres("startTipCheckout under real concurrency", () => {
     });
     const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Reef",

@@ -3,7 +3,8 @@ import { mintCapability } from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
   shops,
   waiverDrafts,
@@ -135,8 +136,10 @@ export async function shopStaffer(db: DbExecutor, shopId: string): Promise<strin
   const [staffer] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, ["owner", "manager"])))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staffer) throw new Error("shop has no staff");
   return staffer.personId;

@@ -1,6 +1,6 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { diveSites, tripSightings, trips } from "@/db/schema/index";
+import { diveSites, includingDeleted, tripSightings, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -27,8 +27,8 @@ export async function logPastSeasonsOfThisMonth(
 ): Promise<{ trips: number } | null> {
   const [already] = await db
     .select({ n: count() })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, PAST_SEASON_TITLE)));
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, PAST_SEASON_TITLE)));
   if ((already?.n ?? 0) > 0) return { trips: Number(already?.n) };
   const [site] = await db
     .select({ id: diveSites.id, name: diveSites.name })

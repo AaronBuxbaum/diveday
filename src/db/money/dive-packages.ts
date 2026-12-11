@@ -23,7 +23,6 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   type DivePackageDefinition,
   entitlementExpiry,
@@ -95,7 +94,6 @@ export async function singleDivePriceOnSale(
         isNotNull(trips.priceCents),
         gt(trips.priceCents, 0),
         gte(trips.startsAt, now),
-        liveTrip(),
       ),
     );
   return singleDivePrice(departures);

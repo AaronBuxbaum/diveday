@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, tripConservation, trips } from "@/db/schema";
+import { bookings, tripConservation, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed/identifiers";
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -15,14 +15,14 @@ describe("conservation in the actual recap reader", () => {
     const { db, shop } = ctx;
     const seeded = await db
       .select({
-        tripId: trips.id,
-        endsAt: trips.endsAt,
-        status: trips.status,
-        isRehearsal: trips.isRehearsal,
-        deletedAt: trips.deletedAt,
+        tripId: tripsWithDeleted.id,
+        endsAt: tripsWithDeleted.endsAt,
+        status: tripsWithDeleted.status,
+        isRehearsal: tripsWithDeleted.isRehearsal,
+        deletedAt: tripsWithDeleted.deletedAt,
       })
       .from(tripConservation)
-      .innerJoin(trips, eq(trips.id, tripConservation.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripConservation.tripId))
       .where(eq(tripConservation.shopId, shop.id));
     expect(seeded).toHaveLength(8);
     expect(new Set(seeded.map(({ tripId }) => tripId)).size).toBe(8);
@@ -33,10 +33,10 @@ describe("conservation in the actual recap reader", () => {
       expect(departure.deletedAt).toBeNull();
     }
     const [pinned] = await db
-      .select({ id: trips.id, endsAt: trips.endsAt })
-      .from(trips)
-      .innerJoin(bookings, eq(bookings.tripId, trips.id))
-      .where(and(eq(bookings.id, DEMO_RECAP_BOOKING_ID), eq(trips.shopId, shop.id)));
+      .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
+      .where(and(eq(bookings.id, DEMO_RECAP_BOOKING_ID), eq(tripsWithDeleted.shopId, shop.id)));
     if (!pinned) throw new Error("Pinned recap departure missing");
     expect(pinned.endsAt.getTime()).toBeGreaterThan(nowDate().getTime());
     expect(seeded.map(({ tripId }) => tripId)).not.toContain(pinned.id);
@@ -48,10 +48,10 @@ describe("conservation in the actual recap reader", () => {
     const { db, shop } = ctx;
     await returnTheConservationRecap(db, shop.id, nowDate());
     const [trip] = await db
-      .select({ endsAt: trips.endsAt })
-      .from(trips)
-      .innerJoin(bookings, eq(bookings.tripId, trips.id))
-      .where(and(eq(bookings.id, DEMO_RECAP_BOOKING_ID), eq(trips.shopId, shop.id)));
+      .select({ endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
+      .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
+      .where(and(eq(bookings.id, DEMO_RECAP_BOOKING_ID), eq(tripsWithDeleted.shopId, shop.id)));
     if (!trip) throw new Error("Pinned recap departure missing");
     const early = await getRecapPageData(
       db,

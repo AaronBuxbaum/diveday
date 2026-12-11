@@ -5,7 +5,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { issuePartySeatClaims } from "./store";
 
@@ -23,11 +23,8 @@ async function groupContext(db: AppDb, shopId: string, leadBookingId: string, no
       defaultLocale: shops.defaultLocale,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), liveTrip()))
-    .innerJoin(
-      people,
-      and(eq(people.id, bookings.personId), eq(people.shopId, shopId), livePerson()),
-    )
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(

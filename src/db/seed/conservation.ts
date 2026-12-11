@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tripConservation, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
@@ -76,8 +76,7 @@ export async function seedConservation(db: DbExecutor, shopId: string, recorderI
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, new Date(nowDate().getTime() - DAY_MS)),
-        notRehearsal(),
-        liveTrip(),
+        notRehearsal(trips),
       ),
     )
     // diveday:allow-time-id-order: seed picks the latest returned departures; no ordered list is shown.

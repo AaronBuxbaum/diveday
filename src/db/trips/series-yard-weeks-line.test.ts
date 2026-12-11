@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, courses, shops, tripSeries, trips } from "@/db/schema";
+import { boats, courses, shops, tripSeries, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -52,9 +52,9 @@ async function wednesdayRun(
   if (!made || isSeriesBoatOutOfService(made)) throw new Error("series refused");
   const seriesId = made.series.id;
   const [anyTrip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shop.id)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.seriesId, seriesId), eq(tripsWithDeleted.shopId, shop.id)))
     .limit(1);
   if (!anyTrip) throw new Error("no instance");
   return {
@@ -69,9 +69,11 @@ async function wednesdayRun(
     roll: () => rollSeriesForward(db, shop.id, seriesId, rollNight),
     tripOn: async (startsAt: Date) => {
       const [row] = await db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(eq(trips.seriesId, seriesId), eq(trips.startsAt, startsAt)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.seriesId, seriesId), eq(tripsWithDeleted.startsAt, startsAt)),
+        );
       return row;
     },
     line: async (reader: typeof db = db) =>

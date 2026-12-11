@@ -2,9 +2,14 @@ import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
-import { bookingCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
+import {
+  fareCheckouts,
+  includingRemoved,
+  interests,
+  notificationSendQueue,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
@@ -106,9 +111,15 @@ export async function courtesyRecipientOptedOut(
     // list's link, and a click on it after this was queued must still hold.
     case "seat_offer_commercial": {
       const [row] = await db
-        .select({ at: people.courtesyEmailOptOutAt, listLeftAt: offerListInterest.closedAt })
+        .select({
+          at: peopleWithRemoved.courtesyEmailOptOutAt,
+          listLeftAt: offerListInterest.closedAt,
+        })
         .from(interests)
-        .innerJoin(people, eq(people.id, interests.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, interests.personId),
+        )
         .leftJoin(
           offerListInterest,
           and(
@@ -163,13 +174,12 @@ export async function switchedOffSinceQueued(
     // is not nudged. A switch turned off since is refused like every other.
     case "checkout_recovery": {
       const [checkout] = await db
-        .select({ status: bookingCheckouts.status })
-        .from(bookingCheckouts)
+        .select({ status: fareCheckouts.status })
+        .from(fareCheckouts)
         .where(
           and(
-            eq(bookingCheckouts.id, notification.checkoutId),
-            eq(bookingCheckouts.shopId, notification.shopId),
-            fareCheckout(),
+            eq(fareCheckouts.id, notification.checkoutId),
+            eq(fareCheckouts.shopId, notification.shopId),
           ),
         )
         .limit(1);

@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookingCapabilities, bookings, people } from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -308,14 +308,14 @@ describe("returning-diver receipt slots", () => {
     const receipt = await issueFor(booking);
     if (!receipt) throw new Error("expected receipt");
     await booking.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         fullName: "Deleted diver",
         email: null,
         deletedAt: nowDate(),
         anonymizedAt: nowDate(),
       })
-      .where(eq(people.id, booking.booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.booking.personId));
     expect(
       await readReturningDiverReceipt(booking.db, {
         deviceToken: receipt.deviceToken,

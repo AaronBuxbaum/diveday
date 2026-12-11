@@ -4,11 +4,11 @@ import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   diveSites,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripSightings,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -30,10 +30,10 @@ const NOW = new Date("2031-03-15T15:00:00Z");
 async function fixture() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [site] = await db
     .select({ id: diveSites.id, name: diveSites.name })
@@ -155,7 +155,10 @@ describe("monthSightings", () => {
     for (let index = 0; index < MIN_MONTH_TRIPS; index += 1) {
       created.push(await marchDeparture(f, march(2029, index + 1), ["green-sea-turtle"]));
     }
-    await f.db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, created[0].id));
+    await f.db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, created[0].id));
     expect(await monthSightings(f.db, f.shop.id, "America/New_York", NOW)).toBeNull();
   });
 

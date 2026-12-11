@@ -8,11 +8,14 @@ import {
   cards,
   courses,
   diveSites,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
   tripDives,
   tripRequirements,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import {
@@ -20,7 +23,6 @@ import {
   requiredCourseFormsForTrips,
 } from "@/db/training/course-forms";
 import { type MarkedSeat, resolveTrainingMarks } from "@/db/training/training-mark-resolve";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   getCurrentWaiverGeneration,
   listSignedWaiversByPerson,
@@ -105,7 +107,7 @@ export async function listTripReadiness(
       db
         .select({ startsAt: trips.startsAt })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
   ]);
   const [shop] = shopRow;
@@ -236,16 +238,16 @@ export async function getBookingReadinessDetail(
       shopId: bookings.shopId,
       tripId: bookings.tripId,
       status: bookings.status,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      personName: people.fullName,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      personName: peopleWithRemoved.fullName,
       shopName: shops.name,
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
@@ -472,12 +474,7 @@ export async function listTripsReadiness(
           )`,
           )
           .where(
-            and(
-              inArray(trips.id, tripIds),
-              eq(trips.shopId, shopId),
-              eq(diveSites.shopId, shopId),
-              liveTrip(),
-            ),
+            and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)),
           ),
       () => listTripsWaiverStatuses(db, shopId, tripIds),
       // The live terms; for the departure log, the ones the boat left under
@@ -499,7 +496,7 @@ export async function listTripsReadiness(
           })
           .from(trips)
           .leftJoin(courses, eq(courses.id, trips.courseId))
-          .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), liveTrip())),
+          .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId))),
     ]);
 
   const [shop] = shopRow;

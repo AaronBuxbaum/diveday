@@ -5,14 +5,14 @@ import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { moveBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookingPayments,
   bookings,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -101,12 +101,12 @@ async function heldSeats(db: Ctx["db"], tripId: string) {
 /** The seat's release lines; the seeded demo trail on the same seat is not this test's. */
 async function trailCodes(db: Ctx["db"], bookingId: string) {
   return db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.bookingId, bookingId),
-        inArray(activityEvents.code, ["booking_turned_away", "booking_no_show"]),
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        inArray(activityEventsAllAudiences.code, ["booking_turned_away", "booking_no_show"]),
       ),
     );
 }
@@ -534,7 +534,7 @@ describe("turnBookingAway, after review", () => {
       now,
     });
     const [target] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Another Reef Run",
@@ -566,7 +566,7 @@ describe("turnBookingAway, after review", () => {
       now: new Date(trip.startsAt.getTime() + 10 * MINUTE_MS),
     });
     const [target] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Another Reef Run",
@@ -631,9 +631,9 @@ describe("turnBookingAway, after review", () => {
     // The walk-in holds the seat the desk freed: the boat sells one fewer
     // than the crew have counted aboard.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: aboard - 1 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect((await getTripManifest(db, shop.id, trip.id))?.summary.overCapacity).toBe(1);
   });
 });
@@ -755,7 +755,7 @@ describe("turnBookingAway, second review", () => {
       now: atStart(ctx, -30),
     });
     const [target] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Another Reef Run",
@@ -798,7 +798,10 @@ describe("turnBookingAway, second review", () => {
     await signWaiver(ctx);
     // Exactly full without them: the freed seat was sold.
     const held = await heldSeats(db, trip.id);
-    await db.update(trips).set({ capacity: held }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: held })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const board = (checkpoint?: "after_dive_1") =>
       recordRollCall(db, {
         shopId: shop.id,
@@ -844,9 +847,9 @@ describe("turnBookingAway, second review", () => {
     await signWaiver(ctx);
     const held = await heldSeats(db, trip.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: held + 1 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await recordRollCall(db, {
         shopId: shop.id,
@@ -868,11 +871,11 @@ async function otherTenant(db: Ctx["db"], now: Date, slug: string) {
     .returning();
   if (!shop) throw new Error("other shop insert failed");
   const [stranger] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Someone Else" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Their Reef Run",

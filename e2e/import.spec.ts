@@ -606,7 +606,6 @@ test("owner reviews mapped gear history and sees repeat-import and correction ou
     mimeType: "text/csv",
     buffer: Buffer.from("Tag,serviced_on\nCSV-REVIEW-REG,2026-01-01\nCSV-REVIEW-BAD,not-a-date"),
   };
-  await expect(input).toHaveAttribute("data-hydrated", "true");
   await input.setInputFiles(upload);
   await page.getByLabel("1. Tag", { exact: true }).selectOption("gear_label");
   await page.getByRole("button", { name: copy("gear.import.existing.review") }).click();

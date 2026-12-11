@@ -6,8 +6,7 @@
  * to spell these itself.
  */
 
-/** A process environment, or a test's stand-in for one. */
-export type Environment = Readonly<Record<string, string | undefined>>;
+import type { Environment } from "./env";
 
 /** The injectable `fetch` of a seam. */
 export type Fetch = typeof fetch;

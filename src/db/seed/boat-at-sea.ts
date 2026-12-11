@@ -1,12 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray } from "drizzle-orm";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { paymentEntries } from "@/db/money/payments";
@@ -16,14 +11,18 @@ import {
   buddyTeamEvents,
   buddyTeamMembers,
   cards,
+  crewMarks,
   type DiveSpecialty,
   diveSites,
   executedDives,
+  includingDeleted,
+  includingRemoved,
   people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
+  seatMarks,
   shops,
   type TripAssignmentRole,
   tripAssignments,
@@ -31,11 +30,11 @@ import {
   tripLenses,
   tripRequirements,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
@@ -165,7 +164,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     .limit(1);
 
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       boatId: await freeHull(db, shopId, plan),
@@ -276,13 +275,13 @@ async function atSeaCrew(
   shopId: string,
 ): Promise<{ personId: string; tripRole: TripAssignmentRole }[]> {
   const rows = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(
-          people.fullName,
+          peopleWithRemoved.fullName,
           AT_SEA_CREW.map((member) => member.fullName),
         ),
       ),
@@ -303,7 +302,7 @@ type Diver = { personId: string; fullName: string; bookingId: string };
 async function seatTheDivers(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   plan: DemoAtSeaDeparture,
   recorderId: string,
 ): Promise<Diver[]> {
@@ -313,8 +312,8 @@ async function seatTheDivers(
   const seated = db
     .selectDistinct({ personId: bookings.personId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.shopId, shopId), gte(trips.startsAt, today.from)));
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(and(eq(bookings.shopId, shopId), gte(tripsWithDeleted.startsAt, today.from)));
   const carded = db
     .select({ personId: cards.personId })
     .from(cards)
@@ -334,7 +333,6 @@ async function seatTheDivers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         notInArray(people.id, seated),
         inArray(people.id, carded),
@@ -372,7 +370,7 @@ async function seatTheDivers(
 async function writeSeats(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   plan: DemoAtSeaDeparture,
   recorderId: string,
   template: NonNullable<Awaited<ReturnType<typeof getCurrentWaiverTemplate>>>,
@@ -458,7 +456,7 @@ async function writeTheRecord(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     plan: DemoAtSeaDeparture | DemoFinishedDuskDeparture;
     divers: Diver[];
     crew: { personId: string; tripRole: TripAssignmentRole }[];
@@ -499,9 +497,9 @@ async function writeTheRecord(
 
   // The guides pair the boat at the dock, ten minutes before she sails.
   const [guide] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, guideId))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(eq(peopleWithRemoved.id, guideId))
     .limit(1);
   for (const [index, seats] of TEAMS.entries()) {
     const members = seats.flatMap((seat) => (divers[seat] ? [divers[seat]] : []));
@@ -692,7 +690,6 @@ export async function bringDemoBoatsAtSeaHome(
         // would turn a cancelled departure into a dive day for every seat.
         eq(trips.status, "scheduled"),
         lte(trips.endsAt, now),
-        liveTrip(),
       ),
     );
   let home = 0;
@@ -720,9 +717,15 @@ async function bringBoatHome(
   // avoids a trip→shop / shop→trip deadlock with an overlapping hourly pass.
   if (!(await isDemoShopWithDemoOwnerOrCaptainAccount(db, trip.shopId))) return false;
   const [locked] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.id, trip.id), eq(trips.status, "scheduled"), liveTrip()))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, trip.id),
+        eq(tripsWithDeleted.status, "scheduled"),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
     .for("update");
   if (!locked) return false;
@@ -742,26 +745,26 @@ async function bringBoatHome(
 
   const divers = await db
     .select({
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      occurredAt: rollCallEvents.occurredAt,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      occurredAt: seatMarks.occurredAt,
     })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.tripId, trip.id), seatMarks()))
+    .from(seatMarks)
+    .where(eq(seatMarks.tripId, trip.id))
     // Oldest first, the roll call's own order, so the last row per person is
     // the mark standing now.
-    .orderBy(...oldestMarkFirst());
+    .orderBy(...oldestMarkFirst(seatMarks));
   const crew = await db
     .select({
-      personId: markCrewPersonId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      occurredAt: rollCallEvents.occurredAt,
+      personId: markCrewPersonId(crewMarks),
+      checkpoint: crewMarks.checkpoint,
+      status: crewMarks.status,
+      occurredAt: crewMarks.occurredAt,
     })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.tripId, trip.id), crewMarks()))
-    .orderBy(...oldestMarkFirst());
+    .from(crewMarks)
+    .where(eq(crewMarks.tripId, trip.id))
+    .orderBy(...oldestMarkFirst(crewMarks));
 
   const lastCount = [...divers, ...crew]
     .filter((row) => row.checkpoint === "after_dive_2")

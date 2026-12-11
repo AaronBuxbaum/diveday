@@ -1,7 +1,12 @@
 import { aliasedTable, and, asc, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, courseSessionProgress, courses, people, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  bookings,
+  courseSessionProgress,
+  courses,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema/index";
 
 export type CourseStepOutcome =
   | { ok: true }
@@ -21,7 +26,7 @@ export async function courseProgressByPerson(
 ): Promise<Map<string, Map<string, CourseStepDone>>> {
   const progress = new Map<string, Map<string, CourseStepDone>>();
   if (input.personIds.length === 0) return progress;
-  const marker = aliasedTable(people, "progress_marker");
+  const marker = aliasedTable(peopleWithRemoved, "progress_marker");
   const rows = await db
     .select({
       personId: courseSessionProgress.personId,
@@ -71,7 +76,7 @@ export async function recordCourseStepDone(
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), liveTrip()))
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return { ok: false, reason: "not_found" };
   if (!seat.courseId) return { ok: false, reason: "not_a_course_session" };

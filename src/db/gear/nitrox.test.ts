@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, people } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
@@ -31,9 +31,11 @@ async function context() {
   });
   if (!booking.ok) throw new Error("setup booking failed");
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.email, "nora@example.com")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, "nora@example.com")),
+    )
     .limit(1);
   if (!diver) throw new Error("diver missing");
   return {

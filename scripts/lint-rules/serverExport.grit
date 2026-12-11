@@ -1,0 +1,70 @@
+// An export of a "use server" file is an endpoint: whatever the browser posts reaches it. A staff
+// action is a defineAction or defineAnswer declaration, which opens the session, asks its gates and
+// parses its form in one place, and names the shop from the session; an action behind a link or on
+// a shop's public pages is a defineTokenAction or defineTokenAnswer behind a door. Types may be
+// exported too. The files below run before anyone is signed in and no declaration fits them, so
+// their actions are written by hand; one of those still never takes a shopSlug from the browser.
+language js
+
+pattern before_sign_in() {
+  r".*src/app/(?:sign-in|email-sign-in|forgot-password|get-set-up|onboard|groups)/actions\.ts|.*src/app/actions/(?:set-locale|passkeys|demo)\.ts|.*src/components/sign-out-action\.ts"
+}
+
+pattern written_before_sign_in() {
+  r"(?s)export\s+(?:async\s+function|const)\s+(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction|signOutAction)\b.*"
+}
+
+pattern declares_before_sign_in_name() {
+  r"(?s)(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction|signOutAction)\b.*"
+}
+
+pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
+
+or {
+  JsExport() as $export where {
+    $program <: use_server_file(),
+    not and {
+      $filename <: before_sign_in(),
+      $export <: written_before_sign_in(),
+      not $export <: contains JsVariableDeclarator() as $rider where {
+        not $rider <: declares_before_sign_in_name(),
+        not $rider <: within or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsMethodObjectMember(),
+          JsFunctionDeclaration()
+        }
+      }
+    },
+    or {
+      not $export <: r"(?s)export\s+(?:const\s+\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*|type\s.*|interface\s.*)",
+      $export <: contains JsVariableDeclarator() as $declared where {
+        not $declared <: r"(?s)\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*",
+        not $declared <: within or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsMethodObjectMember()
+        }
+      }
+    },
+    register_diagnostic(span=$export, message="serverExport: an export of a 'use server' file is a declaration. A staff action is export const x = defineAction({ gate, input, run }) or defineAnswer (src/features/platform/server-action.ts), which reads the shop from the session and builds paths with ctx.path(); an action behind a link or on a shop's public pages is defineTokenAction or defineTokenAnswer with a door (src/features/platform/token-action.ts). Types may be exported; helpers stay unexported.", severity="error")
+  },
+  or {
+    JsFunctionDeclaration(id=$name, parameters=$params),
+    JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=or {
+      JsArrowFunctionExpression(parameters=$params),
+      JsFunctionExpression(parameters=$params)
+    }))
+  } as $fn where {
+    $filename <: before_sign_in(),
+    $fn <: within JsExport(),
+    $program <: use_server_file(),
+    $params <: r"(?s).*\bshopSlug\b.*",
+    register_diagnostic(span=$name, message="serverExport: this action runs before sign-in and takes a shopSlug from the browser, which can name any shop. Move the slug-taking work behind a defineTokenAction or defineTokenAnswer with publicDoor (src/features/platform/token-action.ts), which looks the shop up from the bound slug, or a staff declaration that reads it from the session.", severity="error")
+  },
+  JsDirective() as $inline where {
+    $inline <: r"[\"']use server[\"'];?",
+    $inline <: within JsFunctionBody(),
+    register_diagnostic(span=$inline, message="serverExport: a 'use server' directive inside a function makes an endpoint no declaration reads. Write the action in a 'use server' file as a defineAction or defineAnswer declaration (src/features/platform/server-action.ts), or defineTokenAction behind a door (src/features/platform/token-action.ts); one that runs before or without a session is a hand-written export in a file this rule names.", severity="error")
+  }
+}

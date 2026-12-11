@@ -7,11 +7,11 @@ import {
   courses,
   diveSites,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
@@ -93,7 +93,7 @@ async function fixture() {
     .returning();
   const trip = async (title: string, startsAt: Date, isRehearsal = false) => {
     const [row] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title,
@@ -112,9 +112,12 @@ async function fixture() {
   const july = await trip("Wall in July", new Date(now.getTime() - 90 * DAY_MS));
   const rehearsal = await trip("Wall rehearsal", new Date(now.getTime() - 30 * DAY_MS), true);
 
-  const diver = async (fullName: string, extra: Partial<typeof people.$inferInsert> = {}) => {
+  const diver = async (
+    fullName: string,
+    extra: Partial<typeof peopleWithRemoved.$inferInsert> = {},
+  ) => {
     const [row] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName,
@@ -285,7 +288,7 @@ describe("listInviteSuggestions", () => {
     const declined = await diver("Referral Declined");
     const cleared = await diver("Referral Cleared");
     const superseded = await diver("Referral Superseded");
-    const [owner] = await db.select({ id: people.id }).from(people).limit(1);
+    const [owner] = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).limit(1);
     for (const p of [open, declined, cleared, superseded]) await seat(march.id, p.id);
     await referral(open.id);
     // A physician said no: still parked, still never invited.
@@ -369,7 +372,7 @@ describe("listInviteSuggestions", () => {
       .returning();
     const startsAt = new Date(now.getTime() - 40 * DAY_MS);
     const [dsdSession] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "DSD at the wall",
@@ -432,7 +435,7 @@ describe("listInviteSuggestions", () => {
       .returning();
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
     const [session] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "OW at the wall",
@@ -481,7 +484,10 @@ describe("admittedToTrip", () => {
       })
       .returning();
     const session = await trip("Gate Advanced session", new Date(now.getTime() + 3 * DAY_MS));
-    await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, session.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: course.id })
+      .where(eq(tripsWithDeleted.id, session.id));
     await db.insert(bookings).values({
       bookedAs: "diver",
       participantType: "diver",
@@ -605,7 +611,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
       .returning();
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
     const [siteTrip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Parity deep wall",
@@ -664,9 +670,9 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const after = await trip("Advanced after the wall", new Date(now.getTime() + 11 * DAY_MS));
     const ended = await trip("Advanced last week", new Date(now.getTime() - 5 * DAY_MS));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ courseId: course.id })
-      .where(inArray(trips.id, [after.id, ended.id]));
+      .where(inArray(tripsWithDeleted.id, [after.id, ended.id]));
     await db.insert(bookings).values([
       {
         bookedAs: "diver",

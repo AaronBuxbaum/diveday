@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
@@ -128,12 +128,12 @@ it("refreshes a quiet saved trip outside the upcoming window and refuses an unkn
   vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date(nowDate().getTime() - 5 * 86_400_000),
       endsAt: new Date(nowDate().getTime() - 4 * 86_400_000),
     })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   const response = await POST(
     postRequest({ events: [], includeCausalSnapshots: true, refreshTripId: trip.id }),
   );

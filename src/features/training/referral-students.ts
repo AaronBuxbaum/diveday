@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import type { ReferralPaper } from "@/features/training/referral-student";
 
 import { nowDate } from "@/lib/time/clock";
@@ -22,7 +22,6 @@ async function readSeat(db: AppDb, shopId: string, bookingId: string) {
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
         seatNotCancelled,
-        liveTrip(),
       ),
     )
     .limit(1);

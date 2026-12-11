@@ -3,15 +3,16 @@ import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripConservation,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripConservationPanel,
@@ -29,10 +30,10 @@ const fact = {
 async function fixture() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const now = nowDate();
   const trip = await createTrip(db, {
@@ -137,19 +138,19 @@ describe("trip conservation records", () => {
       .set({ status: "active" })
       .where(eq(userAccounts.personId, owner.id));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: new Date(input.now.getTime() + DAY_MS) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "not_returned" });
     await db
-      .update(trips)
-      .set({ endsAt: trip.endsAt, status: "cancelled" })
-      .where(eq(trips.id, trip.id));
+      .update(tripsWithDeleted)
+      .set({ endsAt: trip.endsAt, ...calledOffColumns() })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db
-      .update(trips)
-      .set({ status: "scheduled", deletedAt: input.now })
-      .where(eq(trips.id, trip.id));
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null, deletedAt: input.now })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);
   });
@@ -176,7 +177,10 @@ describe("trip conservation records", () => {
         revision: row.revision,
       }),
     ).toEqual({ ok: false, reason: "stale" });
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);
   });
 });

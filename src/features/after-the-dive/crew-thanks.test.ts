@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people, personRoles, tripAssignments, tripReviews } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  tripReviews,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
@@ -37,9 +43,9 @@ async function reviewContext(divers = ["Reviewing Diver"]) {
   );
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return {
@@ -55,9 +61,11 @@ describe("thanks to the crew (loop 5, row 6)", () => {
   async function crewMember(tripId: string) {
     const { db, shop } = ctx;
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
     if (!person) throw new Error("seeded crew missing");
     await db.insert(tripAssignments).values({ tripId, personId: person.id }).onConflictDoNothing();
@@ -281,9 +289,9 @@ describe("thanks to the crew (loop 5, row 6)", () => {
   it("keeps the diver's words when the crew member they thank is erased (issue #3913)", async () => {
     const { db, shop, tripId, bookingIds, ownerId } = await reviewContext();
     const [crew] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Keiko Thanked" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!crew) throw new Error("crew insert failed");
     await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
     await db.insert(tripAssignments).values({ tripId, personId: crew.id });

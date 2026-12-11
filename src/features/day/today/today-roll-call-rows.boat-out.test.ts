@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings as bookingsTable, rollCallEvents, trips as tripsTable } from "@/db/schema";
+import {
+  bookings as bookingsTable,
+  rollCallEventsBothSubjects,
+  tripsWithDeleted as tripsTable,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
@@ -11,6 +15,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
@@ -382,9 +387,9 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         if (!result.ok) throw new Error("return mark missing");
         await db
-          .update(rollCallEvents)
+          .update(rollCallEventsBothSubjects)
           .set({ source: "offline", offlineMeetingGeneration: 0, offlineAssignmentGeneration: 0 })
-          .where(eq(rollCallEvents.id, result.eventId));
+          .where(eq(rollCallEventsBothSubjects.id, result.eventId));
         vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
         try {
           let work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
@@ -514,10 +519,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         it("keeps a cancelled departure out when its only boarding came after the dock", async () => {
           const { db, shop } = ctx;
           const { trip } = await twoSiteDay("none");
-          await db
-            .update(tripsTable)
-            .set({ status: "cancelled" })
-            .where(eq(tripsTable.id, trip.id));
+          await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
           const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
           expect(rowsFor(work, trip.id).map((row) => row.kind)).toEqual(["blocked_aboard"]);
@@ -599,7 +601,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         // on that boat whatever the status column now says.
         const { db, shop } = ctx;
         const { trip, boarded } = await sailedNinetyMinutesAgo();
-        await db.update(tripsTable).set({ status: "cancelled" }).where(eq(tripsTable.id, trip.id));
+        await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
         const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
         const rows = rowsFor(work, trip.id);
@@ -615,7 +617,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           divers: 2,
           title: "Blown out — Molasses",
         });
-        await db.update(tripsTable).set({ status: "cancelled" }).where(eq(tripsTable.id, trip.id));
+        await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
         const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
         expect(rowsFor(work, trip.id)).toEqual([]);

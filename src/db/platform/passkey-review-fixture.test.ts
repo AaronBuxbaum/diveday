@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { accountSessions, people, userAccounts } from "@/db/schema";
+import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveFacts } from "@/test/shop-facts";
@@ -17,10 +17,10 @@ describe("passkey review's deterministic session display", () => {
   it("changes only display last-seen in the named shop, preserving validity and idle state", async () => {
     const { db, shop } = ctx;
     const [account] = await db
-      .select({ id: userAccounts.id, personId: people.id })
+      .select({ id: userAccounts.id, personId: peopleWithRemoved.id })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .where(eq(people.shopId, shop.id))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     const [before] = await db
       .insert(accountSessions)

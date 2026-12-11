@@ -80,7 +80,7 @@ fail against a broken copy of that rule; one that cannot fail is deleted.
 | A cancellation refund never exceeds what was paid and moves money only before the stated deadline; a sequence of external refunds never exceeds what was paid | `src/lib/money/deposits.properties.test.ts`, `src/lib/money/payment-marks.properties.test.ts` |
 | A part's net of refund is between 0 and the part and the parts never sum above what was kept | `src/features/money/trip-money/rules.properties.test.ts` |
 | A trip-credit balance parses only to a safe integer | `src/lib/money/trip-credit.properties.test.ts` |
-| A payment status only moves forward under provider reconciliation: nothing non-final follows refunded or waived, a provider payment that gave money back is not put back, and a refund or waive is allowed from anywhere; the locked writer agrees for every pair | `src/lib/money/payment-transition.properties.test.ts`, `src/db/money/payments.test.ts` |
+| A payment status only moves forward: nothing non-final follows refunded or waived except new money taken by hand after a refund (paid or deposit paid), a provider payment that gave money back is not put back, and a refund or waive is allowed from anywhere; the locked writer agrees for every pair | `src/lib/money/payment-transition.properties.test.ts`, `src/db/money/payments.test.ts` |
 | Seating counts everyone against the boat and only divers against the divers-only limit; the manifest's over-capacity counts every boarded passenger and its boat over-capacity boarded crew too; after a dive anyone unanswered or not back is unaccounted for; the divemaster gap is right for a given diver count (that callers pass divers only is their SQL, not pinned); a full boat shows no open seats | `src/lib/bookings/participant-types.properties.test.ts`, `src/lib/boarding/manifests.properties.test.ts`, `src/lib/trips/trips.properties.test.ts` |
 | Roll call converges in any order and with repeats; a conflict stays one until reconciled; accounted for means unconflicted, stated, and aboard after a dive; agreeing statements merge; replay puts dependencies first; a retry has the same intent key | `src/lib/boarding/roll-call-causality.properties.test.ts` |
 | Only 22 to 40% O2 has a MOD, which is the deepest whole metre and foot within the ppO2 ceiling and never deepens as O2 rises; a typed fill is air or a whole 21 to 40, never rounded | `src/features/safety/nitrox-mod.properties.test.ts` |
@@ -106,6 +106,55 @@ states and 500 steps through the real booking code on PGlite, each step inside a
 rolled back, and asserts two things: the code accepts or refuses exactly as a twenty-line model
 says, and no state seats past either limit. The inline snapshot pins the state and step counts, so
 a door that stops being explored fails the test.
+
+A door that multiplies the states gets its own small world, not a seat in the first one: the
+diver-or-snorkeler change walks one departure (108 states, 432 steps) with no move. Both worlds
+together took 50 seconds as one and take 12 as two.
+
+`src/lib/bookings/trip-admission.model.test.ts` proves "admission never refuses someone readiness
+would clear" over a grid rather than a walk, because both gates are pure. One grid crosses every
+participant type, trip demand (level, Deep, nitrox, default or chosen), site demand, level card
+(sighted, awaiting the agency, a numberless claim), Deep and nitrox card, form declaration, course
+ahead and training mark: 518,400 cells, 354,112 cleared, 55,542 refused. The other crosses every
+age band, "Under 18" box, waiver, medical answer, payment, identity doubt and public or staff
+seller on a charter and on two course sessions (the course's card and age gates included): 145,152
+cells, 22,944 cleared, 14,112 refused. A cell readiness clears and the sale refuses fails the test
+and is printed. Both run in about four seconds.
+
+`src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.model.test.ts` walks one $120 seat
+through the real roster payment action (seven hand marks, by an owner and by a captain) and the
+real webhook writer (`setBookingPaymentIfNotFinal`, an online charge and an online deposit), four
+moves deep: 281 states, 1,968 steps, 1,158 refused. A ledger kept beside the walk counts money in
+and money back, and every step must keep the row's held money at or under what came in less what
+went back, never below zero, the manual part inside the whole; a captain never lands a write-off
+or lowers cash held; a hand mark lands only a hand status (or a part refund); a webhook never moves
+a status the transition table refuses. What an owner may do that the table refuses (reopen a
+refunded or waived seat) is pinned in the snapshot, as is the most money the seat ever held. Each
+step runs in a savepoint through `walkEveryState` (`src/test/model-walk.ts`), the walker the seat
+model uses too.
+
+`src/db/boarding/manifests/roll-call.model.test.ts` puts two guests (one cleared to board, one with
+an unsigned waiver) and one crew member on a boat that left ten minutes ago, and walks the real
+rail writers (`recordRollCall`, `recordCrewRollCall`, their undo) and the desk's (`turnBookingAway`,
+`markBookingNoShow`). At departure, three moves deep: 72 states, 260 steps, 58 refused. After the
+dive, with everyone boarded first: 27 states, 108 steps, none refused. On every state the
+manifest's physical head count equals the people the model has aboard, no turned-away row reads
+boarded, the desk never releases someone the rail has on the water, nobody boards past readiness,
+and the after-dive checkpoint reads complete exactly when nobody is still out.
+
+The seat doors the first model lacks each have a small world named after the file they protect.
+`src/features/boarding/no-show.model.test.ts`: a two-place boat ten minutes past its start, three
+divers, and the desk's three moves (book a walk-up, mark a no-show, undo it): all 26 reachable
+states, 78 steps, 6 refused; an undo takes the seat back exactly when the boat has room.
+`src/db/trips/trips-queries.model.test.ts`: a hull for three people with a two-passenger
+certificate, three divers and two crew who can be rostered on and off: 104 states, 520 steps, 48
+refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew
+aboard, the hull. Rostering crew is never refused, so states over the hull are reached and no seat
+is granted from them.
+`src/db/bookings/bookings/create.model.test.ts`: a three-place boat with two divers' places,
+two parties (two divers; a diver and a snorkeler) and two lone guests booked and cancelled: 9
+states, 36 steps, 12 refused; a party lands whole or not at all. Group-hold expiry is not walked
+yet.
 
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
@@ -698,7 +747,7 @@ named, and all picked up by that glob rather than by a list anyone has to rememb
 | `refunds.postgres.test.ts` | Two — and five — simultaneous taps of Refund on one paid order reach Stripe exactly once; the losers are refused locally with `in_progress` rather than by Stripe's over-refund rejection (PAY-L3) |
 | `roll-call.postgres.test.ts` | The counter marking a diver not here and the crew boarding them at the rail serialise on the booking row, so a standing `boarded` result and a released seat never both stand — the rail overrules the desk, and never refuses |
 | `seat-lock-order.postgres.test.ts` | Seat writers meeting on one departure (an undo of a no-show, a counter check-in, a participant-type change, the rail boarding) take the trip and then the booking, so none of the pairs deadlocks (#2324) |
-| `seat-locks.postgres.test.ts` | `lockSeatDeparture` parks a second counter action on the departure before it holds the seat, leaves a roll-call insert's `KEY SHARE` alone, and gives up a wait on a stuck departure in five seconds (`55P03`, `boundLockWaits`) |
+| `seat-locks.postgres.test.ts` | `lockSeat` parks a second counter action on the departure before it holds the seat, leaves a roll-call insert's `KEY SHARE` alone, and gives up a wait on a stuck departure in five seconds (`55P03`, `boundLockWaits`) |
 | `work-orders.postgres.test.ts`, `waivers-templates.postgres.test.ts` | Two simultaneous tickets, or two saves of a release, get consecutive numbers; and neither waits behind an insert elsewhere in the shop, because the shop row is locked `for no key update` |
 | `course-forms.postgres.test.ts` | Two course syncs in one shop, each holding its course insert's `KEY SHARE`, both finish with one form per title; with the shop locked `for update` Postgres kills one with `40P01` |
 | `account-tokens.postgres.test.ts` | Two simultaneous taps spend one reset or invite link once; two reset requests leave one live link; a staff removal meeting a reset or verify spend on one account takes the account lock first on both sides, so neither dies with `40P01` (#4068) |
@@ -906,15 +955,17 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   20260815-per-test-private-shops for why this is per test rather than per file, and why a
   `finally` that restores the setting is not the answer.
 - **Every `/api/test/*` route is guarded, and that is enforced.** The harness's own endpoints
-  (`reset`, `depart-trip`, plus the `seed-*` routes) reset and seed state and mint real tokens — `seed-account-token`
-  hands back a valid password-reset or invite token for any account by email — so each handler must
-  open with `e2eTestRouteAuthorized(request)` (`src/features/platform/e2e-test-routes/rules.ts`: env predicate plus a
-  `DIVEDAY_E2E_SECRET` bearer token, failing closed). `pnpm check:e2e-fixtures` fails when a handler
-  under `src/app/api/test/**` doesn't call it, and each route carries auth-gate unit tests asserting
-  the refusal lands before any database work. A route that writes to a shop reaches it through
-  `requireDemoTenant(request, findShop)` beside it (issue #2751), which refuses a real or missing shop
-  with the same `testRouteRefused()` answer, `{ error: "not_available" }` and a 404, that the
-  guard gives; `seed-routes.test.ts` asserts that shape route by route.
+  (`reset`, `clock`, the `shop` door and a few reads) reset and seed state and mint real tokens — the
+  door's `accountToken` fact hands back a valid password-reset or invite token for any account by
+  email — so every handler is `export const POST = defineTestRoute(async (request) => …)`
+  (`src/features/platform/e2e-test-routes/rules.ts`), which refuses on the env predicate plus a
+  `DIVEDAY_E2E_SECRET` bearer token, failing closed, before the handler runs. The `testRoute` lint
+  rule refuses any other handler export there, and `seed-routes.test.ts` walks every route file,
+  checks each handler is the door's, and proves each refuses before it reads a body or opens the
+  database. A route that writes to a shop reaches it through `requireDemoTenant(request, findShop)`
+  beside it (issue #2751; `pnpm check:e2e-fixtures` refuses one that does not), which refuses a
+  real or missing shop with the same `testRouteRefused()` answer, `{ error: "not_available" }` and
+  a 404, that the door gives.
 - **Visual regression freezes the clock, never masks.** The `e2e/visual-*.spec.ts` files photograph each
   surface through `capture()` (or `capturePrint()` for the dock surfaces). Nothing is masked: the
   server clock is pinned by `DIVEDAY_CLOCK` (read through `runtimeMode()`, `src/lib/platform/runtime-mode.ts`,

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { notificationDeliveries, people } from "@/db/schema";
+import { notificationDeliveries, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps } from "@/test/words-wiring";
@@ -17,9 +17,9 @@ describe("a recap whose email address is dead", () => {
   it("texts the recap instead when the diver's email address is dead (notifications-03)", async () => {
     const { db, bookingId, afterTrip } = await recapContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ phone: "+13055557777" })
-      .where(eq(people.email, "recap-rae@example.com"));
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap_in" });
     const pass = () =>
       sendDueRecaps(db, {

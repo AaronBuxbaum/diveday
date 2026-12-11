@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { carriedPreparationForDiver } from "@/features/boarding/ready";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { createBookingParty } from "./bookings";
 
@@ -43,7 +44,7 @@ async function soloSignerOnCalledOffDay(email: string, declared: boolean) {
     .where(eq(bookings.id, bookingId))
     .returning();
   if (!seat) throw new Error("seat missing");
-  await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+  await db.update(tripsWithDeleted).set(calledOffColumns()).where(eq(tripsWithDeleted.id, reef.id));
   return { db, shop, personId: seat.personId };
 }
 

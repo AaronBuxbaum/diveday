@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { cards, diveSites, people, shops } from "@/db/schema";
+import { cards, diveSites, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -40,7 +40,10 @@ async function fixture() {
 
 it("keeps the junior advisory when a young diver has no verified card or site depth", async () => {
   const { db, shop, reef, seat } = await fixture();
-  await db.update(people).set({ dateOfBirth: "2015-01-01" }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "2015-01-01" })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   await db
     .update(cards)
     .set({ status: "pending" })
@@ -72,7 +75,10 @@ it("keeps age and supervision checks visible without a verified card, birthday, 
     requiresNitrox: false,
     requiresPayment: false,
   });
-  await db.update(people).set({ dateOfBirth: null }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: null })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   await db
     .update(cards)
     .set({ status: "pending" })
@@ -100,7 +106,10 @@ it("keeps the PADI junior advisory when date of birth and site depth are missing
   const { db, shop, reef, seat, card } = await fixture();
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("staff missing");
-  await db.update(people).set({ dateOfBirth: null }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: null })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   await db
     .update(cards)
     .set({
@@ -125,7 +134,10 @@ it("keeps the PADI junior advisory when date of birth and site depth are missing
 
 it("keeps unclassified PADI Advanced card and age checks visible without gating boarding", async () => {
   const { db, shop, reef, seat, card } = await fixture();
-  await db.update(people).set({ dateOfBirth: null }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: null })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   await db
     .update(cards)
     .set({ level: "advanced_open_water" })
@@ -149,7 +161,10 @@ it("keeps unclassified PADI Advanced card and age checks visible without gating 
 
 it("keeps unclassified PADI card evidence visible for a known adult without gating boarding", async () => {
   const { db, shop, reef, seat, card } = await fixture();
-  await db.update(people).set({ dateOfBirth: "1990-01-01" }).where(eq(people.id, seat.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-01-01" })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
   await db
     .update(cards)
     .set({ level: "advanced_open_water" })

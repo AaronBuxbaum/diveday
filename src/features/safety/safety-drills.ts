@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { people, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema/index";
+import {
+  includingRemoved,
+  peopleWithRemoved,
+  safetyDrillParticipants,
+  safetyDrills,
+  shops,
+} from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import {
@@ -133,11 +139,14 @@ export async function listSafetyDrills(
       kind: safetyDrills.kind,
       heldOn: safetyDrills.heldOn,
       note: safetyDrills.note,
-      recordedBy: people.fullName,
+      recordedBy: peopleWithRemoved.fullName,
       recordedAt: safetyDrills.recordedAt,
     })
     .from(safetyDrills)
-    .innerJoin(people, eq(people.id, safetyDrills.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, safetyDrills.recordedByPersonId),
+    )
     .where(
       and(
         eq(safetyDrills.shopId, shopId),
@@ -149,9 +158,12 @@ export async function listSafetyDrills(
     .orderBy(desc(safetyDrills.heldOn), desc(safetyDrills.recordedAt));
   if (drills.length === 0) return [];
   const names = await db
-    .select({ drillId: safetyDrillParticipants.drillId, fullName: people.fullName })
+    .select({ drillId: safetyDrillParticipants.drillId, fullName: peopleWithRemoved.fullName })
     .from(safetyDrillParticipants)
-    .innerJoin(people, eq(people.id, safetyDrillParticipants.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, safetyDrillParticipants.personId),
+    )
     .where(
       and(
         eq(safetyDrillParticipants.shopId, shopId),
@@ -161,7 +173,7 @@ export async function listSafetyDrills(
         ),
       ),
     )
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   return drills.map((drill) => ({
     ...drill,
     participants: names.filter((row) => row.drillId === drill.id).map((row) => row.fullName),

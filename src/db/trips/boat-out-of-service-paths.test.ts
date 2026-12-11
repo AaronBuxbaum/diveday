@@ -1,6 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, tripSeriesSkips, trips } from "@/db/schema";
+import { boats, shops, tripSeriesSkips, trips, tripsWithDeleted } from "@/db/schema";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -72,9 +72,9 @@ async function liveaboardOn(boatId: string) {
 
 async function startOf(db: typeof ctx.db, tripId: string) {
   const [row] = await db
-    .select({ startsAt: trips.startsAt })
-    .from(trips)
-    .where(eq(trips.id, tripId));
+    .select({ startsAt: tripsWithDeleted.startsAt })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   return row?.startsAt;
 }
 
@@ -165,7 +165,10 @@ describe("moveTrip onto a hull in the yard", () => {
       .returning();
     if (!other) throw new Error("other shop insert failed");
     const foreign = await createBoat(db, other.id, "Their hull", 12);
-    await db.update(trips).set({ boatId: foreign.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: foreign.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await moveTrip(db, shop.id, trip.id, morning(12, 20))).toEqual({
       ok: false,
       reason: "boat_out_of_service",
@@ -192,10 +195,7 @@ describe("duplicateTrip onto a hull in the yard", () => {
     const { db, shop, boat, trip } = await hullInTheYard();
     const copy = await duplicateTripOrRefusal(db, shop.id, trip.id, morning(12, 11));
     expect(copy).toBe(DUPLICATE_BOAT_OUT_OF_SERVICE);
-    const onHull = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)));
+    const onHull = await db.select({ id: trips.id }).from(trips).where(eq(trips.boatId, boat.id));
     expect(onHull.map((row) => row.id)).toEqual([trip.id]);
   });
 
@@ -240,10 +240,7 @@ describe("createTripSeries on a hull in the yard", () => {
     // Wednesdays from 2030-12-04: the second week, the 11th, is in the yard.
     const result = await createTripSeriesOrRefusal(db, weekly(shop.id, boat.id, WED, "2030-12-04"));
     expect(result).toEqual({ refusal: "boat_out_of_service", firstDay: "2030-12-11" });
-    const onHull = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)));
+    const onHull = await db.select({ id: trips.id }).from(trips).where(eq(trips.boatId, boat.id));
     expect(onHull).toHaveLength(1);
   });
 
@@ -295,10 +292,7 @@ describe("createTripSeries on a hull in the yard", () => {
     if (!series || isSeriesBoatOutOfService(series)) throw new Error("series refused");
     const wednesdays = async () =>
       (
-        await db
-          .select({ startsAt: trips.startsAt })
-          .from(trips)
-          .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)))
+        await db.select({ startsAt: trips.startsAt }).from(trips).where(eq(trips.boatId, boat.id))
       ).map((row) => row.startsAt.toISOString());
     const onTheEleventh = morning(12, 11).toISOString();
     expect(await wednesdays()).not.toContain(onTheEleventh);
@@ -362,10 +356,7 @@ describe("rollSeriesForward on a hull booked into the yard later", () => {
         .where(eq(boats.id, boat.id));
     const departures = async () =>
       (
-        await db
-          .select({ startsAt: trips.startsAt })
-          .from(trips)
-          .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)))
+        await db.select({ startsAt: trips.startsAt }).from(trips).where(eq(trips.boatId, boat.id))
       ).map((row) => row.startsAt.toISOString());
     return { db, shop, seriesId: series.series.id, yard, departures };
   }
@@ -441,9 +432,9 @@ describe("reinstateTrip onto a hull now in the yard", () => {
   }
   async function statusOf(tripId: string) {
     const [row] = await ctx.db
-      .select({ status: trips.status, cancelledAt: trips.cancelledAt })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ status: tripsWithDeleted.status, cancelledAt: tripsWithDeleted.cancelledAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     return row;
   }
 

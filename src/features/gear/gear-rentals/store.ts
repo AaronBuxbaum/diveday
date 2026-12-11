@@ -7,13 +7,13 @@ import {
   bookings,
   gearItems,
   gearReservations,
+  includingRemoved,
   type OrderStatus,
   orders,
   type PaymentStatus,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
 import {
   type CounterRentalWaiverStanding,
@@ -147,10 +147,10 @@ export async function countGearRentalHolders(db: AppDb, shopId: string): Promise
     // No `deleted_at` filter on people, on purpose: a deleted person still holds
     // the gear until it comes back, and the list must keep naming them.
     .innerJoin(
-      people,
+      includingRemoved(peopleWithRemoved),
       and(
-        eq(people.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
+        eq(peopleWithRemoved.shopId, shopId),
       ),
     )
     .where(and(eq(gearReservations.shopId, shopId), openGearReservation()));
@@ -168,8 +168,8 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
       reservedFrom: gearReservations.reservedFrom,
       reservedUntil: gearReservations.reservedUntil,
       checkedOutAt: gearReservations.checkedOutAt,
-      holderPersonId: people.id,
-      holderName: people.fullName,
+      holderPersonId: peopleWithRemoved.id,
+      holderName: peopleWithRemoved.fullName,
       bookingId: bookings.id,
       // Full precision, as `gear-counter-rentals.ts` groups: two rentals a
       // microsecond apart are two rentals, which a millisecond `Date` cannot tell.
@@ -202,13 +202,13 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
     // No `deleted_at` filter on people, on purpose: a deleted person still holds
     // the gear until it comes back, and the list must keep naming them.
     .innerJoin(
-      people,
+      includingRemoved(peopleWithRemoved),
       and(
-        eq(people.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
+        eq(peopleWithRemoved.shopId, shopId),
       ),
     )
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(and(eq(gearReservations.shopId, shopId), openGearReservation()))
     .orderBy(asc(gearReservations.reservedUntil), asc(gearItems.kind), asc(gearItems.label));
 

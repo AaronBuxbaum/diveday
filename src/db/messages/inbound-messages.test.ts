@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { inboundMessages, people, personRoles, shops } from "@/db/schema";
+import { inboundMessages, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   countUnansweredMessages,
@@ -28,16 +28,21 @@ const NOW = new Date("2026-07-21T13:30:00.000Z");
 
 async function firstDiver(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
   const [row] = await db
-    .select({ id: people.id, email: people.email, phone: people.phone, fullName: people.fullName })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({
+      id: peopleWithRemoved.id,
+      email: peopleWithRemoved.email,
+      phone: peopleWithRemoved.phone,
+      fullName: peopleWithRemoved.fullName,
+    })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         eq(personRoles.role, "diver"),
         // The seed's first customer (seed/cast.ts), who carries both an email
         // and a phone; the earliest-created diver does not always.
-        eq(people.fullName, "Priya Sharma"),
+        eq(peopleWithRemoved.fullName, "Priya Sharma"),
       ),
     )
     .limit(1);
@@ -65,9 +70,9 @@ async function addDiver(
   phone: string,
 ): Promise<string> {
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, phone })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("person insert failed");
   await db.insert(personRoles).values({ personId: row.id, role: "diver" });
   return row.id;
@@ -297,10 +302,10 @@ describe("the unanswered count and the inbox", () => {
     expect(await countUnansweredMessages(db, shop.id)).toBe(before + 1);
 
     const [staffer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!staffer) throw new Error("owner missing");
 
@@ -425,9 +430,9 @@ describe("the unanswered count and the inbox", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("shop insert failed");
     const [foreignStaffer] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Rival Owner" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!foreignStaffer) throw new Error("person insert failed");
 
     const recorded = await recordInboundMessage(db, {

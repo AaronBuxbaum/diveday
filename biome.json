@@ -215,6 +215,18 @@
       "plugins": ["./scripts/lint-rules/redirectSlugs.grit"]
     },
     {
+      "includes": ["src/app/api/test/**/route.ts"],
+      "plugins": ["./scripts/lint-rules/testRoute.grit"]
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/serverExport.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/fakeLink.grit"]
+    },
+    {
       "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",
@@ -224,6 +236,322 @@
         "!**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/actionInTry.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/env.ts",
+        "!src/lib/platform/inlined-env.ts",
+        "!src/features/platform/test-clock.ts",
+        "!src/test/global-setup.ts",
+        "!src/test/db-template-profile.ts",
+        "!src/test/setup.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/processEnv.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/lib/platform/runtime-mode.ts",
+        "!src/features/platform/test-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/harnessSwitch.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/worker/**",
+        "!src/features/platform/test-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/envType.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/boarding/aboard-at-sea.ts",
+        "!src/db/boarding/boarding-certification-snapshot.ts",
+        "!src/db/boarding/boarding-observations.ts",
+        "!src/db/boarding/manifest-trail.test-support.ts",
+        "!src/db/boarding/manifests/checkpoint-reads.ts",
+        "!src/db/boarding/manifests/crew-roll-call.ts",
+        "!src/db/boarding/manifests/roll-call-gates.ts",
+        "!src/db/boarding/manifests/roll-call.ts",
+        "!src/db/boarding/missing-subject.ts",
+        "!src/db/boarding/offline-roll-call-frontier.ts",
+        "!src/db/boarding/roll-call-causal-store.ts",
+        "!src/db/boarding/roll-call-subject.ts",
+        "!src/db/bookings/bookings/move.ts",
+        "!src/db/bookings/bookings/participant-type.ts",
+        "!src/db/day/shop-activity.ts",
+        "!src/db/demo/rehearsals.ts",
+        "!src/db/export/index.ts",
+        "!src/db/export/tables.ts",
+        "!src/db/money/checkouts/reads.ts",
+        "!src/db/money/checkouts/reprice.ts",
+        "!src/db/money/checkouts/settle.ts",
+        "!src/db/money/checkouts/start.ts",
+        "!src/db/money/collection-ledger.ts",
+        "!src/db/money/orders/counter.ts",
+        "!src/db/money/payments.ts",
+        "!src/db/money/promo-caps.ts",
+        "!src/db/money/refunds/cancellation.ts",
+        "!src/db/money/refunds/external.ts",
+        "!src/db/money/seat-payments.ts",
+        "!src/db/money/shop-promos.ts",
+        "!src/db/money/stripe-payment-targets.ts",
+        "!src/db/money/tip-reversals.ts",
+        "!src/db/money/tips.ts",
+        "!src/db/people/diver-merge.ts",
+        "!src/db/platform/operations.ts",
+        "!src/db/platform/unfinished.ts",
+        "!src/db/safety/incident-reports.ts",
+        "!src/db/safety/medical-alerts.ts",
+        "!src/db/schema/activity.ts",
+        "!src/db/schema/dive-day.ts",
+        "!src/db/schema/payments.ts",
+        "!src/db/seed/booking-collections.ts",
+        "!src/db/seed/dawn-payments.ts",
+        "!src/db/seed/demo-lifecycle.ts",
+        "!src/db/seed/desk-follow-through.ts",
+        "!src/db/seed/desk-handoff.ts",
+        "!src/db/seed/desk-trail.ts",
+        "!src/db/seed/diver-trail.ts",
+        "!src/db/seed/front-desk.ts",
+        "!src/db/seed/index.ts",
+        "!src/db/seed/preview-day.ts",
+        "!src/db/seed/promos.ts",
+        "!src/db/seed/recent-recaps.ts",
+        "!src/db/seed/rental-history.ts",
+        "!src/db/seed/roll-call-evidence-batch.ts",
+        "!src/db/seed/roll-call-evidence.ts",
+        "!src/db/shop-setup/integration-events.ts",
+        "!src/db/training/course-forms.ts",
+        "!src/db/training/training-marks.ts",
+        "!src/db/trips/dive-not-made.ts",
+        "!src/db/trips/trip-read-marks.ts",
+        "!src/db/trips/trips-record.ts",
+        "!src/db/trips/trips-schedule.ts",
+        "!src/db/waivers/waivers-completion.ts",
+        "!src/db/waivers/waivers-medical.ts",
+        "!src/features/boarding/check-in/store.ts",
+        "!src/features/boarding/no-show.ts",
+        "!src/features/boarding/offline-manifest-snapshots/sync-instants.ts",
+        "!src/features/boarding/roll-call-gaps.ts",
+        "!src/features/boarding/turn-away.ts",
+        "!src/features/bookings/seat-sold-alerts.ts",
+        "!src/features/bookings/seats-given-up.ts",
+        "!src/features/certifications/card-restore.ts",
+        "!src/features/day/how-it-went/email.ts",
+        "!src/features/day/how-it-went/store.ts",
+        "!src/features/day/today-catch-up.ts",
+        "!src/features/money/bookkeeper/store.ts",
+        "!src/features/money/checkout-recovery/store.ts",
+        "!src/features/money/checkouts-paid-after-close.ts",
+        "!src/features/money/dispute-sheet/store.ts",
+        "!src/features/money/local-orders.ts",
+        "!src/features/money/party-payment-receipt.ts",
+        "!src/features/money/payment-disputes.ts",
+        "!src/features/money/recorded-purchases/day-summary.ts",
+        "!src/features/money/recorded-purchases/store.ts",
+        "!src/features/money/refund-failures.ts",
+        "!src/features/money/trip-credit/sources.ts",
+        "!src/features/money/trip-money/store.ts",
+        "!src/features/money/trip-promos.ts",
+        "!src/features/money/unattributed-refunds.ts",
+        "!src/features/records/anonymize/activity.ts",
+        "!src/features/records/anonymize/bookings.ts",
+        "!src/features/records/anonymize/money.ts",
+        "!src/features/records/anonymize/names.ts",
+        "!src/features/records/anonymize/person.ts",
+        "!src/features/records/retention/store.ts",
+        "!src/features/reports/report-lines/store.ts",
+        "!src/features/reports/reporting/store.ts",
+        "!src/features/reports/weekly-digest/digest.ts",
+        "!src/features/safety/drysuit-experience.ts",
+        "!src/features/safety/incident-export.ts",
+        "!src/features/safety/safety-report/store.ts",
+        "!src/features/safety/shore-alert-tokens.ts",
+        "!src/features/shop-setup/integration-backfill.ts",
+        "!src/test/shop-facts/collection-billing.ts",
+        "!src/test/shop-facts/operational-trust.ts",
+        "!src/test/shop-facts/seed-paid-after-close.ts",
+        "!src/test/tips.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/unfilteredTable.grit"]
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/removedRowsRead.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/bookings/seat-locks.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/seatLock.grit"]
+    },
+    {
+      "includes": [
+        "src/db/**/*.ts",
+        "src/db/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/schema/**",
+        "!src/db/boarding/roll-call-order.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/markOrder.grit"]
+    },
+    {
+      "includes": [
+        "src/db/**/*.ts",
+        "src/db/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/schema/**",
+        "!src/db/seed/**",
+        "!src/features/records/retention/store.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/eventScope.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*fixtures*",
+        "!src/db/people/people.ts",
+        "!src/db/seed/**",
+        "!src/test/**",
+        "!src/app/api/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/personInsert.grit"]
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/personDelete.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/boarding/buddy-teams.ts",
+        "!src/db/seed/**"
+      ],
+      "plugins": ["./scripts/lint-rules/buddyTeamWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.d.ts",
+        "!**/*.test.*",
+        "!**/*.test-support.*",
+        "!**/*-test-fixtures.*",
+        "!src/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/unknownCast.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "src/db/**/*.ts",
+        "src/db/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/seed/**",
+        "!src/lib/trips/departure-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/departureOffset.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/*.tsx",
+        "src/components/**/*.tsx",
+        "src/features/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/components/Toast.tsx",
+        "!src/components/ui/form.tsx",
+        "!src/components/ui/InlineConfirm.tsx",
+        "!src/features/boarding/offline-manifest/shared.tsx",
+        "!src/features/boarding/offline-manifest/CheckpointNav.tsx",
+        "!src/features/boarding/manifest-deck/OfflineManifestManager.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/CheckpointGapGuard.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/StageStrip.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/packet/TripPacket.tsx",
+        "!src/app/shop/\\[shopSlug\\]/courses/\\[slug\\]/edit/_components/ConflictGuardedForm.tsx",
+        "!src/app/shop/\\[shopSlug\\]/schedule/board/_components/ScheduleBuilder.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/errorToast.grit"]
+    },
+    {
+      "includes": ["src/app/**/*.tsx", "src/components/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/numberedList.grit"]
+    },
+    {
+      "includes": ["src/app/**/*.css", "src/components/**/*.css"],
+      "plugins": ["./scripts/lint-rules/numberedListCss.grit"]
+    },
+    {
+      "includes": [
+        "scripts/**",
+        "!**/*.test.*",
+        "!scripts/subprocess.mjs",
+        "!scripts/e2e-server.mjs",
+        "!scripts/dev-server.mjs"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": "Run a subprocess through scripts/subprocess.mjs (runBounded, readBounded, runBoundedAsync or captureBoundedAsync), each of which takes a timeoutMs from SUBPROCESS_TIMEOUTS: an unbounded child that wedges hangs the script with no output and no diagnosis. Only the wrappers and the two long-lived servers (e2e-server.mjs, dev-server.mjs) import node:child_process.",
+                  "child_process": "Run a subprocess through scripts/subprocess.mjs (runBounded, readBounded, runBoundedAsync or captureBoundedAsync), each of which takes a timeoutMs from SUBPROCESS_TIMEOUTS: an unbounded child that wedges hangs the script with no output and no diagnosis. Only the wrappers and the two long-lived servers (e2e-server.mjs, dev-server.mjs) import node:child_process."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "includes": ["e2e/**/*.spec.ts"],
@@ -244,6 +572,126 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!src/features/messages/phone-line-type.ts",
+        "!src/features/messages/phone-line-type.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["libphonenumber-js", "libphonenumber-js/**"],
+                    "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["e2e/**/*.ts"],
+      "plugins": ["./scripts/lint-rules/screenshotMask.grit"]
+    },
+    {
+      "includes": [
+        "src/components/ShopNav.tsx",
+        "src/components/ShopSectionNav.tsx",
+        "src/components/command-palette-props.ts",
+        "src/components/search/**/*.ts",
+        "src/components/search/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/staffDestination.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.test-support.ts",
+        "!src/test/**",
+        "!src/db/money/**",
+        "!src/features/money/payments/stripe-events.ts",
+        "!src/features/money/checkout-recovery/store.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/stripeWordWriter.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/seed/**",
+        "!src/lib/money/money.ts",
+        "!src/lib/money/payments/stripe-amounts.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/minorUnits.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/features/shop-setup/integrations/**",
+        "!src/app/api/cron/integrations/route.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/integrationDrain.grit"]
+    },
+    {
+      "includes": [
+        "src/app/(token)/**",
+        "!src/app/(token)/**/*.test.ts",
+        "!src/app/(token)/**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["libphonenumber-js", "libphonenumber-js/**"],
+                    "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
+                  }
+                ],
+                "paths": {
+                  "next/navigation": {
+                    "importNames": ["notFound"],
+                    "message": "A capability page answers its own dead token in the page with its expired-link card; notFound() sends a diver holding a dead link to DiveDay's sales homepage (issue 914)."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/noticeParam.grit"]
+    },
+    {
+      "includes": [
+        "src/app/(token)/**",
+        "!src/app/(token)/**/*.test.ts",
+        "!src/app/(token)/**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
     }
   ],
   "css": {

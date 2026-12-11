@@ -61,10 +61,6 @@ import {
  * `revalidateAndRedirect`, which never returns, so nothing after a refusal
  * runs; the pipeline holds no `try`, and a caller may not wrap one around it
  * (`redirectInTry`, `scripts/lint-rules/redirectInTry.grit`).
- *
- * Paths are built from the session's own shop (`ctx.path(…)`, through
- * `shopPath`), never from a posted slug, so an action declared here takes no
- * `shopSlug` argument and stays outside `check-slug-actions`' rule by shape.
  * -------------------------------------------------------------------------- */
 
 /** The session `requireStaffSession` resolves. */

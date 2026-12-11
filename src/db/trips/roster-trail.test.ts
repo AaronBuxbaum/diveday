@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, restoreBooking } from "@/db/bookings/bookings";
 import { type RosterTripActivityEntry, recordTripActivity } from "@/db/platform/operations";
-import { activityEvents, bookings, people } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved } from "@/db/schema";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
@@ -36,9 +36,14 @@ async function seat() {
 
 async function lines(tripId: string, code: string) {
   return ctx.db
-    .select({ subject: activityEvents.subjectPersonId, params: activityEvents.params })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.tripId, tripId), eq(activityEvents.code, code)));
+    .select({
+      subject: activityEventsAllAudiences.subjectPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(eq(activityEventsAllAudiences.tripId, tripId), eq(activityEventsAllAudiences.code, code)),
+    );
 }
 
 describe("a seat change on the departure's trail", () => {
@@ -52,7 +57,10 @@ describe("a seat change on the departure's trail", () => {
 
   it("names a held seat as it was booked, never as the person it was matched to", async () => {
     const { db, shop, trip, owner, bookingId, person } = await seat();
-    await db.update(people).set({ fullName: "Joanna Smith" }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Joanna Smith" })
+      .where(eq(peopleWithRemoved.id, person.id));
     await db
       .update(bookings)
       .set({
@@ -95,10 +103,16 @@ describe("a seat change on the departure's trail", () => {
       }),
     ).toMatchObject({ ok: true });
     const [line] = await db
-      .select({ subject: activityEvents.subjectPersonId, booking: activityEvents.bookingId })
-      .from(activityEvents)
+      .select({
+        subject: activityEventsAllAudiences.subjectPersonId,
+        booking: activityEventsAllAudiences.bookingId,
+      })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "booking_turned_away")),
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "booking_turned_away"),
+        ),
       );
     expect(line).toEqual({ subject: person.id, booking: bookingId });
     const doc = await getIncidentExport(db, shop.id, trip.id, owner.id, late);

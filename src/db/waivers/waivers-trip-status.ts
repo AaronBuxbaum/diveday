@@ -5,7 +5,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { minorDeclaredSeatFacts } from "@/db/bookings/minor-declared";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, waiverRecords } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";
 import { personSealFailed } from "./waiver-seal-checks";
@@ -54,18 +54,18 @@ export async function listTripsWaiverStatuses(db: DbExecutor, shopId: string, tr
   return db
     .select({
       booking: bookings,
-      person: people,
+      person: peopleWithRemoved,
       waiver: WAIVER_STATE_COLUMNS,
-      minorDeclaredSeats: minorDeclaredSeatFacts(shopId, sql`${people.id}`),
+      minorDeclaredSeats: minorDeclaredSeatFacts(shopId, sql`${peopleWithRemoved.id}`),
       // Any release of the person failed its seal.
-      personSealFailed: personSealFailed(bookings.shopId, people.id),
+      personSealFailed: personSealFailed(bookings.shopId, peopleWithRemoved.id),
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(
       waiverRecords,
       and(eq(waiverRecords.bookingId, bookings.id), isNull(waiverRecords.supersededAt)),
     )
     .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled))
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
 }

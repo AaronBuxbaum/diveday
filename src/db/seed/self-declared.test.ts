@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
-import { bookings, interests, people } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 
 /**
@@ -17,9 +17,9 @@ describe("seeded self-declared joiners", () => {
     fullName: string,
   ) {
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)))
       .limit(1);
     if (!person) throw new Error(`expected the seeded joiner ${fullName}`);
     return person.id;
@@ -87,9 +87,11 @@ describe("seeded self-declared joiners", () => {
     // Today board that has never had one.
     const { db, shop } = await seededShopContext();
     const found = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Rowan Feld")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Rowan Feld")),
+      );
     expect(found).toEqual([]);
   });
 });

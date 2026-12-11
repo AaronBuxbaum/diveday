@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { people, personRoles, shops } from "@/db/schema";
@@ -82,7 +82,6 @@ export async function matchPastedPeople(
             and(
               eq(people.shopId, shopId),
               eq(personRoles.role, "diver"),
-              isNull(people.deletedAt),
               or(
                 emails.length ? inArray(people.email, emails) : undefined,
                 phones.length ? inArray(people.phone, phones) : undefined,

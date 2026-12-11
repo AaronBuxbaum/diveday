@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
 import { rollCallProjectionForDb } from "./roll-call-causal-store";
@@ -24,8 +24,8 @@ it("does not count a generation-bound offline crew mark as a verified seat obser
   ).toMatchObject({ ok: true });
   const [live] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, eventId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, eventId));
   if (!live) throw new Error("crew evidence missing");
   // Simulate an ambiguous stored row. A seat witness cannot authenticate a
   // crew subject, and excluding it must leave the live observation standing.

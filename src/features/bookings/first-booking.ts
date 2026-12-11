@@ -5,9 +5,11 @@ import type { PaymentStatus, WaiverRecord } from "@/db/schema/index";
 import {
   bookingPayments,
   bookings,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
@@ -83,17 +85,17 @@ export async function shopFirstBooking(
     .select({
       bookingId: bookings.id,
       status: bookings.status,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      tripDeletedAt: trips.deletedAt,
-      diverName: people.fullName,
-      priceCents: trips.priceCents,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      tripDeletedAt: tripsWithDeleted.deletedAt,
+      diverName: peopleWithRemoved.fullName,
+      priceCents: tripsWithDeleted.priceCents,
       currency: shops.currency,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.shopId, shopId))
     .limit(2);

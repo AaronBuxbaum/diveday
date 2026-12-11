@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import {
@@ -7,11 +7,10 @@ import {
   people,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
-import { livePerson } from "@/db/trips/trips-live";
 import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
@@ -42,7 +41,7 @@ const at = (iso: string) => new Date(iso);
 async function course(divers = 2) {
   const { db, shop } = ctx;
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Open Water, two Saturdays",
@@ -60,7 +59,7 @@ async function course(divers = 2) {
   const found = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shop.id), livePerson()))
+    .where(eq(people.shopId, shop.id))
     .limit(divers);
   const rows = await db
     .insert(bookings)

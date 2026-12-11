@@ -1,6 +1,6 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, trips } from "@/db/schema";
+import { boats, shops, trips, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -74,7 +74,7 @@ async function seriesOnHull(input: {
     const [newest] = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)))
+      .where(eq(trips.boatId, boat.id))
       .orderBy(desc(trips.startsAt))
       .limit(1);
     if (!newest) throw new Error("no departure to template from");
@@ -82,10 +82,7 @@ async function seriesOnHull(input: {
   };
   const departures = async () =>
     (
-      await db
-        .select({ startsAt: trips.startsAt })
-        .from(trips)
-        .where(and(eq(trips.boatId, boat.id), isNull(trips.deletedAt)))
+      await db.select({ startsAt: trips.startsAt }).from(trips).where(eq(trips.boatId, boat.id))
     ).map((row) => row.startsAt.toISOString());
   return { db, yard, roll, departures, template };
 }
@@ -254,14 +251,14 @@ describe("rollSeriesForward on a template holding another shop's hull", () => {
     if (!other) throw new Error("other shop insert failed");
     const foreign = await createBoat(db, other.id, "Their hull", 12);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: foreign.id })
-      .where(eq(trips.id, await template()));
+      .where(eq(tripsWithDeleted.id, await template()));
     await roll();
     const onForeign = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.boatId, foreign.id));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.boatId, foreign.id));
     expect(onForeign).toHaveLength(1);
   });
 });

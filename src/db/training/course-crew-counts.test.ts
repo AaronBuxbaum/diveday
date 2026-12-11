@@ -1,7 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, staffCredentials, tripAssignments, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  staffCredentials,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,9 +35,9 @@ async function staffer(
 ) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: name, email: `crew-counts-${seq}@example.com` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("staffer insert failed");
   await db.insert(personRoles).values({ personId: person.id, role });
   if (renewsAt) {
@@ -118,9 +125,9 @@ describe("courseCrewCountsByTrip", () => {
       { personId: await staffer(db, shop.id, "Eve", "instructor") },
     ]);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date(nowMs()) })
-      .where(eq(trips.id, ours));
+      .where(eq(tripsWithDeleted.id, ours));
     const counts = await courseCrewCountsByTrip(db, shop.id, [theirs, ours]);
     expect(counts.get(theirs)).toEqual(NO_SUPERVISION);
     expect(counts.get(ours)).toEqual(NO_SUPERVISION);

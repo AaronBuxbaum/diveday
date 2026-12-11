@@ -1,6 +1,11 @@
 import { inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEvents, type bookings, people } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  type bookings,
+  includingRemoved,
+  peopleWithRemoved,
+} from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -83,7 +88,7 @@ export async function seedDiverTrail(
     /** Every seat the seed has sold, in the order the trip scenarios booked them. */
     roster: (typeof bookings.$inferSelect)[];
     /** The cast, in `customerDefs` order — `TRAIL_PLANS` indexes into this. */
-    divers: (typeof people.$inferSelect)[];
+    divers: (typeof peopleWithRemoved.$inferSelect)[];
     /**
      * The staff whose names the trail carries, in the order lines rotate
      * through them. Looked up here rather than passed as names: the canonical
@@ -96,9 +101,9 @@ export async function seedDiverTrail(
   const actorIds = ctx.actorPersonIds.filter(Boolean);
   if (actorIds.length === 0) return;
   const actors = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(inArray(people.id, actorIds));
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(inArray(peopleWithRemoved.id, actorIds));
   // Back into the caller's order: `inArray` answers in whatever order the plan
   // returns, and the trail should rotate through the crew the same way on every
   // seed or the visual baselines move for no reason.
@@ -107,7 +112,7 @@ export async function seedDiverTrail(
     .filter((actor): actor is (typeof actors)[number] => actor !== undefined);
   if (crew.length === 0) return;
 
-  const rows: (typeof activityEvents.$inferInsert)[] = [];
+  const rows: (typeof activityEventsAllAudiences.$inferInsert)[] = [];
   for (const [planIndex, plan] of TRAIL_PLANS.entries()) {
     const diver = ctx.divers[plan.diverIndex];
     if (!diver) continue;
@@ -139,5 +144,5 @@ export async function seedDiverTrail(
   // Chronological, so `seq` — the tiebreaker when the frozen e2e clock hands
   // two events one instant — records the order a reader should see them in.
   rows.sort((a, b) => (a.occurredAt as Date).getTime() - (b.occurredAt as Date).getTime());
-  await db.insert(activityEvents).values(rows);
+  await db.insert(activityEventsAllAudiences).values(rows);
 }

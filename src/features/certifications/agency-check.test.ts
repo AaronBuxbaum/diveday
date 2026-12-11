@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { cards, people, shops } from "@/db/schema/index";
+import { cards, peopleWithRemoved, shops } from "@/db/schema/index";
 import { isJudgedAgency } from "@/lib/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -15,7 +15,10 @@ import {
 const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string, dateOfBirth = "1990-04-12") {
-  const [person] = await db.insert(people).values({ shopId, fullName, dateOfBirth }).returning();
+  const [person] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName, dateOfBirth })
+    .returning();
   if (!person) throw new Error("failed to insert a diver");
   return person.id;
 }
@@ -195,7 +198,7 @@ describe("listAgencyCheckableCards", () => {
     const dated = await diver(db, shop.id, "Lena Ortiz");
     const padi = await card(db, shop.id, dated, { agency: "padi", identifier: "1506AB1234" });
     const [undated] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Iris Dale" })
       .returning();
     if (!undated) throw new Error("failed to insert a diver");

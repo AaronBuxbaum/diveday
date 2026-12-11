@@ -3,7 +3,6 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { prepareLinePreservingSource } from "./line-preserving-source.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * No new hard-coded user-facing copy (docs ADR 20260730-staff-copy-localization).
@@ -12,18 +11,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * into a message bundle is translated into every locale. It cannot see the much
  * larger problem: copy that never made it into a bundle at all.
  *
- * This is a **ratchet**, not a hand-authored gate. Its section of `scripts/ratchets.json` records how much
- * un-extracted copy each file still has. The build fails if a file grows, if a
- * file that isn't in the baseline has any at all, or — importantly — if a file
- * *shrinks* without its baseline entry being lowered in the same change. That
- * last rule is what keeps the number honest: the baseline can only ever go
- * down, and it tracks reality rather than drifting into a stale allowlist.
- *
- * The original extraction backlog (once ~1,000 strings across 110 files) is finished:
- * The `copy` section names only the three files whose `||`/`??` fallbacks the guard learned to
- * see on 2026-10-12, so the ratchet behaves as a full gate everywhere else — any hard-coded
- * copy anywhere under the guarded roots fails the check. Trust the baseline
- * file over any number in prose, here or elsewhere, since prose drifts and the file cannot.
+ * Any hard-coded user-facing copy under the guarded roots fails the check; there is no baseline.
  *
  * What counts as user-facing copy:
  *   - a JSX text node (`<p>Book now</p>`)
@@ -42,8 +30,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *     negotiation can run (the same carve-out ADR 20260729 documents).
  *
  * This is a heuristic over source text, not a TypeScript parse. It is tuned to
- * under-report rather than over-report: a missed string is a gap the baseline
- * will surface later, whereas a false positive blocks unrelated work.
+ * under-report rather than over-report: a false positive blocks unrelated work.
  *
  * ## Two remaining blind spots, and how each is closed
  *
@@ -321,10 +308,9 @@ export function findCopy(source, { isTsx }) {
 /**
  * Everything below is the runner. It is guarded rather than at module scope so
  * `looksLikeCopy` and `findCopy` can be imported and tested without walking the
- * tree, calling `process.exit`, or rewriting the baseline — the same shape
+ * tree or calling `process.exit` — the same shape
  * `scripts/check-e2e-hygiene.mjs` uses. That matters more here than it looks:
- * The `copy` section of `scripts/ratchets.json` names three files and no others, so this check
- * is a full gate over the rest of `src/app` and `src/components`, and an exclusion one character too broad
+ * This check is a full gate over `src/app` and `src/components`, and an exclusion one character too broad
  * stops the repository's main defence against untranslated copy with a green
  * run and nothing to notice.
  */
@@ -359,57 +345,16 @@ async function main() {
     process.exit(0);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "copy");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "copy",
-        counts: counts,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
-        refusal: "The ratchet only turns one way — extract the copy instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} strings still to extract`,
-      }),
-    );
-  }
-
   const violations = [];
-
   for (const [file, count] of counts) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      const sample = details
-        .get(file)
-        .slice(0, 5)
-        .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
-        .join("");
-      violations.push(
-        `${file}: ${count} hard-coded user-facing string${count === 1 ? "" : "s"} in a file with no baseline entry.${sample}`,
-      );
-      continue;
-    }
-    if (count > allowed) {
-      violations.push(
-        `${file}: ${count} hard-coded strings, baseline allows ${allowed}. Extract the new copy instead of raising the number.`,
-      );
-    }
-    if (count < allowed) {
-      violations.push(
-        `${file}: down to ${count} from ${allowed} — lower the baseline in this change (\`node scripts/check-copy.mjs --write\`).`,
-      );
-    }
-  }
-
-  for (const file of Object.keys(baselineCounts)) {
-    if (!counts.has(file)) {
-      violations.push(
-        `${file}: fully extracted or gone — remove its baseline entry (\`node scripts/check-copy.mjs --write\`).`,
-      );
-    }
+    const sample = details
+      .get(file)
+      .slice(0, 5)
+      .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
+      .join("");
+    violations.push(
+      `${file}: ${count} hard-coded user-facing string${count === 1 ? "" : "s"}.${sample}`,
+    );
   }
 
   if (violations.length > 0) {
@@ -420,10 +365,7 @@ async function main() {
     process.exit(1);
   }
 
-  const remaining = [...counts.values()].reduce((sum, n) => sum + n, 0);
-  console.log(
-    `copy: no new hard-coded copy — ${remaining} string${remaining === 1 ? "" : "s"} across ${counts.size} files still to extract`,
-  );
+  console.log("copy: no hard-coded user-facing copy");
 }
 
 if (import.meta.main) await main();

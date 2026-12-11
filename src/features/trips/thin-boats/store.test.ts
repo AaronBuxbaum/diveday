@@ -1,6 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, courses, diveSites, people, shops, tripDives, trips } from "@/db/schema/index";
+import {
+  bookings,
+  courses,
+  diveSites,
+  peopleWithRemoved,
+  shops,
+  tripDives,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listThinBoats } from "./store";
@@ -14,11 +22,11 @@ describe("listThinBoats", () => {
     const insert = async (
       title: string,
       days: number,
-      extra: Partial<typeof trips.$inferInsert> = {},
+      extra: Partial<typeof tripsWithDeleted.$inferInsert> = {},
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title,
@@ -39,7 +47,7 @@ describe("listThinBoats", () => {
     const charter = await insert("Private charter", 10, { isPrivate: true });
     const beyond = await insert("Past the horizon", 20);
     const divers = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Thin One", email: "thin.one@thin-boats.example" },
         { shopId: shop.id, fullName: "Thin Two", email: "thin.two@thin-boats.example" },
@@ -86,11 +94,11 @@ describe("listThinBoats", () => {
     const insert = async (
       title: string,
       days: number,
-      extra: Partial<typeof trips.$inferInsert>,
+      extra: Partial<typeof tripsWithDeleted.$inferInsert>,
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
+import { rollCallEventsBothSubjects as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";

@@ -9,10 +9,10 @@ import {
   bookings,
   executedDives,
   incidentReports,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
@@ -40,10 +40,10 @@ const late = (trip: { endsAt: Date }) => new Date(trip.endsAt.getTime() + 30 * 2
 
 async function ownerOf(db: AppDb, shopId: string) {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return owner.id;
@@ -156,9 +156,9 @@ describe("clearFinishedRehearsals", () => {
     });
     expect(await clearFinishedRehearsals(db, late(kept.trip))).toBe(1);
     const rows = await db
-      .select({ id: trips.id, deletedAt: trips.deletedAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id));
+      .select({ id: tripsWithDeleted.id, deletedAt: tripsWithDeleted.deletedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     const byId = new Map(rows.map((row) => [row.id, row.deletedAt]));
     expect(byId.get(kept.trip.id)).toBeNull();
     expect(byId.get(cleared.trip.id)).not.toBeNull();
@@ -264,7 +264,7 @@ describe("clearFinishedRehearsals", () => {
     const { db, shop } = ctx;
     const { trip, bookingId } = await rehearsal(db, shop.id, false);
     await clearFinishedRehearsals(db, late(trip));
-    const [live] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [live] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(live?.deletedAt).toBeNull();
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.status).not.toBe("cancelled");

@@ -1,4 +1,4 @@
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingRecipient } from "@/db/bookings/booking-address";
@@ -14,7 +14,16 @@ import {
 } from "@/db/money/refunds";
 import { queryAll } from "@/db/platform/query-helpers";
 import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
-import { bookings, people, shops, tripBlowoutDivers, tripBlowouts, trips } from "@/db/schema";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripBlowoutDivers,
+  tripBlowouts,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import {
   currentBlowoutOffers,
@@ -24,7 +33,6 @@ import {
 import { textBlowoutSeat } from "@/db/trips/blowout-texts";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/trips/departure-call-texts";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { rollCallStartedOn, setTripStatus } from "@/db/trips/trips-record";
 import {
@@ -161,8 +169,14 @@ async function setUpTripBlowout(
     await lockTripRevisionNotificationFence(tx, input.shopId, input.tripId, "revision-write");
     const [trip] = await tx
       .select()
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false as const, reason: "not_found" as const };
@@ -193,7 +207,7 @@ async function setUpTripBlowout(
         // column renders unqualified and would bind inside the subquery.
         .select({ started: rollCallStartedOn(trip.id) })
         .from(trips)
-        .where(and(eq(trips.id, trip.id), liveTrip()));
+        .where(eq(trips.id, trip.id));
       // The crew may also have taken the boat out before its time, or hold a
       // diver aboard (`departureMayBeAtSea`, H-20261015-aboard-diver-removal-at): the stricter of the two.
       if (
@@ -450,7 +464,7 @@ async function sendPendingBlowoutMessages(
   input: {
     shopId: string;
     blowoutId: string;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     cause: BlowoutCause;
     preferredAlternativeTripIds: readonly string[];
     now: Date;
@@ -464,9 +478,16 @@ async function sendPendingBlowoutMessages(
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
   const pending = await db
-    .select({ diver: tripBlowoutDivers, person: bookingRecipient, booking: bookings })
+    .select({
+      diver: tripBlowoutDivers,
+      person: bookingRecipient(peopleWithRemoved),
+      booking: bookings,
+    })
     .from(tripBlowoutDivers)
-    .innerJoin(people, eq(people.id, tripBlowoutDivers.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+    )
     .innerJoin(bookings, eq(bookings.id, tripBlowoutDivers.bookingId))
     .where(
       and(

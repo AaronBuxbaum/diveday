@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEvents, bookings, shops } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, shops } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -46,12 +46,12 @@ describePostgres("course preparation claim concurrency", () => {
     expect(
       await pg.db
         .select()
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.shopId, shop.id),
-            eq(activityEvents.bookingId, seat.booking.id),
-            eq(activityEvents.code, "course_followup_claimed"),
+            eq(activityEventsAllAudiences.shopId, shop.id),
+            eq(activityEventsAllAudiences.bookingId, seat.booking.id),
+            eq(activityEventsAllAudiences.code, "course_followup_claimed"),
           ),
         ),
     ).toHaveLength(1);

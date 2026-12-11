@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
+  checkoutsOfEitherPurpose,
   integrationDeliveries,
   shopIntegrations,
   shops,
@@ -72,7 +72,7 @@ async function context() {
   const [booking] = await db.select().from(bookings).where(eq(bookings.shopId, shop.id)).limit(1);
   if (!booking) throw new Error("seeded booking missing");
   // The demo data has checkouts and tips of its own; push them out of the window.
-  await db.update(bookingCheckouts).set({ completedAt: new Date(0) });
+  await db.update(checkoutsOfEitherPurpose).set({ completedAt: new Date(0) });
   await insertTip(db, {
     shopId: shop.id,
     bookingId: booking.id,
@@ -122,8 +122,8 @@ describe("sendEarlierCheckoutsAction", () => {
     await redirectedTo(() => sendEarlierCheckoutsAction(data()));
     const lines = await fileCtx.db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "integration_backfill_sent"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "integration_backfill_sent"));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
       actorPersonId: owner,

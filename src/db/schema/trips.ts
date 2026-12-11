@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -9,6 +9,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -17,7 +18,7 @@ import {
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { diveSites } from "./dive-sites";
 import { requirementColumns } from "./requirement";
@@ -355,7 +356,7 @@ export const tripLenses = pgTable(
   ],
 );
 
-export const trips = pgTable(
+export const tripsWithDeleted = pgTable(
   "trips",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -501,14 +502,7 @@ export const trips = pgTable(
     minimumBookings: integer("minimum_bookings"),
     minimumDecisionHours: integer("minimum_decision_hours"),
     status: tripStatus("status").notNull().default("scheduled"),
-    /**
-     * When the shop called this departure off. Null while it is scheduled, and
-     * null for every trip cancelled before this column existed — no backfill,
-     * because those genuinely have no recorded time and inventing one would be
-     * worse than admitting there isn't one.
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "cancelledAt".
-     */
+    /** When the shop called it off; set exactly while cancelled (code notes, "cancelledAt"). */
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     /** Crew weather/conditions caution: the trip remains visible, but bookings pause for a final call. */
     conditionsHold: boolean("conditions_hold").notNull().default(false),
@@ -559,7 +553,7 @@ export const trips = pgTable(
     }),
     courseTeachingNoteAt: timestamp("course_teaching_note_at", { withTimezone: true }),
     courseTeachingNoteByPersonId: uuid("course_teaching_note_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /** Staff pause on automatic recap delivery for this departure. */
     recapAutoSendPaused: boolean("recap_auto_send_paused").notNull().default(false),
@@ -753,8 +747,20 @@ export const trips = pgTable(
       sql`${table.cancellationWindowHours} is null or ${table.cancellationWindowHours} >= 0`,
     ),
     check("trips_ends_after_starts", sql`${table.endsAt} > ${table.startsAt}`),
+    check(
+      "trips_cancelled_at_iff_cancelled",
+      sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null)`,
+    ),
   ],
 );
+
+export const trips = pgView("live_trips").as((qb) =>
+  qb.select().from(tripsWithDeleted).where(isNull(tripsWithDeleted.deletedAt)),
+);
+
+export type TripRows = typeof trips | typeof tripsWithDeleted;
+
+export const includingDeleted = (table: typeof tripsWithDeleted) => table;
 
 /** One real meeting window for a course or other multi-day session. */
 export const tripScheduleDays = pgTable(
@@ -763,7 +769,7 @@ export const tripScheduleDays = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     dayNumber: integer("day_number").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
@@ -787,7 +793,7 @@ export const tripDives = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveNumber: integer("dive_number").notNull(),
     title: text("title"),
     diveSiteId: uuid("dive_site_id").references(() => diveSites.id),
@@ -852,7 +858,7 @@ export const executedDives = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveNumber: integer("dive_number").notNull(),
     actualSiteId: uuid("actual_site_id").references(() => diveSites.id),
     enteredAt: timestamp("entered_at", { withTimezone: true }),
@@ -886,9 +892,9 @@ export const executedDives = pgTable(
      * staff chat", and a note box with no code above it is exactly that.
      */
     planChangeNote: text("plan_change_note"),
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id),
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -928,7 +934,7 @@ export const tripRequirements = pgTable(
   {
     tripId: uuid("trip_id")
       .primaryKey()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
@@ -962,7 +968,7 @@ export const tripRequirements = pgTable(
   ],
 );
 
-export type Trip = typeof trips.$inferSelect;
+export type Trip = typeof tripsWithDeleted.$inferSelect;
 
 export type TripDive = typeof tripDives.$inferSelect;
 
@@ -984,7 +990,7 @@ export const tripSightings = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveSiteId: uuid("dive_site_id")
       .notNull()
       .references(() => diveSites.id),
@@ -998,11 +1004,11 @@ export const tripSightings = pgTable(
     count: integer("count").notNull().default(1),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** When the first tap landed; `updated_at` moves with every later one. */
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [

@@ -1,29 +1,26 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
+import { crewMarks, seatMarks } from "@/db/schema";
 import {
   bookings,
   diveSites,
   executedDives,
   gearItems,
   gearReservations,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   rentalFitProfiles,
-  rollCallEvents,
   tripAssignments,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { listStaff, seatNotCancelled } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { tripReservationWindow } from "@/lib/gear/gear";
@@ -143,7 +140,6 @@ export async function bringEveryBoatHome(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shop.id),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, bounds.from),
@@ -160,7 +156,10 @@ export async function bringEveryBoatHome(
     const endsAt = new Date(lastEnd - index * (DEPARTURE_MS + TURNAROUND_MS));
     const startsAt = new Date(endsAt.getTime() - DEPARTURE_MS);
     if (startsAt < bounds.from) break;
-    await db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ startsAt, endsAt })
+      .where(eq(tripsWithDeleted.id, trip.id));
     moved.push({ id: trip.id, plannedDives: trip.plannedDives, startsAt, endsAt });
   }
   moved.reverse();
@@ -303,42 +302,30 @@ async function closeHeadCounts(
       .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
+      .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
     db
       .select({
-        bookingId: markBookingId(),
-        checkpoint: rollCallEvents.checkpoint,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        bookingId: markBookingId(seatMarks),
+        checkpoint: seatMarks.checkpoint,
+        status: seatMarks.status,
+        occurredAt: seatMarks.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
+      .from(seatMarks)
+      .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, tripIds)))
       // Oldest first, so the last row read per subject and checkpoint is the
       // one that stands — the same order every reader of this trail uses.
-      .orderBy(...oldestMarkFirst()),
+      .orderBy(...oldestMarkFirst(seatMarks)),
     db
       .select({
-        tripId: rollCallEvents.tripId,
-        personId: markCrewPersonId(),
-        checkpoint: rollCallEvents.checkpoint,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        tripId: crewMarks.tripId,
+        personId: markCrewPersonId(crewMarks),
+        checkpoint: crewMarks.checkpoint,
+        status: crewMarks.status,
+        occurredAt: crewMarks.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          crewMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
-      .orderBy(...oldestMarkFirst()),
+      .from(crewMarks)
+      .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+      .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
 
   const latestByBooking = new Map<string, (typeof events)[number]>();
@@ -482,14 +469,14 @@ async function returnOneUnitFitAdjusted(
   const [seat] = await db
     .select({ bookingId: bookings.id, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatNotCancelled))
     // The first seat by the diver's name: without an order this is whichever
     // row the heap returns first, which a fresh re-seed and a replayed reset
     // (`src/features/demo/demo-reset-snapshot.ts`) lay out differently, so the evening
     // captures named two different divers for the same question. A name, not
     // `created_at`: under the frozen clock every seat shares one instant.
-    .orderBy(asc(people.fullName), asc(bookings.id))
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id))
     .limit(1);
   if (!seat) return null;
 

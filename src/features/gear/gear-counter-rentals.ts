@@ -24,8 +24,10 @@ import {
   cards,
   gearItems,
   gearReservations,
+  includingRemoved,
   orders,
   people,
+  peopleWithRemoved,
   shops,
 } from "@/db/schema/index";
 import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";
@@ -130,7 +132,7 @@ export async function counterRentalPerson(
       dateOfBirth: people.dateOfBirth,
     })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row ?? null;
 }
@@ -504,13 +506,7 @@ export async function createCounterRental(
       const [person] = await tx
         .select({ id: people.id })
         .from(people)
-        .where(
-          and(
-            eq(people.id, input.personId),
-            eq(people.shopId, input.shopId),
-            isNull(people.deletedAt),
-          ),
-        )
+        .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!person) throw new CounterRentalRefused({ ok: false, reason: "person_not_found" });
 
@@ -970,7 +966,7 @@ async function counterRentalRows(
     openOnly?: boolean;
   },
 ): Promise<CounterRentalRow[]> {
-  const fillRecorder = alias(people, "fill_recorder");
+  const fillRecorder = alias(includingRemoved(peopleWithRemoved), "fill_recorder");
   const rows = await db
     .select({
       reservationId: gearReservations.id,
@@ -985,8 +981,8 @@ async function counterRentalRows(
       fillO2CleanGap: gearReservations.fillO2CleanGap,
       fillRecordedAt: gearReservations.fillRecordedAt,
       fillRecordedByName: fillRecorder.fullName,
-      personId: people.id,
-      personName: people.fullName,
+      personId: peopleWithRemoved.id,
+      personName: peopleWithRemoved.fullName,
       reservedFrom: gearReservations.reservedFrom,
       reservedUntil: gearReservations.reservedUntil,
       createdAt: gearReservations.createdAt,
@@ -1002,7 +998,13 @@ async function counterRentalRows(
     )
     // The shop condition on the joined person is defense-in-depth, as on every
     // register read: the writer proves the person is this shop's.
-    .innerJoin(people, and(eq(people.id, gearReservations.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, gearReservations.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .leftJoin(
       fillRecorder,
       and(
@@ -1092,13 +1094,7 @@ export async function counterRentalWaiverStandings(
     db
       .select({ id: people.id, dateOfBirth: people.dateOfBirth })
       .from(people)
-      .where(
-        and(
-          eq(people.shopId, input.shopId),
-          inArray(people.id, personIds),
-          isNull(people.deletedAt),
-        ),
-      ),
+      .where(and(eq(people.shopId, input.shopId), inArray(people.id, personIds))),
     listSignedWaiversByPerson(db, input.shopId, personIds),
     getCurrentWaiverGeneration(db, input.shopId),
     // A counter rental has no seat, so it reads the booker's "Under 18" off

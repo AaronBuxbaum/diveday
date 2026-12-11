@@ -1,15 +1,16 @@
 import { and, asc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tipCheckout } from "@/db/money/checkout-purpose";
 import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
-  people,
+  checkoutBookingsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
+  tipCheckouts,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -108,26 +109,34 @@ export async function seedRecentRecaps(
   const candidates: Candidate[] = await db
     .select({
       bookingId: bookings.id,
-      tripId: trips.id,
+      tripId: tripsWithDeleted.id,
       personId: bookings.personId,
-      startsAt: trips.startsAt,
+      startsAt: tripsWithDeleted.startsAt,
     })
-    .from(trips)
-    .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatHeld))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .from(includingDeleted(tripsWithDeleted))
+    .innerJoin(
+      bookings,
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatHeld),
+    )
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        ne(trips.status, "cancelled"),
-        gte(trips.startsAt, monthStart),
-        lt(trips.startsAt, now),
+        eq(tripsWithDeleted.shopId, shopId),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gte(tripsWithDeleted.startsAt, monthStart),
+        lt(tripsWithDeleted.startsAt, now),
       ),
     )
     // Deterministic: departure order, then the diver's name, so the index
     // every decision below keys off is the same on every run. The booking id
     // alone was a random uuid per seeded database, since every seat on one
     // departure shares its `startsAt`.
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(people.fullName), asc(bookings.id));
+    .orderBy(
+      asc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    );
   if (candidates.length === 0) return { tips: 0, reviews: 0 };
 
   const bookingIds = candidates.map((row) => row.bookingId);
@@ -135,14 +144,16 @@ export async function seedRecentRecaps(
   // Serial, never `Promise.all`: this can be handed a transaction, and a drizzle
   // transaction is one checked-out client (scripts/check-db-concurrency.mjs).
   const existingTips = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckouts)
-    .innerJoin(bookingCheckoutBookings, eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id))
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(tipCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+    )
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        tipCheckout(),
-        inArray(bookingCheckoutBookings.bookingId, bookingIds),
+        eq(tipCheckouts.shopId, shopId),
+        inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     );
   const existingReviews = await db

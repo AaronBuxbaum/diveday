@@ -14,8 +14,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
-import { trips } from "./trips";
+import { peopleWithRemoved, shops } from "./core";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * After the dive: recap photos, reviews and their moderation, recap pulses.
@@ -41,7 +41,7 @@ export const recapPhotos = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     imageUrl: text("image_url").notNull(),
     caption: text("caption"),
     /**
@@ -75,11 +75,11 @@ export const tripRecapPhotos = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     imageUrl: text("image_url").notNull(),
     uploadedByPersonId: uuid("uploaded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -115,10 +115,10 @@ export const tripReviews = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     rating: integer("rating").notNull(),
     comment: text("comment"),
     /** Staff curation flag for the public review selection. */
@@ -135,7 +135,7 @@ export const tripReviews = pgTable(
      * Revising the review replaces it, and a revision naming nobody takes it
      * back.
      */
-    crewThanksPersonId: uuid("crew_thanks_person_id").references(() => people.id),
+    crewThanksPersonId: uuid("crew_thanks_person_id").references(() => peopleWithRemoved.id),
     crewThanks: text("crew_thanks"),
     /**
      * Staff's ruling on the thanks: `passed` reaches the crew member, `held`
@@ -146,7 +146,9 @@ export const tripReviews = pgTable(
     crewThanksRuling: crewThanksRuling("crew_thanks_ruling"),
     crewThanksRuledAt: timestamp("crew_thanks_ruled_at", { withTimezone: true }),
     /** The staffer who ruled (null while waiting, or once that staffer is erased). */
-    crewThanksRuledByPersonId: uuid("crew_thanks_ruled_by_person_id").references(() => people.id),
+    crewThanksRuledByPersonId: uuid("crew_thanks_ruled_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -202,7 +204,7 @@ export const reviewReplies = pgTable(
     /** Who wrote or last edited the reply. Not shown publicly. */
     writtenByPersonId: uuid("written_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -270,7 +272,7 @@ export const reviewModerationEvents = pgTable(
     reasonNote: text("reason_note"),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     occurredAt: appNowTimestamp("occurred_at").notNull(),
   },
   (table) => [
@@ -341,10 +343,10 @@ export const recapPulses = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** One or more category codes — the jsonb-array shape `trip_requirements.required_specialties` uses. */
     categories: jsonb("categories")
       .$type<(typeof recapPulseCategory.enumValues)[number][]>()
@@ -354,7 +356,7 @@ export const recapPulses = pgTable(
     note: text("note"),
     /** Stamped when a staffer marks it dealt with. Null is the open state. */
     addressedAt: timestamp("addressed_at", { withTimezone: true }),
-    addressedByPersonId: uuid("addressed_by_person_id").references(() => people.id),
+    addressedByPersonId: uuid("addressed_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **The diver's way back.** Clearing every category takes the pulse back,
      * and that delete is soft like every other (ADR

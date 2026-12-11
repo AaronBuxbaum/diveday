@@ -1,6 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { lostItems, shops, trips as tripRows } from "@/db/schema";
+import { lostItems, shops, tripsWithDeleted as tripRows } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -12,6 +12,7 @@ import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { groupByDeparture } from "./today";
 import { getTodayWork } from "./today-reader";
@@ -227,7 +228,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
         capacity: 12,
         plannedDives: 2,
         priceCents: 13000,
-        status: "cancelled",
+        ...calledOffColumns(),
       },
     ]);
     const work = await getTodayWork(

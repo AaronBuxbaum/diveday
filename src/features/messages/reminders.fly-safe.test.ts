@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import { openFlySafeExposures } from "@/db/safety/fly-safe-exposures";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
@@ -39,8 +39,8 @@ async function reminderContext() {
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-pat@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-pat@example.com"));
   if (!person) throw new Error("booked person missing");
   // 100h out lands in the 7-day bucket (T-168h .. T-24h).
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
@@ -93,7 +93,7 @@ describe("sendDueReminders and the fly-safe hours", () => {
   it("does not attach the original address to a different person after an in-flight reassignment", async () => {
     const { db, shop, reef, bookingId } = await reminderContext();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Other Diver", email: "other-diver@example.com" })
       .returning();
     if (!other) throw new Error("other person missing");
@@ -101,7 +101,10 @@ describe("sendDueReminders and the fly-safe hours", () => {
       async send(value) {
         if (value.kind === "trip_reminder_24h" && value.bookingId === bookingId) {
           await db.update(bookings).set({ personId: other.id }).where(eq(bookings.id, bookingId));
-          await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+          await db
+            .update(tripsWithDeleted)
+            .set({ exceedsNoDecoLimits: true })
+            .where(eq(tripsWithDeleted.id, reef.id));
         }
         return { status: "sent", providerMessageId: "accepted" };
       },
@@ -121,10 +124,13 @@ describe("sendDueReminders and the fly-safe hours", () => {
     const now = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
     await sendDueReminders(db, { now, emailProvider: fakeEmail().provider, appOrigin: null });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "new-address@example.com" })
-      .where(eq(people.id, personId));
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+      .where(eq(peopleWithRemoved.id, personId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const correction = fakeEmail();
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
@@ -160,18 +166,21 @@ describe("sendDueReminders and the fly-safe hours", () => {
     ]);
     if (!seat.ok) throw new Error(`earlier seat missing: ${seat.reason}`);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(reef.startsAt.getTime() - 24 * 60 * 60 * 1000),
         endsAt: new Date(reef.startsAt.getTime() - 20 * 60 * 60 * 1000),
       })
-      .where(eq(trips.id, earlier.id));
+      .where(eq(tripsWithDeleted.id, earlier.id));
     const seen: Notification[] = [];
     const provider: NotificationProvider = {
       async send(value) {
         seen.push(value);
         if (value.kind === "trip_reminder_24h" && value.bookingId === bookingId)
-          await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, earlier.id));
+          await db
+            .update(tripsWithDeleted)
+            .set({ exceedsNoDecoLimits: true })
+            .where(eq(tripsWithDeleted.id, earlier.id));
         if (value.kind === "fly_safe_correction") return { status: "failed", retryable: true };
         return { status: "sent", providerMessageId: "accepted" };
       },
@@ -205,7 +214,10 @@ describe("sendDueReminders and the fly-safe hours", () => {
       async send(notification) {
         seen.push(notification);
         if (notification.kind === "trip_reminder_24h" && notification.bookingId === bookingId) {
-          await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+          await db
+            .update(tripsWithDeleted)
+            .set({ exceedsNoDecoLimits: true })
+            .where(eq(tripsWithDeleted.id, reef.id));
         }
         return { status: "sent", providerMessageId: "accepted" };
       },

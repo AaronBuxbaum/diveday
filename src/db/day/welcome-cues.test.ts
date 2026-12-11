@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, priorVisits, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, priorVisits, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -16,10 +16,10 @@ import { setWelcomeConsent, welcomeCueInputsByBooking } from "./welcome-cues";
 async function welcomeFixture() {
   const { db, shop } = ctx;
   const [trip] = await db
-    .select({ id: trips.id, endsAt: trips.endsAt })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
-    .orderBy(trips.startsAt)
+    .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!trip) throw new Error("welcome fixture needs a departure");
   const [seat] = await db
@@ -183,10 +183,10 @@ describe("welcomeCueInputsByBooking", () => {
   async function twoDepartures() {
     const { db, shop } = ctx;
     const rows = await db
-      .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(trips.startsAt);
+      .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.startsAt);
     const earlier = rows[0];
     // A day apart, so the two seats are two dive days, not one.
     const later = rows.find(
@@ -195,9 +195,9 @@ describe("welcomeCueInputsByBooking", () => {
     );
     if (!earlier || !later) throw new Error("welcome fixture needs two departures");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Noor Haddad" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("fixture insert failed");
     const seat = async (
       tripId: string,
@@ -313,9 +313,9 @@ describe("welcomeCueInputsByBooking", () => {
     async function regular() {
       const { db, shop } = ctx;
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Ines Ortega" })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!person) throw new Error("fixture insert failed");
       const departure = async (startsAt: Date) => {
         const trip = await createTrip(db, {
@@ -395,9 +395,9 @@ describe("welcomeCueInputsByBooking", () => {
   it("says nothing about a departure that is off the board", async () => {
     const { db, shop, trip } = await welcomeFixture();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-07-21T13:00:00.000Z") })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect((await welcomeCueInputsByBooking(db, shop.id, trip.id)).size).toBe(0);
   });
 });

@@ -6,16 +6,17 @@ import { aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   diveNotMadeEvents,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
@@ -63,9 +64,9 @@ async function departure() {
 async function sail(db: AppDb, tripId: string) {
   const left = new Date(nowMs() - 2 * HOUR);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt: left, endsAt: new Date(left.getTime() + 4 * HOUR) })
-    .where(eq(trips.id, tripId));
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 async function words(db: AppDb, tripId: string) {
@@ -82,10 +83,10 @@ async function words(db: AppDb, tripId: string) {
 
 async function trail(db: AppDb, tripId: string) {
   const rows = await db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
-    .where(eq(activityEvents.tripId, tripId))
-    .orderBy(activityEvents.seq);
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.tripId, tripId))
+    .orderBy(activityEventsAllAudiences.seq);
   return rows.filter((row) => row.code.startsWith("dive_not_made"));
 }
 
@@ -103,7 +104,10 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
     const { db, shopId, tripId } = await departure();
     await sail(db, tripId);
     // A diver on the crew list is not staff at this shop.
-    const [diver] = await db.insert(people).values({ shopId, fullName: "Not Staff" }).returning();
+    const [diver] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId, fullName: "Not Staff" })
+      .returning();
     if (!diver) throw new Error("test person insert failed");
     await db.insert(tripAssignments).values({ tripId, personId: diver.id });
     expect(
@@ -124,9 +128,9 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
     const { db, shopId, tripId, crewId } = await departure();
     await sail(db, tripId);
     const [{ planned } = { planned: 0 }] = await db
-      .select({ planned: trips.plannedDives })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ planned: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     for (const diveNumber of [0, -1, planned + 1, 1.5]) {
       expect(await recordDiveNotMade(db, { shopId, tripId, diveNumber, personId: crewId })).toEqual(
         { ok: false, reason: "dive_not_planned" },
@@ -196,7 +200,10 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
         personId: crewId,
       }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(
       await recordDiveNotMade(db, { shopId, tripId, diveNumber: 2, personId: crewId }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });
@@ -288,9 +295,9 @@ describe("a departure that meets on two days", () => {
     const base = nowMs();
     const starts = [base - DAY - 2 * HOUR, base - 2 * HOUR];
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(base - DAY - 2 * HOUR), endsAt: new Date(base + 2 * HOUR) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, tripId));
     await db.insert(tripScheduleDays).values(
       starts.map((start, index) => ({

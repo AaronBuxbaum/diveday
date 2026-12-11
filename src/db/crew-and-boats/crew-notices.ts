@@ -4,14 +4,16 @@ import { sendNotification } from "@/db/messages/notifications";
 import {
   type CrewNoticeOutcomeValue,
   crewNotices,
+  includingDeleted,
   people,
   personRoles,
   shops,
   tripAssignments,
   trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   CREW_NOTICE_SETTLE_MS,
@@ -66,14 +68,13 @@ export async function recordCrewNotices(
   // A rehearsal tells its crew nothing (ADR 20261012-rehearsal-departures), so
   // its news is never written down to be told later.
   const rehearsals = await tx
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: only asks which of these are rehearsals.
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
     // diveday:allow-rehearsal: the same question.
     .where(
       and(
-        inArray(trips.id, [...new Set(addressed.map((notice) => notice.tripId))]),
-        eq(trips.isRehearsal, true),
+        inArray(tripsWithDeleted.id, [...new Set(addressed.map((notice) => notice.tripId))]),
+        eq(tripsWithDeleted.isRehearsal, true),
       ),
     );
   const rehearsalIds = new Set(rehearsals.map((row) => row.id));
@@ -169,8 +170,7 @@ async function draftCrewNews(
     )
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.shopId, input.shop.id),
         inArray(trips.id, [...newsTripIds]),
       ),
@@ -218,7 +218,6 @@ async function draftCrewNews(
       and(
         eq(people.id, input.personId),
         eq(people.shopId, input.shop.id),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         exists(
           db
@@ -403,7 +402,7 @@ export async function flushUrgentCrewNotices(
       .from(crewNotices)
       // diveday:allow-rehearsal: `recordCrewNotices` never writes a rehearsal's
       // notice, and the tell above reads the trip again with the filter.
-      .innerJoin(trips, eq(trips.id, crewNotices.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, crewNotices.tripId))
       .where(
         and(
           eq(crewNotices.shopId, input.shopId),
@@ -411,7 +410,7 @@ export async function flushUrgentCrewNotices(
           inArray(crewNotices.tripId, [...input.tripIds]),
           or(
             eq(crewNotices.change, "called_off"),
-            lte(trips.startsAt, urgentBy),
+            lte(tripsWithDeleted.startsAt, urgentBy),
             // A departure moved *away* from the next day is as late a piece
             // of news as one moved into it: the crew would still turn up at
             // the old time.
@@ -497,8 +496,7 @@ export async function recordCrewCalledOff(
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.shopId, input.shopId),
         inArray(tripAssignments.tripId, [...input.tripIds]),
       ),
@@ -536,9 +534,7 @@ export async function recordCrewTimeMoved(
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(
-      and(liveTrip(), eq(trips.shopId, input.shopId), eq(tripAssignments.tripId, input.tripId)),
-    );
+    .where(and(eq(trips.shopId, input.shopId), eq(tripAssignments.tripId, input.tripId)));
   await recordCrewNotices(
     tx,
     crew.map((row) => ({

@@ -13,10 +13,19 @@ import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/money/tips";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { numberedDiveDay } from "@/db/trips/dive-days";
-import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips/trips";
+import { getTripWithBooked, listTripDives, tripCrewByTrip } from "@/db/trips/trips";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import { satOutDives } from "@/features/after-the-dive/dive-participation";
 import { compareDiveRecord } from "@/features/after-the-dive/dive-record";
@@ -157,7 +166,7 @@ function closedRecapState(
  * its departure's status and the facts the page's reads key on, the diver's
  * name and the shop's published identity. One select where the gate and the
  * page each used to read the booking, and a closed page used a third to name
- * its shop. `liveTrip()` here is what makes a deleted departure `unknown`.
+ * its shop. the `trips` view here is what makes a deleted departure `unknown`.
  */
 async function readRecapRow(db: AppDb, bookingId: string) {
   const [row] = await db
@@ -172,8 +181,8 @@ async function readRecapRow(db: AppDb, bookingId: string) {
       tripStartsAt: trips.startsAt,
       tripBoatId: trips.boatId,
       tripCourseId: trips.courseId,
-      diverName: people.fullName,
-      diverEmail: bookingAddress,
+      diverName: peopleWithRemoved.fullName,
+      diverEmail: bookingAddress(peopleWithRemoved),
       shopName: shops.name,
       slug: shops.slug,
       logoUrl: shops.logoUrl,
@@ -200,9 +209,9 @@ async function readRecapRow(db: AppDb, bookingId: string) {
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(and(eq(bookings.id, bookingId), liveTrip()))
+    .where(eq(bookings.id, bookingId))
     .limit(1);
   return row ?? null;
 }
@@ -462,7 +471,7 @@ export async function bookingsWaitingOnAMissingPerson(
  * downstream catches: `callTripBlowout` sets `trips.status = 'cancelled'` and
  * deliberately leaves every booking active, because whether each seat is
  * refunded stays a per-booking staff decision (src/db/trips/blowouts/), and
- * `getTripWithBooked` filters `liveTrip()` — the soft-delete predicate — not
+ * `getTripWithBooked` filters the `trips` view — the soft-delete predicate — not
  * the status. So on the afternoon a captain called it off, the divers who
  * drove to the dock and were sent home still held an active booking on an
  * ended trip, and this reader handed their page a boat, a crew, a dive count
@@ -538,10 +547,10 @@ async function loadRecapPageData(
     db
       .select({
         id: bookings.id,
-        startsAt: trips.startsAt,
+        startsAt: tripsWithDeleted.startsAt,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.shopId, row.shopId),
@@ -556,8 +565,8 @@ async function loadRecapPageData(
           // `visitMilestone` is exact equality on {1, 10, 25, 50, 100}, so a
           // day that moves in or out skips a stamp permanently rather than
           // blurring it: which is why the three readers may never disagree.
-          numberedDiveDay(),
-          lte(trips.startsAt, row.tripStartsAt),
+          numberedDiveDay(tripsWithDeleted),
+          lte(tripsWithDeleted.startsAt, row.tripStartsAt),
         ),
       ),
     db
@@ -600,10 +609,17 @@ async function loadRecapPageData(
     // there are words: an author with nothing under it renders nothing.
     row.courseNextStep && row.courseNextStepByPersonId
       ? db
-          .select({ publicName: people.crewPublicName, consentAt: people.crewPublicConsentAt })
-          .from(people)
-          // diveday:allow-deleted-people: the name of who wrote the course's next step.
-          .where(and(eq(people.id, row.courseNextStepByPersonId), eq(people.shopId, row.shopId)))
+          .select({
+            publicName: peopleWithRemoved.crewPublicName,
+            consentAt: peopleWithRemoved.crewPublicConsentAt,
+          })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.id, row.courseNextStepByPersonId),
+              eq(peopleWithRemoved.shopId, row.shopId),
+            ),
+          )
           .limit(1)
       : Promise.resolve([]),
     listTripSightings(db, row.shopId, row.tripId),

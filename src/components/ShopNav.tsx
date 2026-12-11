@@ -10,10 +10,11 @@ import {
   type StaffDestinationGates,
   type StaffNavOffers,
   staffDestination,
+  staffDestinationHref,
   staffNavSections,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
-import { commandPaletteCopy, signOutAction } from "./command-palette-props";
+import { commandPaletteCopy } from "./command-palette-props";
 import {
   type NavBlockedCount,
   type ShopSectionNavCopy,
@@ -22,6 +23,7 @@ import {
 } from "./ShopSectionNav";
 import { CommandPalette, type SettingsShortcut } from "./search/CommandPalette";
 import type { PaletteTodayBoat } from "./search/palette-start-rows";
+import { signOutAction } from "./sign-out-action";
 
 /**
  * The words both forms of the section nav read — the sidebar and the phone's
@@ -150,7 +152,7 @@ export function ShopNav({
               languages={languages}
               setLocaleAction={setLocale}
               tellUs={{ to: SUPPORT_EMAIL }}
-              accountHref={`${root}${staffDestination("security").suffix}`}
+              accountHref={staffDestinationHref(root, staffDestination("security"))}
               copy={{
                 boatMode: t("shared.shopNav.boatMode"),
                 language: t("shared.shopNav.language"),

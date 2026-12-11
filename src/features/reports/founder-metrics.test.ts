@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { rollCallEvents, shopMilestones, shops } from "@/db/schema/index";
+import { rollCallEventsBothSubjects, shopMilestones, shops } from "@/db/schema/index";
 import { countDiveDays } from "@/lib/reports/founder-metrics";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -127,9 +127,9 @@ describe("departureRollCallEvents", () => {
     // This tests the read projection, not a new operational write path.
     for (const seq of sequences)
       await db
-        .update(rollCallEvents)
+        .update(rollCallEventsBothSubjects)
         .set({ status: "not_boarded", statementStatus: "boarded" })
-        .where(eq(rollCallEvents.seq, seq));
+        .where(eq(rollCallEventsBothSubjects.seq, seq));
     const projected = await departureRollCallEvents(db, ALL_TIME);
     expect(projected.every((event) => event.status === "not_boarded")).toBe(true);
     expect(countDiveDays(projected)).toEqual({ diveDays: 0, shops: 0 });

@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsImport() as $drain where {
+    $drain <: r"(?s)import\b[^;]*\b(?:dispatchDueIntegrationDeliveries|deliverZapierEvent|deliverQuickBooksEvent)\b[^;]*;?"
+  },
+  JsExport() as $drain where {
+    $drain <: r"(?s)export\s*\{[^}]*\b(?:dispatchDueIntegrationDeliveries|deliverZapierEvent|deliverQuickBooksEvent)\b[^}]*\}\s*from[^;]*;?"
+  },
+  `$_.dispatchDueIntegrationDeliveries` as $drain,
+  `$_.deliverZapierEvent` as $drain,
+  `$_.deliverQuickBooksEvent` as $drain
+} where {
+  register_diagnostic(span=$drain, message="integrationDrain: an integration delivery crosses the open internet to a third party, so it drains after the response, never inline. After a write, call dispatchIntegrationsAfterResponse() (src/features/shop-setup/integrations/dispatch-on-write.ts), which runs the drain in after(); the hourly /api/cron/integrations pass is the only other drainer.", severity="error")
+}

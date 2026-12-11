@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookingReferrals, bookings, people, shops } from "@/db/schema/index";
+import { bookingReferrals, bookings, peopleWithRemoved, shops } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -294,7 +294,10 @@ describe("the divers who bring friends", () => {
     ] as const;
     const priyaId = await personOf(db, priya.bookingId);
 
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, priyaId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, priyaId));
     expect(await buddyReferrersForWindow(db, shop.id, ...window)).toEqual([]);
 
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, friend.bookingId));

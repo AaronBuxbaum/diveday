@@ -1,7 +1,14 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import {
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  userAccounts,
+} from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
@@ -56,7 +63,6 @@ export async function staffLogins(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
       ),
@@ -116,7 +122,7 @@ export async function setWeeklyDigestChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });
@@ -177,14 +183,7 @@ async function resolveUnsubscribe(
     .from(people)
     .innerJoin(shops, eq(shops.id, people.shopId))
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
-    .where(
-      and(
-        eq(people.id, capability.subjectId),
-        // A deleted person's link is not available: the account it would turn
-        // off belongs to nobody the shop still has.
-        isNull(people.deletedAt),
-      ),
-    )
+    .where(eq(people.id, capability.subjectId))
     .limit(1);
   // The capability's own shop must be its person's: a resolved identity is
   // never trusted past that check.

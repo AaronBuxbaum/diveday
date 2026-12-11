@@ -53,7 +53,7 @@ Today, notifications, offline manifests, auth). What they do not say:
   `new Date()` or `Date.now()`: Biome rule `clock` (`pnpm lint`). Freeze the clock at the harness, never mask
   moving text.
 - **The one-hour departure buffer is asked through `hasSailed()`/`hasReturned()`**, never a second
-  constant or a hand comparison: departure-buffer guard. Those and the push window and recap delay
+  constant or a hand comparison: Biome rule `departureOffset`. Those and the push window and recap delay
   are rungs on one ladder, `src/lib/trips/departure-clock.ts`; a new window measured from a departure is
   a rung there, not an offset of its own.
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
@@ -117,12 +117,13 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   on their own, whatever the route gate did; dev credentials never become production behavior.
 - **Payments** (ADR 20260723-payment-operation-intents): every Stripe-mutating call carries an
   Idempotency-Key from a `payment_operation_intents` row written first; paid state comes only from
-  Stripe (a webhook or an authenticated read), never a return URL; a payment status only moves
+  Stripe (a webhook or an authenticated read), never a return URL (Biome rule `stripeWordWriter`); a payment status only moves
   forward (`paymentTransitionRefusal` in `src/lib/money/payment-transition.ts`, carried out by
-  `setBookingPaymentIfNotFinal`) and a cancelled booking is never paid; a zero-decimal
-  currency is never divided by 100 and a settled order keeps its currency; a refund automates only
+  `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid; a zero-decimal
+  currency is never divided by 100 (Biome rule `minorUnits`) and a settled order keeps its currency; a refund automates only
   inside the stated window for a real Stripe payment, and anything else routes to staff; a
-  replayed webhook repairs a partial write but never regresses a refund.
+  replayed webhook repairs a partial write but never regresses a refund; a full refund records
+  nothing held, and the payment trail keeps the captured amount.
 - **Notifications**: `notify()` is the one send entrypoint, each kind with a deterministic
   idempotency key; a reserved test domain never reaches SES; a provider rejection fails closed
   without exposing details; a diver's message goes in their recorded locale, then the shop's,
@@ -150,12 +151,12 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   sale, never locks; a boat migration is expand-only.
 - **Dive sites**: every sentence a diver reads on a briefing is the shop's own row; the catalog is
   a view (`?view=catalog`), not a second route tree.
-- **Integrations**: delivery drains after the response (`after()`), never inline; a webhook is
+- **Integrations**: delivery drains after the response (`after()`), never inline (Biome rule `integrationDrain`); a webhook is
   HMAC-SHA256 signed per shop.
 - **Setup links** (ADR 20261009-single-use-setup-links): stored only as a SHA-256 hash, expiring
   after `SETUP_LINK_TTL_MS`; spent by a conditional update in the transaction that creates the shop;
   a bounce carries the token in an HttpOnly, SameSite=Strict cookie scoped to `/onboard`, never a
   URL; every bad link draws the same closed door.
 - **Retention**: every append-only table is in exactly one of `RETENTION_DAYS`,
-  `UNBOUNDED_BY_DECISION` or `OUTSIDE_RETENTION`; retention prunes trails, never people; the
+  `UNBOUNDED_BY_DECISION` or `OUTSIDE_RETENTION`; retention prunes trails, never people (Biome rule `personDelete`); the
   windows are a human decision (HD-11); one pass is bounded.

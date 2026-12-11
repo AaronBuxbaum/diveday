@@ -1,7 +1,7 @@
 import { and, eq, gt, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, shops, trips } from "@/db/schema";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripCrewAssignments, listStaff } from "@/db/trips/trips";
 import { getReadyPageData } from "@/features/boarding/ready";
 import {
@@ -54,18 +54,18 @@ async function seat() {
   const [row] = await db
     .select({ bookingId: bookings.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
         eq(bookings.status, "booked"),
         eq(bookings.participantType, "diver"),
-        ne(trips.status, "cancelled"),
+        ne(tripsWithDeleted.status, "cancelled"),
         // More than a day out, so D18's offer window is open.
-        gt(trips.startsAt, new Date(nowDate().getTime() + 2 * DAY_MS)),
+        gt(tripsWithDeleted.startsAt, new Date(nowDate().getTime() + 2 * DAY_MS)),
       ),
     )
-    .orderBy(trips.startsAt)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!row) throw new Error("seed has no booked diver");
   // The seat, freed of anything the seed said, so each case starts blank.
@@ -231,11 +231,17 @@ describe("saveDayOfDetailsFromReady", () => {
       .select({ tripId: bookings.tripId })
       .from(bookings)
       .where(eq(bookings.id, bookingId));
-    await db.update(trips).set({ lunchAboard: false }).where(eq(trips.id, own.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lunchAboard: false })
+      .where(eq(tripsWithDeleted.id, own.tripId));
     await save(token, { dietaryNote: "no shellfish" });
     expect((await read(bookingId)).dietaryNote).toBeNull();
 
-    await db.update(trips).set({ lunchAboard: true }).where(eq(trips.id, own.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lunchAboard: true })
+      .where(eq(tripsWithDeleted.id, own.tripId));
     expect(await save(token, { dietaryNote: "  no   shellfish " })).toBe(
       `REDIRECT:/ready/${token}?saved=day-of`,
     );
@@ -250,7 +256,10 @@ describe("saveDayOfDetailsFromReady", () => {
       .select({ tripId: bookings.tripId })
       .from(bookings)
       .where(eq(bookings.id, bookingId));
-    await db.update(trips).set({ lunchAboard: true }).where(eq(trips.id, own.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lunchAboard: true })
+      .where(eq(tripsWithDeleted.id, own.tripId));
     await save(token, { dietaryNote: "v".repeat(DIETARY_NOTE_MAX + 1) });
     expect((await read(bookingId)).dietaryNote).toBeNull();
     await save(token, { dietaryNote: "v".repeat(DIETARY_NOTE_MAX) });

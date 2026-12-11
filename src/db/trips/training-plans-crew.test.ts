@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, people, personRoles, tripAssignments } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, tripAssignments } from "@/db/schema";
 import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext, markSeat } from "@/test/training-mark-context";
@@ -11,7 +11,7 @@ const ctx = fileScopedShopContext();
 async function planned() {
   const f = await charterContext(ctx);
   const [helper] = await f.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: f.shop.id, fullName: "Plan helper" })
     .returning();
   if (!helper) throw new Error("helper missing");
@@ -103,7 +103,7 @@ it("clears plans when an instructor leaves and does not revive them on return", 
 it("clears a student's plan when their instructor leaves the course session", async () => {
   const f = await planned();
   const [backup] = await f.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: f.shop.id, fullName: "Second instructor" })
     .returning();
   if (!backup) throw new Error("backup missing");

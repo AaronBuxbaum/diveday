@@ -1,7 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 
 /** The longest a next step may be — one thing to do, not a lesson plan. */
@@ -46,7 +45,7 @@ export async function recordCourseNextStep(
     .select({ id: bookings.id, courseId: trips.courseId })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), liveTrip()))
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return { ok: false, reason: "not_found" };
   if (!seat.courseId) return { ok: false, reason: "not_a_course_session" };
@@ -85,7 +84,6 @@ export async function courseNextStepsByBooking(
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripId),
         isNotNull(bookings.courseNextStep),
-        liveTrip(),
       ),
     );
   return new Map(rows.flatMap((row) => (row.note ? [[row.bookingId, row.note] as const] : [])));
@@ -114,14 +112,17 @@ export async function courseNextStepForBooking(
   const [row] = await db
     .select({
       words: bookings.courseNextStep,
-      byName: people.crewPublicName,
-      consentAt: people.crewPublicConsentAt,
+      byName: peopleWithRemoved.crewPublicName,
+      consentAt: peopleWithRemoved.crewPublicConsentAt,
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
-      people,
-      and(eq(people.id, bookings.courseNextStepByPersonId), eq(people.shopId, shopId)),
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.courseNextStepByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(
       and(
@@ -129,7 +130,6 @@ export async function courseNextStepForBooking(
         eq(bookings.shopId, shopId),
         isNotNull(trips.courseId),
         isNotNull(bookings.courseNextStep),
-        liveTrip(),
       ),
     )
     .limit(1);

@@ -4,7 +4,13 @@ import { expect, it } from "vitest";
 import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { createPerson } from "@/db/people/people";
-import { bookings, collectionEntries, tripCreditEntries, trips, userAccounts } from "@/db/schema";
+import {
+  bookings,
+  collectionEntries,
+  tripCreditEntries,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -37,7 +43,7 @@ describePostgres("promotional trip credit under contention", () => {
     const f = await tripCreditTestFixture(pg.db);
     await grantTripCredit(pg.db, f.grant);
     const [otherTrip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: f.shop.id,
         title: "Second credit fare",

@@ -1,6 +1,12 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { heldSeatCounts, seatNotCancelled, setTripParticipantTerms } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
@@ -40,7 +46,6 @@ export async function carrySomebodyWhoIsNotDiving(
         eq(trips.shopId, shopId),
         eq(trips.title, REEF_TRIP_TITLE),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )
@@ -49,9 +54,9 @@ export async function carrySomebodyWhoIsNotDiving(
   if (!reef) return null;
 
   const aboard = await db
-    .select({ fullName: people.fullName, participantType: bookings.participantType })
+    .select({ fullName: peopleWithRemoved.fullName, participantType: bookings.participantType })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, reef.id), seatNotCancelled));
   const named = (type: "snorkeler" | "rider") =>
     aboard.find((row) => row.participantType === type)?.fullName;
@@ -62,9 +67,9 @@ export async function carrySomebodyWhoIsNotDiving(
     const room = reef.capacity - held.aboard;
     if (room < missing.length) {
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ capacity: reef.capacity + missing.length - Math.max(room, 0) })
-        .where(eq(trips.id, reef.id));
+        .where(eq(tripsWithDeleted.id, reef.id));
     }
     const terms = await setTripParticipantTerms(db, shopId, reef.id, {
       snorkelerPriceCents: 4500,

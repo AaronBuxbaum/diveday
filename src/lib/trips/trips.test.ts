@@ -97,7 +97,7 @@ describe("nextBookableDeparture", () => {
 
 /**
  * The late-arrival buffer, which was fifteen literals before it was two
- * functions (`scripts/check-departure-buffer.mjs` keeps it that way).
+ * functions (the `departureOffset` lint rule keeps it that way).
  *
  * These cases are written at the *boundary* on purpose. Every one of the
  * fifteen was correct about the hour; what they disagreed on was the

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, shops } from "@/db/schema/index";
+import { activityEventsAllAudiences, shops } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
@@ -287,15 +287,15 @@ describe("stopping shore alerts by the link in one", () => {
     const stoppedLines = () =>
       db
         .select({
-          actor: activityEvents.actorPersonId,
-          tripId: activityEvents.tripId,
-          params: activityEvents.params,
+          actor: activityEventsAllAudiences.actorPersonId,
+          tripId: activityEventsAllAudiences.tripId,
+          params: activityEventsAllAudiences.params,
         })
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.shopId, shop.id),
-            eq(activityEvents.code, "shore_alert_contact_stopped"),
+            eq(activityEventsAllAudiences.shopId, shop.id),
+            eq(activityEventsAllAudiences.code, "shore_alert_contact_stopped"),
           ),
         );
     expect(await stoppedLines()).toEqual([{ actor: null, tripId: null, params: {} }]);

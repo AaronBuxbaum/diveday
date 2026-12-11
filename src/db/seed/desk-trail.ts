@@ -1,6 +1,13 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEvents, type bookings, internalNotes, people, type trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  type bookings,
+  includingRemoved,
+  internalNotes,
+  peopleWithRemoved,
+  type tripsWithDeleted,
+} from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -88,10 +95,10 @@ export async function seedDeskTrail(
   shopId: string,
   ctx: {
     /** Today's headline departure — the first trip the trips scenario seeded. */
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     /** Its roster, in the order the trip scenario booked it. */
     roster: (typeof bookings.$inferSelect)[];
-    divers: (typeof people.$inferSelect)[];
+    divers: (typeof peopleWithRemoved.$inferSelect)[];
     /** The staffer whose desk this is, and whose name the trail carries. */
     actorPersonId: string;
   },
@@ -100,9 +107,9 @@ export async function seedDeskTrail(
   // name, and the canonical demo and a minted one give their staff different
   // rows. Same reason `seedDemoSchedule` looks the instructor up by role.
   const [actor] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, ctx.actorPersonId))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(eq(peopleWithRemoved.id, ctx.actorPersonId))
     .limit(1);
   if (!actor) return;
   const tripRoster = ctx.roster.filter((booking) => booking.tripId === ctx.trip.id);
@@ -150,5 +157,5 @@ export async function seedDeskTrail(
   const events = [...noteEvents, ...tripEvents].sort(
     (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
   );
-  if (events.length > 0) await db.insert(activityEvents).values(events);
+  if (events.length > 0) await db.insert(activityEventsAllAudiences).values(events);
 }

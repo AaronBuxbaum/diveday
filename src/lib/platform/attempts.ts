@@ -103,9 +103,7 @@ export const ATTEMPT_RULES = {
    * The day is measured from `trips.cancelled_at`, when the money became owed,
    * not from when the diver paid: a Saturday charter everyone paid for weeks
    * ago would otherwise be past the bound the moment it blew out, and a cash
-   * walk-in for a Friday-evening dive would hide until Saturday. A trip
-   * cancelled before that column existed has a null, read as stale: failing
-   * toward showing the money is the right direction to fail.
+   * walk-in for a Friday-evening dive would hide until Saturday.
    */
   shop_cancellation_refund: { stuckAfterMs: 0, todayAfterMs: DAY_MS, unfinished: ["pending"] },
   /**

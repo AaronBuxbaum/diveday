@@ -6,7 +6,7 @@ import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, people, priorVisits } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, priorVisits } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { latestDiveDayBooking, listYourDays, openYourDay } from "./your-days";
@@ -160,7 +160,10 @@ describe("listYourDays", () => {
 
   it("lists nothing for a person with no email on file", async () => {
     const { db, shop, here, personId } = await regular();
-    await db.update(people).set({ email: null }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, personId));
     expect(await listYourDays(db, { shopId: shop.id, bookingId: here, now: NOW })).toEqual({
       upcoming: [],
       past: [],

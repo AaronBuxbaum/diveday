@@ -1,4 +1,5 @@
 import * as webpush from "web-push";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * Web Push transport for the manifest's third refresh trigger (ADR
@@ -41,7 +42,7 @@ export interface WebPushConfig {
  * transitively imports this. Returns null when unconfigured, which every caller
  * treats as "no push configured" and moves on.
  */
-export function webPushConfig(env: NodeJS.ProcessEnv = process.env): WebPushConfig | null {
+export function webPushConfig(env: Environment = liveEnvironment()): WebPushConfig | null {
   // Honoured here rather than assumed elsewhere: the e2e fleet sets fixture
   // VAPID keys so the opt-in control renders, and without this check a suite
   // that ever obtained a real subscription would make live outbound POSTs to a
@@ -145,7 +146,7 @@ export function isAllowedPushEndpoint(endpoint: string): boolean {
  * this ignores `DIVEDAY_DISABLE_EXTERNAL_HTTP`, so the e2e fleet still renders
  * the control (and its visual capture) while every send stays blocked.
  */
-export function webPushPublicKey(env: NodeJS.ProcessEnv = process.env): string | null {
+export function webPushPublicKey(env: Environment = liveEnvironment()): string | null {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return null;
   return env.VAPID_PUBLIC_KEY;
 }

@@ -1,8 +1,14 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { enrollmentMinorDeclaredSeats, peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 
@@ -39,11 +45,11 @@ export async function seatMinorDeclared(
         participantType: bookings.participantType,
         minorDeclaredAt: bookings.minorDeclaredAt,
         trainingEnrollmentBookingId: bookings.trainingEnrollmentBookingId,
-        tripCourseId: trips.courseId,
-        tripStartsAt: trips.startsAt,
+        tripCourseId: tripsWithDeleted.courseId,
+        tripStartsAt: tripsWithDeleted.startsAt,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.id, record.bookingId), eq(bookings.shopId, record.shopId)))
       .limit(1);
     if (!row) return false;
@@ -108,7 +114,6 @@ export async function getBookingTripId(
         seatNotCancelled,
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -124,10 +129,11 @@ export async function getWaiverSignerOnFile(
   record: { shopId: string; personId: string; bookingId: string | null },
 ): Promise<{ fullName: string; dateOfBirth: string | null; minorDeclared: boolean } | undefined> {
   const [row] = await db
-    .select({ fullName: people.fullName, dateOfBirth: people.dateOfBirth })
-    .from(people)
-    // diveday:allow-deleted-people: the signer of a release already issued.
-    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId)))
+    .select({ fullName: peopleWithRemoved.fullName, dateOfBirth: peopleWithRemoved.dateOfBirth })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.id, record.personId), eq(peopleWithRemoved.shopId, record.shopId)),
+    )
     .limit(1);
   if (!row) return undefined;
   const minorDeclared = await seatMinorDeclared(db, record);
@@ -147,7 +153,6 @@ export async function getWaiverTripHeader(db: DbExecutor, shopId: string, bookin
         seatNotCancelled,
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);

@@ -1,24 +1,22 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
+  crewMarks,
   diveSites,
   executedDives,
+  includingRemoved,
   people,
-  rollCallEvents,
+  peopleWithRemoved,
+  seatMarks,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/trips/dive-days";
-import { liveTrip } from "@/db/trips/trips-live";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
@@ -74,18 +72,20 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
     .select({
       executed: executedDives,
       actualSite: diveSites,
-      recorder: { id: people.id, name: people.fullName },
+      recorder: { id: peopleWithRemoved.id, name: peopleWithRemoved.fullName },
     })
     .from(executedDives)
     .innerJoin(trips, eq(trips.id, executedDives.tripId))
     .leftJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
-    .leftJoin(people, eq(people.id, executedDives.recordedByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+    )
     .where(
       and(
         eq(executedDives.shopId, shopId),
         eq(executedDives.tripId, tripId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         isNull(executedDives.deletedAt),
       ),
     )
@@ -191,22 +191,22 @@ export async function diveDaysBefore(
     .select({
       personId: bookings.personId,
       bookingId: bookings.id,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      exceedsNoDecoLimits: trips.exceedsNoDecoLimits,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      exceedsNoDecoLimits: tripsWithDeleted.exceedsNoDecoLimits,
       // The desk's words on this seat (`deskCountsDiveDay`), which only this
       // reader lets the roll call outrank; see `sailedByRollCall`.
-      deskCounts: sql<boolean>`${deskCountsDiveDay()}`,
+      deskCounts: sql<boolean>`${deskCountsDiveDay(tripsWithDeleted)}`,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         // Both tables scoped, not only the one this read starts from: a
         // diver-facing answer must not be reachable from another shop's row
         // by any path.
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
         // The half of the one dive-day rule nothing outranks
         // (`src/db/trips/dive-days.ts`): a `no_show` is never a dive
@@ -215,9 +215,9 @@ export async function diveDaysBefore(
         // cancellation is a re-papering of the sale — it can land days later,
         // on a seat somebody really did board — and says nothing about the
         // dock, so the roll call is asked about it below.
-        seatCanBeDiveDay(),
-        gte(trips.startsAt, new Date(departureStartsAt.getTime() - slack)),
-        lt(trips.startsAt, new Date(departureStartsAt.getTime() + slack)),
+        seatCanBeDiveDay(tripsWithDeleted),
+        gte(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() - slack)),
+        lt(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() + slack)),
       ),
     );
 
@@ -295,20 +295,19 @@ async function sailedByRollCall(
 
   const diverRows = await db
     .select({
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
     })
-    .from(rollCallEvents)
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
-        inArray(rollCallEvents.bookingId, [...contested.keys()]),
+        eq(seatMarks.shopId, shopId),
+        inArray(seatMarks.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
+        inArray(seatMarks.bookingId, [...contested.keys()]),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   for (const bookingId of standingSailedSubjects(diverRows, (row) => row.bookingId)) {
     if (contested.has(bookingId)) sailed.add(bookingId);
   }
@@ -317,23 +316,20 @@ async function sailedByRollCall(
   if (unanswered.length === 0) return sailed;
   const crewRows = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      personId: markCrewPersonId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
+      tripId: crewMarks.tripId,
+      personId: markCrewPersonId(crewMarks),
+      checkpoint: crewMarks.checkpoint,
+      status: crewMarks.status,
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(unanswered.map(([, seat]) => seat.tripId))]),
-        inArray(rollCallEvents.crewPersonId, [
-          ...new Set(unanswered.map(([, seat]) => seat.personId)),
-        ]),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, [...new Set(unanswered.map(([, seat]) => seat.tripId))]),
+        inArray(crewMarks.crewPersonId, [...new Set(unanswered.map(([, seat]) => seat.personId))]),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(crewMarks));
   // A crew result answers only for the departure the contested seat is on,
   // never for another boat that person crewed in the window.
   const crewSailed = standingSailedSubjects(crewRows, (row) => `${row.tripId}|${row.personId}`);
@@ -395,9 +391,15 @@ export async function upsertExecutedDive(
 ): Promise<UpsertExecutedDiveResult> {
   return db.transaction(async (tx): Promise<UpsertExecutedDiveResult> => {
     const [trip] = await tx
-      .select({ plannedDives: trips.plannedDives })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ plannedDives: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false, reason: "unknown_trip" };
@@ -407,13 +409,7 @@ export async function upsertExecutedDive(
     const [recorder] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.recordedByPersonId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.recordedByPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!recorder) return { ok: false, reason: "unknown_recorder" };
     let actualSiteId = input.actualSiteId;

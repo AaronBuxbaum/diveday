@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import { insertTip } from "@/test/tips";
@@ -41,7 +41,7 @@ async function bareShop(db: AppDb) {
 }
 
 async function crewMember(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("person insert failed");
   return person;
 }
@@ -53,7 +53,7 @@ async function departure(
 ) {
   const startsAt = new Date(input.startsAt);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: input.title,

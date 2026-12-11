@@ -1,6 +1,13 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
@@ -40,18 +47,18 @@ export async function unsignTheSeededMinorsRelease(
   const [seat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(people.fullName, "Lena Fischer"),
+        eq(peopleWithRemoved.fullName, "Lena Fischer"),
         eq(bookings.status, "booked"),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - HOUR_MS)),
       ),
     )
-    .orderBy(trips.startsAt)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!seat) return null;
   // Every live record for the *person*, not the one booking: a signature is

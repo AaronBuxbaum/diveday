@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { bookings, people, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
+import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { diverPingPush } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 
@@ -28,14 +27,20 @@ export async function pingCrewAboutDiver(
       .select({
         tripId: trips.id,
         title: trips.title,
-        name: people.fullName,
+        name: peopleWithRemoved.fullName,
         slug: shops.slug,
       })
       .from(bookings)
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
       .innerJoin(shops, eq(shops.id, bookings.shopId))
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), liveTrip()))
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
     if (!seat) return 0;
     const facts = { name: seat.name, title: seat.title };

@@ -5,11 +5,11 @@ import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { listChecklistItems } from "@/db/boarding/pre-departure-check";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   preDepartureCheckEvents,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTripSection, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -101,7 +101,10 @@ it("refuses a cached review-protocol client before settling a batch", async () =
   vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
   expect(response.status).toBe(426);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, eventId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, eventId)),
   ).toHaveLength(0);
 });
 
@@ -134,9 +137,13 @@ it("does not replay an observation after a schedule edit and revert", async () =
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved) throw new Error("snapshot missing");
   const scheduleBefore = await db
-    .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, revision: trips.revision })
-    .from(trips)
-    .where(eq(trips.id, trip.id));
+    .select({
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      revision: tripsWithDeleted.revision,
+    })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   const originalEnd = trip.endsAt;
   const changed = await editTripSection(db, shop.id, trip.id, {
     endsAt: new Date(originalEnd.getTime() + 3_600_000),
@@ -145,9 +152,13 @@ it("does not replay an observation after a schedule edit and revert", async () =
   const restored = await editTripSection(db, shop.id, trip.id, { endsAt: originalEnd });
   expect(restored.ok).toBe(true);
   const scheduleAfter = await db
-    .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, revision: trips.revision })
-    .from(trips)
-    .where(eq(trips.id, trip.id));
+    .select({
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      revision: tripsWithDeleted.revision,
+    })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   expect(scheduleAfter).toEqual(scheduleBefore);
   const before = await getTripManifest(db, shop.id, trip.id, "after_dive_1");
   const response = await POST(
@@ -181,7 +192,10 @@ it("does not replay an observation after a schedule edit and revert", async () =
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(0);
 });
 
@@ -219,8 +233,8 @@ it("applies an unchanged witnessed seat observation and persists its capture gen
   });
   const [event] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, id));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, id));
   expect(event).toMatchObject({
     offlineMeetingGeneration: 0,
     offlineAssignmentGeneration: 0,
@@ -281,7 +295,10 @@ it("keeps an unbound previously recorded observation pending rather than calling
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(1);
 });
 
@@ -370,7 +387,10 @@ it("keeps an unwitnessed crew observation pending for review", async () => {
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(0);
 });
 
@@ -414,7 +434,10 @@ it("records an explicit current live confirmation exactly once", async () => {
     eventId: firstBody.eventId,
     confirmationId: id,
   });
-  const rows = await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id));
+  const rows = await db
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, id));
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ source: "live", statementStatus: "boarded" });
   expect(
@@ -469,7 +492,10 @@ it("refuses to resolve an original observation against a different current perso
   );
   expect(response.status).toBe(409);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -515,7 +541,10 @@ it("never treats an empty review witness as an ordinary live mark", async () => 
     }),
   ).toMatchObject({ ok: false });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -559,7 +588,10 @@ it("does not create a live confirmation after the represented person was erased"
   );
   expect(response.status).toBe(409);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -626,7 +658,10 @@ it("returns an exact durable refusal for a stale confirmation and never later ap
     confirmationId,
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
   expect(
     await (await send({ ...refreshedBody, confirmationId: crypto.randomUUID() })).json(),
@@ -659,7 +694,7 @@ it("keeps review private from signed-out, revoked and other-tenant staff", async
     .values({ name: "Synthetic other shop", slug: `other-${crypto.randomUUID()}`, timezone: "UTC" })
     .returning();
   const [otherTrip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: otherShop.id,
       title: "Other trip",
@@ -742,7 +777,7 @@ it("opens only the witnessed original person for authorized review, and stops af
     sameAssignment: true,
   });
   const [replacement] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Synthetic replacement" })
     .returning();
   await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, booking.id));
@@ -773,22 +808,25 @@ it("opens only the witnessed original person for authorized review, and stops af
     name: null,
     sameAssignment: false,
   });
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, original.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(await (await identify(request())).json()).toEqual({ name: null, sameAssignment: false });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       deletedAt: nowDate(),
       mergedIntoPersonId: replacement.id,
       mergedAt: nowDate(),
       mergedByPersonId: staffPersonId,
     })
-    .where(eq(people.id, original.personId));
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(await (await identify(request())).json()).toEqual({ name: null, sameAssignment: false });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ deletedAt: null, mergedIntoPersonId: null, mergedAt: null, mergedByPersonId: null })
-    .where(eq(people.id, original.personId));
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(
     (
       await anonymizeDiver(db, {

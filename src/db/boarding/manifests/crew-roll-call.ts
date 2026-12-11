@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import {
@@ -18,14 +18,22 @@ import {
   prepareCausalRollCall,
   refreshCausalRollCall,
 } from "@/db/boarding/roll-call-causal-store";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
+import { lockDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { crewCredentialSnapshot } from "@/db/crew-and-boats/crew-credential-snapshot";
-import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { bookings, people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
@@ -126,22 +134,27 @@ async function currentRollCallCrew(
     .select({
       personId: tripAssignments.personId,
       incarnation: tripAssignments.offlineIncarnation,
-      anonymizedAt: people.anonymizedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .leftJoin(
       personRoles,
-      and(eq(personRoles.personId, people.id), inArray(personRoles.role, [...STAFF_ROLES])),
+      and(
+        eq(personRoles.personId, peopleWithRemoved.id),
+        inArray(personRoles.role, [...STAFF_ROLES]),
+      ),
     )
     .where(
       and(
-        liveTrip(),
         eq(tripAssignments.tripId, tripId),
         eq(tripAssignments.personId, personId),
         eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         isOnTripCrew(tx, shopId, tripId),
       ),
     )
@@ -276,34 +289,33 @@ export async function recordCrewRollCall(
         const replayed = await earlyCrewReplay(tx, input);
         if (replayed) return noteDisposition ? { ...replayed, noteDisposition } : replayed;
 
-        // Same tenancy and trip-status gate the other two writers apply — and the
-        // trip's lock, taken here, before the crew member's own seat below
-        //. An after-dive `not_boarded`
-        // locks that seat and then updates this row
-        // (`pauseRecapOnMissingAfterDive`); booking-then-trip deadlocked against
-        // the counter on a staffer's seat (`seat-lock-order.postgres.test.ts`).
-        // `no key update`, so the event's own foreign-key `KEY SHARE` passes.
-        // Bounded like the diver half's `lockSeatDeparture`: behind a stuck
-        // holder the tap fails in five seconds with `55P03` rather than with
-        // its function.
-        await boundLockWaits(tx);
-        const [trip] = await tx
-          .select({
-            id: trips.id,
-            plannedDives: trips.plannedDives,
-            offlineMeetingGeneration: trips.offlineMeetingGeneration,
-          })
-          .from(trips)
-          .where(
-            and(
-              liveTrip(),
-              eq(trips.id, input.tripId),
-              eq(trips.shopId, input.shopId),
-              scheduledOrCountingHeads(input.tripId, source === "offline" ? occurredAt : null),
-            ),
-          )
-          .limit(1)
-          .for("no key update", { of: trips });
+        // Same tenancy and trip-status gate the other two writers apply. An
+        // after-dive `not_boarded` locks the crew member's seat below and then
+        // updates this row (`pauseRecapOnMissingAfterDive`).
+        const departure = await lockDeparture(
+          tx,
+          tx
+            .select({
+              id: tripsWithDeleted.id,
+              plannedDives: tripsWithDeleted.plannedDives,
+              offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
+            })
+            .from(tripsWithDeleted)
+            .where(
+              and(
+                isNull(tripsWithDeleted.deletedAt),
+                eq(tripsWithDeleted.id, input.tripId),
+                eq(tripsWithDeleted.shopId, input.shopId),
+                scheduledOrCountingHeads(
+                  tripsWithDeleted,
+                  input.tripId,
+                  source === "offline" ? occurredAt : null,
+                ),
+              ),
+            )
+            .limit(1),
+        );
+        const [trip] = departure.rows;
         // Asked again under the trip lock, for `recordRollCall`'s reason: a resent
         // sync can overlap the request it replaced, and only now does that
         // request's commit show.
@@ -423,24 +435,25 @@ export async function recordCrewRollCall(
         // absent at 08:20 because they went straight to the boat, boarded at the
         // rail at 08:25, and the release stood — the seat sellable to a walk-in
         // Lock a passenger seat before writing crew evidence that means its
-        // holder sailed. This shares the counter's trip-then-seat lock order.
+        // holder sailed.
         // The projection and insert must commit before reclaiming a released
         // seat; a refused event never changes the counter's decision.
         const seat = standingResultMeansSailed(checkpoint, input.status)
           ? ((
-              await tx
-                .select({ id: bookings.id, status: bookings.status })
-                .from(bookings)
-                .where(
-                  and(
-                    eq(bookings.shopId, input.shopId),
-                    eq(bookings.tripId, input.tripId),
-                    eq(bookings.personId, assigned.personId),
-                    seatNotCancelled,
-                  ),
-                )
-                .limit(1)
-                .for("update")
+              await departure.seatRows(
+                tx
+                  .select({ id: bookings.id, status: bookings.status })
+                  .from(bookings)
+                  .where(
+                    and(
+                      eq(bookings.shopId, input.shopId),
+                      eq(bookings.tripId, input.tripId),
+                      eq(bookings.personId, assigned.personId),
+                      seatNotCancelled,
+                    ),
+                  )
+                  .limit(1),
+              )
             )[0] ?? null)
           : null;
 
@@ -465,7 +478,7 @@ export async function recordCrewRollCall(
           { ...input, retractsEventId },
         );
         const [event] = await tx
-          .insert(rollCallEvents)
+          .insert(rollCallEventsBothSubjects)
           .values({
             shopId: input.shopId,
             tripId: input.tripId,
@@ -510,7 +523,7 @@ export async function recordCrewRollCall(
             credentialSnapshotCapturedAt: credentialSnapshotStartedAt,
             occurredAt,
           })
-          .returning({ id: rollCallEvents.id });
+          .returning({ id: rollCallEventsBothSubjects.id });
         if (!event) throw new Error("recordCrewRollCall: insert returned no row");
         await refreshCausalRollCall(tx, {
           shopId: input.shopId,
@@ -525,7 +538,7 @@ export async function recordCrewRollCall(
         if (credentialSnapshotStartedAt) {
           const finishedAt = nowDate();
           await tx
-            .update(rollCallEvents)
+            .update(rollCallEventsBothSubjects)
             .set(
               finishedAt < credentialSnapshotStartedAt
                 ? {
@@ -537,9 +550,9 @@ export async function recordCrewRollCall(
             )
             .where(
               and(
-                eq(rollCallEvents.id, event.id),
-                eq(rollCallEvents.shopId, input.shopId),
-                crewMarks(),
+                eq(rollCallEventsBothSubjects.id, event.id),
+                eq(rollCallEventsBothSubjects.shopId, input.shopId),
+                markKindIs(rollCallEventsBothSubjects, "crew"),
               ),
             );
         }

@@ -9,11 +9,7 @@ import {
   purgeMintedDemoShopsWithoutTriggers,
   resetDemoFromSnapshot,
 } from "@/features/demo/demo-reset-snapshot";
-import {
-  clearNavigationGates,
-  e2eTestRouteAuthorized,
-  testRouteRefused,
-} from "@/features/platform/e2e-test-routes";
+import { clearNavigationGates, defineTestRoute } from "@/features/platform/e2e-test-routes";
 import { expireShopRowsCaches } from "@/features/platform/runtime-cache";
 import { restoreBootClock } from "@/features/platform/test-clock";
 
@@ -36,8 +32,7 @@ import { restoreBootClock } from "@/features/platform/test-clock";
  * served and what each step cost, in a `Server-Timing` header and in the body,
  * so a slow reset can be read off any request log.
  */
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const POST = defineTestRoute(async () => {
   clearNavigationGates();
   const startedAt = performance.now();
   // The clock is a fact the reset restores, ahead of the rows: a test that moved
@@ -83,7 +78,7 @@ export async function POST(request: Request) {
       },
     },
   );
-}
+});
 
 /**
  * The tables this reset left dead tuples in: a replay's, plus a purge's when

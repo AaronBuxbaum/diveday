@@ -2,17 +2,20 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { courseSeatRefusal } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   type BoardingObservation,
   boardingObservations,
   bookings,
-  people,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -104,14 +107,14 @@ export async function recordBoardingObservation(
     const [seat] = await tx
       .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
           eq(bookings.shopId, input.shopId),
           input.tripId ? eq(bookings.tripId, input.tripId) : undefined,
-          eq(people.shopId, input.shopId),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .limit(1);
@@ -228,7 +231,7 @@ export type SettleOutcome =
 /**
  * **Allocate every open observation on one departure**, under its lock.
  *
- * The departure row is locked `FOR NO KEY UPDATE` first (`lockSeatDeparture`'s
+ * The departure row is locked `FOR NO KEY UPDATE` first (`lockSeat`'s
  * order: departure, then seat), then each open observation is locked with
  * `SKIP LOCKED` so two passes never settle one row twice. Each is measured
  * against `heldSeatCounts`, which already counts it, so its own place is taken
@@ -266,9 +269,10 @@ export async function settleBoardingObservations(
       }
       const [trip] = await tx
         .select()
-        .from(trips)
-        // diveday:allow-deleted-trips: a lock first; a deleted departure is read below as cancelled.
-        .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+        .from(includingDeleted(tripsWithDeleted))
+        .where(
+          and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+        )
         .limit(1)
         .for("no key update");
       const open = await tx
@@ -306,28 +310,27 @@ export async function settleBoardingObservations(
 async function settleOne(
   tx: DbExecutor,
   observation: typeof boardingObservations.$inferSelect,
-  trip: typeof trips.$inferSelect | null,
+  trip: typeof tripsWithDeleted.$inferSelect | null,
   now: Date,
   automatic: boolean,
 ): Promise<SettledObservation> {
-  const [seat] = await tx
-    .select({
-      id: bookings.id,
-      tripId: bookings.tripId,
-      status: bookings.status,
-      participantType: bookings.participantType,
-      turnedAwayAt: bookings.turnedAwayAt,
-      personId: bookings.personId,
-      anonymizedAt: people.anonymizedAt,
-      personName: people.fullName,
-    })
-    .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
-    .limit(1)
-    // The person row too: an erasure takes it before rewriting the name, so a
-    // name read here cannot reach the trail after the person is erased.
-    .for("update", { of: [bookings, people] });
+  const [seat] = await lockSeatRows(
+    tx
+      .select({
+        id: bookings.id,
+        tripId: bookings.tripId,
+        status: bookings.status,
+        participantType: bookings.participantType,
+        turnedAwayAt: bookings.turnedAwayAt,
+        personId: bookings.personId,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        personName: peopleWithRemoved.fullName,
+      })
+      .from(bookings)
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId))),
+    { of: [bookings, peopleWithRemoved] },
+  );
   const precheck = observationPrecheck({
     observedTripId: observation.tripId,
     seat: seat ?? null,
@@ -390,7 +393,7 @@ async function settleOne(
   await markApplied(tx, observation.id, now);
   if (updated) {
     const actor = await personName(tx, observation.shopId, observation.recordedByPersonId);
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: observation.shopId,
       tripId: trip.id,
       bookingId: seat.id,
@@ -438,7 +441,7 @@ async function markConflict(
     );
   if (diver === null) return;
   const actor = await personName(tx, observation.shopId, observation.recordedByPersonId);
-  await tx.insert(activityEvents).values({
+  await tx.insert(activityEventsAllAudiences).values({
     shopId: observation.shopId,
     tripId: observation.tripId,
     bookingId: observation.bookingId,
@@ -451,10 +454,9 @@ async function markConflict(
 
 async function personName(tx: DbExecutor, shopId: string, personId: string): Promise<string> {
   const [row] = await tx
-    .select({ name: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: the recorder named on the trail line.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ name: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.name ?? "";
 }
@@ -492,12 +494,12 @@ export async function dismissBoardingObservation(
       .returning({ bookingId: boardingObservations.bookingId });
     if (!row) return false;
     const [seat] = await tx
-      .select({ diver: people.fullName })
+      .select({ diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: input.tripId,
       bookingId: row.bookingId,
@@ -544,7 +546,7 @@ export async function openBoardingObservationsByTrip(
       state: boardingObservations.state,
       conflictCode: boardingObservations.conflictCode,
       observedAt: boardingObservations.observedAt,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
     })
     .from(boardingObservations)
     .innerJoin(
@@ -554,7 +556,7 @@ export async function openBoardingObservationsByTrip(
         eq(bookings.shopId, boardingObservations.shopId),
       ),
     )
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(boardingObservations.shopId, shopId),
@@ -564,7 +566,7 @@ export async function openBoardingObservationsByTrip(
     )
     .orderBy(
       asc(boardingObservations.observedAt),
-      asc(people.fullName),
+      asc(peopleWithRemoved.fullName),
       asc(boardingObservations.id),
     );
   for (const row of rows) {
@@ -607,14 +609,11 @@ export async function settleOpenBoardingObservations(
       and(eq(trips.id, boardingObservations.tripId), eq(trips.shopId, boardingObservations.shopId)),
     )
     .where(
-      and(
-        liveTrip(),
-        or(
-          eq(boardingObservations.state, "pending"),
-          and(
-            eq(boardingObservations.state, "conflict"),
-            inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS]),
-          ),
+      or(
+        eq(boardingObservations.state, "pending"),
+        and(
+          eq(boardingObservations.state, "conflict"),
+          inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS]),
         ),
       ),
     )

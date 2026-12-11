@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { previewContactImportMatches } from "./preview";
@@ -28,9 +28,9 @@ describe("import roster match preview", () => {
       { rowNumber: 4, outcome: "skip" },
     ]);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-01-01T00:00:00Z") })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     expect((await previewContactImportMatches(db, shop.id, prepared))[0].outcome).toBe("create");
   });
   it("never reports a match held by another tenant", async () => {
@@ -78,8 +78,8 @@ it("rechecks advisory matches at commit and repeats a manually mapped file witho
   expect((await previewContactImportMatches(db, shop.id, prepared))[0].outcome).toBe("update");
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "repeat-manual@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "repeat-manual@example.com"));
   const importedCards = await db.select().from(cards).where(eq(cards.personId, person.id));
   expect(importedCards).toHaveLength(1);
   expect(importedCards[0].status).toBe("pending");
@@ -128,9 +128,9 @@ it.each(["recognized", "assisted", "manual"] as const)(
       "update",
     );
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ fullName: "Different Person" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     expect((await previewContactImportMatches(ctx.db, ctx.shop.id, prepared))[0].outcome).toBe(
       "conflict",
     );

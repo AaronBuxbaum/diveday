@@ -1,8 +1,16 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
 import {
   type NotificationProvider,
@@ -45,37 +53,42 @@ export type SeatSoldSummary = { shops: number; sent: number; failed: number; sea
 /** The departures that sold seats in `(since, through]`, soonest first. */
 async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through: Date) {
   return db
-    .select({ title: trips.title, startsAt: trips.startsAt, seats: count(bookings.id) })
+    .select({
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      seats: count(bookings.id),
+    })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         eq(bookings.status, "booked"),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
         gt(bookings.createdAt, since),
         lte(bookings.createdAt, through),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(tripsWithDeleted),
         notExists(
           db
-            .select({ one: activityEvents.id })
-            .from(activityEvents)
-            // diveday:allow-staff-events: Internal deduplication detects staff-seated codes; only existence is selected, never staff activity text.
+            .select({ one: activityEventsAllAudiences.id })
+            .from(activityEventsAllAudiences)
 
             .where(
               and(
-                eq(activityEvents.shopId, shopId),
-                eq(activityEvents.bookingId, bookings.id),
-                inArray(activityEvents.code, [...STAFF_SEATED_CODES]),
+                eq(activityEventsAllAudiences.shopId, shopId),
+                eq(activityEventsAllAudiences.bookingId, bookings.id),
+                inArray(activityEventsAllAudiences.code, [...STAFF_SEATED_CODES]),
               ),
             ),
         ),
       ),
     )
-    .groupBy(trips.id, trips.title, trips.startsAt)
-    .orderBy(trips.startsAt, trips.title, trips.id);
+    .groupBy(tripsWithDeleted.id, tripsWithDeleted.title, tripsWithDeleted.startsAt)
+    .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id);
 }
 
 /** Owners and managers are sent the seat-sold email; nobody else. */
@@ -92,8 +105,8 @@ async function seatSoldDeclined(db: DbExecutor, shopId: string): Promise<Set<str
   const rows = await db
     .select({ personId: userAccounts.personId })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(and(eq(people.shopId, shopId), eq(userAccounts.seatSoldEmail, false)));
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(userAccounts.seatSoldEmail, false)));
   return new Set(rows.map((row) => row.personId));
 }
 
@@ -135,7 +148,7 @@ export async function setSeatSoldEmailChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

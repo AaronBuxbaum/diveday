@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { startBookingCheckout } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, paymentOperationIntents, people, shops } from "@/db/schema";
+import { bookings, paymentOperationIntents, peopleWithRemoved, shops } from "@/db/schema";
 import { createTrip, getTripWithBooked } from "@/db/trips/trips";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -506,9 +506,14 @@ describe("expiring party holds", () => {
     expect((await tripSeats()).filter((seat) => seat.tripId === trip.id)).toHaveLength(2);
     expect(
       await db
-        .select({ id: people.id })
-        .from(people)
-        .where(and(eq(people.shopId, shop.id), eq(people.email, "invalid-deadline@example.com"))),
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shop.id),
+            eq(peopleWithRemoved.email, "invalid-deadline@example.com"),
+          ),
+        ),
     ).toHaveLength(0);
   });
 
@@ -548,9 +553,14 @@ describe("expiring party holds", () => {
     expect((await getTripWithBooked(db, shop.id, second.id))?.booked).toBe(0);
     expect(
       await db
-        .select({ id: people.id })
-        .from(people)
-        .where(and(eq(people.shopId, shop.id), eq(people.email, "mixed-departure@example.com"))),
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shop.id),
+            eq(peopleWithRemoved.email, "mixed-departure@example.com"),
+          ),
+        ),
     ).toHaveLength(0);
   });
 

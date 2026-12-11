@@ -1,6 +1,6 @@
 import { ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { ownerLogins, roleLogins } from "./owner-logins";
 
@@ -18,14 +18,14 @@ async function addStaff(
 ) {
   const { db, shop } = ctx;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: options.shopId ?? shop.id,
       fullName: label,
       deletedAt: options.deleted ? new Date("2026-01-01T00:00:00Z") : null,
       anonymizedAt: options.anonymized ? new Date("2026-01-01T00:00:00Z") : null,
     })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("staff person insert failed");
   await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
   await db.insert(userAccounts).values({

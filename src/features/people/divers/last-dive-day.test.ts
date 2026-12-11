@@ -6,11 +6,12 @@ import {
   bookingArrivalEvents,
   bookings,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 
@@ -52,7 +53,7 @@ describe("findSimilarDivers last dive day", () => {
     startsAt: Date,
   ) {
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         title,
@@ -65,9 +66,9 @@ describe("findSimilarDivers last dive day", () => {
     const booking = await createBooking(db, { actor: "staff", shopId, tripId: trip.id, personId });
     expect(booking.ok, `seating on ${title} has to land`).toBe(true);
     const [sailed] = await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS) })
-      .where(eq(trips.id, trip.id))
+      .where(eq(tripsWithDeleted.id, trip.id))
       .returning();
     if (!sailed) throw new Error("back-dating the departure returned no row");
     return sailed;
@@ -93,7 +94,7 @@ describe("findSimilarDivers last dive day", () => {
     );
     // A seat on a boat that has not left is not a dive day, however soon it is.
     const [ahead] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Next week",
@@ -163,7 +164,10 @@ describe("findSimilarDivers last dive day", () => {
       "Blown out",
       new Date(nowMs() - 48 * HOUR_MS),
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, blownOut.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, blownOut.id));
     expect(await lastDiveDayOf(db, shop.id, person.id)).toBeNull();
   });
 
@@ -175,10 +179,10 @@ describe("findSimilarDivers last dive day", () => {
    */
   async function deskSawThem(db: AppDb, shopId: string, tripId: string, bookingId: string) {
     const [staffer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     if (!staffer) throw new Error("the seeded shop has to have an owner to record an arrival");
     await db.insert(bookingArrivalEvents).values({
@@ -227,7 +231,10 @@ describe("findSimilarDivers last dive day", () => {
       "Called off after the fact",
       new Date(nowMs() - 24 * HOUR_MS),
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db.insert(executedDives).values({ shopId: shop.id, tripId: trip.id, diveNumber: 1 });
 
     expect(await lastDiveDayOf(db, shop.id, person.id)).toEqual(trip.startsAt);

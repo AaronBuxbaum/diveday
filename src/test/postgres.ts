@@ -4,6 +4,7 @@ import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { describe, onTestFinished } from "vitest";
 import type { AppDb } from "@/db/client";
+import { readEnv } from "../lib/platform/env";
 import { prepareScratchDatabase } from "./postgres-cleanup";
 import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
 
@@ -70,7 +71,7 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  */
 
 /** The server these tests run against, or `""` when none is configured. */
-const POSTGRES_TEST_URL = process.env.DIVEDAY_TEST_POSTGRES_URL ?? "";
+const POSTGRES_TEST_URL = readEnv("DIVEDAY_TEST_POSTGRES_URL") ?? "";
 
 /** Whether a real Postgres server was named for this run. */
 const hasRealPostgres = POSTGRES_TEST_URL.length > 0;

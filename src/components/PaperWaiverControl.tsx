@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { type ComponentProps, useActionState, useState } from "react";
 import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceClass, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 import {
   PAPER_WAIVER_IDLE,
@@ -43,7 +44,11 @@ import {
  * which is where `.claude/rules/surfaces.md` says a form-level refusal belongs.
  * Success is untouched and still each surface's own business.
  */
-export function PaperWaiverControl({
+export function PaperWaiverControl(props: ComponentProps<typeof PaperWaiverForm>) {
+  return <PaperWaiverForm key={props.defaultOpen ? "opened-by-notice" : "closed"} {...props} />;
+}
+
+function PaperWaiverForm({
   action,
   bookingId,
   copy,
@@ -145,19 +150,7 @@ export function PaperWaiverControl({
   const [dismissed, setDismissed] = useState<PaperWaiverFormState | null>(null);
   const refused = state.status === "refused" && state !== dismissed ? state : null;
 
-  // A page-level notice has to re-open the form even when this component
-  // survived the navigation that carried it (the notice arrives as a `?notice=`
-  // on the same route, so React may keep the instance and its `useState`
-  // initial value is long spent).
-  useEffect(() => {
-    if (defaultOpen) setOpen(true);
-  }, [defaultOpen]);
-
-  // The trigger opens its form client-side only, so a click that lands before
-  // React owns it is swallowed with nothing to show for it. It publishes the
-  // staff surfaces' `data-hydrated` flag, which the e2e suite waits on.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
   // No wrapper element in either state: on the diver record this control is one
   // item of a wrapping flex row of peer actions, and a wrapper would take the

@@ -2,7 +2,12 @@ import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
@@ -71,9 +76,9 @@ describePostgres("crew boarding credential observation", () => {
     expect(await mark()).toMatchObject({ ok: true });
     const events = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.crewPersonId, staff.person.id))
-      .orderBy(asc(rollCallEvents.seq));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.crewPersonId, staff.person.id))
+      .orderBy(asc(rollCallEventsBothSubjects.seq));
     const observed = events.filter((event) => event.tripId === trip.id && event.credentialSnapshot);
     expect(observed).toHaveLength(2);
     expect(observed[0]?.credentialSnapshot).toEqual(
@@ -94,7 +99,7 @@ describePostgres("crew boarding credential observation", () => {
     );
     if (!owner || !trip) throw new Error("owner or trip missing");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Former crew" })
       .returning();
     if (!person) throw new Error("person missing");
@@ -160,8 +165,8 @@ describePostgres("crew boarding credential observation", () => {
     ).toMatchObject({ ok: true });
     const events = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.crewPersonId, person.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.crewPersonId, person.id));
     expect(events).toHaveLength(3);
     expect(
       events.every(

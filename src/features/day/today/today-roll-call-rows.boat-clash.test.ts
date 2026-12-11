@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, moveTrip, setTripStatus } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { shopClock } from "@/features/day/shop-clock";
@@ -91,8 +91,14 @@ describe("boat clashes on Today (H-20260916-may-one-hull-carry, issue #2135)", (
     const { drift, charter } = await oneHullTwice(now, boatId);
     const [lowId, highId] = [drift.id, charter.id].sort((a, b) => a.localeCompare(b));
     if (!lowId || !highId) throw new Error("fixture");
-    await ctx.db.update(trips).set({ title: "Two-Tank Reef" }).where(eq(trips.id, lowId));
-    await ctx.db.update(trips).set({ title: "Morning Two-Tank" }).where(eq(trips.id, highId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ title: "Two-Tank Reef" })
+      .where(eq(tripsWithDeleted.id, lowId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ title: "Morning Two-Tank" })
+      .where(eq(tripsWithDeleted.id, highId));
     const rows = await boatClashRows(now);
     expect(rows.map((row) => row.departure?.tripId)).toEqual([highId]);
     expect(rows[0]?.detail).toContain("Two-Tank Reef");

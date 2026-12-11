@@ -9,6 +9,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * person from, and the roster says `invalid` rather than minting a blank row.
  */
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);

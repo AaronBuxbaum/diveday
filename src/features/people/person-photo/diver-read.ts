@@ -34,8 +34,6 @@ export async function getDiverPhotoState(
         isNull(bookings.identityUnconfirmedAt),
         seatNotCancelled,
         ne(trips.status, "cancelled"),
-        isNull(trips.deletedAt),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),

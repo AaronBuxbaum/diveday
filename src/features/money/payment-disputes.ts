@@ -5,13 +5,15 @@ import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { lockedTipFor, recordTipLostDispute } from "@/db/money/tip-reversals";
 import type { PaymentDispute } from "@/db/schema/index";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   orders,
   paymentDisputes,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { isUuid } from "@/lib/platform/uuid";
@@ -168,18 +170,21 @@ export async function recordStripeDispute(
   }
 
   const written = await db.transaction(async (tx) => {
-    const source = target.kind === "order" ? orders : bookingCheckouts;
-    const sourceId = target.kind === "order" ? target.order.id : target.checkout.id;
+    const { source, sourceId, recordCollection } =
+      target.kind === "order"
+        ? { source: orders, sourceId: target.order.id, recordCollection: recordOrderCollection }
+        : {
+            source: checkoutsOfEitherPurpose,
+            sourceId: target.checkout.id,
+            recordCollection: recordCheckoutCollection,
+          };
     await tx
       .select({ id: source.id })
       .from(source)
       .where(and(eq(source.shopId, shopId), eq(source.id, sourceId)))
       .for("update");
     const saved = await write(tx);
-    if (saved) {
-      if (target.kind === "order") await recordOrderCollection(tx, shopId, sourceId);
-      else await recordCheckoutCollection(tx, shopId, sourceId);
-    }
+    await recordCollection(tx, shopId, sourceId);
     return saved;
   });
   return written ? { status: "recorded", dispute: written } : { status: "stale" };
@@ -212,21 +217,23 @@ export async function listOpenPaymentDisputes(
   const rows = await db
     .select({
       dispute: paymentDisputes,
-      orderPersonName: people.fullName,
-      checkoutTripId: bookingCheckouts.tripId,
+      orderPersonName: peopleWithRemoved.fullName,
+      checkoutTripId: checkoutsOfEitherPurpose.tripId,
     })
     .from(paymentDisputes)
     .leftJoin(
       orders,
       and(eq(orders.id, paymentDisputes.orderId), eq(orders.shopId, paymentDisputes.shopId)),
     )
-    .leftJoin(people, and(eq(people.id, orders.personId), eq(people.shopId, shopId)))
     .leftJoin(
-      bookingCheckouts,
-      // diveday:any-checkout-purpose: a dispute is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .leftJoin(
+      checkoutsOfEitherPurpose,
       and(
-        eq(bookingCheckouts.id, paymentDisputes.checkoutId),
-        eq(bookingCheckouts.shopId, paymentDisputes.shopId),
+        eq(checkoutsOfEitherPurpose.id, paymentDisputes.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, paymentDisputes.shopId),
       ),
     )
     .where(
@@ -250,30 +257,34 @@ export async function listOpenPaymentDisputes(
       ? []
       : db
           .select({
-            checkoutId: bookingCheckoutBookings.checkoutId,
-            fullName: people.fullName,
+            checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+            fullName: peopleWithRemoved.fullName,
           })
-          .from(bookingCheckoutBookings)
-          // diveday:any-checkout-purpose: a dispute is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+          .from(checkoutBookingsOfEitherPurpose)
           .innerJoin(
             bookings,
-            and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
-          )
-          .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-          .where(
             and(
-              eq(bookingCheckoutBookings.shopId, shopId),
-              inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+              eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+              eq(bookings.shopId, shopId),
             ),
           )
-          .orderBy(asc(bookingCheckoutBookings.id)),
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+          )
+          .where(
+            and(
+              eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
+            ),
+          )
+          .orderBy(asc(checkoutBookingsOfEitherPurpose.id)),
     tripIds.length === 0
       ? []
       : db
-          .select({ id: trips.id, title: trips.title })
-          .from(trips)
-          // diveday:allow-deleted-trips: a dispute on a departure since deleted is still money in question, and still needs its name.
-          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds))),
+          .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
+          .from(includingDeleted(tripsWithDeleted))
+          .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds))),
   ]);
   const diverByCheckout = new Map<string, string>();
   for (const diver of divers) {

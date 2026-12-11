@@ -7,7 +7,14 @@ import {
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  notificationDeliveries,
+  people,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import {
   latestDiveDayBooking,
@@ -77,25 +84,24 @@ export async function sendFindMyBookingLinks(
       tripId: bookings.tripId,
       diverName: people.fullName,
       personLocale: people.locale,
-      tripTitle: trips.title,
-      courseId: trips.courseId,
+      tripTitle: tripsWithDeleted.title,
+      courseId: tripsWithDeleted.courseId,
       contactTypedByLeadAt: bookings.contactTypedByLeadAt,
       claimedAt: bookings.claimedAt,
     })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
         eq(people.email, email),
-        isNull(people.deletedAt),
         seatNotCancelled,
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
         // Not yet departed, buffer included. The one place the rule is applied as a
         // *constant* rather than through `hasSailed`: the comparison happens in
         // Postgres, so what crosses is the offset, not the predicate.
-        gt(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     );
 
@@ -238,7 +244,6 @@ async function sendLatestLogEntry(
       and(
         eq(people.shopId, input.shopId),
         eq(people.email, input.email),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )

@@ -27,11 +27,11 @@ const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
 const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");
-const { deals, interests, people } = await import("@/db/schema");
+const { deals, interests, peopleWithRemoved } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
-const { trips } = await import("@/db/schema");
+const { tripsWithDeleted } = await import("@/db/schema");
 const { listStaff, setTripCrew } = await import("@/db/trips/trips");
 const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
@@ -129,7 +129,10 @@ describe("offerSeats with a discount", () => {
   it("caps promo redemptions at the boat's passenger places after assigned crew reserves seats", async () => {
     const { db, shop, trip } = await context();
     const boat = await createBoat(db, shop.id, "Eight aboard", 8);
-    await db.update(trips).set({ boatId: boat.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: boat.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const staff = await listStaff(db, shop.id);
     expect(staff.length).toBeGreaterThanOrEqual(2);
     expect(
@@ -166,7 +169,10 @@ describe("offerSeats with a discount", () => {
     const taken = await askAnytime(db, { shopId: shop.id, ...nora, declaration: openWater });
     const free = await askAnytime(db, { shopId: shop.id, ...priya, declaration: openWater });
     // Nora was cold-emailed about this very departure an hour ago.
-    const [noraPerson] = await db.select().from(people).where(eq(people.email, nora.email));
+    const [noraPerson] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, nora.email));
     if (!noraPerson) throw new Error("setup: person missing");
     const hourAgo = new Date(nowDate().getTime() - HOUR_MS);
     const [existing] = await db
@@ -271,7 +277,10 @@ describe("offerSeats on a rehearsal", () => {
   ])("offers nobody %s", async (_label, discount) => {
     const { db, shop, trip } = await context();
     const joined = await askAnytime(db, { shopId: shop.id, ...nora, declaration: openWater });
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const promosBefore = (await db.select().from(deals)).length;
     const stripeCalls: string[] = [];
     const promotions = fakePromotions({

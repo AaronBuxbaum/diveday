@@ -6,8 +6,8 @@ import { startBookingCheckout } from "@/db/money/checkouts";
 import { createOrder } from "@/db/money/orders";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  bookingCheckouts,
   bookingPaymentEvents,
+  checkoutsOfEitherPurpose,
   integrationEvents,
   orders,
   paymentDisputes,
@@ -262,7 +262,10 @@ const deliveries: Record<HandledStripeEventType, (s: Scene) => Promise<StripeWeb
 
 async function moneyState(db: AppDb) {
   return {
-    checkouts: await db.select().from(bookingCheckouts).orderBy(asc(bookingCheckouts.id)),
+    checkouts: await db
+      .select()
+      .from(checkoutsOfEitherPurpose)
+      .orderBy(asc(checkoutsOfEitherPurpose.id)),
     orders: await db.select().from(orders).orderBy(asc(orders.id)),
     paymentEvents: await db
       .select()

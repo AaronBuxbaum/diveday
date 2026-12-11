@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { DIVER_ACTIVITY_PAGE_SIZE, pagedDiverActivity } from "@/db/platform/operations";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { isActivityCode } from "@/lib/records/activity";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -16,9 +16,11 @@ import { seededShopContext } from "@/test/db";
  */
 async function diverId(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+    );
   if (!row) throw new Error("seeded diver missing");
   return row.id;
 }

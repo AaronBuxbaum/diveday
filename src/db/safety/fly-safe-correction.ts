@@ -1,12 +1,32 @@
 import { createHash } from "node:crypto";
-import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getViewSelectedFields,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
-import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  bookings,
+  notificationSendQueue,
+  people,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
@@ -51,23 +71,24 @@ async function lockLiveFlySafeBooking(tx: DbExecutor, shopId: string, bookingId:
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)));
   if (!snapshot) return null;
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.id, snapshot.personId),
-        eq(people.shopId, shopId),
-        livePerson(),
-        isNull(people.anonymizedAt),
+        eq(peopleWithRemoved.id, snapshot.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .for("no key update");
   if (!person) return null;
-  const [seat] = await tx
-    .select()
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-    .for("update");
+  const [seat] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
+  );
   // The evidence fence serializes merge/reassignment and erasure before this
   // read. Return the current subject's seat even when it differs from the
   // reminder's snapshot so recordFlySafeTold can clear a stale exposure.
@@ -329,8 +350,7 @@ export async function retryOwedFlySafeCorrections(
         isNotNull(bookings.flySafeHoursTold),
         isNull(bookings.flySafeCorrectedAt),
         eq(trips.status, "scheduled"),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         gte(trips.endsAt, new Date(input.now.getTime() - FLY_SAFE_CORRECTION_WINDOW_MS)),
       ),
     );
@@ -423,7 +443,6 @@ export async function queuedFlySafeCorrectionState(
         eq(bookings.id, notification.seatId),
         eq(bookings.shopId, notification.shopId),
         seatHeld,
-        livePerson(),
         isNull(people.anonymizedAt),
       ),
     )
@@ -522,12 +541,10 @@ async function readFlySafeFollowUps(
   { bookingId: string; name: string; status: "queued" | "follow_up"; fingerprint: string }[]
 > {
   const [trip] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (!trip) return [];
   const seats = await db
@@ -547,7 +564,6 @@ async function readFlySafeFollowUps(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         isNotNull(bookings.flySafeHoursTold),
-        livePerson(),
         isNull(people.anonymizedAt),
       ),
     );
@@ -644,26 +660,26 @@ export async function acknowledgeFlySafeFollowUp(
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [actor] = await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.id, input.actorPersonId),
-          eq(people.shopId, input.shopId),
-          livePerson(),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.id, input.actorPersonId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .limit(1)
       // A shared lock blocks erasure but is compatible with identity repointing's person reads.
       .for("share");
     if (!actor) return false;
-    const [seat] = await tx
-      .select()
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      // diveday:allow-update-lock: fence the reviewed exposure state against concurrent ledger changes and erasure.
-      .for("update");
+    const [seat] = await lockSeatRows(
+      tx
+        .select()
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (!seat) return false;
     const task = (
       await readFlySafeFollowUps(tx, {
@@ -694,8 +710,7 @@ export async function listShopFlySafeFollowUps(db: AppDb, input: { shopId: strin
     .where(
       and(
         eq(trips.shopId, input.shopId),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         isNotNull(bookings.flySafeHoursTold),
       ),
     );
@@ -877,15 +892,13 @@ export async function sendFlySafeCorrections(
   const send = input.send ?? sendNotification;
   const now = input.now ?? nowDate();
   const [row] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (row?.trip.status !== "scheduled") return outcome;
-  // diveday:allow-departure-offset: the longest fly-safe wait after the boat is due back, not a lateness grace.
+  // biome-ignore lint/plugin/departureOffset: the longest fly-safe wait after the boat is due back, not a lateness grace
   if (now.getTime() > row.trip.endsAt.getTime() + FLY_SAFE_CORRECTION_WINDOW_MS) return outcome;
   const { trip, shop } = row;
 
@@ -917,7 +930,6 @@ export async function sendFlySafeCorrections(
           isNull(bookings.flySafeCorrectionLeaseUntil),
           lte(bookings.flySafeCorrectionLeaseUntil, now),
         ),
-        livePerson(),
       ),
     );
   const plans = new Map<string, number | null>();
@@ -1005,7 +1017,6 @@ export async function sendFlySafeCorrections(
           people.id,
           claimed.map((seat) => seat.personId),
         ),
-        livePerson(),
       ),
     );
   const personById = new Map(recipients.map((person) => [person.id, person]));

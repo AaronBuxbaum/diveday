@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { bookings, courses, shops, trips } from "@/db/schema";
+import { bookings, courses, shops, tripsWithDeleted } from "@/db/schema";
 import { createDiveSite } from "@/db/sites/dive-sites";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -136,7 +136,10 @@ describe("paged schedule queries", () => {
     const byId = [...created].sort();
     const titles = ["Delta drift", "Charlie wall", "Bravo reef", "Alpha wreck"];
     for (const [index, id] of byId.entries()) {
-      await db.update(trips).set({ title: titles[index] }).where(eq(trips.id, id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ title: titles[index] })
+        .where(eq(tripsWithDeleted.id, id));
     }
     const expected = [...byId].reverse();
 
@@ -230,7 +233,7 @@ describe("paged schedule queries", () => {
     const all = await upcomingTripsWithCounts(db, shop.id);
     const wearing = all.slice(0, 3).map((trip) => trip.id);
     for (const id of wearing) {
-      await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, id));
+      await db.update(tripsWithDeleted).set({ lensId: lens.id }).where(eq(tripsWithDeleted.id, id));
     }
 
     const narrowed = await pagedUpcomingTripsWithCounts(db, shop.id, {
@@ -264,7 +267,10 @@ describe("paged schedule queries", () => {
     const roomy = all.find((trip) => trip.booked < trip.sellableCapacity);
     if (!full || !roomy) throw new Error("expected the seed to hold a full and a roomy departure");
     for (const trip of [full, roomy]) {
-      await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ lensId: lens.id })
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
 
     const both = await pagedUpcomingTripsWithCounts(db, shop.id, { lensId: lens.id, limit: 200 });
@@ -296,7 +302,10 @@ describe("paged schedule queries", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("trip creation failed");
-    await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lensId: lens.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const narrowed = await pagedUpcomingTripsWithCounts(db, shop.id, {
       lensId: lens.id,
@@ -629,7 +638,7 @@ describe("tripDiveSiteSummaries — a departure with no dive rows", () => {
   it("is absent from the map", async () => {
     const { db, shop } = ctx;
     const [bare] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Row-only trip",
@@ -647,9 +656,9 @@ describe("tripDiveSiteSummaries — a departure with no dive rows", () => {
 /** The site `tripPrimarySiteId` projects for a trip. */
 async function primarySiteOf(db: DbExecutor, tripId: string) {
   const [row] = await db
-    .select({ siteId: tripPrimarySiteId })
-    .from(trips)
-    .where(eq(trips.id, tripId));
+    .select({ siteId: tripPrimarySiteId(tripsWithDeleted) })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   return row?.siteId ?? null;
 }
 
@@ -886,7 +895,10 @@ describe("the week board", () => {
 
     // Deleting a departure stamps `deleted_at` (ADR 20260820-every-delete-is-soft);
     // the row survives, so every reader that means *the board* has to say so.
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, victim.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, victim.tripId));
 
     const after = await weekBoard(db, shop.id, THIS_WEEK, TZ);
     expect(
@@ -907,12 +919,12 @@ describe("the week board", () => {
     // Back at the dock half an hour ago: inside the standing one-hour buffer
     // every "has it sailed" check in this app carries, so still the day's work.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
         endsAt: new Date(now.getTime() - 30 * 60 * 1000),
       })
-      .where(eq(trips.id, seeded.tripId));
+      .where(eq(tripsWithDeleted.id, seeded.tripId));
     const inside = Object.values((await weekBoard(db, shop.id, THIS_WEEK, TZ, now)).days)
       .flat()
       .find((entry) => entry.tripId === seeded.tripId);
@@ -920,12 +932,12 @@ describe("the week board", () => {
 
     // Two hours ago, and the column it sits in is history.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
         endsAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
       })
-      .where(eq(trips.id, seeded.tripId));
+      .where(eq(tripsWithDeleted.id, seeded.tripId));
     const outside = Object.values((await weekBoard(db, shop.id, THIS_WEEK, TZ, now)).days)
       .flat()
       .find((entry) => entry.tripId === seeded.tripId);
@@ -1016,8 +1028,11 @@ describe("listShopDayDepartures", () => {
     if (!sailing || !called || !removed) throw new Error("trip not created");
     await setTripStatus(db, shop.id, called.id, "cancelled");
     // The soft delete every entity carries (ADR 20260820-every-delete-is-soft);
-    // `liveTrip()` is what keeps it off the sheet.
-    await db.update(trips).set({ deletedAt: dawn }).where(eq(trips.id, removed.id));
+    // the `trips` view is what keeps it off the sheet.
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: dawn })
+      .where(eq(tripsWithDeleted.id, removed.id));
 
     const ids = (await listShopDayDepartures(db, shop.id, TZ, dawn)).map((row) => row.id);
     expect(ids).toContain(sailing.id);
@@ -1073,7 +1088,10 @@ describe("nextSessionStartByCourse scope", () => {
         plannedDives: 2,
       });
       if (!trip) throw new Error("trip creation failed");
-      await db.update(trips).set({ courseId: course.id, isPrivate }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ courseId: course.id, isPrivate })
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
     return { db, shop, courseId: course.id };
   }
@@ -1110,7 +1128,7 @@ describe("nextSessionStartByCourse scope", () => {
   /** Takes the session's one seat with a copy of a seeded booking. */
   async function takeTheOnlySeat(tripId: string) {
     const { db, shop } = ctx;
-    await db.update(trips).set({ capacity: 1 }).where(eq(trips.id, tripId));
+    await db.update(tripsWithDeleted).set({ capacity: 1 }).where(eq(tripsWithDeleted.id, tripId));
     const [seat] = await db.select().from(bookings).where(eq(bookings.shopId, shop.id)).limit(1);
     if (!seat) throw new Error("the seeded shop has no bookings");
     const { id: _id, createdAt: _createdAt, partyLeadBookingId: _lead, ...copy } = seat;
@@ -1139,9 +1157,9 @@ describe("nextSessionStartByCourse scope", () => {
       });
       if (!trip) throw new Error("trip creation failed");
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ courseId, conditionsHold: startsAt === held })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
       if (startsAt === full) await takeTheOnlySeat(trip.id);
     }
     const storefront = await nextSessionStartByCourse(
@@ -1159,9 +1177,9 @@ describe("nextSessionStartByCourse scope", () => {
   it("gives the storefront no date when every public session ahead is full", async () => {
     const { db, shop, courseId } = await courseWithTwoSessions();
     const [open] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.startsAt, PUBLIC_START));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.startsAt, PUBLIC_START));
     if (!open) throw new Error("expected the public session");
     await takeTheOnlySeat(open.id);
     const storefront = await nextSessionStartByCourse(

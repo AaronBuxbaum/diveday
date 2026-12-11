@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, people, personRoles, rollCallEvents } from "@/db/schema";
+import { cards, peopleWithRemoved, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -85,7 +85,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const [staff] = await listStaff(pg.db, shop.id);
     if (!seat || !staff) throw new Error("seat or staff missing");
     const [reviewer] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Original name" })
       .returning();
     if (!reviewer) throw new Error("reviewer missing");
@@ -133,9 +133,9 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
         .set({ status: "pending", reviewedAt: null, reviewedByPersonId: null })
         .where(and(eq(cards.id, card.id), eq(cards.kind, "level")));
       await pg.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ fullName: "Updated name" })
-        .where(eq(people.id, reviewer.id));
+        .where(eq(peopleWithRemoved.id, reviewer.id));
     } finally {
       await gate.release();
     }
@@ -143,8 +143,8 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     if (!result.ok) throw new Error("boarding refused");
     const [event] = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, result.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, result.eventId));
     expect(
       event?.certificationSnapshot?.find((row) => row.identifier === "STATEMENT-CARD"),
     ).toMatchObject({ status: "verified", reviewedByName: "Original name" });
@@ -210,8 +210,8 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     if (!result.ok) throw new Error("boarding refused");
     const [event] = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, result.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, result.eventId));
     expect(event?.occurredAt).toEqual(tap);
     expect(event?.certificationSnapshotCapturedAt?.getTime()).toBeGreaterThan(tap.getTime());
     expect(
@@ -231,7 +231,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const owner = (await listStaff(pg.db, shop.id)).find((row) => row.roles.includes("owner"));
     if (!seat || !owner) throw new Error("seat or owner missing");
     const [source, survivor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
         { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
@@ -297,8 +297,8 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     ).toMatchObject({ ok: true });
     const [event] = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, boarded.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, boarded.eventId));
     expect(
       event?.certificationSnapshot?.find((card) => card.identifier === "MERGED-RACE-CARD"),
     ).toMatchObject({ reviewedByPersonId: null, reviewedByName: null });
@@ -373,8 +373,8 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     if (!boardResult || !eraseResult) throw new Error("contender missing");
     const events = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, seat.booking.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
     return { boardResult, eraseResult, events, personId: seat.person.id };
   }
 

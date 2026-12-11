@@ -4,11 +4,11 @@ import { moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
-  rollCallEvents,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -54,9 +54,9 @@ describePostgres("offline meeting generation", () => {
     const erasure = pg.connect().transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, shop.id, "rewrite");
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ deletedAt: nowDate(), anonymizedAt: nowDate() })
-        .where(eq(people.id, subject.booking.personId));
+        .where(eq(peopleWithRemoved.id, subject.booking.personId));
       entered();
       await gate;
     });
@@ -101,18 +101,18 @@ describePostgres("offline meeting generation", () => {
       ).ok,
     ).toBe(true);
     const [after] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after?.generation).not.toBe(0);
     await pg.db.execute(
-      sql`update ${trips} set starts_at = starts_at + interval '1 microsecond' where id = ${trip.id}`,
+      sql`update ${tripsWithDeleted} set starts_at = starts_at + interval '1 microsecond' where id = ${trip.id}`,
     );
     expect((await editTripSection(pg.db, shop.id, trip.id, { endsAt: trip.endsAt })).ok).toBe(true);
     const [parentAfter] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(parentAfter?.generation).not.toBe(after?.generation);
   });
   it("keeps a no-op stable and advances through an end edit and revert", async () => {
@@ -125,7 +125,10 @@ describePostgres("offline meeting generation", () => {
     );
     if (!trip) throw new Error("trip missing");
     const generation = async () => {
-      const [row] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [row] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(row).toHaveProperty("offlineMeetingGeneration");
       return (row as typeof row & { offlineMeetingGeneration: number }).offlineMeetingGeneration;
     };
@@ -180,9 +183,9 @@ describePostgres("offline meeting generation", () => {
     });
     const writer = pg.connect().transaction(async (tx) => {
       await tx
-        .update(trips)
-        .set({ offlineMeetingGeneration: sql`${trips.offlineMeetingGeneration} + 1` }) // a fixed step so the test can name the value
-        .where(eq(trips.id, trip.id));
+        .update(tripsWithDeleted)
+        .set({ offlineMeetingGeneration: sql`${tripsWithDeleted.offlineMeetingGeneration} + 1` }) // a fixed step so the test can name the value
+        .where(eq(tripsWithDeleted.id, trip.id));
       entered();
       await gate;
     });
@@ -198,9 +201,9 @@ describePostgres("offline meeting generation", () => {
     }
     const snapshot = await capture;
     const [committed] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(snapshot).toMatchObject({ meetingGeneration: committed?.generation });
     expect(committed?.generation).toBe(1);
   });
@@ -295,8 +298,8 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, confirmationId)),
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
     ).toHaveLength(1);
     expect(
       (await getTripManifest(pg.db, shop.id, trip.id, "after_dive_1"))?.divers.find(
@@ -349,8 +352,8 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, confirmationId)),
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
     ).toHaveLength(0);
   });
   it("does not let an invalidated offline dock exemption release an uncounted seat", async () => {
@@ -633,7 +636,10 @@ describePostgres("witnessed offline projection", () => {
     expect(await writer).toMatchObject({ ok: true });
     expect(await intake).toMatchObject({ ok: false, reason: "review_required" });
     expect(
-      await pg.db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+      await pg.db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
     ).toHaveLength(0);
   });
   it("holds a recount when a material edit invalidates accepted offline presence", async () => {
@@ -736,13 +742,13 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.tripId, trip.id),
-            eq(rollCallEvents.bookingId, subject.booking.id),
-            eq(rollCallEvents.source, "live"),
-            eq(rollCallEvents.checkpoint, "after_dive_1"),
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+            eq(rollCallEventsBothSubjects.bookingId, subject.booking.id),
+            eq(rollCallEventsBothSubjects.source, "live"),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
           ),
         ),
     ).toEqual(

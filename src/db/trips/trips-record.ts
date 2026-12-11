@@ -3,6 +3,7 @@ import {
   asc,
   count,
   eq,
+  getTableColumns,
   inArray,
   isNotNull,
   isNull,
@@ -44,14 +45,17 @@ import {
   courses,
   diveSites,
   executedDives,
+  includingRemoved,
   people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripDives,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
@@ -91,7 +95,7 @@ import {
   type TripScheduleDayInput,
   validateDiveSites,
 } from "./trips-create";
-import { liveTrip, notRehearsal } from "./trips-live";
+import { notRehearsal } from "./trips-live";
 import {
   bookedDiversCount,
   bookedSnorkelersCount,
@@ -124,7 +128,7 @@ import {
  * 200 whose body says otherwise (ADR
  * 20260912-the-public-namespace-refuses-at-the-edge).
  *
- * **On the board, and nothing beyond that** — `liveTrip()` and no other
+ * **On the board, and nothing beyond that** — the `trips` view and no other
  * predicate. The filter is here because every public reader of a departure
  * carries it and therefore 404s a deleted one anyway (`getTripWithBooked`
  * below, which the page, the `.ics` route and the arrival card all read
@@ -149,7 +153,7 @@ export async function tripExistsForShop(
     .from(trips)
     // A rehearsal is never public (ADR 20261012-rehearsal-departures): its URL
     // is refused at the edge like a departure that does not exist.
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), notRehearsal(trips)))
     .limit(1);
   return rows.length > 0;
 }
@@ -169,7 +173,7 @@ export async function offlineSyncTripsBelongToShop(
   const rows = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(trips.id, [...new Set(tripIds)])));
+    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...new Set(tripIds)])));
   return rows.length === new Set(tripIds).size;
 }
 
@@ -182,23 +186,28 @@ export async function offlineSyncTripsBelongToShop(
 export async function getTripWithBooked(db: DbExecutor, shopId: string, tripId: string) {
   const rows = await db
     .select({
-      trip: trips,
+      trip: getTableColumns(tripsWithDeleted),
       course: courses,
       diveSite: diveSites,
       booked: count(bookings.id),
       bookedDivers: bookedDiversCount(),
       bookedSnorkelers: bookedSnorkelersCount(),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      certifiedTotalPersons: tripBoatCertifiedTotalPersons(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      certifiedTotalPersons: tripBoatCertifiedTotalPersons(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatHeld))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
-    .groupBy(trips.id, courses.id, diveSites.id)
+    .from(tripsWithDeleted)
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld))
+    .where(
+      and(
+        and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
     .limit(1);
   const row = rows[0];
   if (!row) return null;
@@ -258,9 +267,9 @@ export async function bookedDiverLanguages(
   tripId: string,
 ): Promise<{ name: string; language: string }[]> {
   const rows = await db
-    .selectDistinct({ name: people.fullName, locale: people.locale })
+    .selectDistinct({ name: peopleWithRemoved.fullName, locale: peopleWithRemoved.locale })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.tripId, tripId),
@@ -271,7 +280,7 @@ export async function bookedDiverLanguages(
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   // Each diver with the language they read, so the crew note can name them
   //. The codes alone are `[...new Set(languages)]`.
   return rows.flatMap((row) =>
@@ -304,8 +313,6 @@ export async function tripCrewSpokenLanguages(
         eq(tripAssignments.tripId, tripId),
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
-        liveTrip(),
-        isNull(people.deletedAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
@@ -382,8 +389,6 @@ export async function tripPublicCrew(
         eq(tripAssignments.tripId, tripId),
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
-        liveTrip(),
-        isNull(people.deletedAt),
         isNotNull(people.crewPublicConsentAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, [...STAFF_ROLES]),
@@ -430,7 +435,7 @@ export async function getShopTripTitle(
   const [row] = await db
     .select({ title: trips.title })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   return row?.title ?? null;
 }
@@ -459,7 +464,7 @@ export async function getTripMeetingPointFields(
       arrivalParkingNote: trips.arrivalParkingNote,
     })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   return row ?? null;
 }
@@ -745,7 +750,9 @@ function movedCountedMeetingDay(
 
 /** An integer column's new value, or null on a rehearsal (ADR 20261012-rehearsal-departures). */
 function unlessRehearsal(value: number | null) {
-  return sql<number | null>`case when ${trips.isRehearsal} then null else ${value}::integer end`;
+  return sql<
+    number | null
+  >`case when ${tripsWithDeleted.isRehearsal} then null else ${value}::integer end`;
 }
 
 export async function editTrip(
@@ -886,44 +893,50 @@ async function shopTimeZone(tx: DbExecutor, shopId: string) {
 async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId: string) {
   const [existing] = await tx
     .select({
-      id: trips.id,
-      title: trips.title,
-      description: trips.description,
-      capacity: trips.capacity,
-      plannedDives: trips.plannedDives,
-      exceedsNoDecoLimits: trips.exceedsNoDecoLimits,
-      priceCents: trips.priceCents,
-      depositCents: trips.depositCents,
-      lensId: trips.lensId,
-      shopDefaultFields: trips.shopDefaultFields,
-      cancellationWindowHours: trips.cancellationWindowHours,
-      minimumBookings: trips.minimumBookings,
-      minimumDecisionHours: trips.minimumDecisionHours,
-      courseId: trips.courseId,
-      boatId: trips.boatId,
-      diveMode: trips.diveMode,
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      description: tripsWithDeleted.description,
+      capacity: tripsWithDeleted.capacity,
+      plannedDives: tripsWithDeleted.plannedDives,
+      exceedsNoDecoLimits: tripsWithDeleted.exceedsNoDecoLimits,
+      priceCents: tripsWithDeleted.priceCents,
+      depositCents: tripsWithDeleted.depositCents,
+      lensId: tripsWithDeleted.lensId,
+      shopDefaultFields: tripsWithDeleted.shopDefaultFields,
+      cancellationWindowHours: tripsWithDeleted.cancellationWindowHours,
+      minimumBookings: tripsWithDeleted.minimumBookings,
+      minimumDecisionHours: tripsWithDeleted.minimumDecisionHours,
+      courseId: tripsWithDeleted.courseId,
+      boatId: tripsWithDeleted.boatId,
+      diveMode: tripsWithDeleted.diveMode,
       // Both read for the revision rule below: the two facts a
       // calendar client re-alerts on are when the boat leaves and where it
       // goes, so both have to be compared against what the patch asks for.
-      startsAt: trips.startsAt,
-      startsAtMicros: sql<string>`((extract(epoch from ${trips.startsAt}) * 1000000)::bigint)::text`,
+      startsAt: tripsWithDeleted.startsAt,
+      startsAtMicros: sql<string>`((extract(epoch from ${tripsWithDeleted.startsAt}) * 1000000)::bigint)::text`,
       // Read so a moved start time is told to the crew of a running
       // departure only.
-      status: trips.status,
+      status: tripsWithDeleted.status,
       // Read so a changed return time files the activity line too.
-      endsAt: trips.endsAt,
-      endsAtMicros: sql<string>`((extract(epoch from ${trips.endsAt}) * 1000000)::bigint)::text`,
-      meetingPointLabel: trips.meetingPointLabel,
-      meetingPointAddress: trips.meetingPointAddress,
-      arrivalLandmark: trips.arrivalLandmark,
-      arrivalParkingNote: trips.arrivalParkingNote,
-      arrivalTransitNote: trips.arrivalTransitNote,
-      arrivalLookFor: trips.arrivalLookFor,
-      arrivalFirstInteraction: trips.arrivalFirstInteraction,
-      arrivalPhotoUrl: trips.arrivalPhotoUrl,
+      endsAt: tripsWithDeleted.endsAt,
+      endsAtMicros: sql<string>`((extract(epoch from ${tripsWithDeleted.endsAt}) * 1000000)::bigint)::text`,
+      meetingPointLabel: tripsWithDeleted.meetingPointLabel,
+      meetingPointAddress: tripsWithDeleted.meetingPointAddress,
+      arrivalLandmark: tripsWithDeleted.arrivalLandmark,
+      arrivalParkingNote: tripsWithDeleted.arrivalParkingNote,
+      arrivalTransitNote: tripsWithDeleted.arrivalTransitNote,
+      arrivalLookFor: tripsWithDeleted.arrivalLookFor,
+      arrivalFirstInteraction: tripsWithDeleted.arrivalFirstInteraction,
+      arrivalPhotoUrl: tripsWithDeleted.arrivalPhotoUrl,
     })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
     .for("update");
   return existing ?? null;
@@ -1078,7 +1091,7 @@ async function updateTripRecord(
     const sitesMoved = tripSiteListChanged(beforeSites, afterSites);
 
     const [trip] = await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         shopDefaultFields: remainingTripDefaults(existing.shopDefaultFields, existing, requested),
         title: patch.title,
@@ -1121,7 +1134,7 @@ async function updateTripRecord(
         // Private on one is a no-op rather than a constraint error.
         ...(patch.isPrivate === undefined
           ? {}
-          : { isPrivate: sql<boolean>`(${trips.isRehearsal} or ${patch.isPrivate})` }),
+          : { isPrivate: sql<boolean>`(${tripsWithDeleted.isRehearsal} or ${patch.isPrivate})` }),
         ...(patch.selfGuided === undefined
           ? {}
           : { selfGuided: existing.courseId ? false : patch.selfGuided }),
@@ -1133,7 +1146,7 @@ async function updateTripRecord(
           ? {}
           : { wetsuitThicknessMm: patch.wetsuitThicknessMm }),
       })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
     await followScheduleEdit(tx, { shopId, tripId, before: existing, after: trip, now: changedAt });
@@ -1245,11 +1258,11 @@ async function updateTripRecord(
     const boatChanged = patch.boatId !== undefined && patch.boatId !== existing.boatId;
     if (meetingTimesChanged || scheduleDaysMoved || boatChanged) {
       await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
+          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
         })
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+        .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
     }
     timesChanged = timesMoved;
     // "Working it anyway" was said about the old days.
@@ -1308,7 +1321,7 @@ export async function listTripDives(db: AppDb, shopId: string, tripId: string) {
     .from(tripDives)
     .innerJoin(trips, eq(trips.id, tripDives.tripId))
     .leftJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
-    .where(and(eq(tripDives.tripId, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(tripDives.tripId, tripId), eq(trips.shopId, shopId)))
     .orderBy(asc(tripDives.diveNumber));
 }
 
@@ -1348,14 +1361,20 @@ export async function setTripParticipantTerms(
   const outcome = await db.transaction(async (tx): Promise<SetParticipantTermsOutcome> => {
     const [trip] = await tx
       .select({
-        id: trips.id,
-        capacity: trips.capacity,
-        shopDefaultFields: trips.shopDefaultFields,
-        snorkelerPriceCents: trips.snorkelerPriceCents,
-        riderPriceCents: trips.riderPriceCents,
+        id: tripsWithDeleted.id,
+        capacity: tripsWithDeleted.capacity,
+        shopDefaultFields: tripsWithDeleted.shopDefaultFields,
+        snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+        riderPriceCents: tripsWithDeleted.riderPriceCents,
       })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false, reason: "not_found" };
@@ -1371,14 +1390,14 @@ export async function setTripParticipantTerms(
       }
     }
     await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         shopDefaultFields: remainingTripDefaults(trip.shopDefaultFields, trip, patch),
         snorkelerPriceCents: patch.snorkelerPriceCents,
         riderPriceCents: patch.riderPriceCents,
         diverCapacity: patch.diverCapacity,
       })
-      .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shopId)));
     return { ok: true };
   });
   return outcome;
@@ -1403,14 +1422,20 @@ export async function editTripConditions(
   return db.transaction(async (tx) => {
     const [before] = await tx
       .select({
-        conditionsHold: trips.conditionsHold,
-        conditionsSummary: trips.conditionsSummary,
-        waterTemperatureC: trips.waterTemperatureC,
-        visibilityMeters: trips.visibilityMeters,
-        surfaceConditions: trips.surfaceConditions,
+        conditionsHold: tripsWithDeleted.conditionsHold,
+        conditionsSummary: tripsWithDeleted.conditionsSummary,
+        waterTemperatureC: tripsWithDeleted.waterTemperatureC,
+        visibilityMeters: tripsWithDeleted.visibilityMeters,
+        surfaceConditions: tripsWithDeleted.surfaceConditions,
       })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!before || !(await tripDetailsAreEditable(tx, shopId, tripId)))
@@ -1419,7 +1444,7 @@ export async function editTripConditions(
     const changedAt = nowDate();
     const beforeConditions = tripConditionsSnapshot(before);
     const [trip] = await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         // Undefined means this conditions-only edit does not change the hold.
         conditionsHold: patch.conditionsHold,
@@ -1429,7 +1454,7 @@ export async function editTripConditions(
         surfaceConditions: patch.surfaceConditions || null,
         conditionsUpdatedAt: changedAt,
       })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     if (trip && !tripChangeSnapshotsEqual(beforeConditions, tripConditionsSnapshot(trip))) {
       await recordTripChangeEvent(tx, {
@@ -1453,8 +1478,7 @@ export async function editTripConditions(
 
 /** Whether anybody, diver or crew, has a roll-call or boarding event on this trip. */
 export function rollCallStartedOn(tripId: SQLWrapper | string): SQL<boolean> {
-  // diveday:roll-call-both-subjects: a mark on either half means roll call has started.
-  return sql<boolean>`exists (select 1 from ${rollCallEvents} where ${rollCallEvents.tripId} = ${tripId})`.mapWith(
+  return sql<boolean>`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`.mapWith(
     Boolean,
   );
 }
@@ -1484,17 +1508,17 @@ export async function setTripStatus(
     const [before] = await tx
       .select({ status: trips.status })
       .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
       .limit(1);
     const [trip] = await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       // Stamped on the way into `cancelled`; `reinstateTrip` clears it.
       .set({
         status,
         cancelledAt: now,
-        offlineMeetingGeneration: sql`case when ${trips.status} is distinct from ${status} then ${nextOfflineGeneration(trips.offlineMeetingGeneration)} else ${trips.offlineMeetingGeneration} end`,
+        offlineMeetingGeneration: sql`case when ${tripsWithDeleted.status} is distinct from ${status} then ${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)} else ${tripsWithDeleted.offlineMeetingGeneration} end`,
       })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     // A cancelled departure keeps its bookings, so the booking cascade never
     // frees the gear reserved against it — release the un-collected units here,
@@ -1523,7 +1547,7 @@ export async function listTripScheduleDays(db: DbExecutor, shopId: string, tripI
     .select({ day: tripScheduleDays })
     .from(tripScheduleDays)
     .innerJoin(trips, eq(trips.id, tripScheduleDays.tripId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .orderBy(asc(tripScheduleDays.dayNumber));
   return rows.map((row) => row.day);
 }

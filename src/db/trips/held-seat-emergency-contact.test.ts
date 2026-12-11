@@ -7,7 +7,7 @@ import {
   createBooking,
   splitBookingIdentity,
 } from "@/db/bookings/bookings";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
@@ -40,7 +40,7 @@ async function heldSeat(options: { recordContact?: boolean } = {}) {
   seq += 1;
   const email = `marisol-${seq}@example.com`;
   const [marisol] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Marisol Vega",
@@ -48,7 +48,7 @@ async function heldSeat(options: { recordContact?: boolean } = {}) {
       emergencyContactName: recordContact ? "Pilar Vega" : null,
       emergencyContactPhone: recordContact ? "+34 600 111 222" : null,
     })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!marisol) throw new Error("person insert failed");
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const trip = trips.find((row) => !row.courseId && row.booked < row.capacity);
@@ -101,7 +101,10 @@ describe("a held seat's emergency contact", () => {
       "Rosa Vega",
       "+34 600 333 444",
     ]);
-    const [record] = await db.select().from(people).where(eq(people.id, marisol));
+    const [record] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, marisol));
     expect([record?.emergencyContactName, record?.emergencyContactPhone]).toEqual([
       "Pilar Vega",
       "+34 600 111 222",
@@ -129,7 +132,10 @@ describe("a held seat's emergency contact", () => {
     ).toBe(false);
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.heldEmergencyContactName).toBeNull();
-    const [record] = await db.select().from(people).where(eq(people.id, marisol));
+    const [record] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, marisol));
     expect(record?.emergencyContactName).toBe("Pilar Vega");
   });
 
@@ -178,7 +184,10 @@ describe("a held seat's emergency contact", () => {
       adultAttested: true,
     });
     if (!split.ok) throw new Error(`split refused: ${split.reason}`);
-    const [lucia] = await db.select().from(people).where(eq(people.id, split.personId));
+    const [lucia] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, split.personId));
     expect([lucia?.emergencyContactName, lucia?.emergencyContactPhone]).toEqual([
       "Rosa Vega",
       "+34 600 333 444",
@@ -186,7 +195,10 @@ describe("a held seat's emergency contact", () => {
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.heldEmergencyContactName).toBeNull();
     expect(seat?.heldEmergencyContactPhone).toBeNull();
-    const [record] = await db.select().from(people).where(eq(people.id, marisol));
+    const [record] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, marisol));
     expect(record?.emergencyContactName).toBe("Pilar Vega");
   });
 
@@ -205,7 +217,10 @@ describe("a held seat's emergency contact", () => {
   async function contacts(bookingId: string, personId: string) {
     const { db } = ctx;
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
-    const [record] = await db.select().from(people).where(eq(people.id, personId));
+    const [record] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     return { seat, record };
   }
 
@@ -322,7 +337,10 @@ describe("a held seat's emergency contact", () => {
     });
     if (!split.ok) throw new Error(`split refused: ${split.reason}`);
     expect(split.seats).toBe(2);
-    const [lucia] = await db.select().from(people).where(eq(people.id, split.personId));
+    const [lucia] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, split.personId));
     expect(lucia?.emergencyContactName).toBe("Rosa Vega");
   });
 

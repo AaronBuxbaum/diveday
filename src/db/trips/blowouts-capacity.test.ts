@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -42,9 +42,11 @@ describe("trip blowout alternatives with assigned crew", () => {
     if (!booking.ok) throw new Error(`test roster could not be booked: ${booking.reason}`);
 
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
     if (!owner) throw new Error("seeded owner missing");
 
@@ -70,7 +72,7 @@ describe("trip blowout alternatives with assigned crew", () => {
     ]);
     expect(candidateBooking.ok).toBe(true);
     const [crew] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Assigned candidate crew" })
       .returning();
     if (!crew) throw new Error("crew insert returned no row");

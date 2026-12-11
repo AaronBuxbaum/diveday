@@ -4,7 +4,13 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-store";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
-import { bookings, rollCallEvents, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
@@ -53,8 +59,8 @@ describe("fixture evidence authorship", () => {
     const read = async (tx: DbExecutor) => {
       const [row] = await tx
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.id, input.id as string));
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.id, input.id as string));
       const { seq: _seq, ...stored } = row;
       return stored;
     };
@@ -76,7 +82,7 @@ describe("fixture evidence authorship", () => {
     const counted = await countingShopContext();
     const at = nowDate();
     const [trip] = await counted.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: counted.shop.id,
         title: "Deleted fixture lock boundary",
@@ -119,7 +125,7 @@ describe("fixture evidence authorship", () => {
     const counted = await countingShopContext();
     const at = nowDate();
     const [trip] = await counted.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: counted.shop.id,
         title: "Fresh scope query budget",
@@ -247,11 +253,11 @@ describe("fixture evidence authorship", () => {
           (
             await tx
               .select()
-              .from(rollCallEvents)
-              .where(inArray(rollCallEvents.id, ids))
-              .orderBy(asc(rollCallEvents.id))
+              .from(rollCallEventsBothSubjects)
+              .where(inArray(rollCallEventsBothSubjects.id, ids))
+              .orderBy(asc(rollCallEventsBothSubjects.id))
           ).map(({ seq: _seq, ...row }) => row);
-        const scalarReturned: Omit<typeof rollCallEvents.$inferSelect, "seq">[] = [];
+        const scalarReturned: Omit<typeof rollCallEventsBothSubjects.$inferSelect, "seq">[] = [];
         let scalar: Awaited<ReturnType<typeof read>> = [];
         const rollback = new Error("discard sequence oracle");
         await expect(
@@ -279,7 +285,7 @@ describe("fixture evidence authorship", () => {
             evidenceOrderingUnknown: _unknown,
             observedEvidenceIds: _implicitBasis,
             ...row
-          }: Omit<typeof rollCallEvents.$inferSelect, "seq">) => row;
+          }: Omit<typeof rollCallEventsBothSubjects.$inferSelect, "seq">) => row;
           expect(batch.map(({ seq: _seq, ...row }) => audit(row))).toEqual(
             scalarReturned.map(audit),
           );
@@ -419,8 +425,8 @@ describe("fixture evidence authorship", () => {
             },
           ];
           const rollback = new Error("discard scalar oracle");
-          let scalar: Omit<typeof rollCallEvents.$inferSelect, "seq">[] = [];
-          const scalarReturned: Omit<typeof rollCallEvents.$inferSelect, "seq">[] = [];
+          let scalar: Omit<typeof rollCallEventsBothSubjects.$inferSelect, "seq">[] = [];
+          const scalarReturned: Omit<typeof rollCallEventsBothSubjects.$inferSelect, "seq">[] = [];
           await expect(
             db.transaction(async (tx) => {
               for (const event of events) {
@@ -434,9 +440,9 @@ describe("fixture evidence authorship", () => {
               scalar = (
                 await tx
                   .select()
-                  .from(rollCallEvents)
-                  .where(inArray(rollCallEvents.id, ids))
-                  .orderBy(asc(rollCallEvents.seq))
+                  .from(rollCallEventsBothSubjects)
+                  .where(inArray(rollCallEventsBothSubjects.id, ids))
+                  .orderBy(asc(rollCallEventsBothSubjects.seq))
               ).map(({ seq: _seq, ...row }) => row);
               throw rollback;
             }),
@@ -446,9 +452,9 @@ describe("fixture evidence authorship", () => {
           const batched = (
             await db
               .select()
-              .from(rollCallEvents)
-              .where(inArray(rollCallEvents.id, ids))
-              .orderBy(asc(rollCallEvents.seq))
+              .from(rollCallEventsBothSubjects)
+              .where(inArray(rollCallEventsBothSubjects.id, ids))
+              .orderBy(asc(rollCallEventsBothSubjects.seq))
           ).map(({ seq: _seq, ...row }) => row);
           expect(batched).toEqual(scalar);
           expect(batchReturned.map((row) => row.recordedByPersonId)).toEqual(
@@ -458,7 +464,12 @@ describe("fixture evidence authorship", () => {
           // original marks or silently mint a second copy on a repeated call.
           await expect(seedRollCallEvidence(db, events, { observesPrevious })).rejects.toThrow();
           expect(
-            (await db.select().from(rollCallEvents).where(inArray(rollCallEvents.id, ids)))
+            (
+              await db
+                .select()
+                .from(rollCallEventsBothSubjects)
+                .where(inArray(rollCallEventsBothSubjects.id, ids))
+            )
               .map((row) => row.id)
               .sort(),
           ).toEqual([...writtenIds].sort());
@@ -480,8 +491,8 @@ describe("fixture evidence authorship", () => {
     expect(
       await db
         .select()
-        .from(rollCallEvents)
-        .where(inArray(rollCallEvents.id, [id, laterId])),
+        .from(rollCallEventsBothSubjects)
+        .where(inArray(rollCallEventsBothSubjects.id, [id, laterId])),
     ).toEqual([]);
   });
 

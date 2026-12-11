@@ -5,11 +5,11 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -95,7 +95,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Upcoming Staff ${seq}`,
@@ -423,9 +423,9 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   /** Writes an alert onto one seat's standing release on the demo departure. */
   async function alertOnDemoSeat(db: AppDb, shopId: string) {
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shopId), eq(trips.title, TITLE)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, TITLE)))
       .limit(1);
     if (!trip) throw new Error("demo departure missing");
     const releases = standingReleaseByBooking(await listTripReadiness(db, shopId, trip.id));

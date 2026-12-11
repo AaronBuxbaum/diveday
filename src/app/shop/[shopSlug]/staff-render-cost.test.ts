@@ -11,12 +11,11 @@ import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, interests, people, personRoles, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips/trips";
-import { liveTrip } from "@/db/trips/trips-live";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
@@ -87,10 +86,10 @@ async function timedSeededShop() {
   }) as unknown as AppDb;
   vi.mocked(getDb).mockResolvedValue(db);
   const [owner] = await plain
-    .select({ personId: people.id })
+    .select({ personId: peopleWithRemoved.id })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("the seeded shop has no owner");
   vi.mocked(auth).mockResolvedValue({
@@ -159,7 +158,7 @@ describe("what a staff render sends", () => {
     const [trip] = await plain
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shop.id), liveTrip(), gt(trips.startsAt, nowDate())))
+      .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, nowDate())))
       .orderBy(asc(trips.startsAt))
       .limit(1);
     if (!trip) throw new Error("the seeded shop has no upcoming departure");
@@ -227,7 +226,7 @@ describe("how many round trips a staff render waits for, one after another", () 
     const [trip] = await plain
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shop.id), liveTrip(), gt(trips.startsAt, nowDate())))
+      .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, nowDate())))
       .orderBy(asc(trips.startsAt))
       .limit(1);
     if (!trip) throw new Error("the seeded shop has no upcoming departure");
@@ -259,7 +258,6 @@ async function readinessLinkForUpcomingSeat(plain: AppDb, shopId: string) {
       and(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, nowDate()),
       ),
@@ -366,12 +364,7 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
       .select({ id: trips.id })
       .from(trips)
       .where(
-        and(
-          eq(trips.shopId, shop.id),
-          liveTrip(),
-          isNotNull(trips.courseId),
-          gt(trips.startsAt, nowDate()),
-        ),
+        and(eq(trips.shopId, shop.id), isNotNull(trips.courseId), gt(trips.startsAt, nowDate())),
       )
       .orderBy(asc(trips.startsAt))
       .limit(1);
@@ -387,13 +380,13 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Someone Else" })
       .where(eq(bookings.id, seat.id));
     const [waiting] = await plain
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, shop.id),
+          eq(peopleWithRemoved.shopId, shop.id),
           notInArray(
-            people.id,
+            peopleWithRemoved.id,
             plain
               .select({ id: bookings.personId })
               .from(bookings)

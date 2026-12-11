@@ -3,7 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings, cards, courses, people, tripAssignments } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  cards,
+  courses,
+  peopleWithRemoved,
+  tripAssignments,
+} from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { restoreCard } from "@/features/certifications/card-restore";
@@ -70,7 +77,7 @@ async function session(db: AppDb, shopId: string, courseTitle: string) {
 async function seatCardedStudent(db: AppDb, shopId: string, tripId: string) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Undo Student ${seq}`, email: `undo-student-${seq}@example.com` })
     .returning();
   if (!person) throw new Error("student not inserted");
@@ -149,9 +156,9 @@ describe("restoreBooking on a course session", () => {
     const student = await seatCardedStudent(db, shop.id, trip.id);
     await cancelBooking(db, shop.id, student.bookingId);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: bornYearsBefore(trip.startsAt, minimumAge) })
-      .where(eq(people.id, student.personId));
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await restoreBooking(db, shop.id, student.bookingId)).toBe("course_min_age");
     expect(await statusOf(db, student.bookingId)).toBe("cancelled");
@@ -238,12 +245,12 @@ describe("undoBookingNoShow on a course session", () => {
 
   async function refusedReasons(db: AppDb, bookingId: string) {
     const rows = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     return rows.map((row) => (row.params as { reason?: string }).reason);
@@ -286,9 +293,9 @@ describe("undoBookingNoShow on a course session", () => {
       await db.update(courses).set({ minimumAge }).where(eq(courses.id, course.id));
     }
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: bornYearsBefore(trip.startsAt, minimumAge) })
-      .where(eq(people.id, student.personId));
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await undo()).toMatchObject({ ok: true, state: "conflict", conflict: "course_min_age" });
     expect(await statusOf(db, student.bookingId)).toBe("no_show");

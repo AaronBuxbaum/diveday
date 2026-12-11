@@ -2,8 +2,16 @@ import { and, eq, exists, gte, inArray, isNull, sql } from "drizzle-orm";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { people, rollCallEvents, shops, trips, userAccounts } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import {
+  includingRemoved,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
+  shops,
+  trips,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips";
 import {
   type NotificationProvider,
   notificationTripTitle,
@@ -52,18 +60,18 @@ export type HowItWentEmailSummary = {
 
 async function claim(db: DbExecutor, tripId: string, now: Date): Promise<boolean> {
   const claimed = await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ howItWentSentAt: now })
-    .where(and(eq(trips.id, tripId), isNull(trips.howItWentSentAt)))
-    .returning({ id: trips.id });
+    .where(and(eq(tripsWithDeleted.id, tripId), isNull(tripsWithDeleted.howItWentSentAt)))
+    .returning({ id: tripsWithDeleted.id });
   return claimed.length > 0;
 }
 
 async function release(db: DbExecutor, tripId: string, claimedAt: Date) {
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ howItWentSentAt: null })
-    .where(and(eq(trips.id, tripId), eq(trips.howItWentSentAt, claimedAt)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.howItWentSentAt, claimedAt)));
 }
 
 /** The owners of this shop who want the email: active logins, minus any who turned it off. */
@@ -110,9 +118,7 @@ export async function sendDueHowItWentEmails(
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .where(
       and(
-        liveTrip(),
-        // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures).
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         isNull(trips.howItWentSentAt),
         // Strictly past the rung, as `recapIsDue` reads it.
@@ -120,12 +126,14 @@ export async function sendDueHowItWentEmails(
         gte(trips.endsAt, dueFrom),
         eq(shops.isDemo, false),
         exists(
-          // diveday:roll-call-both-subjects: any mark, seat or crew, means somebody counted.
           db
             .select({ one: sql`1` })
-            .from(rollCallEvents)
+            .from(rollCallEventsBothSubjects)
             .where(
-              and(eq(rollCallEvents.tripId, trips.id), eq(rollCallEvents.shopId, trips.shopId)),
+              and(
+                eq(rollCallEventsBothSubjects.tripId, trips.id),
+                eq(rollCallEventsBothSubjects.shopId, trips.shopId),
+              ),
             ),
         ),
       ),
@@ -214,7 +222,7 @@ export async function setHowItWentEmailChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

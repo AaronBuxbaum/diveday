@@ -1,4 +1,18 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getViewSelectedFields,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
@@ -25,9 +39,11 @@ import {
   customerGearNotices,
   customerGearReminderSettings,
   gearItems,
+  includingRemoved,
   type OrderCollection,
   orders,
   people,
+  peopleWithRemoved,
   shops,
   workOrderBills,
   workOrderEvents,
@@ -161,10 +177,10 @@ export async function sendWorkOrderReadyNotice(
   providers: FollowUpProviders = {},
 ): Promise<ReadyNoticeOutcome> {
   const [row] = await db
-    .select({ workOrder: workOrders, person: people, shop: shops })
+    .select({ workOrder: workOrders, person: peopleWithRemoved, shop: shops })
     .from(workOrders)
     .innerJoin(shops, eq(shops.id, workOrders.shopId))
-    .leftJoin(people, eq(people.id, workOrders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, workOrders.personId))
     .where(
       and(
         eq(workOrders.id, input.workOrderId),
@@ -690,7 +706,7 @@ export async function sendDueServiceReminders(
   // exact window is decided per shop below, on that shop's calendar.
   const utcToday = calendarDateInTimezone(now, "UTC");
   const rows = await db
-    .select({ piece: customerGearItems, person: people, shop: shops })
+    .select({ piece: customerGearItems, person: getViewSelectedFields(people), shop: shops })
     .from(customerGearItems)
     .innerJoin(people, eq(people.id, customerGearItems.personId))
     .innerJoin(shops, eq(shops.id, customerGearItems.shopId))
@@ -701,7 +717,6 @@ export async function sendDueServiceReminders(
     .where(
       and(
         isNull(customerGearItems.deletedAt),
-        isNull(people.deletedAt),
         isNull(customerGearReminderSettings.remindersOffAt),
         // A shop that switched gear servicing off sends no service reminders.
         eq(shops.workOrdersEnabled, true),
@@ -891,12 +906,12 @@ export async function listWorkOrdersNeedingAttention(
       promisedOn: workOrders.promisedOn,
       readyAt: workOrders.readyAt,
       personId: workOrders.personId,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       unitLabel: gearItems.label,
       gearItemId: workOrders.gearItemId,
     })
     .from(workOrders)
-    .leftJoin(people, eq(people.id, workOrders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, workOrders.personId))
     .leftJoin(gearItems, eq(gearItems.id, workOrders.gearItemId))
     .where(
       and(
@@ -964,10 +979,11 @@ export async function billAndPickupFacts(
     () => canPersonManageOrders(db, input.shopId, input.viewerPersonId),
     () =>
       db
-        .select({ email: people.email })
-        .from(people)
-        // diveday:allow-deleted-people: the email of the ticket's own customer.
-        .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+        .select({ email: peopleWithRemoved.email })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+        )
         .limit(1),
   ]);
   return {

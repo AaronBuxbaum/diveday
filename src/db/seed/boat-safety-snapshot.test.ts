@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
-import { boats, departureBoatSafetySnapshots, trips } from "@/db/schema";
+import { boats, departureBoatSafetySnapshots, tripsWithDeleted } from "@/db/schema";
 import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/safety/boat-safety";
 import { seededShopContext } from "@/test/db";
 import { dateAt } from "./clock";
@@ -17,8 +17,13 @@ describe("the seeded dawn boat's safety snapshot", () => {
     const { db, shop } = await seededShopContext();
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!trip) throw new Error("the demo has no dawn boat");
     return { db, shop, trip };
   }

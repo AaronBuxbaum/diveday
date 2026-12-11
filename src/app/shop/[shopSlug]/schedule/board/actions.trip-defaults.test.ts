@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -90,8 +90,8 @@ describe("shop defaults on new departures", () => {
     );
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)));
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)));
     expect(trip).toMatchObject({
       depositCents: 5000,
       cancellationWindowHours: 24,
@@ -117,8 +117,8 @@ describe("shop defaults on new departures", () => {
     expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)));
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)));
     expect(trip).toMatchObject({
       depositCents: 0,
       cancellationWindowHours: null,

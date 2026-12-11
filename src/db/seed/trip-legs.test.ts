@@ -1,6 +1,6 @@
 import { and, asc, eq, gte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripDives, trips } from "@/db/schema";
+import { tripDives, tripsWithDeleted } from "@/db/schema";
 import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -14,9 +14,15 @@ async function legsOf(
   // back-fills sailed departures under these same titles, so a title-only
   // lookup can land on one of those instead.
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, title), gte(trips.startsAt, nowDate())))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, title),
+        gte(tripsWithDeleted.startsAt, nowDate()),
+      ),
+    )
     .limit(1);
   if (!trip) throw new Error(`expected the seeded departure "${title}"`);
   const dives = await db

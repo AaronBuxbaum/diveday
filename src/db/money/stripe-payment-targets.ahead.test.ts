@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders, people } from "@/db/schema";
+import { orders, peopleWithRemoved } from "@/db/schema";
 import type { PaymentSource, PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 import { paymentSourceAhead } from "./stripe-payment-targets";
@@ -32,7 +32,11 @@ describe("paymentSourceAhead", () => {
 
   it("asks Stripe nothing when a local row already carries the PaymentIntent", async () => {
     const { db, shop } = ctx;
-    const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!person) throw new Error("seeded person missing");
     await db.insert(orders).values({
       shopId: shop.id,

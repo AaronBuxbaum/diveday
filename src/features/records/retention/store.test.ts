@@ -5,7 +5,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import * as schema from "@/db/schema/index";
 import {
   accountSessions,
-  activityEvents,
+  activityEventsAllAudiences,
   bookingPaymentEvents,
   notificationDeliveries,
   stripeWebhookEvents,
@@ -141,10 +141,10 @@ describe("pruneExpiredRecords", () => {
 
     const activityWindow = RETENTION_DAYS.activity_events;
     const seededActivity = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
-      .where(eq(activityEvents.shopId, shop.id));
-    await db.insert(activityEvents).values([
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shop.id));
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: reef.id,
@@ -176,9 +176,9 @@ describe("pruneExpiredRecords", () => {
     expect(deliveries.map((row) => row.id)).not.toContain(ancientDelivery.id);
 
     const activity = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
-      .where(eq(activityEvents.shopId, shop.id));
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shop.id));
     // The seeded rows plus the one recent insert; the ancient one is gone.
     expect(activity).toHaveLength(seededActivity.length + 1);
   });
@@ -341,13 +341,13 @@ describe("pruneExpiredRecords", () => {
     const line = { shopId: shop.id, tripId: reef.id, bookingId: entry.booking.id };
     const kept = { ...line, actorPersonId: entry.person.id, params: { diver: "Kept" } };
     const written = await db
-      .insert(activityEvents)
+      .insert(activityEventsAllAudiences)
       .values([
         { ...line, code: "desk_pickup_set", occurredAt: stale },
         { ...line, code: "desk_gear_changed", occurredAt: daysAgo(1) },
         { ...kept, code: "counter_check_in", occurredAt: stale },
       ])
-      .returning({ id: activityEvents.id });
+      .returning({ id: activityEventsAllAudiences.id });
     await db.insert(tripReadMarks).values({
       shopId: shop.id,
       tripId: reef.id,
@@ -359,11 +359,11 @@ describe("pruneExpiredRecords", () => {
     expect(outcomeFor(summary, "activity_events").deleted).toBe(1);
     expect(outcomeFor(summary, "trip_read_marks").deleted).toBe(1);
     const left = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         inArray(
-          activityEvents.id,
+          activityEventsAllAudiences.id,
           written.map((row) => row.id),
         ),
       );
@@ -587,9 +587,9 @@ const STALE_AND_FRESH = {
   activity_events: async ({ db, shop, people }, at) =>
     idOf(
       await db
-        .insert(schema.activityEvents)
+        .insert(schema.activityEventsAllAudiences)
         .values({ shopId: shop.id, actorPersonId: people[0], code: token(), occurredAt: at })
-        .returning({ id: schema.activityEvents.id }),
+        .returning({ id: schema.activityEventsAllAudiences.id }),
     ),
   ...pendingProofRetentionFixtures,
   account_sessions: async ({ db, shop, owner, people }, at) =>
@@ -887,9 +887,9 @@ describe("every retention window deletes", () => {
         .where(eq(schema.waiverRecords.shopId, shop.id))
         .limit(1);
       const staff = await db
-        .select({ id: schema.people.id })
-        .from(schema.people)
-        .where(eq(schema.people.shopId, shop.id))
+        .select({ id: schema.peopleWithRemoved.id })
+        .from(schema.peopleWithRemoved)
+        .where(eq(schema.peopleWithRemoved.shopId, shop.id))
         .limit(2);
       if (!record || staff.length < 2) throw new Error("seeded fixtures missing");
       // Clear the seat's own one-per-kind rows so the two written here are the only ones.

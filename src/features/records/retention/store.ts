@@ -6,7 +6,7 @@ import {
   accountPasskeyChallenges,
   accountSessions,
   accountSignInChallenges,
-  activityEvents,
+  activityEventsAllAudiences,
   assistResults,
   bookingCapabilities,
   bookingPaymentEvents,
@@ -23,6 +23,7 @@ import {
   groupLists,
   inboundMessages,
   incidentReports,
+  includingDeleted,
   integrationEvents,
   integrationOauthStates,
   lostItems,
@@ -37,7 +38,7 @@ import {
   stripeWebhookEvents,
   todayReadMarks,
   tripReadMarks,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   walletPasses,
   walletPassRegistrations,
@@ -112,9 +113,10 @@ export async function clearExpiredDietaryNotes(
   const eligible = db
     .select({ id: bookings.id })
     .from(bookings)
-    // diveday:allow-deleted-trips: a deleted departure's food notes expire too.
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(isNotNull(bookings.dietaryNote), lt(trips.startsAt, dietaryNoteCutoff(now))))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(isNotNull(bookings.dietaryNote), lt(tripsWithDeleted.startsAt, dietaryNoteCutoff(now))),
+    )
     .limit(batchLimit);
   const cleared = await db
     .update(bookings)
@@ -327,13 +329,13 @@ export const PRUNE_ARMS = {
   // The trail's three years, and a desk-only line's thirty days
   // (`activityRetentionDays`): both on the line's own time.
   activity_events: {
-    from: activityEvents,
-    id: activityEvents.id,
-    clock: activityEvents.occurredAt,
+    from: activityEventsAllAudiences,
+    id: activityEventsAllAudiences.id,
+    clock: activityEventsAllAudiences.occurredAt,
     sooner: (now) =>
       and(
-        inArray(activityEvents.code, [...DESK_ONLY_CODES]),
-        lt(activityEvents.occurredAt, deskLineRetentionCutoff(now)),
+        inArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
+        lt(activityEventsAllAudiences.occurredAt, deskLineRetentionCutoff(now)),
       ),
   },
   // Same clock as the account tokens (the `capabilities` arm below). A session past its own `expires_at` is one the

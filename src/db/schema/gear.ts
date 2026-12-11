@@ -13,9 +13,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { GEAR_ITEM_KINDS, GEAR_ITEM_STATUSES, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { orders } from "./payments";
 import { boats } from "./trips";
 
@@ -73,7 +74,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
         .references(() => shops.id),
       personId: uuid("person_id")
         .notNull()
-        .references(() => people.id),
+        .references(() => peopleWithRemoved.id),
       /**
        * Which pieces the shop supplies. A diver with their own kit rents none.
        *
@@ -187,7 +188,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * the same reason roll-call events record who called them. Attribution
        * only: authorization is checked in the action, not read from this column.
        */
-      needsStaffFitBy: uuid("needs_staff_fit_by").references(() => people.id),
+      needsStaffFitBy: uuid("needs_staff_fit_by").references(() => peopleWithRemoved.id),
       /**
        * **A staffer kept this fit after a trip** — recall, never inference (ADR
        * 20260904-reef-all-the-way-down).
@@ -196,7 +197,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        */
       fitConfirmedAt: timestamp("fit_confirmed_at", { withTimezone: true }),
       /** Who kept it. Attribution, never authorization — the same call `needs_staff_fit_by` makes. */
-      fitConfirmedBy: uuid("fit_confirmed_by").references(() => people.id),
+      fitConfirmedBy: uuid("fit_confirmed_by").references(() => peopleWithRemoved.id),
       /** Which piece they kept, so the sentence can name it beside the size on file. */
       fitConfirmedItem: rentalFitItem("fit_confirmed_item"),
       createdAt: appNowTimestamp("created_at").notNull(),
@@ -228,34 +229,9 @@ export const rentalFitProfiles = makeRentalFitProfiles({});
  * (torch, SMB, camera tray) a shop still wants on the register. `o2_kit`,
  * `aed`, `first_aid_kit` and `flares` are the boat's **safety kit**: units
  * with expiry clocks that may live aboard one hull (`gear_items.aboard_boat_id`,
- * roadmap N-08). Keep aligned with `GearItemKind` in `src/lib/gear/gear.ts`.
+ * roadmap N-08).
  */
-export const gearItemKind = pgEnum("gear_item_kind", [
-  "bcd",
-  "regulator",
-  "wetsuit",
-  "boots",
-  "mask",
-  "fins",
-  "weights",
-  "dive_computer",
-  "gopro",
-  "tank",
-  "drysuit",
-  "hood",
-  "gloves",
-  "torch",
-  "dpv",
-  "smb",
-  "reel",
-  "camera",
-  "nitrox_analyzer",
-  "o2_kit",
-  "aed",
-  "first_aid_kit",
-  "flares",
-  "other",
-]);
+export const gearItemKind = pgEnum("gear_item_kind", GEAR_ITEM_KINDS);
 
 /**
  * A unit's fitness for renting: on the wall, or off it for bench work.
@@ -268,7 +244,7 @@ export const gearItemKind = pgEnum("gear_item_kind", [
  * *deleted*, which stamps `deleted_at` below and keeps every service event and
  * rental window attached to the row.
  */
-export const gearItemStatus = pgEnum("gear_item_status", ["in_service", "needs_service"]);
+export const gearItemStatus = pgEnum("gear_item_status", GEAR_ITEM_STATUSES);
 
 /**
  * **How a rental set came home**.
@@ -311,16 +287,7 @@ export const tankFillO2CleanGap = pgEnum("tank_fill_o2_clean_gap", ["lapsed", "n
  * of its own. Deliberately not a work order: no parts, no labor, no billing
  * (vision non-goal — DiveDay never repairs customer gear).
  */
-export const gearServiceKind = pgEnum("gear_service_kind", [
-  "service",
-  "hydro_test",
-  "visual_inspection",
-  "o2_clean",
-  "aed_pads",
-  "aed_battery",
-  "expiry",
-  "note",
-]);
+export const gearServiceKind = pgEnum("gear_service_kind", GEAR_SERVICE_KINDS);
 
 /**
  * One physical unit of the shop's own rental fleet — "BCD 14". The gear
@@ -415,7 +382,7 @@ export const gearItems = pgTable(
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** Staff member who deleted it, so the act is not anonymous. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -499,7 +466,7 @@ export const gearServiceEvents = pgTable(
      * should not be anonymous — same reasoning as `needs_staff_fit_by`.
      * Attribution only; nulled if the person is ever erased.
      */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id),
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -544,7 +511,7 @@ export const gearReservations = pgTable(
       .notNull()
       .references(() => gearItems.id, { onDelete: "cascade" }),
     /** Set only for a bookingless counter rental; see the holder-shape check below. */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
     /**
      * The invoice a **counter rental** was billed on, when it was billed at
@@ -604,7 +571,9 @@ export const gearReservations = pgTable(
      * (`gear_reservations_fill_recorded`). Not an analysis: the ticket says so.
      */
     fillRecordedAt: timestamp("fill_recorded_at", { withTimezone: true }),
-    fillRecordedByPersonId: uuid("fill_recorded_by_person_id").references(() => people.id),
+    fillRecordedByPersonId: uuid("fill_recorded_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * **The EANx went in without a current O2-clean record**:
      * `lapsed` or `never`, read by the writer from the tank's cleanings done
@@ -634,7 +603,7 @@ export const gearReservations = pgTable(
      * booking letting go of what it never collected, a departure cancelled or
      * moved onto dates the unit is taken for. Attribution only.
      */
-    releasedByPersonId: uuid("released_by_person_id").references(() => people.id),
+    releasedByPersonId: uuid("released_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -683,7 +652,7 @@ export const priorGearAssignments = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     gearItemId: uuid("gear_item_id")
       .notNull()
       .references(() => gearItems.id),
@@ -718,8 +687,6 @@ export const priorGearAssignments = pgTable(
 );
 
 export type GearItem = typeof gearItems.$inferSelect;
-
-export type GearItemKindValue = (typeof gearItemKind.enumValues)[number];
 
 export type GearItemStatus = (typeof gearItemStatus.enumValues)[number];
 

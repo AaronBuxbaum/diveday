@@ -10,7 +10,7 @@ import {
   canPersonConfigureTrips,
   canPersonManagePaymentSettings,
 } from "@/db/accounts/authz";
-import { type AppDb, getDb } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import {
   claimHeldSend,
   executeHeldSend,
@@ -21,7 +21,6 @@ import {
 } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   formValue,
   parseForm,
@@ -29,6 +28,7 @@ import {
   single,
   trimmedText,
 } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money/money";
@@ -155,61 +155,62 @@ function payloadFromForm(formData: FormData, currency: string): HeldSendPayload 
 const tellThemForm = z.object({ tripId: single(z.uuid()) });
 const holdKindForm = z.object({ holdKind: formValue() });
 
-export async function holdSendAction(formData: FormData): Promise<HeldTicket> {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  // The shop's currency, only to read a fixed-amount deal's major units.
-  if (readForm(holdKindForm, formData).holdKind === "trip_rescheduled") {
-    // "Tell them" after an Undo: the same gate as the move that held it, and
-    // the same hold, so a second tap folds into the first rather than sending
-    // twice. The recipients are read off the trip at send time, never here.
-    if (!(await canPersonConfigureTrips(db, session.user.shopId, session.user.personId))) {
+export const holdSendAction = defineAnswer({
+  gate: "staff",
+  run: async ({ session, db, form: formData }): Promise<HeldTicket> => {
+    // The shop's currency, only to read a fixed-amount deal's major units.
+    if (readForm(holdKindForm, formData).holdKind === "trip_rescheduled") {
+      // "Tell them" after an Undo: the same gate as the move that held it, and
+      // the same hold, so a second tap folds into the first rather than sending
+      // twice. The recipients are read off the trip at send time, never here.
+      if (!(await canPersonConfigureTrips(db, session.user.shopId, session.user.personId))) {
+        throw new Error("not_authorized");
+      }
+      const tell = parseForm(tellThemForm, formData);
+      if (!tell.ok) throw new Error("unreadable hold form");
+      const form = tell.data;
+      // Whether the meeting point moved is the server's record too
+      // (`trips.divers_told_meeting_point`): a posted `meetingPointMoved` is not read.
+      const held = await holdRescheduleNotice(db, {
+        shopId: session.user.shopId,
+        tripId: form.tripId,
+        actorPersonId: session.user.personId,
+      });
+      if (!held) throw new Error("nothing_to_send");
+      return ticketFor(held);
+    }
+    const currency = toShopCurrency((await getShopById(db, session.user.shopId))?.currency);
+    const payload = payloadFromForm(formData, currency);
+    if (payload.kind === "seat_offer" && payload.discount) {
+      // Discounting is money work wherever the button sits: the
+      // same gate the promo page and the old immediate action stood behind.
+      const allowed = await canPersonManagePaymentSettings(
+        db,
+        session.user.shopId,
+        session.user.personId,
+      );
+      if (!allowed) throw new Error("not_authorized");
+    }
+    // An offer of a seat is Today’s `seat_wanted` row: what Today hides from
+    // a role, the action refuses it too.
+    if (
+      payload.kind === "seat_offer" &&
+      !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
+    ) {
       throw new Error("not_authorized");
     }
-    const tell = parseForm(tellThemForm, formData);
-    if (!tell.ok) throw new Error("unreadable hold form");
-    const form = tell.data;
-    // Whether the meeting point moved is the server's record too
-    // (`trips.divers_told_meeting_point`): a posted `meetingPointMoved` is not read.
-    const held = await holdRescheduleNotice(db, {
-      shopId: session.user.shopId,
-      tripId: form.tripId,
-      actorPersonId: session.user.personId,
-    });
-    if (!held) throw new Error("nothing_to_send");
-    return ticketFor(held);
-  }
-  const currency = toShopCurrency((await getShopById(db, session.user.shopId))?.currency);
-  const payload = payloadFromForm(formData, currency);
-  if (payload.kind === "seat_offer" && payload.discount) {
-    // Discounting is money work wherever the button sits: the
-    // same gate the promo page and the old immediate action stood behind.
-    const allowed = await canPersonManagePaymentSettings(
-      db,
-      session.user.shopId,
-      session.user.personId,
+    // A reschedule notice is only ever held by a move or by "Tell them" above,
+    // both of which take the "before" time from the server's record.
+    if (payload.kind === "trip_rescheduled") throw new Error("nothing_to_send");
+    return ticketFor(
+      await holdSend(db, {
+        shopId: session.user.shopId,
+        payload,
+        actorPersonId: session.user.personId,
+      }),
     );
-    if (!allowed) throw new Error("not_authorized");
-  }
-  // An offer of a seat is Today’s `seat_wanted` row: what Today hides from
-  // a role, the action refuses it too.
-  if (
-    payload.kind === "seat_offer" &&
-    !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
-  ) {
-    throw new Error("not_authorized");
-  }
-  // A reschedule notice is only ever held by a move or by "Tell them" above,
-  // both of which take the "before" time from the server's record.
-  if (payload.kind === "trip_rescheduled") throw new Error("nothing_to_send");
-  return ticketFor(
-    await holdSend(db, {
-      shopId: session.user.shopId,
-      payload,
-      actorPersonId: session.user.personId,
-    }),
-  );
-}
+  },
+});
 
 /**
  * `holdMs` on the server's own clock, so the client counts it down on its
@@ -254,16 +255,20 @@ async function assertMayActOnHeld(
   }
 }
 
-export async function undoHeldSendAction(id: string): Promise<boolean> {
-  const session = await requireStaffSession();
-  // A stale or hand-posted id is nothing to undo, not a 500.
-  const parsed = z.uuid().safeParse(id);
-  if (!parsed.success) return false;
-  const heldId = parsed.data;
-  const db = await getDb();
-  await assertMayActOnHeld(db, session, heldId);
-  return undoHeldSend(db, session.user.shopId, heldId);
-}
+export const undoHeldSendAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([z.unknown()]),
+  invalid: () => false,
+  run: async ({ session, db }, [id]): Promise<boolean> => {
+    // A stale or hand-posted id is nothing to undo, not a 500.
+    const parsed = z.uuid().safeParse(id);
+    if (!parsed.success) return false;
+    const heldId = parsed.data;
+    await assertMayActOnHeld(db, session, heldId);
+    return undoHeldSend(db, session.user.shopId, heldId);
+  },
+});
 
 export type ReleasedSend =
   | { status: "pending" | "gone" }
@@ -296,58 +301,62 @@ function waiverSendPath(
   return shopPath(slug, "divers", ...(payload.personId ? [payload.personId] : []));
 }
 
-export async function releaseHeldSendAction(id: string): Promise<ReleasedSend> {
-  const session = await requireStaffSession();
-  const parsed = z.uuid().safeParse(id);
-  if (!parsed.success) return { status: "gone" };
-  const heldId = parsed.data;
-  const db = await getDb();
-  await assertMayActOnHeld(db, session, heldId);
-  // The actor's own countdown is the clock (see `claimHeldSend`).
-  const claim = await claimHeldSend(db, session.user.shopId, heldId, undefined, {
-    early: true,
-  });
-  if (claim.status !== "claimed") return { status: claim.status };
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) return { status: "gone" };
-  const { row } = claim;
-  const outcome = await executeHeldSend(db, row);
-  const { payload } = row;
+export const releaseHeldSendAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([z.unknown()]),
+  invalid: (): ReleasedSend => ({ status: "gone" }),
+  run: async ({ session, db }, [id]): Promise<ReleasedSend> => {
+    const parsed = z.uuid().safeParse(id);
+    if (!parsed.success) return { status: "gone" };
+    const heldId = parsed.data;
+    await assertMayActOnHeld(db, session, heldId);
+    // The actor's own countdown is the clock (see `claimHeldSend`).
+    const claim = await claimHeldSend(db, session.user.shopId, heldId, undefined, {
+      early: true,
+    });
+    if (claim.status !== "claimed") return { status: claim.status };
+    const shop = await getShopById(db, session.user.shopId);
+    if (!shop) return { status: "gone" };
+    const { row } = claim;
+    const outcome = await executeHeldSend(db, row);
+    const { payload } = row;
 
-  if (payload.kind === "waiver_send") {
-    revalidatePath(waiverSendPath(shop.slug, payload));
-    if (outcome.kind === "waiver_send" && outcome.sent.length > 0) {
-      await trackEvent({ name: "staff_recovery", kind: "waiver_sent", surface: payload.surface });
+    if (payload.kind === "waiver_send") {
+      revalidatePath(waiverSendPath(shop.slug, payload));
+      if (outcome.kind === "waiver_send" && outcome.sent.length > 0) {
+        await trackEvent({ name: "staff_recovery", kind: "waiver_sent", surface: payload.surface });
+      }
+      return { status: "done", outcome };
     }
-    return { status: "done", outcome };
-  }
 
-  if (payload.kind === "counter_payment") {
-    // The order page shows what the release recorded, as the one-tap
-    // button's redirect did.
-    const back = shopPath(shop.slug, "orders", payload.orderId);
-    revalidatePath(back);
-    revalidatePath(shopPath(shop.slug, "orders"));
-    if (outcome.kind === "counter_payment") {
-      if (outcome.outcome.ok) dispatchIntegrationsAfterResponse();
-      const redirectTo = noticeUrl(
-        back,
-        recordPaymentNotice(outcome.outcome, { demo: outcome.demo }),
-      );
+    if (payload.kind === "counter_payment") {
+      // The order page shows what the release recorded, as the one-tap
+      // button's redirect did.
+      const back = shopPath(shop.slug, "orders", payload.orderId);
+      revalidatePath(back);
+      revalidatePath(shopPath(shop.slug, "orders"));
+      if (outcome.kind === "counter_payment") {
+        if (outcome.outcome.ok) dispatchIntegrationsAfterResponse();
+        const redirectTo = noticeUrl(
+          back,
+          recordPaymentNotice(outcome.outcome, { demo: outcome.demo }),
+        );
+        return { status: "done", outcome: { ...outcome, redirectTo } };
+      }
+      return { status: "done", outcome };
+    }
+
+    const tripPath = shopPath(shop.slug, "trips", payload.tripId);
+    revalidatePath(tripPath);
+    revalidatePath(shopPath(shop.slug));
+    if (outcome.kind === "seat_offer" && outcome.deal) {
+      const anchor = `${tripPath}?view=edit#last-minute-deal`;
+      const redirectTo = outcome.deal.ok
+        ? noticeUrl(anchor, "last-minute-sent", { count: outcome.deal.recipientCount })
+        : noticeUrl(anchor, LAST_MINUTE_NOTICE[outcome.deal.reason]);
       return { status: "done", outcome: { ...outcome, redirectTo } };
     }
     return { status: "done", outcome };
-  }
-
-  const tripPath = shopPath(shop.slug, "trips", payload.tripId);
-  revalidatePath(tripPath);
-  revalidatePath(shopPath(shop.slug));
-  if (outcome.kind === "seat_offer" && outcome.deal) {
-    const anchor = `${tripPath}?view=edit#last-minute-deal`;
-    const redirectTo = outcome.deal.ok
-      ? noticeUrl(anchor, "last-minute-sent", { count: outcome.deal.recipientCount })
-      : noticeUrl(anchor, LAST_MINUTE_NOTICE[outcome.deal.reason]);
-    return { status: "done", outcome: { ...outcome, redirectTo } };
-  }
-  return { status: "done", outcome };
-}
+  },
+});

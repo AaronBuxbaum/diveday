@@ -13,11 +13,11 @@ import {
   cards,
   executedDives,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   priorVisits,
   recapPhotos,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
@@ -27,6 +27,7 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { toDiverLocale } from "@/i18n/settings";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
@@ -112,7 +113,7 @@ describe("getRecapPageData", () => {
     // The third way there is no day, and the one nothing downstream caught.
     // `callTripBlowout` sets `trips.status = 'cancelled'` and deliberately
     // leaves every booking `booked` — refunds are a per-booking staff decision
-    // — and `getTripWithBooked` filters `liveTrip()` (the soft-delete
+    // — and `getTripWithBooked` filters the `trips` view (the soft-delete
     // predicate) rather than the status. So an hour after a blown-out
     // departure's scheduled return, every stranded diver's own link greeted
     // them "Welcome back" with a dive record, a review ask and a tip ask for a
@@ -120,7 +121,10 @@ describe("getRecapPageData", () => {
     // `sendRecaps` filters `eq(trips.status, "scheduled")` — so the fix is that
     // same filter, one layer down, where both reading paths share it.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     // The booking itself is untouched: this is the shape a blow-out leaves.
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
@@ -166,9 +170,9 @@ describe("getRecapPageData", () => {
     // which is the shape a diver's history actually has.
     const dayBefore = new Date(reef.startsAt.getTime() - 24 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: dayBefore, endsAt: new Date(dayBefore.getTime() + 3 * 60 * 60 * 1000) })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
 
     // Two seats, two live departures, two days.
     expect((await getRecapPageData(db, bookingId))?.visitCount).toBe(2);
@@ -177,7 +181,10 @@ describe("getRecapPageData", () => {
     // — that is the whole point of the cascade — and until this fix the count
     // kept the day anyway, while the *imported* half of the same merge already
     // refused one (`priorVisitStanding(...) !== "did_not_happen"`).
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, other.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, other.id));
 
     // Their real first dive day, and the one the "First dive day" stamp exists
     // for: `visitMilestone` is exact equality on {1, 10, 25, 50, 100}, so a
@@ -246,9 +253,9 @@ describe("getRecapPageData", () => {
     if (!seat) throw new Error("party booking missing");
     const dayBefore = new Date(reef.startsAt.getTime() - 24 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: dayBefore, endsAt: new Date(dayBefore.getTime() + 3 * 60 * 60 * 1000) })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: other.id,
@@ -274,7 +281,10 @@ describe("getRecapPageData", () => {
     });
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!booking) throw new Error("test setup: booking missing");
-    await db.update(people).set({ email: null }).where(eq(people.id, booking.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const data = await getRecapPageData(db, bookingId);
     expect(data?.canTip).toBe(false);
@@ -531,7 +541,10 @@ describe("getRecapPageState", () => {
     // so this diver holds a live seat on a boat that is not running. "Ask your
     // dive shop for a fresh link" is advice that cannot help them.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     const state = await getRecapPageState(db, bookingId);
     expect(state.kind).toBe("departure-cancelled");
@@ -548,7 +561,10 @@ describe("getRecapPageState", () => {
     // then read which card rendered and tell a cancelled seat from a no-show.
     // That is exactly the distinction this reader promises never to make.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, reef.id));
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, bookingId));
     expect((await getRecapPageState(db, bookingId)).kind).toBe("dead");
   });
@@ -558,7 +574,10 @@ describe("getRecapPageState", () => {
     // left. Their own cancellation is the fact about them, and it stays
     // collapsed with the no-show.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, reef.id));
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
     expect((await getRecapPageState(db, bookingId)).kind).toBe("dead");
   });
@@ -1011,7 +1030,10 @@ describe("a departure with somebody not back aboard", () => {
     const { db, shop, reef, missing, record, afterTrip } = await missingContext();
     await record(missing, "not_boarded", "after_dive_2");
     expect(await getRecapPageData(db, missing, undefined, afterTrip)).toBeNull();
-    await db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const missingRow = (await listRollCallGaps(db, shop.id, afterTrip)).some(
       (gap) => gap.tripId === reef.id && gap.reason === "missing_diver",
     );
@@ -1024,7 +1046,12 @@ describe("a departure with somebody not back aboard", () => {
   // only a staffer releases it — the hold above lifts on the correction alone.
   describe("pauses the automatic send", () => {
     const paused = async (db: Awaited<ReturnType<typeof missingContext>>["db"], id: string) =>
-      (await db.select({ p: trips.recapAutoSendPaused }).from(trips).where(eq(trips.id, id)))[0]?.p;
+      (
+        await db
+          .select({ p: tripsWithDeleted.recapAutoSendPaused })
+          .from(tripsWithDeleted)
+          .where(eq(tripsWithDeleted.id, id))
+      )[0]?.p;
 
     it("when a diver is marked not back aboard, and keeps it paused once corrected", async () => {
       const { db, shop, reef, missing, boatmate, staffId, afterTrip } = await missingContext();
@@ -1122,9 +1149,9 @@ describe("a departure with somebody not back aboard", () => {
   it("ignores a crew word about somebody no longer on the roster", async () => {
     const { db, shop, reef, boatmate, recordCrew, afterTrip } = await missingContext();
     const [outsider] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!outsider) throw new Error("seed people missing");
     const rostered = await db
@@ -1578,7 +1605,10 @@ describe("sendDueRecaps", () => {
       exitedAt,
       recordedByPersonId: staff.person.id,
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const email = fakeEmail();
     await sendDueRecaps(db, {
       now: afterTrip,
@@ -1659,7 +1689,10 @@ describe("sendDueRecaps", () => {
       recordedByPersonId: staff.person.id,
     });
     expect(todayDive.ok).toBe(true);
-    await db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     const email = fakeEmail();
     await sendDueRecaps(db, {
@@ -1754,7 +1787,10 @@ describe("sendDueRecaps", () => {
         recordedByPersonId: staff.person.id,
       });
       expect(todayDive.ok).toBe(true);
-      await db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, reef.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ plannedDives: 1 })
+        .where(eq(tripsWithDeleted.id, reef.id));
 
       expect((await getRecapPageData(db, bookingId))?.flySafe, status).toMatchObject({
         basis: "single",
@@ -1969,12 +2005,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z"), phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const email = fakeEmail();
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap_optout" });
     const summary = await sendDueRecaps(db, {
@@ -1992,12 +2028,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const email = fakeEmail();
     const summary = await sendDueRecaps(db, {
       now: afterTrip,
@@ -2015,12 +2051,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap" });
     await sendDueRecaps(db, {
       now: afterTrip,
@@ -2039,12 +2075,12 @@ describe("sendDueRecaps", () => {
     const { db, shop, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
 
     const sms = fakeSms();
     const { sent, provider: whatsapp } = fakeCourtesy({

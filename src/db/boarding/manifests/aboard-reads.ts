@@ -1,14 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, rollCallEvents, tripAssignments } from "@/db/schema";
+import { bookings, crewMarks, seatMarks, tripAssignments } from "@/db/schema";
 import { currentMeetingDayMarks, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
@@ -125,23 +120,17 @@ export async function listCountedAboardBlockedByTrip(
   if (tripIds.length === 0) return byTrip;
   const rows = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      readinessStatus: rollCallEvents.readinessStatus,
-      readinessBlockers: rollCallEvents.readinessBlockers,
+      tripId: seatMarks.tripId,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      readinessStatus: seatMarks.readinessStatus,
+      readinessBlockers: seatMarks.readinessBlockers,
     })
-    .from(rollCallEvents)
-    .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
-    .where(
-      and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-      ),
-    )
-    .orderBy(...newestMarkFirst());
+    .from(seatMarks)
+    .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
+    .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])))
+    .orderBy(...newestMarkFirst(seatMarks));
   const seen = new Set<string>();
   const earliest = new Map<
     string,
@@ -253,20 +242,19 @@ export async function onTheWaterByRollCall(
 ): Promise<OnTheWater> {
   const rows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
+      event: getViewSelectedFields(seatMarks),
+      day: rollCallDayIndex(seatMarks),
     })
-    .from(rollCallEvents)
-    .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
+    .from(seatMarks)
+    .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.bookingId, bookingId),
+        eq(seatMarks.shopId, shopId),
+        eq(seatMarks.tripId, tripId),
+        eq(seatMarks.bookingId, bookingId),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   const diverProjection = await rollCallProjectionForDb(db, rows);
   const effectiveDivers = diverProjection.rows;
   const fromDivers = standingRowMeansSailed(
@@ -296,27 +284,27 @@ export async function onTheWaterByRollCall(
   // not answer for a crew list they are no longer on.
   const crewRows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
+      event: getViewSelectedFields(crewMarks),
+      day: rollCallDayIndex(crewMarks),
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .innerJoin(
       bookings,
       and(
         eq(bookings.id, bookingId),
-        eq(bookings.personId, rollCallEvents.crewPersonId),
+        eq(bookings.personId, crewMarks.crewPersonId),
         seatNotCancelled,
       ),
     )
     .innerJoin(
       tripAssignments,
       and(
-        eq(tripAssignments.tripId, rollCallEvents.tripId),
-        eq(tripAssignments.personId, rollCallEvents.crewPersonId),
+        eq(tripAssignments.tripId, crewMarks.tripId),
+        eq(tripAssignments.personId, crewMarks.crewPersonId),
       ),
     )
-    .where(and(eq(rollCallEvents.shopId, shopId), crewMarks(), eq(rollCallEvents.tripId, tripId)))
-    .orderBy(...newestMarkFirst());
+    .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
+    .orderBy(...newestMarkFirst(crewMarks));
   const crewProjection = await rollCallProjectionForDb(db, crewRows);
   const effectiveCrew = crewProjection.rows;
   const fromCrew = standingRowMeansSailed(
@@ -399,28 +387,27 @@ export async function listDepartureCrewRollCallByTrip(
   if (tripIds.length === 0) return byTrip;
   const rows = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      personId: markCrewPersonId(),
-      status: rollCallEvents.status,
+      tripId: crewMarks.tripId,
+      personId: markCrewPersonId(crewMarks),
+      status: crewMarks.status,
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .innerJoin(
       tripAssignments,
       and(
-        eq(tripAssignments.tripId, rollCallEvents.tripId),
-        eq(tripAssignments.personId, rollCallEvents.crewPersonId),
+        eq(tripAssignments.tripId, crewMarks.tripId),
+        eq(tripAssignments.personId, crewMarks.crewPersonId),
       ),
     )
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, tripIds),
-        eq(rollCallEvents.checkpoint, "departure"),
-        currentMeetingDayMarks(),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, tripIds),
+        eq(crewMarks.checkpoint, "departure"),
+        currentMeetingDayMarks(crewMarks),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(crewMarks));
   // Newest first, so the first row seen per person is their latest event.
   const seen = new Set<string>();
   for (const row of rows) {
@@ -456,15 +443,14 @@ export async function departureRollCallTakenTripIds(
 ): Promise<Set<string>> {
   if (tripIds.length === 0) return new Set();
   const rows = await db
-    .selectDistinct({ tripId: rollCallEvents.tripId })
-    .from(rollCallEvents)
+    .selectDistinct({ tripId: seatMarks.tripId })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-        eq(rollCallEvents.checkpoint, "departure"),
-        inArray(rollCallEvents.status, ["boarded", "not_boarded"]),
+        eq(seatMarks.shopId, shopId),
+        inArray(seatMarks.tripId, [...tripIds]),
+        eq(seatMarks.checkpoint, "departure"),
+        inArray(seatMarks.status, ["boarded", "not_boarded"]),
       ),
     );
   return new Set(rows.map((row) => row.tripId));

@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  userAccounts,
+} from "@/db/schema/index";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 import { unseededTestDb } from "@/test/db";
 import {
@@ -73,7 +79,7 @@ async function staffer(
   input: { name: string; email: string; role: "owner" | "manager"; status?: "active" | "disabled" },
 ) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: input.name, email: input.email })
     .returning();
   if (!person) throw new Error("person insert failed");
@@ -332,9 +338,12 @@ describe("the month-end claim", () => {
 describe("the stop link (second-pass N1)", () => {
   async function stopLines(db: AppDb, shopId: string) {
     return db
-      .select({ code: activityEvents.code, reason: activityEvents.systemReason })
-      .from(activityEvents)
-      .where(eq(activityEvents.shopId, shopId));
+      .select({
+        code: activityEventsAllAudiences.code,
+        reason: activityEventsAllAudiences.systemReason,
+      })
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shopId));
   }
 
   it("stops the address it went to once, logs it with no actor, and reads back as stopped", async () => {

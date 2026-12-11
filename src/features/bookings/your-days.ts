@@ -5,9 +5,17 @@ import { bookingAddress } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
 import { RECAP_TOKEN_MAX_AGE_MS } from "@/lib/after-the-dive/recap-links";
@@ -62,7 +70,11 @@ export async function listYourDays(
 ): Promise<YourDays> {
   const now = input.now ?? nowDate();
   const [own] = await db
-    .select({ personId: bookings.personId, email: bookingAddress, timezone: shops.timezone })
+    .select({
+      personId: bookings.personId,
+      email: bookingAddress(people),
+      timezone: shops.timezone,
+    })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -70,7 +82,6 @@ export async function listYourDays(
       and(
         eq(bookings.id, input.bookingId),
         eq(bookings.shopId, input.shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )
@@ -92,7 +103,6 @@ export async function listYourDays(
           // of their days to list or mail (security review r5-4, N2).
           isNull(bookings.identityUnconfirmedAt),
           eq(trips.status, "scheduled"),
-          liveTrip(),
           gt(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
         ),
       )
@@ -104,7 +114,7 @@ export async function listYourDays(
       .select({ bookingId: bookings.id, startsAt: trips.startsAt, title: trips.title })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(and(mine, numberedDiveDay(), liveTrip(), lte(trips.startsAt, now)))
+      .where(and(mine, numberedDiveDay(trips), lte(trips.startsAt, now)))
       .orderBy(asc(trips.startsAt), asc(trips.title), asc(bookings.id)),
     db
       .select({ visitedOn: priorVisits.visitedOn, statusLabel: priorVisits.statusLabel })
@@ -211,17 +221,17 @@ async function planForDay(
 ): Promise<YourDayLinkPlan> {
   const [context] = await db
     .select({
-      personId: people.id,
+      personId: peopleWithRemoved.id,
       tripId: bookings.tripId,
-      email: bookingAddress,
-      diverName: people.fullName,
-      personLocale: people.locale,
+      email: bookingAddress(peopleWithRemoved),
+      diverName: peopleWithRemoved.fullName,
+      personLocale: peopleWithRemoved.locale,
       shopName: shops.name,
       shopLocale: shops.defaultLocale,
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, day.bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
@@ -331,8 +341,7 @@ export async function latestDiveDayBooking(
         eq(bookings.shopId, input.shopId),
         eq(bookings.personId, input.personId),
         isNull(bookings.identityUnconfirmedAt),
-        diveDay(),
-        liveTrip(),
+        diveDay(trips),
         lte(trips.startsAt, input.now),
       ),
     )

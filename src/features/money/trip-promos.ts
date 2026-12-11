@@ -15,17 +15,17 @@ import type { DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   type Deal,
   type DealStatus,
   deals,
+  includingRemoved,
   interests,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -82,13 +82,16 @@ export async function listTripLastMinutePromoRecipients(
     .select({
       promoId: interests.promoId,
       personId: interests.personId,
-      fullName: people.fullName,
-      email: people.email,
+      fullName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
       offeredAt: interests.offeredAt,
     })
     .from(interests)
     .innerJoin(deals, eq(deals.id, interests.promoId))
-    .innerJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.shopId, shopId),
@@ -99,7 +102,7 @@ export async function listTripLastMinutePromoRecipients(
         isNotNull(interests.offeredAt),
       ),
     )
-    .orderBy(asc(interests.offeredAt), asc(people.fullName));
+    .orderBy(asc(interests.offeredAt), asc(peopleWithRemoved.fullName));
   return rows.flatMap((row) =>
     row.promoId && row.personId && row.email && row.offeredAt
       ? [
@@ -166,7 +169,7 @@ export async function listOutstandingLastMinutePromos(
         .select({ total: count() })
         .from(deals)
         .innerJoin(trips, and(eq(trips.id, deals.tripId), eq(trips.shopId, deals.shopId)))
-        .where(and(scope, liveTrip()));
+        .where(scope);
       return counted?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
@@ -178,7 +181,7 @@ export async function listOutstandingLastMinutePromos(
         })
         .from(deals)
         .innerJoin(trips, and(eq(trips.id, deals.tripId), eq(trips.shopId, deals.shopId)))
-        .where(and(scope, liveTrip()))
+        .where(scope)
         .orderBy(asc(deals.expiresAt), asc(trips.startsAt), asc(trips.title), asc(deals.id))
         .limit(limit)
         .offset(offset),
@@ -271,7 +274,6 @@ export async function tripIdsSuitedToADeal(
         eq(trips.diveMode, "boat"),
         eq(trips.isPrivate, false),
         isNull(trips.courseId),
-        liveTrip(),
       ),
     );
   return new Set(rows.map((row) => row.id));
@@ -298,42 +300,40 @@ export async function lastMinuteDealOutcomes(
     () =>
       db
         .select({
-          dealId: bookingCheckouts.dealId,
-          seats: countDistinct(bookingCheckoutBookings.bookingId),
+          dealId: checkoutsOfEitherPurpose.dealId,
+          seats: countDistinct(checkoutBookingsOfEitherPurpose.bookingId),
         })
-        .from(bookingCheckouts)
-        // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+        .from(checkoutsOfEitherPurpose)
         .innerJoin(
-          bookingCheckoutBookings,
+          checkoutBookingsOfEitherPurpose,
           and(
-            eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-            eq(bookingCheckoutBookings.shopId, shopId),
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutsOfEitherPurpose.id),
+            eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
           ),
         )
         .where(
           and(
-            eq(bookingCheckouts.shopId, shopId),
-            eq(bookingCheckouts.status, "completed"),
-            inArray(bookingCheckouts.dealId, [...dealIds]),
+            eq(checkoutsOfEitherPurpose.shopId, shopId),
+            eq(checkoutsOfEitherPurpose.status, "completed"),
+            inArray(checkoutsOfEitherPurpose.dealId, [...dealIds]),
           ),
         )
-        .groupBy(bookingCheckouts.dealId),
+        .groupBy(checkoutsOfEitherPurpose.dealId),
     () =>
       db
         .select({
-          dealId: bookingCheckouts.dealId,
-          cents: sql<string>`coalesce(sum(greatest(coalesce(${bookingCheckouts.settledTotalCents}, ${bookingCheckouts.totalCents}) - coalesce(${bookingCheckouts.taxCents}, 0), 0)), 0)`,
+          dealId: checkoutsOfEitherPurpose.dealId,
+          cents: sql<string>`coalesce(sum(greatest(coalesce(${checkoutsOfEitherPurpose.settledTotalCents}, ${checkoutsOfEitherPurpose.totalCents}) - coalesce(${checkoutsOfEitherPurpose.taxCents}, 0), 0)), 0)`,
         })
-        .from(bookingCheckouts)
-        // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+        .from(checkoutsOfEitherPurpose)
         .where(
           and(
-            eq(bookingCheckouts.shopId, shopId),
-            eq(bookingCheckouts.status, "completed"),
-            inArray(bookingCheckouts.dealId, [...dealIds]),
+            eq(checkoutsOfEitherPurpose.shopId, shopId),
+            eq(checkoutsOfEitherPurpose.status, "completed"),
+            inArray(checkoutsOfEitherPurpose.dealId, [...dealIds]),
           ),
         )
-        .groupBy(bookingCheckouts.dealId),
+        .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
   const outcomes = new Map<string, DealOutcome>();
   for (const row of seatRows) {

@@ -12,8 +12,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
-import { trips } from "./trips";
+import { peopleWithRemoved, shops } from "./core";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Two small records a departure leaves behind at the desk (batch 4): what was
@@ -48,16 +48,16 @@ export const lostItems = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id").references(() => bookings.id),
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     description: text("description").notNull(),
     status: lostItemStatus("status").notNull().default("open"),
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id, {
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-    resolvedByPersonId: uuid("resolved_by_person_id").references(() => people.id, {
+    resolvedByPersonId: uuid("resolved_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     /** The last time the owner was told, and how. Null until somebody taps Tell. */
@@ -107,9 +107,9 @@ export const departureNotes = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     body: text("body").notNull(),
-    sentByPersonId: uuid("sent_by_person_id").references(() => people.id, {
+    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     /** Seats it was addressed to, and how many of them a provider accepted. */
@@ -175,13 +175,13 @@ export const boardingObservations = pgTable(
     clientKey: text("client_key").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     observedAt: appNowTimestamp("observed_at").notNull(),
     state: boardingObservationState("state").notNull().default("pending"),
     /** Why the departure cannot take the diver back, while `conflict`. A code, never a sentence. */
     conflictCode: text("conflict_code"),
     settledAt: timestamp("settled_at", { withTimezone: true }),
-    dismissedByPersonId: uuid("dismissed_by_person_id").references(() => people.id),
+    dismissedByPersonId: uuid("dismissed_by_person_id").references(() => peopleWithRemoved.id),
   },
   (table) => [
     uniqueIndex("boarding_observations_client_key_unique").on(table.shopId, table.clientKey),

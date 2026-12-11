@@ -9,16 +9,17 @@ import {
   cards,
   type DiveSpecialty,
   diveSites,
+  includingRemoved,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripDives,
   tripLenses,
   tripRequirements,
   tripReviews,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -228,7 +229,7 @@ export async function seedHistory(
   // History-only divers keep the past fully isolated from today's board.
   const historicalDivers = HISTORY_DIVER_NAMES;
   const histPeople = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(
       historicalDivers.map((fullName, i) => ({
         shopId,
@@ -961,7 +962,7 @@ async function seedSailedTrips(
 ) {
   const where = await sailedTripPlaces(db, shopId);
   const histTrips = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       tripPlan.map((plan) => ({
         shopId,
@@ -1026,12 +1027,12 @@ async function equipHistoryBoats(
   const crewRoles = await db
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(personRoles.role, ["captain", "divemaster"]),
-        or(ne(personRoles.role, "captain"), eq(people.fullName, CAPTAIN_NAME)),
+        or(ne(personRoles.role, "captain"), eq(peopleWithRemoved.fullName, CAPTAIN_NAME)),
       ),
     );
   const historyCrew = (["captain", "divemaster"] as const).flatMap((role) => {

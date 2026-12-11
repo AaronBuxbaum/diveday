@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issuePartySeatClaims, openMinorSeatWaiver } from "@/features/bookings/seat-claims/store";
 import { fileScopedShopContext } from "@/test/db";
@@ -59,10 +59,10 @@ async function familyParty() {
 /** The seeded owner, who may merge. */
 async function ownerId(db: AppDb, shopId: string): Promise<string> {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return owner.id;
@@ -70,7 +70,7 @@ async function ownerId(db: AppDb, shopId: string): Promise<string> {
 
 /** A record the contact importer made: a name and nothing else. */
 async function importedRecord(db: AppDb, shopId: string, fullName: string): Promise<string> {
-  const [imported] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [imported] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!imported) throw new Error("imported person insert failed");
   await db.insert(personRoles).values({ personId: imported.id, role: "diver" });
   return imported.id;
@@ -130,9 +130,9 @@ describe("a seat's person stamped with the booking that made it (issue #2665)", 
       }),
     ).toMatchObject({ ok: true });
     const [row] = await db
-      .select({ createdByBookingId: people.createdByBookingId })
-      .from(people)
-      .where(eq(people.id, survivor));
+      .select({ createdByBookingId: peopleWithRemoved.createdByBookingId })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor));
     expect(row?.createdByBookingId).toBeNull();
     expect(await leadSignsFor(db, shop.id, lead.bookingId, mia.bookingId)).toEqual({
       signForMinor: false,
@@ -143,9 +143,9 @@ describe("a seat's person stamped with the booking that made it (issue #2665)", 
   it("stamps a name-only seat's new person with the booking that made it", async () => {
     const { db, mia } = await familyParty();
     const [row] = await db
-      .select({ createdByBookingId: people.createdByBookingId })
-      .from(people)
-      .where(eq(people.id, await personOfSeat(db, mia.bookingId)));
+      .select({ createdByBookingId: peopleWithRemoved.createdByBookingId })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, await personOfSeat(db, mia.bookingId)));
     expect(row?.createdByBookingId).toBe(mia.bookingId);
   });
 });

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   deliverWaiverBatch,
@@ -58,7 +58,10 @@ async function phoneOnlySeat() {
     .from(bookings)
     .where(eq(bookings.id, outcome.bookingId));
   if (!row) throw new Error("booking missing");
-  await db.update(people).set({ email: null, phone: PHONE }).where(eq(people.id, row.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ email: null, phone: PHONE })
+    .where(eq(peopleWithRemoved.id, row.personId));
   return { db, shop, tripId: trip.id, bookingId: outcome.bookingId };
 }
 

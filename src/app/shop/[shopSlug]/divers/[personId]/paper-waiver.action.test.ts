@@ -1,7 +1,15 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, orders, people, personRoles, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  orders,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  waiverRecords,
+} from "@/db/schema";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -54,7 +62,7 @@ async function diverOwingASignature(db: AppDb, shopId: string): Promise<string> 
   const rows = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), isNull(people.deletedAt), isNull(people.anonymizedAt)))
+    .where(and(eq(people.shopId, shopId), isNull(people.anonymizedAt)))
     .orderBy(people.fullName);
   const chosen = rows.find((row) => !signed.has(row.id));
   if (!chosen) throw new Error("seeded shop has nobody without a live waiver record");
@@ -101,9 +109,9 @@ async function clearEverythingElse(db: AppDb, shopId: string, personId: string) 
   await db.delete(orders).where(eq(orders.personId, personId));
   await db.delete(bookings).where(eq(bookings.personId, personId));
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ emergencyContactName: "Kojo Mensah", emergencyContactPhone: "+13055550177" })
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)));
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)));
 }
 
 function attested() {
@@ -155,7 +163,10 @@ describe("the last thing clearing", () => {
       const { db, shop, personId } = await context();
       await clearEverythingElse(db, shop.id, personId);
       // One thing left undone is enough — the moment is about the whole record.
-      await db.update(people).set({ emergencyContactPhone: "" }).where(eq(people.id, personId));
+      await db
+        .update(peopleWithRemoved)
+        .set({ emergencyContactPhone: "" })
+        .where(eq(peopleWithRemoved.id, personId));
 
       const to = await redirectedTo(() => recordPaper(personId, attested()));
 
@@ -194,7 +205,7 @@ describe("recording a paper waiver from the diver record", () => {
     // ADR exists: somebody hands the release over months before they book.
     const { db, shop } = await context();
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Paperwork Early Pat" })
       .returning();
     if (!person) throw new Error("failed to insert a diver");
@@ -244,7 +255,10 @@ describe("recording a paper waiver from the diver record", () => {
   it("hands back the medical tick, the co-signer and the relationship it refused", async () => {
     const { db, shop, personId } = await context();
     // A minor on the signing day, so the guardian half is drawn and submitted.
-    await db.update(people).set({ dateOfBirth: "2012-01-01" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "2012-01-01" })
+      .where(eq(peopleWithRemoved.id, personId));
 
     const form = new FormData();
     form.set("guardianName", "Ama Boateng");
@@ -283,10 +297,16 @@ describe("recording a paper waiver from the diver record", () => {
    */
   it("names the shared-name refusal instead of telling the desk to try again", async () => {
     const { db, shop, personId } = await context();
-    const [diver] = await db.select().from(people).where(eq(people.id, personId));
+    const [diver] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     if (!diver) throw new Error("diver missing");
     // A minor on the signing day, so the release needs a co-signature at all.
-    await db.update(people).set({ dateOfBirth: "2012-01-01" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "2012-01-01" })
+      .where(eq(peopleWithRemoved.id, personId));
 
     const form = attested();
     form.set("guardianName", diver.fullName);
@@ -327,7 +347,7 @@ describe("recording a paper waiver from the diver record", () => {
     // signing it off, applied to the diver it is about.
     const { db, shop } = await context();
     const [removed] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Removed Rita", deletedAt: new Date() })
       .returning();
     if (!removed) throw new Error("failed to insert a removed diver");

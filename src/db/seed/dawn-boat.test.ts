@@ -9,9 +9,9 @@ import {
   executedDives,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -32,8 +32,13 @@ describe("the seeded dawn boat's record", () => {
     const { db, shop } = await seededShopContext();
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("the demo has no dawn boat");
     return { db, shop, dawn };
   }
@@ -72,8 +77,8 @@ describe("the seeded dawn boat's record", () => {
     expect(crew.length).toBeGreaterThan(0);
     const counted = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, dawn.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, dawn.id));
     for (const { personId } of crew) {
       expect(
         counted
@@ -98,7 +103,10 @@ describe("the seeded dawn boat's record", () => {
     // The last count used to land on the
     // docking minute, with dive 2 still in the water at a quarter past eight.
     const { db, dawn } = await dawnBoat();
-    const counts = await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, dawn.id));
+    const counts = await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, dawn.id));
     const dives = await db.select().from(executedDives).where(eq(executedDives.tripId, dawn.id));
     for (const count of counts) {
       expect(count.occurredAt.getTime()).toBeLessThan(dawn.endsAt.getTime());
@@ -132,14 +140,14 @@ describe("the seeded dawn boat's record", () => {
   it("paired every diver it boarded before the lines came off (fourth review, item 52)", async () => {
     const { db, dawn } = await dawnBoat();
     const boarded = await db
-      .select({ bookingId: rollCallEvents.bookingId })
-      .from(rollCallEvents)
+      .select({ bookingId: rollCallEventsBothSubjects.bookingId })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, dawn.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "departure"),
-          eq(rollCallEvents.status, "boarded"),
+          eq(rollCallEventsBothSubjects.tripId, dawn.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.status, "boarded"),
         ),
       );
     expect(boarded.length).toBeGreaterThan(1);
@@ -163,12 +171,12 @@ describe("the seeded dawn boat's record", () => {
     const { db, shop, dawn } = await dawnBoat();
     const dockEvents = await db
       .select()
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, dawn.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.tripId, dawn.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       );
     const [turnedAway, undone] = dockEvents.filter((event) => event.status === "boarded");

@@ -925,6 +925,7 @@ export function PriceField({
   currency,
   locale,
   copy,
+  onCanonicalChange,
 }: {
   id?: string;
   name: string;
@@ -935,11 +936,8 @@ export function PriceField({
   locale: string;
   /** Words for the reading line under the box (`forgivingCopy`). */
   copy: ForgivingCopy;
+  onCanonicalChange?: (canonical: string) => void;
 }) {
-  // "95", "$95" and "95.00" are one figure (ADR 20260906-before-you-ask,
-  // decision 3): the box takes what a person types and settles to the scanned
-  // form, and the hidden control submits the major-unit figure the old number
-  // input sent, so the server sees no difference.
   return (
     <Field label={label} hint={hint}>
       <ForgivingInput
@@ -951,6 +949,7 @@ export function PriceField({
         copy={copy}
         defaultValue={cents === null ? "" : String(minorToMajor(cents, currency))}
         placeholder={currencySymbol(currency, locale)}
+        onCanonicalChange={onCanonicalChange}
       />
     </Field>
   );

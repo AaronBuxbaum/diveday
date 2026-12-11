@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { orderLineItems, orders, type people } from "@/db/schema";
+import { orderLineItems, orders, type peopleWithRemoved } from "@/db/schema";
 import { at } from "./clock";
 
 /** Ordinary walk-in and named counter purchases, recorded locally, not invoices. */
@@ -7,7 +7,7 @@ export async function seedCounterReceipts(
   db: DbExecutor,
   shopId: string,
   actorId: string,
-  customers: (typeof people.$inferSelect)[],
+  customers: (typeof peopleWithRemoved.$inferSelect)[],
 ): Promise<void> {
   const plans = [
     {

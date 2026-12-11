@@ -3,13 +3,20 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { activityEvents, boardingObservations, bookings, people, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  boardingObservations,
+  bookings,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   dismissBoardingObservation,
@@ -100,12 +107,12 @@ async function statusOf(db: AppDb, bookingId: string) {
 
 async function refusalLines(db: AppDb, bookingId: string) {
   return db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.bookingId, bookingId),
-        eq(activityEvents.code, "booking_no_show_undo_refused"),
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
       ),
     );
 }
@@ -131,7 +138,10 @@ describePostgres("dock sightings are measured against the seats actually held", 
       .set({ observedAt: new Date(BASE - 21 * MINUTE_MS) })
       .where(eq(boardingObservations.id, firstSighting));
     // Ten held of ten: both sightings wait on a full boat.
-    await pg.db.update(trips).set({ capacity: 10 }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set({ capacity: 10 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const now = new Date(BASE - 10 * MINUTE_MS);
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await stateOf(pg.db, firstSighting)).toEqual({ state: "conflict", code: "trip_full" });
@@ -154,11 +164,17 @@ describePostgres("dock sightings are measured against the seats actually held", 
     await release(pg.db, late);
     const sighting = await sight(pg.db, shopId, staffId, late);
     const now = new Date(BASE - 10 * MINUTE_MS);
-    await pg.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await stateOf(pg.db, sighting)).toEqual({ state: "conflict", code: "trip_cancelled" });
     // A called-off boat holds nobody's place: back on, with two held of three.
-    await pg.db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect((await heldSeatCounts(pg.db, shopId, trip.id)).aboard).toBe(2);
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await statusOf(pg.db, late)).toBe("booked");
@@ -239,9 +255,9 @@ describePostgres("boarding a turned-away seat at the gangway", () => {
     // Exactly one place free, the one this diver's own sighting is holding.
     const held = await heldSeatCounts(pg.db, shopId, tripId, { awaited: false });
     await pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: held.aboard + 1 })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     const boarded = await recordRollCall(pg.db, {
       shopId,
       tripId,
@@ -278,11 +294,14 @@ describePostgres("an erasure racing the allocation", () => {
     });
     const erasure = pg.connect().transaction(async (tx: DbExecutor) => {
       await tx
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.id, seat.personId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, seat.personId))
         .for("update");
-      await tx.update(people).set({ fullName: "Erased Diver" }).where(eq(people.id, seat.personId));
+      await tx
+        .update(peopleWithRemoved)
+        .set({ fullName: "Erased Diver" })
+        .where(eq(peopleWithRemoved.id, seat.personId));
       locked_();
       await held;
     });
@@ -299,10 +318,13 @@ describePostgres("an erasure racing the allocation", () => {
     }
     await Promise.all([erasure, settle]);
     const [line] = await pg.db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, late), eq(activityEvents.code, "booking_no_show_undone")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undone"),
+        ),
       );
     expect(line?.params).toMatchObject({ diver: "Erased Diver" });
   });
@@ -325,12 +347,12 @@ describePostgres("dismissing a sighting", () => {
       }),
     ).toBe(true);
     const lines = await pg.db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, late),
-          eq(activityEvents.code, "boarding_observation_dismissed"),
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "boarding_observation_dismissed"),
         ),
       );
     expect(lines).toHaveLength(1);

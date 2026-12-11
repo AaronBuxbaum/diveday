@@ -5,9 +5,17 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  cards,
+  courses,
+  tripRequirements,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -79,20 +87,23 @@ const { certifyDiverFromRosterAction } = await import("./course-actions");
  */
 async function seededTripId(db: AppDb, shopId: string): Promise<string> {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .innerJoin(tripRequirements, eq(tripRequirements.tripId, trips.id))
-    .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.status, "booked")))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .innerJoin(tripRequirements, eq(tripRequirements.tripId, tripsWithDeleted.id))
+    .innerJoin(
+      bookings,
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.status, "booked")),
+    )
     .where(
       and(
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         not(seatCheckedIn), // a seat still to come at the desk
-        isNull(trips.courseId),
+        isNull(tripsWithDeleted.courseId),
         isNotNull(tripRequirements.minimumCertificationLevel),
         eq(tripRequirements.requiresWaiver, true),
       ),
     )
-    .orderBy(trips.startsAt)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!trip) throw new Error("seeded shop has no gated non-course trip");
   return trip.id;
@@ -176,7 +187,10 @@ function requirementsForm(
 
 /** Strip a departure's price, to reach the unpriced-and-payment-gated state. */
 async function clearPrice(db: AppDb, tripId: string) {
-  await db.update(trips).set({ priceCents: null }).where(eq(trips.id, tripId));
+  await db
+    .update(tripsWithDeleted)
+    .set({ priceCents: null })
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 /** The count a `requirements-blocking` redirect reports, or 0 for the plain notice. */
@@ -367,14 +381,17 @@ describe("certifying from an intro session's roster", () => {
     const { db, shop, owner } = await context();
     const [seat] = await db
       .select({
-        tripId: trips.id,
-        courseId: trips.courseId,
+        tripId: tripsWithDeleted.id,
+        courseId: tripsWithDeleted.courseId,
         bookingId: bookings.id,
         personId: bookings.personId,
       })
-      .from(trips)
-      .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.status, "booked")))
-      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.courseId)))
+      .from(tripsWithDeleted)
+      .innerJoin(
+        bookings,
+        and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.status, "booked")),
+      )
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), isNotNull(tripsWithDeleted.courseId)))
       .limit(1);
     if (!seat?.courseId) throw new Error("seeded shop has no booked course session");
     await db.update(courses).set({ isIntroCourse: true }).where(eq(courses.id, seat.courseId));
@@ -402,16 +419,19 @@ describe("certifying from an intro session's roster", () => {
 describe("putting a canceled trip back on the board", () => {
   it("refuses a captain — canceling today's charter is the crew's call, un-canceling is not", async () => {
     const { db, shop, tripId, captain } = await context();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
     signIn(shop, captain);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=not-authorized`);
     const [after] = await db
-      .select({ status: trips.status })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(after?.status).toBe("cancelled");
   });
 
@@ -426,16 +446,19 @@ describe("putting a canceled trip back on the board", () => {
 
   it("lets an owner reinstate it", async () => {
     const { db, shop, tripId, owner } = await context();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
     signIn(shop, owner);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=reinstated`);
     const [after] = await db
-      .select({ status: trips.status })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(after?.status).toBe("scheduled");
   });
 });
@@ -812,7 +835,7 @@ describe("money on the trip page", () => {
    *
    * Found by `security-reviewer` after #714 shipped.
    */
-  it("refuses a captain moving a refunded booking back to paid", async () => {
+  it("a refunded seat stays final for a captain too", async () => {
     const { db, shop, tripId, captain, owner } = await context();
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
@@ -824,7 +847,7 @@ describe("money on the trip page", () => {
     signIn(shop, captain);
     const to = await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
 
-    expect(to).toContain("notice=not-authorized");
+    expect(to).toContain("notice=invalid");
     // And the row still says what the owner decided.
     const after = await getBookingPayment(db, shop.id, booking.id);
     expect(after?.status).toBe("refunded");
@@ -1097,6 +1120,11 @@ describe("money on the trip page", () => {
 async function activityLines(db: AppDb, bookingId: string, code: string) {
   return db
     .select()
-    .from(activityEvents)
-    .where(and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, code)));
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }

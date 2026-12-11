@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
@@ -16,25 +16,28 @@ async function fixture() {
     .select({
       id: bookings.id,
       personId: bookings.personId,
-      tripId: trips.id,
-      courseId: trips.courseId,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, nowDate()),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
     .limit(1);
   if (!seat?.courseId) throw new Error("course seat missing");
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("staff missing");
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db.update(bookings).set({ identityUnconfirmedAt: null }).where(eq(bookings.id, seat.id));
   const form = await createCourseForm(db, {
     shopId: shop.id,

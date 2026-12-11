@@ -27,7 +27,7 @@
  * Output is counts and ids, never a name, an email or a medical answer: the restored database holds
  * production's people, and this prints into a CI log.
  */
-import { and, asc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -36,7 +36,6 @@ import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
 import { isStaff, type Role } from "@/lib/accounts/authz";
@@ -79,14 +78,7 @@ async function departuresToRead(
   const next = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(
-      and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, now),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, now)))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   return { which: "next", departures: next };
@@ -114,7 +106,7 @@ async function stafferRecords(db: AppDb): Promise<Staffer[]> {
     const [person] = await db
       .select({ shopId: people.shopId })
       .from(people)
-      .where(and(eq(people.id, personId), isNull(people.deletedAt)))
+      .where(eq(people.id, personId))
       .limit(1);
     if (!person || seen.has(person.shopId)) continue;
     const [shop] = await db

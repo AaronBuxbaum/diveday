@@ -6,9 +6,10 @@ import {
   incidentReportPeople,
   incidentReports,
   people,
+  peopleWithRemoved,
   personRoles,
   staffReplies,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
   waiverTemplates,
@@ -89,7 +90,6 @@ async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         staffIds.length > 0 ? notInArray(people.id, staffIds) : undefined,
       ),
@@ -103,7 +103,7 @@ async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
 /** A manager who is *not* an owner — the role that separates "remove" from "erase". */
 async function makeManager(db: AppDb, shopId: string): Promise<string> {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Morgan Manager", email: "morgan.manager@demo.invalid" })
     .returning();
   if (!person) throw new Error("failed to insert manager");
@@ -118,7 +118,7 @@ async function makeManager(db: AppDb, shopId: string): Promise<string> {
 }
 
 async function personRow(db: AppDb, personId: string) {
-  const [row] = await db.select().from(people).where(eq(people.id, personId));
+  const [row] = await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, personId));
   if (!row) throw new Error("person vanished");
   return row;
 }
@@ -285,9 +285,9 @@ describe("erasing a diver's personal and medical data", () => {
     signIn(shop, owner);
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no departure");
     const [report] = await db
@@ -450,7 +450,6 @@ describe("answering a diver from their record", () => {
       .where(
         and(
           eq(people.shopId, shopId),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
           isNotNull(people.email),
           staffIds.length > 0 ? notInArray(people.id, staffIds) : undefined,
@@ -536,7 +535,7 @@ describe("merging two diver records", () => {
   async function makeStaffer(db: AppDb, shopId: string, role: "divemaster" | "instructor") {
     const email = `${role}.merge@demo.invalid`;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Merge ${role}`, email })
       .returning();
     if (!person) throw new Error(`failed to insert ${role}`);
@@ -553,7 +552,7 @@ describe("merging two diver records", () => {
       const actor = role === "captain" ? captain : await makeStaffer(db, shop.id, role);
       const before = await personRow(db, diver);
       const [twin] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: before.fullName, phone: before.phone })
         .returning();
       if (!twin) throw new Error("twin insert failed");
@@ -578,7 +577,7 @@ describe("a form posted on a record merged away while it was open", () => {
     const { db, shop, owner } = await context();
     // Two fresh records with nothing that would make the merge pause.
     const [gone, kept] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
         { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },

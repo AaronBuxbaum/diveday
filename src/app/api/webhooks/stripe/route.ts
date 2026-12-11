@@ -15,6 +15,7 @@ import {
 } from "@/features/platform/webhook-events";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/money/payments/stripe-keys";
+import { liveEnvironment, readEnv } from "@/lib/platform/env";
 import { errorCauseTokens, errorClassToken } from "@/lib/platform/error-token";
 import { type LogContext, log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -22,7 +23,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function POST(request: Request) {
   const payload = await request.text();
   const signature = request.headers.get("stripe-signature");
-  let verification = verifyStripeWebhook(payload, signature, process.env.STRIPE_WEBHOOK_SECRET);
+  let verification = verifyStripeWebhook(payload, signature, readEnv("STRIPE_WEBHOOK_SECRET"));
   // Which secret actually verified the signature — used below to refuse a
   // livemode mismatch (security review finding, specialist-optimization-audit
   // §5): a correctly-signed *test-mode* event must never reach the handlers
@@ -31,12 +32,12 @@ export async function POST(request: Request) {
 
   if (
     (verification.status === "not_configured" || verification.status === "invalid_signature") &&
-    process.env.STRIPE_TEST_WEBHOOK_SECRET
+    readEnv("STRIPE_TEST_WEBHOOK_SECRET")
   ) {
     const testVerification = verifyStripeWebhook(
       payload,
       signature,
-      process.env.STRIPE_TEST_WEBHOOK_SECRET,
+      readEnv("STRIPE_TEST_WEBHOOK_SECRET"),
     );
     if (testVerification.status === "verified" || verification.status === "not_configured") {
       verification = testVerification;
@@ -138,7 +139,7 @@ export async function POST(request: Request) {
   const sourceLookup = await paymentSourceAhead(
     db,
     paymentIntentToResolve(event),
-    paymentSourceLookupFromEnvironment(process.env, fetch, { livemode: expectedLivemode }),
+    paymentSourceLookupFromEnvironment(liveEnvironment(), fetch, { livemode: expectedLivemode }),
   );
   let handlerError: { error: unknown } | null = null;
   const delivery = await db
@@ -231,8 +232,8 @@ async function reportToSentry(
 /** Whether this deployment moves real money: any one sign is enough. */
 function takesRealMoney(): boolean {
   return (
-    Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim()) ||
+    Boolean(readEnv("STRIPE_WEBHOOK_SECRET")?.trim()) ||
     platformKeyIsLive() ||
-    process.env.VERCEL_ENV === "production"
+    readEnv("VERCEL_ENV") === "production"
   );
 }

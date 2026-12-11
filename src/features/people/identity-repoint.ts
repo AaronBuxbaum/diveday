@@ -3,19 +3,23 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   lostItems,
   notificationSendQueue,
   people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { nowDate } from "@/lib/time/clock";
@@ -66,7 +70,6 @@ export async function otherSameNamePeople(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
         inArray(sql<string>`lower(trim(${people.fullName}))`, keys),
@@ -223,12 +226,15 @@ async function repointInTransaction(
       tripId: bookings.tripId,
       personId: bookings.personId,
       bookedAs: bookings.identityBookedAs,
-      tripStatus: trips.status,
-      tripDeletedAt: trips.deletedAt,
-      endsAt: trips.endsAt,
+      tripStatus: tripsWithDeleted.status,
+      tripDeletedAt: tripsWithDeleted.deletedAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .where(
       and(
         eq(bookings.id, input.bookingId),
@@ -241,16 +247,23 @@ async function repointInTransaction(
   if (!booking) return { refused: "not_held" };
   const personIds = [booking.personId, input.toPersonId].sort();
   await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, input.shopId), inArray(people.id, personIds), livePerson()))
-    .orderBy(asc(people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, personIds),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
+    .orderBy(asc(peopleWithRemoved.id))
     .for("no key update");
-  const [lockedBooking] = await tx
-    .select({ personId: bookings.personId, tripId: bookings.tripId })
-    .from(bookings)
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-    .for("update");
+  const [lockedBooking] = await lockSeatRows(
+    tx
+      .select({ personId: bookings.personId, tripId: bookings.tripId })
+      .from(bookings)
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+  );
   if (
     !lockedBooking ||
     lockedBooking.personId !== booking.personId ||
@@ -274,19 +287,17 @@ async function repointInTransaction(
   // this tap either lands first and refuses it, or waits for it.
   const named = await tx
     .select({
-      id: people.id,
-      fullName: people.fullName,
-      deletedAt: people.deletedAt,
-      anonymizedAt: people.anonymizedAt,
-      mergedIntoPersonId: people.mergedIntoPersonId,
+      id: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      deletedAt: peopleWithRemoved.deletedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
     })
-    .from(people)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
-      // diveday:allow-deleted-people: both rows by id, read with their removal
-      // columns so the refusal below can name a removed, erased or merged record.
       and(
-        eq(people.shopId, input.shopId),
-        inArray(people.id, [booking.personId, input.toPersonId]),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, [booking.personId, input.toPersonId]),
       ),
     );
   const from = named.find((row) => row.id === booking.personId);
@@ -309,24 +320,30 @@ async function repointInTransaction(
   requested.delete(input.bookingId);
   const candidates =
     requested.size > 0
-      ? await tx
-          .select({ bookingId: bookings.id, tripId: bookings.tripId, endsAt: trips.endsAt })
-          .from(bookings)
-          .innerJoin(trips, eq(trips.id, bookings.tripId))
-          .where(
-            and(
-              eq(bookings.shopId, input.shopId),
-              eq(bookings.personId, booking.personId),
-              ne(bookings.id, input.bookingId),
-              isNotNull(bookings.identityUnconfirmedAt),
-              seatNotCancelled,
-              sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
-              eq(trips.shopId, input.shopId),
-              eq(trips.status, "scheduled"),
-              liveTrip(),
+      ? await lockSeatRows(
+          tx
+            .select({
+              bookingId: bookings.id,
+              tripId: bookings.tripId,
+              endsAt: tripsWithDeleted.endsAt,
+            })
+            .from(bookings)
+            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+            .where(
+              and(
+                eq(bookings.shopId, input.shopId),
+                eq(bookings.personId, booking.personId),
+                ne(bookings.id, input.bookingId),
+                isNotNull(bookings.identityUnconfirmedAt),
+                seatNotCancelled,
+                sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
+                eq(tripsWithDeleted.shopId, input.shopId),
+                eq(tripsWithDeleted.status, "scheduled"),
+                isNull(tripsWithDeleted.deletedAt),
+              ),
             ),
-          )
-          .for("update", { of: bookings })
+          { of: bookings },
+        )
       : [];
   const siblings = movableSameNameSeats(
     booking.tripId,

@@ -3,12 +3,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { people } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { armClaudeFixtures, claudeFixturesArmed } from "@/features/ai/assists/e2e-fixtures";
 import {
-  e2eTestRouteAuthorized,
+  defineTestRoute,
   holdNonDemoFixture,
   requireDemoTenant,
   takeNonDemoFixture,
@@ -94,8 +94,7 @@ const bodySchema = z
   // A minted shop names its own slug (`mint.slug`); the two never meet.
   .refine(({ slug, mint }) => !(slug && mint));
 
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const POST = defineTestRoute(async (request) => {
   const text = await request.text().catch(() => "");
   let raw: unknown = {};
   if (text.trim()) {
@@ -156,10 +155,10 @@ export async function POST(request: Request) {
     // One of the shop's own people, for the rows that name who acted. Which one
     // does not matter to any fact; that it belongs to this shop does.
     const [actor] = await db
-      .select({ id: people.id })
-      .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-      .where(eq(people.shopId, shop.id))
-      .orderBy(people.createdAt)
+      .select({ id: peopleWithRemoved.id })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(peopleWithRemoved.createdAt)
       .limit(1);
     if (!actor) return NextResponse.json({ error: "not_seeded" }, { status: 409 });
     try {
@@ -186,7 +185,7 @@ export async function POST(request: Request) {
     ...(minted ? { ownerEmail: minted.ownerEmail, password: DEMO_BYPASS_PASSWORD } : {}),
     values,
   });
-}
+});
 
 /**
  * Drop a shop this door minted, named by `?slug=`. Refuses the canonical
@@ -195,8 +194,7 @@ export async function POST(request: Request) {
  * clear a minted shop anyway, but dropping it here charges the cascade to the
  * test that asked for the shop rather than to the next test's budget.
  */
-export async function DELETE(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const DELETE = defineTestRoute(async (request) => {
   // A capture owns its setup link, not an arbitrary real-shop slug. The
   // server remembers which links its setupLink fact minted.
   if (request.headers.get("content-type")?.includes("application/json")) {
@@ -221,4 +219,4 @@ export async function DELETE(request: Request) {
   if (!shop.isDemo && !armed && !ours) return NextResponse.json({ ok: true, dropped: false });
   await db.transaction(async (tx) => deleteDemoShopCascade(tx, shop.id));
   return NextResponse.json({ ok: true, dropped: true });
-}
+});

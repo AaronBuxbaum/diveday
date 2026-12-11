@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, diveSites, shops, trips } from "@/db/schema/index";
+import { courses, diveSites, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -256,7 +256,10 @@ describe("publicRouteLookup", () => {
     // 404s a deleted row, so refusing it here matches
     // the page rather than overruling it.
     const removed = await aDeparture();
-    await ctx.db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, removed));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, removed));
     await expect(
       routeExists(ctx.db, { kind: "trip", shopSlug: ctx.shop.slug, tripId: removed }),
     ).resolves.toBe(false);

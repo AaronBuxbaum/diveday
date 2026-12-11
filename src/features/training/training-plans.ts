@@ -1,16 +1,24 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import {
   readTrainingEnrollments,
   teachesSessionAsRostered,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { livePerson, liveTrip } from "@/db/trips/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
@@ -41,14 +49,20 @@ export async function setTrainingPlanAssignment(
     if (!roles || !canConfigureTrips(roles)) return { ok: false };
     const [trip] = await tx
       .select({
-        id: trips.id,
-        status: trips.status,
-        endsAt: trips.endsAt,
-        startsAt: trips.startsAt,
-        courseId: trips.courseId,
+        id: tripsWithDeleted.id,
+        status: tripsWithDeleted.status,
+        endsAt: tripsWithDeleted.endsAt,
+        startsAt: tripsWithDeleted.startsAt,
+        courseId: tripsWithDeleted.courseId,
       })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip || trip.status === "cancelled" || hasReturned(trip.endsAt, nowDate()))
@@ -97,7 +111,6 @@ export async function setTrainingPlanAssignment(
         and(
           eq(tripAssignments.tripId, input.tripId),
           eq(people.shopId, input.shopId),
-          livePerson(),
           isNull(people.anonymizedAt),
         ),
       );
@@ -149,28 +162,29 @@ export async function setTrainingPlanAssignment(
           ),
         );
     } else {
-      const [seat] = await tx
-        .select({
-          enrollmentId: bookings.trainingEnrollmentBookingId,
-          status: bookings.status,
-          personId: bookings.personId,
-          participantType: bookings.participantType,
-          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        })
-        .from(bookings)
-        .innerJoin(people, eq(people.id, bookings.personId))
-        .where(
-          and(
-            eq(bookings.id, input.subject.bookingId),
-            eq(bookings.tripId, input.tripId),
-            eq(bookings.shopId, input.shopId),
-            eq(people.shopId, input.shopId),
-            livePerson(),
-            isNull(people.anonymizedAt),
+      const [seat] = await lockSeatRows(
+        tx
+          .select({
+            enrollmentId: bookings.trainingEnrollmentBookingId,
+            status: bookings.status,
+            personId: bookings.personId,
+            participantType: bookings.participantType,
+            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          })
+          .from(bookings)
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+          .where(
+            and(
+              eq(bookings.id, input.subject.bookingId),
+              eq(bookings.tripId, input.tripId),
+              eq(bookings.shopId, input.shopId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+              isNull(peopleWithRemoved.deletedAt),
+              isNull(peopleWithRemoved.anonymizedAt),
+            ),
           ),
-        )
-        .limit(1)
-        .for("update", { of: bookings });
+        { of: bookings },
+      );
       if (!seat || seat.status === "cancelled" || seat.identityUnconfirmedAt || !seat.enrollmentId)
         return { ok: false };
       const enrollment =
@@ -234,7 +248,6 @@ export async function readTrainingPlan(db: DbExecutor, shopId: string, tripId: s
           and(
             eq(trips.shopId, shopId),
             eq(trips.id, tripId),
-            liveTrip(),
             isNotNull(tripAssignments.trainingPlanInstructorPersonId),
           ),
         ),
@@ -251,7 +264,6 @@ export async function readTrainingPlan(db: DbExecutor, shopId: string, tripId: s
             eq(bookings.shopId, shopId),
             eq(trips.shopId, shopId),
             eq(trips.id, tripId),
-            liveTrip(),
             isNotNull(bookings.trainingPlanInstructorPersonId),
           ),
         ),

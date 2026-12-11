@@ -2,7 +2,6 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { rollCallDeckCounts, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
 import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DECK_COUNT_MAX } from "./rules";
 
@@ -39,7 +38,7 @@ export async function recordDeckCount(
   const [trip] = await db
     .select({ plannedDives: trips.plannedDives })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "trip_not_found" };
   if (!isRollCallCheckpoint(input.checkpoint, trip.plannedDives)) {

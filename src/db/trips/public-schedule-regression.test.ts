@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -16,7 +16,10 @@ it("refuses a public booking at the departure time", async () => {
     (trip) => trip.booked < trip.sellableCapacity,
   );
   if (!open) throw new Error("expected an open departure");
-  await db.update(trips).set({ startsAt: nowDate() }).where(eq(trips.id, open.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ startsAt: nowDate() })
+    .where(eq(tripsWithDeleted.id, open.id));
   expect(
     await createBooking(db, {
       actor: "public",
@@ -84,11 +87,14 @@ it("filters diver-only trips by their remaining diver seats while retaining mixe
     capacity: 10,
   });
   if (!only || !mixed) throw new Error("trip creation failed");
-  await db.update(trips).set({ diverCapacity: 1 }).where(eq(trips.id, only.id));
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
+    .set({ diverCapacity: 1 })
+    .where(eq(tripsWithDeleted.id, only.id));
+  await db
+    .update(tripsWithDeleted)
     .set({ diverCapacity: 1, snorkelerPriceCents: 0 })
-    .where(eq(trips.id, mixed.id));
+    .where(eq(tripsWithDeleted.id, mixed.id));
   for (const trip of [only, mixed]) {
     const result = await createBooking(db, {
       actor: "staff",

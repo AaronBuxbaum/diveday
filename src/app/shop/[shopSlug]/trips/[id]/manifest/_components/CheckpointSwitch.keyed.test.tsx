@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Profiler } from "react";
+import { afterEach, expect, it } from "vitest";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { CheckpointSwitch } from "./CheckpointSwitch";
+import { t } from "./diver-roll-call-test-fixtures";
+import { tripManifest } from "./manifest-page-test-fixtures";
+
+afterEach(cleanup);
+
+const manifests: TripManifest[] = (
+  ["departure", "after_dive_1", "after_dive_2"] as RollCallCheckpoint[]
+).map((checkpoint) =>
+  tripManifest({
+    checkpoint,
+    summary: {
+      ...tripManifest().summary,
+      totalDivers: 8,
+      awaiting: checkpoint === "after_dive_1" ? 2 : 0,
+    },
+  }),
+);
+
+it("never draws the last checkpoint's question on the checkpoint it opened", () => {
+  const promptInEachCommit: boolean[] = [];
+  const recordCommit = () => promptInEachCommit.push(screen.queryByRole("alert") !== null);
+  const at = (checkpoint: RollCallCheckpoint) => (
+    <Profiler id="switch" onRender={recordCommit}>
+      <CheckpointSwitch
+        manifests={manifests}
+        checkpoint={checkpoint}
+        shopSlug="blue-mantis"
+        tripId="trip-1"
+        t={t}
+      />
+    </Profiler>
+  );
+  const { rerender } = render(at("after_dive_1"));
+  const dive2 = screen.getAllByRole("link")[2];
+  if (!dive2) throw new Error("expected the dive 2 link");
+  fireEvent.click(dive2);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  promptInEachCommit.length = 0;
+  rerender(at("after_dive_2"));
+
+  expect(promptInEachCommit.length).toBeGreaterThan(0);
+  expect(promptInEachCommit).not.toContain(true);
+});

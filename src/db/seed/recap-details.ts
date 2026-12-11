@@ -5,13 +5,15 @@ import {
   computerDives,
   computerImportBatches,
   executedDives,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripRecapPhotos,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -30,8 +32,7 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, nowDate()),
-        notRehearsal(),
-        liveTrip(),
+        notRehearsal(trips),
       ),
     )
     .orderBy(desc(trips.endsAt))
@@ -49,9 +50,15 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
   ];
   for (const [index, trip] of returned.entries()) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ recapShoutout: notes[index % notes.length] })
-      .where(and(eq(trips.shopId, shopId), eq(trips.id, trip.id), isNull(trips.recapShoutout)));
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.id, trip.id),
+          isNull(tripsWithDeleted.recapShoutout),
+        ),
+      );
     await db
       .update(executedDives)
       .set({
@@ -73,9 +80,12 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
     const [member] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, trip.id))
-      .orderBy(asc(tripAssignments.tripRole), asc(people.fullName))
+      .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);
     const photos = ["crew-boat.webp", "crew-rinse.webp", "crew-reef.webp"];
     if (index < photos.length) {

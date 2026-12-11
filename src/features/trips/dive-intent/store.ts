@@ -1,7 +1,7 @@
-import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import {
   type DiveIntent,
@@ -19,7 +19,7 @@ import {
  * (`src/features/trips/dive-intent/labels.ts`).
  *
  * `bookings` carries its own `shop_id` (CR-007), so the tenant filter is
- * direct; the join to `trips` is there for `liveTrip()` alone, so a departure
+ * direct; the join to `trips` is there for the `trips` view alone, so a departure
  * a shop took off the board cannot go on speaking through its old seats.
  *
  * The grouping happens in SQL and the ordered projection is shared with the
@@ -48,10 +48,12 @@ export async function diveIntentTallyForTrips(
   const rows = await db
     .select({ tripId: bookings.tripId, intent: bookings.diveIntent, seats: count(bookings.id) })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+    )
     .where(
       and(
-        liveTrip(),
         eq(bookings.shopId, shopId),
         inArray(bookings.tripId, [...tripIds]),
         seatNotCancelled,

@@ -37,6 +37,7 @@ describe("demoQuietKey", () => {
    * still carries it marks nothing until the new one is set.
    */
   it("does not read the retired onboard setup key", () => {
+    // @ts-expect-error ONBOARD_SETUP_KEY has no row in config/env-registry.mjs
     expect(demoQuietKey({ NODE_ENV: "production", ONBOARD_SETUP_KEY: KEY })).toBeNull();
   });
 });

@@ -13,24 +13,24 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { packageOrderStillBacks } from "@/db/money/dive-packages";
 import { queryAll } from "@/db/platform/query-helpers";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   divePackageEntitlements,
   divePackages,
   importedPaymentHistory,
+  includingDeleted,
   orderLineItems,
   orders,
   paymentDisputes,
-  trips,
+  tripsWithDeleted,
   workOrderBills,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -90,7 +90,6 @@ export type MonthMoneyDetail = {
   counterTaxIncludedCents: number;
 };
 
-/** Same set the roster and every other report figure count as "on the boat". */
 const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
 /** An order the shop still holds money on; a fully refunded one holds none. */
 const KEPT_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
@@ -200,18 +199,16 @@ async function moneyOut(
     .where(and(eq(orders.shopId, shopId), gte(orders.paidAt, startUtc), lt(orders.paidAt, endUtc)));
   const [checkoutMoney] = await db
     .select({
-      refunded: sql<string>`coalesce(sum(${bookingCheckouts.refundedCents}), 0)`,
-      discounted: sql<string>`coalesce(sum(${bookingCheckouts.discountOffCents}), 0)`,
+      refunded: sql<string>`coalesce(sum(${fareCheckouts.refundedCents}), 0)`,
+      discounted: sql<string>`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`,
     })
-    .from(bookingCheckouts)
+    .from(fareCheckouts)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        // Fares only; tips are their own line in the month's figures.
-        fareCheckout(),
-        gte(bookingCheckouts.completedAt, startUtc),
-        lt(bookingCheckouts.completedAt, endUtc),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+        gte(fareCheckouts.completedAt, startUtc),
+        lt(fareCheckouts.completedAt, endUtc),
       ),
     );
   const [lostDisputes] = await db
@@ -265,14 +262,17 @@ async function moneyParts(
       amountPaidCents: orders.amountPaidCents,
       totalCents: orders.totalCents,
       workOrder: sql<boolean>`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
     .from(orderLineItems)
     .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
     // diveday:allow-rehearsal: money only, and a rehearsal can never be
     // invoiced (`issueOrder` refuses its seats).
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(orderLineItems.shopId, shopId),
@@ -287,33 +287,34 @@ async function moneyParts(
   // and its pass-through nowhere.
   const checkoutSeats = await db
     .select({
-      tripCents: sql<number>`coalesce(${bookingCheckoutBookings.tripCents}, ${bookingCheckouts.amountPerDiverCents})`,
-      gearCents: bookingCheckoutBookings.gearCents,
-      totalCents: bookingCheckouts.totalCents,
-      settledTotalCents: bookingCheckouts.settledTotalCents,
-      taxCents: bookingCheckouts.taxCents,
-      refundedCents: bookingCheckouts.refundedCents,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      tripCents: sql<number>`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      totalCents: fareCheckouts.totalCents,
+      settledTotalCents: fareCheckouts.settledTotalCents,
+      taxCents: fareCheckouts.taxCents,
+      refundedCents: fareCheckouts.refundedCents,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
-    .from(bookingCheckoutBookings)
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
-      bookingCheckouts,
+      fareCheckouts,
       and(
-        eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-        eq(bookingCheckouts.shopId, shopId),
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
       ),
     )
     // diveday:allow-rehearsal: money only, and a rehearsal can never be
     // checked out (`startBookingCheckout` refuses it).
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        // Fares only; tips are their own line in the month's figures.
-        fareCheckout(),
-        gte(bookingCheckouts.completedAt, startUtc),
-        lt(bookingCheckouts.completedAt, endUtc),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+        gte(fareCheckouts.completedAt, startUtc),
+        lt(fareCheckouts.completedAt, endUtc),
       ),
     );
 
@@ -326,15 +327,21 @@ async function moneyParts(
   const markedSeats = await db
     .select({
       amountCents: sql<number>`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
     .from(bookingPayments)
     .innerJoin(
       bookings,
       and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: a departure with a booking cannot be deleted (`deleteTrip`'s `has_roster`), and money marked is money taken; a cleared rehearsal is left out by `notRehearsal()`.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), notRehearsal()))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(
+        eq(tripsWithDeleted.id, bookings.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        notRehearsal(tripsWithDeleted),
+      ),
+    )
     .where(
       and(
         eq(bookingPayments.shopId, shopId),
@@ -512,7 +519,7 @@ async function returningDivers(
       total: countDistinct(bookings.personId),
       returning: sql<number>`count(distinct ${bookings.personId}) filter (where exists (
         select 1 from ${bookings} as earlier
-        join ${trips} as earlier_trip on earlier_trip.id = earlier.trip_id
+        join ${tripsWithDeleted} as earlier_trip on earlier_trip.id = earlier.trip_id
         where earlier.shop_id = ${shopId}
           and earlier.person_id = ${bookings.personId}
           and earlier.status = 'booked'
@@ -524,16 +531,19 @@ async function returningDivers(
       ))`,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
-        ne(trips.status, "cancelled"),
-        liveTrip(),
-        notRehearsal(),
-        gte(trips.startsAt, startUtc),
-        lt(trips.startsAt, endUtc),
+        ne(tripsWithDeleted.status, "cancelled"),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+        gte(tripsWithDeleted.startsAt, startUtc),
+        lt(tripsWithDeleted.startsAt, endUtc),
       ),
     );
   return { total: Number(row?.total ?? 0), returning: Number(row?.returning ?? 0) };

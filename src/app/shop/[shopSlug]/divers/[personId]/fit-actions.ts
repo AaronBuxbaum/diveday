@@ -5,7 +5,8 @@ import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/account
 import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/gear/rental-fit";
 import { defineAction, land } from "@/features/platform/server-action";
 import { canOverrideGearRequest, isStaff } from "@/lib/accounts/authz";
-import { RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/gear/rentals";
+import { rentalFitTextFields } from "@/lib/gear/rental-fit-text";
+import { suitFlagsFromPost } from "@/lib/gear/rentals";
 import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
 
 const needsStaffFitSchema = z.object({
@@ -35,14 +36,7 @@ const profileSchema = z.object({
   //. `.default("")` parses, and then blanks a stored size for
   // every item the shop does not currently offer, which is the destructive
   // half of the same bug; `recordRentalFit` leaves an absent size alone instead.
-  bcdSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  wetsuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  drysuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  hoodSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  gloveSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  bootSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  finSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  weightPreference: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.weightPreference).optional(),
+  ...rentalFitTextFields,
 });
 
 export const saveProfileAction = defineAction({

@@ -4,14 +4,14 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/boarding/manifests";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
-  rollCallEvents,
-  trips,
+  rollCallEventsBothSubjects,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -104,16 +104,16 @@ describe("counter check-in", () => {
     // reads as "on file" and is unreachable in an incident, so it counts as
     // missing (the same test Today's Contact rows apply).
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: null })
-      .where(eq(people.id, subject.personId));
+      .where(eq(peopleWithRemoved.id, subject.personId));
     const nameOnly = await listCheckInQueue(db, shop.id, { query: subject.personName });
     expect(nameOnly[0]?.missingEmergencyContact).toBe(true);
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: "+1 305 555 0142" })
-      .where(eq(people.id, subject.personId));
+      .where(eq(peopleWithRemoved.id, subject.personId));
     const reachable = await listCheckInQueue(db, shop.id, { query: subject.personName });
     expect(reachable[0]?.missingEmergencyContact).toBe(false);
   });
@@ -418,8 +418,12 @@ describe("counter check-in", () => {
      * undo adds none.
      */
     const trailCount = async () =>
-      (await db.select().from(activityEvents).where(eq(activityEvents.bookingId, booking.id)))
-        .length;
+      (
+        await db
+          .select()
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.bookingId, booking.id))
+      ).length;
     const before = await trailCount();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id });
     expect(issued.ok).toBe(true);
@@ -510,7 +514,10 @@ describe("searching the counter by phone", () => {
 
   it("finds the booked diver however the number is typed", async () => {
     const { db, shop, booking, personName } = await context();
-    await db.update(people).set({ phone: stored }).where(eq(people.id, booking.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: stored })
+      .where(eq(peopleWithRemoved.id, booking.personId));
     expect(displayStoredPhone(stored)).toBe(onScreen);
 
     for (const query of [onScreen, typed, stored]) {
@@ -574,9 +581,9 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     const before = new Set(
       (
         await base.db
-          .select({ id: activityEvents.id })
-          .from(activityEvents)
-          .where(eq(activityEvents.bookingId, base.booking.id))
+          .select({ id: activityEventsAllAudiences.id })
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.bookingId, base.booking.id))
       ).map((row) => row.id),
     );
     return { ...base, before };
@@ -589,8 +596,8 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
   ) {
     const rows = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, bookingId));
     return rows.filter((row) => !before.has(row.id));
   }
 
@@ -603,7 +610,10 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     const { db, shop, staff, booking, before } = await readyContext();
     // `deleteDiver`'s soft delete, which touches nothing but this column — the
     // staff roles that authorized them are all still sitting there.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     await expect(
       checkInBooking(db, {
@@ -777,8 +787,8 @@ describe("a counter arrival queued with no signal", () => {
     expect(boarded.has(booking.id)).toBe(false);
     const rollCall = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, booking.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, booking.id));
     expect(rollCall).toHaveLength(0);
     const [queue] = await listCheckInQueue(db, shop.id, { query: booking.id });
     expect(queue).toMatchObject({ bookingStatus: "booked", checkedIn: true, boarded: false });
@@ -1048,9 +1058,9 @@ describe("a counter arrival queued with no signal", () => {
   it("applies a queued arrival for a departure that has already sailed", async () => {
     const { db, shop, reef, staff, booking } = await readySeat();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 3 * HOUR) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     await expect(
       checkInBooking(db, {
@@ -1161,7 +1171,10 @@ describe("a counter arrival queued with no signal", () => {
     expect(arrivals.map((row) => row.status)).toEqual(["arrived"]);
     // The refusal read roll call and wrote nothing there.
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.bookingId, booking.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, booking.id)),
     ).toHaveLength(1);
   });
 

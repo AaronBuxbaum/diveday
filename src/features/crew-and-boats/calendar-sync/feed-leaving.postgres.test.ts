@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -29,7 +29,7 @@ async function shopWithStaff(db: AppDb, roles: Role[]) {
   const make = async (label: string, staffRoles: Role[]) => {
     const email = `${label}-${suffix}@example.com`;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: label, email })
       .returning();
     if (!person) throw new Error("person insert returned no row");

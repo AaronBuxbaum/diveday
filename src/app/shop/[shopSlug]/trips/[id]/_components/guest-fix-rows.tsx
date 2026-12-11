@@ -334,7 +334,6 @@ function seatRemedyControl(
   remedy: FixRemedy,
   seat: Seat,
   t: RosterRowContext["t"],
-  shopSlug: string,
 ): { control: FixListRow["control"]; openLabel?: string } | null {
   const { helpRequest: request, order } = seat;
   if (remedy === "arrange_help" && request) {
@@ -358,7 +357,6 @@ function seatRemedyControl(
     return {
       control: (
         <PaymentActionControl
-          shopSlug={shopSlug}
           orderId={order.id}
           hostedInvoiceUrl={order.hostedInvoiceUrl}
           copy={paymentActionCopy(t)}
@@ -487,7 +485,7 @@ export function guestFixRows(
         // The opened guest's certification line carries the same door.
         panelHoldsControl: true,
       };
-    const remote = seat ? seatRemedyControl(remedy, seat, t, trip.shopSlug) : null;
+    const remote = seat ? seatRemedyControl(remedy, seat, t) : null;
     if (remote) return remote;
     if (remedy === "take_payment" && seat?.owed)
       return { openLabel: t("trips.fixList.remedy.takeAmount", { amount: seat.owed }) };

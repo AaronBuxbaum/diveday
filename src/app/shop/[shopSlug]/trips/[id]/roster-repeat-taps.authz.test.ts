@@ -2,7 +2,6 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { setBookingPayment } from "@/db/money/payments";
 import { bookings, cards, courses, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
@@ -88,7 +87,6 @@ describe("a second tap on Certify", () => {
         and(
           eq(trips.shopId, shopId),
           isNotNull(trips.courseId),
-          liveTrip(),
           eq(bookings.participantType, "diver"),
           isNull(bookings.identityUnconfirmedAt),
         ),

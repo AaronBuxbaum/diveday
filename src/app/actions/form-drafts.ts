@@ -1,9 +1,9 @@
 "use server";
 
+import { z } from "zod";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { discardFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
+import { defineAnswer } from "@/features/platform/server-action";
 import { isFormDraftKind } from "@/lib/platform/form-drafts";
 
 type DraftOrigin = Pick<DiveDaySession["user"], "shopId" | "personId" | "sessionId">;
@@ -24,25 +24,33 @@ function sameOrigin(origin: DraftOrigin, session: DiveDaySession): boolean {
  * session, so a queued old form cannot write or discard after account changes.
  * Bound values are only a precondition; they never authorize a database target.
  */
-export async function saveFormDraftAction(
-  origin: DraftOrigin,
-  form: string,
-  fields: Array<[string, string]>,
-): Promise<void> {
-  if (!isFormDraftKind(form)) return;
-  const session = await requireStaffSession();
-  if (!sameOrigin(origin, session)) return;
-  await recordFormDraft(await getDb(), {
-    shopId: session.user.shopId,
-    personId: session.user.personId,
-    form,
-    fields,
-  });
-}
+const origin = z.custom<DraftOrigin>((value) => typeof value === "object" && value !== null);
 
-export async function discardFormDraftAction(origin: DraftOrigin, form: string): Promise<void> {
-  if (!isFormDraftKind(form)) return;
-  const session = await requireStaffSession();
-  if (!sameOrigin(origin, session)) return;
-  await discardFormDraft(await getDb(), session.user.shopId, session.user.personId, form);
-}
+export const saveFormDraftAction = defineAnswer({
+  gate: "staff",
+  bound: origin,
+  takes: "args",
+  input: z.tuple([z.string(), z.custom<Array<[string, string]>>()]),
+  invalid: () => undefined,
+  run: async ({ session, db }, [form, fields], bound): Promise<void> => {
+    if (!isFormDraftKind(form) || !sameOrigin(bound, session)) return;
+    await recordFormDraft(db, {
+      shopId: session.user.shopId,
+      personId: session.user.personId,
+      form,
+      fields,
+    });
+  },
+});
+
+export const discardFormDraftAction = defineAnswer({
+  gate: "staff",
+  bound: origin,
+  takes: "args",
+  input: z.tuple([z.string()]),
+  invalid: () => undefined,
+  run: async ({ session, db }, [form], bound): Promise<void> => {
+    if (!isFormDraftKind(form) || !sameOrigin(bound, session)) return;
+    await discardFormDraft(db, session.user.shopId, session.user.personId, form);
+  },
+});

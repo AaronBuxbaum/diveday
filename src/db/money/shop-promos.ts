@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { bookingCheckouts, type Deal, deals, shops } from "@/db/schema";
+import { checkoutsOfEitherPurpose, type Deal, deals, shops } from "@/db/schema";
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import {
   isPromoRedeemable,
@@ -241,9 +241,9 @@ export type ShopPromoPage = {
  */
 function redeemedBy(codes: typeof deals) {
   return and(
-    eq(bookingCheckouts.dealId, codes.id),
-    eq(bookingCheckouts.shopId, codes.shopId),
-    eq(bookingCheckouts.status, "completed"),
+    eq(checkoutsOfEitherPurpose.dealId, codes.id),
+    eq(checkoutsOfEitherPurpose.shopId, codes.shopId),
+    eq(checkoutsOfEitherPurpose.status, "completed"),
   );
 }
 
@@ -268,7 +268,7 @@ function promoLedgerGroupRank(now: Date) {
     when ${deals.startsAt} is not null and ${deals.startsAt} > ${now}::timestamptz then 1
     when (${deals.expiresAt} is not null and ${deals.expiresAt} <= ${now}::timestamptz)
       or (${deals.maxRedemptions} is not null
-          and count(${bookingCheckouts.id}) >= ${deals.maxRedemptions}) then 2
+          and count(${checkoutsOfEitherPurpose.id}) >= ${deals.maxRedemptions}) then 2
     else 0
   end`;
 }
@@ -319,11 +319,10 @@ export async function listShopPromoCodes(
           promo: deals,
           // count(checkout id), not count(*) — the left join produces one row
           // for a code nobody has redeemed, and count(*) would report that as 1.
-          timesRedeemed: sql<number>`count(${bookingCheckouts.id})::int`,
+          timesRedeemed: sql<number>`count(${checkoutsOfEitherPurpose.id})::int`,
         })
         .from(deals)
-        .leftJoin(bookingCheckouts, redeemedBy(deals))
-        // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+        .leftJoin(checkoutsOfEitherPurpose, redeemedBy(deals))
         .where(scope)
         .groupBy(deals.id)
         .orderBy(promoLedgerGroupRank(now), desc(deals.createdAt), asc(deals.code), desc(deals.id))
@@ -523,20 +522,19 @@ export async function shopPromoOutcomes(
   if (codeIds.length === 0) return new Map();
   const rows = await db
     .select({
-      codeId: bookingCheckouts.dealId,
-      of: sql<string>`coalesce(sum(${bookingCheckouts.totalCents}), 0)`,
-      off: sql<string>`coalesce(sum(${bookingCheckouts.discountOffCents}), 0)`,
+      codeId: checkoutsOfEitherPurpose.dealId,
+      of: sql<string>`coalesce(sum(${checkoutsOfEitherPurpose.totalCents}), 0)`,
+      off: sql<string>`coalesce(sum(${checkoutsOfEitherPurpose.discountOffCents}), 0)`,
     })
-    .from(bookingCheckouts)
-    // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+    .from(checkoutsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        inArray(bookingCheckouts.dealId, [...codeIds]),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "completed"),
+        inArray(checkoutsOfEitherPurpose.dealId, [...codeIds]),
       ),
     )
-    .groupBy(bookingCheckouts.dealId);
+    .groupBy(checkoutsOfEitherPurpose.dealId);
   return new Map(
     rows.map((row) => [row.codeId ?? "", { offCents: Number(row.off), ofCents: Number(row.of) }]),
   );

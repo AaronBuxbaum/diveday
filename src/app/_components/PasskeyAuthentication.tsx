@@ -21,7 +21,7 @@ export function PasskeyAuthentication({
   label: string;
   pendingLabel: string;
   errorLabel: string;
-  stepUp?: { shopSlug: string; purpose: string; returnTo: string };
+  stepUp?: { purpose: string; returnTo: string };
 }) {
   const [supported, setSupported] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -42,7 +42,7 @@ export function PasskeyAuthentication({
           startTransition(async () => {
             try {
               const options = stepUp
-                ? await beginPasskeyStepUpAction(stepUp.shopSlug, stepUp.purpose)
+                ? await beginPasskeyStepUpAction(stepUp.purpose)
                 : await beginPasskeySignInAction();
               if (!options) {
                 setFailed(true);
@@ -51,12 +51,7 @@ export function PasskeyAuthentication({
               const { startAuthentication } = await import("@simplewebauthn/browser");
               const response = await startAuthentication({ optionsJSON: options });
               const result = stepUp
-                ? await completePasskeyStepUpAction(
-                    stepUp.shopSlug,
-                    stepUp.purpose,
-                    stepUp.returnTo,
-                    response,
-                  )
+                ? await completePasskeyStepUpAction(stepUp.purpose, stepUp.returnTo, response)
                 : await completePasskeySignInAction(response);
               if (result === false) setFailed(true);
             } catch (error) {

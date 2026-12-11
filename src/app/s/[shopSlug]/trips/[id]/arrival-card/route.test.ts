@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { cancelBooking, setBookingPickupDetails } from "@/db/bookings/bookings";
-import { bookingCapabilities, shops, trips } from "@/db/schema";
+import { bookingCapabilities, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
@@ -107,9 +107,9 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
   it("refuses a rehearsal's seat, even with a live token", async () => {
     const { db, shop, trip, token } = await bookedDiver();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true, priceCents: null })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const response = await card(shop.slug, trip.id, token);
 

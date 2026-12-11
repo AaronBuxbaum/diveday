@@ -6,7 +6,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { bookings, rollCallEvents } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -83,8 +83,8 @@ it("keeps an unavailable observation for review and syncs the independent observ
   const firstEvent = firstCopy.events[0];
   const beforeCollision = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.tripId, trip.id));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.tripId, trip.id));
   const collision = await POST(
     new Request("http://localhost/api/offline-manifests/sync", {
       method: "POST",
@@ -97,9 +97,12 @@ it("keeps an unavailable observation for review and syncs the independent observ
     }),
   );
   expect(collision.status).toBe(400);
-  expect(await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, trip.id))).toEqual(
-    beforeCollision,
-  );
+  expect(
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, trip.id)),
+  ).toEqual(beforeCollision);
   const secondCopy = await appendOfflineRollCall(trip.id, {
     bookingId: second.booking.id,
     checkpoint: "after_dive_1",
@@ -183,20 +186,20 @@ it("keeps an unavailable observation for review and syncs the independent observ
   expect(
     await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, firstEvent.clientEventId)),
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, firstEvent.clientEventId)),
   ).toHaveLength(0);
   expect(
     await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, secondEvent.clientEventId)),
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, secondEvent.clientEventId)),
   ).toHaveLength(1);
   expect(
     await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, dependent.clientEventId)),
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, dependent.clientEventId)),
   ).toHaveLength(0);
   const manifest = await getTripManifest(db, shop.id, trip.id, "after_dive_1");
   expect(manifest?.divers.find((diver) => diver.bookingId === first.booking.id)).toBeUndefined();

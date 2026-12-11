@@ -186,11 +186,7 @@ describe("createDiverFormAction", () => {
         tripId: TRIP_ID,
       }),
     ).toBeNull();
-    expect(seatNewDiverAction).toHaveBeenCalledWith(
-      "departure",
-      "blue-mantis",
-      expect.any(FormData),
-    );
+    expect(seatNewDiverAction).toHaveBeenCalledWith("departure", expect.any(FormData));
     expect(createDiver).not.toHaveBeenCalled();
     // A diver's own record seats through its own form, not this one.
     expect(

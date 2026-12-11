@@ -13,9 +13,9 @@ import {
   courseForms,
   courseFormVersions,
   courses,
-  people,
+  peopleWithRemoved,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -35,7 +35,7 @@ async function fixture() {
   const start = new Date(now.getTime() + 86_400_000);
   const end = new Date(start.getTime() + 7_200_000);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Casey Diver", dateOfBirth: "1990-01-01" })
     .returning();
   const [course] = await db
@@ -44,7 +44,7 @@ async function fixture() {
     .returning();
   if (!person || !course) throw new Error("person or course missing");
   const [session] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       id: "00000000-0000-4000-8000-000000000001",
       shopId: shop.id,
@@ -56,7 +56,7 @@ async function fixture() {
     })
     .returning();
   const [charter] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
       shopId: shop.id,
@@ -150,7 +150,7 @@ describePostgres("course forms signing races", () => {
   it("refuses a roster change after the displayed words were authenticated", async () => {
     const { pg, shop, session, input } = await fixture();
     const [instructor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "New Instructor" })
       .returning();
     if (!instructor) throw new Error("instructor missing");
@@ -191,7 +191,7 @@ describePostgres("course forms signing races", () => {
   it("refuses when an actual move commits after the signer reads its departure", async () => {
     const { pg, shop, seat, charter, input } = await fixture();
     const [target] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Other charter",
@@ -380,9 +380,9 @@ describePostgres("course forms signing races", () => {
     });
     const correction = pg.connect().transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "2014-01-01" })
-        .where(and(eq(people.shopId, shop.id), eq(people.id, person.id)));
+        .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, person.id)));
       changed();
       await wait;
     });

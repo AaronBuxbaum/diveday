@@ -1,10 +1,9 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import type { DiveSpecialty } from "@/db/schema";
-import { diveSites, tripDives, tripRequirements, trips } from "@/db/schema";
+import { diveSites, tripDives, tripRequirements, trips, tripsWithDeleted } from "@/db/schema";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import { combineSiteRequirements } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
@@ -45,9 +44,15 @@ export async function upsertTripRequirements(
   return db.transaction(async (tx) => {
     const { keepLevelAsChosen = false, ...requirementInput } = input;
     const [trip] = await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip || !(await tripDetailsAreEditable(tx, input.shopId, input.tripId))) return null;
@@ -106,14 +111,7 @@ function tripVisitedSites(db: DbExecutor, shopId: string, tripId: string) {
       // `dive_sites.shop_id` as well as the trip's: shop ownership is proven on
       // the query rather than assumed from a dive row's pointer (the CR-007
       // house rule).
-      .where(
-        and(
-          eq(trips.id, tripId),
-          eq(trips.shopId, shopId),
-          eq(diveSites.shopId, shopId),
-          liveTrip(),
-        ),
-      )
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)))
   );
 }
 
@@ -192,12 +190,7 @@ export async function tripRequirementSummaries(
           )`,
         )
         .where(
-          and(
-            inArray(trips.id, tripIds),
-            eq(trips.shopId, shopId),
-            eq(diveSites.shopId, shopId),
-            liveTrip(),
-          ),
+          and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)),
         ),
   ]);
 
@@ -242,8 +235,6 @@ export async function getTripMaxDepthMeters(
     // `dive_sites.shop_id` as well as the trip's: proving the row belongs to this
     // shop on the query beats relying on the invariant that a dive never points
     // at a foreign site (the CR-007 house rule).
-    .where(
-      and(eq(trips.id, tripId), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId), liveTrip()),
-    );
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)));
   return row?.maxDepth ?? null;
 }

@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   type PaymentStatus,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
@@ -21,6 +21,7 @@ import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/tr
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
@@ -43,7 +44,7 @@ type TripStatus = "scheduled" | "cancelled";
 let seq = 0;
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("failed to insert person");
   return row.id;
 }
@@ -85,14 +86,14 @@ async function makeTrip(
   status: TripStatus = "scheduled",
 ): Promise<string> {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
       startsAt,
       endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
       capacity,
-      status,
+      ...(status === "cancelled" ? calledOffColumns() : {}),
     })
     .returning();
   if (!row) throw new Error("failed to insert trip");
@@ -159,7 +160,7 @@ async function makeDepositCheckout(
   const gearCents = options.gearCents ?? 0;
   const passThroughCents = options.passThroughCents ?? 0;
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -178,7 +179,7 @@ async function makeDepositCheckout(
     })
     .returning();
   if (!checkout) throw new Error("failed to insert checkout");
-  await db.insert(bookingCheckoutBookings).values({
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
     shopId,
     checkoutId: checkout.id,
     bookingId,
@@ -248,7 +249,7 @@ describe("getMonthlyReport", () => {
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     const booking = await makeBooking(db, shop.id, trip, diver);
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -265,7 +266,7 @@ describe("getMonthlyReport", () => {
       })
       .returning();
     if (!checkout) throw new Error("failed to insert taxed checkout");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId: shop.id,
       checkoutId: checkout.id,
       bookingId: booking,
@@ -503,7 +504,7 @@ describe("getMonthlyReport", () => {
     expect(empty).toMatchObject({ capacity: 12, activeBookings: 0, waiverComplete: 0 });
   });
 
-  // **Why the money queries carry no `liveTrip()`**. They reach
+  // **Why the money queries carry no the `trips` view**. They reach
   // `trips` through `bookings`, and `deleteTrip` refuses any departure that has
   // ever held a booking, so a deleted departure has no money to contribute.
   // The test pins that refusal rather than a zero sum: a sum over a deleted
@@ -906,11 +907,11 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
     // The seats figure this is a slice of counts live departures only, so a
     // called-off trip's referred seats must not be in the total either. Nothing
     // else pins the trip-status half: `check:live-trips` catches a dropped
-    // `liveTrip()`, and nothing catches a dropped `ne(status, "cancelled")`.
+    // the `trips` view, and nothing catches a dropped `ne(status, "cancelled")`.
     const { db, shop } = ctx;
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     await referredBooking(db, shop.id, trip, "Aboard A Canceled Boat", "coral-sands");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip));
+    await db.update(tripsWithDeleted).set(calledOffColumns()).where(eq(tripsWithDeleted.id, trip));
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
     expect(report.partnerReferredSeats).toBe(0);
@@ -1100,7 +1101,7 @@ describe("canPersonViewShopReports", () => {
   ): Promise<string> {
     seq += 1;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId,
         fullName: `Staff ${seq}`,

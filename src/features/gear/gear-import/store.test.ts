@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import {
   gearItems,
   gearServiceEvents,
-  people,
+  peopleWithRemoved,
   priorGearAssignments,
   shops,
 } from "@/db/schema/index";
@@ -17,9 +17,13 @@ const ctx = fileScopedShopContext();
 
 async function staffAndDiver(db: AppDb, shopId: string) {
   const rows = await db
-    .select({ id: people.id, email: people.email, fullName: people.fullName })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), isNotNull(people.email)))
+    .select({
+      id: peopleWithRemoved.id,
+      email: peopleWithRemoved.email,
+      fullName: peopleWithRemoved.fullName,
+    })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), isNotNull(peopleWithRemoved.email)))
     .limit(2);
   const [staff, diver] = rows;
   if (!staff || !diver?.email) throw new Error("seeded people missing");
@@ -244,7 +248,7 @@ describe("commitGearImport", () => {
       const { db, shop } = ctx;
       const { staffId } = await staffAndDiver(db, shop.id);
       const other = await otherShop(db);
-      await db.insert(people).values({
+      await db.insert(peopleWithRemoved).values({
         shopId: other.id,
         fullName: "Nadia Neighbour",
         email: "nadia.neighbour@example.com",

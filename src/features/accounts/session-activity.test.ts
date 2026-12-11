@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { accountSessions, people, userAccounts } from "@/db/schema/index";
+import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema/index";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -11,10 +11,10 @@ const ctx = fileScopedShopContext();
 async function fixture() {
   const { db, shop } = ctx;
   const [account] = await db
-    .select({ accountId: userAccounts.id, personId: people.id })
+    .select({ accountId: userAccounts.id, personId: peopleWithRemoved.id })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(eq(people.shopId, shop.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!account) throw new Error("seeded account missing");
   const now = nowDate();

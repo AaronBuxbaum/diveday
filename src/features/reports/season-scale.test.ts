@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { seasonStartInstant } from "@/lib/reports/season";
 import { markArrived } from "@/test/arrivals";
@@ -53,7 +53,7 @@ async function aSeat(
   fullName: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ) {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   const [booking] = await db
     .insert(bookings)
@@ -110,7 +110,7 @@ describe("seasonScale", () => {
     const { db, shopId } = await freshShop("season-deleted");
     const earlier = await aDeparture(db, shopId, new Date("2026-06-10T14:00:00.000Z"));
     await aSeat(db, shopId, earlier.id, "Ada Lindqvist");
-    await db.update(trips).set({ deletedAt: NOW });
+    await db.update(tripsWithDeleted).set({ deletedAt: NOW });
 
     const result = await scale(db, shopId);
     expect(result.diversBefore).toBe(0);

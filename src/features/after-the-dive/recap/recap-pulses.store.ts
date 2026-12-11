@@ -4,7 +4,15 @@ export type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, recapPulseCategory, recapPulses, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  recapPulseCategory,
+  recapPulses,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
@@ -208,24 +216,24 @@ export async function listOpenRecapPulses(
       note: recapPulses.note,
       createdAt: recapPulses.createdAt,
       personId: recapPulses.personId,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       tripId: recapPulses.tripId,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
     })
     .from(recapPulses)
     // The tenant condition stated in the query rather than three files away:
     // `recapPulses.personId` is copied off an already-shop-scoped booking, so
     // this is unreachable today, but the invariant lives in `bookings.ts` and
     // the join is what a reader looks at.
-    .innerJoin(people, and(eq(people.id, recapPulses.personId), eq(people.shopId, shopId)))
-    // diveday:allow-deleted-trips: a pulse about a departure the shop later took
-    // off the board is still a thing the shop was asked to fix, and dropping it
-    // here would silently empty the panel rather than answer it. The shop
-    // condition rides along for the reason the join above gives: `tripId` is
-    // copied off the same shop-scoped booking, and the join is what a reader
-    // looks at.
-    .innerJoin(trips, and(eq(trips.id, recapPulses.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, recapPulses.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, recapPulses.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(recapPulses.shopId, shopId),

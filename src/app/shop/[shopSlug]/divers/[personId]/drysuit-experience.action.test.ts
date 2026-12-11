@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { people, rentalFitProfiles, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, rentalFitProfiles, userAccounts } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -72,9 +72,9 @@ async function redirectedTo(run: () => Promise<unknown>) {
 
 async function seenAt(personId: string) {
   const [row] = await ctx.db
-    .select({ at: people.drysuitExperienceSeenAt })
-    .from(people)
-    .where(eq(people.id, personId));
+    .select({ at: peopleWithRemoved.drysuitExperienceSeenAt })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   return row?.at ?? null;
 }
 

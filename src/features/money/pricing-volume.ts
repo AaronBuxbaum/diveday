@@ -1,9 +1,8 @@
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { type AnyColumn, and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckouts,
   collectionEntries,
   pricingVolumeStatements,
   shopSubscriptions,
@@ -108,6 +107,10 @@ export async function processedVolumeCents(
   ).reduce((sum, lot) => sum + lot.amountCents, 0);
 }
 
+function stampedAfterFreeTime(column: AnyColumn, freeUntil: Date | null) {
+  return freeUntil ? gte(column, freeUntil) : isNotNull(column);
+}
+
 /** A visible hold, not a guessed zero-dollar receipt. */
 export async function hasIncompleteCollectionEvidence(
   db: DbExecutor,
@@ -115,26 +118,24 @@ export async function hasIncompleteCollectionEvidence(
   currency: string,
   freeUntil: Date | null = null,
 ): Promise<boolean> {
-  // diveday:any-checkout-purpose: tips are excluded; this is a fare receipt evidence check.
   const [row] = await db
-    .select({ id: bookingCheckouts.id })
-    .from(bookingCheckouts)
+    .select({ id: fareCheckouts.id })
+    .from(fareCheckouts)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.currency, currency),
-        fareCheckout(),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.currency, currency),
         or(
           and(
-            eq(bookingCheckouts.status, "completed"),
-            gte(bookingCheckouts.completedAt, freeUntil ?? new Date(0)),
+            eq(fareCheckouts.status, "completed"),
+            stampedAfterFreeTime(fareCheckouts.completedAt, freeUntil),
           ),
-          gte(bookingCheckouts.paidAfterCloseAt, freeUntil ?? new Date(0)),
+          stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, freeUntil),
         ),
         or(
-          eq(bookingCheckouts.collectionNeedsReview, true),
-          isNull(bookingCheckouts.settledTotalCents),
-          and(eq(bookingCheckouts.taxEnabled, true), isNull(bookingCheckouts.taxCents)),
+          eq(fareCheckouts.collectionNeedsReview, true),
+          isNull(fareCheckouts.settledTotalCents),
+          and(eq(fareCheckouts.taxEnabled, true), isNull(fareCheckouts.taxCents)),
         ),
       ),
     )
@@ -149,15 +150,13 @@ export async function collectionCurrencies(db: DbExecutor, shopId: string): Prom
     .where(eq(collectionEntries.shopId, shopId));
   // A receipt without a lot still needs a visible hold, including after a
   // shop changes its default currency before settlement evidence arrives.
-  // diveday:any-checkout-purpose: fare receipts only, never tips.
   const receipts = await db
-    .selectDistinct({ currency: bookingCheckouts.currency })
-    .from(bookingCheckouts)
+    .selectDistinct({ currency: fareCheckouts.currency })
+    .from(fareCheckouts)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        fareCheckout(),
-        or(eq(bookingCheckouts.status, "completed"), isNotNull(bookingCheckouts.paidAfterCloseAt)),
+        eq(fareCheckouts.shopId, shopId),
+        or(eq(fareCheckouts.status, "completed"), isNotNull(fareCheckouts.paidAfterCloseAt)),
       ),
     );
   return [
@@ -203,28 +202,26 @@ export async function pricingMonthsToClose(
       .orderBy(asc(collectionEntries.recordedAt))
       .limit(1);
     const receiptWhere = and(
-      eq(bookingCheckouts.shopId, shopId),
-      eq(bookingCheckouts.currency, currency),
-      fareCheckout(),
+      eq(fareCheckouts.shopId, shopId),
+      eq(fareCheckouts.currency, currency),
     );
     const [completed] = await db
-      .select({ at: bookingCheckouts.completedAt })
-      .from(bookingCheckouts)
+      .select({ at: fareCheckouts.completedAt })
+      .from(fareCheckouts)
       .where(
         and(
           receiptWhere,
-          fareCheckout(),
-          eq(bookingCheckouts.status, "completed"),
-          isNotNull(bookingCheckouts.completedAt),
+          eq(fareCheckouts.status, "completed"),
+          isNotNull(fareCheckouts.completedAt),
         ),
       )
-      .orderBy(asc(bookingCheckouts.completedAt))
+      .orderBy(asc(fareCheckouts.completedAt))
       .limit(1);
     const [late] = await db
-      .select({ at: bookingCheckouts.paidAfterCloseAt })
-      .from(bookingCheckouts)
-      .where(and(receiptWhere, fareCheckout(), isNotNull(bookingCheckouts.paidAfterCloseAt)))
-      .orderBy(asc(bookingCheckouts.paidAfterCloseAt))
+      .select({ at: fareCheckouts.paidAfterCloseAt })
+      .from(fareCheckouts)
+      .where(and(receiptWhere, isNotNull(fareCheckouts.paidAfterCloseAt)))
+      .orderBy(asc(fareCheckouts.paidAfterCloseAt))
       .limit(1);
     const dates = [first?.at, completed?.at, late?.at].filter(
       (at): at is Date => at instanceof Date,
@@ -305,31 +302,27 @@ export async function closePricingMonth(
       input.endedAt ?? null,
     );
     const [incomplete] = await tx
-      .select({ id: bookingCheckouts.id })
-      .from(bookingCheckouts)
+      .select({ id: fareCheckouts.id })
+      .from(fareCheckouts)
       .where(
         and(
-          eq(bookingCheckouts.shopId, input.shopId),
-          eq(bookingCheckouts.currency, currency),
-          fareCheckout(),
+          eq(fareCheckouts.shopId, input.shopId),
+          eq(fareCheckouts.currency, currency),
           or(
             and(
-              eq(bookingCheckouts.status, "completed"),
-              gte(bookingCheckouts.completedAt, input.freeUntil ?? new Date(0)),
-              lt(bookingCheckouts.completedAt, window.to),
+              eq(fareCheckouts.status, "completed"),
+              stampedAfterFreeTime(fareCheckouts.completedAt, input.freeUntil),
+              lt(fareCheckouts.completedAt, window.to),
             ),
             and(
-              gte(bookingCheckouts.paidAfterCloseAt, input.freeUntil ?? new Date(0)),
-              lt(bookingCheckouts.paidAfterCloseAt, window.to),
+              stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, input.freeUntil),
+              lt(fareCheckouts.paidAfterCloseAt, window.to),
             ),
           ),
           or(
-            eq(bookingCheckouts.collectionNeedsReview, true),
-            and(
-              eq(bookingCheckouts.status, "completed"),
-              isNull(bookingCheckouts.settledTotalCents),
-            ),
-            and(eq(bookingCheckouts.taxEnabled, true), isNull(bookingCheckouts.taxCents)),
+            eq(fareCheckouts.collectionNeedsReview, true),
+            and(eq(fareCheckouts.status, "completed"), isNull(fareCheckouts.settledTotalCents)),
+            and(eq(fareCheckouts.taxEnabled, true), isNull(fareCheckouts.taxCents)),
           ),
         ),
       )

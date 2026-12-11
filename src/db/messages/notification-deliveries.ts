@@ -16,9 +16,11 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
-  people,
-  trips,
+  peopleWithRemoved,
+  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema";
@@ -232,13 +234,13 @@ export async function listNotificationDeliveryIssues(
     .select({
       delivery: notificationDeliveries,
       booking: bookings,
-      person: people,
-      trip: trips,
+      person: peopleWithRemoved,
+      trip: tripsWithDeleted,
     })
     .from(notificationDeliveries)
     .innerJoin(bookings, eq(bookings.id, notificationDeliveries.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(notificationDeliveries.shopId, shopId),
@@ -286,8 +288,8 @@ export async function listNotificationDeliveryIssues(
             ),
         ),
         seatNotCancelled,
-        window.from ? gte(trips.startsAt, window.from) : undefined,
-        window.until ? lte(trips.startsAt, window.until) : undefined,
+        window.from ? gte(tripsWithDeleted.startsAt, window.from) : undefined,
+        window.until ? lte(tripsWithDeleted.startsAt, window.until) : undefined,
       ),
     )
     .orderBy(desc(notificationDeliveries.attemptedAt));

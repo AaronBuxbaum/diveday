@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
@@ -25,11 +26,11 @@ afterEach(() => {
 
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
@@ -77,11 +78,14 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
   });
   if (!trip) throw new Error("trip insert failed");
   if (opts.rehearsal) {
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
   }
   const [staff] = await listStaff(db, shop.id);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Ana Ruiz" })
     .returning();
   if (!staff || !person) throw new Error("fixture people missing");
@@ -107,10 +111,10 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
 async function ownerEmails() {
   const { db, shop } = ctx;
   const owners = await db
-    .select({ personId: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner"])));
+    .select({ personId: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner"])));
   return new Set(owners.map((owner) => owner.personId));
 }
 
@@ -138,9 +142,9 @@ describe("sendStaleRollCallAlerts", () => {
       expect(JSON.stringify(notification)).not.toContain("Ana Ruiz");
     }
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toEqual(NOW);
 
     // Once per departure, however many passes still see it open.
@@ -165,7 +169,7 @@ describe("sendStaleRollCallAlerts", () => {
     const { db, shop, trip, mark } = await departure(2 * HOUR);
     await mark("after_dive_1", "not_boarded");
     const [second] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Bea Soto" })
       .returning();
     const [staff, crewMember] = await listStaff(db, shop.id);
@@ -221,9 +225,9 @@ describe("sendStaleRollCallAlerts", () => {
     await sendStaleRollCallAlerts(soon.db, { now: NOW, origin: ORIGIN, provider });
     expect(sent).toEqual([]);
     const rows = await soon.db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(inArray(trips.id, [soon.trip.id, old.trip.id]));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(inArray(tripsWithDeleted.id, [soon.trip.id, old.trip.id]));
     expect(rows.every((row) => row.alertedAt === null)).toBe(true);
   });
 
@@ -275,9 +279,9 @@ describe("sendStaleRollCallAlerts", () => {
     ).rejects.toThrow("push exploded");
     pushFault.throws = false;
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toBeNull();
 
     const retry = recorder();
@@ -297,9 +301,9 @@ describe("sendStaleRollCallAlerts", () => {
     });
     expect(summary).toMatchObject({ alerted: 0, released: 1 });
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toBeNull();
   });
 
@@ -319,9 +323,12 @@ describe("sendStaleRollCallAlerts", () => {
       sent.filter((notification) => notification.kind === "roll_call_stale_shore");
     const claims = async (tripId: string) => {
       const [row] = await ctx.db
-        .select({ owners: trips.rollCallAlertedAt, shore: trips.rollCallShoreAlertedAt })
-        .from(trips)
-        .where(eq(trips.id, tripId));
+        .select({
+          owners: tripsWithDeleted.rollCallAlertedAt,
+          shore: tripsWithDeleted.rollCallShoreAlertedAt,
+        })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, tripId));
       return row;
     };
 
@@ -497,7 +504,10 @@ describe("sendStaleRollCallAlerts", () => {
       await consentedShore();
       await departure(2 * HOUR, { rehearsal: true, title: "Practice" });
       const canceled = await departure(2 * HOUR, { title: "Blown out" });
-      await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, canceled.trip.id));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, canceled.trip.id));
       const first = recorder();
       await sendStaleRollCallAlerts(ctx.db, { now: NOW, origin: ORIGIN, provider: first.provider });
       expect(toShore(first.sent)).toEqual([]);

@@ -20,10 +20,10 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   priorVisits,
   shops,
-  trips as tripTable,
+  tripsWithDeleted as tripTable,
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -201,6 +201,29 @@ describe("getReadyPageData", () => {
     expect(data?.canPay).toBe(false);
     // And the money it still holds is money a cancellation would return.
     expect(data?.cancelPreview).not.toBe("unpaid");
+  });
+
+  it("asks a refunded seat to pay at the shop, never online", async () => {
+    const { db, shop, bookingId } = await unpaidBooking();
+    await upsertShopStripeAccount(db, shop.id, "acct_ready_refunded");
+    await setShopStripeAccountStatus(db, "acct_ready_refunded", {
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      detailsSubmitted: true,
+    });
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId,
+      status: "refunded",
+      currency: "usd",
+      provider: "stripe",
+      providerRef: "re_blown_out",
+    });
+
+    const data = await getReadyPageData(db, bookingId);
+
+    expect(data?.canPay).toBe(false);
+    expect(data?.owesAtShop).toBe(true);
   });
 
   /**
@@ -445,9 +468,9 @@ describe("a held seat's ready page", () => {
   it("withholds the matched person's contact and sizes until staff confirm who it is", async () => {
     const { db, shop, booking } = await seededBooking();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Held Contact", emergencyContactPhone: "555-0101" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
     const onFile = toDiverRentalFit(await getRentalFit(db, shop.id, booking.personId));
 
     await db
@@ -517,7 +540,7 @@ describe("carriedPreparationForDiver", () => {
   it("claims nothing for a person the shop holds nothing for", async () => {
     const { db, shop } = ctx;
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Never Prepared" })
       .returning();
     if (!stranger) throw new Error("person insert failed");

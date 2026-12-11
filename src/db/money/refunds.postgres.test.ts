@@ -2,7 +2,14 @@ import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, orders, paymentOperationIntents, people, shops, trips } from "@/db/schema";
+import {
+  bookings,
+  orders,
+  paymentOperationIntents,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowMs } from "@/lib/time/clock";
@@ -78,7 +85,7 @@ async function paidOrder(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert returned no row");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Nora Quinn", email: `nora-${suffix}@example.com` })
     .returning();
   if (!person) throw new Error("person insert returned no row");
@@ -333,7 +340,7 @@ async function paidPartyOfTwo(db: AppDb) {
   // diver-cancel path reaches Stripe rather than answering `forfeit`.
   const startsAt = new Date(nowMs() + 30 * 24 * 60 * 60 * 1000);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",
@@ -349,7 +356,7 @@ async function paidPartyOfTwo(db: AppDb) {
   const bookingIds: string[] = [];
   for (const name of ["Pat Party", "Sam Second"]) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: name,

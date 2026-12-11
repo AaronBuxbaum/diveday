@@ -7,9 +7,9 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   userAccounts,
 } from "@/db/schema";
@@ -112,7 +112,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Sync Staff ${seq}`,
@@ -160,9 +160,9 @@ function rollCallEvent(input: { bookingId: string; tripId: string; status?: stri
 /** Every roll-call row in the shop, so a refusal can be measured as an absence. */
 async function rollCallEventIds(db: AppDb, shopId: string): Promise<string[]> {
   const rows = await db
-    .select({ id: rollCallEvents.id })
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.shopId, shopId));
+    .select({ id: rollCallEventsBothSubjects.id })
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.shopId, shopId));
   return rows.map((row) => row.id);
 }
 
@@ -374,13 +374,21 @@ describe("POST /api/offline-manifests/sync", () => {
     // idempotent on the key the device generated.
     const rows = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, trip.id), eq(rollCallEvents.crewPersonId, member.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, member.id),
+        ),
+      );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ source: "offline", clientEventId, status: "boarded" });
     // And it is the trip's only mark: nothing landed on a seat.
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, trip.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, trip.id)),
     ).toHaveLength(1);
   });
 
@@ -422,10 +430,16 @@ describe("POST /api/offline-manifests/sync", () => {
     ).toBe(400);
 
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, trip.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, trip.id)),
     ).toHaveLength(0);
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, trip.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, trip.id)),
     ).toHaveLength(0);
   });
 
@@ -568,9 +582,9 @@ describe("POST /api/offline-manifests/sync", () => {
         const event = rollCallEvent({ bookingId: booking.id, tripId: trip.id });
         statuses.push((await POST(postRequest({ events: [event] }))).status);
         const [row] = await db
-          .select({ id: rollCallEvents.id })
-          .from(rollCallEvents)
-          .where(eq(rollCallEvents.clientEventId, event.clientEventId));
+          .select({ id: rollCallEventsBothSubjects.id })
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.clientEventId, event.clientEventId));
         if (row) wrote.push(label);
       }
       // Collected and asserted after the loop, so deleting the gate reports the
@@ -626,9 +640,9 @@ describe("POST /api/offline-manifests/sync", () => {
       const second = await POST(postRequest({ events: [refused] }));
       expect(second.status).toBe(401);
       const [written] = await db
-        .select({ id: rollCallEvents.id })
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, refused.clientEventId));
+        .select({ id: rollCallEventsBothSubjects.id })
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, refused.clientEventId));
       expect(written).toBeUndefined();
     });
 

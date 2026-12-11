@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   bigserial,
   boolean,
@@ -16,10 +16,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { LAST_MINUTE_DISCOUNT_MAX, LAST_MINUTE_DISCOUNT_MIN } from "@/lib/money/last-minute-list";
+import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
-import { trips } from "./trips";
+import { peopleWithRemoved, shops } from "./core";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Money: promo codes and dive packages, booking payments and their events,
@@ -28,7 +30,7 @@ import { trips } from "./trips";
  */
 
 /** What a shop-wide promo code may be spent on; `all` is both. */
-export const shopPromoScope = pgEnum("shop_promo_scope", ["all", "trips", "courses"]);
+export const shopPromoScope = pgEnum("shop_promo_scope", PROMO_SCOPES);
 
 /**
  * Which departures a dive package covers. `fun_dives` excludes course sessions,
@@ -113,25 +115,23 @@ export const deals = pgTable(
     stripePromotionCodeId: text("stripe_promotion_code_id"),
     /** How many last-minute-list entries a last-minute deal's email went to; 0 for a shop-wide code. */
     recipientCount: integer("recipient_count").notNull().default(0),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
     foreignKey({
       name: "deals_shop_trip_fk",
       columns: [table.shopId, table.tripId],
-      foreignColumns: [trips.shopId, trips.id],
+      foreignColumns: [tripsWithDeleted.shopId, tripsWithDeleted.id],
     }),
     index("deals_shop_created_idx").on(table.shopId, table.createdAt),
     index("deals_trip_created_idx")
       .on(table.tripId, table.createdAt)
       .where(sql`${table.tripId} is not null`),
     uniqueIndex("deals_shop_code_unique").on(table.shopId, table.code),
-    // A shop-wide code takes 1..100 percent; a last-minute deal 5..90
-    // (`LAST_MINUTE_DISCOUNT_*`, src/lib/money/last-minute-list.ts).
     check(
       "deals_discount_range",
-      sql`${table.discountPercent} is null or (${table.tripId} is null and ${table.discountPercent} between 1 and 100) or (${table.tripId} is not null and ${table.discountPercent} between 5 and 90)`,
+      sql`${table.discountPercent} is null or (${table.tripId} is null and ${table.discountPercent} between ${sql.raw(String(PROMO_DISCOUNT_MIN))} and ${sql.raw(String(PROMO_DISCOUNT_MAX))}) or (${table.tripId} is not null and ${table.discountPercent} between ${sql.raw(String(LAST_MINUTE_DISCOUNT_MIN))} and ${sql.raw(String(LAST_MINUTE_DISCOUNT_MAX))})`,
     ),
     check(
       "deals_discount_amount_positive",
@@ -201,7 +201,7 @@ export const divePackages = pgTable(
      * entitlements below reference this row and outlive it.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -241,7 +241,7 @@ export const divePackageEntitlements = pgTable(
       .references(() => divePackages.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /**
      * The order the diver paid on. Every entitlement from one purchase shares
      * it, which is what makes "refund the whole package" a question that can be
@@ -434,7 +434,7 @@ export const bookingPaymentEvents = pgTable(
      */
     method: manualPaymentMethod("method"),
     /** The staffer whose manual mark made this transition; null for a provider write. */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id, {
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
@@ -634,10 +634,10 @@ export const orders = pgTable(
       .references(() => shops.id),
     bookingId: uuid("booking_id").references(() => bookings.id),
     /** Null only for a standalone walk-in receipt; never a booking or invoice. */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: orderStatus("status").notNull().default("open"),
     /**
      * `public` for a diver's own purchase on the shop's pages, where
@@ -826,7 +826,7 @@ export const packageGifts = pgTable(
     /** The recipient: the person at the email the buyer typed. */
     recipientPersonId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     sendOn: date("send_on").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -894,14 +894,11 @@ export const checkoutStatus = pgEnum("checkout_status", ["pending", "completed",
  * whose completion settles the covered bookings through the payment gate. `tip`
  * is a post-trip tip on the diver's recap page: always exactly one booking,
  * never a deposit or a promotion, and its completion settles nothing but the
- * checkout itself (ADR 20260726-post-trip-tipping). Every
- * read of this table names the purposes it means (`fareCheckout()` /
- * `tipCheckout()` in `src/db/money/checkout-purpose.ts`): the checkout-purpose guard
- * (`scripts/check-checkout-purpose.mjs`).
+ * checkout itself (ADR 20260726-post-trip-tipping).
  */
 export const checkoutPurpose = pgEnum("checkout_purpose", ["fare", "tip"]);
 
-export const bookingCheckouts = pgTable(
+export const checkoutsOfEitherPurpose = pgTable(
   "booking_checkouts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -910,7 +907,7 @@ export const bookingCheckouts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     status: checkoutStatus("status").notNull().default("pending"),
     /** See `checkoutPurpose`: only a `fare` completion settles a seat. */
     purpose: checkoutPurpose("purpose").notNull().default("fare"),
@@ -1130,7 +1127,7 @@ export const bookingCheckouts = pgTable(
 );
 
 /** The bookings one checkout pays for — a party checkout covers several. */
-export const bookingCheckoutBookings = pgTable(
+export const checkoutBookingsOfEitherPurpose = pgTable(
   "booking_checkout_bookings",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -1139,7 +1136,7 @@ export const bookingCheckoutBookings = pgTable(
       .references(() => shops.id),
     checkoutId: uuid("checkout_id")
       .notNull()
-      .references(() => bookingCheckouts.id),
+      .references(() => checkoutsOfEitherPurpose.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id),
@@ -1177,6 +1174,14 @@ export const bookingCheckoutBookings = pgTable(
   ],
 );
 
+export const fareCheckouts = pgView("fare_checkouts").as((qb) =>
+  qb.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.purpose, "fare")),
+);
+
+export const tipCheckouts = pgView("tip_checkouts").as((qb) =>
+  qb.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.purpose, "tip")),
+);
+
 /**
  * A card dispute (a chargeback, or an inquiry before one) a diver's bank opened
  * against a charge DiveDay took — one row per Stripe dispute, kept current by
@@ -1203,7 +1208,7 @@ export const paymentDisputes = pgTable(
     stripeDisputeId: text("stripe_dispute_id").notNull(),
     stripePaymentIntentId: text("stripe_payment_intent_id").notNull(),
     orderId: uuid("order_id").references(() => orders.id),
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull(),
     /** Stripe's own reason code (`fraudulent`, `product_not_received`, …), verbatim. */
@@ -1324,7 +1329,7 @@ export const stripeRefundFailures = pgTable(
     stripeAccountId: text("stripe_account_id").notNull(),
     stripeRefundId: text("stripe_refund_id").notNull(),
     orderId: uuid("order_id").references(() => orders.id),
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     /** The seat whose payment row went back to its state before the refund, when one did. */
     bookingId: uuid("booking_id").references(() => bookings.id),
     /** What the failed refund was for; what came back to the shop. */
@@ -1417,7 +1422,7 @@ export const paymentOperationIntents = pgTable(
     kind: paymentOperationKind("kind").notNull(),
     status: paymentOperationStatus("status").notNull().default("started"),
     /** Set for a checkout_session intent — which trip's booking(s) this session is for. */
-    tripId: uuid("trip_id").references(() => trips.id),
+    tripId: uuid("trip_id").references(() => tripsWithDeleted.id),
     /**
      * Set for an invoice intent that settles a booking's payment gate (null
      * for a booking-less order), or for a checkout-refund intent
@@ -1432,7 +1437,7 @@ export const paymentOperationIntents = pgTable(
      * made that no seat was matched to (`parkStripeReversal`), or the refund of
      * money captured after the checkout closed (`refundPaidAfterCloseCheckout`).
      */
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     /**
      * The capped discount a checkout_session attempt is spending, written under
      * the promo's advisory lock before Stripe is called. A `started` intent
@@ -1535,7 +1540,7 @@ export const importedPaymentHistory = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** Shop-local calendar day the source says this payment/refund occurred. */
     occurredOn: date("occurred_on").notNull(),
     /** Source-derived direction, never a local payment or order status. */
@@ -1615,7 +1620,7 @@ export type OrderLineItemKind = (typeof orderLineItemKind.enumValues)[number];
 
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
 
-export type BookingCheckout = typeof bookingCheckouts.$inferSelect;
+export type BookingCheckout = typeof checkoutsOfEitherPurpose.$inferSelect;
 
 export type PaymentDispute = typeof paymentDisputes.$inferSelect;
 export type StripePayout = typeof stripePayouts.$inferSelect;

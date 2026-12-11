@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { diveSites, people, shops } from "@/db/schema/index";
+import { diveSites, peopleWithRemoved, shops } from "@/db/schema/index";
 import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import {
   listDiveSiteCreatures,
@@ -73,7 +73,7 @@ async function bareShopContext(slug: string) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [staff] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Importer", email: `${slug}@example.com` })
     .returning();
   if (!staff) throw new Error("person insert failed");
@@ -81,7 +81,10 @@ async function bareShopContext(slug: string) {
 }
 
 async function anyStaffPersonId(db: AppDb, shopId: string): Promise<string> {
-  const [staff] = await db.select({ id: people.id }).from(people).where(eq(people.shopId, shopId));
+  const [staff] = await db
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId));
   if (!staff) throw new Error("expected a seeded person");
   return staff.id;
 }
@@ -783,7 +786,7 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
       .returning();
     if (!attacker) throw new Error("shop insert failed");
     const [staff] = await victim.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: attacker.id, fullName: "Attacker", email: "attacker@example.com" })
       .returning();
     if (!staff) throw new Error("person insert failed");

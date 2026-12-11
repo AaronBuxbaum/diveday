@@ -1,24 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
-  gateOf,
+  asksTheGate,
   reexportTarget,
   staffPageGates,
   tenantGateProblems,
 } from "./check-tenant-gates.mjs";
 
-describe("gateOf", () => {
-  it("reads the helper, either inline comparison, or nothing", () => {
-    expect(gateOf("const { shop } = await requireShopSurface(shopSlug);")).toBe("helper");
-    expect(gateOf("if (shop.id !== session.user.shopId) notFound();")).toBe("by-hand");
-    expect(gateOf("if (shop.slug !== shopSlug) notFound();")).toBe("by-hand");
-    expect(gateOf("const shop = await getShopById(db, session.user.shopId);")).toBeNull();
+describe("asksTheGate", () => {
+  it("reads the helper, and nothing else", () => {
+    expect(asksTheGate("const { shop } = await requireShopSurface(shopSlug);")).toBe(true);
+    expect(asksTheGate("if (shop.id !== session.user.shopId) notFound();")).toBe(false);
+    expect(asksTheGate("const shop = await getShopById(db, session.user.shopId);")).toBe(false);
   });
 
   it("does not take a comment naming the gate for the gate", () => {
-    expect(
-      gateOf("// requireShopSurface(shopSlug) is asked by the shell\nconst x = 1;"),
-    ).toBeNull();
-    expect(gateOf("/* requireShopSurface(shopSlug) */ const x = 1;")).toBeNull();
+    expect(asksTheGate("// requireShopSurface(shopSlug) is asked by the shell\nconst x = 1;")).toBe(
+      false,
+    );
+    expect(asksTheGate("/* requireShopSurface(shopSlug) */ const x = 1;")).toBe(false);
   });
 });
 
@@ -34,32 +33,24 @@ describe("tenantGateProblems", () => {
     Array.from({ length: 40 }, (_, index) => ({
       page: `p${index}/page.tsx`,
       where: `p${index}/page.tsx`,
-      gate: "helper",
+      gated: true,
     })).concat(extra);
 
   it("refuses a page with no gate, naming the module it renders", () => {
     const problems = tenantGateProblems(
-      pages([{ page: "x/page.tsx", where: "x/XPage.tsx", gate: null }]),
-      [],
+      pages([{ page: "x/page.tsx", where: "x/XPage.tsx", gated: false }]),
     );
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("x/XPage.tsx");
   });
 
-  it("refuses a by-hand comparison nobody listed, and a listed page that stopped", () => {
-    expect(
-      tenantGateProblems(pages([{ page: "y/page.tsx", where: "y/page.tsx", gate: "by-hand" }]), []),
-    ).toHaveLength(1);
-    expect(tenantGateProblems(pages([]), ["gone/page.tsx"])).toHaveLength(1);
-  });
-
   it("refuses a walk that found almost nothing, so an empty tree is never green", () => {
-    expect(tenantGateProblems([], [])).toHaveLength(1);
+    expect(tenantGateProblems([])).toHaveLength(1);
   });
 });
 
 describe("the staff tree as it stands", () => {
-  it("gates every page, and compares by hand only where BY_HAND says why", async () => {
+  it("gates every page through requireShopSurface", async () => {
     expect(tenantGateProblems(await staffPageGates())).toEqual([]);
   });
 });

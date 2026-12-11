@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, shops as shopsTable, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops as shopsTable, tripAssignments } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
@@ -19,8 +19,14 @@ describe("Today crew portraits", () => {
     if (!before || before.crew.length < 2)
       throw new Error("seed departure needs at least two crew");
     const [first, second] = before.crew;
-    await db.update(people).set({ staffPhotoPath: "/first.webp" }).where(eq(people.id, first.id));
-    await db.update(people).set({ staffPhotoPath: "/second.webp" }).where(eq(people.id, second.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ staffPhotoPath: "/first.webp" })
+      .where(eq(peopleWithRemoved.id, first.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ staffPhotoPath: "/second.webp" })
+      .where(eq(peopleWithRemoved.id, second.id));
     const extraRole = first.roles.includes("manager") ? "owner" : "manager";
     if (!first.roles.includes(extraRole))
       await db.insert(personRoles).values({ personId: first.id, role: extraRole });
@@ -29,7 +35,7 @@ describe("Today crew portraits", () => {
       .values({ name: "Other shop", slug: "portrait-other", timezone: "UTC" })
       .returning();
     const [outsider] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Other crew", staffPhotoPath: "/other.webp" })
       .returning();
     // Simulate a corrupt cross-shop assignment; a tenant's board must not expose it.
@@ -55,7 +61,10 @@ describe("Today crew portraits", () => {
     const [deleted, removed] = before.crew;
     expect(deleted.staffPhotoPath).toBeTruthy();
     expect(removed.staffPhotoPath).toBeTruthy();
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, deleted.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, deleted.id));
     await db.delete(personRoles).where(eq(personRoles.personId, removed.id));
     await db.insert(personRoles).values({ personId: removed.id, role: "diver" });
     const after = await read();
@@ -66,9 +75,9 @@ describe("Today crew portraits", () => {
     }
     await db.insert(personRoles).values({ personId: removed.id, role: "manager" });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, removed.id));
+      .where(eq(peopleWithRemoved.id, removed.id));
     expect(
       (await read())?.crew.find((entry) => entry.id === removed.id)?.staffPhotoPath,
     ).toBeNull();

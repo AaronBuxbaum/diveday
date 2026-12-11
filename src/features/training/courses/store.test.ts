@@ -12,7 +12,7 @@ import type { AppDb } from "@/db/client";
 import {
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripRequirements,
@@ -30,7 +30,9 @@ import {
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { canonicalAgency } from "@/lib/training/courses";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   courseIdsEverOnBoard,
   editCourse,
@@ -355,7 +357,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     /** A diver already on file, so the booking reuses the row carrying the DOB. */
     async function diverWithDob(db: AppDb, shopId: string, dob: string | null, email: string) {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: `Age Diver ${email}`, email, dateOfBirth: dob })
         .returning();
       if (!person) throw new Error("failed to insert age-test diver");
@@ -809,7 +811,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       card: Partial<typeof cards.$inferInsert> = {},
     ) {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: `Card Diver ${slug}`, email: `card-${slug}@example.com` })
         .returning();
       if (!person) throw new Error("failed to insert card-state diver");
@@ -1610,7 +1612,7 @@ describe("course template updates", () => {
     ]);
 
     const [beforePull] = await db.select().from(courses).where(eq(courses.id, course.id));
-    const result = await pullCourseTemplateUpdates(db, shop.id, course.id, "preserve-shop-edits");
+    const result = await pullAsOwner(db, shop.id, course.id, "preserve-shop-edits");
     expect(result.status).toBe("updated");
     const [updated] = await db.select().from(courses).where(eq(courses.id, course.id));
     expect(updated).toMatchObject({
@@ -1638,13 +1640,10 @@ describe("course template updates", () => {
     const { db, shop } = ctx;
     const course = await getCourseBySlug(db, shop.id, "open-water-diver");
     if (!course) throw new Error("seeded course missing");
+    const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+    const elsewhere = "00000000-0000-4000-8000-000000000000";
     expect(
-      await pullCourseTemplateUpdates(
-        db,
-        "00000000-0000-4000-8000-000000000000",
-        course.id,
-        "replace-template-copy",
-      ),
+      await pullCourseTemplateUpdates(db, elsewhere, course.id, "replace-template-copy", owner),
     ).toEqual({
       status: "unavailable",
     });

@@ -1,8 +1,15 @@
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, cards, people, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  boats,
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { markBookingNoShow } from "@/features/boarding/no-show";
@@ -30,7 +37,6 @@ export async function seedManifestOverCapacityState(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         isNotNull(trips.boatId),
-        liveTrip(),
         gte(trips.startsAt, now),
       ),
     )
@@ -40,11 +46,15 @@ export async function seedManifestOverCapacityState(
     const manifest = await getTripManifest(db, shopId, candidate.id);
     if (!manifest || manifest.crew.length === 0) continue;
     const roster = await db
-      .select({ id: bookings.id, personId: bookings.personId, fullName: people.fullName })
+      .select({
+        id: bookings.id,
+        personId: bookings.personId,
+        fullName: peopleWithRemoved.fullName,
+      })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, candidate.id), seatHeld))
-      .orderBy(people.fullName);
+      .orderBy(peopleWithRemoved.fullName);
     if (roster.length < 2) continue;
 
     // Keep the example deterministic by releasing the first name-sorted seat.
@@ -115,9 +125,9 @@ export async function seedManifestOverCapacityState(
 
     // The test seed places the old/overfull state that the warnings report.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: boardedPassengers - 1 })
-      .where(and(eq(trips.id, candidate.id), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, candidate.id), eq(tripsWithDeleted.shopId, shopId)));
     await db
       .update(boats)
       .set({ capacity: boardedPassengers + boardedCrew - 1 })

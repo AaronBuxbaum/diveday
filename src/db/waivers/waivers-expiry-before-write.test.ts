@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { people, waiverDrafts, waiverRecords } from "@/db/schema";
+import { peopleWithRemoved, waiverDrafts, waiverRecords } from "@/db/schema";
 import { DAY_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -85,7 +85,10 @@ describe("waiver expiry during validation", () => {
       expect(
         await db.select().from(waiverDrafts).where(eq(waiverDrafts.waiverRecordId, recordId)),
       ).toEqual([]);
-      const [after] = await db.select().from(people).where(eq(people.id, person.id));
+      const [after] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, person.id));
       expect(after?.emergencyContactName).toBe(person.emergencyContactName);
       expect(after?.emergencyContactPhone).toBe(person.emergencyContactPhone);
     },

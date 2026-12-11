@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordDeskLine } from "@/db/platform/operations";
 import { people, personRoles, trips } from "@/db/schema/index";
@@ -21,19 +21,14 @@ async function fixture() {
     .select({ id: trips.id })
     .from(trips)
     .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, day.from),
-        lt(trips.startsAt, day.to),
-      ),
+      and(eq(trips.shopId, shop.id), gte(trips.startsAt, day.from), lt(trips.startsAt, day.to)),
     )
     .limit(1);
   const staff = await db
     .select({ id: people.id, role: personRoles.role })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), isNull(people.deletedAt)));
+    .where(eq(people.shopId, shop.id));
   const reader = staff.find((row) => row.role === "owner");
   const other = staff.find((row) => row.role === "instructor" && row.id !== reader?.id);
   if (!trip || !reader || !other) throw new Error("today fixture needs a trip and two staff");

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
-import { bookings, cards, people, tripRequirements, waiverRecords } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, tripRequirements, waiverRecords } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { birthDateTurning } from "./clock";
 
@@ -17,9 +17,14 @@ describe("seeded imported-card states", () => {
   it("holds an imported, unconfirmed specialty and nitrox card for one diver", async () => {
     const { db, shop } = await seededShopContext();
     const [hana] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Hana Kobayashi")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, "Hana Kobayashi"),
+        ),
+      )
       .limit(1);
     if (!hana) throw new Error("expected the seeded imported-card diver");
 
@@ -53,12 +58,14 @@ describe("seeded imported-card states", () => {
     const { db, shop } = await seededShopContext();
     const [lena] = await db
       .select({
-        dateOfBirth: people.dateOfBirth,
-        emergencyContactName: people.emergencyContactName,
-        emergencyContactPhone: people.emergencyContactPhone,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
+        emergencyContactName: peopleWithRemoved.emergencyContactName,
+        emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
       })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Lena Fischer")))
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Lena Fischer")),
+      )
       .limit(1);
 
     expect(lena).toMatchObject({
@@ -82,9 +89,11 @@ describe("seeded imported-card states", () => {
   it("co-signs the seeded minor's release, so she is not blocked on the demo boat", async () => {
     const { db, shop } = await seededShopContext();
     const [lena] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Lena Fischer")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Lena Fischer")),
+      )
       .limit(1);
     if (!lena) throw new Error("expected the seeded minor");
 
@@ -123,9 +132,14 @@ describe("seeded imported-card states", () => {
     // charter would flip a blocker and quietly break unrelated specs.
     const { db, shop } = await seededShopContext();
     const [hana] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Hana Kobayashi")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, "Hana Kobayashi"),
+        ),
+      )
       .limit(1);
     if (!hana) throw new Error("expected the seeded imported-card diver");
 

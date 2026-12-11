@@ -1,4 +1,5 @@
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
@@ -63,7 +64,6 @@ const RECOGNIZED_RUNTIMES = new Set(["development", "test", "production"]);
  * plain string map that anything can have emptied, and a fail-closed guard
  * that trusts a type it cannot enforce is not a guard.
  */
-export type RuntimeEnv = Readonly<Record<string, string | undefined>>;
 
 /**
  * The environment half of the gate. Fails **closed** on anything it does not
@@ -83,7 +83,7 @@ export type RuntimeEnv = Readonly<Record<string, string | undefined>>;
  * environment, and so no caller can be tempted to re-read `process.env`
  * itself and get the precedence wrong.
  */
-export function demoBypassEnabled(env: RuntimeEnv = process.env): boolean {
+export function demoBypassEnabled(env: Environment = liveEnvironment()): boolean {
   const runtime = env.NODE_ENV;
   if (!runtime || !RECOGNIZED_RUNTIMES.has(runtime)) return false;
 
@@ -111,7 +111,7 @@ export type DemoBypassCandidate = {
  */
 export function demoBypassAccepted(
   candidate: DemoBypassCandidate,
-  env: RuntimeEnv = process.env,
+  env: Environment = liveEnvironment(),
 ): boolean {
   if (!demoBypassEnabled(env)) return false;
   // A visitor's playground, or the e2e harness's fixture shop (ADR

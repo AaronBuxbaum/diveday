@@ -17,7 +17,7 @@ import {
   cards,
   customerGearItems,
   internalNotes,
-  people,
+  peopleWithRemoved,
   personRoles,
   staffCredentials,
   tripReviews,
@@ -167,7 +167,7 @@ describe("the registry's export fates", () => {
    * one such read, and it is not a person column.
    */
   it("reads by the diver's id only through diverOwnRows, the profile aside", () => {
-    expect(loaderRawReadsByPersonId()).toEqual(["eq(people.id, personId)"]);
+    expect(loaderRawReadsByPersonId()).toEqual(["eq(peopleWithRemoved.id, personId)"]);
   });
 
   it("reads every column the registry calls theirs", () => {
@@ -202,10 +202,10 @@ describe("the registry's export fates", () => {
   it("carries no staff note into the bundle of the diver it names or of the staffer who wrote it", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [seat] = await db
       .select({ personId: bookings.personId })
@@ -251,11 +251,11 @@ describe("the registry's export fates", () => {
   it("carries a staffer's own credentials and roles, and nobody else's", async () => {
     const { db, shop } = ctx;
     const [owner, other] = await db
-      .selectDistinct({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(eq(people.shopId, shop.id))
-      .orderBy(people.id)
+      .selectDistinct({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(peopleWithRemoved.id)
       .limit(2);
     if (!owner || !other || owner.id === other.id) throw new Error("expected two staffers");
     const mine = "Instructor Trainer card 4471";
@@ -334,9 +334,9 @@ describe("what a diver's bundle names (#3880)", () => {
       .limit(1);
     if (!seat) throw new Error("expected a seeded diver with a seat, a card and a waiver");
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ana Leakcheck Ruiz" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!other) throw new Error("other diver insert failed");
     await db.insert(personRoles).values({ personId: other.id, role: "diver" });
     return { db, shop, personId: seat.personId, otherId: other.id };
@@ -362,9 +362,9 @@ describe("what a diver's bundle names (#3880)", () => {
   it("still names a removed staffer on the diver's own release", async () => {
     const { db, shop, personId } = await seatedDiver();
     const [leaver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Sam Seasonal Leaver" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!leaver) throw new Error("leaver insert failed");
     await db.insert(userAccounts).values({
       personId: leaver.id,

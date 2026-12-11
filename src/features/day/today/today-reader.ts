@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import {
   listBoardedAtAnyCheckpointByTrip,
@@ -26,9 +26,9 @@ import {
 import { listOwedSeatRefunds, listUnfinished } from "@/db/platform/unfinished";
 import { todayBoatSafety } from "@/db/safety/boat-safety";
 import { listUnfiledIncidentDrafts } from "@/db/safety/incident-reports";
-import { shops, tripAssignments, trips } from "@/db/schema";
+import { shops, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
-import { countShopTrips, listStaff, liveTrip } from "@/db/trips/trips";
+import { countShopTrips, listStaff } from "@/db/trips/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { type HorizonReadinessEvidence, inHorizonReadiness } from "@/features/boarding/blockers";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
@@ -815,18 +815,21 @@ function readerCrewedTrips(
   personId: string,
   input: { windowTripIds: readonly string[]; dayStart: Date; now: Date },
 ): Promise<{ tripId: string }[]> {
-  const sailedToday = and(gte(trips.startsAt, input.dayStart), lte(trips.startsAt, input.now));
+  const sailedToday = and(
+    gte(tripsWithDeleted.startsAt, input.dayStart),
+    lte(tripsWithDeleted.startsAt, input.now),
+  );
   return db
     .select({ tripId: tripAssignments.tripId })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(
       and(
         eq(tripAssignments.personId, personId),
-        eq(trips.shopId, shopId),
-        liveTrip(),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
         input.windowTripIds.length > 0
-          ? or(inArray(trips.id, [...input.windowTripIds]), sailedToday)
+          ? or(inArray(tripsWithDeleted.id, [...input.windowTripIds]), sailedToday)
           : sailedToday,
       ),
     );

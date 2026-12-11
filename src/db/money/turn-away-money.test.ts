@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
-  activityEvents,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
+  checkoutsOfEitherPurpose,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -71,12 +71,12 @@ describe("a seat the desk turned away", () => {
     expect(await cancelBooking(db, shop.id, bookingId)).toMatchObject({ ok: true });
     expect(
       await db
-        .select({ kind: activityEvents.code })
-        .from(activityEvents)
+        .select({ kind: activityEventsAllAudiences.code })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.bookingId, bookingId),
-            inArray(activityEvents.code, [...DESK_FLAGGED_CODES]),
+            eq(activityEventsAllAudiences.bookingId, bookingId),
+            inArray(activityEventsAllAudiences.code, [...DESK_FLAGGED_CODES]),
           ),
         ),
     ).toEqual([{ kind: "desk_seat_turned_away" }]);
@@ -128,7 +128,10 @@ describe("a seat the desk turned away", () => {
    */
   it("hands its money to staff when removed, whatever the window says", async () => {
     const { db, shop, reef, bookingId, turnAway } = await seat();
-    await db.update(trips).set({ cancellationWindowHours: 48 }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ cancellationWindowHours: 48 })
+      .where(eq(tripsWithDeleted.id, reef.id));
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,
@@ -196,10 +199,10 @@ describe("a seat the desk turned away", () => {
       .set({ status: "no_show", turnedAwayAt: at, turnedAwayReason: "medical" })
       .where(eq(bookings.id, bookingId));
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [row] = await db
       .select({ personId: bookings.personId })
@@ -268,11 +271,11 @@ describe("a checkout opened before the seat was released", () => {
     const checkoutRow = async () => {
       const [row] = await db
         .select({
-          status: bookingCheckouts.status,
-          paidAfterCloseAt: bookingCheckouts.paidAfterCloseAt,
+          status: checkoutsOfEitherPurpose.status,
+          paidAfterCloseAt: checkoutsOfEitherPurpose.paidAfterCloseAt,
         })
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, started.checkout.id));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
       return row;
     };
     return {

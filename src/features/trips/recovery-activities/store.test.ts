@@ -6,14 +6,14 @@ import { createPerson } from "@/db/people/people";
 import {
   bookingPayments,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   recoveryActivities,
   recoveryActivityEvents,
   recoveryActivityOffers,
   recoveryActivityParticipants,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { publicRecoveryActivity, readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -214,7 +214,10 @@ describe("complimentary non-diving classroom recovery", () => {
       .update(recoveryActivities)
       .set({ coordinatorPersonId: actorId })
       .where(eq(recoveryActivities.id, create.attemptId));
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, actorId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, actorId));
     expect(await transitionRecoveryActivity(db, { ...confirm, kind: "cancel_activity" })).toEqual({
       ok: true,
       revision: 1,
@@ -365,7 +368,10 @@ describe("complimentary non-diving classroom recovery", () => {
   it("replays a confirmed attempt after the original departure is reinstated without another allocation", async () => {
     const { db, confirm } = await setup();
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, confirm.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(tripsWithDeleted.id, confirm.tripId));
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
     expect(await db.select().from(recoveryActivityParticipants)).toHaveLength(1);
   });

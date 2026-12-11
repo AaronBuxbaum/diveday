@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { diveSites, mediaDeletionAttempts, people, shops } from "@/db/schema";
+import { diveSites, mediaDeletionAttempts, peopleWithRemoved, shops } from "@/db/schema";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import {
   queueAndAttemptMediaDeletion,
@@ -458,12 +458,12 @@ it("cannot let an old recoverable-delete response discharge a promoted erasure",
 it("attributes a delayed retirement to the authoritative merge survivor", async () => {
   const { db, shop } = ctx;
   const [survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Survivor" })
     .returning();
   if (!survivor) throw new Error("missing survivor");
   const [shell] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Merged source",
@@ -486,7 +486,7 @@ it("attributes a delayed retirement to the authoritative merge survivor", async 
 it("follows a merge chain into an erased survivor and refuses cycles", async () => {
   const { db, shop } = ctx;
   const [survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Erased",
@@ -496,7 +496,7 @@ it("follows a merge chain into an erased survivor and refuses cycles", async () 
     .returning();
   if (!survivor) throw new Error("missing survivor");
   const [middle] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Middle",
@@ -508,7 +508,7 @@ it("follows a merge chain into an erased survivor and refuses cycles", async () 
     .returning();
   if (!middle) throw new Error("missing middle");
   const [shell] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Source",
@@ -530,13 +530,13 @@ it("follows a merge chain into an erased survivor and refuses cycles", async () 
     purgeVersions: true,
   });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       mergedIntoPersonId: shell.id,
       mergedAt: await dbNowPlus(db, 0),
       mergedByPersonId: middle.id,
     })
-    .where(eq(people.id, survivor.id));
+    .where(eq(peopleWithRemoved.id, survivor.id));
   await expect(queueMediaDeletion(db, input)).rejects.toThrow(
     "media_deletion_subject_chain_invalid",
   );

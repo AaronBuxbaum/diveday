@@ -3,6 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { platformBackupProgress, shops } from "@/db/schema";
 import type { FeedLabels } from "@/features/crew-and-boats/calendar-sync";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { nowDate } from "@/lib/time/clock";
 import { buildBackupBundle } from "./bundle";
 import {
@@ -198,7 +199,7 @@ export function platformBackupConfigFromEnvironment(
   // A plain record rather than `NodeJS.ProcessEnv`: this reads four named keys
   // and nothing else, and the wider type would force every test to invent a
   // `NODE_ENV` it does not care about.
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): PlatformBackupConfig | null {
   const accessKeyId = env.PLATFORM_BACKUP_AWS_ACCESS_KEY_ID?.trim();
   const secretAccessKey = env.PLATFORM_BACKUP_AWS_SECRET_ACCESS_KEY?.trim();

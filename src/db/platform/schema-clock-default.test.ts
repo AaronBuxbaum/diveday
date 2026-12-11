@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
 // A pinned DIVEDAY_CLOCK has to reach the rows a test creates.
@@ -12,14 +12,14 @@ describe("created_at takes the application clock", () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2031-02-03T04:05:06.000Z");
     try {
       const [person] = await ctx.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: ctx.shop.id, fullName: "Clock Pinned" })
         .returning();
       expect(person.createdAt.toISOString()).toBe("2031-02-03T04:05:06.000Z");
 
       vi.stubEnv("DIVEDAY_CLOCK", "2032-07-08T09:10:11.000Z");
       const [later] = await ctx.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: ctx.shop.id, fullName: "Clock Moved" })
         .returning();
       expect(later.createdAt.toISOString()).toBe("2032-07-08T09:10:11.000Z");
@@ -31,7 +31,7 @@ describe("created_at takes the application clock", () => {
   it("keeps an explicit time the caller passes", async () => {
     const explicit = new Date("2020-01-02T03:04:05.000Z");
     const [person] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "Explicit", createdAt: explicit })
       .returning();
     expect(person.createdAt.toISOString()).toBe(explicit.toISOString());

@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -24,19 +24,22 @@ const waiverContext = waiverContextFor(fileCtx);
 describe("a child marked Under 18 on one seat, with a second seat nobody marked", () => {
   async function twoSeats() {
     const ctx = await waiverContext();
-    await ctx.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, ctx.person.id));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, ctx.person.id));
     await ctx.db
       .update(bookings)
       .set({ minorDeclaredAt: now })
       .where(eq(bookings.id, ctx.booking.id));
     const [other] = await ctx.db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, ctx.shop.id),
-          eq(trips.status, "scheduled"),
-          ne(trips.id, ctx.booking.tripId),
+          eq(tripsWithDeleted.shopId, ctx.shop.id),
+          eq(tripsWithDeleted.status, "scheduled"),
+          ne(tripsWithDeleted.id, ctx.booking.tripId),
         ),
       )
       .limit(1);
@@ -92,9 +95,9 @@ describe("a child marked Under 18 on one seat, with a second seat nobody marked"
   it("lets an adult with a date of birth on file sign alone, whatever another seat says", async () => {
     const ctx = await twoSeats();
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1985-03-02" })
-      .where(eq(people.id, ctx.person.id));
+      .where(eq(peopleWithRemoved.id, ctx.person.id));
     const issued = await issueWaiverRequest(ctx.db, {
       shopId: ctx.shop.id,
       bookingId: ctx.second.id,

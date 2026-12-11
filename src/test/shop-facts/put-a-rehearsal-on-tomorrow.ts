@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
@@ -22,12 +22,7 @@ export async function putARehearsalOnTomorrow(
     .select({ id: trips.id })
     .from(trips)
     .where(
-      and(
-        eq(trips.shopId, shopId),
-        eq(trips.title, REHEARSAL_TITLE),
-        eq(trips.isRehearsal, true),
-        isNull(trips.deletedAt),
-      ),
+      and(eq(trips.shopId, shopId), eq(trips.title, REHEARSAL_TITLE), eq(trips.isRehearsal, true)),
     )
     .limit(1);
   if (existing) return { tripId: existing.id };

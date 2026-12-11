@@ -1,6 +1,6 @@
 import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { capabilities, people } from "@/db/schema";
+import { capabilities, people, peopleWithRemoved } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { nowDate } from "@/lib/time/clock";
 import { mintCapability, openCapability, spendCapability } from "./capabilities";
@@ -19,7 +19,7 @@ import { mintCapability, openCapability, spendCapability } from "./capabilities"
 /** The person a row names is still this shop's, and still someone (not deleted, merged or erased). */
 function livePersonOfRow() {
   return exists(
-    sql`(select 1 from ${people} where ${people.id} = ${capabilities.personId} and ${people.shopId} = ${capabilities.shopId} and ${people.deletedAt} is null and ${people.anonymizedAt} is null and ${people.mergedIntoPersonId} is null)`,
+    sql`(select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${capabilities.personId} and ${peopleWithRemoved.shopId} = ${capabilities.shopId} and ${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null and ${peopleWithRemoved.mergedIntoPersonId} is null)`,
   );
 }
 
@@ -36,7 +36,6 @@ async function livePerson(db: DbExecutor, shopId: string, personId: string) {
       and(
         eq(people.id, personId),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),
@@ -68,7 +67,6 @@ export async function issueDiverSignIn(
       and(
         eq(people.shopId, input.shopId),
         sql`lower(${people.email}) = ${email}`,
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),

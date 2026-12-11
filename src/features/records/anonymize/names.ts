@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { activityEvents } from "@/db/schema/index";
+import { activityEventsAllAudiences } from "@/db/schema/index";
 import type { ScrubContext } from "@/features/records/anonymize/context";
 import { log } from "@/lib/platform/log";
 
@@ -44,7 +44,7 @@ export function activityMessageNameMatch(fullName: string) {
   const pattern = buddyMemberNameMatch(fullName);
   if (!pattern) return undefined;
   return sql`exists (
-    select 1 from jsonb_each_text(${activityEvents.params}) as named(key, value)
+    select 1 from jsonb_each_text(${activityEventsAllAudiences.params}) as named(key, value)
     where named.value ~* ${pattern}
   )`;
 }

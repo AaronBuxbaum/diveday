@@ -14,7 +14,7 @@ import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
+import { rentalFitSizeText } from "@/lib/gear/rental-fit-text";
 import {
   hasContactPath,
   SELF_DECLARED_AGENCIES,
@@ -34,14 +34,9 @@ const registrationSchema = z.object({
   agency: blankAsAbsent(z.enum(SELF_DECLARED_AGENCIES)),
   level: blankAsAbsent(z.enum(SELF_DECLARED_LEVELS)),
   identifier: blankAsAbsent(z.string().trim().max(120)),
-  // The fit forms' own cap, imported rather than restated: these three sizes
-  // land in `rental_fit_profiles` (`registerDiverAtShop`), and every later
-  // reader of those columns caps at `RENTAL_FIT_TEXT_LIMITS.size` and re-posts
-  // what is stored — so a wider bound here would store a size the diver's own
-  // gear form could not save back.
-  wetsuitSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
-  bootSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
-  finSize: blankAsAbsent(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
+  wetsuitSize: blankAsAbsent(rentalFitSizeText),
+  bootSize: blankAsAbsent(rentalFitSizeText),
+  finSize: blankAsAbsent(rentalFitSizeText),
 });
 
 export type { SelfRegistrationFormState };

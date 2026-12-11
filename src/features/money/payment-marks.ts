@@ -4,14 +4,28 @@
  * paid and who marked it, and what the seat still owes — the figure the
  * amount field opens holding, so taking the usual fare is one tap.
  */
+
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
+import {
+  seatBalanceOwedCentsFromJoinedRow,
+  seatListPriceCentsFromJoinedRow,
+} from "@/db/bookings/seat-balance";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema/index";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
 
 import {
@@ -31,6 +45,7 @@ export type PaymentMarkFacts = {
   manualHeldCents?: number;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
+  seatPriceCents: number | null;
   /** The last hand mark that recorded money, while it is the seat's current state. */
   mark: {
     amountCents: number;
@@ -42,15 +57,15 @@ export type PaymentMarkFacts = {
 };
 
 /** The staffer who recorded a hand mark: `people` again, beside the seat's own person. */
-const markRecorder = alias(people, "payment_mark_recorder");
+const markRecorder = alias(includingRemoved(peopleWithRemoved), "payment_mark_recorder");
 
 /** The columns a seat's Paid mark is worked out from, shop-scoped on every table. */
 const markColumns = {
   participantType: bookings.participantType,
   trip: {
-    priceCents: trips.priceCents,
-    snorkelerPriceCents: trips.snorkelerPriceCents,
-    riderPriceCents: trips.riderPriceCents,
+    priceCents: tripsWithDeleted.priceCents,
+    snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+    riderPriceCents: tripsWithDeleted.riderPriceCents,
   },
   courseTitle: courses.title,
   coursePriceCents: courses.priceCents,
@@ -100,6 +115,7 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
           ? row.paymentAmountCents
           : 0,
     balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(row),
+    seatPriceCents: seatListPriceCentsFromJoinedRow(row),
     mark:
       row.paymentMethod && row.paymentAmountCents !== null && row.paymentCurrency
         ? {
@@ -128,9 +144,12 @@ export async function paymentMarkFactsForTrip(
   const rows = await db
     .select({ bookingId: bookings.id, ...markColumns })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -139,7 +158,6 @@ export async function paymentMarkFactsForTrip(
       markRecorder,
       and(eq(markRecorder.id, bookingPayments.recordedByPersonId), eq(markRecorder.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: read for a departure the roster page has already resolved.
     .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
   return new Map(rows.map((row) => [row.bookingId, markFacts(row)]));
 }
@@ -152,12 +170,20 @@ export async function paymentMarkFactsForTrip(
  */
 export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, tripId: string) {
   const rows = await db
-    .select({ booking: bookings, person: people, checkedIn: seatCheckedIn, ...markColumns })
+    .select({
+      booking: bookings,
+      person: peopleWithRemoved,
+      checkedIn: seatCheckedIn,
+      ...markColumns,
+    })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(
+      includingDeleted(tripsWithDeleted),
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -166,7 +192,6 @@ export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, t
       markRecorder,
       and(eq(markRecorder.id, bookingPayments.recordedByPersonId), eq(markRecorder.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: read for a departure the roster page has already resolved.
     .where(tripRosterWhere(shopId, tripId))
     .orderBy(...tripRosterOrder);
   return {
@@ -205,9 +230,12 @@ async function readPartySplit(
   | Exclude<PartySplitRead, { kind: "split" }>
 > {
   const query = db
-    .select({ id: bookings.id, personName: people.fullName })
+    .select({ id: bookings.id, personName: peopleWithRemoved.fullName })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, input.shopId),
@@ -220,7 +248,7 @@ async function readPartySplit(
       ),
     )
     .orderBy(asc(bookings.id));
-  const seats = lock ? await query.for("update", { of: bookings }) : await query;
+  const seats = lock ? await lockSeatRows(query, { of: bookings }) : await query;
   const lead = seats.find((seat) => seat.id === input.leadBookingId);
   if (!lead) return { kind: "not_found" };
   // The lead's own seat first, then the party by name (and id, for two of a

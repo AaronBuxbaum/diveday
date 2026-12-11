@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { people, waiverRecords } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema/index";
 import { issueWaiverRequest, recordWaiverDelivery } from "@/db/waivers/waivers";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
@@ -13,9 +13,11 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
  */
 export async function markMixedWaiverDelivery(db: AppDb, shopId: string): Promise<void> {
   const [priya] = await db
-    .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+    )
     .limit(1);
   if (!priya) return;
   const issued = await issueWaiverRequest(db, { shopId, personId: priya.id });

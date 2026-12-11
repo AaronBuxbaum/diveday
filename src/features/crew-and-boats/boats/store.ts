@@ -2,8 +2,7 @@ import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "dri
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
-import { boats, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { boats, includingDeleted, trips, tripsWithDeleted } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import {
   type BoatPaperRecord,
@@ -75,7 +74,7 @@ export async function departureVessels(
     })
     .from(trips)
     .innerJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]), liveTrip()));
+    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds])));
   return new Map(
     rows.map((row) => [
       row.tripId,
@@ -214,19 +213,16 @@ export async function countDeparturesByBoat(
   // 36): the settings page asked one hull at a time. A hull with no departure
   // is absent, and reads as 0.
   const rows = await db
-    .select({ boatId: trips.boatId, departures: count(trips.id) })
-    .from(trips)
-    // diveday:allow-deleted-trips: count every non-cancelled trip and any
-    // cancelled trip with standing diver or crew evidence that somebody sailed.
-    // The confirm is telling the shop how much history the delete touches.
+    .select({ boatId: tripsWithDeleted.boatId, departures: count(tripsWithDeleted.id) })
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        isNotNull(trips.boatId),
-        or(ne(trips.status, "cancelled"), tripHasStandingSailedRollCall(db)),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNotNull(tripsWithDeleted.boatId),
+        or(ne(tripsWithDeleted.status, "cancelled"), tripHasStandingSailedRollCall(db)),
       ),
     )
-    .groupBy(trips.boatId);
+    .groupBy(tripsWithDeleted.boatId);
   return new Map(rows.flatMap((row) => (row.boatId ? [[row.boatId, row.departures]] : [])));
 }
 
@@ -249,7 +245,6 @@ async function upcomingBoatDepartures(
         eq(trips.shopId, shopId),
         eq(trips.boatId, boatId),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         gt(trips.startsAt, now),
       ),
     )
@@ -351,17 +346,17 @@ export async function editBoatWithinCertificate(
   const { shopId, boatId, now = nowDate() } = input;
   return db.transaction(async (tx): Promise<BoatSaveOutcome> => {
     await tx
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, shopId),
-          eq(trips.boatId, boatId),
-          eq(trips.status, "scheduled"),
-          liveTrip(),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.boatId, boatId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
-      .orderBy(asc(trips.id))
+      .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const [boat] = await tx
       .select()

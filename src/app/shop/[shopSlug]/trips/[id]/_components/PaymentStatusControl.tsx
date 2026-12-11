@@ -5,19 +5,23 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
 import { ChoicePill, controlClass, Field, FieldGrid, PriceField } from "@/components/ui/form";
+import { fill } from "@/i18n/fill";
+import { minorToMajor } from "@/lib/money/money";
 import {
+  handMarkOverPriceCents,
+  isHandMarkStatus,
   MANUAL_PAYMENT_METHODS,
   type ManualPaymentMethodCode,
   type MarkRetry,
 } from "@/lib/money/payment-marks";
+import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
+import { formatMoneyCents } from "@/lib/time/format";
 
 /**
  * Every value the column can hold — which is not the same as every value this
- * control may *set*. `partly_refunded` is here so a seat that reached it
- * through a recorded partial refund still shows its own word in the
- * select (the filter below always keeps the current status), and it is
- * deliberately absent from `PAYMENT_STATUSES_ALL` in `RosterSection`, because
- * no amount of hand-setting a dropdown moves money.
+ * control may *set* (`isHandMarkStatus`). `partly_refunded` is here so a seat
+ * that reached it through a recorded partial refund still shows its own word,
+ * as a selected option that posts nothing.
  */
 export type PaymentStatus =
   | "unpaid"
@@ -45,6 +49,7 @@ export type PaymentStatusControlCopy = {
   refundHint: string;
   methodLabel: string;
   methods: Record<ManualPaymentMethodCode, string>;
+  overPrice: string;
   forgiving: ForgivingCopy;
 };
 
@@ -61,6 +66,7 @@ export type PaymentMarkDefaults = {
   paymentEntryId?: string | null;
   manualHeldCents?: number;
   amountCents: number | null;
+  owedCents?: number | null;
   currency: string;
   locale: string;
   /** "Balance owed: $70" beside the amount, on a deposit-paid seat. */
@@ -129,6 +135,11 @@ export function PaymentStatusControl({
   // than after a round trip. Only a change *into* a money status asks: the
   // seat's own status re-submitted is a tap that changes nothing.
   const [picked, setPicked] = useState<PaymentStatus>(mark.retry?.status ?? status);
+  const markCents = mark.retry?.amountCents ?? mark.amountCents;
+  const [typedMajor, setTypedMajor] = useState(
+    markCents === null ? "" : String(minorToMajor(markCents, mark.currency)),
+  );
+  const overPriceCents = handMarkOverPriceCents(typedMajor, mark.owedCents ?? null, mark.currency);
   const asksForMoney =
     MONEY_STATUSES.includes(picked) &&
     (picked !== status || (status === "deposit_paid" && !mark.handMarkRefused));
@@ -173,7 +184,7 @@ export function PaymentStatusControl({
             shared 16px control type, padding, and visible focus border. */}
         <span className="w-fit">
           <select
-            name="status"
+            name={isHandMarkStatus(picked) ? "status" : undefined}
             aria-label={copy.label}
             value={picked}
             onChange={(event) => setPicked(event.target.value as PaymentStatus)}
@@ -190,11 +201,16 @@ export function PaymentStatusControl({
                 (value) =>
                   value === status ||
                   (allowedStatuses.includes(value) &&
+                    paymentTransitionAllowed(
+                      { status, provider: null },
+                      { status: value, takesNewMoney: MONEY_STATUSES.includes(value) },
+                      "hand",
+                    ) &&
                     (!mark.handMarkRefused ||
                       (value === "refunded" && (mark.manualHeldCents ?? 0) > 0))),
               )
               .map((value) => (
-                <option key={value} value={value}>
+                <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
                   {copy.statuses[value]}
                 </option>
               ))}
@@ -229,10 +245,11 @@ export function PaymentStatusControl({
             name="amount"
             label={copy.amountLabel}
             hint={mark.balanceHint ?? undefined}
-            cents={mark.retry?.amountCents ?? mark.amountCents}
+            cents={markCents}
             currency={mark.currency}
             locale={mark.locale}
             copy={copy.forgiving}
+            onCanonicalChange={setTypedMajor}
           />
           <Field group label={copy.methodLabel} required>
             <div className="flex flex-wrap gap-2">
@@ -254,6 +271,13 @@ export function PaymentStatusControl({
               ))}
             </div>
           </Field>
+          {overPriceCents === null ? null : (
+            <p className="text-sm text-warning-strong" data-testid="payment-over-price">
+              {fill(copy.overPrice, {
+                amount: formatMoneyCents(overPriceCents, mark.currency, mark.locale),
+              })}
+            </p>
+          )}
         </FieldGrid>
       ) : null}
     </form>

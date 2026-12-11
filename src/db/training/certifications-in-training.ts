@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courses, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import type { CourseSeatInTraining } from "@/lib/training/in-training";
 
@@ -47,7 +46,6 @@ export async function listCourseSeatsInTraining(
         eq(bookings.participantType, "diver"),
         eq(trips.status, "scheduled"),
         isNotNull(courses.certifiesLevel),
-        liveTrip(),
       ),
     );
   return rows.flatMap(({ level, ...row }) => (level ? [{ ...row, level }] : []));

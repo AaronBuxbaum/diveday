@@ -4,7 +4,8 @@ import {
   type courses,
   type DiveSpecialty,
   type diveSites,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   personRoles,
   shops,
   type TripAssignmentRole,
@@ -12,7 +13,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
@@ -32,20 +33,20 @@ async function crewIdsByRole(db: DbExecutor, shopId: string): Promise<Map<string
   return new Map(
     (
       await db
-        .select({ id: people.id, role: personRoles.role })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
+        .select({ id: peopleWithRemoved.id, role: personRoles.role })
+        .from(includingRemoved(peopleWithRemoved))
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(
           and(
-            eq(people.shopId, shopId),
-            or(ne(personRoles.role, "captain"), eq(people.fullName, CAPTAIN_NAME)),
+            eq(peopleWithRemoved.shopId, shopId),
+            or(ne(personRoles.role, "captain"), eq(peopleWithRemoved.fullName, CAPTAIN_NAME)),
           ),
         )
     ).map((row) => [row.role, row.id]),
   );
 }
 
-async function seedMeetingDays(db: DbExecutor, tripRows: (typeof trips.$inferSelect)[]) {
+async function seedMeetingDays(db: DbExecutor, tripRows: (typeof tripsWithDeleted.$inferSelect)[]) {
   // A multi-day departure's window bounds the run; these meetings exclude the
   // overnight gaps and match the published course's day-by-day plan.
   const meetingDays: Record<string, { startsAt: Date; endsAt: Date }[]> = {
@@ -198,7 +199,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
   const todaySailStart = demoTodayDepartureStart();
   const diveOneSiteByTitle = diveOneSites(siteByName, benwood, french);
   const tripRows = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values([
       {
         // The footer prints the genuine URL. Pin fixture identity rather than
@@ -687,8 +688,8 @@ async function seedCrewConditions(
     const trip = tripRows[index];
     if (!trip) continue;
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ ...values, conditionsUpdatedAt: nowDate() })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
   }
 }

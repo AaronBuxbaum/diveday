@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
+import { defineTestRoute } from "@/features/platform/e2e-test-routes";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { messageFor } from "@/lib/messages/notifications/render";
@@ -159,13 +159,11 @@ const SAMPLES: Notification[] = [
   },
 ];
 
-export async function GET(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
-
+export const GET = defineTestRoute(async () => {
   const rendered = SAMPLES.map((sample) => ({
     kind: sample.kind,
     message: messageFor(sample),
   }));
 
   return NextResponse.json({ previews: rendered });
-}
+});

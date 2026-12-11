@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, notificationSendQueue, people } from "@/db/schema";
+import { bookings, notificationSendQueue, peopleWithRemoved } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import type { Notification } from "@/lib/messages/notifications";
@@ -39,11 +39,11 @@ describePostgres("claimed retry cleanup after a booking repoint", () => {
     });
     if (!booking.ok) throw new Error(`booking failed: ${booking.reason}`);
     const [actor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Staff actor" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [replacement] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Same Name Diver", email: "replacement@example.org" })
       .returning();
     if (!actor || !replacement) throw new Error("repoint fixture people missing");

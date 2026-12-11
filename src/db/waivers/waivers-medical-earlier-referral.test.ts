@@ -2,7 +2,13 @@ import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { activityEvents, bookings, people, shops, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  waiverRecords,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -112,8 +118,8 @@ describe("a physician's letter that predates a re-signed referral", () => {
   async function earlierLetterEvents(ctx: Awaited<ReturnType<typeof signBoth>>) {
     return ctx.db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "medical_answered_by_earlier_letter"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "medical_answered_by_earlier_letter"));
   }
 
   it("clears the re-signed referral with the earlier letter, and only that record", async () => {
@@ -363,17 +369,17 @@ describe("a physician's letter that predates a re-signed referral", () => {
       .where(eq(bookings.id, first.bookingId));
     // Someone with no seat on this departure: a booking is one per person per trip.
     const [stranger] = await ctx.db
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, ctx.shop.id),
-          ne(people.id, ctx.person.id),
+          eq(peopleWithRemoved.shopId, ctx.shop.id),
+          ne(peopleWithRemoved.id, ctx.person.id),
           notExists(
             ctx.db
               .select({ one: sql`1` })
               .from(bookings)
-              .where(and(eq(bookings.tripId, tripId), eq(bookings.personId, people.id))),
+              .where(and(eq(bookings.tripId, tripId), eq(bookings.personId, peopleWithRemoved.id))),
           ),
         ),
       )

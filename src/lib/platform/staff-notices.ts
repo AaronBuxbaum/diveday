@@ -114,6 +114,9 @@ type Kebab<Code extends string> = Code extends `${infer Head}_${infer Rest}`
 
 export type KebabCode<Code extends string> = Lowercase<Kebab<Code>>;
 
+export type NoticeArg<Code extends string> = Code &
+  (string extends Code ? unknown : KebabCode<Code>);
+
 /**
  * `noticeCode` at the type level: the kebab spelling of a domain reason union.
  *
@@ -236,7 +239,7 @@ export function safeShopReturnPath(slug: string, value: string | null | undefine
  */
 export function noticeUrl<Code extends string>(
   path: string,
-  notice: Code & (string extends Code ? unknown : KebabCode<Code>),
+  notice: NoticeArg<Code>,
   extra?: Record<string, string | number | undefined>,
 ): string {
   const hashAt = path.indexOf("#");

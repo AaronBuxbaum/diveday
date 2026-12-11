@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listStaffCredentials } from "@/db/accounts/staff-credentials";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -11,10 +11,12 @@ describe("the demo crew’s safety credentials", () => {
   it("records the professional rating or licence for every qualified role", async () => {
     const { db, shop } = await seededShopContext();
     const roles = await db
-      .select({ personId: people.id, role: personRoles.role })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, [...STAFF_ROLES])));
+      .select({ personId: peopleWithRemoved.id, role: personRoles.role })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, [...STAFF_ROLES])),
+      );
     const rows = await listStaffCredentials(db, shop.id);
     const expected = {
       instructor: "instructor_rating",

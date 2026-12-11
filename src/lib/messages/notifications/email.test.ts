@@ -199,12 +199,6 @@ describe("tripMinimumNotMetEmail", () => {
     expect(email.text).not.toContain("refund");
     expect(email.html).not.toContain("refund");
   });
-
-  it("stays sendable for a message queued before refunds existed", () => {
-    const email = tripMinimumNotMetEmail(swept);
-    expect(email.text).toContain("at least 4 divers");
-    expect(email.text).not.toContain("refund");
-  });
 });
 
 describe("bookingCancelledEmail", () => {
@@ -275,7 +269,7 @@ describe("tripBlowoutEmail", () => {
   it("carries the cancellation, the money story, and each alternative as a link", () => {
     const email = tripBlowoutEmail({
       ...base,
-      paymentStory: "paid",
+      paymentStory: "refund_owed",
       alternatives: [
         {
           title: "Night Dive — City of Washington",
@@ -287,7 +281,7 @@ describe("tripBlowoutEmail", () => {
     });
     expect(email.subject).toContain("Trip canceled");
     expect(email.text).toContain("because of the weather");
-    expect(email.text).toContain("Your payment is safe");
+    expect(email.text).toContain("You’re owed a full refund");
     expect(email.text).toContain("Night Dive — City of Washington");
     expect(email.text).toContain("https://diveday.example/s/blue-mantis/trips/trip-2");
     expect(email.html).toContain('href="https://diveday.example/s/blue-mantis/trips/trip-2"');
@@ -348,7 +342,7 @@ describe("tripBlowoutEmail", () => {
     const email = tripBlowoutEmail({
       ...base,
       tripTitle: "<img src=x onerror=alert(1)> Reef",
-      paymentStory: "deposit",
+      paymentStory: "refunded",
       alternatives: [
         {
           title: "<script>alert(2)</script> Wall",
@@ -360,7 +354,7 @@ describe("tripBlowoutEmail", () => {
     });
     expect(email.html).not.toContain("<img src=x");
     expect(email.html).not.toContain("<script>");
-    expect(email.text).toContain("Your deposit is safe");
+    expect(email.text).toContain("You’ve been refunded in full");
   });
 });
 

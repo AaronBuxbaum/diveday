@@ -29,6 +29,9 @@ export function escapeHtml(text) {
 /** A test or spec file, anywhere. */
 export const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
+/** A stored snapshot: the expected answer of a test, kept beside it. */
+export const SNAPSHOT_FILE = /(?:^|\/)__snapshots__\/[^/]+\.snap$/;
+
 /** Not product behavior: tests, type declarations, fixtures, seed scenarios and copy resolvers. */
 const NOT_LOGIC = [
   TEST_FILE,
@@ -45,9 +48,9 @@ export function isLogicFile(file) {
   return /^src\/.+\.tsx?$/.test(file) && !NOT_LOGIC.some((re) => re.test(file));
 }
 
-/** True for a test file. */
+/** True for a test file, or a snapshot that holds a test's expected answer. */
 export function isTestFile(file) {
-  return TEST_FILE.test(file);
+  return TEST_FILE.test(file) || SNAPSHOT_FILE.test(file);
 }
 
 /** The files that decide whether a change is fine, with the plain words for each kind. */
@@ -109,7 +112,7 @@ export function ruleFileKind(file) {
 const MONEY = [
   /^src\/lib\/money\//,
   /^src\/features\/money\//,
-  /^src\/db\/(?:checkouts?|checkout-purpose|refunds?|promo-caps|shop-promos|payments?|payment-operations|orders?|seat-payments|stripe-[^/]*|trip-credit[^/]*|counter-payment-hold)\b/,
+  /^src\/db\/(?:checkouts?|refunds?|promo-caps|shop-promos|payments?|payment-operations|orders?|seat-payments|stripe-[^/]*|trip-credit[^/]*|counter-payment-hold)\b/,
   /^src\/db\/schema\/(?:payments|billing|trip-credit)\.ts$/,
   /^src\/app\/api\/(?:webhooks\/(?:stripe|billing)|stripe)\//,
   /^src\/(?:lib|db|features)\/.*(?:refund|invoice|payout|pricing|discount|trip-credit)/,
