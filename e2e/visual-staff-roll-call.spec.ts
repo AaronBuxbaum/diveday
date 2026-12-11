@@ -489,6 +489,7 @@ for (const scheme of ["light", "dark"] as const) {
       if (scheme === "light") {
         test.describe("a manifest past both capacities", () => {
           test.use({
+            storageState: { cookies: [], origins: [] },
             privateShopSlug: "manifest-over-capacity-visual",
             privateShopFacts: ["troublePanels", "manifestOverCapacity"],
           });

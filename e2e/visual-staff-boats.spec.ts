@@ -4,7 +4,7 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
-import { signedInAsOwner, test } from "./fixtures";
+import { test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openTripAbout } from "./helpers";
 import {
   capture,
@@ -22,8 +22,6 @@ for (const scheme of ["light", "dark"] as const) {
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
 
     test.describe("staff", () => {
-      signedInAsOwner();
-
       test.describe("a boat with a certificate", () => {
         test.use({
           privateShopSlug: `trip-certificate-visual-${scheme}`,

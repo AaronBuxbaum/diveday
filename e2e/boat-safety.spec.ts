@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { expect, signedInAsOwner, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { daysFromNow, openDeckDetails, tripPathByTitle } from "./helpers";
 
 const REEF = "Two-Tank Reef — Molasses & French";
@@ -228,8 +228,6 @@ test("a boat's papers and the kit aboard it reach the departure that sails on it
  * capture of nothing.
  */
 test.describe("a seeded lapse on the demo's reef boat", () => {
-  signedInAsOwner();
-
   // story: ROLL-09
   test.use({ privateShopFacts: ["troublePanels", "boatSafety"] });
   test("names the missing oxygen, the expired flares and the AED pads coming due", async ({
