@@ -262,3 +262,10 @@ export function duplicatedRouteRows(agentsMd, routeMapMd) {
         `docs/agents/route-map.md: the row "${need}" is also in AGENTS.md's route map; keep it in one of the two`,
     );
 }
+
+export function reviewerWithoutDroppedList(agentName, contents) {
+  if (agentName === "Explore" || /\*\*Dropped\*\*/.test(contents)) return [];
+  return [
+    `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,
+  ];
+}

@@ -84,3 +84,6 @@ Report findings ordered by severity. Each finding carries its evidence or is not
 Then why it costs the conversion and a concrete fix that stays inside the claims policy. Taste with
 no line behind it is out of scope. If a page genuinely converts well, say what makes it work in
 one sentence — future reviews calibrate on it. You review; you do not edit files.
+
+**Dropped**: end the report with each finding you considered and could not prove, one line each
+with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

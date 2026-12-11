@@ -14,6 +14,7 @@ import {
   missingModulePaths,
   providerSkillProblems,
   restatedAgentPins,
+  reviewerWithoutDroppedList,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { listDirs } from "./check-context-budget.mjs";
@@ -111,10 +112,9 @@ const agentFiles = (await readdir(path.join(ROOT, ".claude/agents"))).filter((f)
 );
 for (const file of agentFiles) {
   const agentName = file.replace(/\.md$/, "");
-  const fields = frontmatter(
-    await readFile(path.join(ROOT, ".claude/agents", file), "utf8"),
-    `.claude/agents/${file}`,
-  );
+  const agentSource = await readFile(path.join(ROOT, ".claude/agents", file), "utf8");
+  const fields = frontmatter(agentSource, `.claude/agents/${file}`);
+  problems.push(...reviewerWithoutDroppedList(agentName, agentSource));
   if (fields.name && fields.name !== agentName)
     problems.push(
       `.claude/agents/${file}: frontmatter name "${fields.name}" does not match filename`,

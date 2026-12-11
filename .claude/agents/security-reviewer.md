@@ -64,3 +64,6 @@ Then the lightest fix. Report only "exploitable" findings; leave defense-in-dept
 entirely. Style is out of scope. If the change is clean, say which checks you ran so the next
 reviewer can calibrate. You review; the only files you write are new
 `*.review.test.ts` files.
+
+**Dropped**: end the report with each finding you considered and could not prove, one line each
+with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

@@ -10,6 +10,7 @@ import {
   missingDocPaths,
   missingModulePaths,
   restatedAgentPins,
+  reviewerWithoutDroppedList,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { findLaunchProblems, packageManagerIn } from "./mcp-launch-guard.mjs";
@@ -311,5 +312,20 @@ describe("a route-map row lives in AGENTS.md or route-map.md, not both", () => {
   it("leaves the shared header row and distinct needs alone", () => {
     const full = "| You need | Go to |\n| --- | --- |\n| DB client | `src/db/client.ts` |\n";
     expect(duplicatedRouteRows(agents, full)).toEqual([]);
+  });
+});
+
+describe("a reviewer ends with what it dropped", () => {
+  it("refuses a reviewer definition with no Dropped list", () => {
+    expect(reviewerWithoutDroppedList("security-reviewer", "Report findings by severity.")).toEqual(
+      [expect.stringContaining(".claude/agents/security-reviewer.md: a reviewer ends its report")],
+    );
+  });
+
+  it("leaves a reviewer that carries one, and the Explore scout, alone", () => {
+    expect(
+      reviewerWithoutDroppedList("design-critic", "**Dropped**: end the report with…"),
+    ).toEqual([]);
+    expect(reviewerWithoutDroppedList("Explore", "Read-only scout.")).toEqual([]);
   });
 });
