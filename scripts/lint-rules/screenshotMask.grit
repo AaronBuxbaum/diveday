@@ -1,0 +1,8 @@
+language js
+
+or {
+  JsPropertyObjectMember(name=$key) as $mask where { $key <: r"[\"']?mask(?:Color)?[\"']?" },
+  JsShorthandPropertyObjectMember() as $mask where { $mask <: r"mask(?:Color)?" }
+} where {
+  register_diagnostic(span=$mask, message="screenshotMask: a masked capture cannot catch what moved under the mask. Moving text is frozen at its source: the harness clock (TEST_FROZEN_CLOCK, page.clock), a named shop fact (src/test/shop-facts) or a fixed seed, so the capture is pixel-identical with nothing hidden.", severity="error")
+}

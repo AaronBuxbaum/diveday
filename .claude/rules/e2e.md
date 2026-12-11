@@ -64,7 +64,7 @@ red run. Each rule names what enforces it; the reasoning and the incidents are i
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
   `pnpm check:route-coverage`.
 - **Fixtures**: `staffContext.newPage()` and the exported fixtures (`pnpm check:e2e-fixtures`).
-- **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text.
+- **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
 - **Visual baselines live in S3 by commit**, rendered on CI's Linux runners (ADR
   20260729-reg-suit-visual-regression); approving a change is saying in the PR why the pixels moved.
   A capture whose test you rename or delete reads as deleted, not as a lost capture; one whose test

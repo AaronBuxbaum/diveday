@@ -597,6 +597,10 @@
           }
         }
       }
+    },
+    {
+      "includes": ["e2e/**/*.ts"],
+      "plugins": ["./scripts/lint-rules/screenshotMask.grit"]
     }
   ],
   "css": {

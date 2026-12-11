@@ -105,3 +105,7 @@ Refuses, in a `"use client"` file under `src/app` or `src/components` (tests exc
 ## e2e spec imports
 
 Not a plugin: Biome's own `style/noRestrictedImports`, in an `e2e/**/*.spec.ts` override, refuses `test` or `expect` imported from `@playwright/test`. `e2e/fixtures.ts`'s `page` fixture filters `getByText`/`getByRole`/`getByLabel`/`getByPlaceholder` by visibility so a spec stays Activity-safe under `cacheComponents` (ADR 20260801-cache-components-e2e-activity-migration), and a spec that imports the bare `test` silently loses it. Other names (`errors`, `type Page`) pass, as do the non-spec helpers that `fixtures.ts` itself imports. This was rule 1 of `check-e2e-fixtures.mjs`.
+
+## screenshotMask
+
+Refuses a `mask` or `maskColor` property (keyed, quoted or shorthand) in any object under `e2e/`. Moving text is frozen at its source, never hidden: the harness clock (`TEST_FROZEN_CLOCK`, `page.clock`), a named shop fact or a fixed seed makes a capture pixel-identical, and a masked capture cannot catch a regression in the very text it hides. A longer key (`maskedCount`) and the word in a string pass. This was a line in `.claude/rules/e2e.md` that nothing read. Tests: `scripts/lint-rules/screenshotMask.test.mjs`.
