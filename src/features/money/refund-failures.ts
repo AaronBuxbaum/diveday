@@ -300,8 +300,7 @@ async function largestHolding(tx: AppTransaction, shopId: string, bookingId: str
         inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
       ),
     )
-    .orderBy(desc(bookingPaymentEvents.amountCents), desc(bookingPaymentEvents.seq))
-    .limit(1);
+    .orderBy(desc(bookingPaymentEvents.amountCents), desc(bookingPaymentEvents.seq));
   return peak;
 }
 
