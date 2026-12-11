@@ -8,7 +8,7 @@ import {
   orderLineItems,
   orders,
 } from "@/db/schema";
-import { setShopCurrency } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -57,9 +57,9 @@ async function setup() {
 }
 
 describe("recorded purchases", () => {
-  it("keeps zero-decimal receipts and refunds in their original currency after a shop change", async () => {
+  it("keeps zero-decimal receipts and refunds in their own currency and refuses a refund in another", async () => {
     const { db, input, owner } = await setup();
-    await setShopCurrency(db, input.shopId, "jpy");
+    await reseedShopMoneyInCurrency(db, input.shopId, "jpy");
     const yen = {
       ...input,
       currency: "jpy",
@@ -71,7 +71,6 @@ describe("recorded purchases", () => {
     };
     const sale = await recordPurchase(db, yen);
     if (!sale.ok) throw new Error("yen receipt failed");
-    await setShopCurrency(db, input.shopId, "eur");
     const refund = {
       shopId: input.shopId,
       orderId: sale.order.id,

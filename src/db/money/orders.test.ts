@@ -12,11 +12,11 @@ import {
   personRoles,
   shops,
 } from "@/db/schema";
-import { setShopCurrency } from "@/db/shop-setup/shops";
-import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
+import { reseedShopMoneyInCurrency, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { editTrip, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import { editCourse } from "@/features/training/courses/store";
 import type {
   CreateInvoiceRequest,
@@ -467,7 +467,7 @@ describe("orders", () => {
   it("invoices in the shop's currency, not a hardcoded usd", async () => {
     const { db, shop, entry, staff } = await orderContext();
     await connectedShop(db, shop.id);
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     // Stripe reports a different settlement currency for the connected
     // account. That is advisory only (`stripeCurrencyMismatch` surfaces it in
     // settings) and never overrides what the shop declared.
@@ -502,7 +502,7 @@ describe("orders", () => {
   it("never divides a zero-decimal currency by 100, and bounds it in major units", async () => {
     const { db, shop, entry, staff } = await orderContext();
     await connectedShop(db, shop.id);
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     const base = {
       shopId: shop.id,
       personId: entry.person.id,
@@ -537,10 +537,10 @@ describe("orders", () => {
     ).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("keeps a settled order's own currency after the shop switches", async () => {
+  it("fixes the shop's currency once an order settled in it", async () => {
     const { db, shop, entry, staff } = await orderContext();
     await connectedShop(db, shop.id);
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     const result = await createOrder(
       db,
       {
@@ -555,9 +555,8 @@ describe("orders", () => {
     if (!result.ok) throw new Error("expected ok");
     await markOrderPaidByInvoiceId(db, invoiceIdOf(result.order), result.order.totalCents);
 
-    await setShopCurrency(db, shop.id, "jpy");
+    expect(await setShopCurrency(db, shop.id, "jpy")).toBe("money-exists");
     const settled = await getOrder(db, shop.id, result.order.id);
-    // Evidence of what was billed — never re-read through today's setting.
     expect(settled?.order.currency).toBe("eur");
     expect(settled?.order.totalCents).toBe(22_000);
     expect((await getBookingPayment(db, shop.id, entry.booking.id))?.currency).toBe("eur");

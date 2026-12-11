@@ -20,7 +20,8 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
+import { setShopReviewUrl } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
@@ -292,11 +293,9 @@ describe("getRecapPageData", () => {
 
   it("reads the shop's own currency, not the connected account's (task 35, superseding task 60)", async () => {
     const { db, shop, bookingId } = await recapContext();
-    // No Stripe account at all: the shop's column default still answers, so
-    // the tip presets have a currency before any money is connected.
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("usd");
 
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("eur");
 
     // Stripe reporting something else for the connected account is advisory
@@ -313,7 +312,7 @@ describe("getRecapPageData", () => {
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("eur");
 
     // A zero-decimal currency reaches the page as itself, undivided.
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("jpy");
   });
 

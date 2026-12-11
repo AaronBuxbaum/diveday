@@ -11,11 +11,12 @@ import {
   integrationEvents,
   tripsWithDeleted,
 } from "@/db/schema";
-import { setShopCurrency, setShopPassThroughFee } from "@/db/shop-setup/shops";
-import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
+import { setShopPassThroughFee } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { editTrip, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
+import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import type {
   CheckoutSessionLookupResult,
   CheckoutSessionSnapshot,
@@ -224,7 +225,7 @@ describe("startBookingCheckout", () => {
 
   it("charges in the shop's currency and takes its line words from the caller", async () => {
     const { db, shop, reef, bookingIds } = await checkoutContext();
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     const seen = recordingCheckout();
     const outcome = await startBookingCheckout(
       db,
@@ -390,7 +391,7 @@ describe("startBookingCheckout", () => {
 
   it("never divides a zero-decimal currency by 100", async () => {
     const { db, shop, reef, bookingIds } = await checkoutContext();
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     const seen = recordingCheckout();
     const outcome = await startBookingCheckout(
       db,
@@ -408,9 +409,9 @@ describe("startBookingCheckout", () => {
     expect(outcome.checkout.totalCents).toBe(REEF_PRICE_CENTS * 2);
   });
 
-  it("keeps a settled checkout's own currency after the shop switches", async () => {
+  it("fixes the shop's currency once a checkout settled in it", async () => {
     const { db, shop, reef, bookingIds } = await checkoutContext();
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     const started = await startBookingCheckout(
       db,
       startInput(shop.id, reef.id, bookingIds),
@@ -419,9 +420,8 @@ describe("startBookingCheckout", () => {
     if (!started.ok) throw new Error("expected ok");
     await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId);
 
-    await setShopCurrency(db, shop.id, "jpy");
+    expect(await setShopCurrency(db, shop.id, "jpy")).toBe("money-exists");
     const settled = await getLatestCheckoutForBooking(db, shop.id, bookingIds[0]);
-    // Evidence, not a view over today's setting.
     expect(settled?.currency).toBe("eur");
     expect(settled?.amountPerDiverCents).toBe(REEF_PRICE_CENTS);
     // …and the payment the cascade wrote carries the same one.
@@ -694,33 +694,6 @@ describe("startBookingCheckout", () => {
     expect(second.reused).toBe(false);
     expect(second.checkout.isDeposit).toBe(true);
     expect(second.checkout.amountPerDiverCents).toBe(5_000);
-    expect(await checkoutStatus(db, first.checkout.id)).toBe("expired");
-  });
-
-  it("mints a fresh session when the shop's currency changed under a pending one", async () => {
-    // 18000 of one currency's minor unit is not 18000 of another's. The stored
-    // row is evidence of what the diver was asked for, so a session minted in
-    // the old currency is never handed back under the new one.
-    const { db, shop, reef, bookingIds } = await checkoutContext();
-    const provider = fakeCheckout();
-    const first = await startBookingCheckout(
-      db,
-      startInput(shop.id, reef.id, bookingIds),
-      provider,
-    );
-    if (!first.ok) throw new Error("first checkout failed");
-    expect(first.checkout.currency).toBe("usd");
-
-    await setShopCurrency(db, shop.id, "eur");
-
-    const second = await startBookingCheckout(
-      db,
-      startInput(shop.id, reef.id, bookingIds),
-      provider,
-    );
-    if (!second.ok) throw new Error("second checkout failed");
-    expect(second.reused).toBe(false);
-    expect(second.checkout.currency).toBe("eur");
     expect(await checkoutStatus(db, first.checkout.id)).toBe("expired");
   });
 
@@ -1135,12 +1108,6 @@ describe("retirePendingCheckoutIfRepriced", () => {
   it("retires a session a deposit policy arrived under", async () => {
     const { db, shop, reef, checkout } = await pending();
     await repriceTo(db, shop.id, reef, { depositCents: 5_000 });
-    expect((await retirePendingCheckoutIfRepriced(db, shop.id, checkout)).status).toBe("expired");
-  });
-
-  it("retires a session the shop's currency changed under", async () => {
-    const { db, shop, checkout } = await pending();
-    await setShopCurrency(db, shop.id, "eur");
     expect((await retirePendingCheckoutIfRepriced(db, shop.id, checkout)).status).toBe("expired");
   });
 
@@ -1576,7 +1543,7 @@ describe("checkout completion", () => {
 
   it("splits a zero-decimal currency's settled total in whole minor units", async () => {
     const { db, shop, reef, bookingIds } = await checkoutContext();
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     const start = await startBookingCheckout(
       db,
       startInput(shop.id, reef.id, bookingIds),

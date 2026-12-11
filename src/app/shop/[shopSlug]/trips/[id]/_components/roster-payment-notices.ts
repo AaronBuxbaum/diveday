@@ -9,7 +9,6 @@ export const ROSTER_PAYMENT_NOTICES = {
     tone: "danger",
     key: "trips.notices.paymentRefundAmount",
   },
-  "payment-currency": { form: "roster", tone: "danger", key: "trips.notices.paymentCurrency" },
   "payment-online": { form: "roster", tone: "danger", key: "trips.notices.paymentOnline" },
   "party-preview": { form: "roster", tone: "warning", key: "trips.notices.partyPreview" },
   "party-paid": { form: "roster", tone: "success", key: "trips.notices.partyPaid" },

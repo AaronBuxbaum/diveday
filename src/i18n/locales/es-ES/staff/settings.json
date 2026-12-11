@@ -21,6 +21,7 @@
       "juniorBuddyInvalid": "Elige una política de parejas.",
       "unitsSavedSitesLeft": "Unidades guardadas. {count, plural, one {# sitio de buceo se dejó} other {# sitios de buceo se dejaron}} tal cual, y {count, plural, one {sigue} other {siguen}} en {from, select, feet {pies} other {metros}}: {sites}{more, plural, =0 {} other { y # más}}. Revisa{count, plural, one {lo} other {los}} a mano en Sitios de buceo.",
       "unitsInvalid": "Elige una unidad de profundidad, una unidad de temperatura del agua y una moneda de las listas.",
+      "unitsCurrencyFixed": "No cambió nada: la moneda queda fija en cuanto el centro recibe dinero.",
       "passThroughSaved": "Cuota repercutida guardada",
       "passThroughInvalid": "Introduce el nombre y un importe positivo, o deja ambos vacíos para desactivarla.",
       "buddyCreditSaved": "Crédito por amigo guardado",
@@ -305,7 +306,7 @@
       "currencyLabel": "Cobrar y mostrar en",
       "currencyMismatch": "Cobras en {shopCurrency}, pero Stripe liquida esta cuenta en {accountCurrency} y rechazará un pago que no pueda liquidar. Elige {accountCurrency} aquí o conecta una cuenta que liquide en {shopCurrency}.",
       "submit": "Guardar unidades",
-      "currencyRepricingWarning": "Cambiar esto no convierte tus precios. Una salida de 95 $ pasa a ser 95 de la nueva moneda, y los pedidos ya realizados conservan la moneda en la que se cobraron."
+      "currencyRepricingWarning": "Cambiar esto no convierte tus precios: una salida de 95 $ pasa a ser 95 de la nueva moneda. En cuanto el centro recibe su primer pago, la moneda queda fija."
     },
     "tax": {
       "heading": "Impuestos (IVA y ventas)",

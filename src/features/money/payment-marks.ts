@@ -345,13 +345,6 @@ export async function markPartyPaid(
     if (read.kind !== "split") return read;
     if (read.owedCents !== input.expectedOwedCents) return { kind: "changed" };
     const { payments, ...result } = read;
-    if (
-      result.shares.some((share) => {
-        const payment = payments.get(share.bookingId);
-        return payment && payment.currency !== input.currency;
-      })
-    )
-      return { kind: "refused" };
     for (const share of result.shares) {
       const current = payments.get(share.bookingId) ?? null;
       const status = share.settles ? "paid" : "deposit_paid";

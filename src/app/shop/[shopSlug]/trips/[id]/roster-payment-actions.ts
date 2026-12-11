@@ -121,9 +121,6 @@ export const markPaymentAction = defineAction({
     )
       return land(back, "invalid", { extra: { bid: bookingId } });
     const receiptAfterRefund = current?.status === "refunded" && mark.kind === "money";
-    if (mark.kind === "money" && current && current.currency !== shopCurrency) {
-      return land(back, "payment-currency", { extra: { bid: bookingId } });
-    }
     // An unchanged status changes nothing unless it brings money the row does
     // not already hold: a staffer recording the cash on a seat already marked
     // paid is a real write, and a re-submit with the amount left blank is not

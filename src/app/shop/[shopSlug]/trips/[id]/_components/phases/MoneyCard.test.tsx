@@ -18,7 +18,6 @@ it("says what was collected, the rentals, and that nothing is owed", () => {
         rentalCents: 18_000,
         rentalGuests: 6,
         owedCents: 0,
-        otherCurrencySeats: 0,
       }}
       cancelled={false}
       locale="en-US"
@@ -41,7 +40,6 @@ it("says only what was collected on a cancelled trip", () => {
         rentalCents: 0,
         rentalGuests: 0,
         owedCents: 89_500,
-        otherCurrencySeats: 0,
       }}
       cancelled
       locale="en-US"

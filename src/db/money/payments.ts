@@ -26,11 +26,7 @@ import {
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
-import {
-  SETTLEMENT_AFTER_FINAL_STATE,
-  SETTLEMENT_CURRENCY_MISMATCH,
-  SETTLEMENT_SOURCE_MISMATCH,
-} from "./payment-operations";
+import { SETTLEMENT_AFTER_FINAL_STATE, SETTLEMENT_SOURCE_MISMATCH } from "./payment-operations";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -423,16 +419,6 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         ["paid", "deposit_paid", "partly_refunded"].includes(current.status) &&
         current.manualHeldCents > 0
       ) {
-        if (current.currency !== input.currency) {
-          await holdUnallocatedSettlement(tx, input, SETTLEMENT_CURRENCY_MISMATCH);
-          log("payment.settlement_currency_mismatch", "error", {
-            shopId: input.shopId,
-            bookingId: input.bookingId,
-            receiptCurrency: input.currency,
-            seatCurrency: current.currency,
-          });
-          return current;
-        }
         return setBookingPayment(tx, {
           ...input,
           status:

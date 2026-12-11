@@ -137,18 +137,29 @@ describe("saving the shop's units", () => {
     expect(await unitsOf(db, shop.id)).toEqual(before);
   });
 
-  it("lets an owner set all three", async () => {
+  it("lets an owner set all three, keeping the currency the shop already charges in", async () => {
     const { db, shop, owner } = await context();
     signIn(shop, owner);
 
-    const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "eur" })));
+    const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "usd" })));
 
     expect(to).toBe(`/shop/${shop.slug}/settings?notice=units-saved&saved=units`);
     expect(await unitsOf(db, shop.id)).toMatchObject({
       depthUnit: "feet",
       temperatureUnit: "fahrenheit",
-      currency: "eur",
+      currency: "usd",
     });
+  });
+
+  it("refuses a currency switch once the shop has taken money, and saves neither unit", async () => {
+    const { db, shop, owner } = await context();
+    signIn(shop, owner);
+    const before = await unitsOf(db, shop.id);
+
+    const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "eur" })));
+
+    expect(to).toBe(`/shop/${shop.slug}/settings?notice=units-currency-fixed&saved=units`);
+    expect(await unitsOf(db, shop.id)).toEqual(before);
   });
 
   it("refuses an owner's unrecognized currency rather than coercing it to dollars", async () => {

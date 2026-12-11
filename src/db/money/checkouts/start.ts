@@ -367,7 +367,7 @@ export async function startBookingCheckout(
   ) {
     // …and only if the diver would still be charged what it was minted for
     // (PAY-L2). Stripe holds a session's amounts for its whole life, so a
-    // reprice, a new deposit policy, a currency switch, changed gear or a code
+    // reprice, a new deposit policy, changed gear or a code
     // the diver has only just entered all leave this row quoting a figure the
     // shop is no longer asking for.
     if (
@@ -375,7 +375,6 @@ export async function startBookingCheckout(
         amountPerDiverCents,
         totalCents,
         isDeposit: charge.isDeposit,
-        currency,
         taxEnabled,
         passThroughCents,
         appliedDiscountPercent,
