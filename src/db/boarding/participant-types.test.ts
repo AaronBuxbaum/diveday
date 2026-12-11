@@ -980,7 +980,7 @@ describe("what a type change leaves behind", () => {
     await cardOnlyGate(db, shop.id, trip.id);
     await db
       .update(tripsWithDeleted)
-      .set({ priceCents: 12_000, riderPriceCents: 2_500 })
+      .set({ priceCents: 12_000, riderPriceCents: 2_500, snorkelerPriceCents: 4_500 })
       .where(eq(tripsWithDeleted.id, trip.id));
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!rider.ok) throw new Error("rider not seated");
