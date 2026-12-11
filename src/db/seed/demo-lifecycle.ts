@@ -1,7 +1,10 @@
 import { and, asc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
+import {
+  DemoSightingCleanupBlocked,
+  refuseEncounteredDockSightings,
+} from "@/db/demo/demo-sighting-guard";
 import {
   clearCompletedDemoPhotoObligations,
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
@@ -50,6 +53,7 @@ export const DEFAULT_DEMO_TTL_MS = 7 * DAY_MS;
 export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Promise<void> {
   if (!isTransactionExecutor(db)) return db.transaction((tx) => deleteDemoShopCascade(tx, shopId));
   await clearCompletedDemoPhotoObligations(db, shopId);
+  await refuseEncounteredDockSightings(db, shopId);
   const accounts = await db
     .select({ id: userAccounts.id, email: userAccounts.email })
     .from(userAccounts)
