@@ -181,8 +181,8 @@ export const saveUnitsAction = defineAction({
  * course pages rather than publishing a blank contact.
  */
 /**
- * Sends the shop its confirmation link. Minting supersedes any
- * outstanding link; the email goes to the front-desk address and nowhere else,
+ * Sends the shop its confirmation link. A link already out keeps
+ * working; the email goes to the front-desk address and nowhere else,
  * so opening it is the proof. Degrades like every send: with SES unconfigured
  * the notification resolves `not_configured` and the row simply stays
  * unconfirmed, which costs the shop nothing but Reply-To.

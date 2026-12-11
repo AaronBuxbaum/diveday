@@ -3,6 +3,7 @@
 - **Status:** Accepted, **amended 2026-11-05** (#3721)
 - **Date:** 2026-10-19
 - **Amended 2026-11-05 (#3721):** the "single universal capabilities table" rejected below is now the direction (#2710): one `capabilities` table with typed subject columns (real foreign keys), a purpose in every verify predicate, and a retention arm per purpose kept the three reasons it was rejected for. The shore contact's confirm link has moved there as `shore_alert_confirm`, the first expiring purpose (`expires_at`, superseded by `revoked_at`), and `shop_shore_alert_tokens` is no longer declared (its drop follows one release later). Purpose isolation, superseding and one-time consumption below are unchanged. `shop_contact_email_confirmation_tokens` is still its own table. **Amended again 2026-11-05:** the account tokens moved onto `capabilities` as platform purposes with no shop ([20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md)).
+- **Amended 2026-12-11:** a resend of an address-confirmation link (shore contact or front desk) no longer supersedes the link already out (`.claude/rules/ux-over-hardening.md`). Each link still confirms only its own address and shop, once, until it expires; `superseded_at` is dropped. The capability policy table names the purposes that still replace the old link.
 
 ## Context
 
