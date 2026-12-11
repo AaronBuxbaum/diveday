@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -8,6 +9,11 @@ import { fileScopedShopContext } from "@/test/db";
 import { markPartyPaid, previewPartyPayment } from "./payment-marks";
 
 // One seeded database for the file and a rolled-back transaction per test.
+vi.mock("@/db/bookings/seat-locks", async (original) => {
+  const real = await original<typeof import("@/db/bookings/seat-locks")>();
+  return { ...real, lockSeatRows: vi.fn(real.lockSeatRows) };
+});
+
 const ctx = fileScopedShopContext();
 
 const FARE = 12_000;
@@ -247,5 +253,24 @@ describe("markPartyPaid", () => {
       ],
     });
     for (const id of [leadId, ...seatIds]) expect(await held(id)).toBeNull();
+  });
+});
+
+describe("the party read and its lock", () => {
+  const partyLocks = () =>
+    vi.mocked(lockSeatRows).mock.calls.filter(([, options]) => options?.of === bookings).length;
+
+  it("previews without locking a seat", async () => {
+    const { db, base } = await aPartyOfThree();
+    vi.mocked(lockSeatRows).mockClear();
+    await previewPartyPayment(db, base);
+    expect(partyLocks()).toBe(0);
+  });
+
+  it("locks the party's seats before it writes", async () => {
+    const { db, base } = await aPartyOfThree();
+    vi.mocked(lockSeatRows).mockClear();
+    await markPartyPaid(db, { ...base, amountCents: FARE * 3 });
+    expect(partyLocks()).toBe(1);
   });
 });

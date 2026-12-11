@@ -359,7 +359,6 @@ export async function standingWaiverExposure(
         .map((record) => record.personId),
     ),
   ];
-  if (standing.length === 0) return { divers: 0, boardingSoon: 0 };
   const window = operationalWindow(now);
   const boarding = await db
     .selectDistinct({ personId: bookings.personId })
