@@ -203,6 +203,29 @@ describe("getReadyPageData", () => {
     expect(data?.cancelPreview).not.toBe("unpaid");
   });
 
+  it("asks a refunded seat to pay at the shop, never online", async () => {
+    const { db, shop, bookingId } = await unpaidBooking();
+    await upsertShopStripeAccount(db, shop.id, "acct_ready_refunded");
+    await setShopStripeAccountStatus(db, "acct_ready_refunded", {
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      detailsSubmitted: true,
+    });
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId,
+      status: "refunded",
+      currency: "usd",
+      provider: "stripe",
+      providerRef: "re_blown_out",
+    });
+
+    const data = await getReadyPageData(db, bookingId);
+
+    expect(data?.canPay).toBe(false);
+    expect(data?.owesAtShop).toBe(true);
+  });
+
   /**
    * H-20261014-ask-to-move: "Ask to move" is offered exactly when a cancel would forfeit what
    * was paid, and says it was asked once it has been.

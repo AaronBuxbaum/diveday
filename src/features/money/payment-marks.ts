@@ -7,7 +7,10 @@
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
+import {
+  seatBalanceOwedCentsFromJoinedRow,
+  seatListPriceCentsFromJoinedRow,
+} from "@/db/bookings/seat-balance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
@@ -38,6 +41,7 @@ export type PaymentMarkFacts = {
   manualHeldCents?: number;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
+  seatPriceCents: number | null;
   /** The last hand mark that recorded money, while it is the seat's current state. */
   mark: {
     amountCents: number;
@@ -107,6 +111,7 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
           ? row.paymentAmountCents
           : 0,
     balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(row),
+    seatPriceCents: seatListPriceCentsFromJoinedRow(row),
     mark:
       row.paymentMethod && row.paymentAmountCents !== null && row.paymentCurrency
         ? {

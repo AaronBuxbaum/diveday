@@ -15,6 +15,7 @@ import {
   heldAfterDepositReceipt,
   heldAfterMark,
   markNeedsWriteOffRight,
+  owedBeforeHandMark,
   readExternalRefundAmount,
   readPaymentMarkForm,
 } from "@/lib/money/payment-marks";
@@ -91,8 +92,6 @@ export const markPaymentAction = defineAction({
     // unchanged. Nothing is decided by a tap that changes nothing, and refusing
     // it would be a confusing refusal rather than a protection.
     if (submitted === undefined) return land(back, "payment", { extra: { bid: bookingId } });
-    if (!paymentTransitionAllowed(current, submitted, "hand"))
-      return land(back, "invalid", { extra: { bid: bookingId } });
     // Counter cash is still money the shop took in its own currency — stamping
     // this row `usd` by default told a Mexican shop's diver their balance was in
     // dollars. The amount is read in the same currency's major unit.
@@ -113,6 +112,15 @@ export const markPaymentAction = defineAction({
         },
       });
     }
+    if (
+      !paymentTransitionAllowed(
+        current,
+        { status: submitted, takesNewMoney: mark.kind === "money" },
+        "hand",
+      )
+    )
+      return land(back, "invalid", { extra: { bid: bookingId } });
+    const receiptAfterRefund = current?.status === "refunded" && mark.kind === "money";
     if (mark.kind === "money" && current && current.currency !== shopCurrency) {
       return land(back, "payment-currency", { extra: { bid: bookingId } });
     }
@@ -144,6 +152,7 @@ export const markPaymentAction = defineAction({
     // would reverse. Money that came through Stripe goes back through Stripe:
     // the seat's own refund, never this control.
     const externalOnlyMixed =
+      !receiptAfterRefund &&
       current?.provider === "mixed" &&
       (!["paid", "deposit_paid", "partly_refunded"].includes(current.status) ||
         current.amountCents === current.manualHeldCents);
@@ -151,7 +160,13 @@ export const markPaymentAction = defineAction({
       submitted === "refunded" &&
       (current?.manualHeldCents ?? 0) > 0 &&
       (current?.provider === null || current?.provider === "mixed");
-    if (current?.provider && !incrementalReceipt && !externalOnlyMixed && !externalRefund) {
+    if (
+      current?.provider &&
+      !incrementalReceipt &&
+      !externalOnlyMixed &&
+      !externalRefund &&
+      !receiptAfterRefund
+    ) {
       return land(back, "payment-online", { extra: { bid: bookingId } });
     }
     if (incrementalReceipt && current.currency !== currency) {
@@ -172,11 +187,14 @@ export const markPaymentAction = defineAction({
       reducesManualMoney ||
       clearsCapturedMark ||
       paymentStatusClass(submitted) === "write_off" ||
-      (current?.status !== undefined && paymentStatusClass(current.status) === "write_off");
+      (current?.status !== undefined &&
+        paymentStatusClass(current.status) === "write_off" &&
+        !receiptAfterRefund);
     // What the seat owes before this mark: Paid on less is the rest written off.
-    const balanceOwedCents =
-      (await paymentMarkFactsForTrip(db, s.user.shopId, tripId)).get(bookingId)?.balanceOwedCents ??
-      null;
+    const balanceOwedCents = owedBeforeHandMark(
+      current?.status,
+      (await paymentMarkFactsForTrip(db, s.user.shopId, tripId)).get(bookingId),
+    );
     const writesOff = markNeedsWriteOffRight(mark, submitted, balanceOwedCents);
     if (
       (decidesAboutMoney || writesOff) &&

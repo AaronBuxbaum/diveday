@@ -778,14 +778,11 @@ export async function getReadyPageData(
   // This seat's own price: a snorkeler is never asked for the dive fare
   // (ADR 20261007-participant-types).
   const perDiverPriceCents = seatListPriceCents(trip, trip.course, row.participantType);
-  // **Only a seat the diver still holds is payable** (layer 3 review, dde-2
-  // #1): a seat the desk released may already be resold, and a capture on it
-  // is money for a place the diver no longer has. `startBookingCheckout`
-  // refuses it server-side as well.
   const canPay = Boolean(
     seatIsHeld(row.status) &&
       perDiverPriceCents &&
       !settled &&
+      payment?.status !== "refunded" &&
       canAcceptPayments(stripeAccount) &&
       publicAppUrl(),
   );

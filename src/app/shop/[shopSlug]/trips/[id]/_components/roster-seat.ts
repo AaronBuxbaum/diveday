@@ -3,6 +3,7 @@ import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { depthAdvisoryIn } from "@/lib/boarding/findings";
+import { owedBeforeHandMark } from "@/lib/money/payment-marks";
 import {
   isCapturedPaymentStatus,
   type PaymentStatusValue,
@@ -35,7 +36,7 @@ function paymentMarkForSeat(
     amountCents:
       paymentStatus === "partly_refunded"
         ? null
-        : (markFacts?.balanceOwedCents ?? markFacts?.mark?.amountCents ?? null),
+        : (owedBeforeHandMark(paymentStatus, markFacts) ?? markFacts?.mark?.amountCents ?? null),
     currency: markCurrency,
     locale,
     // On a deposit, the field opens on the balance; the hint says that is

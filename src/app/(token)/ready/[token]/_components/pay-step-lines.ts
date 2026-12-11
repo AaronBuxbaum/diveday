@@ -89,9 +89,9 @@ export function payStepLines(
   };
 }
 
-/** Whether the Pay step asks for money here: the diver can pay, and the step's item is owed or refunded. */
+/** Whether the Pay step asks for money here: the diver can pay, and the step's item is owed. */
 export function payStepIsPayable(canPay: boolean, code: string | undefined): boolean {
-  return canPay && (code === "payment_due" || code === "payment_refunded");
+  return canPay && code === "payment_due";
 }
 
 /**

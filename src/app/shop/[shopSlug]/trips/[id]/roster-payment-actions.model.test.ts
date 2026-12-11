@@ -116,8 +116,13 @@ function expectMoneyAddsUp(state: State, trail: string) {
   expect(held(row), trail).toBeLessThanOrEqual(ledger.capturedCents - ledger.returnedCents);
 }
 
-function tableAllows(from: Row, to: string, by: "provider" | "hand"): boolean {
+const newMoneyAfterRefund = (from: Row, door: Door) =>
+  door.kind === "mark" && from?.status === "refunded" && door.amount !== undefined;
+
+function tableAllows(from: Row, to: string, door: Door): boolean {
+  const by = door.kind === "mark" ? "hand" : "provider";
   if (STATUSES_NOTHING_LEAVES.includes(to) || !from) return true;
+  if (newMoneyAfterRefund(from, door)) return to === "paid" || to === "deposit_paid";
   if (STATUSES_NOTHING_LEAVES.includes(from.status)) return false;
   return !(
     by === "provider" &&
@@ -259,7 +264,9 @@ function expectHandRules(
   if (door.actor === "captain") {
     expect(STATUSES_NOTHING_LEAVES, trail).not.toContain(after.status);
     expect(
-      before.row?.status !== undefined && STATUSES_NOTHING_LEAVES.includes(before.row.status),
+      before.row?.status !== undefined &&
+        STATUSES_NOTHING_LEAVES.includes(before.row.status) &&
+        !newMoneyAfterRefund(before.row, door),
       trail,
     ).toBe(false);
     expect(after.manualHeldCents, trail).toBeGreaterThanOrEqual(before.row?.manualHeldCents ?? 0);
@@ -325,10 +332,7 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
         if (door.kind === "online_refund") {
           expect(held(after.row), trail).toBeLessThan(held(state.row));
         } else {
-          expect(
-            tableAllows(state.row, after.row.status, door.kind === "mark" ? "hand" : "provider"),
-            trail,
-          ).toBe(true);
+          expect(tableAllows(state.row, after.row.status, door), trail).toBe(true);
         }
       }
       return { accepted, state: next, real: after.id };
@@ -348,10 +352,10 @@ describe("a seat's payment, checked in every state four moves deep", () => {
     expect(walked).toMatchInlineSnapshot(`
       {
         "mostHeldOnTheSeatCents": 29000,
-        "refused": 1330,
+        "refused": 1338,
         "seatPriceCents": 12000,
-        "states": 254,
-        "steps": 1972,
+        "states": 303,
+        "steps": 2074,
       }
     `);
   }, 60_000);

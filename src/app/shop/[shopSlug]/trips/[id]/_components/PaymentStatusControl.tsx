@@ -190,7 +190,11 @@ export function PaymentStatusControl({
                 (value) =>
                   value === status ||
                   (allowedStatuses.includes(value) &&
-                    paymentTransitionAllowed({ status, provider: null }, value, "hand") &&
+                    paymentTransitionAllowed(
+                      { status, provider: null },
+                      { status: value, takesNewMoney: MONEY_STATUSES.includes(value) },
+                      "hand",
+                    ) &&
                     (!mark.handMarkRefused ||
                       (value === "refunded" && (mark.manualHeldCents ?? 0) > 0))),
               )

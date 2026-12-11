@@ -336,7 +336,7 @@ describe("packageDiveBreakdown (issue 4309)", () => {
 describe("payStepIsPayable", () => {
   it("asks for money only when the diver can pay and the step owes it", () => {
     expect(payStepIsPayable(true, "payment_due")).toBe(true);
-    expect(payStepIsPayable(true, "payment_refunded")).toBe(true);
+    expect(payStepIsPayable(true, "payment_refunded")).toBe(false);
     expect(payStepIsPayable(false, "payment_due")).toBe(false);
     expect(payStepIsPayable(true, undefined)).toBe(false);
   });

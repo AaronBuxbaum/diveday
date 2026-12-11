@@ -43,8 +43,8 @@ function offered(status: PaymentStatus) {
 }
 
 describe("PaymentStatusControl offers only moves forward", () => {
-  it("offers a refunded seat nothing that holds money again", () => {
-    expect(offered("refunded")).toEqual(["Waived", "Refunded"]);
+  it("offers a refunded seat new money, never a return to unpaid", () => {
+    expect(offered("refunded")).toEqual(["Deposit paid", "Paid", "Waived", "Refunded"]);
   });
 
   it("offers a waived seat only a refund", () => {

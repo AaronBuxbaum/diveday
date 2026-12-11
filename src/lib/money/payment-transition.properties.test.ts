@@ -12,6 +12,7 @@ import {
   type CurrentPayment,
   FINAL_PAYMENT_STATUSES,
   isFinalPaymentStatus,
+  type PaymentMove,
   type PaymentWriter,
   paymentTransitionAllowed,
   paymentTransitionRefusal,
@@ -24,6 +25,19 @@ const arbCurrent: fc.Arbitrary<CurrentPayment> = fc.record({
   status: arbStatus,
   provider: arbProvider,
 });
+const arbMove: fc.Arbitrary<PaymentMove> = fc.record({
+  status: arbStatus,
+  takesNewMoney: fc.boolean(),
+});
+const isNewHandReceiptAfterRefund = (
+  current: CurrentPayment,
+  next: PaymentMove,
+  by: PaymentWriter,
+) =>
+  by === "hand" &&
+  current.status === "refunded" &&
+  next.takesNewMoney &&
+  (next.status === "paid" || next.status === "deposit_paid");
 
 describe("paymentTransitionRefusal", () => {
   /** Refunded and waived are the final statuses, and both exist in the schema. */
@@ -34,23 +48,39 @@ describe("paymentTransitionRefusal", () => {
     );
   });
 
-  /** Once refunded or waived, no reconciliation writes a non-final status. */
   property(
-    "no move out of a final status to a non-final one is allowed",
-    [arbCurrent, arbStatus, arbWriter],
+    "no move out of a final status to a non-final one is allowed but a new hand receipt after a refund",
+    [arbCurrent, arbMove, arbWriter],
     (current, next, by) => {
-      fc.pre(isFinalPaymentStatus(current.status) && !isFinalPaymentStatus(next));
-      expect(paymentTransitionRefusal(current, next, by)).toBe("final");
-      expect(paymentTransitionAllowed(current, next, by)).toBe(false);
+      fc.pre(isFinalPaymentStatus(current.status) && !isFinalPaymentStatus(next.status));
+      expect(paymentTransitionRefusal(current, next, by)).toBe(
+        isNewHandReceiptAfterRefund(current, next, by) ? null : "final",
+      );
+    },
+  );
+
+  property(
+    "a refunded seat takes new money by hand into paid or deposit paid, and nothing else",
+    [arbProvider, arbMove],
+    (provider, next) => {
+      fc.pre(!isFinalPaymentStatus(next.status));
+      const allowed = paymentTransitionAllowed({ status: "refunded", provider }, next, "hand");
+      expect(allowed).toBe(
+        next.takesNewMoney && (next.status === "paid" || next.status === "deposit_paid"),
+      );
+      expect(paymentTransitionAllowed({ status: "waived", provider }, next, "hand")).toBe(false);
+      expect(paymentTransitionAllowed({ status: "refunded", provider }, next, "provider")).toBe(
+        false,
+      );
     },
   );
 
   /** A refund or a waive is allowed from anywhere, a first write from nothing. */
   property(
     "every status can reach a final one, and anything follows no payment",
-    [fc.option(arbCurrent, { nil: null }), arbStatus, arbWriter],
+    [fc.option(arbCurrent, { nil: null }), arbMove, arbWriter],
     (current, next, by) => {
-      fc.pre(current === null || isFinalPaymentStatus(next));
+      fc.pre(current === null || isFinalPaymentStatus(next.status));
       expect(paymentTransitionRefusal(current, next, by)).toBeNull();
     },
   );
@@ -62,9 +92,9 @@ describe("paymentTransitionRefusal", () => {
    */
   property(
     "a partly refunded provider payment refuses every non-final status a provider writes",
-    [arbProvider, arbStatus, arbWriter],
+    [arbProvider, arbMove, arbWriter],
     (provider, next, by) => {
-      fc.pre(!isFinalPaymentStatus(next));
+      fc.pre(!isFinalPaymentStatus(next.status));
       expect(paymentTransitionRefusal({ status: "partly_refunded", provider }, next, by)).toBe(
         provider === null || by === "hand" ? null : "partly_refunded",
       );
@@ -74,7 +104,7 @@ describe("paymentTransitionRefusal", () => {
   /** Refusals are exactly those two cases: everything else moves. */
   property(
     "an unpaid, deposit-paid or paid booking accepts any status",
-    [arbProvider, arbStatus, arbWriter],
+    [arbProvider, arbMove, arbWriter],
     (provider, next, by) => {
       for (const status of ["unpaid", "deposit_paid", "paid"] as const) {
         expect(paymentTransitionAllowed({ status, provider }, next, by)).toBe(true);
@@ -85,7 +115,7 @@ describe("paymentTransitionRefusal", () => {
   /** Allowed is the absence of a refusal, never a second opinion. */
   property(
     "allowed means no refusal",
-    [fc.option(arbCurrent), arbStatus, arbWriter],
+    [fc.option(arbCurrent), arbMove, arbWriter],
     (current, next, by) => {
       expect(paymentTransitionAllowed(current, next, by)).toBe(
         paymentTransitionRefusal(current, next, by) === null,

@@ -136,7 +136,7 @@ describe("setBookingPaymentIfNotFinal", () => {
             });
           const refusal = paymentTransitionRefusal(
             { status: currentStatus, provider },
-            next,
+            { status: next, takesNewMoney: true },
             "provider",
           );
           // A deposit event replayed after the balance settled keeps "paid".

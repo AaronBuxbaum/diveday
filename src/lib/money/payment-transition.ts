@@ -43,6 +43,26 @@ export type PaymentTransitionRefusal = "final" | "partly_refunded";
 
 export type PaymentWriter = "provider" | "hand";
 
+export type PaymentMove = { status: PaymentStatus; takesNewMoney: boolean };
+
+const STATUSES_A_NEW_RECEIPT_REACHES: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
+  "paid",
+  "deposit_paid",
+]);
+
+function isNewReceiptAfterRefund(
+  current: CurrentPayment,
+  next: PaymentMove,
+  by: PaymentWriter,
+): boolean {
+  return (
+    by === "hand" &&
+    current.status === "refunded" &&
+    next.takesNewMoney &&
+    STATUSES_A_NEW_RECEIPT_REACHES.has(next.status)
+  );
+}
+
 /**
  * Why a reconciliation may not write `next` over `current`, or null when it
  * may. A final status is always allowed in: a refund or a waive ends the
@@ -50,11 +70,12 @@ export type PaymentWriter = "provider" | "hand";
  */
 export function paymentTransitionRefusal(
   current: CurrentPayment | null | undefined,
-  next: PaymentStatus,
+  next: PaymentMove,
   by: PaymentWriter,
 ): PaymentTransitionRefusal | null {
-  if (isFinalPaymentStatus(next)) return null;
+  if (isFinalPaymentStatus(next.status)) return null;
   if (!current) return null;
+  if (isNewReceiptAfterRefund(current, next, by)) return null;
   if (isFinalPaymentStatus(current.status)) return "final";
   if (
     by === "provider" &&
@@ -68,7 +89,7 @@ export function paymentTransitionRefusal(
 /** Whether a reconciliation may write `next` over `current`. */
 export function paymentTransitionAllowed(
   current: CurrentPayment | null | undefined,
-  next: PaymentStatus,
+  next: PaymentMove,
   by: PaymentWriter,
 ): boolean {
   return paymentTransitionRefusal(current, next, by) === null;

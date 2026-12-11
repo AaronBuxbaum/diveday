@@ -309,6 +309,15 @@ export function readPartyAsk(raw: {
   return { leadBookingId, amountCents, method: raw.method };
 }
 
+export function owedBeforeHandMark(
+  status: string | null | undefined,
+  facts: { balanceOwedCents: number | null; seatPriceCents: number | null } | null | undefined,
+): number | null {
+  return status === "refunded"
+    ? (facts?.seatPriceCents ?? null)
+    : (facts?.balanceOwedCents ?? null);
+}
+
 /** Whether a new manual receipt must add to money already held. */
 export function addsToHeldMoney(previous: {
   status: string;
