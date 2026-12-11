@@ -83,6 +83,19 @@ describe("a course session's level follows its course until it sails", () => {
     expect(await sessionLevel(db, shopId, open)).toBe("open_water");
   });
 
+  it("keeps a stricter level the shop chose for one session", async () => {
+    const { db, shopId, courseId, session } = await openCourseAwaitingAnOpenWaterTemplate();
+    const rescueOnly = await session(OPEN_SESSION_OFFSET_MS);
+    await db
+      .update(tripRequirements)
+      .set({ minimumCertificationLevel: "rescue" })
+      .where(and(eq(tripRequirements.tripId, rescueOnly), eq(tripRequirements.shopId, shopId)));
+
+    await pullCourseTemplateUpdates(db, shopId, courseId, "preserve-shop-edits");
+
+    expect(await sessionLevel(db, shopId, rescueOnly)).toBe("rescue");
+  });
+
   it("leaves a session that has sailed with the level it sailed under", async () => {
     const { db, shopId, courseId, session } = await openCourseAwaitingAnOpenWaterTemplate();
     const sailed = await session(-2 * DAY_MS);

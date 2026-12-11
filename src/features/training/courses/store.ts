@@ -29,6 +29,7 @@ import {
 } from "@/db/training/course-forms";
 import { liveTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { higherCertificationLevel } from "@/lib/certifications/certification-levels";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -594,30 +595,31 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
 async function sessionsNotSailedFollowCourseLevel(
   tx: DbExecutor,
   shopId: string,
-  course: Pick<Course, "id" | "minimumCertificationLevel">,
+  courseId: string,
+  from: CertificationLevel | null,
+  to: CertificationLevel | null,
 ) {
+  if (from === to) return;
   const sailedBefore = new Date(nowDate().getTime() - rungOffsetMs("sailing_grace_over"));
-  await tx
-    .update(tripRequirements)
-    .set({ minimumCertificationLevel: course.minimumCertificationLevel })
+  const sessions = await tx
+    .select({ tripId: tripRequirements.tripId, level: tripRequirements.minimumCertificationLevel })
+    .from(tripRequirements)
+    .innerJoin(trips, and(eq(trips.id, tripRequirements.tripId), eq(trips.shopId, shopId)))
     .where(
       and(
         eq(tripRequirements.shopId, shopId),
-        inArray(
-          tripRequirements.tripId,
-          tx
-            .select({ id: trips.id })
-            .from(trips)
-            .where(
-              and(
-                eq(trips.shopId, shopId),
-                eq(trips.courseId, course.id),
-                gt(trips.startsAt, sailedBefore),
-              ),
-            ),
-        ),
+        eq(trips.courseId, courseId),
+        gt(trips.startsAt, sailedBefore),
       ),
     );
+  for (const session of sessions) {
+    const level = session.level === from ? to : higherCertificationLevel(session.level, to);
+    if (level === session.level) continue;
+    await tx
+      .update(tripRequirements)
+      .set({ minimumCertificationLevel: level })
+      .where(and(eq(tripRequirements.shopId, shopId), eq(tripRequirements.tripId, session.tripId)));
+  }
 }
 
 /**
@@ -685,7 +687,13 @@ export async function pullCourseTemplateUpdates(
       .where(and(eq(courses.id, courseId), eq(courses.shopId, shopId)))
       .returning();
     if (!course) return { status: "unavailable" as const };
-    await sessionsNotSailedFollowCourseLevel(tx, shopId, course);
+    await sessionsNotSailedFollowCourseLevel(
+      tx,
+      shopId,
+      course.id,
+      currentCourse.minimumCertificationLevel,
+      course.minimumCertificationLevel,
+    );
     // A sync also sets up any standard form new in this template version,
     // empty until the shop pastes the agency's wording in (ADR
     // 20261008-course-forms). It only adds, and never re-adds a form the shop
