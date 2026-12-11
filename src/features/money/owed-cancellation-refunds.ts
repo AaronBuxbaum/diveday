@@ -153,7 +153,6 @@ export async function markOwedCancellationReturned(
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: "refunded",
-      amountCents: 0,
       currency: payment.currency,
       note: input.note,
       recordedByPersonId: input.personId,

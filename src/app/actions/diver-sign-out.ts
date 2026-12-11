@@ -1,8 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import { signOutDiver } from "@/features/accounts/diver-sign-in";
+import { defineTokenAction, go, publicDoor } from "@/features/platform/token-action";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
@@ -10,7 +11,10 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
  * 20261125-diver-sign-in). Shared by My profile and the booking form's "Not
  * you?" line.
  */
-export async function signOutDiverAction(shopSlug: string) {
-  await signOutDiver(await getDb(), shopSlug);
-  redirect(publicSchedulePath(shopSlug));
-}
+export const signOutDiverAction = defineTokenAction({
+  door: publicDoor(z.string()),
+  run: async (shopSlug) => {
+    await signOutDiver(await getDb(), shopSlug);
+    return go(publicSchedulePath(shopSlug));
+  },
+});

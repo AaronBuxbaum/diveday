@@ -42,7 +42,7 @@ export function FactorManagementSection({
             label={t("settings.security.passkeys.verify")}
             pendingLabel={t("settings.security.passkeys.verifying")}
             errorLabel={t("settings.security.passkeys.error")}
-            stepUp={{ shopSlug, purpose: "security", returnTo }}
+            stepUp={{ purpose: "security", returnTo }}
           />
         ) : null}
         {hasTotp ? (

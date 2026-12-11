@@ -120,7 +120,6 @@
         "scripts/check-runner-image.test.mjs": 63,
         "scripts/check-scroll-preservation.test.mjs": 56,
         "scripts/check-shop-reads.test.mjs": 89,
-        "scripts/check-slug-actions.test.mjs": 75,
         "scripts/check-source-text.test.mjs": 228,
         "scripts/check-staff-widths.test.mjs": 156,
         "scripts/check-stories.test.mjs": 66,

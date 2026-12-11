@@ -273,7 +273,6 @@ function StationRow({
     />
   ) : action.resend ? (
     <ResendConfirmationControl
-      shopSlug={controls.shopSlug}
       bookingIds={action.resend.bookingIds}
       label={action.actionLabel}
       copy={controls.resendCopy}
@@ -305,7 +304,6 @@ function StationRow({
     />
   ) : action.payment?.orderId ? (
     <PaymentActionControl
-      shopSlug={controls.shopSlug}
       orderId={action.payment.orderId}
       hostedInvoiceUrl={action.payment.hostedInvoiceUrl ?? null}
       copy={controls.paymentCopy}

@@ -1,10 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { getDb } from "@/db/client";
 import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
 import { resendConfirmationWithWaiver } from "@/db/waivers/waiver-issue";
-import { requireShopSurface } from "@/features/accounts/session";
+import { defineAnswer } from "@/features/platform/server-action";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { trackEvent } from "@/lib/platform/analytics";
 import { nowDate } from "@/lib/time/clock";
@@ -26,54 +24,53 @@ import type { ResendState } from "./notification-resend-types";
  */
 const MAX_BATCH_RESEND = 50;
 
-export async function resendConfirmationAction(
-  shopSlug: string,
-  _prev: ResendState,
-  formData: FormData,
-): Promise<ResendState> {
-  const session = (await requireShopSurface(shopSlug)).session;
-  // One booking, or every one a batched Today row stands for. Each retry is
-  // scoped to the session's shop by `resendConfirmationWithWaiver` itself.
-  const bookingIds = [
-    ...new Set(
-      formData
-        .getAll("bookingId")
-        .map((value) => String(value))
-        .filter(Boolean),
-    ),
-  ];
-  if (bookingIds.length === 0 || bookingIds.length > MAX_BATCH_RESEND) {
-    return { status: "error", reason: "invalid" };
-  }
-
-  const db = await getDb();
-  const { from, to } = operationalWindow(nowDate());
-  const failed = new Set(
-    (await listNotificationDeliveryIssues(db, session.user.shopId, { from, until: to }))
-      .filter((issue) => issue.delivery.kind === "booking_confirmation")
-      .map((issue) => issue.booking.id),
-  );
-  const retryable = bookingIds.filter((id) => failed.has(id));
-  if (retryable.length === 0) return { status: "error", reason: "invalid" };
-
-  let failure: Exclude<ResendState, { status: "idle" } | { status: "sent" }> | null = null;
-  for (const bookingId of retryable) {
-    const delivery = await resendConfirmationWithWaiver(db, session.user.shopId, bookingId);
-    if (delivery?.status === "sent") {
-      await trackEvent({ name: "staff_recovery", kind: "confirmation_resent", surface: "today" });
-      continue;
+export const resendConfirmationAction = defineAnswer({
+  gate: "staff",
+  takes: "state",
+  run: async (ctx): Promise<ResendState> => {
+    const { db, shopId, form: formData } = ctx;
+    // One booking, or every one a batched Today row stands for. Each retry is
+    // scoped to the session's shop by `resendConfirmationWithWaiver` itself.
+    const bookingIds = [
+      ...new Set(
+        formData
+          .getAll("bookingId")
+          .map((value) => String(value))
+          .filter(Boolean),
+      ),
+    ];
+    if (bookingIds.length === 0 || bookingIds.length > MAX_BATCH_RESEND) {
+      return { status: "error", reason: "invalid" };
     }
-    failure ??= {
-      status: "error",
-      reason: !delivery
-        ? "no_email"
-        : delivery.status === "not_configured"
-          ? "not_configured"
-          : "failed",
-    };
-  }
-  // Refresh Today so a now-delivered confirmation drops off the queue.
-  revalidatePath(`/shop/${shopSlug}`);
 
-  return failure ?? { status: "sent" };
-}
+    const { from, to } = operationalWindow(nowDate());
+    const failed = new Set(
+      (await listNotificationDeliveryIssues(db, shopId, { from, until: to }))
+        .filter((issue) => issue.delivery.kind === "booking_confirmation")
+        .map((issue) => issue.booking.id),
+    );
+    const retryable = bookingIds.filter((id) => failed.has(id));
+    if (retryable.length === 0) return { status: "error", reason: "invalid" };
+
+    let failure: Exclude<ResendState, { status: "idle" } | { status: "sent" }> | null = null;
+    for (const bookingId of retryable) {
+      const delivery = await resendConfirmationWithWaiver(db, shopId, bookingId);
+      if (delivery?.status === "sent") {
+        await trackEvent({ name: "staff_recovery", kind: "confirmation_resent", surface: "today" });
+        continue;
+      }
+      failure ??= {
+        status: "error",
+        reason: !delivery
+          ? "no_email"
+          : delivery.status === "not_configured"
+            ? "not_configured"
+            : "failed",
+      };
+    }
+    // Refresh Today so a now-delivered confirmation drops off the queue.
+    ctx.revalidate(ctx.path());
+
+    return failure ?? { status: "sent" };
+  },
+});

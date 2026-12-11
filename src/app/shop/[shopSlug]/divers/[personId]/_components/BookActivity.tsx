@@ -83,7 +83,7 @@ export function BookActivity({
         <DisclosureCaret direction="down" className="group-open:rotate-180" />
       </summary>
       <form
-        action={seatExistingDiverAction.bind(null, "diver", shopSlug)}
+        action={seatExistingDiverAction.bind(null, "diver")}
         className={sectionCardClass({ className: "mt-3 w-full" })}
       >
         <input type="hidden" name="personId" value={personId} />

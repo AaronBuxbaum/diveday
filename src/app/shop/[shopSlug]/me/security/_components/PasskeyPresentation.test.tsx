@@ -35,7 +35,6 @@ for (const locale of ["en-US", "es-ES"] as const) {
       const initial = document.createElement("div");
       initial.innerHTML = renderToString(
         <PasskeySection
-          shopSlug="blue-mantis"
           locked={false}
           passkeys={[]}
           locale={locale}
@@ -51,7 +50,6 @@ for (const locale of ["en-US", "es-ES"] as const) {
       supportsPasskeys.mockReturnValue(false);
       render(
         <PasskeySection
-          shopSlug="blue-mantis"
           locked={false}
           passkeys={[]}
           locale={locale}
@@ -118,7 +116,6 @@ for (const locale of ["en-US", "es-ES"] as const) {
     it("gives the empty key section a nested heading without another glyph or Add action", () => {
       render(
         <PasskeySection
-          shopSlug="blue-mantis"
           locked={false}
           passkeys={[]}
           locale={locale}

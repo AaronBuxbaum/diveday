@@ -57,8 +57,8 @@ export async function tripRosterActions({
   mayRetireRefusal: boolean;
 }) {
   return {
-    addBookingAction: seatNewDiverAction.bind(null, "departure", shopSlug),
-    addExistingDiverAction: seatExistingDiverAction.bind(null, "departure", shopSlug),
+    addBookingAction: seatNewDiverAction.bind(null, "departure"),
+    addExistingDiverAction: seatExistingDiverAction.bind(null, "departure"),
     pasteListAction: pasteListAction.bind(null, tripId),
     addToWaitlistAction: addToWaitlistAction.bind(null, tripId),
     addKnownToWaitlistAction: addKnownDiverToWaitlistAction.bind(null, tripId),

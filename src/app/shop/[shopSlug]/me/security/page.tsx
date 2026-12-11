@@ -210,7 +210,6 @@ export default async function SecurityPage({
       <div className="space-y-10">
         {!purpose && account.person ? <PublicProfileSection person={account.person} t={t} /> : null}
         <StepUpSection
-          shopSlug={shopSlug}
           purpose={purpose}
           returnTo={returnTo}
           isEnabled={isEnabled}
@@ -228,7 +227,6 @@ export default async function SecurityPage({
         ) : null}
         <PasskeySection
           locked={(isEnabled || passkeys.length > 0) && !factorManagementVerified}
-          shopSlug={shopSlug}
           passkeys={passkeys}
           locale={locale}
           timeZone={shop.timezone}

@@ -213,7 +213,7 @@ export async function AddDiverPanel({
                       action={
                         isWaitlist
                           ? addToWaitlistAction.bind(null, tripId)
-                          : seatExistingDiverAction.bind(null, surface, shopSlug)
+                          : seatExistingDiverAction.bind(null, surface)
                       }
                       className="inline"
                     >

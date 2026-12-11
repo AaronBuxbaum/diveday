@@ -384,7 +384,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     if (!isFinalPaymentStatus(input.status)) {
       const refusal = paymentTransitionRefusal(
         current,
-        { status: input.status, takesNewMoney: (input.amountCents ?? 0) > 0 },
+        { status: input.status, takesNewMoney: false },
         "provider",
       );
       if (input.provider === "stripe" && current && current.providerRef !== input.providerRef) {

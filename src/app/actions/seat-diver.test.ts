@@ -16,12 +16,12 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { seatDiver } = await import("@/features/bookings/seat-diver");
 const { findSimilarDivers } = await import("@/features/people/divers/store");
 const { verifyTripAdmissionGate } = await import("@/lib/bookings/trip-admission-gate");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { seatExistingDiverAction, seatNewDiverAction } = await import("./seat-diver");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -42,7 +42,7 @@ async function landing(
   door: "departure" | "diver" = "departure",
 ): Promise<string> {
   try {
-    await seatExistingDiverAction(door, "blue-mantis", data);
+    await seatExistingDiverAction(door, data);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
@@ -60,8 +60,8 @@ function lockWaitRefusal(): Error {
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: SHOP_ID, personId: "staff" } },
+  vi.mocked(requireStaffSession).mockResolvedValue({
+    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
   } as never);
 });
 
@@ -206,7 +206,7 @@ describe("adding a diver to a boat", () => {
     const data = new FormData();
     data.set("tripId", TRIP_ID);
     data.set("fullName", "Dana Walker");
-    await expect(seatNewDiverAction("departure", "blue-mantis", data)).rejects.toThrow(
+    await expect(seatNewDiverAction("departure", data)).rejects.toThrow(
       `REDIRECT:/shop/blue-mantis/trips/${TRIP_ID}?notice=diver-added&bid=`,
     );
     expect(seatDiver).toHaveBeenCalledWith(
@@ -288,7 +288,7 @@ describe("adding a diver to a boat", () => {
     data.set("fullName", "Dana Walker");
     data.set("email", "dana@example.com");
     data.set("request", requestId);
-    await expect(seatNewDiverAction("departure", "blue-mantis", data)).rejects.toThrow(
+    await expect(seatNewDiverAction("departure", data)).rejects.toThrow(
       `REDIRECT:/shop/blue-mantis/trips/${TRIP_ID}?confirmName=Dana+Walker&confirmEmail=dana%40example.com&add=1&request=${requestId}#hand-entry`,
     );
     expect(seatDiver).not.toHaveBeenCalled();
@@ -301,7 +301,7 @@ describe("adding a diver to a boat", () => {
     data.set("fullName", "Dana Walker");
     data.set("email", "dana@example.com");
     data.set("request", "not-a-uuid");
-    await expect(seatNewDiverAction("departure", "blue-mantis", data)).rejects.toThrow(
+    await expect(seatNewDiverAction("departure", data)).rejects.toThrow(
       `REDIRECT:/shop/blue-mantis/trips/${TRIP_ID}?confirmName=Dana+Walker&confirmEmail=dana%40example.com#hand-entry`,
     );
   });

@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { busyOnLockWait } from "@/db/platform/lock-bounds";
-import { requireShopSurface } from "@/features/accounts/session";
 import { partyReachedParam } from "@/features/bookings/party-reached";
 import {
   type SeatDiverPerson,
@@ -21,6 +20,7 @@ import {
   single,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { type ActionContext, defineAction } from "@/features/platform/server-action";
 import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
 import { PARTY_FIRST_ROW, PARTY_NEW_PERSON, readParty } from "@/lib/bookings/seat-party-form";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
@@ -114,6 +114,10 @@ function rawLanding(formData: FormData): z.infer<typeof landingFields> {
  * bad lookup here would build a redirect path out of `undefined`.
  */
 export type SeatDoorId = SeatSurfaceId;
+
+const seatDoor = z.custom<SeatDoorId>(
+  (id) => typeof id === "string" && Object.hasOwn(SEAT_SURFACES, id),
+);
 
 function surfaceFor(surfaceId: SeatSurfaceId): SeatSurface {
   if (!Object.hasOwn(SEAT_SURFACES, surfaceId)) throw new Error("unknown seat surface");
@@ -292,13 +296,17 @@ async function seat(
  * name or email is re-typed: the existing person row carries their certs,
  * waivers, rental fit, and history straight onto the trip.
  */
-export async function seatExistingDiverAction(
+export const seatExistingDiverAction = defineAction({
+  gate: "staff",
+  bound: seatDoor,
+  run: (ctx, _input, doorId) => seatExistingDiver(ctx, doorId),
+});
+
+async function seatExistingDiver(
+  { session, shopSlug, form: formData }: ActionContext,
   doorId: SeatDoorId,
-  shopSlug: string,
-  formData: FormData,
-) {
+): Promise<never> {
   const surface = surfaceFor(doorId);
-  const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(existingDiverSchema, formData);
   const raw = rawLanding(formData);
   const landing: SeatLanding = {
@@ -309,7 +317,7 @@ export async function seatExistingDiverAction(
   if (!parsed.ok) {
     refuse(surface, landing, surface.invalidNotice, undefined, answeredRequestId(formData));
   }
-  await seat(
+  return seat(
     surface,
     landing,
     // A tap on the name prompt carries the name it was guessing from through to
@@ -334,13 +342,17 @@ export async function seatExistingDiverAction(
  * Seat a diver typed in by hand — a genuine first-timer, or someone tracked in
  * another system. A name is enough; the email and phone can be collected later.
  */
-export async function seatNewDiverAction(
+export const seatNewDiverAction = defineAction({
+  gate: "staff",
+  bound: seatDoor,
+  run: (ctx, _input, doorId) => seatNewDiver(ctx, doorId),
+});
+
+async function seatNewDiver(
+  { session, shopSlug, form: formData }: ActionContext,
   doorId: SeatDoorId,
-  shopSlug: string,
-  formData: FormData,
 ): Promise<never> {
   const surface = surfaceFor(doorId);
-  const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);
   const raw = rawLanding(formData);
   const email = parsed.ok ? parsed.data.email || undefined : undefined;
@@ -405,9 +417,17 @@ export async function seatNewDiverAction(
  * on file" (that record's id) or "New person". A row settled either way is not
  * asked about again; one still unsettled is.
  */
-export async function seatPartyAction(shopSlug: string, formData: FormData): Promise<never> {
+export const seatPartyAction = defineAction({
+  gate: "staff",
+  run: (ctx) => seatPartyFromForm(ctx),
+});
+
+async function seatPartyFromForm({
+  session,
+  shopSlug,
+  form: formData,
+}: ActionContext): Promise<never> {
   const door = surfaceFor("departure");
-  const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);
   const raw = rawLanding(formData);
   const tripId = parsed.ok ? parsed.data.tripId : String(raw.tripId ?? "");

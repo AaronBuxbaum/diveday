@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { z } from "zod";
 import { auth, getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
@@ -29,6 +30,7 @@ import {
 import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
+import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
@@ -322,20 +324,25 @@ export async function resetDemoAction() {
  * the strip shows on public pages too, the slug is the visitor's own demo, and
  * the worst a stranger can do with it is hide a hint.
  */
-export async function dismissDemoStartsAction(shopSlug: string) {
-  const db = await getDb();
-  const shop = await getShopBySlug(db, shopSlug);
-  if (shop?.isDemo) await dismissDemoStarts(db, shop.id);
-}
+export const dismissDemoStartsAction = defineTokenAnswer({
+  door: publicDoor(z.string()),
+  run: async (shopSlug): Promise<void> => {
+    const db = await getDb();
+    const shop = await getShopBySlug(db, shopSlug);
+    if (shop?.isDemo) await dismissDemoStarts(db, shop.id);
+  },
+});
 
 /**
  * Switch the active session to a different demo role.
  * Works for both seeded and dynamically created trials.
  */
-export async function switchDemoRoleAction(role: string, shopSlug: string, start?: string) {
-  // diveday:slug-action-before-sign-in: this is how a demo visitor becomes
-  // staff of the shop the slug names, so there is no shop surface to require
-  // yet; the seat cookie or a session already in this shop is the gate below.
+export const switchDemoRoleAction = defineTokenAnswer({
+  door: publicDoor(z.tuple([z.string(), z.string(), z.string().optional()])),
+  run: ([role, shopSlug, start]) => switchDemoRole(role, shopSlug, start),
+});
+
+async function switchDemoRole(role: string, shopSlug: string, start?: string): Promise<void> {
   // The slug is the caller's word, and every demo slug is three dictionary
   // words: throttle per IP before it is looked up, so the space cannot be
   // walked.
