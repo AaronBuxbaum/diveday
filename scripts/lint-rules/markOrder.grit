@@ -43,6 +43,19 @@ or {
   } as $ordering where {
     register_diagnostic(span=$ordering, message="markOrder: order roll-call marks through @/db/boarding/roll-call-order: orderBy(...newestMarkFirst(marks)) or oldestMarkFirst(marks) for a timeline, auditMarkFirst(marks) for an audit trail, isNewerMark(newer, older) in a no-newer-mark anti-join; in memory, compareMarkOrder from @/lib/boarding/roll-call. A hand-written order is how seq goes missing and a diver reads as back aboard.", severity="error")
   },
+  or {
+    `$direction($_.$column)` where { $direction <: r"(?:asc|desc)", $column <: order_column() },
+    `$comparison($left, $right)` where {
+      $comparison <: r"(?:gt|lt|gte|lte)",
+      or {
+        $left <: `$_.$column` where { $column <: order_column() },
+        $right <: `$_.$column` where { $column <: order_column() }
+      }
+    }
+  } as $aliased where {
+    $program <: r"(?s).*\bmarkWithNewer\(.*",
+    register_diagnostic(span=$aliased, message="markOrder: this file holds roll-call marks under other names (markWithNewer), so every order and newer-than comparison here goes through @/db/boarding/roll-call-order: isNewerMark(newer, mark), newestMarkFirst(mark), oldestMarkFirst(mark). A hand-written order is how seq goes missing and a diver reads as back aboard.", severity="error")
+  },
   `alias($marks, $_)` as $copy where {
     $marks <: mark_source(),
     register_diagnostic(span=$copy, message="markOrder: alias a roll-call view through markWithNewer(marks, name) from @/db/boarding/roll-call-order, which hands back the mark and the newer mark of a no-newer-mark anti-join together, so every alias stays where its order is kept.", severity="error")

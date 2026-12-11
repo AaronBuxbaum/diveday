@@ -94,4 +94,19 @@ describe("markOrder", () => {
       lint('export const o = asc(crewMarks.seq);\nexport const n = alias(seatMarks, "n");', file),
     ).toEqual([]);
   });
+
+  it.each([
+    ["a newer-than comparison between the two copies", "gt(newerDock.occurredAt, dock.occurredAt)"],
+    ["an order on a copy", "desc(dock.occurredAt)"],
+    ["a comparison with the copy on the left", "gt(newerDock.occurredAt, crewMarks.occurredAt)"],
+    ["a seq comparison between the two copies", "gt(newerDock.seq, dock.seq)"],
+  ])("refuses %s handed back by markWithNewer", (_name, expression) => {
+    const body = `import { markWithNewer } from "@/db/boarding/roll-call-order";\nconst { mark: dock, newer: newerDock } = markWithNewer(seatMarks, "dock");\nexport const c = ${expression};`;
+    expect(lint(body)).not.toEqual([]);
+  });
+
+  it("leaves the door's own helpers alone in a file that holds copies", () => {
+    const body = `import { isNewerMark, markWithNewer } from "@/db/boarding/roll-call-order";\nconst { mark: dock, newer: newerDock } = markWithNewer(seatMarks, "dock");\nexport const c = isNewerMark(newerDock, dock);`;
+    expect(lint(body)).toEqual([]);
+  });
 });

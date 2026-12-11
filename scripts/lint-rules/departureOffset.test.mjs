@@ -109,17 +109,15 @@ describe("departureOffset", () => {
     expect(lint(body)).toEqual([]);
   });
 
-  it.each([
-    "src/lib/trips/departure-clock.ts",
-    "src/db/seed/day.ts",
-    "src/db/demo/demo-refresh.ts",
-    "src/features/day/x.test.ts",
-  ])("leaves %s alone", (file) => {
-    expect(
-      lint(
-        "export const DEPARTURE_BUFFER_MS = 1;\nexport const back = (trip, now) => now.getTime() > trip.endsAt.getTime() + 1;",
-        file,
-      ),
-    ).toEqual([]);
-  });
+  it.each(["src/lib/trips/departure-clock.ts", "src/db/seed/day.ts", "src/features/day/x.test.ts"])(
+    "leaves %s alone",
+    (file) => {
+      expect(
+        lint(
+          "export const DEPARTURE_BUFFER_MS = 1;\nexport const back = (trip, now) => now.getTime() > trip.endsAt.getTime() + 1;",
+          file,
+        ),
+      ).toEqual([]);
+    },
+  );
 });

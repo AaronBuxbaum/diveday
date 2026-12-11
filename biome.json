@@ -497,7 +497,6 @@
         "!**/*.test.ts",
         "!**/*.test.tsx",
         "!src/db/seed/**",
-        "!src/db/demo/demo-refresh.ts",
         "!src/lib/trips/departure-clock.ts"
       ],
       "plugins": ["./scripts/lint-rules/departureOffset.grit"]
