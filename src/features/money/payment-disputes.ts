@@ -168,18 +168,21 @@ export async function recordStripeDispute(
   }
 
   const written = await db.transaction(async (tx) => {
-    const source = target.kind === "order" ? orders : checkoutsOfEitherPurpose;
-    const sourceId = target.kind === "order" ? target.order.id : target.checkout.id;
+    const { source, sourceId, recordCollection } =
+      target.kind === "order"
+        ? { source: orders, sourceId: target.order.id, recordCollection: recordOrderCollection }
+        : {
+            source: checkoutsOfEitherPurpose,
+            sourceId: target.checkout.id,
+            recordCollection: recordCheckoutCollection,
+          };
     await tx
       .select({ id: source.id })
       .from(source)
       .where(and(eq(source.shopId, shopId), eq(source.id, sourceId)))
       .for("update");
     const saved = await write(tx);
-    if (saved) {
-      if (target.kind === "order") await recordOrderCollection(tx, shopId, sourceId);
-      else await recordCheckoutCollection(tx, shopId, sourceId);
-    }
+    if (saved) await recordCollection(tx, shopId, sourceId);
     return saved;
   });
   return written ? { status: "recorded", dispute: written } : { status: "stale" };
