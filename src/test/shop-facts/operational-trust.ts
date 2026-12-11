@@ -140,6 +140,7 @@ export async function seedOperationalTrust(
   });
   await db.insert(tripAssignments).values(
     staff.map((person, index) => ({
+      shopId: shop.id,
       tripId: trip.id,
       personId: person.id,
       tripRole: index === 0 ? ("captain" as const) : ("divemaster" as const),

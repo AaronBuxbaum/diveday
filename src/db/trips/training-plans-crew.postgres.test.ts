@@ -59,7 +59,7 @@ describePostgres("crew changes serialize with training plan writes", () => {
     if (!staff || !trip) throw new Error("staff or trip missing");
     await pg.db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     let acquired!: () => void;
     let release!: () => void;

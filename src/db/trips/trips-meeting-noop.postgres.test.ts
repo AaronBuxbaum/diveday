@@ -116,7 +116,9 @@ describePostgres("meeting-day saves on real PostgreSQL", () => {
       origin: "seed",
       roles: [],
     });
-    await pg.db.insert(tripAssignments).values({ tripId: trip.id, personId: crew.id });
+    await pg.db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
     await pg.db.insert(crewAvailabilityBlocks).values({
       shopId: shop.id,
       personId: crew.id,

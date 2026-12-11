@@ -268,7 +268,7 @@ describe("hiding a thanks to the crew", () => {
     if (!booking) throw new Error("seeded shop has no live booking");
     await db
       .insert(tripAssignments)
-      .values({ tripId: booking.tripId, personId: captain })
+      .values({ shopId: shop.id, tripId: booking.tripId, personId: captain })
       .onConflictDoNothing();
     const submitted = await submitTripReview(db, {
       bookingId: booking.id,

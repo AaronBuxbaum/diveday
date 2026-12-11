@@ -368,7 +368,9 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
       isPrivate: true,
     });
     if (!session) throw new Error("session not created");
-    await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: session.id, personId: instructor.person.id });
     const enrolled = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,

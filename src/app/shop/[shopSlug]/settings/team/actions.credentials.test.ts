@@ -217,7 +217,7 @@ describe("renewing a staff credential", () => {
     await db.insert(personRoles).values({ personId: member.id, role: "captain" });
     await db
       .insert(tripAssignments)
-      .values({ tripId: sailing.id, personId: member.id, tripRole: "captain" });
+      .values({ shopId: shop.id, tripId: sailing.id, personId: member.id, tripRole: "captain" });
     const day = lastDayOfDeparture(sailing.endsAt, shop.timezone);
     vi.stubEnv("DIVEDAY_CLOCK", new Date(sailing.endsAt.getTime() - 2 * 86_400_000).toISOString());
     const oldForm = credentialForm(member.id, "captains_licence", shiftCalendarDate(day, -1));

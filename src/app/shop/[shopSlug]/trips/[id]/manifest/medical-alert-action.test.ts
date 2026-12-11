@@ -172,7 +172,7 @@ describe("showSeatMedicalAlertAction", () => {
     // Rostered by themselves: still refused.
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: captain, assignedByPersonId: captain });
+      .values({ shopId: shop.id, tripId: trip.id, personId: captain, assignedByPersonId: captain });
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({
@@ -202,7 +202,7 @@ describe("showSeatMedicalAlertAction", () => {
     const elsewhere = other.id;
     await db
       .insert(tripAssignments)
-      .values({ tripId: elsewhere, personId: captain, assignedByPersonId: owner })
+      .values({ shopId: shop.id, tripId: elsewhere, personId: captain, assignedByPersonId: owner })
       .onConflictDoNothing();
     signIn(shop, captain);
     // Crewing another departure and naming it with this seat reads nothing.

@@ -143,8 +143,14 @@ export async function seedCounterBlockers(
   // genuine downgrade rather than a roster over-claim, and `inWaterCrewRole`
   // counts him as the certified assistant he is qualified to be.
   await db.insert(tripAssignments).values([
-    { tripId: trip.id, personId: ctx.ownerId, tripRole: "captain" as TripAssignmentRole },
     {
+      shopId: shopId,
+      tripId: trip.id,
+      personId: ctx.ownerId,
+      tripRole: "captain" as TripAssignmentRole,
+    },
+    {
+      shopId: shopId,
       tripId: trip.id,
       personId: ctx.assistingInstructorId,
       tripRole: "divemaster" as TripAssignmentRole,

@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
 import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationStatus, peopleWithRemoved, shops } from "./core";
 import { tripSeries, tripsWithDeleted } from "./trips";
 
@@ -131,6 +131,7 @@ export const tripAssignmentRole = pgEnum("trip_assignment_role", TRIP_CREW_ROLES
 export const tripAssignments = pgTable(
   "trip_assignments",
   {
+    shopId: uuid("shop_id").references(() => shops.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
       .references(() => tripsWithDeleted.id),
@@ -178,6 +179,12 @@ export const tripAssignments = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.tripId, table.personId] }),
+    check("trip_assignments_shop_present", sql`${table.shopId} is not null`),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.assignedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanInstructorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanByPersonId, peopleWithRemoved),
     // The crew-clash reads ask "which departures is this person on?", by
     // person first; the primary key leads with the trip.
     index("trip_assignments_person_idx").on(table.personId),

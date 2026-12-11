@@ -1031,7 +1031,7 @@ describe("peopleWhoDivedBefore", () => {
       await ctx.db.insert(personRoles).values({ personId: ctx.personId, role: "divemaster" });
       await ctx.db
         .insert(tripAssignments)
-        .values({ tripId: ctx.before.id, personId: ctx.personId });
+        .values({ shopId: ctx.shop.id, tripId: ctx.before.id, personId: ctx.personId });
       const outcome = await recordCrewRollCall(ctx.db, {
         shopId: ctx.shop.id,
         tripId: ctx.before.id,

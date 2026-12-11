@@ -463,7 +463,7 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
     if (assigned) {
       await db
         .insert(tripAssignments)
-        .values({ tripId, personId: staffer.person.id })
+        .values({ shopId: shopId, tripId, personId: staffer.person.id })
         .onConflictDoNothing();
     }
     const [seat] = await db

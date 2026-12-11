@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { check, type PgColumn, timestamp } from "drizzle-orm/pg-core";
+import { getColumnTable, getTableName, sql } from "drizzle-orm";
+import { check, foreignKey, type PgColumn, timestamp } from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -20,4 +20,20 @@ export function appNowTimestamp<TName extends string>(name: TName) {
 
 export function checkpointKnown(name: string, checkpoint: PgColumn) {
   return check(name, sql`${checkpoint} ~ '^(departure|after_dive_[1-5])$'`);
+}
+
+const POSTGRES_NAME_LIMIT = 63;
+
+export function sameShopKey(
+  shopId: PgColumn,
+  column: PgColumn,
+  parent: { shopId: PgColumn; id: PgColumn },
+) {
+  const name = `${getTableName(getColumnTable(column))}_${column.name}_fk`;
+  if (name.length > POSTGRES_NAME_LIMIT) throw new Error(`sameShopKey: ${name} is too long`);
+  return foreignKey({
+    name,
+    columns: [shopId, column],
+    foreignColumns: [parent.shopId, parent.id],
+  });
 }

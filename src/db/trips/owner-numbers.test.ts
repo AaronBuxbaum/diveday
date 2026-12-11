@@ -356,11 +356,11 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     // A pool session is a day on the schedule, not at sea (dive-domain review N1).
     const pool = await trip(db, shopId, "2026-06-07T13:00:00Z", { diveMode: "pool" });
     await db.insert(tripAssignments).values([
-      { tripId: morning, personId: marcus },
-      { tripId: night, personId: marcus },
-      { tripId: later, personId: marcus },
-      { tripId: cancelled, personId: marcus },
-      { tripId: pool, personId: marcus },
+      { shopId: shopId, tripId: morning, personId: marcus },
+      { shopId: shopId, tripId: night, personId: marcus },
+      { shopId: shopId, tripId: later, personId: marcus },
+      { shopId: shopId, tripId: cancelled, personId: marcus },
+      { shopId: shopId, tripId: pool, personId: marcus },
     ]);
 
     const facts = await crewYearFacts(db, shopId, {

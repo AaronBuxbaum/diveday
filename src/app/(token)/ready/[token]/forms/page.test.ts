@@ -303,9 +303,12 @@ describe("signing a course form from the link", () => {
       .values({ shopId: ctx.shop.id, fullName: "New Instructor" })
       .returning();
     if (!instructor) throw new Error("instructor missing");
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ tripId: seat.tripId, personId: instructor.id, tripRole: "instructor" });
+    await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
+      tripId: seat.tripId,
+      personId: instructor.id,
+      tripRole: "instructor",
+    });
     expect(
       await signed(ctx.token, {
         formVersionId: form?.versionId ?? "",

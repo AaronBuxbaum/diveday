@@ -708,7 +708,7 @@ describe("unfiled incident reports on Today (safety sheet 2026-10-15, item 3)", 
     await db.delete(incidentReports).where(eq(incidentReports.shopId, shop.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: crew.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id })
       .onConflictDoNothing();
     const started = await startIncidentReport(db, {
       shopId: shop.id,

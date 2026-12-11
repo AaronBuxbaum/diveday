@@ -626,7 +626,9 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("instructor missing");
-    await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: session.id, personId: instructor.person.id });
 
     const stored = await getTripWithBooked(db, shop.id, session.id);
     expect(stored?.course?.id).toBe(course.id);
@@ -723,12 +725,6 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
   });
 
   it("names the entry-level courses that must ship air-only, rather than trusting the rule", async () => {
-    // The loop above checks that the catalog *agrees with the rule*, which
-    // stays true if the rule itself is later loosened. These four are the
-    // courses whose answer was asked for by name, so they are asserted by name:
-    // Discover Scuba and Try Scuba are tasters, and both Open Water courses
-    // certify students who are diving on air throughout. A change that flips
-    // any of them has to be deliberate enough to edit this list.
     const { db, shop } = await courseContext();
     const byTitle = new Map(
       (await listActiveCourses(db, shop.id)).map((entry) => [entry.title, entry]),
@@ -792,7 +788,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       // cases are about.
       await db
         .insert(tripAssignments)
-        .values({ tripId: session.id, personId: instructor.person.id });
+        .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
       return session;
     }
 

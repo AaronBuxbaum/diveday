@@ -66,8 +66,8 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
       hashedPassword: "unused",
     });
     await pg.db.insert(tripAssignments).values([
-      { tripId: trip.id, personId: captain.id, tripRole: "captain" },
-      { tripId: trip.id, personId: guide.id },
+      { shopId: shop.id, tripId: trip.id, personId: captain.id, tripRole: "captain" },
+      { shopId: shop.id, tripId: trip.id, personId: guide.id },
     ]);
     const mark = (personId: string, checkpoint: string, hoursAgo: number) => ({
       shopId: shop.id,

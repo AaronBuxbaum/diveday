@@ -154,9 +154,12 @@ describePostgres("course forms signing races", () => {
       .values({ shopId: shop.id, fullName: "New Instructor" })
       .returning();
     if (!instructor) throw new Error("instructor missing");
-    await pg.db
-      .insert(tripAssignments)
-      .values({ tripId: session.id, personId: instructor.id, tripRole: "instructor" });
+    await pg.db.insert(tripAssignments).values({
+      shopId: shop.id,
+      tripId: session.id,
+      personId: instructor.id,
+      tripRole: "instructor",
+    });
     expect(await signCourseFormForLink(pg.db, input)).toEqual({
       ok: false,
       reason: "version_changed",

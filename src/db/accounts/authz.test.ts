@@ -308,7 +308,7 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
       expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, person, mine)).toBe(false);
       await db
         .insert(tripAssignments)
-        .values({ tripId: mine, personId: person, assignedByPersonId: manager });
+        .values({ shopId: shop.id, tripId: mine, personId: person, assignedByPersonId: manager });
       expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, person, mine)).toBe(true);
       // Crewing one departure reads nothing on another.
       expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, person, other)).toBe(false);
@@ -323,12 +323,17 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const manager = await makeStaff(db, shop.id, ["manager"]);
     const instructor = await makeStaff(db, shop.id, ["instructor"]);
     // Self-rostered on the board: no trust in the roster they wrote themselves.
-    await db
-      .insert(tripAssignments)
-      .values({ tripId: mine, personId: instructor, assignedByPersonId: instructor });
+    await db.insert(tripAssignments).values({
+      shopId: shop.id,
+      tripId: mine,
+      personId: instructor,
+      assignedByPersonId: instructor,
+    });
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, instructor, mine)).toBe(false);
     // An assignment that names nobody is not a manager's assignment either.
-    await db.insert(tripAssignments).values({ tripId: other, personId: instructor });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: other, personId: instructor });
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, instructor, other)).toBe(false);
     // Assigned by a manager: admitted.
     await db
@@ -339,7 +344,7 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     // The owner and a manager are unaffected by how they got on the roster.
     await db
       .insert(tripAssignments)
-      .values({ tripId: mine, personId: manager, assignedByPersonId: manager });
+      .values({ shopId: shop.id, tripId: mine, personId: manager, assignedByPersonId: manager });
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, manager, mine)).toBe(true);
   });
 
@@ -353,9 +358,9 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
     // Two instructors roster each other, and one rosters a friendly divemaster.
     await db.insert(tripAssignments).values([
-      { tripId: mine, personId: b, assignedByPersonId: a },
-      { tripId: mine, personId: a, assignedByPersonId: b },
-      { tripId: mine, personId: divemaster, assignedByPersonId: a },
+      { shopId: shop.id, tripId: mine, personId: b, assignedByPersonId: a },
+      { shopId: shop.id, tripId: mine, personId: a, assignedByPersonId: b },
+      { shopId: shop.id, tripId: mine, personId: divemaster, assignedByPersonId: a },
     ]);
     for (const person of [a, b, divemaster]) {
       expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, person, mine)).toBe(false);
@@ -368,7 +373,7 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, b, mine)).toBe(true);
     await db
       .insert(tripAssignments)
-      .values({ tripId: other, personId: divemaster, assignedByPersonId: owner });
+      .values({ shopId: shop.id, tripId: other, personId: divemaster, assignedByPersonId: owner });
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, divemaster, other)).toBe(true);
     // The manager is later demoted: what they assigned stops counting.
     await db
@@ -389,15 +394,6 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
       .where(eq(peopleWithRemoved.id, owner));
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, divemaster, other)).toBe(false);
-    // Another shop's manager is nobody's manager here.
-    const [elsewhere] = await db.select({ id: shops.id }).from(shops).where(ne(shops.id, shop.id));
-    if (!elsewhere) throw new Error("expected a second seeded shop");
-    const outsider = await makeStaff(db, elsewhere.id, ["manager"]);
-    await db
-      .update(tripAssignments)
-      .set({ assignedByPersonId: outsider })
-      .where(and(eq(tripAssignments.tripId, mine), eq(tripAssignments.personId, a)));
-    expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, a, mine)).toBe(false);
   });
 
   it("refuses an assigned crew member who is disabled or deleted, and another shop's departure", async () => {
@@ -408,9 +404,9 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const deleted = await makeStaff(db, shop.id, ["divemaster"], { deleted: true });
     const crewing = await makeStaff(db, shop.id, ["divemaster"]);
     await db.insert(tripAssignments).values([
-      { tripId: mine, personId: disabled, assignedByPersonId: manager },
-      { tripId: mine, personId: deleted, assignedByPersonId: manager },
-      { tripId: mine, personId: crewing, assignedByPersonId: manager },
+      { shopId: shop.id, tripId: mine, personId: disabled, assignedByPersonId: manager },
+      { shopId: shop.id, tripId: mine, personId: deleted, assignedByPersonId: manager },
+      { shopId: shop.id, tripId: mine, personId: crewing, assignedByPersonId: manager },
     ]);
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, disabled, mine)).toBe(false);
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, deleted, mine)).toBe(false);
@@ -420,17 +416,6 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     expect(await canPersonReadMedicalAlertOnTrip(db, elsewhere.id, crewing, mine)).toBe(false);
     const otherManager = await makeStaff(db, elsewhere.id, ["manager"]);
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, otherManager, mine)).toBe(false);
-    const [otherTrip] = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.shopId, elsewhere.id))
-      .limit(1);
-    if (otherTrip) {
-      await db
-        .insert(tripAssignments)
-        .values({ tripId: otherTrip.id, personId: crewing, assignedByPersonId: manager });
-      expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, crewing, otherTrip.id)).toBe(false);
-    }
   });
 });
 
