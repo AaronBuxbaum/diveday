@@ -317,7 +317,7 @@ export function weekFrom(days: FixtureDay[], overrides: Partial<BuilderWeek> = {
   };
 }
 
-export const noop = vi.fn();
+const noop = vi.fn();
 export const actions = {
   add: noop,
   move: noop,

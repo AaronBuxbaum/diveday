@@ -2,18 +2,12 @@
 
 export { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
 export type {
-  ClaimPageData,
-  ClaimPageState,
-  ClaimSeatInput,
-  ClaimSeatResult,
   DeadClaimCause,
   DeadClaimShop,
   PartySeatClaim,
 } from "./store";
 export {
-  claimPartySeat,
   claimPartySeatRecord,
-  getClaimPageData,
   getClaimPageState,
   issuePartySeatClaims,
   openMinorSeatWaiver,

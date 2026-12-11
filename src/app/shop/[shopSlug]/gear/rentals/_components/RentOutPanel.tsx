@@ -105,7 +105,7 @@ export function RegisterRentOutPanel(props: {
  * the people who may send one, on a shop that can take payment, for a person
  * with an email to send it to; the action re-checks all three.
  */
-export async function RentOutPanel({
+async function RentOutPanel({
   surface: { session, db, shop },
   shopSlug,
   search,

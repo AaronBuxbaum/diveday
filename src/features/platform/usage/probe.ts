@@ -36,7 +36,7 @@ export type ProbeOptions = {
  * A provider that has not answered in fifteen seconds is one we cannot measure
  * today, which is a supported state — not a reason to hold a function slot open.
  */
-export const PROBE_TIMEOUT_MS = 15_000;
+const PROBE_TIMEOUT_MS = 15_000;
 
 /**
  * Cap on how much of a streamed response body is parsed.

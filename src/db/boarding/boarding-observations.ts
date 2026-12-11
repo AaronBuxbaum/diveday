@@ -213,7 +213,7 @@ function replayOf(
 }
 
 /** Where one observation stands after an allocation pass. */
-export type SettledObservation = {
+type SettledObservation = {
   observationId: string;
   bookingId: string;
   state: "applied" | "conflict";

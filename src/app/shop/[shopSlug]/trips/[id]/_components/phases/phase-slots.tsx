@@ -36,7 +36,7 @@ export function crewNamesOf(overview: Pick<Overview, "staff" | "crew">): string[
 }
 
 /** The plan as the sites it dives, each once. */
-export function planOf(overview: Pick<Overview, "tripDiveList">): string[] {
+function planOf(overview: Pick<Overview, "tripDiveList">): string[] {
   return [
     ...new Set(
       overview.tripDiveList
@@ -200,10 +200,7 @@ async function GearToPackSlot({
 }
 
 /** The forecast's wind, as one short phrase for the quiet line; null when it said none. */
-export function windPhrase(
-  forecast: AutomatedMarineForecast | null,
-  t: StaffTranslator,
-): string | null {
+function windPhrase(forecast: AutomatedMarineForecast | null, t: StaffTranslator): string | null {
   const wind = forecast?.wind;
   if (!wind) return null;
   return t("trips.conditions.automatedWind", {

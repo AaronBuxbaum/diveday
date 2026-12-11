@@ -62,7 +62,7 @@ import { hasReturned } from "@/lib/trips/trips";
 export type SeatRung = "booked" | "arrived" | "released" | "ashore" | "out" | "missing";
 
 /** Which record put the seat on its rung. */
-export type SeatEvidence = "none" | "desk_arrival" | "desk_release" | "dock" | "after_dive";
+type SeatEvidence = "none" | "desk_arrival" | "desk_release" | "dock" | "after_dive";
 
 /**
  * What the shop recorded at the dock for this booking: the newest

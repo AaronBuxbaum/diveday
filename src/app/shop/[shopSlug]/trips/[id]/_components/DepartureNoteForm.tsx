@@ -14,7 +14,7 @@ import {
 } from "@/lib/trips/departure-notes";
 import type { HoldDepartureNoteResult } from "../departure-note-actions";
 
-export type DepartureNoteRefusalCopy = {
+type DepartureNoteRefusalCopy = {
   empty: string;
   too_long: string;
   cancelled: string;

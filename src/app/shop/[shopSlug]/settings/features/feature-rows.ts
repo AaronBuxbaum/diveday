@@ -32,7 +32,7 @@ export type FeatureRowId = ShopSwitch;
  * exactly one; a group none of whose rows the reader may flip is not drawn.
  */
 export const FEATURE_GROUPS = ["diving", "bookings", "divers", "crew", "claude"] as const;
-export type FeatureGroup = (typeof FEATURE_GROUPS)[number];
+type FeatureGroup = (typeof FEATURE_GROUPS)[number];
 
 export type FeatureRow = {
   id: FeatureRowId;

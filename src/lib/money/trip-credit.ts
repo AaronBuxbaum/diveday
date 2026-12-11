@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 /** Promotional value only: never cash received, cash owed, or prepaid dive entitlements. */
 const TRIP_CREDIT_KINDS = ["grant", "redeem", "restore"] as const;
 export type TripCreditKind = (typeof TRIP_CREDIT_KINDS)[number];
-export const TRIP_CREDIT_REASONS = ["goodwill", "promotion", "referral"] as const;
+const TRIP_CREDIT_REASONS = ["goodwill", "promotion", "referral"] as const;
 export type TripCreditReason = (typeof TRIP_CREDIT_REASONS)[number];
 /** What staff may choose; `referral` is written only by the buddy-credit sweep. */
 export const STAFF_TRIP_CREDIT_REASONS = ["goodwill", "promotion"] as const;

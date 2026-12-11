@@ -83,7 +83,7 @@ export type IncidentCertificationEvidence = {
  * standing ({@link waiverStanding}) through {@link INCIDENT_WAIVER_CODES} rather
  * than derived a second time.
  */
-export type IncidentWaiverState =
+type IncidentWaiverState =
   | "not_sent"
   | "awaiting_signature"
   | "complete"
@@ -186,7 +186,7 @@ export type IncidentRollCallResult = {
  * coin flip per database, and the formation instant used to come
  * off whichever member row sorted first, which a later addition could win.
  */
-export type IncidentBuddyPairing = {
+type IncidentBuddyPairing = {
   /** 1-based, in pairing order — printed as "Team 03". */
   teamNumber: number;
   /**
@@ -654,7 +654,7 @@ export function rosterChangeFromActivity(row: {
   };
 }
 
-export type IncidentDiverEvidenceInput = {
+type IncidentDiverEvidenceInput = {
   bookingId: string;
   certificationsStartedAt?: string | null;
   certificationsCapturedAt?: string | null;

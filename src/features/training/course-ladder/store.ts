@@ -39,7 +39,7 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { courseLadderSince, ladderExclusion, nextCourseFor } from "./rules";
 
 /** One person who finished a course here and has not booked its next step. */
-export type LadderPerson = {
+type LadderPerson = {
   personId: string;
   fullName: string;
   /** Has an address, has not opted out, and was not invited inside the cooldown. */

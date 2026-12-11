@@ -14,7 +14,7 @@ import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/trips/minimum-
  * to run (and the call has not been made yet), or, with no minimum, when less
  * than half of its seats are sold. A full or half-full boat is not shown.
  */
-export const THIN_BOATS_HORIZON_DAYS = 14;
+const THIN_BOATS_HORIZON_DAYS = 14;
 export const THIN_BOATS_HORIZON_MS = THIN_BOATS_HORIZON_DAYS * DAY_MS;
 
 /** The most thin boats a quiet day lists. */
@@ -25,7 +25,7 @@ export const THIN_BOATS_SHOWN = 5;
  * (dive-domain review N5): discounting two weeks ahead teaches regulars to
  * wait, and it stretches what "last-minute" means.
  */
-export const THIN_BOAT_DEAL_DAYS = 3;
+const THIN_BOAT_DEAL_DAYS = 3;
 
 /** Whether a departure at `startsAt` is close enough for a last-minute deal. */
 export function thinBoatDealOpen(startsAt: Date, now: Date): boolean {

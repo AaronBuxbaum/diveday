@@ -22,7 +22,7 @@ export const CREDENTIALED_ROLES: readonly Role[] = [
 ];
 
 /** Where a credential's renewal date sits relative to the shop's own today. */
-export type RenewalState = "not-recorded" | "current" | "due-soon" | "overdue";
+type RenewalState = "not-recorded" | "current" | "due-soon" | "overdue";
 
 /** One person's credential, as their own card reads it. */
 export type CardCredential = {

@@ -12,7 +12,7 @@ import { shopDayBounds } from "@/lib/time/zoned";
 import { InitializeTodayCatchUp } from "./InitializeTodayCatchUp";
 import { markTodayCatchUp } from "./today-catch-up-actions";
 
-export async function TodayCatchUp({ shopSlug, locale }: { shopSlug: string; locale: string }) {
+async function TodayCatchUp({ shopSlug, locale }: { shopSlug: string; locale: string }) {
   const { db, shop, session } = await requireShopSurface(shopSlug);
   const { id: shopId, timezone: timeZone } = shop;
   const personId = session.user.personId;

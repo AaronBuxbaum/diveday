@@ -32,7 +32,7 @@ export type ShopSignup = {
   firstChecklistLine: string;
 };
 
-export type ShopSignupRefusal = "setup_link_closed" | "shop_slug_taken" | "email_taken";
+type ShopSignupRefusal = "setup_link_closed" | "shop_slug_taken" | "email_taken";
 
 export type ShopSignupOutcome =
   | { ok: true; shop: typeof shops.$inferSelect; accountId: string }

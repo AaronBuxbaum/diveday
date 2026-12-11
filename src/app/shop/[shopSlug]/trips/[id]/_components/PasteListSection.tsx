@@ -6,7 +6,7 @@ import type { PasteListState } from "../paste-list-actions";
 import { type PasteListCopy, PasteListPanel } from "./PasteListPanel";
 
 /** The `#` a link can open "Paste a list" with. */
-export const PASTE_A_LIST_ID = "paste-a-list";
+const PASTE_A_LIST_ID = "paste-a-list";
 
 function counted(
   t: StaffTranslator,
@@ -17,7 +17,7 @@ function counted(
 }
 
 /** The panel's words, translated here because a staff Client Component takes words as props. */
-export function pasteListCopy(t: StaffTranslator): PasteListCopy {
+function pasteListCopy(t: StaffTranslator): PasteListCopy {
   return {
     listLabel: t("trips.pasteList.listLabel"),
     listDescription: t("trips.pasteList.listDescription"),

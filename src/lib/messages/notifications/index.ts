@@ -77,7 +77,6 @@ export {
   APP_ORIGIN,
   appHost,
   checkPublicHost,
-  type PublicHostCheck,
   publicAppUrl,
 } from "./app-url";
 export { confirmationExtras } from "./confirmation-extras";
@@ -117,7 +116,6 @@ export type { CustomerGearPiece } from "./kinds-desk";
 export { threadableMessageId, type WeeklyDigestEmailSection } from "./kinds-messages";
 export type { ShopCancellationPaymentStory } from "./kinds-trip";
 export {
-  NOTIFICATION_PROVIDER_TIMEOUT_MS,
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
@@ -127,20 +125,18 @@ export { reminderForecast } from "./reminder-text";
 export { messageFor, reminderTexts } from "./render";
 export {
   type ReplyKeywordAnswer,
-  type ReplyKeywordDeparture,
   replyKeywordText,
 } from "./reply-keyword-text";
-export { type RescheduledTextInput, rescheduledText } from "./rescheduled-text";
+export { rescheduledText } from "./rescheduled-text";
 export { reviveDates } from "./revive-dates";
 export { seatConfirmationText } from "./seat-confirmation-text";
 export {
   deliverableShopContactEmail,
-  type ShopSenderSource,
   shopSenderOf,
 } from "./sender";
-export { type SesEmailClient, type SesProviderOptions, sesNotificationProvider } from "./ses";
+export { type SesProviderOptions, sesNotificationProvider } from "./ses";
 export { SES_KIND_TAG, SES_PURPOSE_TAG, SES_SENDER_TAG, SES_SHOP_TAG } from "./ses-tags";
-export { fromAddressFor, shopVoiceOf } from "./shop-voice";
+export { shopVoiceOf } from "./shop-voice";
 export { type SmsProvider, smsProviderFromEnvironment, smsRecipient } from "./sms";
 export {
   diverPingPush,
@@ -156,7 +152,7 @@ export {
   staffReplySubject,
   whatsAppReopenText,
 } from "./staff-reply-text";
-export { type WaiverLinkTextInput, waiverLinkText } from "./waiver-text";
+export { waiverLinkText } from "./waiver-text";
 export {
   isAllowedPushEndpoint,
   sendWebPush,

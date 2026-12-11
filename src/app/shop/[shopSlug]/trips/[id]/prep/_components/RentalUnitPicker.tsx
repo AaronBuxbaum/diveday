@@ -7,7 +7,7 @@ import { controlClass } from "@/components/ui/form";
 import type { AssignGearUnitResult } from "../actions";
 
 /** One unit a diver could take, already filtered to what is free for the window. */
-export interface RentalUnitOption {
+interface RentalUnitOption {
   id: string;
   label: string;
 }
