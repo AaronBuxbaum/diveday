@@ -955,15 +955,17 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   20260815-per-test-private-shops for why this is per test rather than per file, and why a
   `finally` that restores the setting is not the answer.
 - **Every `/api/test/*` route is guarded, and that is enforced.** The harness's own endpoints
-  (`reset`, `depart-trip`, plus the `seed-*` routes) reset and seed state and mint real tokens — `seed-account-token`
-  hands back a valid password-reset or invite token for any account by email — so each handler must
-  open with `e2eTestRouteAuthorized(request)` (`src/features/platform/e2e-test-routes/rules.ts`: env predicate plus a
-  `DIVEDAY_E2E_SECRET` bearer token, failing closed). `pnpm check:e2e-fixtures` fails when a handler
-  under `src/app/api/test/**` doesn't call it, and each route carries auth-gate unit tests asserting
-  the refusal lands before any database work. A route that writes to a shop reaches it through
-  `requireDemoTenant(request, findShop)` beside it (issue #2751), which refuses a real or missing shop
-  with the same `testRouteRefused()` answer, `{ error: "not_available" }` and a 404, that the
-  guard gives; `seed-routes.test.ts` asserts that shape route by route.
+  (`reset`, `clock`, the `shop` door and a few reads) reset and seed state and mint real tokens — the
+  door's `accountToken` fact hands back a valid password-reset or invite token for any account by
+  email — so every handler is `export const POST = defineTestRoute(async (request) => …)`
+  (`src/features/platform/e2e-test-routes/rules.ts`), which refuses on the env predicate plus a
+  `DIVEDAY_E2E_SECRET` bearer token, failing closed, before the handler runs. The `testRoute` lint
+  rule refuses any other handler export there, and `seed-routes.test.ts` walks every route file,
+  checks each handler is the door's, and proves each refuses before it reads a body or opens the
+  database. A route that writes to a shop reaches it through `requireDemoTenant(request, findShop)`
+  beside it (issue #2751; `pnpm check:e2e-fixtures` refuses one that does not), which refuses a
+  real or missing shop with the same `testRouteRefused()` answer, `{ error: "not_available" }` and
+  a 404, that the door gives.
 - **Visual regression freezes the clock, never masks.** The `e2e/visual-*.spec.ts` files photograph each
   surface through `capture()` (or `capturePrint()` for the dock surfaces). Nothing is masked: the
   server clock is pinned by `DIVEDAY_CLOCK` (read through `runtimeMode()`, `src/lib/platform/runtime-mode.ts`,

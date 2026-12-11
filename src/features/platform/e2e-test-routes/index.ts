@@ -15,8 +15,9 @@ export {
 } from "./navigation-gate";
 
 export {
-  e2eTestRouteAuthorized,
+  defineTestRoute,
   holdNonDemoFixture,
+  isDoorMadeTestRoute,
   requireDemoTenant,
   takeNonDemoFixture,
   testRouteRefused,

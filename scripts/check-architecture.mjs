@@ -86,15 +86,6 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    `release`, `consume`, `restore`, `cancel`, `edit`), so a grep for a
  *    transition finds every place it is written.
  *
- * 4. **Server-only modules stay out of client bundles.** A module in
- *    `SERVER_ONLY_MODULES` (or a `libphonenumber-js` import) must not be
- *    reachable by value imports from any `"use client"` file. The phone line-type
- *    metadata is about 100 kB the browser has no use for (ADR
- *    20261014-phone-line-type-metadata); the repo has no `server-only` package, so the
- *    import graph is the only thing keeping it out, and this walks it. The walk stops at a
- *    `"use server"` module (a Server Action file): a client file gets a call stub for it, and
- *    nothing it imports reaches the browser (issue #3635).
- *
  * 9. **Leaving a concept folder names the target by `@/`.** Inside `src/features` a
  *    relative `../` import that lands outside the importer's own concept is refused,
  *    tests included: `../../lib/x` breaks the day either file moves, and a grep for
@@ -241,18 +232,6 @@ export const seams = [
   },
 ];
 
-/** Modules a client bundle must never reach, by value import, at any depth. */
-export const SERVER_ONLY_MODULES = [
-  "src/features/after-the-dive/logbook-connections/index.ts",
-  // CSV setup shares header grammar; the complete vendor decoders stay on the server.
-  "src/lib/after-the-dive/computer-import/index.ts",
-  "src/features/messages/phone-line-type.ts",
-  "src/lib/money/payments/stripe-keys.ts",
-  "src/lib/money/payments/stripe-client.ts",
-  "src/features/money/payments/webhook.ts",
-];
-const SERVER_ONLY_PACKAGE = /^libphonenumber-js(?:\/|$)/;
-
 const MODULE_ROOTS = ["src/lib", "src/db"];
 
 /** Every `src/lib/<name>` and `src/db/<name>` directory that has an `index.ts(x)`. */
@@ -290,97 +269,6 @@ async function hasIndex(root, directory) {
     } catch {}
   }
   return false;
-}
-
-/** The repo file a specifier names, or null for a package or a file not on disk. */
-async function resolveFile(root, importer, specifier) {
-  const base = resolveSpecifier(importer, specifier);
-  if (!base) return null;
-  const candidates = [
-    base,
-    ...[".ts", ".tsx", ".js", ".mjs"].map((extension) => base + extension),
-    ...[".ts", ".tsx"].map((extension) => path.join(base, `index${extension}`)),
-  ];
-  for (const candidate of candidates) {
-    try {
-      if ((await stat(path.join(root, candidate))).isFile()) return candidate;
-    } catch {}
-  }
-  return null;
-}
-
-/**
- * Rule 4: from each `"use client"` file, follow value imports; a server-only
- * module or package reached anywhere on the way is a violation on that file.
- */
-async function clientReachViolations(root, record) {
-  const sources = new Map();
-  const read = async (file) => {
-    if (!sources.has(file)) sources.set(file, await readFile(path.join(root, file), "utf8"));
-    return sources.get(file);
-  };
-  const reach = new Map();
-  const reaches = async (file) => {
-    if (reach.has(file)) return reach.get(file);
-    reach.set(file, null);
-    let found = null;
-    if (startsWithDirective(await read(file), "use server")) return null;
-    for (const { specifier, typeOnly } of importsOf(await read(file))) {
-      if (typeOnly) continue;
-      if (SERVER_ONLY_PACKAGE.test(specifier)) {
-        found = specifier;
-        break;
-      }
-      const target = await resolveFile(root, file, specifier);
-      if (!target) continue;
-      if (SERVER_ONLY_MODULES.includes(target.replaceAll(path.sep, "/"))) {
-        found = target;
-        break;
-      }
-      found = await reaches(target);
-      if (found) break;
-    }
-    reach.set(file, found);
-    return found;
-  };
-  for (const file of await walk(root, "src")) {
-    if (isTestFile(file)) continue;
-    const contents = await read(file);
-    if (!startsWithUseClient(contents)) continue;
-    const found = await reaches(file);
-    if (found) {
-      record(
-        file,
-        `${file.replaceAll(path.sep, "/")}: a "use client" file reaches server-only ${found} — the browser would download it; keep the import on the server side`,
-      );
-    }
-  }
-}
-
-/** True when the first statement is a "use client" directive, after leading comments. */
-function startsWithUseClient(contents) {
-  return startsWithDirective(contents, "use client");
-}
-
-/**
- * True when the first statement is the `directive` string, after leading comments. A
- * `"use server"` module imported from a client file is a reference the framework swaps in, not
- * code the browser downloads, so the reach walk stops there.
- */
-function startsWithDirective(contents, directive) {
-  let rest = contents.trimStart();
-  for (;;) {
-    if (rest.startsWith("/*")) {
-      const end = rest.indexOf("*/");
-      if (end < 0) return false;
-      rest = rest.slice(end + 2).trimStart();
-    } else if (rest.startsWith("//")) {
-      const end = rest.indexOf("\n");
-      if (end < 0) return false;
-      rest = rest.slice(end + 1).trimStart();
-    } else break;
-  }
-  return rest.startsWith(`"${directive}"`) || rest.startsWith(`'${directive}'`);
 }
 
 /**
@@ -601,9 +489,6 @@ export async function collectViolations(root = ROOT) {
       }
     }
   }
-
-  // 4. Server-only modules never reach a client bundle.
-  await clientReachViolations(root, record);
 
   // 3. Feature areas and concept doors.
   let areaEntries = [];

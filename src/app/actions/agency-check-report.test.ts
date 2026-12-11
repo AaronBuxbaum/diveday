@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
+});
 
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { log } = await import("@/lib/platform/log");

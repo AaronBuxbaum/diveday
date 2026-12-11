@@ -1,3 +1,4 @@
+import "server-only";
 import { isComputerArchive, parseComputerArchive } from "./archive";
 import { parseCsv } from "./csv";
 import { parseFit } from "./fit";

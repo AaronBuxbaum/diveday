@@ -215,8 +215,12 @@
       "plugins": ["./scripts/lint-rules/redirectSlugs.grit"]
     },
     {
+      "includes": ["src/app/api/test/**/route.ts"],
+      "plugins": ["./scripts/lint-rules/testRoute.grit"]
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
-      "plugins": ["./scripts/lint-rules/slugAction.grit"]
+      "plugins": ["./scripts/lint-rules/serverExport.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
@@ -564,6 +568,31 @@
                     "message": "Import test and expect from \"./fixtures\" instead, so the Activity-safe page fixture applies."
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!src/features/messages/phone-line-type.ts",
+        "!src/features/messages/phone-line-type.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["libphonenumber-js", "libphonenumber-js/**"],
+                    "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
+                  }
+                ]
               }
             }
           }

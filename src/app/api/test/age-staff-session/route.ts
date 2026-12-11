@@ -3,13 +3,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { accountSessions } from "@/db/schema";
-import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
+import { defineTestRoute } from "@/features/platform/e2e-test-routes";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 
 /** Age only the calling test's session; never enabled with a real database. */
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const POST = defineTestRoute(async (request) => {
   const body = (await request.json().catch(() => null)) as { age?: unknown } | null;
   if (body?.age !== "idle") return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   const user = (await auth())?.user;
@@ -27,4 +26,4 @@ export async function POST(request: Request) {
     )
     .returning({ id: accountSessions.id });
   return new Response(null, { status: rows.length === 1 ? 204 : 401 });
-}
+});

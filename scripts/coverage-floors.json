@@ -111,6 +111,12 @@
       "files": {
         "src/db/money/refunds/external.ts": "86.25 -> 85.89"
       }
+    },
+    {
+      "why": "The search default moved from a covered either-or into the parameter list, where the breakage drills have no dead choice to flip; no untested branch was added",
+      "files": {
+        "src/db/waivers/waivers-audit.ts": "91.66 -> 91.52"
+      }
     }
   ],
   "src/db/boarding/aboard-at-sea.ts": 94.52,
@@ -180,7 +186,7 @@
   "src/db/waivers/waiver-seal-acknowledgements.ts": 86.95,
   "src/db/waivers/waiver-seal-checks.ts": 95,
   "src/db/waivers/waiver-signing.ts": 100,
-  "src/db/waivers/waivers-audit.ts": 91.66,
+  "src/db/waivers/waivers-audit.ts": 91.52,
   "src/db/waivers/waivers-completion.ts": 90.39,
   "src/db/waivers/waivers-delivery-status.ts": 97.77,
   "src/db/waivers/waivers-in-person.ts": 87.69,

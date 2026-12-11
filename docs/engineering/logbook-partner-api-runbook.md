@@ -120,7 +120,7 @@ Tests inject HTTP responses; no credentials or authenticated vendor calls are us
 HTTPS to fixed hosts, redirects are refused, JSON bodies/time are bounded, and errors contain finite
 codes without provider bodies, credentials or URLs. There are no automatic transport retries.
 Authorization helpers return URLs for a server caller; this layer does not launch consent or connect
-accounts itself. The server-only architecture guard prevents these clients entering a browser bundle.
+accounts itself. The index opens with `import "server-only"`, so `next build` refuses it in a browser bundle.
 
 Normal public Suunto API navigation returned a JavaScript placeholder to the text reader; pinned
 Chromium also encountered `ERR_CERT_AUTHORITY_INVALID`. Certificate validation was preserved. This

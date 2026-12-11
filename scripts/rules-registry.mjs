@@ -23,7 +23,6 @@ export const GUARDS = [
   ["tokens", "check-tokens.mjs"],
   ["tinted-ink", "check-tinted-ink.mjs"],
   ["type-ramp", "check-type-ramp.mjs"],
-  ["declared-actions", "check-declared-actions.mjs"],
   ["page-length", "check-page-length.mjs"],
   ["comments", "check-comments.mjs"],
   ["effects", "check-effects.mjs"],
