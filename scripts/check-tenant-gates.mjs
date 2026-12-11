@@ -3,30 +3,14 @@ import path from "node:path";
 import process from "node:process";
 
 /**
- * **Every staff page asks whether the slug in the URL is its reader's own shop**
- * (issue #1446).
+ * **Every staff page asks whether the slug in the URL is its reader's own shop**, by calling
+ * `requireShopSurface` (`src/features/accounts/session.ts`) in the module it renders.
  *
- * `requireShopSurface` (`src/features/accounts/session.ts`) asks two questions, not one: the
- * session's shop row still exists, *and* the slug in the URL names it. The
- * second is the one this guard is about, and until the staff shell became an
- * App Shell it was possible to skip it — the shell asked it above `{children}`,
- * so a page that only resolved `getShopById(db, session.user.shopId)` was
- * covered without saying so.
- *
- * The shell now streams *beside* the page rather than above it, so its refusal
- * and the page's render are two branches of one response and neither waits for
- * the other. A page relying on the shell is relying on a race. Exactly one was:
- * `shop/[shopSlug]/page.tsx`, the shop home — found by a `security-reviewer`
- * pass on the restructure, not by a test, which is why this guard exists.
- *
- * The failure it prevents is not a cross-tenant read: a page that resolves its
- * shop from `session.user.shopId` renders the reader's *own* rows. It is the
- * console rendering under someone else's slug, with every link on it built from
- * that slug.
- *
- * A text scan: there is no way to ask a Server Component "did you refuse
- * this", and booting the app per route is not something a check can afford. It
- * under-reports rather than over-reports.
+ * The staff shell streams beside the page, not above it, so its own slug check cannot cover
+ * the page. A page that resolves its shop from `session.user.shopId` alone renders the
+ * reader's own rows under someone else's slug, with every link built from that slug. A text
+ * scan, because no type reaches a page that reads nothing; it under-reports rather than
+ * over-reports.
  */
 
 export const STAFF_APP = "src/app/shop/[shopSlug]";
