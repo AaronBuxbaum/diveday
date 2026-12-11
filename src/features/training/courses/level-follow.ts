@@ -11,9 +11,11 @@ const BELOW_LEVEL: ReadonlySet<ReadinessBlockerCode> = new Set<ReadinessBlockerC
   "certification_missing",
   "certification_insufficient",
   "certification_not_yet",
-  "certification_self_declared",
-  "certification_in_training",
 ]);
+
+export function fallsBelowSessionLevel(codes: readonly ReadinessBlockerCode[]) {
+  return codes.some((code) => BELOW_LEVEL.has(code));
+}
 
 type LevelChange = {
   shopId: string;
@@ -86,7 +88,7 @@ export async function studentsBelowSessionLevel(
   const roster = await listTripsReadiness(db, shopId, [...startsAt.keys()]);
   const below = roster.flatMap((row) => {
     const tripStartsAt = startsAt.get(row.booking.tripId);
-    const short = row.readiness.blockers.some((blocker) => BELOW_LEVEL.has(blocker.code));
+    const short = fallsBelowSessionLevel(row.readiness.blockers.map((blocker) => blocker.code));
     return short && tripStartsAt
       ? [
           {

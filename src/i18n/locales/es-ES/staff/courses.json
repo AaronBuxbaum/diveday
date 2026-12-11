@@ -109,7 +109,7 @@
       "title": "Actualizaciones de la plantilla de origen",
       "updated": "Actualizaciones aplicadas. Se conservaron los campos que habías cambiado.",
       "replaced": "Actualizaciones aplicadas y se reemplazaron los campos de plantilla indicados.",
-      "belowLevel": "{count, plural, one {# alumno con plaza queda por debajo del nivel de su sesión.} other {# alumnos con plaza quedan por debajo del nivel de su sesión.}} Sus plazas siguen reservadas.",
+      "belowLevel": "{count, plural, one {# alumno con plaza está por debajo del nivel de su sesión.} other {# alumnos con plaza están por debajo del nivel de su sesión.}} Sus plazas siguen reservadas.",
       "belowLevelSeat": "{name}, {date}",
       "unavailable": "Esa actualización de plantilla ya no está disponible. Recarga el curso y revísalo de nuevo.",
       "description": "Este curso sigue la versión {current} de la plantilla. La versión {latest} está disponible.",

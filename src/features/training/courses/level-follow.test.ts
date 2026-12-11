@@ -7,7 +7,7 @@ import { activityEventsAllAudiences } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { studentsBelowSessionLevel } from "./level-follow";
+import { fallsBelowSessionLevel, studentsBelowSessionLevel } from "./level-follow";
 import {
   OPEN_SESSION_OFFSET_MS,
   openCourseAwaitingAnOpenWaterTemplate,
@@ -84,5 +84,19 @@ describe("a session that follows its course's new level tells the desk", () => {
 
     expect(await levelLines(db, shopId, open)).toHaveLength(1);
     expect(await namedOn(db, shopId, courseId, open)).toEqual([]);
+  });
+});
+
+describe("who counts as below a session's level", () => {
+  it("counts a missing, too-low or not-yet card", () => {
+    expect(fallsBelowSessionLevel(["certification_missing"])).toBe(true);
+    expect(fallsBelowSessionLevel(["waiver_not_sent", "certification_insufficient"])).toBe(true);
+    expect(fallsBelowSessionLevel(["certification_not_yet"])).toBe(true);
+  });
+
+  it("leaves out a student in training for the level and a card nobody has compared yet", () => {
+    expect(fallsBelowSessionLevel(["certification_in_training"])).toBe(false);
+    expect(fallsBelowSessionLevel(["certification_self_declared"])).toBe(false);
+    expect(fallsBelowSessionLevel([])).toBe(false);
   });
 });
