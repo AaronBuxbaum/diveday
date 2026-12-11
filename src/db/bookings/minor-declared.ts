@@ -40,7 +40,7 @@ export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
         'endsAt', ${trip.endsAt}, 'courseId', ${trip.courseId}, 'startsAt', ${trip.startsAt}
       )
     )), '[]'::jsonb)
-    from ${bookings} as "guardian_seat" inner join ${tripsWithDeleted} as "guardian_trip"
+    from ${bookings} as "guardian_seat" inner join ${includingDeleted(tripsWithDeleted)} as "guardian_trip"
       on ${trip.id} = ${seat.tripId} and ${trip.shopId} = ${shopId}
     where ${seat.shopId} = ${shopId} and ${seat.personId} = ${personId}
       and (${seat.minorDeclaredAt} is not null or ${seat.trainingEnrollmentBookingId} is not null)

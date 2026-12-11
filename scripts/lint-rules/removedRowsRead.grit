@@ -4,7 +4,7 @@ pattern raw_table() { r"(?:peopleWithRemoved|tripsWithDeleted)" }
 
 pattern filtered_here($table, $read) {
   and { contains or {
-    `isNull($table.deletedAt)`,
+    `isNull($table.deletedAt)` as $filter where { not $filter <: within `or($_)` },
     `livePublicTripForShop($table, $_)`,
     `seatCanBeDiveDay($table)`,
     `diveDay($table)`,
@@ -53,7 +53,7 @@ or {
       $table <: JsIdentifierExpression(),
       $table <: raw_table()
     },
-    not $template <: r"(?s).*(?:deletedAt|deleted_at|[dD]iveDay\(tripsWithDeleted\)|activeDiverWhere\().*",
+    not $template <: r"(?s).*(?:deletedAt\}\s+is\s+null|deleted_at\s+is\s+null|isNull\([a-zA-Z.]*deletedAt\)|[dD]iveDay\(tripsWithDeleted\)|activeDiverWhere\().*",
     not $template <: r"(?is)sql\s*`\s*(?:update|insert|delete)\b.*",
     not $template <: within or {
       JsReturnStatement(),
@@ -61,6 +61,18 @@ or {
       JsExpressionStatement()
     } as $scope where { $scope <: filtered_here($table, $template) },
     register_diagnostic(span=$hole, message="removedRowsRead: this sql template reads a table that still holds removed people or deleted departures. Interpolate the live view (people or trips) when you mean live rows, filter deleted_at in this template, or wrap the table when removed rows are the point: ${includingRemoved(peopleWithRemoved)} or ${includingDeleted(tripsWithDeleted)}.", severity="error")
+  },
+  or {
+    `$_ ? $picked : $_` where { $picked <: raw_table() },
+    `$_ ? $_ : $picked` where { $picked <: raw_table() },
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=$picked)) where {
+      $picked <: raw_table()
+    },
+    JsVariableDeclarator() as $picked where {
+      $picked <: r"(?s)\{[^=]*\b(?:peopleWithRemoved|tripsWithDeleted)\b[^=]*\}\s*=.*"
+    }
+  } where {
+    register_diagnostic(span=$picked, message="removedRowsRead: name peopleWithRemoved or tripsWithDeleted at the read itself. A copy in a variable, a pick by condition or a destructured name hides the read from this rule.", severity="error")
   },
   JsNamedImportSpecifier(name=$name) where {
     $name <: raw_table(),

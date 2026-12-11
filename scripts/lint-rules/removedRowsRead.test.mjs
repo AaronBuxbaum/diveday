@@ -171,4 +171,36 @@ describe("removedRowsRead", () => {
       ),
     ).toEqual([]);
   });
+
+  it.each(
+    TABLES.flatMap(([table]) => [
+      [
+        table,
+        "a copy in a variable",
+        `const t = ${table};\nexport const q = (db) => db.select().from(t);`,
+      ],
+      [
+        table,
+        "a pick by condition",
+        `export const q = (db, all) => db.select().from(all ? ${table} : bookings);`,
+      ],
+      [
+        table,
+        "a name destructured from the schema",
+        `import * as schema from "@/db/schema";\nconst { ${table}: t } = schema;\nexport const q = (db) => db.select().from(t);`,
+      ],
+      [
+        table,
+        "a sql template that only mentions the deleted column",
+        `import { sql } from "drizzle-orm";\nexport const q = sql\`select 1 from \${${table}} where deleted_at is not null\`;`,
+      ],
+      [
+        table,
+        "a filter that sits inside or()",
+        `import { isNull, or } from "drizzle-orm";\nexport const q = (db) => db.select().from(${table}).where(or(isNull(${table}.deletedAt), undefined));`,
+      ],
+    ]),
+  )("refuses %s read through %s", (table, _name, body) => {
+    expect(lint(body, table)).not.toEqual([]);
+  });
 });

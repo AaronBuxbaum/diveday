@@ -869,17 +869,14 @@ export type ShopExportContext = NonNullable<Awaited<ReturnType<typeof loadShopEx
  *   place and is out of scope by construction, not by a redaction.
  * - **`orders.description` / `order_line_items.description`** are also
  *   staff-typed free text (the invoice form's own note field) and dropped for
- *   the same reason `internal_notes` is — found in security review rather
- *   than the first pass, and covered by a regression test that builds an
- *   order carrying another diver's name in that field.
+ *   the same reason `internal_notes` is.
  *
  * ## What is included but incomplete on purpose
  *
  * `waiver_records.csv` **carries `medical_answers` and `medical_alert`**, and
  * `photoUrls` carries an imported record's scanned medical intake form.
- * Medical text is not treated specially in an
- * export (H-20261025-per-diver-record-export); the one open item is a legal
- * conversation as the product scales (issue filed with that decision).
+ * Medical text is not treated specially in an export
+ * (H-20261025-per-diver-record-export).
  *
  * ## Tenant + subject scoping
  *
@@ -899,9 +896,12 @@ export function loadDiverExportBundleInput(
 }
 
 function readTripsById(tx: AppTransaction, shopId: string, ids: string[]) {
-  const { id, title, startsAt } = tripsWithDeleted;
   return tx
-    .select({ id, title, startsAt })
+    .select({
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+    })
     .from(includingDeleted(tripsWithDeleted))
     .where(and(inArray(tripsWithDeleted.id, ids), eq(tripsWithDeleted.shopId, shopId)));
 }
