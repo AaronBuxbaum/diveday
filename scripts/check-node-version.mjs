@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { ciFiles, isWorkflow } from "./workflow-files.mjs";
 
 /**
  * Every place this repository names a Node version says the same one.
@@ -243,12 +244,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       files.map(async (file) => {
         try {
           if (file === WORKFLOW_SOURCE) {
-            const folder = path.join(ROOT, ".github/workflows");
-            const names = (await readdir(folder)).filter((name) => /\.ya?ml$/.test(name)).sort();
-            const parts = await Promise.all(
-              names.map((name) => readFile(path.join(folder, name), "utf8")),
-            );
-            return [file, parts.join("\n")];
+            const workflows = (await ciFiles(ROOT)).filter(isWorkflow);
+            return [file, workflows.map(([, text]) => text).join("\n")];
           }
           if (file === STACK_SOURCE) {
             const folder = path.join(ROOT, "infra/lib/stack");

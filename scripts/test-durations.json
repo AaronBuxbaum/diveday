@@ -74,7 +74,6 @@
   "scripts/check-pr-body.test.mjs": 158,
   "scripts/check-referee-edits.test.mjs": 190,
   "scripts/check-route-coverage.test.mjs": 205,
-  "scripts/check-runner-image.test.mjs": 79,
   "scripts/check-scroll-preservation.test.mjs": 67,
   "scripts/check-shop-reads.test.mjs": 77,
   "scripts/check-source-text.test.mjs": 212,

@@ -60,7 +60,6 @@ export const GUARDS = [
   ["critical-text", "check-critical-text.mjs"],
   ["ci-change-detection", "check-ci-change-detection.mjs"],
   ["node-version", "check-node-version.mjs"],
-  ["runner-image", "check-runner-image.mjs"],
   ["closing-keywords", "check-closing-keywords.mjs"],
   ["tenant-gates", "check-tenant-gates.mjs"],
   ["shop-reads", "check-shop-reads.mjs"],

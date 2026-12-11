@@ -86,7 +86,7 @@ Run every `ci.yml` job on `ubuntu-latest`. The Playwright browser cache path mov
 `ubuntu-latest` moves to Ubuntu 26 from 2026-10-19, rolled out gradually, and every visual baseline
 is rendered on 24.04; the latent fragility named above (the image's own Chromium) would land as an
 unexplained full-suite diff, possibly split across one run's shards. The Playwright browser cache key
-names the image through `ImageOS`, since `runner.os` says only "Linux". `scripts/check-runner-image.mjs`
+names the image through `ImageOS`, since `runner.os` says only "Linux". `scripts/check-action-pins.mjs`
 holds the image in `RUNNER_IMAGE` and refuses any other label, except the Mac-or-GitHub pick of
 ADR 20261013-mac-ci-runner (`RUNNER_PICK`), whose GitHub answer and fallback are that image too. Moving to 26.04 is one pull request
 that changes that constant and rebaselines on purpose.

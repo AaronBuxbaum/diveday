@@ -1,7 +1,7 @@
 import { appendFile } from "node:fs/promises";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { RUNNER_IMAGE } from "./check-runner-image.mjs";
+import { RUNNER_IMAGE } from "./check-action-pins.mjs";
 
 /**
  * Chooses where CI's non-browser jobs run: Aaron's Mac when one of its runners
