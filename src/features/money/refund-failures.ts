@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, max } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
@@ -6,7 +6,7 @@ import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
-import type { BookingCheckout, Order, PaymentStatus } from "@/db/schema/index";
+import type { BookingCheckout, BookingPayment, Order, PaymentStatus } from "@/db/schema/index";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -17,7 +17,7 @@ import {
   stripeRefundFailures,
 } from "@/db/schema/index";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { capturedPaymentStatuses, isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 
@@ -289,14 +289,33 @@ async function restoreRefundedSeat(
   return seat.bookingId;
 }
 
+async function mostTheSeatEverHeld(tx: AppTransaction, shopId: string, bookingId: string) {
+  const [row] = await tx
+    .select({ cents: max(bookingPaymentEvents.amountCents) })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
+      ),
+    );
+  return row?.cents ?? 0;
+}
+
 function seatStatusAfterFailedRefund(
-  seatStatus: PaymentStatus,
+  seat: Pick<BookingPayment, "status">,
+  restored: { cents: number; mostEverHeldCents: number },
   checkout: Pick<BookingCheckout, "refundedCents" | "isDeposit">,
   reversedCents: number,
 ): PaymentStatus {
-  if (checkout.refundedCents - reversedCents > 0) return "partly_refunded";
-  if (seatStatus === "paid" || seatStatus === "deposit_paid") return seatStatus;
-  return checkout.isDeposit ? "deposit_paid" : "paid";
+  const nothingWentBack =
+    checkout.refundedCents - reversedCents === 0 && restored.cents >= restored.mostEverHeldCents;
+  if (nothingWentBack) {
+    if (seat.status === "paid" || seat.status === "deposit_paid") return seat.status;
+    return checkout.isDeposit ? "deposit_paid" : "paid";
+  }
+  return isCapturedPaymentStatus(seat.status) ? seat.status : "partly_refunded";
 }
 
 async function reverseOnCheckout(
@@ -354,12 +373,17 @@ async function reverseOnCheckout(
         (seat.provider === "mixed" || seat.provider === "stripe") &&
         seat.providerRef === current.stripeSessionId
       ) {
+        const restoredCents =
+          (isCapturedPaymentStatus(seat.status) ? (seat.amountCents ?? 0) : 0) + reversed;
+        const restored = {
+          cents: restoredCents,
+          mostEverHeldCents: await mostTheSeatEverHeld(tx, current.shopId, seat.bookingId),
+        };
         await setBookingPayment(tx, {
           shopId: current.shopId,
           bookingId: seat.bookingId,
-          status: seatStatusAfterFailedRefund(seat.status, current, reversed),
-          amountCents:
-            (isCapturedPaymentStatus(seat.status) ? (seat.amountCents ?? 0) : 0) + reversed,
+          status: seatStatusAfterFailedRefund(seat, restored, current, reversed),
+          amountCents: restoredCents,
           manualHeldCents: seat.manualHeldCents,
           method: seat.method,
           currency: seat.currency,
