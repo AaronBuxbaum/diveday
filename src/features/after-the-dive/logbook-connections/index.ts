@@ -1,3 +1,5 @@
+import "server-only";
+
 /** Server-only protocol adapters. No account connection or data import is enabled here. */
 export type {
   LogbookIdentity,

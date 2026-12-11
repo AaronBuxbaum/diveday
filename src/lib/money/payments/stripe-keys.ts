@@ -1,3 +1,4 @@
+import "server-only";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
