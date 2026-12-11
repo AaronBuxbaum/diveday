@@ -3,6 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -257,11 +258,12 @@ async function repointInTransaction(
     )
     .orderBy(asc(peopleWithRemoved.id))
     .for("no key update");
-  const [lockedBooking] = await tx
-    .select({ personId: bookings.personId, tripId: bookings.tripId })
-    .from(bookings)
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-    .for("update");
+  const [lockedBooking] = await lockSeatRows(
+    tx
+      .select({ personId: bookings.personId, tripId: bookings.tripId })
+      .from(bookings)
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+  );
   if (
     !lockedBooking ||
     lockedBooking.personId !== booking.personId ||
@@ -318,28 +320,30 @@ async function repointInTransaction(
   requested.delete(input.bookingId);
   const candidates =
     requested.size > 0
-      ? await tx
-          .select({
-            bookingId: bookings.id,
-            tripId: bookings.tripId,
-            endsAt: tripsWithDeleted.endsAt,
-          })
-          .from(bookings)
-          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-          .where(
-            and(
-              eq(bookings.shopId, input.shopId),
-              eq(bookings.personId, booking.personId),
-              ne(bookings.id, input.bookingId),
-              isNotNull(bookings.identityUnconfirmedAt),
-              seatNotCancelled,
-              sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
-              eq(tripsWithDeleted.shopId, input.shopId),
-              eq(tripsWithDeleted.status, "scheduled"),
-              isNull(tripsWithDeleted.deletedAt),
+      ? await lockSeatRows(
+          tx
+            .select({
+              bookingId: bookings.id,
+              tripId: bookings.tripId,
+              endsAt: tripsWithDeleted.endsAt,
+            })
+            .from(bookings)
+            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+            .where(
+              and(
+                eq(bookings.shopId, input.shopId),
+                eq(bookings.personId, booking.personId),
+                ne(bookings.id, input.bookingId),
+                isNotNull(bookings.identityUnconfirmedAt),
+                seatNotCancelled,
+                sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
+                eq(tripsWithDeleted.shopId, input.shopId),
+                eq(tripsWithDeleted.status, "scheduled"),
+                isNull(tripsWithDeleted.deletedAt),
+              ),
             ),
-          )
-          .for("update", { of: bookings })
+          { of: bookings },
+        )
       : [];
   const siblings = movableSameNameSeats(
     booking.tripId,

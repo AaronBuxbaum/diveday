@@ -34,6 +34,10 @@ Refuses a static import of `@sentry/nextjs` that brings in a value (a namespace,
 
 Refuses `ne(bookings.status, "cancelled")` under `src`, outside tests and `src/db/trips/trips-queries.ts`, which defines the two answers (issue #2758). The clause was typed by hand more than 200 times and reads as one thing while meaning two: the seats somebody still holds (`seatHeld`) or everyone not cancelled, a `no_show` included (`seatNotCancelled`). A reader names which.
 
+## seatLock
+
+Refuses a `.for("update")` or `.for("no key update")` that locks `bookings` rows (a query read `from(bookings)` with no `of`, or any `of` naming `bookings`) under `src`, outside tests and `src/db/bookings/seat-locks.ts`. That file is the one door: `lockSeat(tx, { shopId, bookingId })` and `lockDeparture(tx, query)` take the departure `for no key update` with a bounded wait (`boundLockWaits`) and hand back `seatRows(query, of)`, so the seat can only be locked after its departure; `lockSeatsInOrder` locks a party's seats by id; `lockSeatRows(query, { of })` locks seat rows under whatever the caller already holds. Writers taking the departure and the seat in opposite orders deadlock (`seat-lock-order.postgres.test.ts`); the order used to be restated in comments at every writer. Tests: `scripts/lint-rules/seatLock.test.mjs`.
+
 ## openGraph
 
 Refuses an `openGraph: { … }` block under `src/app` that spreads neither `openGraphSite` (`src/lib/public-site/site-metadata.ts`) nor `sharedLinkCard` (`src/lib/public-site/marketing.ts`, which contains it plus the card image). Next merges `metadata` shallowly, so a page-level block *replaces* the root layout's and takes `og:site_name`/`og:type` with it; six pages were in that state before 2026-08-12. The failure only renders in someone else's chat window, and the e2e route lists that assert the tags are hand-maintained, so the rule is what covers a page added tomorrow. A route that must not name the site takes the `biome-ignore` hatch with its reason.

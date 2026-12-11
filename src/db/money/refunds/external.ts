@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
-import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import { awaitingStripeReconciliation } from "@/db/money/payment-operations";

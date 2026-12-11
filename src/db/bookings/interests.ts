@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import {
   listCertificationSummaries,
@@ -699,19 +700,20 @@ export async function associateDateRequestOfferBooking(
     });
     if (typeof offer === "string") return false;
 
-    const [booking] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, input.tripId),
-          seatHeld,
-        ),
-      )
-      .limit(1)
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, input.tripId),
+            seatHeld,
+          ),
+        )
+        .limit(1),
+    );
     if (!booking) return false;
     return recordDateRequestOfferBooking(tx, {
       shopId: input.shopId,

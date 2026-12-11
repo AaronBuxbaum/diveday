@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, includingDeleted, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
@@ -14,11 +15,12 @@ export async function releaseTripCreditForBooking(
   releaseActiveCoverage = false,
 ): Promise<{ returnedCents: number; currentCreditReturned: boolean }> {
   await boundLockWaits(tx);
-  const [booking] = await tx
-    .select({ personId: bookings.personId, status: bookings.status, tripId: bookings.tripId })
-    .from(bookings)
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)))
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select({ personId: bookings.personId, status: bookings.status, tripId: bookings.tripId })
+      .from(bookings)
+      .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId))),
+  );
   if (!booking) return { returnedCents: 0, currentCreditReturned: false };
   const [trip] = await tx
     .select({ status: tripsWithDeleted.status })

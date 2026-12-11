@@ -1,40 +1,81 @@
-import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import type { LockConfig, LockStrength } from "drizzle-orm/pg-core";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 
 /**
- * **Lock a seat's departure before the seat** — the one order every seat
- * writer takes, written down beside `createBookingRecord` (`./bookings.ts`).
- *
- * For a path that starts from a booking id: reads which departure the seat is
- * on (a booking never changes departure, so the unlocked read is stable),
- * takes that trip row `for no key update`, and returns its id for the caller
- * to lock the booking under. Null when this shop has no such booking.
- *
- * `for no key update` rather than `for update`: it still serializes against
- * every other seat writer and every trip edit, but not against a `KEY SHARE`,
- * which is what the crew's roll-call insert takes on the trip for its foreign
- * key while it already holds the booking. With `for update` here the two
- * would deadlock (`seat-lock-order.postgres.test.ts`).
+ * **Every row lock on `bookings` is taken here** (the `seatLock` lint rule).
+ * `lockSeat` takes the departure, then the seat: the one order every writer
+ * that touches both takes (`seat-lock-order.postgres.test.ts`).
  */
-export async function lockSeatDeparture(
+type LockableSeatQuery = { for(strength: LockStrength, config?: LockConfig): unknown };
+
+type SeatRowLock = { strength?: "update" | "no key update"; of?: LockConfig["of"]; noWait?: true };
+
+export function lockSeatRows<Query extends LockableSeatQuery>(
+  query: Query,
+  lock: SeatRowLock = {},
+): ReturnType<Query["for"]> {
+  const { strength = "update", of, noWait } = lock;
+  const config: LockConfig = noWait ? { of, noWait } : { of };
+  return query.for(strength, of || noWait ? config : undefined) as ReturnType<Query["for"]>;
+}
+
+type SeatRowsUnderDeparture = <Query extends LockableSeatQuery>(
+  query: Query,
+  of?: LockConfig["of"],
+) => ReturnType<Query["for"]>;
+
+const seatRowsUnderDeparture: SeatRowsUnderDeparture = (query, of) => lockSeatRows(query, { of });
+
+export async function lockDeparture<Query extends LockableSeatQuery>(
   tx: DbExecutor,
-  shopId: string,
-  bookingId: string,
-): Promise<string | null> {
+  departure: Query,
+): Promise<{ rows: Awaited<ReturnType<Query["for"]>>; seatRows: SeatRowsUnderDeparture }> {
   await boundLockWaits(tx);
-  const [seat] = await tx
+  const rows = await (departure.for("no key update", { of: tripsWithDeleted }) as ReturnType<
+    Query["for"]
+  >);
+  return { rows, seatRows: seatRowsUnderDeparture };
+}
+
+/**
+ * `for no key update` on the departure: it serializes every seat writer and
+ * trip edit, but not the `KEY SHARE` a roll-call insert takes on the trip for
+ * its foreign key while it holds the booking. A booking never changes
+ * departure, so the unlocked read of which one it is on is stable.
+ */
+export async function lockSeat(
+  tx: DbExecutor,
+  seat: { shopId: string; bookingId: string },
+): Promise<{ departureId: string; seatRows: SeatRowsUnderDeparture } | null> {
+  const [row] = await tx
     .select({ tripId: bookings.tripId })
     .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
+    .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId)))
     .limit(1);
-  if (!seat) return null;
-  const [trip] = await tx
-    .select({ id: tripsWithDeleted.id })
-    .from(includingDeleted(tripsWithDeleted))
-    .where(and(eq(tripsWithDeleted.id, seat.tripId), eq(tripsWithDeleted.shopId, shopId)))
-    .limit(1)
-    .for("no key update");
-  return trip?.id ?? null;
+  if (!row) return null;
+  const departure = await lockDeparture(
+    tx,
+    tx
+      .select({ id: tripsWithDeleted.id })
+      .from(includingDeleted(tripsWithDeleted))
+      .where(and(eq(tripsWithDeleted.id, row.tripId), eq(tripsWithDeleted.shopId, seat.shopId)))
+      .limit(1),
+  );
+  const [trip] = departure.rows;
+  return trip ? { departureId: trip.id, seatRows: departure.seatRows } : null;
+}
+
+export async function lockSeatsInOrder(tx: AppTransaction, bookingIds: string[]): Promise<void> {
+  if (bookingIds.length === 0) return;
+  await boundLockWaits(tx);
+  await lockSeatRows(
+    tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(inArray(bookings.id, bookingIds))
+      .orderBy(asc(bookings.id)),
+  );
 }

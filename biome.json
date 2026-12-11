@@ -385,6 +385,16 @@
       "plugins": ["./scripts/lint-rules/removedRowsRead.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/bookings/seat-locks.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/seatLock.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

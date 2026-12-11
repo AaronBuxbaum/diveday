@@ -7,6 +7,7 @@ import {
   lockDateRequestOffer,
   moveDateRequestOfferBooking,
 } from "@/db/bookings/date-request-offer-bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
@@ -242,14 +243,19 @@ async function moveBookingIn(
         })
       : null;
   if (typeof dateRequestOffer === "string") return { ok: false, reason: dateRequestOffer };
-  const [booking] = await tx
-    .select()
-    .from(bookings)
-    .where(
-      and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), eq(bookings.tripId, fromTripId)),
-    )
-    .limit(1)
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(bookings.tripId, fromTripId),
+        ),
+      )
+      .limit(1),
+  );
   if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
   // **A seat the desk turned away moves too** (layer 3 review, dde-2 #3):
   // the desk's money line sends staff here before the boat leaves. It lands booked on
@@ -579,33 +585,35 @@ export async function moveParty(
         await lock(toTripId, "update");
         await lock(fromTripId, "no key update");
       }
-      const [lead] = await tx
-        .select({ id: bookings.id })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.id, leadBookingId),
-            eq(bookings.shopId, shopId),
-            eq(bookings.tripId, fromTripId),
-            seatNotCancelled,
-          ),
-        )
-        .limit(1)
-        .for("update");
+      const [lead] = await lockSeatRows(
+        tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.id, leadBookingId),
+              eq(bookings.shopId, shopId),
+              eq(bookings.tripId, fromTripId),
+              seatNotCancelled,
+            ),
+          )
+          .limit(1),
+      );
       const followers = lead
-        ? await tx
-            .select({ id: bookings.id })
-            .from(bookings)
-            .where(
-              and(
-                eq(bookings.shopId, shopId),
-                eq(bookings.partyLeadBookingId, leadBookingId),
-                seatNotCancelled,
-              ),
-            )
-            // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
-            .orderBy(asc(bookings.createdAt), asc(bookings.id))
-            .for("update")
+        ? await lockSeatRows(
+            tx
+              .select({ id: bookings.id })
+              .from(bookings)
+              .where(
+                and(
+                  eq(bookings.shopId, shopId),
+                  eq(bookings.partyLeadBookingId, leadBookingId),
+                  seatNotCancelled,
+                ),
+              )
+              // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
+              .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+          )
         : [];
       if (!lead || followers.length === 0) {
         return {

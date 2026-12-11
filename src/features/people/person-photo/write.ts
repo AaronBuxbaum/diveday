@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
@@ -44,7 +44,8 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
   if (actor.kind === "readiness" && subject.tripId) {
     if (
       !subject.bookingId ||
-      (await lockSeatDeparture(tx, subject.shopId, subject.bookingId)) !== subject.tripId
+      (await lockSeat(tx, { shopId: subject.shopId, bookingId: subject.bookingId }))
+        ?.departureId !== subject.tripId
     )
       return false;
     const [trip] = await tx
@@ -95,15 +96,16 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
     return Boolean(roles && isStaff(roles));
   }
   if (!subject.bookingId) return false;
-  const [booking] = await tx
-    .select({
-      personId: bookings.personId,
-      held: bookings.identityUnconfirmedAt,
-      tripId: bookings.tripId,
-    })
-    .from(bookings)
-    .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, subject.shopId)))
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select({
+        personId: bookings.personId,
+        held: bookings.identityUnconfirmedAt,
+        tripId: bookings.tripId,
+      })
+      .from(bookings)
+      .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, subject.shopId))),
+  );
   if (
     !booking ||
     booking.personId !== subject.personId ||

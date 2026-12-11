@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
@@ -179,21 +180,21 @@ export async function addPartySeat(
         ),
       )
       .for("no key update");
-    const [lead] = await tx
-      .select({
-        id: bookings.id,
-        tripId: bookings.tripId,
-        personId: bookings.personId,
-        status: bookings.status,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        partyLeadBookingId: bookings.partyLeadBookingId,
-        groupHoldUntil: bookings.groupHoldUntil,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
-      .limit(1)
-      // One add at a time per party, so two taps cannot both pass the cap.
-      .for("update");
+    const [lead] = await lockSeatRows(
+      tx
+        .select({
+          id: bookings.id,
+          tripId: bookings.tripId,
+          personId: bookings.personId,
+          status: bookings.status,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          partyLeadBookingId: bookings.partyLeadBookingId,
+          groupHoldUntil: bookings.groupHoldUntil,
+        })
+        .from(bookings)
+        .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
+        .limit(1),
+    );
     if (
       !lead ||
       lead.status === "cancelled" ||

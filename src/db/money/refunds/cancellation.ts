@@ -1,4 +1,5 @@
 import { and, eq, gte, sql } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
@@ -179,11 +180,12 @@ export async function claimBookingRefund<Outcome>(
   );
   return db.transaction(async (tx): Promise<BookingRefundClaim<Outcome>> => {
     await boundLockWaits(tx);
-    const [booking] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (!booking) return { status: "not_found" };
 
     // Read under the lock, never before it: this balance is what the decision

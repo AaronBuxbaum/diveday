@@ -8,7 +8,7 @@ import {
   type OnTheWater,
 } from "@/db/boarding/manifests";
 import { getBookingReadiness, listTripsReadiness } from "@/db/boarding/readiness";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { recordActivityRow } from "@/db/platform/operations";
@@ -631,40 +631,41 @@ export async function checkInBooking(
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`): one joined
-    // `for update` took both in the planner's order, booking first.
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
+    const seat = await lockSeat(tx, input);
+    if (!seat) return { ok: false, reason: "not_found" };
+    const tripId = seat.departureId;
     // A queued tap was about the departure the device was reading; on a seat
     // since moved it says nothing about the new one.
     if (input.expectedTripId && input.expectedTripId !== tripId) {
       return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
     }
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-        claimedAt: bookings.claimedAt,
-        seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: tripsWithDeleted.startsAt,
-        tripId: tripsWithDeleted.id,
-        tripStatus: tripsWithDeleted.status,
-        personId: peopleWithRemoved.id,
-        personName: peopleWithRemoved.fullName,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, peopleWithRemoved] });
+    const [booking] = await seat.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
+          claimedAt: bookings.claimedAt,
+          seatReopenedAt: bookings.seatReopenedAt,
+          tripStartsAt: tripsWithDeleted.startsAt,
+          tripId: tripsWithDeleted.id,
+          tripStatus: tripsWithDeleted.status,
+          personId: peopleWithRemoved.id,
+          personName: peopleWithRemoved.fullName,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     // Asked before anything else this transaction could repeat: a retried sync
     // must not re-run readiness, re-stamp the trail, or tell the crew a second
@@ -825,38 +826,39 @@ export async function undoCheckInBooking(
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`): one joined
-    // `for update` took both in the planner's order, booking first.
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
+    const seat = await lockSeat(tx, input);
+    if (!seat) return { ok: false, reason: "not_found" };
+    const tripId = seat.departureId;
     // A queued tap was about the departure the device was reading; on a seat
     // since moved it says nothing about the new one.
     if (input.expectedTripId && input.expectedTripId !== tripId) {
       return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
     }
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-        claimedAt: bookings.claimedAt,
-        seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: tripsWithDeleted.startsAt,
-        tripId: tripsWithDeleted.id,
-        personName: peopleWithRemoved.fullName,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, peopleWithRemoved] });
+    const [booking] = await seat.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
+          claimedAt: bookings.claimedAt,
+          seatReopenedAt: bookings.seatReopenedAt,
+          tripStartsAt: tripsWithDeleted.startsAt,
+          tripId: tripsWithDeleted.id,
+          personName: peopleWithRemoved.fullName,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     if (source === "offline" && input.clientEventId) {
       const applied = await appliedArrivalEvent(tx, input.shopId, input.clientEventId);

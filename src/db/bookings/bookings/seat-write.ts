@@ -236,18 +236,9 @@ function partySeatColumns(gate: PartyTripGate | undefined, req: BookingRequest) 
 }
 
 /**
- * **One lock order for a seat: the departure's trip row, then the booking
- * row**. Every writer that touches both takes them in this order —
- * `createBookingRecord` below, `restoreBooking`, `setBookingParticipantType`,
- * and, through `lockSeatDeparture` (`./seat-locks.ts`), `markBookingNoShow`,
- * `undoBookingNoShow`, `checkInBooking`, `undoCheckInBooking` and the rail's
- * `recordRollCall`; and the crew's `recordCrewRollCall`, which locks its trip
- * read before a crew member's own seat (`./manifests.ts`). Two writers taking the pair in opposite orders deadlock
- * when they meet, and a staffer's tap fails. A path that goes on to lock an
- * *existing* booking takes the trip `for no key update`, so a transaction
- * that holds a booking and only needs a `KEY SHARE` on the trip (a roll-call
- * or activity insert's foreign key) is never stuck behind it.
- * `seat-lock-order.postgres.test.ts` races the pairs on a real server.
+ * Takes the departure's trip row, then the booking row: the order `lockSeat`
+ * (`../seat-locks.ts`) owns. A path that goes on to lock an *existing*
+ * booking takes the trip `for no key update`.
  */
 export async function createBookingRecord(
   tx: DbExecutor,

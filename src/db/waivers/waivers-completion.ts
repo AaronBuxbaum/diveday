@@ -3,6 +3,7 @@
  * guardian's co-signature, emergency contacts, and completing the release.
  * Imported through the `./waivers` barrel.
  */
+
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   capabilityClaim,
@@ -13,6 +14,7 @@ import {
 } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
@@ -1020,15 +1022,15 @@ async function lockWaiverForWriting(
     .limit(1);
   if (!person || person.anonymizedAt || person.mergedIntoPersonId) return "unavailable";
   if (initial.bookingId) {
-    const [seat] = await tx
-      .select({
-        personId: bookings.personId,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.id, initial.bookingId), eq(bookings.shopId, initial.shopId)))
-      .for("update")
-      .limit(1);
+    const [seat] = await lockSeatRows(
+      tx
+        .select({
+          personId: bookings.personId,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        })
+        .from(bookings)
+        .where(and(eq(bookings.id, initial.bookingId), eq(bookings.shopId, initial.shopId))),
+    ).limit(1);
     if (!seat || seat.personId !== initial.personId) return "unavailable";
     if (seat.identityUnconfirmedAt) return "identity_unconfirmed";
   }

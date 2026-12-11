@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
@@ -64,36 +65,38 @@ export type MarkTrainingDiveOutcome =
 
 /** The seat a writer locks before it reads or changes the mark. */
 async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
-  const [seat] = await tx
-    .select({
-      bookingId: bookings.id,
-      personId: bookings.personId,
-      diverName: peopleWithRemoved.fullName,
-      status: bookings.status,
-      participantType: bookings.participantType,
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      minorDeclaredAt: bookings.minorDeclaredAt,
-      enrollmentBookingId: bookings.trainingEnrollmentBookingId,
-      tripId: tripsWithDeleted.id,
-      tripStatus: tripsWithDeleted.status,
-      courseId: tripsWithDeleted.courseId,
-      startsAt: tripsWithDeleted.startsAt,
-      endsAt: tripsWithDeleted.endsAt,
-    })
-    .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-    .where(
-      and(
-        eq(bookings.id, bookingId),
-        eq(bookings.shopId, shopId),
-        eq(tripsWithDeleted.shopId, shopId),
-        eq(peopleWithRemoved.shopId, shopId),
-        isNull(tripsWithDeleted.deletedAt),
-      ),
-    )
-    .limit(1)
-    .for("update", { of: bookings });
+  const [seat] = await lockSeatRows(
+    tx
+      .select({
+        bookingId: bookings.id,
+        personId: bookings.personId,
+        diverName: peopleWithRemoved.fullName,
+        status: bookings.status,
+        participantType: bookings.participantType,
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        minorDeclaredAt: bookings.minorDeclaredAt,
+        enrollmentBookingId: bookings.trainingEnrollmentBookingId,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
+        courseId: tripsWithDeleted.courseId,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
+      })
+      .from(bookings)
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(peopleWithRemoved.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
+      .limit(1),
+    { of: bookings },
+  );
   return seat ?? null;
 }
 

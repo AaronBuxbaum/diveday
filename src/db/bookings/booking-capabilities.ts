@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
@@ -121,21 +122,22 @@ export async function issueBookingCapability(
       .limit(1)
       .for("update", { of: peopleWithRemoved });
     if (!subject || subject.anonymizedAt) return null;
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        personId: bookings.personId,
-        tripId: bookings.tripId,
-        status: bookings.status,
-        tripEndsAt: tripsWithDeleted.endsAt,
-        contactTypedByLeadAt: bookings.contactTypedByLeadAt,
-        claimedAt: bookings.claimedAt,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      .limit(1)
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({
+          id: bookings.id,
+          personId: bookings.personId,
+          tripId: bookings.tripId,
+          status: bookings.status,
+          tripEndsAt: tripsWithDeleted.endsAt,
+          contactTypedByLeadAt: bookings.contactTypedByLeadAt,
+          claimedAt: bookings.claimedAt,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
+        .limit(1),
+    );
     if (
       !booking ||
       booking.personId !== subject.personId ||
@@ -422,24 +424,26 @@ export async function issueReturningDiverReceipt(
       .for("update", { of: peopleWithRemoved });
     if (!person) return null;
 
-    const [booking] = await tx
-      .select({
-        status: bookings.status,
-        tripStatus: tripsWithDeleted.status,
-        tripDeletedAt: tripsWithDeleted.deletedAt,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.personId, input.expectedPersonId),
-          eq(bookings.tripId, input.expectedTripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: bookings });
+    const [booking] = await lockSeatRows(
+      tx
+        .select({
+          status: bookings.status,
+          tripStatus: tripsWithDeleted.status,
+          tripDeletedAt: tripsWithDeleted.deletedAt,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.personId, input.expectedPersonId),
+            eq(bookings.tripId, input.expectedTripId),
+          ),
+        )
+        .limit(1),
+      { of: bookings },
+    );
     if (
       !booking ||
       booking.status === "cancelled" ||
@@ -586,17 +590,19 @@ export async function readReturningDiverReceipt(
 
     // Match the cancellation and erasure lock order, then recheck mutable
     // booking/trip state before releasing the lead identity to the browser.
-    const [booking] = await tx
-      .select({
-        status: bookings.status,
-        tripStatus: tripsWithDeleted.status,
-        tripDeletedAt: tripsWithDeleted.deletedAt,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, row.shopId)))
-      .limit(1)
-      .for("update", { of: bookings });
+    const [booking] = await lockSeatRows(
+      tx
+        .select({
+          status: bookings.status,
+          tripStatus: tripsWithDeleted.status,
+          tripDeletedAt: tripsWithDeleted.deletedAt,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, row.shopId)))
+        .limit(1),
+      { of: bookings },
+    );
     if (
       !booking ||
       booking.status === "cancelled" ||
@@ -854,29 +860,30 @@ export async function mintBookingCapabilities(
       )
       .orderBy(peopleWithRemoved.id)
       .for("update", { of: peopleWithRemoved });
-    const lockedBookings = await tx
-      .select({
-        bookingId: bookings.id,
-        personId: bookings.personId,
-        tripId: bookings.tripId,
-        tripEndsAt: tripsWithDeleted.endsAt,
-        status: bookings.status,
-        contactTypedByLeadAt: bookings.contactTypedByLeadAt,
-        claimedAt: bookings.claimedAt,
-      })
-      .from(bookings)
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .where(
-        and(
-          inArray(
-            bookings.id,
-            eligible.map(({ bookingId }) => bookingId),
+    const lockedBookings = await lockSeatRows(
+      tx
+        .select({
+          bookingId: bookings.id,
+          personId: bookings.personId,
+          tripId: bookings.tripId,
+          tripEndsAt: tripsWithDeleted.endsAt,
+          status: bookings.status,
+          contactTypedByLeadAt: bookings.contactTypedByLeadAt,
+          claimedAt: bookings.claimedAt,
+        })
+        .from(bookings)
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+        .where(
+          and(
+            inArray(
+              bookings.id,
+              eligible.map(({ bookingId }) => bookingId),
+            ),
+            eq(bookings.shopId, input.shopId),
           ),
-          eq(bookings.shopId, input.shopId),
-        ),
-      )
-      .orderBy(bookings.id)
-      .for("update");
+        )
+        .orderBy(bookings.id),
+    );
     const current = new Map(lockedBookings.map((row) => [row.bookingId, row]));
     const seats = requested.flatMap((seat) => {
       const locked = current.get(seat.bookingId);

@@ -4,6 +4,7 @@
  */
 
 import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import { violatesExclusionConstraint } from "@/db/platform/query-helpers";
@@ -138,26 +139,25 @@ export async function reserveGearUnit(
       // A cancelled booking holds nothing: its seat is gone, and a unit
       // reserved against it hangs on the wall as "spoken for" for a diver who
       // is not coming (dive-domain review of the Gear tab's proposals).
-      const [booking] = await tx
-        .select({
-          id: bookings.id,
-          tripId: bookings.tripId,
-          personId: bookings.personId,
-          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            seatNotCancelled,
-            input.tripId ? eq(bookings.tripId, input.tripId) : undefined,
-          ),
-        )
-        .limit(1)
-        // The lock two picks for one diver meet at: the second waits here
-        // until the first commits, then reads its reservation below.
-        .for("update");
+      const [booking] = await lockSeatRows(
+        tx
+          .select({
+            id: bookings.id,
+            tripId: bookings.tripId,
+            personId: bookings.personId,
+            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.id, input.bookingId),
+              eq(bookings.shopId, input.shopId),
+              seatNotCancelled,
+              input.tripId ? eq(bookings.tripId, input.tripId) : undefined,
+            ),
+          )
+          .limit(1),
+      );
       if (!booking) return { ok: false, reason: "booking_not_found" } as const;
       if (booking.identityUnconfirmedAt) return { ok: false, reason: "identity_held" } as const;
 

@@ -353,7 +353,7 @@ export function findParentUpdateLocks(contents) {
  * sets it for database (one folder deep, like `src/db/seed/`) and feature-module
  * `*.postgres.test.ts` files (`ci.yml`). A
  * `describePostgres` block in any other file therefore skips in the unit shards
- * and is never selected by the job: the race tests of `lockSeatDeparture` sat in
+ * and is never selected by the job: the race tests of `lockSeat` sat in
  * `seat-locks.test.ts` that way, green and inert, until 2026-10-13. The job's
  * own comment records the first such case (a hand-kept list of file names).
  *

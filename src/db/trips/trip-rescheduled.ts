@@ -2,6 +2,7 @@ import { and, eq, getViewSelectedFields, inArray, isNotNull, isNull, sql } from 
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { heldQueuedOfKind, heldSendValues } from "@/db/messages/held-send-rows";
 import {
@@ -277,26 +278,28 @@ export async function holdRescheduleNotice(
     // booking rows. This keeps move/cancel writers on the established
     // trip-before-booking order and stores no contact data.
     if (toldStartsAt) {
-      const heldSeats = await tx
-        .select({ id: bookings.id })
-        .from(bookings)
-        .innerJoin(
-          peopleWithRemoved,
-          and(
-            eq(peopleWithRemoved.id, bookings.personId),
-            eq(peopleWithRemoved.shopId, input.shopId),
+      const heldSeats = await lockSeatRows(
+        tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .innerJoin(
+            peopleWithRemoved,
+            and(
+              eq(peopleWithRemoved.id, bookings.personId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+            ),
+          )
+          .where(
+            and(
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.tripId, input.tripId),
+              seatHeld,
+              isNotNull(bookings.identityUnconfirmedAt),
+              isNull(peopleWithRemoved.deletedAt),
+            ),
           ),
-        )
-        .where(
-          and(
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.tripId, input.tripId),
-            seatHeld,
-            isNotNull(bookings.identityUnconfirmedAt),
-            isNull(peopleWithRemoved.deletedAt),
-          ),
-        )
-        .for("update", { of: bookings });
+        { of: bookings },
+      );
       if (heldSeats.length > 0) {
         await tx
           .update(bookings)
@@ -825,19 +828,20 @@ export async function sendMissedRescheduleNotice(
 ): Promise<"told" | "failed" | "nothing"> {
   const now = options.now ?? nowDate();
   const owed = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({ from: bookings.rescheduleMissedFrom, place: bookings.rescheduleMissedPlace })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          isNotNull(bookings.rescheduleMissedFrom),
-          isNull(bookings.identityUnconfirmedAt),
-        ),
-      )
-      .limit(1)
-      .for("update");
+    const [row] = await lockSeatRows(
+      tx
+        .select({ from: bookings.rescheduleMissedFrom, place: bookings.rescheduleMissedPlace })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            isNotNull(bookings.rescheduleMissedFrom),
+            isNull(bookings.identityUnconfirmedAt),
+          ),
+        )
+        .limit(1),
+    );
     if (!row?.from) return null;
     await tx
       .update(bookings)

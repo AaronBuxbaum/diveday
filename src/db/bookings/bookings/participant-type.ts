@@ -3,6 +3,7 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
@@ -204,7 +205,7 @@ async function changeParticipantType(
   return db.transaction(async (tx): Promise<SetParticipantTypeOutcome> => {
     // The trip first, then the seat — the order written down at
     // `createBookingRecord` — and `no key update`, because the seat comes
-    // next and the rail may hold it (`lockSeatDeparture`).
+    // next and the rail may hold it (`lockSeat`).
     const [trip] = await tx
       .select()
       .from(tripsWithDeleted)
@@ -217,21 +218,22 @@ async function changeParticipantType(
       )
       .limit(1)
       .for("no key update");
-    const [booking] = await tx
-      .select({
-        id: bookings.id,
-        tripId: bookings.tripId,
-        status: bookings.status,
-        participantType: bookings.participantType,
-        personId: bookings.personId,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      })
-      .from(bookings)
-      .where(
-        and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), eq(bookings.tripId, tripId)),
-      )
-      .limit(1)
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({
+          id: bookings.id,
+          tripId: bookings.tripId,
+          status: bookings.status,
+          participantType: bookings.participantType,
+          personId: bookings.personId,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        })
+        .from(bookings)
+        .where(
+          and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), eq(bookings.tripId, tripId)),
+        )
+        .limit(1),
+    );
     if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
     if (trip?.status !== "scheduled") return { ok: false, reason: "trip_unavailable" };
     const from = booking.participantType;

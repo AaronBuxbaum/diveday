@@ -7,10 +7,10 @@ import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBookingParty } from "./bookings";
-import { lockSeatDeparture } from "./seat-locks";
+import { lockSeat } from "./seat-locks";
 
 /**
- * `lockSeatDeparture` on a real server: the departure, then the seat, and a
+ * `lockSeat` on a real server: the departure, then the seat, and a
  * departure lock that leaves a foreign key's `KEY SHARE` alone.
  *
  * These two are not in `seat-locks.test.ts`: a
@@ -52,7 +52,7 @@ async function waitingStatements(db: AppDb): Promise<string[]> {
   return (rows as { query: string }[]).map((row) => row.query);
 }
 
-describePostgres("lockSeatDeparture on a real server", () => {
+describePostgres("lockSeat on a real server", () => {
   async function fixture() {
     const pg = await postgresTestDb();
     const [shop] = await pg.db
@@ -76,9 +76,9 @@ describePostgres("lockSeatDeparture on a real server", () => {
     });
     const counterAction = (name: string, hold?: Promise<void>) =>
       pg.connect().transaction(async (tx) => {
-        await lockSeatDeparture(tx, shopId, bookingId);
+        const seat = await lockSeat(tx, { shopId, bookingId });
         order.push(`${name}: departure`);
-        await tx.select().from(bookings).where(eq(bookings.id, bookingId)).for("update");
+        await seat?.seatRows(tx.select().from(bookings).where(eq(bookings.id, bookingId)));
         order.push(`${name}: seat`);
         if (hold) {
           firstLocked();
@@ -115,7 +115,7 @@ describePostgres("lockSeatDeparture on a real server", () => {
       acquired = resolve;
     });
     const holder = pg.connect().transaction(async (tx) => {
-      await lockSeatDeparture(tx, shopId, bookingId);
+      await lockSeat(tx, { shopId, bookingId });
       acquired();
       await held;
     });
@@ -150,7 +150,7 @@ describePostgres("lockSeatDeparture on a real server", () => {
     const started = performance.now();
     try {
       const waiter = pg.connect().transaction(async (tx) => {
-        await lockSeatDeparture(tx, shopId, bookingId);
+        await lockSeat(tx, { shopId, bookingId });
       });
       const failure = await waiter.then(
         () => null,

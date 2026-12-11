@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
 import { bookings, includingDeleted, people, trips, tripsWithDeleted } from "@/db/schema/index";
@@ -47,30 +48,28 @@ async function stamp(
   actorPersonId?: string,
 ): Promise<RunningLateOutcome> {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({
-        status: bookings.status,
-        checkedIn: seatCheckedIn,
-        runningLateAt: bookings.runningLateAt,
-        tripStatus: tripsWithDeleted.status,
-        startsAt: tripsWithDeleted.startsAt,
-      })
-      .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.shopId, shopId),
-          eq(tripsWithDeleted.shopId, shopId),
-          eq(bookings.id, bookingId),
-          isNull(tripsWithDeleted.deletedAt),
-        ),
-      )
-      .limit(1)
-      // The seat's lock first, so the stamp below is a statement that starts
-      // after any check-in holding it has committed: a subquery re-checked
-      // after waiting on a row lock still reads the snapshot it started with,
-      // and would miss an arrival that landed meanwhile.
-      .for("update", { of: bookings });
+    const [row] = await lockSeatRows(
+      tx
+        .select({
+          status: bookings.status,
+          checkedIn: seatCheckedIn,
+          runningLateAt: bookings.runningLateAt,
+          tripStatus: tripsWithDeleted.status,
+          startsAt: tripsWithDeleted.startsAt,
+        })
+        .from(bookings)
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+        .where(
+          and(
+            eq(bookings.shopId, shopId),
+            eq(tripsWithDeleted.shopId, shopId),
+            eq(bookings.id, bookingId),
+            isNull(tripsWithDeleted.deletedAt),
+          ),
+        )
+        .limit(1),
+      { of: bookings },
+    );
     if (!row) return { status: "closed" };
     if (
       !canSayRunningLate({

@@ -23,6 +23,7 @@ import {
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
@@ -319,12 +320,13 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   // Same lock as every seat-granting write: serializes two concurrent claims
   // of the same seat so the second re-reads `claimed_at` after the first
   // commits and refuses, instead of both re-pointing.
-  const [booking] = await tx
-    .select()
-    .from(bookings)
-    .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
-    .limit(1)
-    .for("update");
+  const [booking] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
+      .limit(1),
+  );
   if (!booking) return { ok: false, reason: "invalid" };
   const [trip] = await tx
     .select()

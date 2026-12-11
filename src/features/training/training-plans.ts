@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -161,28 +162,30 @@ export async function setTrainingPlanAssignment(
           ),
         );
     } else {
-      const [seat] = await tx
-        .select({
-          enrollmentId: bookings.trainingEnrollmentBookingId,
-          status: bookings.status,
-          personId: bookings.personId,
-          participantType: bookings.participantType,
-          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        })
-        .from(bookings)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-        .where(
-          and(
-            eq(bookings.id, input.subject.bookingId),
-            eq(bookings.tripId, input.tripId),
-            eq(bookings.shopId, input.shopId),
-            eq(peopleWithRemoved.shopId, input.shopId),
-            isNull(peopleWithRemoved.deletedAt),
-            isNull(peopleWithRemoved.anonymizedAt),
-          ),
-        )
-        .limit(1)
-        .for("update", { of: bookings });
+      const [seat] = await lockSeatRows(
+        tx
+          .select({
+            enrollmentId: bookings.trainingEnrollmentBookingId,
+            status: bookings.status,
+            personId: bookings.personId,
+            participantType: bookings.participantType,
+            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          })
+          .from(bookings)
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+          .where(
+            and(
+              eq(bookings.id, input.subject.bookingId),
+              eq(bookings.tripId, input.tripId),
+              eq(bookings.shopId, input.shopId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+              isNull(peopleWithRemoved.deletedAt),
+              isNull(peopleWithRemoved.anonymizedAt),
+            ),
+          )
+          .limit(1),
+        { of: bookings },
+      );
       if (!seat || seat.status === "cancelled" || seat.identityUnconfirmedAt || !seat.enrollmentId)
         return { ok: false };
       const enrollment =

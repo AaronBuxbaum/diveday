@@ -4,6 +4,7 @@
  * paid and who marked it, and what the seat still owes — the figure the
  * amount field opens holding, so taking the usual fare is one tap.
  */
+
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
@@ -11,6 +12,7 @@ import {
   seatBalanceOwedCentsFromJoinedRow,
   seatListPriceCentsFromJoinedRow,
 } from "@/db/bookings/seat-balance";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
@@ -246,7 +248,7 @@ async function readPartySplit(
       ),
     )
     .orderBy(asc(bookings.id));
-  const seats = lock ? await query.for("update", { of: bookings }) : await query;
+  const seats = lock ? await lockSeatRows(query, { of: bookings }) : await query;
   const lead = seats.find((seat) => seat.id === input.leadBookingId);
   if (!lead) return { kind: "not_found" };
   // The lead's own seat first, then the party by name (and id, for two of a

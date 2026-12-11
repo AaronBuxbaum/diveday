@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
@@ -350,11 +351,12 @@ async function queueRetry(
           ),
         )
         .for("no key update");
-      const [seat] = await tx
-        .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
-        .from(bookings)
-        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, input.shopId)))
-        .for("update");
+      const [seat] = await lockSeatRows(
+        tx
+          .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
+          .from(bookings)
+          .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, input.shopId))),
+      );
       if (
         !subject ||
         subject.anonymizedAt ||

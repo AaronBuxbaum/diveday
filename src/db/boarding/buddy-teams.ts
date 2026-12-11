@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
@@ -169,18 +170,20 @@ async function lockTeamPeople(
     member.kind === "crew" && isUuid(member.personId) ? [member.personId] : [],
   );
   const seats = bookingIds.length
-    ? await tx
-        .select({ personId: bookings.personId })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, shopId),
-            eq(bookings.tripId, tripId),
-            inArray(bookings.id, bookingIds),
-          ),
-        )
-        .orderBy(asc(bookings.id))
-        .for("no key update", { noWait: true })
+    ? await lockSeatRows(
+        tx
+          .select({ personId: bookings.personId })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.shopId, shopId),
+              eq(bookings.tripId, tripId),
+              inArray(bookings.id, bookingIds),
+            ),
+          )
+          .orderBy(asc(bookings.id)),
+        { strength: "no key update", noWait: true },
+      )
     : [];
   const ids = [
     ...new Set([...crewIds, ...seats.flatMap((seat) => (seat.personId ? [seat.personId] : []))]),
@@ -740,12 +743,14 @@ export async function formPartyTeams(
         // the trip: erasure and other writers can already hold a person or card
         // and subsequently need this trip. A failed attempt rolls back every
         // lock before a bounded retry starts.
-        const seats = await tx
-          .select({ id: bookings.personId })
-          .from(bookings)
-          .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, input.tripId)))
-          .orderBy(asc(bookings.id))
-          .for("no key update", { noWait: true });
+        const seats = await lockSeatRows(
+          tx
+            .select({ id: bookings.personId })
+            .from(bookings)
+            .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, input.tripId)))
+            .orderBy(asc(bookings.id)),
+          { strength: "no key update", noWait: true },
+        );
         const seatedPeople = seats.flatMap((seat) => (seat.id ? [seat.id] : []));
         const lockedPeople = await tx
           .select({ id: peopleWithRemoved.id })

@@ -1,12 +1,11 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
-import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingCheckout } from "@/db/schema";
 import {
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   fareCheckouts,
@@ -53,18 +52,6 @@ async function lockCheckoutSeatsBySessionId(
     tx,
     seats.map((seat) => seat.bookingId),
   );
-}
-
-/** `SELECT … FOR UPDATE` over these bookings, in id order. */
-export async function lockSeatsInOrder(tx: AppTransaction, bookingIds: string[]): Promise<void> {
-  if (bookingIds.length === 0) return;
-  await boundLockWaits(tx);
-  await tx
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(inArray(bookings.id, bookingIds))
-    .orderBy(asc(bookings.id))
-    .for("update");
 }
 
 function logPaidDisqualified(

@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
@@ -232,17 +233,18 @@ async function redeemWithAuthority(
           ),
         )
         .for("no key update");
-      const [booking] = await tx
-        .select()
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.id, input.bookingId),
-            eq(bookings.tripId, hint.tripId),
+      const [booking] = await lockSeatRows(
+        tx
+          .select()
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.id, input.bookingId),
+              eq(bookings.tripId, hint.tripId),
+            ),
           ),
-        )
-        .for("update");
+      );
       if (!trip || !booking || booking.personId !== input.personId) return refused("not_found");
       const [shop] = await tx
         .select()

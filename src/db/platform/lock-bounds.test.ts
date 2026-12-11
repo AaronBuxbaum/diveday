@@ -3,9 +3,8 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat, lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
-import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -62,10 +61,10 @@ describe("boundLockWaits", () => {
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
-  it("is applied by lockSeatDeparture, the counter's seat lock", async () => {
+  it("is applied by lockSeat, the counter's seat lock", async () => {
     const bookingId = await seat(ctx.db, ctx.shop.id);
     await ctx.db.execute(sql`set local lock_timeout = 0`);
-    await lockSeatDeparture(ctx.db, ctx.shop.id, bookingId);
+    await lockSeat(ctx.db, { shopId: ctx.shop.id, bookingId });
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 

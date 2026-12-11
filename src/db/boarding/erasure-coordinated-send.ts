@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { currentSendActor, scopedSendActor, withSendActor } from "@/db/messages/notifications";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
@@ -100,11 +101,12 @@ export async function withErasureCoordinatedBookingSend<T>(
       return null;
     }
 
-    const [booking] = await tx
-      .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (
       !booking ||
       booking.personId !== input.expectedPersonId ||

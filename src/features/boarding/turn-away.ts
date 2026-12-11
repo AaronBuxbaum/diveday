@@ -4,7 +4,7 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import {
@@ -84,36 +84,38 @@ export async function turnBookingAway(
     const recorder = await activeStaffRecorderId(tx, input.shopId, input.recordedByPersonId);
     if (!recorder) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`).
-    const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!tripId) return { ok: false, reason: "not_found" };
-    const [seat] = await tx
-      .select({
-        id: bookings.id,
-        status: bookings.status,
-        tripId: tripsWithDeleted.id,
-        tripStatus: tripsWithDeleted.status,
-        startsAt: tripsWithDeleted.startsAt,
-        personId: bookings.personId,
-        fullName: peopleWithRemoved.fullName,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        identityBookedAs: bookings.identityBookedAs,
-      })
-      .from(bookings)
-      .innerJoin(
-        tripsWithDeleted,
-        and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
-      )
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, tripId),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: [bookings, peopleWithRemoved] });
+    const locked = await lockSeat(tx, input);
+    if (!locked) return { ok: false, reason: "not_found" };
+    const tripId = locked.departureId;
+    const [seat] = await locked.seatRows(
+      tx
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          tripId: tripsWithDeleted.id,
+          tripStatus: tripsWithDeleted.status,
+          startsAt: tripsWithDeleted.startsAt,
+          personId: bookings.personId,
+          fullName: peopleWithRemoved.fullName,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+          identityBookedAs: bookings.identityBookedAs,
+        })
+        .from(bookings)
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+        )
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, tripId),
+          ),
+        )
+        .limit(1),
+      [bookings, peopleWithRemoved],
+    );
     // Another shop's booking is simply not found: a staff surface must never
     // learn that a row it may not see exists.
     if (!seat) return { ok: false, reason: "not_found" };

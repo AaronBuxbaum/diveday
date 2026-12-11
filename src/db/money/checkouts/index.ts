@@ -19,7 +19,6 @@ export {
 } from "./reads";
 export { retirePendingCheckoutIfRepriced } from "./reprice";
 export {
-  lockSeatsInOrder,
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   markCheckoutPaymentFailedBySessionId,

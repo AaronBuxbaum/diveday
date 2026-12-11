@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { rewriteBoardingSnapshotReviewer } from "@/db/boarding/boarding-certification-snapshot";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppTransaction } from "@/db/client";
 import {
   bookingCapabilities,
@@ -40,13 +41,14 @@ export async function scrubBookingRows(
         inArray(bookings.flySafeAcknowledgedByPersonId, personChain),
       ),
     );
-  const snapshotSeats = await tx
-    .select({ id: bookings.id })
-    .from(bookings)
-    // diveday:allow-update-lock: erasure serializes with the roll-call writer before clearing personal snapshots.
-    .where(and(eq(bookings.shopId, shopId), inArray(bookings.personId, personChain)))
-    .orderBy(asc(bookings.id))
-    .for("update");
+  const snapshotSeats = await lockSeatRows(
+    tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      // diveday:allow-update-lock: erasure serializes with the roll-call writer before clearing personal snapshots.
+      .where(and(eq(bookings.shopId, shopId), inArray(bookings.personId, personChain)))
+      .orderBy(asc(bookings.id)),
+  );
   if (snapshotSeats.length > 0) {
     await tx
       .update(bookings)

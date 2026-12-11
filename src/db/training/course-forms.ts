@@ -7,6 +7,7 @@ import {
   lockBookingCapabilityForToken,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
@@ -1458,25 +1459,27 @@ export async function lockCourseFormSeatRows(
       .for("no key update");
     if (!trip) return null;
   }
-  const [seat] = await tx
-    .select({
-      tripId: bookings.tripId,
-      enrollmentId: bookings.trainingEnrollmentBookingId,
-      courseId: tripsWithDeleted.courseId,
-      personId: bookings.personId,
-    })
-    .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .where(
-      and(
-        eq(bookings.id, bookingId),
-        eq(bookings.shopId, shopId),
-        eq(tripsWithDeleted.shopId, shopId),
-        isNull(tripsWithDeleted.deletedAt),
-      ),
-    )
-    .limit(1)
-    .for("update", { of: bookings });
+  const [seat] = await lockSeatRows(
+    tx
+      .select({
+        tripId: bookings.tripId,
+        enrollmentId: bookings.trainingEnrollmentBookingId,
+        courseId: tripsWithDeleted.courseId,
+        personId: bookings.personId,
+      })
+      .from(bookings)
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.shopId, shopId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
+      .limit(1),
+    { of: bookings },
+  );
   if (
     !seat ||
     seat.tripId !== snapshot.tripId ||
@@ -1486,12 +1489,13 @@ export async function lockCourseFormSeatRows(
   )
     return null;
   if (seat.enrollmentId && seat.enrollmentId !== bookingId) {
-    const [enrollment] = await tx
-      .select({ tripId: bookings.tripId, personId: bookings.personId })
-      .from(bookings)
-      .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId)))
-      .limit(1)
-      .for("update");
+    const [enrollment] = await lockSeatRows(
+      tx
+        .select({ tripId: bookings.tripId, personId: bookings.personId })
+        .from(bookings)
+        .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId)))
+        .limit(1),
+    );
     if (
       !enrollment ||
       enrollment.tripId !== enrollmentTripId ||

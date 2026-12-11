@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
@@ -244,12 +245,13 @@ export async function addRecapPhoto(
   },
 ): Promise<AddRecapPhotoResult> {
   return db.transaction(async (tx) => {
-    const [booking] = await tx
-      .select({ shopId: bookings.shopId, tripId: bookings.tripId, status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, input.bookingId))
-      .limit(1)
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ shopId: bookings.shopId, tripId: bookings.tripId, status: bookings.status })
+        .from(bookings)
+        .where(eq(bookings.id, input.bookingId))
+        .limit(1),
+    );
     if (!booking) return { ok: false, reason: "not_found" };
     if (!(await diverPhotosOn(tx, booking.shopId))) return { ok: false, reason: "not_found" };
     // Same no_show/cancelled treatment as canAddRecapPhoto above (Codex

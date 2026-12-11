@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { listTripReadiness } from "@/db/boarding/readiness";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema/index";
@@ -190,18 +191,19 @@ export async function issuePartyWaiver(
         .limit(1);
       if (!trip || hasReturned(trip.endsAt, input.now ?? nowDate())) return null;
       const ids = [...new Set([input.leadBookingId, input.bookingId])].sort();
-      const locked = await tx
-        .select({ id: bookings.id, personId: bookings.personId })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.tripId, input.tripId),
-            inArray(bookings.id, ids),
-          ),
-        )
-        .orderBy(asc(bookings.id))
-        .for("update");
+      const locked = await lockSeatRows(
+        tx
+          .select({ id: bookings.id, personId: bookings.personId })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.tripId, input.tripId),
+              inArray(bookings.id, ids),
+            ),
+          )
+          .orderBy(asc(bookings.id)),
+      );
       const seat = locked.find((row) => row.id === input.bookingId);
       if (!seat || !locked.some((row) => row.id === input.leadBookingId)) return null;
       const queue = await getPartyWaiverQueue(tx, input);

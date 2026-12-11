@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
@@ -82,11 +83,12 @@ async function lockLiveFlySafeBooking(tx: DbExecutor, shopId: string, bookingId:
     )
     .for("no key update");
   if (!person) return null;
-  const [seat] = await tx
-    .select()
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-    .for("update");
+  const [seat] = await lockSeatRows(
+    tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
+  );
   // The evidence fence serializes merge/reassignment and erasure before this
   // read. Return the current subject's seat even when it differs from the
   // reminder's snapshot so recordFlySafeTold can clear a stale exposure.
@@ -672,12 +674,12 @@ export async function acknowledgeFlySafeFollowUp(
       // A shared lock blocks erasure but is compatible with identity repointing's person reads.
       .for("share");
     if (!actor) return false;
-    const [seat] = await tx
-      .select()
-      .from(bookings)
-      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-      // diveday:allow-update-lock: fence the reviewed exposure state against concurrent ledger changes and erasure.
-      .for("update");
+    const [seat] = await lockSeatRows(
+      tx
+        .select()
+        .from(bookings)
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
+    );
     if (!seat) return false;
     const task = (
       await readFlySafeFollowUps(tx, {

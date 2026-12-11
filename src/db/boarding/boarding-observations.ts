@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { courseSeatRefusal } from "@/db/bookings/bookings";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
@@ -230,7 +231,7 @@ export type SettleOutcome =
 /**
  * **Allocate every open observation on one departure**, under its lock.
  *
- * The departure row is locked `FOR NO KEY UPDATE` first (`lockSeatDeparture`'s
+ * The departure row is locked `FOR NO KEY UPDATE` first (`lockSeat`'s
  * order: departure, then seat), then each open observation is locked with
  * `SKIP LOCKED` so two passes never settle one row twice. Each is measured
  * against `heldSeatCounts`, which already counts it, so its own place is taken
@@ -313,24 +314,24 @@ async function settleOne(
   now: Date,
   automatic: boolean,
 ): Promise<SettledObservation> {
-  const [seat] = await tx
-    .select({
-      id: bookings.id,
-      tripId: bookings.tripId,
-      status: bookings.status,
-      participantType: bookings.participantType,
-      turnedAwayAt: bookings.turnedAwayAt,
-      personId: bookings.personId,
-      anonymizedAt: peopleWithRemoved.anonymizedAt,
-      personName: peopleWithRemoved.fullName,
-    })
-    .from(bookings)
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-    .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
-    .limit(1)
-    // The person row too: an erasure takes it before rewriting the name, so a
-    // name read here cannot reach the trail after the person is erased.
-    .for("update", { of: [bookings, peopleWithRemoved] });
+  const [seat] = await lockSeatRows(
+    tx
+      .select({
+        id: bookings.id,
+        tripId: bookings.tripId,
+        status: bookings.status,
+        participantType: bookings.participantType,
+        turnedAwayAt: bookings.turnedAwayAt,
+        personId: bookings.personId,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        personName: peopleWithRemoved.fullName,
+      })
+      .from(bookings)
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
+      .limit(1),
+    { of: [bookings, peopleWithRemoved] },
+  );
   const precheck = observationPrecheck({
     observedTripId: observation.tripId,
     seat: seat ?? null,

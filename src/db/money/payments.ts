@@ -1,4 +1,5 @@
 import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type {
@@ -51,11 +52,12 @@ async function withBookingPaymentLock<T>(
 ): Promise<T | null> {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
-    const [booking] = await tx
-      .select({ id: bookings.id, status: bookings.status })
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-      .for("update");
+    const [booking] = await lockSeatRows(
+      tx
+        .select({ id: bookings.id, status: bookings.status })
+        .from(bookings)
+        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
+    );
     if (!booking) return null;
     return fn(tx, booking);
   });

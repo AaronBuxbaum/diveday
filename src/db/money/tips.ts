@@ -1,5 +1,6 @@
 import { and, desc, eq, getViewSelectedFields, gte } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
@@ -257,11 +258,9 @@ async function claimTipAttempt(
 ): Promise<StartTipOutcome | { intentId: string }> {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
-    const [locked] = await tx
-      .select({ status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, bookingId))
-      .for("update");
+    const [locked] = await lockSeatRows(
+      tx.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, bookingId)),
+    );
     if (!locked || locked.status === "cancelled" || locked.status === "no_show") {
       return { ok: false, reason: "invalid_booking" };
     }

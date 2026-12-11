@@ -5,10 +5,12 @@
  * or a release link (`src/lib/accounts/capabilities.ts`). Imported through
  * the `./waivers` barrel.
  */
+
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
@@ -225,35 +227,36 @@ async function openRelease(
       return { ok: false, reason: "person_not_found" };
     let booking = candidate;
     if (candidate && input.bookingId) {
-      const [lockedBooking] = await tx
-        .select({
-          id: bookings.id,
-          personId: bookings.personId,
-          tripId: bookings.tripId,
-          minorDeclaredAt: bookings.minorDeclaredAt,
-          tripStatus: tripsWithDeleted.status,
-          tripStartsAt: tripsWithDeleted.startsAt,
-          tripEndsAt: tripsWithDeleted.endsAt,
-          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-          participantType: bookings.participantType,
-        })
-        .from(bookings)
-        .innerJoin(
-          includingDeleted(tripsWithDeleted),
-          and(
-            eq(tripsWithDeleted.id, bookings.tripId),
-            eq(tripsWithDeleted.shopId, bookings.shopId),
+      const [lockedBooking] = await lockSeatRows(
+        tx
+          .select({
+            id: bookings.id,
+            personId: bookings.personId,
+            tripId: bookings.tripId,
+            minorDeclaredAt: bookings.minorDeclaredAt,
+            tripStatus: tripsWithDeleted.status,
+            tripStartsAt: tripsWithDeleted.startsAt,
+            tripEndsAt: tripsWithDeleted.endsAt,
+            identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+            participantType: bookings.participantType,
+          })
+          .from(bookings)
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
+          .where(
+            and(
+              eq(bookings.id, input.bookingId),
+              eq(bookings.shopId, input.shopId),
+              seatNotCancelled,
+            ),
           ),
-        )
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            seatNotCancelled,
-          ),
-        )
-        .for("update", { of: bookings })
-        .limit(1);
+        { of: bookings },
+      ).limit(1);
       if (
         !lockedBooking ||
         lockedBooking.personId !== candidate.personId ||

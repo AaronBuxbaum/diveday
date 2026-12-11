@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, isNull, ne, not, notLike, or, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -293,52 +293,54 @@ export async function recordMoveAsk(
   },
 ): Promise<RecordMoveAskResult> {
   return db.transaction(async (tx): Promise<RecordMoveAskResult> => {
-    // The same order as staff moves/cancels: departure, booking, Inbox row.
     // Re-read after the lock, since staff may have moved or released the seat.
-    const lockedTripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
-    if (!lockedTripId) return { status: "not_found" };
-    const [seat] = await tx
-      .select({
-        personId: peopleWithRemoved.id,
-        email: peopleWithRemoved.email,
-        phone: peopleWithRemoved.phone,
-        tripId: bookings.tripId,
-        startsAt: tripsWithDeleted.startsAt,
-        cancelledAt: tripsWithDeleted.cancelledAt,
-      })
-      .from(bookings)
-      .innerJoin(
-        peopleWithRemoved,
-        and(
-          eq(peopleWithRemoved.id, bookings.personId),
-          eq(peopleWithRemoved.shopId, input.shopId),
-          isNull(peopleWithRemoved.deletedAt),
-          isNull(peopleWithRemoved.anonymizedAt),
-        ),
-      )
-      .innerJoin(
-        tripsWithDeleted,
-        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
-      )
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, lockedTripId),
-          input.expectedTripId ? eq(bookings.tripId, input.expectedTripId) : undefined,
-          eq(bookings.status, "booked"),
-          // A diver the desk has checked in asks the counter, not the Inbox.
-          not(seatCheckedIn),
-          isNull(bookings.identityUnconfirmedAt),
-          input.calledOff
-            ? eq(tripsWithDeleted.status, "cancelled")
-            : ne(tripsWithDeleted.status, "cancelled"),
-          isNull(tripsWithDeleted.deletedAt),
-          notRehearsal(tripsWithDeleted),
-        ),
-      )
-      .limit(1)
-      .for("update", { of: bookings });
+    const locked = await lockSeat(tx, input);
+    if (!locked) return { status: "not_found" };
+    const lockedTripId = locked.departureId;
+    const [seat] = await locked.seatRows(
+      tx
+        .select({
+          personId: peopleWithRemoved.id,
+          email: peopleWithRemoved.email,
+          phone: peopleWithRemoved.phone,
+          tripId: bookings.tripId,
+          startsAt: tripsWithDeleted.startsAt,
+          cancelledAt: tripsWithDeleted.cancelledAt,
+        })
+        .from(bookings)
+        .innerJoin(
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
+          ),
+        )
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+        )
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.tripId, lockedTripId),
+            input.expectedTripId ? eq(bookings.tripId, input.expectedTripId) : undefined,
+            eq(bookings.status, "booked"),
+            // A diver the desk has checked in asks the counter, not the Inbox.
+            not(seatCheckedIn),
+            isNull(bookings.identityUnconfirmedAt),
+            input.calledOff
+              ? eq(tripsWithDeleted.status, "cancelled")
+              : ne(tripsWithDeleted.status, "cancelled"),
+            isNull(tripsWithDeleted.deletedAt),
+            notRehearsal(tripsWithDeleted),
+          ),
+        )
+        .limit(1),
+      bookings,
+    );
     if (!seat || (!input.calledOff && hasSailed(seat.startsAt, input.now))) {
       return { status: "not_found" };
     }

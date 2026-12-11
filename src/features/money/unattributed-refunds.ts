@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { heldUnattributedRefund } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
 import { fareCheckouts } from "@/db/schema";
