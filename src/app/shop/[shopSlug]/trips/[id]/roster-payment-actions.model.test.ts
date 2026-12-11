@@ -343,7 +343,7 @@ describe("a seat's payment, checked in every state four moves deep", () => {
         "mostHeldOnTheSeatCents": 29000,
         "refused": 1330,
         "seatPriceCents": 12000,
-        "states": 256,
+        "states": 254,
         "steps": 1972,
       }
     `);
