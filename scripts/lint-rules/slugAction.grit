@@ -13,6 +13,6 @@ or {
 } as $fn where {
   $fn <: within JsExport(),
   $program <: r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*",
-  $params <: contains JsIdentifierBinding() as $binding where { $binding <: `shopSlug` },
+  $params <: r"(?s).*\bshopSlug\b.*",
   register_diagnostic(span=$name, message="slugAction: this server action takes a shopSlug from the browser. A staff action is a defineAction or defineAnswer declaration (src/features/platform/server-action.ts) and builds its paths with ctx.path(), from the session's shop; an action on a shop's public pages is a defineTokenAction or defineTokenAnswer with publicDoor (src/features/platform/token-action.ts), which looks the shop up from the bound slug.", severity="error")
 }

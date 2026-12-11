@@ -65,6 +65,9 @@ or {
   or {
     `$_ ? $picked : $_` where { $picked <: raw_table() },
     `$_ ? $_ : $picked` where { $picked <: raw_table() },
+    `$_ || $picked` where { $picked <: raw_table() },
+    `$_ ?? $picked` where { $picked <: raw_table() },
+    JsAssignmentExpression(right=$picked) where { $picked <: raw_table() },
     JsVariableDeclarator(initializer=JsInitializerClause(expression=$picked)) where {
       $picked <: raw_table()
     },

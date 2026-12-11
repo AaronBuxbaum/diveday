@@ -194,6 +194,12 @@ describe("removedRowsRead", () => {
         "a sql template that only mentions the deleted column",
         `import { sql } from "drizzle-orm";\nexport const q = sql\`select 1 from \${${table}} where deleted_at is not null\`;`,
       ],
+      [table, "a fallback pick", `export const q = (db, t) => db.select().from(t ?? ${table});`],
+      [
+        table,
+        "a later assignment",
+        `let t = bookings;\nt = ${table};\nexport const q = (db) => db.select().from(t);`,
+      ],
       [
         table,
         "a filter that sits inside or()",

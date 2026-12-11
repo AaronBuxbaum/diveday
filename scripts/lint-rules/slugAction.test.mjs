@@ -86,4 +86,19 @@ export const act = defineTokenAction({
       ),
     ).toEqual([]);
   });
+
+  it.each([
+    [
+      "a slug renamed while destructuring",
+      "export async function a({ shopSlug: s }: { shopSlug: string }) {\n  void s;\n}",
+    ],
+    [
+      "a slug inside a context object's type",
+      "export async function a(ctx: { shopSlug: string }) {\n  void ctx;\n}",
+    ],
+  ])("refuses %s", (_name, body) => {
+    expect(
+      refusals({ "src/app/actions/x.ts": `"use server";\n\n${body}\n` }, "slugAction"),
+    ).toEqual(["src/app/actions/x.ts:3"]);
+  });
 });
