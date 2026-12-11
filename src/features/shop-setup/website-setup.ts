@@ -12,6 +12,7 @@ import {
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { recordFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
+import { minorToMajor } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -108,7 +109,7 @@ export async function readWebsiteForSetup(
   const call = websiteReadingCall({ site: host, currency: shop.currency, courses: catalog });
   if (!call) return "bad-site";
   const value = await runAssist(db, { ...input, feature: "setup_website", call });
-  const lines = value ? setupLines(value, catalog) : [];
+  const lines = value ? setupLines(value, catalog, shop.currency) : [];
   if (lines.length === 0) return "nothing-found";
   const readAt = input.now ?? nowDate();
   await db
@@ -196,7 +197,12 @@ async function writeLine(
         ["startTime", line.startTime ?? ""],
       ];
       if (line.priceCents !== undefined) {
-        fields.push(["priceDollars", (line.priceCents / 100).toFixed(2).replace(/\.00$/, "")]);
+        const [shop] = await db
+          .select({ currency: shops.currency })
+          .from(shops)
+          .where(eq(shops.id, input.shopId));
+        if (!shop) return "gone";
+        fields.push(["priceDollars", String(minorToMajor(line.priceCents, shop.currency))]);
       }
       await recordFormDraft(db, {
         shopId: input.shopId,
