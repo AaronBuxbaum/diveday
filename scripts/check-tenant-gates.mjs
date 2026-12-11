@@ -26,48 +26,20 @@ import process from "node:process";
  *
  * A text scan: there is no way to ask a Server Component "did you refuse
  * this", and booting the app per route is not something a check can afford. It
- * under-reports rather than over-reports. Moved here from
- * `src/app/shop/tenant-gate-coverage.test.ts` (test review 2026-10-14, L2c).
+ * under-reports rather than over-reports.
  */
 
 export const STAFF_APP = "src/app/shop/[shopSlug]";
 
-/**
- * The three shapes that ask the second question. Any one of them is the gate;
- * the point is that *something* compares the URL to the session.
- *
- * - `requireShopSurface(...)` — the helper, and what nearly every page uses.
- * - `!== session.user.shopId` — the inline form, after a `getShopBySlug`: the
- *   row came from the URL, so comparing its id to the session's is the same
- *   question asked from the other end.
- * - `shop.slug !== shopSlug` — the home's form, after a `getShopById` on the
- *   session: the row came from the session, so the slug is what has to match.
- */
-export const GATES = [
-  /\brequireShopSurface\s*\(/,
-  /!==\s*session\.user\.shopId\b/,
-  /\bshop\.slug\s*!==\s*shopSlug\b/,
-];
-
-/**
- * The pages that compare by hand rather than through the helper, each for a
- * stated reason in its own comment. A second appearing silently would mean the
- * helper is being worked around rather than used: adding to this list is a
- * decision, not a fix.
- */
-export const BY_HAND = [];
+export const GATE = /\brequireShopSurface\s*\(/;
 
 /** `source` with its comments out, keeping a `//` straight after a colon (a URL). */
 export function stripComments(source) {
   return source.replace(/(^|[^:])\/\/[^\n]*/g, "$1").replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
-/** Which gate `source` asks: "helper", "by-hand", or null for none. */
-export function gateOf(source) {
-  const code = stripComments(source);
-  if (GATES[0].test(code)) return "helper";
-  if (GATES.some((gate) => gate.test(code))) return "by-hand";
-  return null;
+export function asksTheGate(source) {
+  return GATE.test(stripComments(source));
 }
 
 /**
@@ -109,40 +81,27 @@ async function renderingSource(file) {
   return { where: file, source: raw };
 }
 
-/** Every staff page under `root`, with the gate its rendering module asks. */
+/** Every staff page under `root`, and whether its rendering module asks the gate. */
 export async function staffPageGates(root = process.cwd()) {
   const app = path.join(root, STAFF_APP);
   const rel = (file) => path.relative(app, file).replaceAll(path.sep, "/");
   const pages = [];
   for (const file of (await walkPages(app)).sort()) {
     const { where, source } = await renderingSource(file);
-    pages.push({ page: rel(file), where: rel(where), gate: gateOf(source) });
+    pages.push({ page: rel(file), where: rel(where), gated: asksTheGate(source) });
   }
   return pages;
 }
 
-/** The problems with `pages`: an ungated page, or a by-hand gate not on the list. */
-export function tenantGateProblems(pages, byHand = BY_HAND) {
+export function tenantGateProblems(pages) {
   const problems = [];
   if (pages.length < 40) {
     problems.push(`found only ${pages.length} staff pages under ${STAFF_APP}; the walk is broken`);
   }
-  for (const { page, where, gate } of pages) {
-    if (gate === null) {
+  for (const { where, gated } of pages) {
+    if (!gated) {
       problems.push(
-        `${STAFF_APP}/${where}: nothing here compares the URL slug to the session's shop. Call requireShopSurface, or make the comparison inline — the staff shell streams beside this page and cannot make it for you (issue 1446).`,
-      );
-    } else if (gate === "by-hand" && !byHand.includes(page)) {
-      problems.push(
-        `${STAFF_APP}/${page}: compares the slug by hand rather than through requireShopSurface. Use the helper, or add the page to BY_HAND in scripts/check-tenant-gates.mjs with its reason.`,
-      );
-    }
-  }
-  for (const page of byHand) {
-    const found = pages.find((entry) => entry.page === page);
-    if (found?.gate !== "by-hand") {
-      problems.push(
-        `${STAFF_APP}/${page} is listed in BY_HAND but no longer compares by hand; take it off the list.`,
+        `${STAFF_APP}/${where}: nothing here compares the URL slug to the session's shop. Call requireShopSurface — the staff shell streams beside this page and cannot make it for you.`,
       );
     }
   }
