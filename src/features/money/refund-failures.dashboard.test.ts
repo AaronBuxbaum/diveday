@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
-import { getBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
@@ -91,7 +91,19 @@ async function seatPaidThroughOneCheckout(isDeposit = false) {
     },
   };
   const seat = () => getBookingPayment(db, shop.id, seated.bookingId);
-  return { tell, seat };
+  const cashBalance = (cents: number) =>
+    setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: seated.bookingId,
+      status: "paid",
+      currency: "usd",
+      amountCents: PRICE + cents,
+      manualHeldCents: cents,
+      provider: "mixed",
+      providerRef: started.checkout.stripeSessionId,
+      method: "cash",
+    });
+  return { tell, seat, cashBalance };
 }
 
 describe("a refund made in the Stripe dashboard that later fails", () => {
@@ -132,5 +144,20 @@ describe("a refund made in the Stripe dashboard that later fails", () => {
     await tell.failed("re_dash_deposit", PRICE);
 
     expect(await seat()).toMatchObject({ status: "deposit_paid", amountCents: PRICE });
+  });
+
+  it("puts a deposit topped up in cash back to paid in full when the card refund fails", async () => {
+    const { tell, seat, cashBalance } = await seatPaidThroughOneCheckout(true);
+    await cashBalance(5_000);
+    await tell.refunded(PRICE);
+    expect(await seat()).toMatchObject({ status: "partly_refunded", amountCents: 5_000 });
+
+    await tell.failed("re_dash_topped_up", PRICE);
+
+    expect(await seat()).toMatchObject({
+      status: "paid",
+      amountCents: PRICE + 5_000,
+      manualHeldCents: 5_000,
+    });
   });
 });
