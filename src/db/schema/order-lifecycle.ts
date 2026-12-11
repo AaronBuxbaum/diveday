@@ -29,6 +29,10 @@ export function orderLifecycleChecks(table: OrderStampColumns) {
       sql`${table.status}::text <> 'refunded' or ${table.amountPaidCents} = 0`,
     ),
     check(
+      "orders_refunded_gave_money_back",
+      sql`${table.status}::text <> 'refunded' or ${table.refundedCents} > 0`,
+    ),
+    check(
       "orders_partly_refunded_holds_money",
       sql`${table.status}::text <> 'partly_refunded' or (${table.amountPaidCents} > 0 and ${table.refundedCents} > 0)`,
     ),

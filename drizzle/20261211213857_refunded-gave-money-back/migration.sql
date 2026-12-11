@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD CONSTRAINT "orders_refunded_gave_money_back" CHECK ("status"::text <> 'refunded' or "refunded_cents" > 0);

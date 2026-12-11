@@ -61,11 +61,15 @@ describe("orders refuse a status its stamps and amounts contradict", () => {
     }
   });
 
-  it("refuses a refunded order that still holds money", async () => {
+  it("refuses a refunded order that still holds money, or gave none back", async () => {
     await historySeed();
     await refusedBy(
       "orders_refunded_holds_nothing",
       sql`update orders set amount_paid_cents = 1 where id = ${await orderIn("refunded")}`,
+    );
+    await refusedBy(
+      "orders_refunded_gave_money_back",
+      sql`update orders set refunded_cents = 0 where id = ${await orderIn("refunded")}`,
     );
   });
 

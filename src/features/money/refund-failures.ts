@@ -166,7 +166,7 @@ async function reverseOnOrder(
     const reversed = Math.min(input.refund.amountCents, current.refundedCents);
     const refundedCents = current.refundedCents - reversed;
     const status = refundedCents > 0 ? "partly_refunded" : "paid";
-    if (reversed <= 0 || !orderTransitionAllowed(current.status, status, "refund_failed")) {
+    if (!orderTransitionAllowed(current.status, status, "refund_failed")) {
       await recordFailureBeforeItsRefund(tx, input, {
         shopId: current.shopId,
         orderId: current.id,

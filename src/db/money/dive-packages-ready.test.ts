@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, divePackageEntitlements, orders, peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -141,7 +141,12 @@ describe("the package dives /ready lists", () => {
     // A refunded order takes its dives out of the balance and the breakdown alike.
     await db
       .update(orders)
-      .set({ status: "refunded", amountPaidCents: 0, refundedAt: nowDate() })
+      .set({
+        status: "refunded",
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+        refundedAt: nowDate(),
+      })
       .where(eq(orders.id, secondOrder.id));
     expect(await packageDivesForBooking(db, input)).toEqual({
       left: 3,

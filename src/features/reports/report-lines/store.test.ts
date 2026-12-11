@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
@@ -639,7 +639,12 @@ describe("package dives the shop still owes", () => {
     const { order } = await soldPackage(db, shop);
     await db
       .update(orders)
-      .set({ status: "refunded", refundedAt: nowDate(), amountPaidCents: 0 })
+      .set({
+        status: "refunded",
+        refundedAt: nowDate(),
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+      })
       .where(eqOrder(order.id));
     const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
     expect(detail.packageDivesOwed).toEqual({ dives: 0, valueCents: 0 });

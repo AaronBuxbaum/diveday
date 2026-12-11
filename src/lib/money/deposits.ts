@@ -133,7 +133,7 @@ export function seatListPriceCents(
 
 export function seatPriceRiseCents(before: number | null, after: number | null): number | null {
   if (before === null || after === null) return null;
-  return after > before ? after - before : 0;
+  return Math.max(after - before, 0);
 }
 
 /**

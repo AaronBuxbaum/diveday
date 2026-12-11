@@ -64,10 +64,10 @@ describe("setBookingParticipantType says what a paid seat owes", () => {
   it("says the rise on a paid seat, once, and nothing when it falls", async () => {
     const { change, pay, owedLines } = await riderOn({
       riderPriceCents: 2_500,
-      snorkelerPriceCents: 4_500,
+      snorkelerPriceCents: 2_501,
     });
     await pay();
-    expect(await change("snorkeler")).toMatchObject({ ok: true, owedCents: 2_000 });
+    expect(await change("snorkeler")).toMatchObject({ ok: true, owedCents: 1 });
     expect(await owedLines()).toBe(1);
     expect(await change("rider")).toMatchObject({ ok: true, owedCents: 0 });
     expect(await owedLines()).toBe(1);

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   cancelBooking,
@@ -833,7 +833,12 @@ describe("confirming a name-match seat's identity", () => {
     const { db, shop, personId, seat } = await regularSeatedFromThePrompt();
     await db
       .update(orders)
-      .set({ status: "refunded", amountPaidCents: 0, refundedAt: nowDate() })
+      .set({
+        status: "refunded",
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+        refundedAt: nowDate(),
+      })
       .where(eq(orders.personId, personId));
     const [held] = await db
       .select({ courseId: tripsTable.courseId })
