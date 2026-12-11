@@ -8,35 +8,15 @@ import { pageRoutes } from "./source-tree.mjs";
  * `[personId]` -- must be narrowed with `uuidParam()` before the page's first
  * read, so an unparseable id renders the page's own `notFound()`.
  *
- * Why this is a guarded invariant rather than a review expectation: Postgres
- * does not coerce a malformed literal in `"orders"."id" = $1`. It raises
- * `invalid input syntax for type uuid`, which surfaces as a **500** -- an alarm
- * page, a Sentry event and a log line -- where a 404 belongs. Twelve routes
- * were in that state until 2026-08-14, including the unauthenticated public
- * booking page `/s/<slug>/trips/[id]`, where an anonymous visitor could turn a
- * shop's diver-facing page into a 500 by editing the URL. There is no data
- * disclosure in any of them (the query never runs), but the failure is loud,
- * indistinguishable from a real outage, and free to prevent.
- *
- * The query-string half of the same problem was closed earlier and stays closed
- * by construction: `uuidParam()` returns `undefined` for junk, and every
- * `searchParams` caller already treats `undefined` as "no filter". A path
- * segment has no such fallback -- the page cannot render without it -- so the
- * guard there pairs with `notFound()` instead.
- *
- * Deliberately not enforced inside `src/db`: a query helper that silently
- * dropped an id it could not parse would hide a real bug from a caller holding
- * a genuine one. Only the layer that knows the string arrived from a URL gets
- * to shrug at it.
- *
- * ## What this checks, and what it cannot
+ * Postgres does not coerce a malformed literal in `"orders"."id" = $1`: it raises
+ * `invalid input syntax for type uuid`, a 500 where a 404 belongs, on anonymous
+ * public pages too. Not enforced inside `src/db`: only the layer that knows the
+ * string arrived from a URL gets to shrug at it.
  *
  * For each `page.tsx` under a matching dynamic segment, it resolves the local
  * name the segment is destructured into (`{ id: tripId }` -> `tripId`) and
- * requires a `uuidParam(<name>)` call somewhere in the file. It does not verify
- * the guard sits *above* the first query -- that is a review reading. It does
- * catch the failure that actually happened twelve times over, which is nobody
- * thinking about the segment at all. A segment that is not a uuid takes a name
+ * requires a `uuidParam(<name>)` call somewhere in the file; it does not verify
+ * the call sits above the first query. A segment that is not a uuid takes a name
  * the id pattern does not match (`[slug]`, `[token]`).
  */
 

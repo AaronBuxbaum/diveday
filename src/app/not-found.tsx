@@ -66,8 +66,6 @@ import { LazyStaffActivity } from "./LazyStaffActivity";
  * route's own expired-link card, in the reader's language. What arrives here is
  * URL *shapes* that never matched `[token]` at all, which name neither a shop
  * nor a booking, so "back to the homepage" is the only honest destination.
- * `scripts/check-capability-refusals.mjs` holds the first half of that to the
- * filesystem.
  */
 export default function NotFound() {
   return (

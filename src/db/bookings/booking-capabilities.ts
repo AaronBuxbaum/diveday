@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookingCapabilities,
+  type bookingCapabilityPurpose,
   bookings,
   includingDeleted,
   includingRemoved,
@@ -40,13 +41,10 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
  * refuses an `eq(bookingCapabilities.id, …)` anywhere else.
  */
 
-export type CapabilityPurpose =
-  | "readiness"
-  | "confirm"
-  | "claim"
-  | "group_claim"
-  | "handoff"
-  | "course_forms";
+export type CapabilityPurpose = Exclude<
+  (typeof bookingCapabilityPurpose.enumValues)[number],
+  "returning_diver_receipt"
+>;
 
 export type IssuedCapability = { token: string; expiresAt: Date };
 

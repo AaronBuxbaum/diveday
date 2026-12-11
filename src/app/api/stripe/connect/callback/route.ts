@@ -11,7 +11,7 @@ import {
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
 } from "@/lib/money/payments/connect";
-import { shopPath } from "@/lib/platform/staff-notices";
+import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Stripe's one fixed OAuth redirect target. The signed-in staff session and
@@ -19,7 +19,10 @@ import { shopPath } from "@/lib/platform/staff-notices";
  */
 export async function GET(request: Request) {
   const session = await requireStaffSession();
-  const settingsUrl = new URL(shopPath(session.user.shopSlug, "settings"), request.url);
+  const landOnSettings = <Code extends string>(notice: NoticeArg<Code>) =>
+    NextResponse.redirect(
+      new URL(noticeUrl(shopPath(session.user.shopSlug, "settings"), notice), request.url),
+    );
   const url = new URL(request.url);
 
   const cookieStore = await cookies();
@@ -38,8 +41,7 @@ export async function GET(request: Request) {
     session.user.personId,
   );
   if (!canPayments) {
-    settingsUrl.searchParams.set("notice", "not-authorized");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("not-authorized");
   }
 
   // A demo shop is never connected through OAuth: anyone can own one, and a
@@ -51,29 +53,25 @@ export async function GET(request: Request) {
   // any demo account a live key would reach.
   const shop = await getShopById(dbForShop, session.user.shopId);
   if (shop?.isDemo) {
-    settingsUrl.searchParams.set("notice", "connect-failed");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("connect-failed");
   }
 
   const error = url.searchParams.get("error");
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (error || !code || !state || !expectedState || state !== expectedState) {
-    settingsUrl.searchParams.set("notice", "connect-failed");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("connect-failed");
   }
 
   const appHost = publicAppUrl();
   if (!appHost) {
-    settingsUrl.searchParams.set("notice", "not-configured");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("not-configured");
   }
 
   const provider = connectProviderFromEnvironment();
   const result = await provider.exchangeCode(code, stripeConnectCallbackUrl(appHost));
   if (result.status !== "connected") {
-    settingsUrl.searchParams.set("notice", "connect-failed");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("connect-failed");
   }
 
   const db = await getDb();
@@ -88,6 +86,5 @@ export async function GET(request: Request) {
     });
   }
 
-  settingsUrl.searchParams.set("notice", "connected");
-  return NextResponse.redirect(settingsUrl);
+  return landOnSettings("connected");
 }

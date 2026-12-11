@@ -112,16 +112,15 @@ may still contain raw tokens. To check:
 
 **What keeps this table complete.** Its coverage is keyed on three lists at
 once — `CAPABILITY_ROUTE_PREFIXES`, `CAPABILITY_QUERY_PARAMS` and the
-`CapabilityPurpose` union (`src/db/bookings/booking-capabilities.ts`) — never on the
-purpose union alone. A sweep that checks only the union re-creates the same
+`booking_capability_purpose` enum (`src/db/schema/bookings.ts`) — never on the
+purpose list alone. A sweep that checks only the purposes re-creates the same
 omission one table over, because the rows above also cover `waiver_records`,
 `shop_contact_email_confirmation_tokens`, every `capabilities` purpose and the stateless signed
-shape. Nothing mechanical checked this until `handoff`, `shelf` and `gift` had
-all gone missing at once; `scripts/check-capability-runbook.mjs`
-(inside `pnpm check:repo`) now reads those three lists and fails naming any
-member this file never mentions. It asks only for a *mention*, anywhere here,
-because `?gate=` belongs in prose rather than in the table — so a new
-capability's author still decides which of the two theirs needs.
+shape. `src/app/observability.routes.test.ts` holds it: `CAPABILITY_ROUTE_PREFIXES` must
+match the `[token]` directories on disk, every capability page must sit in the `(token)` group
+under its `error.tsx`, and every member of the three lists must be named in this file as its
+own word. It asks only for a *mention*, anywhere here, because `?gate=` belongs in prose rather
+than in the table — so a new capability's author still decides which of the two theirs needs.
 
 For a leaked recap link, the only current mitigations are confirming the
 redaction above stops further leakage, waiting out the 180 days, and — for a

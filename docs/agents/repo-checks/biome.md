@@ -135,3 +135,10 @@ Refuses an import, a re-export or a member read of `dispatchDueIntegrationDelive
 `serverExport` also refuses a `"use server"` directive inside a function body, anywhere under `src` (tests excluded): an inline action is an endpoint no declaration reads, so it goes in a `"use server"` file as a declaration. The one that was inline, the staff sign-out, is now `src/components/sign-out-action.ts`, a hand-written export the rule names beside the other actions that run without a session. Tests: `scripts/lint-rules/serverExport.inline.test.mjs`.
 
 A `\"` inside a `register_diagnostic` message garbles the rest of the message as Biome prints it (`"use seve\" file is a declaa	io`), so a message quotes with single quotes. Four rules (`eventScope`, `fakeLink`, `sentryImports`, `serverExport`) had printed garbled messages; `scripts/lint-rules/grit-messages.test.mjs` refuses an escaped double quote in any message and proves one quoted word prints whole.
+## notFound in capability pages
+
+Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**` override (tests excluded), refuses `notFound` from `next/navigation`. `src/app/not-found.tsx` ends in one button to the sales homepage, which is the wrong answer for a diver holding a dead waiver link; a capability page answers its own dead token with its expired-link card. The override repeats the `libphonenumber-js` pattern because a later override replaces the rule's options. `src/app/observability.routes.test.ts` keeps every capability page inside `(token)` (and under its `error.tsx`), so the override reaches them all. Tests: `scripts/lint-rules/capabilityNotFound.test.mjs`.
+
+## noticeParam
+
+`scripts/lint-rules/noticeParam.grit` refuses `$x.set("notice", …)` in `src` (tests excluded). Build the URL with `noticeUrl(path, code)` (`src/lib/platform/staff-notices.ts`): it encodes the value, and its `NoticeArg` parameter makes tsc refuse a literal code that is not lower-case kebab, which a hand-set param escapes. Tests: `scripts/lint-rules/noticeParam.test.mjs`.
