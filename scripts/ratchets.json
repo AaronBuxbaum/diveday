@@ -303,7 +303,6 @@
         "files": {
           "src/db/export/index.ts": "1633 -> 1634",
           "src/db/export/tables.ts": "951 -> 954",
-          "src/db/schema/payments.ts": "1629 -> 1634",
           "src/features/reports/reporting/store.ts": "1498 -> 1501"
         }
       },
@@ -554,7 +553,7 @@
     "src/db/schema/bookings.ts": 968,
     "src/db/schema/core.ts": 986,
     "src/db/schema/dive-day.ts": 1006,
-    "src/db/schema/payments.ts": 1634,
+    "src/db/schema/payments.ts": 1633,
     "src/db/schema/trips.ts": 1028,
     "src/db/seed/booth.ts": 1039,
     "src/db/seed/history.ts": 1240,

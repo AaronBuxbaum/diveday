@@ -16,7 +16,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { PROMO_SCOPES } from "@/lib/money/promo-codes";
+import { LAST_MINUTE_DISCOUNT_MAX, LAST_MINUTE_DISCOUNT_MIN } from "@/lib/money/last-minute-list";
+import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -128,11 +129,9 @@ export const deals = pgTable(
       .on(table.tripId, table.createdAt)
       .where(sql`${table.tripId} is not null`),
     uniqueIndex("deals_shop_code_unique").on(table.shopId, table.code),
-    // A shop-wide code takes 1..100 percent; a last-minute deal 5..90
-    // (`LAST_MINUTE_DISCOUNT_*`, src/lib/money/last-minute-list.ts).
     check(
       "deals_discount_range",
-      sql`${table.discountPercent} is null or (${table.tripId} is null and ${table.discountPercent} between 1 and 100) or (${table.tripId} is not null and ${table.discountPercent} between 5 and 90)`,
+      sql`${table.discountPercent} is null or (${table.tripId} is null and ${table.discountPercent} between ${sql.raw(String(PROMO_DISCOUNT_MIN))} and ${sql.raw(String(PROMO_DISCOUNT_MAX))}) or (${table.tripId} is not null and ${table.discountPercent} between ${sql.raw(String(LAST_MINUTE_DISCOUNT_MIN))} and ${sql.raw(String(LAST_MINUTE_DISCOUNT_MAX))})`,
     ),
     check(
       "deals_discount_amount_positive",

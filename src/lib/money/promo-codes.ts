@@ -11,7 +11,6 @@
  * at that departure — and nothing here replaces it.
  */
 
-/** Mirrors the `shop_promo_codes_discount_range` check constraint. */
 export const PROMO_DISCOUNT_MIN = 1;
 export const PROMO_DISCOUNT_MAX = 100;
 
