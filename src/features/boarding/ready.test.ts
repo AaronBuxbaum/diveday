@@ -716,7 +716,7 @@ describe("getBookedCard", () => {
     if (!signed.ok) throw new Error("waiver completion failed");
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review" })
+      .set({ status: "medical_review", medicalReviewRequired: true })
       .where(eq(waiverRecords.bookingId, bookingId));
     await upsertTripRequirements(db, {
       shopId: shop.id,

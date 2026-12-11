@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
@@ -32,6 +31,7 @@ import { nowMs } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import {
   claimPartySeat,
   getClaimPageData,
@@ -42,8 +42,6 @@ import {
   partySeatWaiverKey,
 } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 async function seededContext() {
@@ -325,6 +323,7 @@ describe("issuePartySeatClaims", () => {
           signedName: "Party Member",
           signatureMethod: "typed",
           signedAt: new Date(nowMs()),
+          consentedAt: new Date(nowMs()),
           completedAt: new Date(nowMs()),
         })
         .where(eq(waiverRecords.bookingId, bookingId));
@@ -368,6 +367,7 @@ describe("issuePartySeatClaims", () => {
           signedName: "Party Member",
           signatureMethod: "typed",
           signedAt,
+          consentedAt: signedAt,
           completedAt: signedAt,
         })
         .where(eq(waiverRecords.bookingId, bookingId));
@@ -930,7 +930,7 @@ describe("claimPartySeat", () => {
     if (!issued.ok) throw new Error("waiver setup failed");
     await db
       .update(waiverRecords)
-      .set({ status: "completed", signedName: "Milo Member", signatureMethod: "typed" })
+      .set({ status: "completed", ...diverSignatureFields(), signedName: "Milo Member" })
       .where(eq(waiverRecords.bookingId, memberOne.bookingId));
 
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
@@ -1502,7 +1502,7 @@ describe("a parent signs a minor seat's release", () => {
     expect(opened).toMatchObject({ ok: true });
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", signedAt: new Date(nowMs()) })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.bookingId, mia.bookingId));
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
@@ -1543,7 +1543,7 @@ describe("a parent signs a minor seat's release", () => {
     const input = { shopId: shop.id, leadBookingId: lead.bookingId, seatBookingId: mia.bookingId };
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", signedAt: new Date(nowMs()) })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.id, opened.recordId));
     expect((await partySeatWaiverKey(db, input))?.door).toBe("physician");
   });

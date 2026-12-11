@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
@@ -38,11 +37,11 @@ import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { listTripReadiness } from "./readiness";
 
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /**
@@ -99,7 +98,6 @@ async function seat(
 describe("two limits on one boat", () => {
   it("counts everyone against the boat and only divers against the diver seats", async () => {
     const { db, shop, trip } = await benwood();
-    // Three divers aboard; room for six bodies, four of them diving.
     await limits(db, trip.id, 6, 4);
 
     expect(await seat(db, shop.id, trip.id, "diver")).toMatchObject({ ok: true });
@@ -109,7 +107,6 @@ describe("two limits on one boat", () => {
     });
     expect(await seat(db, shop.id, trip.id, "snorkeler")).toMatchObject({ ok: true });
     expect(await seat(db, shop.id, trip.id, "rider")).toMatchObject({ ok: true });
-    // Six aboard: the boat is full for everybody, and says so as the boat.
     expect(await seat(db, shop.id, trip.id, "rider")).toMatchObject({
       ok: false,
       reason: "trip_full",
@@ -300,6 +297,7 @@ describe("the gates a non-diver is not asked to clear", () => {
         status: "completed",
         signedName: "Guest",
         signedAt: earlier,
+        signatureMethod: "typed_consent",
         completedAt: earlier,
         consentedAt: earlier,
       })
@@ -388,6 +386,7 @@ describe("the gates a non-diver is not asked to clear", () => {
         status: "completed",
         signedName: "Guest",
         signedAt: now,
+        signatureMethod: "typed_consent",
         completedAt: now,
         consentedAt: now,
       })
@@ -482,6 +481,7 @@ async function heldRelease(
       medicalReviewRequired: true,
       signedName: "Guest",
       signedAt: at,
+      signatureMethod: "typed_consent",
       completedAt: at,
       consentedAt: at,
       ...(hold === "refusal"
@@ -663,7 +663,7 @@ describe("setBookingParticipantType", () => {
     await issueWaiverRequest(db, { shopId: shop.id, bookingId: diver.bookingId });
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", medicalReviewRequired: true })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.bookingId, diver.bookingId));
 
     expect(await change(db, ids, diver.bookingId, "snorkeler")).toMatchObject({ ok: true });

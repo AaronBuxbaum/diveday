@@ -455,7 +455,25 @@ export const waiverRecords = pgTable(
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
     // `people-fk-indexes.test.ts` holds the list.
     index("waiver_records_person_id_idx").on(table.personId),
-    index("waiver_records_booking_current_idx").on(table.bookingId, table.supersededAt),
+    uniqueIndex("waiver_records_booking_live_unique")
+      .on(table.bookingId)
+      .where(sql`${table.bookingId} is not null and ${table.supersededAt} is null`),
+    check(
+      "waiver_records_status_matches_referral",
+      sql`(${table.status} <> 'completed' or not ${table.medicalReviewRequired})
+        and (${table.status} <> 'medical_review' or ${table.medicalReviewRequired})`,
+    ),
+    check(
+      "waiver_records_diver_signature_whole",
+      sql`(${table.status} in ('completed', 'medical_review')) = (${table.signedAt} is not null)
+        and (${table.signedAt} is null) = (${table.consentedAt} is null)
+        and (${table.signedAt} is null) = (${table.signatureMethod} is null)
+        and (${table.signedAt} is null) = (${table.completedAt} is null)`,
+    ),
+    check(
+      "waiver_records_integrity_pair",
+      sql`(${table.integrityHash} is null) = (${table.integrityVersion} is null)`,
+    ),
     index("waiver_records_shop_status_idx").on(table.shopId, table.status),
     // The per-person carry-forward lookup: a diver's completed releases at a shop.
     index("waiver_records_shop_person_status_idx").on(table.shopId, table.personId, table.status),

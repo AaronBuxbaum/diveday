@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -48,6 +47,7 @@ import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { setDiveOneSite } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import * as bookingCapabilitiesModule from "./booking-capabilities";
 import {
   cancelBooking,
@@ -77,7 +77,6 @@ async function bookVisitor(db: AppDb, shopId: string, tripId: string) {
   return createBooking(db, { actor: "staff", shopId, tripId, ...visitor });
 }
 
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("createBooking (in-memory PGlite)", () => {
@@ -1534,7 +1533,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
       if (!release) throw new Error("expected the seat to carry a release");
       await db
         .update(waiverRecords)
-        .set({ status: "medical_review" })
+        .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
         .where(eq(waiverRecords.id, release.id));
 
       expect(
@@ -1563,6 +1562,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         .set({
           status: "medical_review",
           medicalReviewRequired: true,
+          ...diverSignatureFields(),
           medicalClearanceDeclinedAt: nowDate(),
           medicalClearanceDeclinedByPersonId: staffer.id,
           medicalClearanceEvaluatedOn: "2026-07-18",
@@ -2017,7 +2017,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         await releaseBehindHold(db, { shopId: shop.id, bookingId: seat.bookingId });
         await db
           .update(waiverRecords)
-          .set({ status: "medical_review" })
+          .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
           .where(eq(waiverRecords.bookingId, seat.bookingId));
         const staffer = await counterStaffer(db, shop.id);
 

@@ -177,6 +177,7 @@ async function fixture() {
       signatureMethod: "typed",
       consentedAt: now,
       signedAt: now,
+      completedAt: now,
       medicalAnswers: { questionnaireId: "rstc", questionnaireVersion: 1, responses: { q1: true } },
       ...extra,
     });
@@ -299,7 +300,6 @@ describe("listInviteSuggestions", () => {
       medicalClearancePhysicianName: "Dr. Imani Hale",
     });
     await referral(cleared.id, {
-      status: "completed",
       completedAt: now,
       medicalClearedAt: now,
       medicalClearedByPersonId: owner.id,

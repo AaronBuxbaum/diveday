@@ -108,6 +108,7 @@ async function heldRelease(
       medicalReviewRequired: true,
       signedName: "Guest",
       signedAt: at,
+      signatureMethod: "typed_consent",
       completedAt: at,
       consentedAt: at,
       ...(hold === "refusal"

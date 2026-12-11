@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripsReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -65,7 +65,7 @@ async function lapseAt(s: Seat, lapsesAt: Date) {
   await s.db
     .update(waiverRecords)
     .set({ signedAt, completedAt: signedAt })
-    .where(eq(waiverRecords.personId, s.entry.person.id));
+    .where(and(eq(waiverRecords.personId, s.entry.person.id), isNotNull(waiverRecords.signedAt)));
 }
 
 /** Midway between now and the trip's start: valid today, gone before the trip. */
@@ -213,6 +213,7 @@ describe("a party panel", () => {
         signedName: "Milo Member",
         signatureMethod: "typed",
         signedAt,
+        consentedAt: signedAt,
         completedAt: signedAt,
       })
       .where(eq(waiverRecords.bookingId, member.bookingId));

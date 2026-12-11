@@ -34,8 +34,6 @@ import {
   pagedMonthlyReportTrips,
 } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 type BookingStatus = "booked" | "cancelled" | "no_show";
@@ -232,13 +230,13 @@ async function completeWaiverFor(
     templateBody: template.body,
     status: "completed",
     signedAt: new Date("2026-06-05T00:00:00Z"),
+    consentedAt: new Date("2026-06-05T00:00:00Z"),
+    signatureMethod: "typed_consent",
     completedAt: new Date("2026-06-05T00:00:00Z"),
     supersededAt: opts.superseded ? new Date("2026-06-06T00:00:00Z") : null,
   });
 }
 
-// June 2026, expressed as its UTC-anchored window (the route converts the
-// shop-local month; the query itself only sees the two instants).
 const JUNE_START = new Date("2026-06-01T00:00:00Z");
 const JULY_START = new Date("2026-07-01T00:00:00Z");
 
@@ -683,6 +681,8 @@ describe("getMonthlyReport", () => {
       templateBody: template.body,
       status: "completed",
       signedAt: new Date("2026-06-05T00:00:00Z"),
+      consentedAt: new Date("2026-06-05T00:00:00Z"),
+      signatureMethod: "typed_consent",
       completedAt: new Date("2026-06-05T00:00:00Z"),
     });
 
