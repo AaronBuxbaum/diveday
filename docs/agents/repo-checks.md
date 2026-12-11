@@ -69,7 +69,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [page-length](repo-checks/page-length.md)
 - [comments](repo-checks/comments.md)
 - [effects](repo-checks/effects.md)
-- [surface-size](repo-checks/surface-size.md)
 - [form-controls](repo-checks/form-controls.md)
 - [voice](repo-checks/voice.md)
 - [image-sizes](repo-checks/image-sizes.md)

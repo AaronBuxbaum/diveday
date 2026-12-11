@@ -417,6 +417,7 @@ async function domainProblems(details) {
       await bankCounts({
         root: ROOT,
         guard: "domain-strings",
+        script: "check-copy",
         counts,
         allowed: baseline,
         exists,

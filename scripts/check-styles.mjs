@@ -493,6 +493,7 @@ async function ratchetProblems(rule, details, vanished) {
       await bankCounts({
         root: ROOT,
         guard: rule.id,
+        script: "check-styles",
         counts: details,
         allowed: baseline,
         exists,

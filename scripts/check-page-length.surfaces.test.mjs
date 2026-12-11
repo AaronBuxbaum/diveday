@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSurfaces, lineCount } from "./check-surface-size.mjs";
+import { compareSurfaces, lineCount } from "./check-page-length.mjs";
 
 describe("lineCount", () => {
   it("counts lines the way an editor does", () => {

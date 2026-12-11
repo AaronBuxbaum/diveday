@@ -24,7 +24,6 @@ export const GUARDS = [
   ["page-length", "check-page-length.mjs"],
   ["comments", "check-comments.mjs"],
   ["effects", "check-effects.mjs"],
-  ["surface-size", "check-surface-size.mjs"],
   ["form-controls", "check-form-controls.mjs"],
   ["voice", "check-voice.mjs"],
   ["db-concurrency", "check-db-concurrency.mjs"],

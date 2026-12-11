@@ -71,6 +71,13 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * `.github/workflows/`; `src/content` is data and is left out. Each file over the line may only
  * shrink until it is split.
  *
+ * ### The surface half
+ *
+ * A split keeps the total, so the `surface-size` section banks the non-test line total of each
+ * diver surface in {@link SURFACES} (the shop's public site and the links a diver opens from an
+ * email), the code every booking-path change reads first. A rise needs `--absorb "<why>"`, so the
+ * diff that grows a surface names what the lines buy.
+ *
  * ### Near the limit
  *
  * A split that stops at the line leaves the next edit to break the ratchet, and the agent who
@@ -108,6 +115,11 @@ export const FILE_ROOTS = [
 ];
 /** Every test file under these is measured too. */
 const TEST_ROOTS = ["src", "scripts"];
+
+const SURFACE_GUARD = "surface-size";
+export const SURFACES = ["src/app/s", "src/app/(token)"];
+const SURFACE_FILE = /\.(?:ts|tsx|mjs|js|css)$/;
+const SURFACE_SKIPPED = /\.test\.(?:ts|tsx|mjs|js)$|\.test-support\.ts$|\.stories\.tsx$/;
 /** Workflows are measured too: a CI file past the line is one an agent edits blind as well. */
 const WORKFLOW_ROOT = ".github/workflows";
 
@@ -239,6 +251,30 @@ export function countLines(source) {
   return source.endsWith("\n") ? lines - 1 : lines;
 }
 
+export const lineCount = countLines;
+
+/** A diver surface's total against its banked total: any rise, an unbanked fall, no baseline. */
+export function compareSurfaces(totals, baseline) {
+  const violations = [];
+  for (const [surface, total] of totals) {
+    const allowed = baseline[surface];
+    if (allowed === undefined) {
+      violations.push(
+        `${surface}: ${total} lines and no baseline — bank it (\`node scripts/check-page-length.mjs --write\`).`,
+      );
+    } else if (total > allowed) {
+      violations.push(
+        `${surface}: ${total} lines, baseline allows ${allowed}. Delete what the change made unneeded, or record why it grew (\`node scripts/check-page-length.mjs --absorb "<why>"\`).`,
+      );
+    } else if (total < allowed) {
+      violations.push(
+        `${surface}: down to ${total} from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
+      );
+    }
+  }
+  return violations;
+}
+
 const PAGE_ADVICE = {
   over: "Move a section into _components/, a query into src/db, a rule into src/lib.",
   grew: "Move what you added out of the route file instead of raising the number.",
@@ -363,6 +399,19 @@ async function measureFunctionsInRoots() {
   return functionCounts(files);
 }
 
+async function measureSurfaces() {
+  const totals = new Map();
+  for (const surface of SURFACES) {
+    const wanted = (name) => SURFACE_FILE.test(name) && !SURFACE_SKIPPED.test(name);
+    let total = 0;
+    for (const file of await walk(surface, wanted)) {
+      total += countLines(await readFile(path.join(ROOT, file), "utf8"));
+    }
+    totals.set(surface, total);
+  }
+  return totals;
+}
+
 const HALVES = {
   pages: {
     guard: GUARD,
@@ -393,6 +442,15 @@ const HALVES = {
     refusal:
       'A file only gets shorter — move code into a sibling file (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
     noun: "files",
+  },
+  surfaces: {
+    guard: SURFACE_GUARD,
+    limit: 0,
+    measure: measureSurfaces,
+    compare: compareSurfaces,
+    note: "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
+    refusal: "A diver surface grows only with a reason",
+    noun: "diver surfaces",
   },
 };
 
@@ -435,6 +493,12 @@ async function runHalf(half) {
     console.warn(`${half.guard}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
   }
   const over = Object.keys(baseline).length;
+  if (half.limit === 0) {
+    console.log(
+      `${half.guard}: ok — ${[...counts].map(([key, lines]) => `${key} ${lines}`).join(", ")}`,
+    );
+    return 0;
+  }
   console.log(
     `${half.guard}: nothing grew — ${over} of ${counts.size} ${half.noun} still over ${half.limit} ${half.unit ?? "lines"}`,
   );
@@ -442,7 +506,7 @@ async function runHalf(half) {
 }
 
 /** Runs the named halves in order and exits non-zero when any of them failed. */
-export async function main(halves = ["pages", "functions", "files"]) {
+export async function main(halves = ["pages", "functions", "files", "surfaces"]) {
   let code = 0;
   for (const name of halves) code = Math.max(code, await runHalf(HALVES[name]));
   process.exit(code);

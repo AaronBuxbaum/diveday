@@ -45,7 +45,6 @@
     "check:page-length": "node scripts/check-page-length.mjs",
     "check:comments": "node scripts/check-comments.mjs",
     "check:effects": "node scripts/check-effects.mjs",
-    "check:surface-size": "node scripts/check-surface-size.mjs",
     "check:form-controls": "node scripts/check-form-controls.mjs",
     "check:voice": "node scripts/check-voice.mjs",
     "check:image-sizes": "node scripts/check-image-sizes.mjs",

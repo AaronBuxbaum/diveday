@@ -717,7 +717,7 @@
     "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
   },
   "surface-size": {
-    "//": "Non-test source lines under each diver surface. Written by `node scripts/check-surface-size.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-surface-size.mjs.",
+    "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
         "why": "the readiness link's doors (ready-doors.ts): one throttle-and-verify door every declared readiness action opens through",

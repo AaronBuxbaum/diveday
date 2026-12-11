@@ -79,7 +79,6 @@
   "scripts/check-shop-reads.test.mjs": 77,
   "scripts/check-source-text.test.mjs": 212,
   "scripts/check-stories.test.mjs": 64,
-  "scripts/check-surface-size.test.mjs": 57,
   "scripts/check-tenant-gates.test.mjs": 97,
   "scripts/check-time-id-order.test.mjs": 48,
   "scripts/check-uuid-segments.test.mjs": 339,
