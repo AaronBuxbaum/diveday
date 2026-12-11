@@ -1,9 +1,6 @@
 // Human decisions are named like ADRs: `H-YYYYMMDD-slug`, one file each, with a generated index.
 //
-// Until 2026-11-01 they were numbered (H-20260730-jurisdiction-waiver-text-medical … H-20261024-site-change-on-the) and the register was the top conflict
-// file in 15 of 72 conflicting merges: two threads each took the next number, and twice
-// (H-20261014-seat-is-the-word to H-20261014-course-session-price, renamed H-20261013-cancelling-a-run-refunds to H-20261015-crew-see-tips-on on 2026-10-22) the numbers collided outright. The
-// date is the day the call was made and the slug is a few words of its question, so two
+// The date is the day the call was made and the slug is a few words of its question, so two
 // threads adding a decision cannot take the same id.
 //
 // This guard fails on:
