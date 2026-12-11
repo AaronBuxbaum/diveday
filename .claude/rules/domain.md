@@ -122,7 +122,8 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid; a zero-decimal
   currency is never divided by 100 and a settled order keeps its currency; a refund automates only
   inside the stated window for a real Stripe payment, and anything else routes to staff; a
-  replayed webhook repairs a partial write but never regresses a refund.
+  replayed webhook repairs a partial write but never regresses a refund; a full refund records
+  nothing held, and the payment trail keeps the captured amount.
 - **Notifications**: `notify()` is the one send entrypoint, each kind with a deterministic
   idempotency key; a reserved test domain never reaches SES; a provider rejection fails closed
   without exposing details; a diver's message goes in their recorded locale, then the shop's,

@@ -835,7 +835,7 @@ describe("money on the trip page", () => {
    *
    * Found by `security-reviewer` after #714 shipped.
    */
-  it("refuses a captain moving a refunded booking back to paid", async () => {
+  it("a refunded seat stays final for a captain too", async () => {
     const { db, shop, tripId, captain, owner } = await context();
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
