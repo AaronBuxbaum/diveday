@@ -136,11 +136,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "instant": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "intl-providers": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",
@@ -208,11 +203,6 @@
     },
     "shop-reads": {
       "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "staff-widths": {
-      "firstSeen": "2026-10-25",
       "lastRefused": null,
       "refusals": 0
     },

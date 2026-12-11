@@ -518,7 +518,7 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   from `lg`), the register pane and the trip layout's shell take theirs from the same module.
   Five widths across sibling pages moved the heading's left edge and the header actions' right
   edge on every tab change (visual review 2026-10-24, A04). A `max-w-*` inside a staff page bounds
-  a paragraph's measure, never the page: `pnpm check:staff-widths` (in `pnpm check:repo`) refuses
+  a paragraph's measure, never the page: `pnpm check:loading-skeletons` (in `pnpm check:repo`) refuses
   any other in a staff `page.tsx` or `loading.tsx`, and holds a skeleton to its page's declared
   width. Diver-facing and marketing pages keep their own measures; this system does not reach
   outside staff surfaces. And a route's `loading.tsx` wears the **exact same width** as its page,
@@ -526,10 +526,9 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   navigation into the route. `pnpm check:loading-skeletons` (in `pnpm check:repo`) enforces that
   a page *has* a sibling skeleton, because a route with none silently paints its nearest
   ancestor's, a picture of a different page at a different width, and that only shows up on a
-  cold navigation over a slow link. It compares the two containers only where the page's own file
-  spells a `max-w-*`. A staff pair spells none — it declares `StaffPage`'s `width`, or its width
-  lives in the trip layout or `settingsPaneClass` — so that parity rests on
-  `check:staff-widths`, the one layout, or `settings-pane.test.ts`.
+  cold navigation over a slow link. It compares the container each file spells (`max-w-*`) and
+  the width each `StaffPage` declares; a pair whose width lives in the trip layout or
+  `settingsPaneClass` rests on that layout or `settings-pane.test.ts`.
 
 ## 11. Creative within the system
 
