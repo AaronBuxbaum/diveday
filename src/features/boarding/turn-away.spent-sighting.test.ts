@@ -12,6 +12,7 @@ describe("a turn-away spends the sightings of the seat it releases", () => {
     const { db, shop } = ctx;
     const dock = await departedTwoSeatBoat(db, shop.id);
     const { early } = await dock.heldAgainUnderAnOldSighting();
+    expect(await dock.openSightings([early])).toHaveLength(1);
 
     const turned = await turnBookingAway(db, { ...dock.asStaff(early), reason: "waiver" });
     await settleDockObservations(db, { shopId: shop.id, tripId: dock.tripId, by: "desk" });

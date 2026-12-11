@@ -12,6 +12,7 @@ describe("a no-show spends the sightings of the seat it releases", () => {
     const { db, shop } = ctx;
     const dock = await departedTwoSeatBoat(db, shop.id);
     const { early, walkUp } = await dock.heldAgainUnderAnOldSighting();
+    expect(await dock.openSightings([early])).toHaveLength(1);
 
     expect(await markBookingNoShow(db, dock.asStaff(early))).toMatchObject({ ok: true });
 
@@ -24,6 +25,7 @@ describe("a no-show spends the sightings of the seat it releases", () => {
     const { db, shop } = ctx;
     const dock = await departedTwoSeatBoat(db, shop.id);
     const { early } = await dock.heldAgainUnderAnOldSighting();
+    expect(await dock.openSightings([early])).toHaveLength(1);
     await markBookingNoShow(db, dock.asStaff(early));
 
     await settleDockObservations(db, { shopId: shop.id, tripId: dock.tripId, by: "desk" });
