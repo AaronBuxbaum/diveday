@@ -98,9 +98,16 @@
       "files": {
         "src/db/money/checkouts/start.ts": "91.6 -> 91.53"
       }
+    },
+    {
+      "why": "Seat marks and crew marks became database views, so the covered either-or branches that picked a subject or an optional seat list are gone from these files; the branches that remain are the same ones, with the same tests",
+      "files": {
+        "src/db/boarding/aboard-at-sea.ts": "94.66 -> 94.52",
+        "src/db/boarding/roll-call-subject.ts": "93.75 -> 92.85"
+      }
     }
   ],
-  "src/db/boarding/aboard-at-sea.ts": 94.66,
+  "src/db/boarding/aboard-at-sea.ts": 94.52,
   "src/db/accounts/account-security.ts": 94.66,
   "src/db/boarding/boarding-certification-snapshot.ts": 83.33,
   "src/db/bookings/bookings/cancel.ts": 91.46,
@@ -154,7 +161,7 @@
   "src/db/boarding/roll-call-causal-store.ts": 76.76,
   "src/db/boarding/roll-call-history.ts": 66.66,
   "src/db/boarding/roll-call-order.ts": 100,
-  "src/db/boarding/roll-call-subject.ts": 93.75,
+  "src/db/boarding/roll-call-subject.ts": 92.85,
   "src/db/schema/certifications.ts": 100,
   "src/db/schema/erasure.ts": 100,
   "src/db/schema/offline-manifests.ts": 100,
