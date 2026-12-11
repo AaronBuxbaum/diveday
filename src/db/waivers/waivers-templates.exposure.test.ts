@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
-import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
+import { DAY_MS } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { now } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
@@ -62,7 +62,7 @@ const SHAPES: ReadonlyArray<[string, boolean, (generation: number) => Shape]> = 
     "a referral cleared on an old evaluation",
     false,
     () => ({
-      status: "completed",
+      status: "medical_review",
       signedAt: ago(10 * DAY_MS),
       medicalReviewRequired: true,
       medicalClearedAt: ago(5 * DAY_MS),
@@ -83,11 +83,16 @@ const SHAPES: ReadonlyArray<[string, boolean, (generation: number) => Shape]> = 
     () => ({ status: "completed", signedAt: ago(DAY_MS), completedAt: ago(3 * DAY_MS) }),
   ],
   [
-    "a completion with no signing date",
-    true,
-    () => ({ status: "completed", signedAt: null, completedAt: ago(2 * HOUR_MS) }),
+    "a pending request",
+    false,
+    () => ({
+      status: "pending",
+      signedAt: null,
+      completedAt: null,
+      consentedAt: null,
+      signatureMethod: null,
+    }),
   ],
-  ["a pending request", false, () => ({ status: "pending", signedAt: null, completedAt: null })],
 ];
 
 describe("standingWaiverExposure counts what isCompletedWaiverCurrent calls standing", () => {
@@ -114,6 +119,7 @@ describe("standingWaiverExposure counts what isCompletedWaiverCurrent calls stan
         signedName: "Exposure Diver",
         signatureMethod: "drawn",
         completedAt: ago(DAY_MS),
+        consentedAt: ago(DAY_MS),
         ...shape(template.materialGeneration),
         ...(shape(template.materialGeneration).medicalClearedAt
           ? { medicalClearedByPersonId: person.id }

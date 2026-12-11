@@ -88,9 +88,35 @@ describe("defining a package", () => {
 });
 
 describe("when a dive stops being usable", () => {
-  it("uses the whole fixed end date rather than purchase-time arithmetic", () => {
-    expect(entitlementExpiry("2026-08-31")).toEqual(new Date("2026-08-31T23:59:59.999Z"));
-    expect(entitlementExpiry(null)).toBeNull();
+  it("ends at the shop's midnight after the fixed end date rather than purchase-time arithmetic", () => {
+    expect(entitlementExpiry("2026-08-31", "UTC")).toEqual(new Date("2026-09-01T00:00:00.000Z"));
+    expect(entitlementExpiry(null, "UTC")).toBeNull();
+  });
+
+  it("keeps a Cozumel package good through 19:30 on its last local day", () => {
+    const expiresAt = entitlementExpiry("2026-12-31", "America/Cancun");
+    const held = [entitlement({ id: "e1", scope: "fun_dives", expiresAt })];
+    const lastEvening = new Date("2027-01-01T00:30:00Z");
+    expect(entitlementToSpend(held, { courseId: null }, lastEvening)?.id).toBe("e1");
+    expect(
+      entitlementToSpend(held, { courseId: null }, new Date("2027-01-01T05:00:00Z")),
+    ).toBeNull();
+  });
+
+  it("ends a Sydney package at Sydney's midnight, not on the morning of 1 January", () => {
+    const expiresAt = entitlementExpiry("2026-12-31", "Australia/Sydney");
+    const held = [entitlement({ id: "e1", scope: "fun_dives", expiresAt })];
+    const newYearMorning = new Date("2026-12-31T22:00:00Z");
+    expect(entitlementToSpend(held, { courseId: null }, newYearMorning)).toBeNull();
+    expect(entitlementToSpend(held, { courseId: null }, new Date("2026-12-31T12:59:00Z"))?.id).toBe(
+      "e1",
+    );
+  });
+
+  it("names the shop's own last day as the use-by date", () => {
+    const expiresAt = entitlementExpiry("2026-12-31", "America/Cancun");
+    const [group] = packageDiveGroups([entitlement({ expiresAt })], "America/Cancun", NOW);
+    expect(group?.useBy).toBe("2026-12-31");
   });
 });
 
@@ -176,16 +202,24 @@ describe("what a package covers", () => {
 
 describe("packageOnSale", () => {
   it("sells a package with no end date, or one that ends later", () => {
-    expect(packageOnSale({ validUntil: null }, NOW)).toBe(true);
-    expect(packageOnSale({ validUntil: "2026-08-22" }, NOW)).toBe(true);
+    expect(packageOnSale({ validUntil: null }, "UTC", NOW)).toBe(true);
+    expect(packageOnSale({ validUntil: "2026-08-22" }, "UTC", NOW)).toBe(true);
   });
 
   it("never sells dives that would already be expired when paid for", () => {
-    expect(packageOnSale({ validUntil: "2026-08-21" }, NOW)).toBe(false);
+    expect(packageOnSale({ validUntil: "2026-08-21" }, "UTC", NOW)).toBe(false);
+  });
+
+  it("stops selling on the shop's own day, not the UTC one", () => {
+    const tonightInHawaii = new Date("2026-08-22T08:00:00Z");
+    expect(packageOnSale({ validUntil: "2026-08-21" }, "Pacific/Honolulu", tonightInHawaii)).toBe(
+      true,
+    );
+    expect(packageOnSale({ validUntil: "2026-08-21" }, "UTC", tonightInHawaii)).toBe(false);
   });
 
   it("never sells a package the shop stopped selling", () => {
-    expect(packageOnSale({ validUntil: null, deletedAt: days(-1) }, NOW)).toBe(false);
+    expect(packageOnSale({ validUntil: null, deletedAt: days(-1) }, "UTC", NOW)).toBe(false);
   });
 });
 
@@ -260,7 +294,7 @@ describe("packageSavingCents", () => {
 });
 
 describe("which package dives are left, by what they cover and when they end (issue 4309)", () => {
-  const ending = (n: number) => new Date(`${days(n).toISOString().slice(0, 10)}T23:59:59.999Z`);
+  const ending = (n: number) => entitlementExpiry(days(n).toISOString().slice(0, 10), "UTC");
 
   it("splits dives that cover courses from fun dives only", () => {
     const groups = packageDiveGroups(
@@ -269,6 +303,7 @@ describe("which package dives are left, by what they cover and when they end (is
         entitlement({ id: "b", scope: "fun_dives" }),
         entitlement({ id: "c", scope: "all" }),
       ],
+      "UTC",
       NOW,
     );
     expect(groups).toEqual([
@@ -285,6 +320,7 @@ describe("which package dives are left, by what they cover and when they end (is
         entitlement({ id: "c", expiresAt: ending(5) }),
         entitlement({ id: "d", expiresAt: ending(5) }),
       ],
+      "UTC",
       NOW,
     );
     expect(groups.map((group) => [group.useBy, group.count])).toEqual([
@@ -301,7 +337,7 @@ describe("which package dives are left, by what they cover and when they end (is
       entitlement({ id: "open", scope: "all", expiresAt: null }),
       entitlement({ id: "soon", scope: "fun_dives", expiresAt: ending(3) }),
     ];
-    const [first] = packageDiveGroups(held, NOW);
+    const [first] = packageDiveGroups(held, "UTC", NOW);
     expect(first?.scope).toBe("fun_dives");
     expect(entitlementToSpend(held, { courseId: null }, NOW)?.id).toBe("soon");
   });
@@ -312,7 +348,7 @@ describe("which package dives are left, by what they cover and when they end (is
       entitlement({ id: "spent", consumedAt: days(-1) }),
       entitlement({ id: "lapsed", expiresAt: days(-1) }),
     ];
-    const groups = packageDiveGroups(held, NOW);
+    const groups = packageDiveGroups(held, "UTC", NOW);
     expect(groups).toEqual([{ scope: "all", useBy: null, count: 1 }]);
     expect(groups.reduce((sum, group) => sum + group.count, 0)).toBe(spendableCount(held, NOW));
   });
@@ -324,6 +360,7 @@ describe("which package dives are left, by what they cover and when they end (is
           entitlement({ id: "a", consumedAt: days(-2) }),
           entitlement({ id: "b", consumedAt: days(-1) }),
         ],
+        "UTC",
         NOW,
       ),
     ).toEqual([]);

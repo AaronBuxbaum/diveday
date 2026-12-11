@@ -108,6 +108,7 @@ async function heldRelease(
       medicalReviewRequired: true,
       signedName: "Guest",
       signedAt: at,
+      signatureMethod: "typed_consent",
       completedAt: at,
       consentedAt: at,
       ...(hold === "refusal"
@@ -142,6 +143,8 @@ async function openWaterCard(db: AppDb, shopId: string, bookingId: string) {
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,
@@ -168,6 +171,8 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,

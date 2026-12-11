@@ -1,4 +1,5 @@
-import { timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, type PgColumn, timestamp } from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -15,4 +16,8 @@ import { nowDate } from "@/lib/time/clock";
  */
 export function appNowTimestamp<TName extends string>(name: TName) {
   return timestamp(name, { withTimezone: true }).defaultNow().$defaultFn(nowDate);
+}
+
+export function checkpointKnown(name: string, checkpoint: PgColumn) {
+  return check(name, sql`${checkpoint} ~ '^(departure|after_dive_[1-5])$'`);
 }

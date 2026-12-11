@@ -32,7 +32,7 @@ import {
   typeChangeRefusal,
 } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
-import { seatListPriceCents } from "@/lib/money/deposits";
+import { seatListPriceCents, seatPriceRiseCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -47,11 +47,11 @@ export type SetParticipantTypeOutcome =
       tripId: string;
       /**
        * A paid seat whose new type lists higher than its old one: the
-       * difference, which nothing collects on its own. Zero otherwise. The
+       * difference, which nothing collects. Null when either states no price. The
        * staffer is told and the catch-up strip says it (`balance_owed`); a
        * payment is still taken the ordinary way, never here.
        */
-      owedCents: number;
+      owedCents: number | null;
     }
   | {
       ok: false;
@@ -358,13 +358,10 @@ async function changeParticipantType(
     }
     // A paid seat that now lists higher owes the difference. Said, never
     // collected here.
-    let owedCents = 0;
     const payment = await getBookingPayment(tx, shopId, booking.id);
-    if (isCapturedPaymentStatus(payment?.status)) {
-      const before = seatListPriceCents(trip, null, from) ?? 0;
-      const after = seatListPriceCents(trip, null, to);
-      if (after !== null && after > before) owedCents = after - before;
-    }
+    const owedCents = isCapturedPaymentStatus(payment?.status)
+      ? seatPriceRiseCents(seatListPriceCents(trip, null, from), seatListPriceCents(trip, null, to))
+      : 0;
     // A pending checkout quoted this seat at its old type's price. Withdrawn,
     // never completed at a figure for a seat that is no longer that seat; a
     // completion that already landed is money that moved, and is left alone.
@@ -414,7 +411,7 @@ async function changeParticipantType(
     });
     // The money a raised price leaves owed is a second fact, which the trail
     // does not hold: a desk-only line.
-    if (owedCents > 0) {
+    if (owedCents !== null && owedCents > 0) {
       await recordDeskLine(tx, {
         shopId,
         tripId: trip.id,

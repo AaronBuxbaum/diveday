@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   createCertification,
@@ -15,6 +15,7 @@ import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { asLevelCard, asNitroxCard } from "@/lib/certifications/card-ledger";
 import { nowDate } from "@/lib/time/clock";
 import { chosenLevel, levelShort } from "@/test/admission-refusals";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearNoCertificationDeclaration,
@@ -255,10 +256,8 @@ describe("recordSelfDeclaredCards", () => {
 
       const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!card) throw new Error("no card written");
-      // The one-tap promote still demands a sighting, exactly as it does for a
-      // claim carrying no number at all: a stranger's typing is not evidence
-      // however complete it looks.
       const promoted = await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,
         status: "verified",
@@ -386,9 +385,6 @@ describe("recordSelfDeclaredCards", () => {
     it("refuses to record a level and a 'no card at all' from the same submission", async () => {
       const { db, shop, person } = await joiner();
 
-      // One `<select>` cannot post both, so a caller sending both is
-      // contradicting itself — and two claims on a safety record is the worse
-      // outcome of the two. The statement that there is nothing wins.
       const outcome = await recordSelfDeclaredCards(db, {
         shopId: shop.id,
         personId: person.id,
@@ -454,9 +450,6 @@ describe("recordSelfDeclaredCards", () => {
         identifier: "DEEP-4004",
       });
 
-      // These forms never write a specialty card (`cards`, kind = specialty),
-      // so a row's existence is the whole answer, and a
-      // diver holding a Deep card is not a diver with no card.
       const outcome = await recordSelfDeclaredCards(db, {
         shopId: shop.id,
         personId: person.id,
@@ -476,9 +469,6 @@ describe("recordSelfDeclaredCards", () => {
         identifier: "NX-808",
       });
 
-      // A nitrox card is a card, and nobody holds one without a level behind
-      // it. Stamping "not certified" over the top would be an anonymous post
-      // contradicting the shop's own evidence.
       const outcome = await recordSelfDeclaredCards(db, {
         shopId: shop.id,
         personId: person.id,
@@ -504,6 +494,7 @@ describe("recordSelfDeclaredCards", () => {
       const [claim] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!claim) throw new Error("setup: declaration not recorded");
       const sighted = await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
         status: "verified",
@@ -517,10 +508,6 @@ describe("recordSelfDeclaredCards", () => {
         noCertification: true,
       });
 
-      // The sighted row keeps its `selfDeclaredAt` forever, so the guard has to
-      // be `isUnsightedSelfDeclaration` and never "was this self-declared" —
-      // the same one-line hole that let an anonymous post re-grade a verified
-      // card to Instructor.
       expect(outcome.noCertification).toBe("card_on_file");
       expect(await stamp(db, shop.id, person.id)).toBeNull();
       const mine = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
@@ -715,9 +702,6 @@ describe("recordSelfDeclaredCards", () => {
         .returning();
       if (!rival) throw new Error("setup: rival shop not created");
 
-      // The public forms resolve a shop from a slug in the URL and a person
-      // from an email; a caller holding one shop's id and another shop's person
-      // must come away with nothing written and nothing considered.
       const outcome = await recordSelfDeclaredCards(db, {
         shopId: rival.id,
         personId: person.id,
@@ -781,6 +765,7 @@ describe("recordSelfDeclaredCards", () => {
       });
       if (!card) throw new Error("setup: card not created");
       await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,
         status: "verified",
@@ -855,6 +840,7 @@ describe("recordSelfDeclaredCards", () => {
       const [claim] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!claim) throw new Error("setup: declaration not recorded");
       const sighted = await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
         status: "verified",
@@ -922,6 +908,7 @@ describe("recordSelfDeclaredCards", () => {
         .where(and(eq(cards.kind, "nitrox"), eq(cards.personId, person.id)));
       if (!claim) throw new Error("setup: declaration not recorded");
       await reviewNitroxCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
         status: "verified",
@@ -981,6 +968,8 @@ describe('the SQL and TypeScript spellings of "a real card" agree', () => {
         identifier: `EAN-${shape.status}-${shape.declared}`,
         status: shape.status,
         selfDeclaredAt: shape.declared ? new Date("2026-08-14T00:00:00Z") : null,
+        reviewedAt: shape.status === "verified" ? new Date("2026-08-14T00:00:00Z") : null,
+        reviewedByPersonId: shape.status === "verified" ? person.id : null,
       });
 
       // The TypeScript side, over the row itself.
@@ -1014,15 +1003,12 @@ describe("the anti-displacement rule reaches every table", () => {
     });
     if (!card) throw new Error("setup: nitrox card not created");
     await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
     });
 
-    // No level card is on file, which used to be the whole test — so an
-    // anonymous poster could write a rung onto a diver this shop demonstrably
-    // knows. Inert while the gate ignored claims; a refusal on somebody else's
-    // typing from the moment it believed them.
     expect(
       await recordSelfDeclaredCards(db, {
         shopId: shop.id,
@@ -1095,6 +1081,7 @@ describe("self-declared cards and the booking gate", () => {
     });
     if (!verified) throw new Error("setup: card not created");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: verified.id,
       status: "verified",
@@ -1146,6 +1133,7 @@ describe("self-declared cards and the booking gate", () => {
     });
     if (!verified) throw new Error("setup: card not created");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: verified.id,
       status: "verified",
@@ -1200,11 +1188,6 @@ describe("self-declared cards and the booking gate", () => {
       },
     });
 
-    // This is the case the reversal deliberately costs: a diver who says Open
-    // Water on an Advanced charter is now told so at the sale rather than at the
-    // dock. It is the refusal H-20260803-booking-time-trip-admission wanted — the one that reaches somebody while
-    // they can still book the trip they can dive — and the notice names the
-    // trip's requirement and the shop's contact address.
     expect(decision.admitted).toBe(false);
     if (decision.admitted) return;
     expect(decision.refusal).toEqual([levelShort("advanced_open_water", "open_water")]);
@@ -1247,6 +1230,7 @@ describe("reviewCertification on a self-declared card", () => {
     if (!card) throw new Error("setup: declaration not recorded");
 
     const outcome = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -1268,6 +1252,7 @@ describe("reviewCertification on a self-declared card", () => {
     if (!card) throw new Error("setup: declaration not recorded");
 
     const outcome = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -1303,6 +1288,7 @@ describe("reviewCertification on a self-declared card", () => {
     if (!card) throw new Error("setup: declaration not recorded");
 
     const outcome = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -1334,6 +1320,7 @@ describe("reviewCertification on a self-declared card", () => {
     const off = { shopId: shop.id, certificationId: card.id, deletedByPersonId: person.id };
     expect(await deleteCertification(db, off)).toBe(true);
     const outcome = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -1361,6 +1348,7 @@ describe("reviewCertification on a self-declared card", () => {
     if (!card) throw new Error("setup: card not created");
 
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -1394,7 +1382,11 @@ describe("listCertificationSummaries", () => {
 
     await db
       .update(cards)
-      .set({ status: "verified" })
+      .set({
+        reviewedAt: sql`coalesce(reviewed_at, now())`,
+        reviewedByPersonId: sql`coalesce(reviewed_by_person_id, person_id)`,
+        status: "verified",
+      })
       .where(and(eq(cards.kind, "nitrox"), eq(cards.personId, person.id)));
     const checked = (await listCertificationSummaries(db, shop.id, [person.id])).get(person.id);
     expect(checked).toMatchObject({ nitrox: true, nitroxVerified: true });
@@ -1460,6 +1452,8 @@ describe("listCertificationSummaries", () => {
     ).toMatchObject({ level: "open_water", levelSelfDeclared: false, verifiedLevel: null });
 
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: person.id,
       kind: "level",
       shopId: shop.id,
       personId: person.id,
@@ -1786,6 +1780,8 @@ describe("the card-number constraint", () => {
 
     await expect(
       db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
         kind: "level",
         shopId: shop.id,
         personId: person.id,
@@ -1802,6 +1798,8 @@ describe("the card-number constraint", () => {
 
     await expect(
       db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
         kind: "nitrox",
         shopId: shop.id,
         personId: person.id,
@@ -1824,14 +1822,14 @@ describe("the card-number constraint", () => {
     const [claim] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     if (!claim) throw new Error("self-declaration wrote no card");
 
-    // The exact escalation the constraint exists to make impossible: a claim
-    // promoted to `verified` with no number behind it. `reviewCertification`
-    // refuses this too — the point is that the database does as well, so the
-    // refusal does not depend on one action remembering to ask.
     await expect(
       db
         .update(cards)
-        .set({ status: "verified" })
+        .set({
+          reviewedAt: sql`coalesce(reviewed_at, now())`,
+          reviewedByPersonId: sql`coalesce(reviewed_by_person_id, person_id)`,
+          status: "verified",
+        })
         .where(and(eq(cards.kind, "level"), eq(cards.id, claim.id))),
     ).rejects.toThrow();
   });
@@ -1841,6 +1839,8 @@ describe("the card-number constraint", () => {
 
     await expect(
       db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
         kind: "level",
         shopId: shop.id,
         personId: person.id,
@@ -1852,15 +1852,13 @@ describe("the card-number constraint", () => {
     ).rejects.toThrow();
   });
 
-  // Bare `btrim()` strips spaces and nothing else, so a lone tab used to satisfy
-  // it. Unreachable from the app (`cardNumberSchema` trims in JS and demands a
-  // digit) — but this constraint is the backstop, and a backstop that only holds
-  // when the layer above it already did is not one.
   it("refuses whitespace that is not a space", async () => {
     const { db, shop, person } = await joiner();
 
     await expect(
       db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
         kind: "level",
         shopId: shop.id,
         personId: person.id,

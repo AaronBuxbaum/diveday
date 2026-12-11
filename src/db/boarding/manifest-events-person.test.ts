@@ -11,6 +11,7 @@ import { createTrip } from "@/db/trips/trips";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { undoAgencyCheck } from "@/features/certifications/agency-check";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { subscribeManifestEvents } from "./manifest-events";
@@ -129,6 +130,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     });
     if (!card) throw new Error("card insert failed");
     const reviewed = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -168,7 +170,11 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-EANX",
     });
     if (!level || !specialty || !nitrox) throw new Error("card insert failed");
-    const base = { shopId: shop.id, status: "verified" } as const;
+    const base = {
+      shopId: shop.id,
+      status: "verified",
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
+    } as const;
 
     for (const review of [
       () => reviewCertification(db, { ...base, certificationId: level.id }),
@@ -196,7 +202,11 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-NX2",
     });
     if (!specialty || !nitrox) throw new Error("card insert failed");
-    const base = { shopId: shop.id, status: "verified" } as const;
+    const base = {
+      shopId: shop.id,
+      status: "verified",
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
+    } as const;
     const wreck = await reviewSpecialtyCertification(db, {
       ...base,
       certificationId: specialty.id,
@@ -244,6 +254,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     });
     if (!card) throw new Error("card insert failed");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -273,6 +284,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     });
     if (!card) throw new Error("card insert failed");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -338,6 +350,7 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     const unsubscribe = subscribeManifestEvents("another-shop", first.id, () => heard.push("x"));
     try {
       await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,
         status: "verified",

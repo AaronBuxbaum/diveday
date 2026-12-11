@@ -9,6 +9,7 @@ import {
   shops,
   tripsWithDeleted,
 } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import {
@@ -100,6 +101,7 @@ describe("received-money collection ledger", () => {
         personId: person.id,
         createdByPersonId: person.id,
         status: "paid",
+        paidAt: nowDate(),
         collection: "cash",
         currency: "jpy",
         totalCents: 12_000,
@@ -143,13 +145,14 @@ describe("received-money collection ledger", () => {
     await db.transaction((tx) => recordOrderCollection(tx, shop.id, order.id));
     await db
       .update(orders)
-      .set({ status: "paid", amountPaidCents: 12_000 })
+      .set({ status: "paid", paidAt: nowDate(), amountPaidCents: 12_000 })
       .where(eq(orders.id, order.id));
     await db.transaction((tx) => recordOrderCollection(tx, shop.id, order.id));
     await db
       .update(orders)
       .set({
         status: "refunded",
+        refundedAt: nowDate(),
         amountPaidCents: 0,
         taxCents: 0,
         passThroughCents: 0,
@@ -159,7 +162,7 @@ describe("received-money collection ledger", () => {
     await db.transaction((tx) => recordOrderCollection(tx, shop.id, order.id));
     await db
       .update(orders)
-      .set({ status: "paid", amountPaidCents: 12_000, refundedCents: 0 })
+      .set({ status: "paid", paidAt: nowDate(), amountPaidCents: 12_000, refundedCents: 0 })
       .where(eq(orders.id, order.id));
     await db.transaction((tx) => recordOrderCollection(tx, shop.id, order.id, true));
     const entries = await db.select().from(collectionEntries);
@@ -181,6 +184,7 @@ describe("received-money collection ledger", () => {
         stripeAccountId: "acct_discount",
         stripeSessionId: "cs_discount",
         status: "completed",
+        completedAt: nowDate(),
         currency: "usd",
         totalCents: 11_000,
         amountPerDiverCents: 10_000,
@@ -319,6 +323,7 @@ describe("received-money collection ledger", () => {
         stripeAccountId: "acct_replayed_tax",
         stripeSessionId: "cs_replayed_tax",
         status: "completed",
+        completedAt: nowDate(),
         currency: "usd",
         totalCents: 10_000,
         amountPerDiverCents: 10_000,

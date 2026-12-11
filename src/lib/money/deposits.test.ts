@@ -8,6 +8,7 @@ import {
   seatBalanceOwedCents,
   seatListPriceCents,
   seatMoneyTerms,
+  seatPriceRiseCents,
   withinCancellationWindow,
 } from "./deposits";
 
@@ -138,6 +139,20 @@ describe("seatListPriceCents", () => {
     expect(
       seatListPriceCents({ priceCents: 12_000, snorkelerPriceCents: null }, null, "snorkeler"),
     ).toBeNull();
+  });
+});
+
+describe("seatPriceRiseCents", () => {
+  it("says the rise between two stated prices, and nothing for a fall or no change", () => {
+    expect(seatPriceRiseCents(2_500, 12_000)).toBe(9_500);
+    expect(seatPriceRiseCents(12_000, 2_500)).toBe(0);
+    expect(seatPriceRiseCents(4_500, 4_500)).toBe(0);
+    expect(seatPriceRiseCents(0, 1)).toBe(1);
+  });
+
+  it("knows no rise when either price is unstated, rather than reading it as free", () => {
+    expect(seatPriceRiseCents(null, 12_000)).toBeNull();
+    expect(seatPriceRiseCents(2_500, null)).toBeNull();
   });
 });
 

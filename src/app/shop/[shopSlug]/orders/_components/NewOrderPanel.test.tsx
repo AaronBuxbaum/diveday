@@ -4,8 +4,8 @@ import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, tripsWithDeleted } from "@/db/schema";
-import { getShopBySlug, setShopCurrency } from "@/db/shop-setup/shops";
-import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, inputNamesIn } from "@/test/jsx-inspect";
@@ -198,7 +198,7 @@ describe("the invoice editor", () => {
 
   it("names the shop currency in the unit-price field for a JPY invoice", async () => {
     const { db, shop } = await shopThatCanBill();
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     const editor = findElements<Parameters<typeof OrderEditor>[0]>(
       await renderWith(),
       OrderEditor,

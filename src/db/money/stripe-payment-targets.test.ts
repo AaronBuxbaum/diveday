@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, orders, peopleWithRemoved } from "@/db/schema";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { findStripePaymentTarget, PaymentSourceLookupFailed } from "./stripe-payment-targets";
@@ -24,6 +25,7 @@ async function seededOrder() {
       personId: person.id,
       createdByPersonId: person.id,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 10_000,
       amountPaidCents: 10_000,

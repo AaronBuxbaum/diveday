@@ -366,6 +366,7 @@ describe("ops alerts on the queue (task 157)", () => {
         personId: customer.id,
         createdByPersonId: customer.id,
         status: "paid",
+        paidAt: nowDate(),
         currency: "usd",
         totalCents: 24_000,
         amountPaidCents: 24_000,

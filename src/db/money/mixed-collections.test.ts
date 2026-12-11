@@ -243,65 +243,6 @@ describe("mixed Stripe deposit and external balance", () => {
     ).toBe(12_000);
   });
 
-  it("keeps an exact late Stripe receipt separate from incompatible manual currency and raises a hold", async () => {
-    const f = await fixture({ onlineSettled: false });
-    await f.db.delete(collectionEntries).where(eq(collectionEntries.sourceId, f.checkout.id));
-    await f.db
-      .update(checkoutsOfEitherPurpose)
-      .set({ status: "pending", settledTotalCents: null, completedAt: null })
-      .where(eq(checkoutsOfEitherPurpose.id, f.checkout.id));
-    advanceClock();
-    await setBookingPayment(f.db, {
-      shopId: f.shop.id,
-      bookingId: f.booking.id,
-      currency: "mxn",
-      status: "deposit_paid",
-      amountCents: 7_000,
-      method: "cash",
-    });
-    advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
-    expect(
-      (
-        await f.db
-          .select()
-          .from(checkoutsOfEitherPurpose)
-          .where(eq(checkoutsOfEitherPurpose.id, f.checkout.id))
-      )[0]?.status,
-    ).toBe("completed");
-    expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
-      currency: "mxn",
-      amountCents: 7_000,
-      manualHeldCents: 7_000,
-    });
-    expect(
-      (await f.db.select().from(collectionEntries)).map((entry) => [
-        entry.currency,
-        entry.amountCents,
-      ]),
-    ).toEqual([
-      ["mxn", 7_000],
-      ["usd", 5_000],
-    ]);
-    expect(await f.db.select().from(paymentOperationIntents)).toContainEqual(
-      expect.objectContaining({
-        bookingId: f.booking.id,
-        checkoutId: f.checkout.id,
-        stripeObjectId: "cs_mixed",
-        amountCents: 5_000,
-        errorMessage: "settlement_currency_mismatch",
-        status: "started",
-      }),
-    );
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
-    expect(await f.db.select().from(paymentOperationIntents)).toHaveLength(1);
-    expect(await listUnfinished(f.db, f.shop.id, "payment_operation")).toContainEqual(
-      expect.objectContaining({
-        intent: expect.objectContaining({ errorMessage: "settlement_currency_mismatch" }),
-      }),
-    );
-  });
-
   it("refuses a cash receipt while a Stripe refund is in flight", async () => {
     const f = await fixture();
     await upsertShopStripeAccount(f.db, f.shop.id, "acct_mixed");

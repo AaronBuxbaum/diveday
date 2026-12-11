@@ -8,7 +8,7 @@ switches, integrations, the website and embeds.
 - Starting: `shop-signup.ts`, `setup-links.ts`, `setup-request-receipts/`,
   `first-run.ts` (with `setup-facts.ts`, its reads and the hide), `first-day/`.
 - Configuring: `features-page.ts`, `shop-contact-email.ts`, `shop-activity-page.ts`,
-  `website-setup.ts`, `embed-settings-page.ts`.
+  `website-setup.ts`, `embed-settings-page.ts`, `shop-currency.ts` (the currency switch).
 - Connecting: `integrations/`, `integration-backfill.ts`, `connections/`.
 
 ## Does not own
@@ -25,3 +25,6 @@ and the shop row (`src/db/shop-setup/shops.ts`).
 - Integration delivery drains after the response (`after()`), never inline; a webhook is
   HMAC-SHA256 signed per shop; a Zapier hook URL is pinned to `hooks.zapier.com`.
 - A new feature a shop could run without gets a switch, default on.
+- The shop's currency is fixed once it holds money (a payment, an order, a checkout, a trip credit
+  or a collection entry): `setShopCurrency` refuses the switch, so every stored amount is in the
+  shop's one currency.

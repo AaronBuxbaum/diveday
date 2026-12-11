@@ -33,6 +33,8 @@ async function verifiedOpenWaterDiver(db: AppDb, shopId: string) {
     .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("person insert failed");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: person.id,
     kind: "level",
     shopId,
     personId: person.id,

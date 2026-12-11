@@ -1,0 +1,5 @@
+ALTER TABLE "cards" ADD CONSTRAINT "cards_verified_has_evidence" CHECK ("status"::text <> 'verified' or "reviewed_at" is not null or "imported_at" is not null or "issued_by_shop_at" is not null);--> statement-breakpoint
+ALTER TABLE "cards" ADD CONSTRAINT "cards_review_whole" CHECK (("reviewed_at" is null) = ("reviewed_by_person_id" is null));--> statement-breakpoint
+ALTER TABLE "cards" ADD CONSTRAINT "cards_agency_verdict_whole" CHECK (("agency_check_verdict" is null) = ("agency_check_verdict_at" is null) and ("agency_check_verdict" is null) = ("agency_check_verdict_by_person_id" is null));--> statement-breakpoint
+ALTER TABLE "cards" ADD CONSTRAINT "cards_deletion_whole" CHECK (("deleted_at" is null) = ("deletion_kind" is null) and ("deleted_by_person_id" is null or "deleted_at" is not null) and ("deletion_kind"::text is distinct from 'staff' or "deleted_by_person_id" is not null));--> statement-breakpoint
+ALTER TABLE "cards" ADD CONSTRAINT "cards_issue_whole" CHECK (("issued_by_shop_at" is null) = ("issued_by_person_id" is null));

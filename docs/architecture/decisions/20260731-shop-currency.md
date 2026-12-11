@@ -75,10 +75,13 @@ a checkout must not be a cent short. Money arithmetic otherwise stays in integer
 `booking_payments`, and `refunds` each carry a `currency` column, written once from the shop
 setting in force at the time. A settled amount is evidence of what a diver was asked for and
 what they paid. Changing the shop setting never reinterprets a past amount, and no read path
-re-derives a stored row's currency from `shops.currency`. `setShopCurrency` is correspondingly
-**not** a conversion: it changes the label on future amounts and leaves every stored integer
-alone, so a shop switching `usd → jpy` reinterprets its own price list from $130.00 to ¥13,000
-and must re-check it. The settings copy says so out loud.
+re-derives a stored row's currency from `shops.currency`. `setShopCurrency`
+(`src/features/shop-setup/shop-currency.ts`) is correspondingly **not** a conversion, and it
+**refuses once the shop holds money** (a payment entry, an order, a checkout, a trip credit or a
+collection entry; amendment 2026-12-11). Before that, a switch `usd → jpy` reinterprets the
+shop's own price list from $130.00 to ¥13,000 and the settings copy says so out loud. After it,
+every stored amount is in the shop's one currency, so no reader compares a row's currency against
+the shop's.
 
 **`SHOP_CURRENCIES` is a curated list of 21, not all of ISO 4217.** It is the picker's contents.
 Every entry is somewhere dive shops actually operate, and every entry has been checked as a
@@ -145,8 +148,8 @@ Integers stay.
   accepted in exchange for not threading a currency parameter through every call site, where it
   would eventually be passed wrong.
 - Multi-currency *within* one shop is out of scope and stays out. A shop has one currency at a
-  time. Settled rows carry their own, so history across a change reads correctly, but there is
-  no way to price one trip in USD and another in EUR — and no demand for it.
+  time, fixed from its first money, so there is no way to price one trip in USD and another in
+  EUR — and no demand for it.
 
 ## References
 

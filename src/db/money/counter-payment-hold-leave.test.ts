@@ -203,7 +203,10 @@ describe("a counter payment hold that records nothing", () => {
       now: TAP,
     });
     if (!held) throw new Error("expected a hold");
-    await db.update(orders).set({ status: "void" }).where(eq(orders.id, order.id));
+    await db
+      .update(orders)
+      .set({ status: "void", voidedAt: nowDate() })
+      .where(eq(orders.id, order.id));
     await commitCounterPaymentHold(db, { shopId, heldId: held.id });
     expect(await linesOf(db, order.id)).toEqual([
       { code: "counter_payment_not_recorded", actor: staff },

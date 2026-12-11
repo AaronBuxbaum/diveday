@@ -20,7 +20,8 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
+import { setShopReviewUrl } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
@@ -30,6 +31,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { wholeCards } from "@/test/whole-card";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import {
   addCrewRecapPhoto,
@@ -110,16 +112,6 @@ describe("getRecapPageData", () => {
   });
 
   it("returns null for a canceled departure, whose bookings stay active by design (review, 2026-08-28)", async () => {
-    // The third way there is no day, and the one nothing downstream caught.
-    // `callTripBlowout` sets `trips.status = 'cancelled'` and deliberately
-    // leaves every booking `booked` — refunds are a per-booking staff decision
-    // — and `getTripWithBooked` filters the `trips` view (the soft-delete
-    // predicate) rather than the status. So an hour after a blown-out
-    // departure's scheduled return, every stranded diver's own link greeted
-    // them "Welcome back" with a dive record, a review ask and a tip ask for a
-    // dive that never left the dock. The recap *email* never had this bug —
-    // `sendRecaps` filters `eq(trips.status, "scheduled")` — so the fix is that
-    // same filter, one layer down, where both reading paths share it.
     const { db, reef, bookingId } = await recapContext();
     await db
       .update(tripsWithDeleted)
@@ -292,11 +284,9 @@ describe("getRecapPageData", () => {
 
   it("reads the shop's own currency, not the connected account's (task 35, superseding task 60)", async () => {
     const { db, shop, bookingId } = await recapContext();
-    // No Stripe account at all: the shop's column default still answers, so
-    // the tip presets have a currency before any money is connected.
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("usd");
 
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("eur");
 
     // Stripe reporting something else for the connected account is advisory
@@ -313,7 +303,7 @@ describe("getRecapPageData", () => {
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("eur");
 
     // A zero-decimal currency reaches the page as itself, undivided.
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     expect((await getRecapPageData(db, bookingId))?.currency).toBe("jpy");
   });
 
@@ -438,49 +428,51 @@ describe("the course recap's certification", () => {
     // 2. Pending: sighted but not yet confirmed.
     // 3. Imported: carried in from a spreadsheet, provenance unknown.
     // 4. Verified, this shop's — but issued from another departure.
-    await db.insert(cards).values([
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "rescue",
-        selfDeclaredAt: nowDate(),
-        status: "pending",
-      },
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "rescue",
-        identifier: "PENDING-1",
-        status: "pending",
-        issuedByShopAt: nowDate(),
-        issuedFromTripId: session.id,
-      },
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "rescue",
-        identifier: "IMPORTED-1",
-        status: "verified",
-        importedAt: nowDate(),
-      },
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "rescue",
-        identifier: "OTHER-TRIP",
-        status: "verified",
-        issuedByShopAt: nowDate(),
-        issuedFromTripId: other.id,
-      },
-    ]);
+    await db.insert(cards).values(
+      wholeCards([
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId,
+          agency: "padi",
+          level: "rescue",
+          selfDeclaredAt: nowDate(),
+          status: "pending",
+        },
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId,
+          agency: "padi",
+          level: "rescue",
+          identifier: "PENDING-1",
+          status: "pending",
+          issuedByShopAt: nowDate(),
+          issuedFromTripId: session.id,
+        },
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId,
+          agency: "padi",
+          level: "rescue",
+          identifier: "IMPORTED-1",
+          status: "verified",
+          importedAt: nowDate(),
+        },
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId,
+          agency: "padi",
+          level: "rescue",
+          identifier: "OTHER-TRIP",
+          status: "verified",
+          issuedByShopAt: nowDate(),
+          issuedFromTripId: other.id,
+        },
+      ]),
+    );
 
     expect((await getRecapPageData(db, bookingId))?.course?.certification).toBeNull();
   });

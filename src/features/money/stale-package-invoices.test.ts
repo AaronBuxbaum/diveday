@@ -70,6 +70,7 @@ async function openOrder(
       createdByPersonId: person.id,
       source: input.source ?? "public",
       status: input.status ?? "open",
+      paidAt: input.status === "paid" ? NOW : null,
       currency: "usd",
       totalCents: 30_000,
       stripeAccountId: "acct_pkg",

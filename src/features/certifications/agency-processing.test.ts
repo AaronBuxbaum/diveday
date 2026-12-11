@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cards, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard, wholeCards } from "@/test/whole-card";
 import {
   cardIsLate,
   issuedCardsForTrip,
@@ -48,24 +49,27 @@ async function fixture() {
       })),
     )
     .returning();
-  const card = (personId: string, issuedAt: Date | null) => ({
-    kind: "level" as const,
-    shopId: shop.id,
-    personId,
-    agency: "padi" as const,
-    level: "open_water" as const,
-    status: "verified" as const,
-    issuedByShopAt: issuedAt,
-    issuedFromTripId: issuedAt ? session.id : null,
-    identifier: issuedAt ? null : "OW-12345",
-  });
+  const card = (personId: string, issuedAt: Date | null) =>
+    wholeCard({
+      kind: "level" as const,
+      shopId: shop.id,
+      personId,
+      agency: "padi" as const,
+      level: "open_water" as const,
+      status: "verified" as const,
+      issuedByShopAt: issuedAt,
+      issuedFromTripId: issuedAt ? session.id : null,
+      identifier: issuedAt ? null : "OW-12345",
+    });
   const [priyaCard, tomCard, oldCard] = await db
     .insert(cards)
-    .values([
-      card(priya.id, new Date(now.getTime() - 2 * DAY_MS)),
-      card(tom.id, null),
-      card(old.id, new Date(now.getTime() - 120 * DAY_MS)),
-    ])
+    .values(
+      wholeCards([
+        card(priya.id, new Date(now.getTime() - 2 * DAY_MS)),
+        card(tom.id, null),
+        card(old.id, new Date(now.getTime() - 120 * DAY_MS)),
+      ]),
+    )
     .returning();
   const mine = new Set([priya.id, tom.id, old.id]);
   const listed = async () =>
@@ -147,28 +151,32 @@ describe("agency processing", () => {
     };
     const [nitrox] = await db
       .insert(cards)
-      .values({
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: priya.id,
-        agency: "padi",
-        status: "pending",
-        identifier: null,
-        ...issued,
-      })
+      .values(
+        wholeCard({
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: priya.id,
+          agency: "padi",
+          status: "pending",
+          identifier: null,
+          ...issued,
+        }),
+      )
       .returning();
     const [deep] = await db
       .insert(cards)
-      .values({
-        kind: "specialty",
-        shopId: shop.id,
-        personId: priya.id,
-        agency: "padi",
-        specialty: "deep",
-        status: "pending",
-        identifier: null,
-        ...issued,
-      })
+      .values(
+        wholeCard({
+          kind: "specialty",
+          shopId: shop.id,
+          personId: priya.id,
+          agency: "padi",
+          specialty: "deep",
+          status: "pending",
+          identifier: null,
+          ...issued,
+        }),
+      )
       .returning();
     const kinds = async () =>
       (await listCardsToProcess(db, shop.id))
@@ -222,6 +230,8 @@ describe("agency processing", () => {
     const { db, shop, priya, now, owner } = await fixture();
     await expect(
       db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: priya.id,
         kind: "specialty",
         shopId: shop.id,
         personId: priya.id,
@@ -273,26 +283,28 @@ describe("cards to validate", () => {
       .returning();
     const [annCard, benCard] = await db
       .insert(cards)
-      .values([
-        {
-          kind: "level" as const,
-          shopId: shop.id,
-          personId: ann.id,
-          agency: "padi" as const,
-          level: "open_water" as const,
-          status: "pending" as const,
-          identifier: "OW-777",
-        },
-        {
-          kind: "level" as const,
-          shopId: shop.id,
-          personId: ben.id,
-          agency: "ssi" as const,
-          level: "open_water" as const,
-          status: "verified" as const,
-          identifier: "OW-888",
-        },
-      ])
+      .values(
+        wholeCards([
+          {
+            kind: "level" as const,
+            shopId: shop.id,
+            personId: ann.id,
+            agency: "padi" as const,
+            level: "open_water" as const,
+            status: "pending" as const,
+            identifier: "OW-777",
+          },
+          {
+            kind: "level" as const,
+            shopId: shop.id,
+            personId: ben.id,
+            agency: "ssi" as const,
+            level: "open_water" as const,
+            status: "verified" as const,
+            identifier: "OW-888",
+          },
+        ]),
+      )
       .returning();
     const mine = async () =>
       (await listCardsToValidate(db, shop.id)).filter((row) =>
@@ -302,7 +314,13 @@ describe("cards to validate", () => {
       ["Ann Validate", "OW-777"],
     ]);
     expect(benCard.status).toBe("verified");
-    await db.update(cards).set({ deletedAt: now }).where(eq(cards.id, annCard.id));
+    await db
+      .update(cards)
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: now,
+      })
+      .where(eq(cards.id, annCard.id));
     expect(await mine()).toEqual([]);
   });
 });

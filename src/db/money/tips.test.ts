@@ -9,9 +9,9 @@ import {
   integrationEvents,
   paymentOperationIntents,
 } from "@/db/schema";
-import { setShopCurrency } from "@/db/shop-setup/shops";
-import { setShopFeature } from "@/db/shop-setup/shops.test-support";
+import { reseedShopMoneyInCurrency, setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -175,7 +175,7 @@ describe("startTipCheckout", () => {
 
   it("charges in the shop's own currency, not the connected account's and not a hardcoded usd", async () => {
     const { db, shop, bookingId } = await tipContext();
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     // Stripe reports something else for the connected account. That stays
     // advisory (`stripeCurrencyMismatch` surfaces it in settings) and must
     // never override what the shop declared.
@@ -197,7 +197,7 @@ describe("startTipCheckout", () => {
 
   it("never divides a zero-decimal currency by 100, and bounds it by value", async () => {
     const { db, shop, bookingId } = await tipContext();
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     expect(await getTipCurrencyForBooking(db, bookingId)).toBe("jpy");
 
     // ¥1,000 is 1000 minor units, not 100,000 — the divisor comes from the
@@ -220,18 +220,17 @@ describe("startTipCheckout", () => {
     expect(Number.isInteger(maxCents)).toBe(true);
   });
 
-  it("keeps a settled tip's own currency after the shop switches", async () => {
+  it("fixes the shop's currency once a tip settled in it", async () => {
     const { db, shop, bookingId } = await tipContext();
-    await setShopCurrency(db, shop.id, "eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
     const started = await startTipCheckout(db, tipInput(bookingId, 2000), fakeCheckout());
     expect(started.ok).toBe(true);
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
     await markCheckoutPaidBySessionId(db, row.stripeSessionId);
 
-    await setShopCurrency(db, shop.id, "jpy");
+    expect(await setShopCurrency(db, shop.id, "jpy")).toBe("money-exists");
     const settled = await getLatestTipForBooking(db, shop.id, bookingId);
-    // A settled amount is evidence, never re-read through today's setting.
     expect(settled?.currency).toBe("eur");
     expect(settled?.totalCents).toBe(2000);
   });

@@ -464,11 +464,6 @@ export function MoneyCard({
           value: <span className="tabular-nums">{row.value}</span>,
         }))}
       />
-      {money.otherCurrencySeats > 0 ? (
-        <p className={`pb-4 text-sm text-muted ${CARD_INSET}`}>
-          {t("trips.clock.wrapped.otherCurrency", { count: money.otherCurrencySeats })}
-        </p>
-      ) : null}
     </TripCard>
   );
 }

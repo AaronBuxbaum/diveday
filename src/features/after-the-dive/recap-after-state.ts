@@ -357,7 +357,9 @@ async function whatsNextFor(
     };
   }
   if (!shop.divePackagesEnabled || data.visitCount < PACKAGE_VISIT_COUNT) return null;
-  const pkg = (await listDivePackages(db, shop.id)).find((row) => packageOnSale(row, now));
+  const pkg = (await listDivePackages(db, shop.id)).find((row) =>
+    packageOnSale(row, shop.timezone, now),
+  );
   if (!pkg) return null;
   return {
     title: pkg.name,

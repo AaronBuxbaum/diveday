@@ -137,11 +137,6 @@ describe("commitContactImport", () => {
   it("normalizes the phone on the update branch too, not only on insert", async () => {
     const { db, shop } = ctx;
     const importer = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
-    // First file has no phone, so the second one lands through `applyUpdate`
-    // rather than the insert. A CSV is where somebody else's export arrives,
-    // and a bare national column is the ordinary shape it arrives in — stored
-    // bare, its meaning would follow the shop's address field
-    // (src/db/people/person-phone.ts).
     await commitContactImport(
       db,
       shop.id,
@@ -460,6 +455,8 @@ describe("commitContactImport", () => {
       .values({ shopId: rival.id, fullName: "Rival Rae", email: "shared.import@example.com" })
       .returning();
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: rivalDiver.id,
       kind: "specialty",
       shopId: rival.id,
       personId: rivalDiver.id,

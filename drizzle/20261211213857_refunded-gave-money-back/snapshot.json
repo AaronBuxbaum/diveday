@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0c7dc8f0-323d-48da-b08d-5bb3b90d8a34",
+  "prevIds": [
+    "b12400ff-93f7-41bd-a98f-c90172ab2161"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_refunded_gave_money_back",
+        "n|ck|public.orders.orders_refunded_gave_money_back",
+        "e|ck|public.orders.orders_refunded_gave_money_back",
+        "n|con|public.orders.orders_refunded_gave_money_back"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.refunded_cents"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_refunded_gave_money_back",
+        "value": "\"status\"::text <> 'refunded' or \"refunded_cents\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

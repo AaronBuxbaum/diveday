@@ -10,6 +10,7 @@ import { createPerson } from "@/db/people/people";
 import { bookings as bookingsTable } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
@@ -69,6 +70,7 @@ describe("a card review undone after the diver boarded", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     const reviewed = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

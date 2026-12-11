@@ -99,12 +99,13 @@ export function checkoutSeatTerms(
   return {
     depositCents: charge?.isDeposit ? charge.amountCents : null,
     otherSeatOffers: offeredParticipantTypes(trip).flatMap((type) => {
-      if (isDiver(type)) return [];
+      const fareCents = participantPriceCents(trip, type);
+      if (isDiver(type) || fareCents === null) return [];
       const seat = seatCheckoutCharge(trip, null, type);
       return [
         {
           type: type as NonDiverParticipantType,
-          fareCents: participantPriceCents(trip, type) ?? 0,
+          fareCents,
           depositCents: seat?.isDeposit ? seat.amountCents : null,
         },
       ];
@@ -128,6 +129,11 @@ export function seatListPriceCents(
 ): number | null {
   if (isDiver(type)) return perDiverBookingPriceCents(trip, course);
   return participantPriceCents(trip, type);
+}
+
+export function seatPriceRiseCents(before: number | null, after: number | null): number | null {
+  if (before === null || after === null) return null;
+  return Math.max(after - before, 0);
 }
 
 /**

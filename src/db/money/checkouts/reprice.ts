@@ -1,6 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
+import { getShopTaxEnabled } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
 import {
   bookings,
@@ -21,7 +21,6 @@ type CurrentCharge = {
   amountPerDiverCents: number;
   totalCents: number;
   isDeposit: boolean;
-  currency: string;
   taxEnabled: boolean;
   passThroughCents: number;
   /** The percent this attempt would hand Stripe, or null for no percent discount. */
@@ -51,8 +50,6 @@ type CurrentCharge = {
  *   out loud.
  * - `totalCents` — party size and this diver's priced gear, which the trip fee
  *   alone cannot see.
- * - `currency` — 18000 of one currency's minor unit is not 18000 of another's
- *   (docs ADR 20260731-shop-currency).
  *
  * **The promotion comparison is deliberately one-directional.** A caller that
  * resolved a code (`promotionCode` present) is compared strictly: a session
@@ -91,13 +88,12 @@ function quotesCurrentTripCharge(
   existing: BookingCheckout,
   current: Pick<
     CurrentCharge,
-    "amountPerDiverCents" | "isDeposit" | "currency" | "taxEnabled" | "passThroughCents"
+    "amountPerDiverCents" | "isDeposit" | "taxEnabled" | "passThroughCents"
   >,
 ): boolean {
   return (
     existing.amountPerDiverCents === current.amountPerDiverCents &&
     existing.isDeposit === current.isDeposit &&
-    existing.currency === current.currency &&
     existing.taxEnabled === current.taxEnabled &&
     existing.passThroughCents === current.passThroughCents
   );
@@ -172,7 +168,6 @@ export async function retirePendingCheckoutIfRepriced(
   const charge = checkoutCharge(tripRow.trip, tripRow.course);
   if (charge === null) return existing;
 
-  const currency = await getShopCurrency(db, shopId);
   const taxEnabled = await getShopTaxEnabled(db, shopId);
   const [{ diverCount }] = await db
     .select({ diverCount: sql<number>`count(*)` })
@@ -182,7 +177,6 @@ export async function retirePendingCheckoutIfRepriced(
     quotesCurrentTripCharge(existing, {
       amountPerDiverCents: charge.amountCents,
       isDeposit: charge.isDeposit,
-      currency,
       taxEnabled,
       passThroughCents: passThroughTotalCents(
         parsePassThroughFee((await getShopById(db, shopId))?.passThroughFee),

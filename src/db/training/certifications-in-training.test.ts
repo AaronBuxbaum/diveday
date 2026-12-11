@@ -16,7 +16,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
-import { nowMs } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 
@@ -126,6 +126,8 @@ describe("a fun dive after the course that certifies for it", () => {
 
     // The card the instructor issues is what clears it, as for anyone else.
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: student.personId,
       kind: "level",
       shopId: shop.id,
       personId: student.personId,
@@ -160,6 +162,8 @@ describe("a fun dive after the course that certifies for it", () => {
       });
       if (!seat.ok) throw new Error(`seed booking refused: ${seat.reason}`);
       await db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: seat.personId,
         kind: "level",
         shopId: shop.id,
         personId: seat.personId,

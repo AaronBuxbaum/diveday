@@ -21,6 +21,7 @@ import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/mone
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -271,9 +272,6 @@ export const divePackageEntitlements = pgTable(
       .on(table.shopId, table.personId)
       .where(sql`${table.consumedAt} is null`),
     index("dive_package_entitlements_order_idx").on(table.orderId),
-    // A booking may consume one row per tank; the booking transaction is the
-    // concurrency boundary, so this remains a lookup index rather than a
-    // uniqueness constraint.
     index("dive_package_entitlements_booking_idx").on(table.bookingId),
     // Consumed and unconsumed are the only two shapes; a row carrying one half
     // of the pair is a bug that would read as "used by nobody" or "used at no
@@ -781,6 +779,7 @@ export const orders = pgTable(
     check("orders_amount_paid_nonnegative", sql`${table.amountPaidCents} >= 0`),
     check("orders_refunded_nonnegative", sql`${table.refundedCents} >= 0`),
     check("orders_auto_void_failures_nonnegative", sql`${table.autoVoidFailures} >= 0`),
+    ...orderLifecycleChecks(table),
     /**
      * A Stripe invoice carries all three ids. Money taken at the counter
      * carries none, or, when it settled an invoice already sent, that invoice's three ids and never
@@ -1076,6 +1075,7 @@ export const checkoutsOfEitherPurpose = pgTable(
     ),
     index("booking_checkouts_stripe_payment_intent_idx").on(table.stripePaymentIntentId),
     check("booking_checkouts_refunded_nonnegative", sql`${table.refundedCents} >= 0`),
+    checkoutCompletedStamped(table),
     index("booking_checkouts_shop_trip_idx").on(table.shopId, table.tripId),
     check("booking_checkouts_amount_per_diver_nonnegative", sql`${table.amountPerDiverCents} >= 0`),
     check("booking_checkouts_total_nonnegative", sql`${table.totalCents} >= 0`),

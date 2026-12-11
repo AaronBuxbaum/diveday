@@ -5,6 +5,7 @@ import { createTrip } from "@/db/trips/trips";
 import { createTripSeries } from "@/db/trips/trips-series";
 import { createDiver } from "@/features/people/divers/store";
 import { similarDepartures } from "@/lib/bookings/similar-departures";
+import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking } from "./bookings";
@@ -35,6 +36,8 @@ describe("the run's next date is gated at the sale like a direct visit (issue #2
     const person = await createDiver(db, { shopId: shop.id, fullName: "Tamsin Reef", email });
     if (!person) throw new Error("diver setup failed");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: person.id,
       kind: "level",
       shopId: shop.id,
       personId: person.id,

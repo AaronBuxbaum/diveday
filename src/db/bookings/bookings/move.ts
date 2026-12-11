@@ -39,7 +39,7 @@ import { hasArrived } from "@/lib/boarding/presence";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
-import { seatListPriceCents } from "@/lib/money/deposits";
+import { seatListPriceCents, seatPriceRiseCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
@@ -92,8 +92,8 @@ export type MoveBookingOutcome =
       toTripId: string;
       /** When the diver was last told to come: the old departure's start. */
       previousStartsAt: Date;
-      /** A paid seat whose new departure lists higher owes this. Said, never collected. */
-      owedCents: number;
+      /** A paid seat whose new departure lists higher owes this; null when either states no price. */
+      owedCents: number | null;
     }
   | { ok: false; reason: Exclude<MoveBookingRefusal, "trip_prerequisite"> }
   | { ok: false; reason: "trip_prerequisite"; refusal: TripAdmissionRefusal };
@@ -434,13 +434,13 @@ async function moveBookingIn(
     participantType: booking.participantType,
   });
 
-  let owedCents = 0;
   const payment = await getBookingPayment(tx, shopId, booking.id);
-  if (isCapturedPaymentStatus(payment?.status)) {
-    const before = seatListPriceCents(source, null, booking.participantType) ?? 0;
-    const after = seatListPriceCents(target, null, booking.participantType);
-    if (after !== null && after > before) owedCents = after - before;
-  }
+  const owedCents = isCapturedPaymentStatus(payment?.status)
+    ? seatPriceRiseCents(
+        seatListPriceCents(source, null, booking.participantType),
+        seatListPriceCents(target, null, booking.participantType),
+      )
+    : 0;
   // A pending checkout quoted the old departure's price. Withdrawn, as a
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.

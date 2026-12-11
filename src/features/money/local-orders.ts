@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import {
   ancillaryFingerprint,
   ancillaryTotals,
@@ -261,7 +262,7 @@ export async function recordLocalOrderReceipt(
           : invalid;
       if (
         order.collection !== "local_invoice" ||
-        order.status !== "open" ||
+        !orderTransitionAllowed(order.status, "paid", "counter") ||
         order.amountPaidCents !== 0 ||
         order.counterReceipt ||
         (input.taxCents ?? 0) + input.tipCents + order.passThroughCents > order.totalCents
@@ -337,23 +338,23 @@ export async function voidLocalOrder(
       await boundLockWaits(tx);
       if (!(await canPersonManageOrders(tx, input.shopId, input.actorPersonId))) return invalid;
       const [locked] = await tx
-        .select({ id: orders.id })
+        .select({ id: orders.id, status: orders.status, collection: orders.collection })
         .from(orders)
         .where(and(eq(orders.id, input.orderId), eq(orders.shopId, input.shopId)))
         .for("update");
-      if (!locked || !(await canPersonManageOrders(tx, input.shopId, input.actorPersonId)))
+      if (
+        !locked ||
+        locked.collection !== "local_invoice" ||
+        locked.status === "void" ||
+        !orderTransitionAllowed(locked.status, "void", "counter") ||
+        !(await canPersonManageOrders(tx, input.shopId, input.actorPersonId))
+      )
         return invalid;
+      const now = nowDate();
       const [order] = await tx
         .update(orders)
-        .set({ status: "void", updatedAt: nowDate() })
-        .where(
-          and(
-            eq(orders.id, input.orderId),
-            eq(orders.shopId, input.shopId),
-            eq(orders.collection, "local_invoice"),
-            eq(orders.status, "open"),
-          ),
-        )
+        .set({ status: "void", voidedAt: now, updatedAt: now })
+        .where(eq(orders.id, locked.id))
         .returning();
       if (!order) return invalid;
       const [actor] = await tx

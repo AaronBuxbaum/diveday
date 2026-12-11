@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { collectionEntries, orders, peopleWithRemoved } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { type DisputeEvent, recordStripeDispute } from "./payment-disputes";
 
@@ -40,6 +41,7 @@ it("takes a lost dispute's amount back out of the order's collected volume", asy
       personId: person.id,
       createdByPersonId: person.id,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 12_000,
       amountPaidCents: 12_000,

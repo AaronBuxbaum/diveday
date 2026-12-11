@@ -10,6 +10,7 @@ import {
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCards } from "@/test/whole-card";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -96,17 +97,19 @@ describe("getCourseLadder", () => {
       })
       .returning();
     await db.insert(cards).values(
-      [cy, di].map((p) => ({
-        kind: "level" as const,
-        shopId: shop.id,
-        personId: p.id,
-        agency: "padi" as const,
-        level: "open_water" as const,
-        status: "verified" as const,
-        issuedByShopAt: new Date(now.getTime() - 29 * DAY_MS),
-        issuedFromTripId: pastEntry.id,
-        issuedByPersonId: staff.id,
-      })),
+      wholeCards(
+        [cy, di].map((p) => ({
+          kind: "level" as const,
+          shopId: shop.id,
+          personId: p.id,
+          agency: "padi" as const,
+          level: "open_water" as const,
+          status: "verified" as const,
+          issuedByShopAt: new Date(now.getTime() - 29 * DAY_MS),
+          issuedFromTripId: pastEntry.id,
+          issuedByPersonId: staff.id,
+        })),
+      ),
     );
     await db.insert(bookings).values(seat(nextAdvanced.id, di.id));
 
@@ -214,16 +217,18 @@ describe("getCourseLadder", () => {
     });
     // Gus, Hal and Ida certified Open Water here; Gus also has an imported Rescue card.
     await db.insert(cards).values(
-      [gus, hal, ida].map((p) => ({
-        kind: "level" as const,
-        shopId: shop.id,
-        personId: p.id,
-        agency: "padi" as const,
-        level: "open_water" as const,
-        status: "verified" as const,
-        issuedByShopAt: new Date(now.getTime() - 29 * DAY_MS),
-        issuedFromTripId: pastEntry.id,
-      })),
+      wholeCards(
+        [gus, hal, ida].map((p) => ({
+          kind: "level" as const,
+          shopId: shop.id,
+          personId: p.id,
+          agency: "padi" as const,
+          level: "open_water" as const,
+          status: "verified" as const,
+          issuedByShopAt: new Date(now.getTime() - 29 * DAY_MS),
+          issuedFromTripId: pastEntry.id,
+        })),
+      ),
     );
     await db.insert(cards).values({
       kind: "level",

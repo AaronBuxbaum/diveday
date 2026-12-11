@@ -6,7 +6,9 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard } from "@/test/whole-card";
 import {
   reverseCertificationReview,
   reverseSpecialtyReview,
@@ -47,14 +49,16 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const identifier = `KIND-${values.kind}-${values.status}-${crypto.randomUUID().slice(0, 8)}`;
     const [row] = await db
       .insert(cards)
-      .values({
-        ...values,
-        agency: "padi",
-        identifier,
-        ...(values.kind === "level" ? { level: "rescue" as const } : {}),
-        ...(values.kind === "specialty" ? { specialty: "deep" as const } : {}),
-        ...(values.status === "verified" ? { reviewedAt: nowDate() } : {}),
-      })
+      .values(
+        wholeCard({
+          ...values,
+          agency: "padi",
+          identifier,
+          ...(values.kind === "level" ? { level: "rescue" as const } : {}),
+          ...(values.kind === "specialty" ? { specialty: "deep" as const } : {}),
+          ...(values.status === "verified" ? { reviewedAt: nowDate() } : {}),
+        }),
+      )
       .returning();
     if (!row) throw new Error("card did not insert");
     return row;
@@ -74,6 +78,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "pending" });
 
     const outcome = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: nitrox.id,
       status: "verified",
@@ -88,6 +93,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const level = await insertCard(db, { shopId, personId, kind: "level", status: "pending" });
 
     const outcome = await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: level.id,
       status: "verified",

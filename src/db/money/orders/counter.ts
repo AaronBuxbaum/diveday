@@ -11,6 +11,7 @@ import { activityEventsAllAudiences, orderLineItems, orders, people, shops } fro
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { ancillaryTotals } from "@/lib/money/purchase-lines";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -617,6 +618,7 @@ export async function settleCounterClaim(
   collection: OrderCollection,
   paidAt?: Date,
 ): Promise<Order | null> {
+  if (!orderTransitionAllowed(current.status, "paid", "counter")) return null;
   const now = nowDate();
   const [updated] = await tx
     .update(orders)
@@ -729,7 +731,11 @@ export async function voidPaidCounterOrder(
       .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
       .for("update");
     if (!current) return { ok: false, reason: "not_found" };
-    if (!isVoidableCounterOrder(current)) return { ok: false, reason: "not_voidable" };
+    if (
+      !isVoidableCounterOrder(current) ||
+      !orderTransitionAllowed(current.status, "void", "counter")
+    )
+      return { ok: false, reason: "not_voidable" };
     const now = nowDate();
     const [updated] = await tx
       .update(orders)

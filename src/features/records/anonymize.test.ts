@@ -39,6 +39,7 @@ import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
@@ -1201,6 +1202,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         shopId: shop.id,
         tripId,
         status: "completed",
+        completedAt: nowDate(),
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_pre_column",
         stripeCustomerId: null,
@@ -1308,12 +1310,6 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: traveller.id })
       .returning({ id: bookings.id });
     if (!theirSeat) throw new Error("fixture insert failed");
-    // Her address, nobody's seat but Theo's. The sole-occupant sweep cannot see
-    // this row — the booking join reaches nothing of hers — so the address
-    // sweep is the only statement that touches it, and while it nulled only
-    // `customer_email` the hosted page minted for her stayed live and
-    // reusable: `startBookingCheckout` hands an unexpired `pending` row's
-    // `checkout_url` to whoever starts checkout on Theo's seat next.
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({

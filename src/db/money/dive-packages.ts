@@ -62,12 +62,14 @@ export async function listDivePackages(db: DbExecutor, shopId: string) {
  */
 export async function listPackagesOnSale(db: DbExecutor, shopId: string, now = nowDate()) {
   const [shop] = await db
-    .select({ on: shops.divePackagesEnabled })
+    .select({ on: shops.divePackagesEnabled, timezone: shops.timezone })
     .from(shops)
     .where(eq(shops.id, shopId))
     .limit(1);
   if (!shop?.on) return [];
-  return (await listDivePackages(db, shopId)).filter((pkg) => packageOnSale(pkg, now));
+  return (await listDivePackages(db, shopId)).filter((pkg) =>
+    packageOnSale(pkg, shop.timezone, now),
+  );
 }
 
 /**
@@ -153,7 +155,12 @@ export async function grantPackageEntitlements(
     purchasedAt?: Date;
   },
 ) {
-  const expiresAt = entitlementExpiry(input.validUntil);
+  const [shop] = await db
+    .select({ timezone: shops.timezone })
+    .from(shops)
+    .where(eq(shops.id, input.shopId));
+  if (!shop) return [];
+  const expiresAt = entitlementExpiry(input.validUntil, shop.timezone);
   return db
     .insert(divePackageEntitlements)
     .values(
@@ -408,14 +415,14 @@ export async function countDivesSpentOnBooking(
  */
 export async function packageDivesForBooking(
   db: DbExecutor,
-  input: { shopId: string; personId: string; bookingId: string },
+  input: { shopId: string; personId: string; bookingId: string; timeZone: string },
   now = nowDate(),
 ): Promise<{ left: number; usedHere: number; groups: PackageDiveGroup[] }> {
   const [held, usedHere] = await queryAll(db, [
     () => listSpendableEntitlements(db, input.shopId, input.personId),
     () => countDivesSpentOnBooking(db, input.shopId, input.bookingId),
   ]);
-  const groups = packageDiveGroups(held, now);
+  const groups = packageDiveGroups(held, input.timeZone, now);
   return { left: groups.reduce((sum, group) => sum + group.count, 0), usedHere, groups };
 }
 

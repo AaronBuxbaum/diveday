@@ -215,11 +215,6 @@ describe("upsertExecutedDive", () => {
  */
 describe("upsertExecutedDive — the observed species", () => {
   it("records any species DiveDay carries, not only the ones the site is known for", async () => {
-    // Bounding this to
-    // the site's field guide had it backwards: a guide is at most eight faces a
-    // shop names because that reef shows them *reliably*, so it holds the blue
-    // tang and not the eagle ray — and the eagle ray is the whole reason
-    // anybody writes a sighting down.
     const { db, shop, owner, trip } = await logFixture();
     const [site] = await db
       .select({ id: diveSites.id })
@@ -727,6 +722,8 @@ describe("peopleWhoDivedBefore", () => {
     bookingId: string,
   ): Promise<void> {
     await ctx.db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: ctx.personId,
       kind: "level",
       shopId: ctx.shop.id,
       personId: ctx.personId,

@@ -280,7 +280,6 @@
     "courseFormPaperCopy": "No se registró. Marca que tienes la copia firmada en papel.",
     "courseFormDate": "No se registró. La fecha del papel no puede ser posterior a hoy.",
     "courseFormEnded": "Esta sesión ya terminó, así que no se puede registrar un formulario en papel.",
-    "paymentCurrency": "Este recibo usa una moneda distinta de la moneda actual del centro. Registra el nuevo pago por separado en Pedidos.",
     "paymentRefundAmount": "Indica el importe devuelto, mayor que cero y no superior al dinero externo que aún se conserva.",
     "detailsFinished": "El plan de esta salida ahora es de solo lectura.",
     "bookingRemovedCreditReturned": "Reserva eliminada. Se devolvió su crédito promocional para salidas."
@@ -1344,7 +1343,6 @@
       "rentalGuests": "{amount} · {count, plural, one {# participante} other {# participantes}}",
       "owed": "Pendiente",
       "nothingOwed": "Nada",
-      "otherCurrency": "{count, plural, one {# plaza pagó} other {# plazas pagaron}} en otra moneda; no se cuentan aquí.",
       "followUp": "Hacer seguimiento",
       "seen": "Visto",
       "species": "{count, plural, one {# especie} other {# especies}}",
