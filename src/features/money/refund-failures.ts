@@ -6,7 +6,7 @@ import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
-import type { BookingCheckout, Order } from "@/db/schema/index";
+import type { BookingCheckout, Order, PaymentStatus } from "@/db/schema/index";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -289,6 +289,16 @@ async function restoreRefundedSeat(
   return seat.bookingId;
 }
 
+function seatStatusAfterFailedRefund(
+  seatStatus: PaymentStatus,
+  checkout: Pick<BookingCheckout, "refundedCents" | "isDeposit">,
+  reversedCents: number,
+): PaymentStatus {
+  if (checkout.refundedCents - reversedCents > 0) return "partly_refunded";
+  if (seatStatus === "paid" || seatStatus === "deposit_paid") return seatStatus;
+  return checkout.isDeposit ? "deposit_paid" : "paid";
+}
+
 async function reverseOnCheckout(
   db: DbExecutor,
   checkout: BookingCheckout,
@@ -347,7 +357,7 @@ async function reverseOnCheckout(
         await setBookingPayment(tx, {
           shopId: current.shopId,
           bookingId: seat.bookingId,
-          status: isCapturedPaymentStatus(seat.status) ? seat.status : "partly_refunded",
+          status: seatStatusAfterFailedRefund(seat.status, current, reversed),
           amountCents:
             (isCapturedPaymentStatus(seat.status) ? (seat.amountCents ?? 0) : 0) + reversed,
           manualHeldCents: seat.manualHeldCents,
