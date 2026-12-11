@@ -1,6 +1,3 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { getAuth } from "@/db/accounts/auth";
 import { gearStatusLabels } from "@/i18n/gear-labels";
 import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -18,13 +15,6 @@ import type { CommandPaletteCopy } from "./search/CommandPalette";
  * `ShopNav.tsx` so the root not-found, which is in every route's client graph,
  * reaches the palette without the sidebar, tab bar and identity menu beside it.
  */
-
-export async function signOutAction() {
-  "use server";
-  const auth = await getAuth();
-  await auth.api.signOut({ headers: await headers() });
-  redirect("/");
-}
 
 /**
  * The one word each staff destination goes by, and the headline the page it

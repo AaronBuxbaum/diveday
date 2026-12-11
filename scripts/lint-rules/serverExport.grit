@@ -7,15 +7,15 @@
 language js
 
 pattern before_sign_in() {
-  r".*src/app/(?:sign-in|email-sign-in|forgot-password|get-set-up|onboard|groups)/actions\.ts|.*src/app/actions/(?:set-locale|passkeys|demo)\.ts"
+  r".*src/app/(?:sign-in|email-sign-in|forgot-password|get-set-up|onboard|groups)/actions\.ts|.*src/app/actions/(?:set-locale|passkeys|demo)\.ts|.*src/components/sign-out-action\.ts"
 }
 
 pattern written_before_sign_in() {
-  r"(?s)export\s+(?:async\s+function|const)\s+(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction)\b.*"
+  r"(?s)export\s+(?:async\s+function|const)\s+(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction|signOutAction)\b.*"
 }
 
 pattern declares_before_sign_in_name() {
-  r"(?s)(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction)\b.*"
+  r"(?s)(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction|signOutAction)\b.*"
 }
 
 pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
@@ -47,7 +47,7 @@ or {
         }
       }
     },
-    register_diagnostic(span=$export, message="serverExport: an export of a \"use server\" file is a declaration. A staff action is export const x = defineAction({ gate, input, run }) or defineAnswer (src/features/platform/server-action.ts), which reads the shop from the session and builds paths with ctx.path(); an action behind a link or on a shop's public pages is defineTokenAction or defineTokenAnswer with a door (src/features/platform/token-action.ts). Types may be exported; helpers stay unexported.", severity="error")
+    register_diagnostic(span=$export, message="serverExport: an export of a 'use server' file is a declaration. A staff action is export const x = defineAction({ gate, input, run }) or defineAnswer (src/features/platform/server-action.ts), which reads the shop from the session and builds paths with ctx.path(); an action behind a link or on a shop's public pages is defineTokenAction or defineTokenAnswer with a door (src/features/platform/token-action.ts). Types may be exported; helpers stay unexported.", severity="error")
   },
   or {
     JsFunctionDeclaration(id=$name, parameters=$params),
@@ -61,5 +61,10 @@ or {
     $program <: use_server_file(),
     $params <: r"(?s).*\bshopSlug\b.*",
     register_diagnostic(span=$name, message="serverExport: this action runs before sign-in and takes a shopSlug from the browser, which can name any shop. Move the slug-taking work behind a defineTokenAction or defineTokenAnswer with publicDoor (src/features/platform/token-action.ts), which looks the shop up from the bound slug, or a staff declaration that reads it from the session.", severity="error")
+  },
+  JsDirective() as $inline where {
+    $inline <: r"[\"']use server[\"'];?",
+    $inline <: within JsFunctionBody(),
+    register_diagnostic(span=$inline, message="serverExport: a 'use server' directive inside a function makes an endpoint no declaration reads. Write the action in a 'use server' file as a defineAction or defineAnswer declaration (src/features/platform/server-action.ts), or defineTokenAction behind a door (src/features/platform/token-action.ts); one that runs before or without a session is a hand-written export in a file this rule names.", severity="error")
   }
 }

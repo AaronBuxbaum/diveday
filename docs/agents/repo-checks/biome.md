@@ -129,3 +129,9 @@ Refuses an import, a re-export or a member read of `dispatchDueIntegrationDelive
 ## eventScope and the mark door
 
 `eventScope` also reads the two mark tables `markWithNewer` (`src/db/boarding/roll-call-order.ts`) hands back. The pair stays under one name ending in `Marks` (`const dockMarks = markWithNewer(seatMarks, "dock")`), and each query reads `dockMarks.mark` or `dockMarks.newer`, so a read of either names the shop like any other event-table read; a destructured pair, another name, a copy of one half, or `.mark` read straight off the call is refused. Tests: `scripts/lint-rules/eventScope.mark-door.test.mjs`.
+
+## serverExport inside a function, and messages with quotes
+
+`serverExport` also refuses a `"use server"` directive inside a function body, anywhere under `src` (tests excluded): an inline action is an endpoint no declaration reads, so it goes in a `"use server"` file as a declaration. The one that was inline, the staff sign-out, is now `src/components/sign-out-action.ts`, a hand-written export the rule names beside the other actions that run without a session. Tests: `scripts/lint-rules/serverExport.inline.test.mjs`.
+
+A `\"` inside a `register_diagnostic` message garbles the rest of the message as Biome prints it (`"use seve\" file is a declaa	io`), so a message quotes with single quotes. Four rules (`eventScope`, `fakeLink`, `sentryImports`, `serverExport`) had printed garbled messages; `scripts/lint-rules/grit-messages.test.mjs` refuses an escaped double quote in any message and proves one quoted word prints whole.

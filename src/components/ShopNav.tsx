@@ -14,7 +14,7 @@ import {
   staffNavSections,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
-import { commandPaletteCopy, signOutAction } from "./command-palette-props";
+import { commandPaletteCopy } from "./command-palette-props";
 import {
   type NavBlockedCount,
   type ShopSectionNavCopy,
@@ -23,6 +23,7 @@ import {
 } from "./ShopSectionNav";
 import { CommandPalette, type SettingsShortcut } from "./search/CommandPalette";
 import type { PaletteTodayBoat } from "./search/palette-start-rows";
+import { signOutAction } from "./sign-out-action";
 
 /**
  * The words both forms of the section nav read — the sidebar and the phone's

@@ -66,6 +66,6 @@ or {
   JsVariableDeclarator(id=$door, initializer=JsInitializerClause(expression=$call)) where {
     $call <: `markWithNewer($_, $_)`,
     not $door <: r"\w+Marks",
-    register_diagnostic(span=$door, message="eventScope: keep markWithNewer's pair under one name ending in Marks (const dockMarks = markWithNewer(seatMarks, \"dock\")) and read dockMarks.mark and dockMarks.newer at each query. A destructured or other name hides both tables from this rule.", severity="error")
+    register_diagnostic(span=$door, message="eventScope: keep markWithNewer's pair under one name ending in Marks (const dockMarks = markWithNewer(seatMarks, 'dock')) and read dockMarks.mark and dockMarks.newer at each query. A destructured or other name hides both tables from this rule.", severity="error")
   }
 }
