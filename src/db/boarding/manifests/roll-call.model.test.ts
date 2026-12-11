@@ -59,16 +59,23 @@ type World = {
 
 const isGuest = (subject: Subject): subject is Guest => subject !== "crew";
 
-function doorsFrom(state: State, checkpoints: readonly Checkpoint[], desk: boolean): Door[] {
+function doorsFrom(
+  state: State,
+  checkpoints: readonly Checkpoint[],
+  desk: boolean,
+  marked: readonly Subject[],
+): Door[] {
   return SUBJECTS.flatMap((subject): Door[] => {
     const person = state[subject];
     const marks = checkpoints.flatMap((checkpoint): Door[] =>
-      person[checkpoint] === null
-        ? [
-            { kind: "mark", subject, checkpoint, word: "aboard" },
-            { kind: "mark", subject, checkpoint, word: "ashore" },
-          ]
-        : [{ kind: "undo", subject, checkpoint }],
+      !marked.includes(subject)
+        ? []
+        : person[checkpoint] === null
+          ? [
+              { kind: "mark", subject, checkpoint, word: "aboard" },
+              { kind: "mark", subject, checkpoint, word: "ashore" },
+            ]
+          : [{ kind: "undo", subject, checkpoint }],
     );
     const deskDoors: Door[] =
       desk && isGuest(subject) && person.gone === null
@@ -90,6 +97,17 @@ function stillOut(person: Person): boolean {
     person.after_dive_1 === "ashore" ||
     (person.departure === "aboard" && person.after_dive_1 !== "aboard")
   );
+}
+
+function railRefusal(state: State, door: RailDoor): "not_ready" | null {
+  const boardingAtDeparture =
+    door.kind === "mark" && door.word === "aboard" && door.checkpoint === "departure";
+  const blocked = door.subject === "unsigned guest" || state[door.subject].gone === "turn away";
+  return boardingAtDeparture && blocked ? "not_ready" : null;
+}
+
+function writesOffADiverNotBack(state: State, door: Door): boolean {
+  return door.kind === "no-show" && state[door.subject].after_dive_1 === "ashore";
 }
 
 async function take(
@@ -124,6 +142,7 @@ async function take(
           });
     const trail = JSON.stringify({ state, door });
     if (outcome.ok) expect(onTheWater(person), trail).toBe(false);
+    if (writesOffADiverNotBack(state, door)) expect(outcome.ok, trail).toBe(false);
     if (!outcome.ok) return { accepted: false, state, ids };
     return { accepted: true, ...put(door.subject, { ...person, gone: door.kind }) };
   }
@@ -142,10 +161,10 @@ async function take(
   const outcome = isGuest(door.subject)
     ? await recordRollCall(inside, { ...common, bookingId: world.bookingIds[door.subject] })
     : await recordCrewRollCall(inside, { ...common, personId: world.crewId });
+  expect(outcome.ok ? null : outcome.reason, JSON.stringify({ state, door })).toBe(
+    railRefusal(state, door),
+  );
   if (!outcome.ok) return { accepted: false, state, ids };
-  if (door.kind === "mark" && door.word === "aboard" && door.checkpoint === "departure") {
-    expect(door.subject, JSON.stringify({ state, door })).not.toBe("unsigned guest");
-  }
   const word: Word = door.kind === "undo" ? null : door.word;
   return {
     accepted: true,
@@ -187,7 +206,7 @@ async function expectManifestAgrees(inside: AppDb, world: World, state: State) {
   return afterDive.completeness.complete;
 }
 
-async function openTheBoat(boardedFirst: boolean) {
+async function openTheBoat(boardedFirst: readonly Subject[]) {
   const { db, shop } = ctx;
   const startsAt = new Date(nowMs() + 48 * 60 * MINUTE);
   const trip = await createTrip(db, {
@@ -242,30 +261,30 @@ async function openTheBoat(boardedFirst: boolean) {
   const noIds = { departure: null, after_dive_1: null };
   let start: State = { "ready guest": nobody, "unsigned guest": nobody, crew: nobody };
   let startIds: EventIds = { "ready guest": noIds, "unsigned guest": noIds, crew: noIds };
-  if (boardedFirst) {
+  if (boardedFirst.length > 0) {
     const events = await seedRollCallEvidence(
       db,
-      [
-        ...GUESTS.map((guest) => ({ bookingId: bookingIds[guest] })),
-        { subjectKind: "crew" as const, crewPersonId: crewId },
-      ].map((subject) => ({
-        ...subject,
-        shopId: shop.id,
-        tripId: trip.id,
-        recordedByPersonId: world.recorderId,
-        status: "boarded" as const,
-        checkpoint: "departure",
-        source: "live" as const,
-        occurredAt: new Date(nowMs() - 5 * MINUTE),
-      })),
+      boardedFirst
+        .map((subject) =>
+          isGuest(subject)
+            ? { bookingId: bookingIds[subject] }
+            : { subjectKind: "crew" as const, crewPersonId: crewId },
+        )
+        .map((subject) => ({
+          ...subject,
+          shopId: shop.id,
+          tripId: trip.id,
+          recordedByPersonId: world.recorderId,
+          status: "boarded" as const,
+          checkpoint: "departure",
+          source: "live" as const,
+          occurredAt: new Date(nowMs() - 5 * MINUTE),
+        })),
     );
-    const aboard: Person = { ...nobody, departure: "aboard" };
-    start = { "ready guest": aboard, "unsigned guest": aboard, crew: aboard };
-    startIds = {
-      "ready guest": { ...noIds, departure: events[0]?.id ?? null },
-      "unsigned guest": { ...noIds, departure: events[1]?.id ?? null },
-      crew: { ...noIds, departure: events[2]?.id ?? null },
-    };
+    boardedFirst.forEach((subject, index) => {
+      start = { ...start, [subject]: { ...nobody, departure: "aboard" } };
+      startIds = { ...startIds, [subject]: { ...noIds, departure: events[index]?.id ?? null } };
+    });
   }
   return { world, start, startIds };
 }
@@ -273,29 +292,35 @@ async function openTheBoat(boardedFirst: boolean) {
 async function walkRollCall(options: {
   checkpoints: readonly Checkpoint[];
   desk: boolean;
-  boardedFirst: boolean;
+  boardedFirst: readonly Subject[];
+  marked?: readonly Subject[];
   maxDepth?: number;
 }) {
   const { world, start, startIds } = await openTheBoat(options.boardedFirst);
+  const everyoneBoardedFirst = options.boardedFirst.length === SUBJECTS.length;
   let reportedAllBack = 0;
+  let refusedWriteOffs = 0;
   const walked = await walkEveryState<State, Door, EventIds>({
     db: ctx.db,
     start,
     startReal: startIds,
     maxDepth: options.maxDepth,
-    steps: (state) => doorsFrom(state, options.checkpoints, options.desk),
+    steps: (state) =>
+      doorsFrom(state, options.checkpoints, options.desk, options.marked ?? SUBJECTS),
     take: async (inside, { state, real }, door) => {
       const outcome = await take(inside, world, state, real, door);
+      if (writesOffADiverNotBack(state, door)) refusedWriteOffs += 1;
       if (outcome.accepted) {
         const allBack = await expectManifestAgrees(inside, world, outcome.state);
         const nobodyOut = SUBJECTS.every((subject) => !stillOut(outcome.state[subject]));
-        if (options.boardedFirst) expect(allBack, JSON.stringify(outcome.state)).toBe(nobodyOut);
+        const trail = JSON.stringify(outcome.state);
+        if (everyoneBoardedFirst) expect(allBack, trail).toBe(nobodyOut);
         if (allBack) reportedAllBack += 1;
       }
       return { accepted: outcome.accepted, state: outcome.state, real: outcome.ids };
     },
   });
-  return { ...walked, reportedAllBack };
+  return { ...walked, refusedWriteOffs, reportedAllBack };
 }
 
 describe("roll call on one boat, checked against a model in every reachable state", () => {
@@ -303,13 +328,14 @@ describe("roll call on one boat, checked against a model in every reachable stat
     const walked = await walkRollCall({
       checkpoints: ["departure"],
       desk: true,
-      boardedFirst: false,
+      boardedFirst: [],
       maxDepth: 3,
     });
 
     expect(walked).toMatchInlineSnapshot(`
       {
         "refused": 58,
+        "refusedWriteOffs": 0,
         "reportedAllBack": 0,
         "states": 72,
         "steps": 260,
@@ -321,15 +347,56 @@ describe("roll call on one boat, checked against a model in every reachable stat
     const walked = await walkRollCall({
       checkpoints: ["after_dive_1"],
       desk: false,
-      boardedFirst: true,
+      boardedFirst: SUBJECTS,
     });
 
     expect(walked).toMatchInlineSnapshot(`
       {
         "refused": 0,
+        "refusedWriteOffs": 0,
         "reportedAllBack": 3,
         "states": 27,
         "steps": 108,
+      }
+    `);
+  }, 60_000);
+
+  it("refuses the desk a no-show for a diver the crew recorded not back after a dive", async () => {
+    const walked = await walkRollCall({
+      checkpoints: ["after_dive_1"],
+      desk: true,
+      boardedFirst: ["ready guest", "crew"],
+      maxDepth: 2,
+    });
+
+    expect(walked.refusedWriteOffs).toBeGreaterThan(0);
+    expect(walked).toMatchInlineSnapshot(`
+      {
+        "refused": 22,
+        "refusedWriteOffs": 2,
+        "reportedAllBack": 0,
+        "states": 33,
+        "steps": 80,
+      }
+    `);
+  }, 60_000);
+
+  it("never reports the boat all back while a guest has no departure mark", async () => {
+    const walked = await walkRollCall({
+      checkpoints: ["after_dive_1"],
+      desk: false,
+      boardedFirst: ["ready guest", "crew"],
+      marked: ["ready guest", "crew"],
+    });
+
+    expect(walked.reportedAllBack).toBe(0);
+    expect(walked).toMatchInlineSnapshot(`
+      {
+        "refused": 0,
+        "refusedWriteOffs": 0,
+        "reportedAllBack": 0,
+        "states": 9,
+        "steps": 24,
       }
     `);
   }, 60_000);
