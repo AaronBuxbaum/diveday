@@ -67,6 +67,7 @@
       "Bash(pnpm exec tsc *)"
     ],
     "deny": [
+      "EnterWorktree",
       "Read(.env.local)",
       "Read(.env.manual)",
       "Read(.env.vercel)",
