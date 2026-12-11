@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   bookings,
@@ -191,6 +191,7 @@ describe("saving the waiver template", () => {
       signerName: person.fullName,
       agreed: true,
       medicalAnswers: clearAnswers,
+      now,
     });
     return { db, shop, template, staff };
   }
@@ -327,6 +328,7 @@ describe("saving the waiver template", () => {
       signerName: staff.person.fullName,
       agreed: true,
       medicalAnswers: clearAnswers,
+      now,
     });
 
     const [trip] = await db
@@ -659,6 +661,7 @@ describe("saving the waiver template", () => {
         signerName: name,
         agreed: true,
         medicalAnswers: clearAnswers,
+        now,
       });
       return { person, trip };
     };
@@ -717,6 +720,7 @@ describe("saving the waiver template", () => {
       signerName: "Blown Out",
       agreed: true,
       medicalAnswers: clearAnswers,
+      now,
     });
 
     const sailing = await standingWaiverExposure(db, shop.id, now);
@@ -734,16 +738,19 @@ describe("saving the waiver template", () => {
 
   it("counts nobody as boarding soon when no departure falls inside the horizon", async () => {
     const { db, shop } = await signedContext();
-    // Ninety days *before* the seeded schedule, so the window [now, now+7d]
-    // closes long before the first departure. Moving `now` forward would not
-    // do it — the window travels with it and keeps finding departures.
-    //
-    // The validity check is a lower bound (`signedAt > now - validity`), so
-    // every signature still stands from here, which is the half that makes
-    // this a test of the horizon rather than of signature ageing.
-    const beforeTheSeason = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-    const early = await standingWaiverExposure(db, shop.id, beforeTheSeason);
-    expect(early.divers).toBeGreaterThan(0);
-    expect(early.boardingSoon).toBe(0);
+    const window = operationalWindow(now);
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          gte(tripsWithDeleted.startsAt, window.from),
+          lte(tripsWithDeleted.startsAt, window.to),
+        ),
+      );
+    const quiet = await standingWaiverExposure(db, shop.id, now);
+    expect(quiet.divers).toBeGreaterThan(0);
+    expect(quiet.boardingSoon).toBe(0);
   });
 });
