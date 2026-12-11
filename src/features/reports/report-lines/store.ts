@@ -90,7 +90,6 @@ export type MonthMoneyDetail = {
   counterTaxIncludedCents: number;
 };
 
-/** Same set the roster and every other report figure count as "on the boat". */
 const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
 /** An order the shop still holds money on; a fully refunded one holds none. */
 const KEPT_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
