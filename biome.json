@@ -567,6 +567,10 @@
     },
     {
       "includes": ["e2e/**/*.spec.ts"],
+      "plugins": ["./scripts/lint-rules/testBudget.grit"]
+    },
+    {
+      "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {
           "style": {

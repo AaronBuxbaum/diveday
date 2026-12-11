@@ -49,7 +49,7 @@ red run. Each rule names what enforces it; the reasoning and the incidents are i
   ```
   Seed data is not copy: import its constant or quote fewer words.
 - **A test's budget is one call with its measured reason**: `test.slow()` or `test.setTimeout()`,
-  never both (the later one replaces the first). Each CI shard's summary lists the tests over half
+  never both (Biome rule `testBudget`). Each CI shard's summary lists the tests over half
   their own budget, and annotates those over 80% on their line (`scripts/e2e-budget-report.mjs`,
   #1906).
 - **An HTTP contract takes the `request` fixture**, not a page: a redirect read with

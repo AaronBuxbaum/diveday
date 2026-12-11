@@ -158,3 +158,7 @@ Refuses `<anything>.notFound()` under `src/app/(token)` (tests excluded), which 
 ## trackerDoor
 
 Refuses `runBounded`, `readBounded`, `runBoundedAsync` or `captureBoundedAsync` spawning `gh` with an argument array that starts `"issue"` or `"pr"`, in `scripts/**/*.mjs` outside tests and `scripts/tracker.mjs`. Those subcommands go through GitHub's GraphQL API, which answers 403 in Claude Code's cloud containers; `createTracker()` speaks REST through `gh api`. Tests: `scripts/lint-rules/trackerDoor.test.mjs`.
+
+## testBudget
+
+Refuses `test.slow()` and `test.setTimeout()` inside the body of one `test(…)` in `e2e/**/*.spec.ts`. The later call replaces the first, so a test carrying both states two budgets and keeps one; the CI shard summary judges each test against the budget it actually ran with (`scripts/e2e-budget-report.mjs`). Tests: `scripts/lint-rules/testBudget.test.mjs`.

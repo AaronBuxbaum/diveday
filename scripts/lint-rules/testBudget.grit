@@ -1,0 +1,8 @@
+// A test's time budget is one call: test.slow() or test.setTimeout(), never both in one test.
+language js
+
+`test($name, $body)` where {
+  $body <: contains `test.slow($...)`,
+  $body <: contains `test.setTimeout($...)`,
+  register_diagnostic(span=$name, message="testBudget: a test's budget is one call with its measured reason, test.slow() or test.setTimeout(ms), never both: the later call replaces the first, so one of the two stated reasons is false (.claude/rules/e2e.md).", severity="error")
+}
