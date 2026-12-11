@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, isNull, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { isNewerMark, markWithNewer } from "@/db/boarding/roll-call-order";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
@@ -45,8 +45,7 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
   const referrerPerson = alias(people, "buddy_credit_referrer_person");
   const prior = alias(tripCreditEntries, "buddy_credit_prior");
   const priorSeat = alias(bookings, "buddy_credit_prior_seat");
-  const dock = alias(seatMarks, "buddy_credit_dock");
-  const newerDock = alias(seatMarks, "buddy_credit_newer_dock");
+  const { mark: dock, newer: newerDock } = markWithNewer(seatMarks, "buddy_credit_dock");
   const backBefore = new Date(now.getTime() - rungOffsetMs("back_grace_over"));
 
   const alreadyCredited = db

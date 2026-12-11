@@ -1,0 +1,59 @@
+language js
+
+pattern mark_table() { r"(?:seatMarks|crewMarks|rollCallEventsBothSubjects)" }
+
+pattern mark_source() {
+  or {
+    mark_table(),
+    `$_.$named` where { $named <: mark_table() }
+  }
+}
+
+pattern order_column() { r"(?:occurredAt|createdAt|seq)" }
+
+pattern mark_order_column() {
+  `$marks.$column` where { $marks <: mark_source(), $column <: order_column() }
+}
+
+or {
+  or {
+    `$direction($column)` where { $direction <: r"(?:asc|desc)", $column <: mark_order_column() },
+    `$comparison($left, $right)` where {
+      $comparison <: r"(?:gt|lt|gte|lte)",
+      or {
+        $left <: `$marks.seq` where { $marks <: mark_source() },
+        $right <: `$marks.seq` where { $marks <: mark_source() },
+        and {
+          $left <: mark_order_column(),
+          $right <: `$_.$other` where { $other <: order_column() }
+        }
+      }
+    },
+    `$_.orderBy($columns)` where {
+      $columns <: contains mark_order_column() as $bare where {
+        not $bare <: within `$wrap($_)` where { $wrap <: r"(?:asc|desc)" }
+      }
+    },
+    JsTemplateExpression(tag=`sql`) as $template where {
+      $template <: contains JsTemplateElement(expression=$column) where {
+        $column <: mark_order_column(),
+        or { $column <: `$_.seq`, $template <: r"(?is).*\}\s+(?:asc|desc)\b.*" }
+      }
+    }
+  } as $ordering where {
+    register_diagnostic(span=$ordering, message="markOrder: order roll-call marks through @/db/boarding/roll-call-order: orderBy(...newestMarkFirst(marks)) or oldestMarkFirst(marks) for a timeline, auditMarkFirst(marks) for an audit trail, isNewerMark(newer, older) in a no-newer-mark anti-join; in memory, compareMarkOrder from @/lib/boarding/roll-call. A hand-written order is how seq goes missing and a diver reads as back aboard.", severity="error")
+  },
+  `alias($marks, $_)` as $copy where {
+    $marks <: mark_source(),
+    register_diagnostic(span=$copy, message="markOrder: alias a roll-call view through markWithNewer(marks, name) from @/db/boarding/roll-call-order, which hands back the mark and the newer mark of a no-newer-mark anti-join together, so every alias stays where its order is kept.", severity="error")
+  },
+  or {
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=$copy)) where {
+      $copy <: mark_source()
+    },
+    JsAssignmentExpression(right=$copy) where { $copy <: mark_source() },
+    JsNamedImportSpecifier(name=$copy) where { $copy <: mark_table() }
+  } where {
+    register_diagnostic(span=$copy, message="markOrder: name seatMarks, crewMarks and rollCallEventsBothSubjects at the read itself, under their own names. A copy in a variable or a renamed import hides the order columns from this rule.", severity="error")
+  }
+}

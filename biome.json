@@ -403,6 +403,23 @@
       "plugins": ["./scripts/lint-rules/seatLock.grit"]
     },
     {
+      "includes": [
+        "src/db/**/*.ts",
+        "src/db/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/schema/**",
+        "!src/db/boarding/roll-call-order.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/markOrder.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

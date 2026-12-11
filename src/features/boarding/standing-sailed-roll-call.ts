@@ -1,6 +1,5 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { isNewerMark, markWithNewer } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
 import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
 
@@ -15,10 +14,8 @@ import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
  * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
-  const diver = alias(seatMarks, "sailed_diver_event");
-  const newerDiver = alias(seatMarks, "newer_sailed_diver_event");
-  const crew = alias(crewMarks, "sailed_crew_event");
-  const newerCrew = alias(crewMarks, "newer_sailed_crew_event");
+  const { mark: diver, newer: newerDiver } = markWithNewer(seatMarks, "sailed_diver_event");
+  const { mark: crew, newer: newerCrew } = markWithNewer(crewMarks, "sailed_crew_event");
 
   const diverHasNewerAtCheckpoint = db
     .select({ one: sql`1` })
