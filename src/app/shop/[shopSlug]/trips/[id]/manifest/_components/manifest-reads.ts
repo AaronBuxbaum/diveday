@@ -11,13 +11,14 @@ import {
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
 import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
-import { departureBoatSafetyOfManifest, departureKitRecord } from "@/db/safety/boat-safety";
+import { departureKitRecord } from "@/db/safety/boat-safety";
 import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
 import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { listCatchUpSince } from "@/db/trips/trip-read-marks";
 import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";
 import { diveParticipationForTrip } from "@/features/after-the-dive/dive-participation";
 import { latestDeckCounts } from "@/features/boarding/deck-counts";
+import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
 import { readOfflineManifestRosterWithWindows } from "@/features/boarding/offline-manifest-snapshots";
 import { openSnagsForTrip } from "@/features/crew-and-boats/boat-snags";
 import { departureVessels } from "@/features/crew-and-boats/boats";

@@ -8,7 +8,6 @@ import { latestServiceClocks } from "@/db/gear/gear";
 import { queryAll } from "@/db/platform/query-helpers";
 import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
-import { manifestPhysicalCounts, type TripManifest } from "@/lib/boarding/manifests";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import {
@@ -19,7 +18,6 @@ import {
   boatPaperNotices,
   boatSafetyNotices,
   boatSnapshotNotices,
-  departureCrewCount,
   departureSafetyDate,
   expiredBoatSafetyNotices,
   isLifeSafetyKitKind,
@@ -291,24 +289,6 @@ export async function departureBoatSafetyFor(
     crew: input.crew,
     onDate,
     today: calendarDateInTimezone(input.now, input.timeZone),
-  });
-}
-
-export function departureBoatSafetyOfManifest(
-  db: DbExecutor,
-  shopId: string,
-  departure: TripManifest,
-  input: { boatId?: string | null; timeZone: string; now: Date },
-): Promise<DepartureBoatSafety | null> {
-  return departureBoatSafetyFor(db, shopId, {
-    tripId: departure.trip.id,
-    boatId: input.boatId,
-    startsAt: departure.trip.startsAt,
-    timeZone: input.timeZone,
-    now: input.now,
-    passengers: { booked: departure.summary.totalDivers, boarded: departure.summary.boarded },
-    persons: manifestPhysicalCounts(departure),
-    crew: departureCrewCount(departure.crew),
   });
 }
 

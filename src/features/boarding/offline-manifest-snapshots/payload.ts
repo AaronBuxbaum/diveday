@@ -8,10 +8,10 @@ import {
   listChecklistItems,
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { departureBoatSafetyOfManifest } from "@/db/safety/boat-safety";
 import { bookings, tripAssignments } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
+import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import { depthWarningText } from "@/i18n/depth-labels";
