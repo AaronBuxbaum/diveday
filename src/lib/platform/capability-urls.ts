@@ -14,7 +14,7 @@
  * replayable credential, never an identifier safe to leave in telemetry.
  *
  * Exported for `src/app/observability.test.ts`, which asserts this list against the
- * `src/app/<prefix>/[token]` directories actually on disk. Keeping the two in
+ * `src/app/(token)/<prefix>/[token]` directories actually on disk. Keeping the two in
  * agreement by review alone is what let `/unsubscribe/[token]` ship
  * unredacted — it was the tenth such route and had never been added here — so
  * the filesystem, not this array and not a prose list in a runbook, is the

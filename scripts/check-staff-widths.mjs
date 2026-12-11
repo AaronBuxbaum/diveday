@@ -11,7 +11,7 @@ import process from "node:process";
  * each page spelled its own `<main>` at one of five widths, so the heading's
  * left edge and the header actions' right edge moved on every tab change.
  *
- * Two things fail here:
+ * Three things fail here:
  *
  * 1. A `max-w-<n>xl` in a staff `page.tsx` or `loading.tsx` that is not on
  *    the allowlist below. Each entry bounds something inside a page (a
