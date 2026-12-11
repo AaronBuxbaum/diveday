@@ -253,8 +253,7 @@ async function moveBookingIn(
           eq(bookings.shopId, shopId),
           eq(bookings.tripId, fromTripId),
         ),
-      )
-      .limit(1),
+      ),
   );
   if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
   // **A seat the desk turned away moves too** (layer 3 review, dde-2 #3):
@@ -596,8 +595,7 @@ export async function moveParty(
               eq(bookings.tripId, fromTripId),
               seatNotCancelled,
             ),
-          )
-          .limit(1),
+          ),
       );
       const followers = lead
         ? await lockSeatRows(

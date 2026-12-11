@@ -113,7 +113,7 @@ export async function confirmBookingIdentity(
             isNotNull(bookings.identityUnconfirmedAt),
           ),
         ),
-    ).limit(1);
+    );
     if (!held) return null;
     const carry = heldContactCarry(held, input.heldContact);
     if (carry === "differs") return "contact_differs" as const;
@@ -464,8 +464,7 @@ export async function splitBookingIdentity(
               isNotNull(bookings.identityUnconfirmedAt),
               seatNotCancelled,
             ),
-          )
-          .limit(1),
+          ),
         { of: bookings },
       );
       if (!booking) return { refused: "not_held" as const };

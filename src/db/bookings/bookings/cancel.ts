@@ -271,8 +271,7 @@ export async function selfCancelBooking(
           partyLeadBookingId: bookings.partyLeadBookingId,
         })
         .from(bookings)
-        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-        .limit(1),
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
     );
     if (!row) return { ok: false, reason: "not_found" };
     if (row.status === "cancelled") return { ok: false, reason: "already_cancelled" };

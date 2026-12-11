@@ -192,8 +192,7 @@ export async function addPartySeat(
           groupHoldUntil: bookings.groupHoldUntil,
         })
         .from(bookings)
-        .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
-        .limit(1),
+        .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId))),
     );
     if (
       !lead ||
