@@ -482,6 +482,18 @@
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/waivers/waiver-records.ts",
+        "!src/db/seed/**",
+        "!src/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/waiverWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
         "!**/*.d.ts",
         "!**/*.test.*",
         "!**/*.test-support.*",
