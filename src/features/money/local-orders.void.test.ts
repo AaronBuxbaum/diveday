@@ -61,3 +61,11 @@ it("leaves a staff-only line on the payer's record when an order is voided", asy
   ).toMatchObject({ ok: false });
   expect(await lines()).toHaveLength(1);
 });
+
+it("refuses to void an order that does not exist", async () => {
+  const { db, shop } = context;
+  const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+  expect(
+    await voidLocalOrder(db, { shopId: shop.id, orderId: randomUUID(), actorPersonId: owner }),
+  ).toMatchObject({ ok: false });
+});

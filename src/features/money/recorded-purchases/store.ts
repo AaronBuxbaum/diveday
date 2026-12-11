@@ -113,12 +113,9 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
         ? ({ ok: true, order } as const)
         : invalid;
     const amountPaidCents = order.amountPaidCents - input.amountCents;
+    const next = amountPaidCents === 0 ? "refunded" : "partly_refunded";
     if (
-      !orderTransitionAllowed(
-        order.status,
-        amountPaidCents === 0 ? "refunded" : "partly_refunded",
-        "counter",
-      ) ||
+      !orderTransitionAllowed(order.status, next, "counter") ||
       order.refundedCents !== input.expectedRefundedCents ||
       input.amountCents > order.amountPaidCents
     )
@@ -159,7 +156,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
     const [updated] = await tx
       .update(orders)
       .set({
-        status: amountPaidCents === 0 ? "refunded" : "partly_refunded",
+        status: next,
         amountPaidCents,
         refundedCents: order.refundedCents + input.amountCents,
         taxCents: remaining.taxCents,

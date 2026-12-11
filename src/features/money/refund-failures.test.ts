@@ -349,6 +349,16 @@ describe("what recordStripeRefundFailure ignores", () => {
     ).toEqual({ status: "not_found" });
   });
 
+  it("a failure of nothing on a refunded order", async () => {
+    const { db, shop, order } = await paidOrder();
+    await refundOrder(db, shop.id, order.id, invoicing("re_order"));
+    expect(await recordStripeRefundFailure(db, failure("re_order", "pi_order", 0))).toEqual({
+      status: "not_recorded",
+    });
+    const [after] = await db.select().from(orders).where(eq(orders.id, order.id));
+    expect(after).toMatchObject({ status: "refunded", amountPaidCents: 0 });
+  });
+
   it("a failure of money DiveDay never counted as refunded", async () => {
     const { db, order } = await paidOrder();
     expect(await recordStripeRefundFailure(db, failure("re_z", "pi_order", 20_000))).toEqual({
