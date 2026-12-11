@@ -87,7 +87,7 @@ const STRUCTURED_OUTCOMES = [
   "low_confidence",
   "error",
 ] as const;
-export type StructuredOutcome = (typeof STRUCTURED_OUTCOMES)[number];
+type StructuredOutcome = (typeof STRUCTURED_OUTCOMES)[number];
 
 export type StructuredResult<T> = {
   readonly value: T | null;

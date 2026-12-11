@@ -408,7 +408,7 @@ export async function createTrip(db: DbExecutor, input: NewTrip) {
 }
 
 /** {@link createTripOrRefusal}'s refusal: the hull is in the yard on `firstDay`, a day it would hold. */
-export type TripBoatOutOfService = { refusal: "boat_out_of_service"; firstDay: CalendarDate };
+type TripBoatOutOfService = { refusal: "boat_out_of_service"; firstDay: CalendarDate };
 
 /**
  * **The builder's add: a new departure, unless its hull is in the yard** on a

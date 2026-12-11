@@ -236,7 +236,7 @@ export async function scrubBookingRows(
  * pointer and everything else stand. The crew credential snapshot is a
  * different question (the legal hold) and is not touched here.
  */
-export async function redactBoardingSnapshots(
+async function redactBoardingSnapshots(
   tx: AppTransaction,
   shopId: string,
   bookingIds: readonly string[],

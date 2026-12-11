@@ -43,7 +43,7 @@ import { liveTrip } from "./trips-live";
  * - **Correction**: an undo appends an `undone` word; nothing is edited or
  *   deleted, and both words go on the departure's activity trail too.
  */
-export type DiveNotMadeRefusal =
+type DiveNotMadeRefusal =
   | "trip_unavailable"
   | "not_crew"
   | "boat_not_left"

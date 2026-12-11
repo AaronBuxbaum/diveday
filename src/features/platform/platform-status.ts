@@ -20,7 +20,7 @@
 /** Each thing the page reports on, in the order it is shown. */
 export const PLATFORM_COMPONENTS = ["serving", "database"] as const;
 
-export type PlatformComponentId = (typeof PLATFORM_COMPONENTS)[number];
+type PlatformComponentId = (typeof PLATFORM_COMPONENTS)[number];
 
 /**
  * `up` — checked just now and answering.

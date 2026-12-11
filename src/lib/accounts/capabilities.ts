@@ -12,7 +12,7 @@ import {
 export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;
 
 /** The most a group list's link can live: a list is made for a trip up to a year out. */
-export const GROUP_LINK_CEILING_MS = 400 * DAY_MS;
+const GROUP_LINK_CEILING_MS = 400 * DAY_MS;
 
 /** A signed-in diver stays signed in for half a year on that device. */
 export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;

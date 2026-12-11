@@ -33,7 +33,7 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
  */
 
 /** How many waiting reviews one queue visit reads, so a backlog is worked off a page at a time. */
-export const REVIEW_FLAGS_PER_VISIT = 10;
+const REVIEW_FLAGS_PER_VISIT = 10;
 
 type Commented = { readonly id: string; readonly comment: string | null };
 

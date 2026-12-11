@@ -37,7 +37,7 @@ import { MINUTE_MS } from "@/lib/time/clock";
  */
 
 /** What a recognised keyword is asking for. Matches the `inbound_keyword_intent` pgEnum. */
-export type ReplyKeywordIntent = "cancel" | "move" | "late";
+type ReplyKeywordIntent = "cancel" | "move" | "late";
 
 export type ReplyKeywordParse =
   | { kind: "intent"; intent: ReplyKeywordIntent }

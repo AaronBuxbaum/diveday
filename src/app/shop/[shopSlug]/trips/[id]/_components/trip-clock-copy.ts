@@ -10,7 +10,7 @@ export type PhaseStripCopy = {
 };
 
 /** A phase's name, in full. */
-export function clockPhaseName(t: StaffTranslator, phase: ClockPhase): string {
+function clockPhaseName(t: StaffTranslator, phase: ClockPhase): string {
   return t(`trips.clock.phases.${phase}`);
 }
 

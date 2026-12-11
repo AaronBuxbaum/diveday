@@ -57,7 +57,7 @@ export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
  * keyed by person. Formatted here, where plurals resolve; a row with nothing
  * all week gets no line, because the empty row is already the fact.
  */
-export function personTotalsWords(week: StaffWeek, t: StaffTranslator): Record<string, string> {
+function personTotalsWords(week: StaffWeek, t: StaffTranslator): Record<string, string> {
   const lines: Record<string, string> = {};
   for (const person of week.people) {
     const totals = personWeekTotals(person);

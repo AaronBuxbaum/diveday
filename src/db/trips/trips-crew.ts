@@ -120,7 +120,7 @@ export async function getTripCrewIds(db: AppDb, shopId: string, tripId: string):
 }
 
 /** One crew member the move would put somewhere they cannot be. */
-export type CrewMoveConflict = {
+type CrewMoveConflict = {
   personId: string;
   fullName: string;
   /** The other departure they are on, for a clash; absent for a blackout. */
@@ -948,7 +948,7 @@ export type TripCrewChange = {
  * bundle, and none of those four has a sentence a staffer would act on
  * differently.
  */
-export type TripCrewRefusal = "crew_clash" | "refused";
+type TripCrewRefusal = "crew_clash" | "refused";
 
 /** What one crew change did, and — when it did nothing — why. */
 export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefusal };
@@ -1312,7 +1312,7 @@ export async function changeTripCrew(
 }
 
 /** Why a crew move was turned down: the assign refusals, plus the two only a move has. */
-export type CrewMoveRefusal =
+type CrewMoveRefusal =
   | TripCrewRefusal
   | "not_on_crew"
   | "same_departure"

@@ -22,7 +22,7 @@ import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 /** How far back Today looks for a thank-you, in days. */
 export const CREW_THANKS_DAYS = 14;
 /** The most thank-yous Today shows at once. */
-export const CREW_THANKS_SHOWN = 2;
+const CREW_THANKS_SHOWN = 2;
 
 /** One thank-you as the crew member reads it; `text` is null for a one-tap thanks with no line. */
 export type CrewThanksLine = { text: string | null; tripTitle: string; startsAt: Date };

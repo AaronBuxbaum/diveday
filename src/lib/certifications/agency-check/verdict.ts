@@ -30,7 +30,7 @@ export function agencyCheckLast(row: {
 }
 
 /** How long a kept verdict keeps a card out of a "Check all": a day. */
-export const AGENCY_CHECK_RECENT_MS = 24 * 60 * 60 * 1000;
+const AGENCY_CHECK_RECENT_MS = 24 * 60 * 60 * 1000;
 
 /** Whether a card's kept verdict is recent enough that a "Check all" passes over it. */
 export function checkedRecently(last: AgencyCheckLast | null | undefined, nowMs: number): boolean {

@@ -6,7 +6,7 @@ import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { applyFormFields } from "./apply-form-fields";
 import { KEPT_PREFIX, keptTypedKey } from "./kept-typed-scope";
 
-export { keptTypedKey, keptTypedScope } from "./kept-typed-scope";
+export { keptTypedKey } from "./kept-typed-scope";
 
 /** A refusal comes back in a second; anything older is a different visit. */
 const KEPT_FOR_MS = 10 * MINUTE_MS;

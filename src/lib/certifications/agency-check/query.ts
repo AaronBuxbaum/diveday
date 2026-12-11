@@ -202,7 +202,7 @@ export function agencyCheckLookup(input: {
  * A full name as a lookup form's two boxes: the first word, and the last.
  * Null for no name at all; a one-word name has an empty last name.
  */
-export function splitFullName(fullName: string): { firstName: string; lastName: string } | null {
+function splitFullName(fullName: string): { firstName: string; lastName: string } | null {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
   return {
@@ -227,7 +227,7 @@ export function alternateNameSplit(
 }
 
 /** Longest a name box typed by the staffer may be, as the extension's own check. */
-export const NAME_OVERRIDE_MAX_LENGTH = 100;
+const NAME_OVERRIDE_MAX_LENGTH = 100;
 
 /**
  * A name the staffer typed for "Try another spelling", or null when it is not

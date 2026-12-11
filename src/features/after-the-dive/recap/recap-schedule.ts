@@ -14,8 +14,8 @@ import { rungTime } from "@/lib/trips/departure-clock";
  * (or the original scheduled time, whichever is later). Measured from the click,
  * not from the departure, so it is not a rung.
  */
-export const RECAP_UNPAUSE_DELAY_HOURS = 1;
-export const RECAP_UNPAUSE_DELAY_MS = RECAP_UNPAUSE_DELAY_HOURS * HOUR_MS;
+const RECAP_UNPAUSE_DELAY_HOURS = 1;
+const RECAP_UNPAUSE_DELAY_MS = RECAP_UNPAUSE_DELAY_HOURS * HOUR_MS;
 
 /**
  * Calculates the target automatic recap delivery timestamp:

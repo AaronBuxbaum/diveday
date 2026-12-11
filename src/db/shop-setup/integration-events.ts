@@ -44,9 +44,9 @@ import { nowDate } from "@/lib/time/clock";
  * carries the blanked row rather than reproducing a name the diver asked us to
  * forget.
  */
-export type OrderIntegrationCustomer = { id: string; name: string; email: string | null };
+type OrderIntegrationCustomer = { id: string; name: string; email: string | null };
 
-export type OrderIntegrationPayload = {
+type OrderIntegrationPayload = {
   /**
    * What sold (ADR 20261014-checkouts-reach-integrations):
    * a staff `order`, a diver's online booking `checkout`, or a post-dive

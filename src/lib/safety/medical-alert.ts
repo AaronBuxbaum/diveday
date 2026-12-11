@@ -70,7 +70,7 @@ function fold(raw: string | null | undefined): string {
     .normalize("NFC");
 }
 
-export type MedicalAlertRefusal = "too_long" | "control_character";
+type MedicalAlertRefusal = "too_long" | "control_character";
 
 export type MedicalAlertReading =
   | { ok: true; value: string | null }

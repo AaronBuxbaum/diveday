@@ -49,7 +49,7 @@ export type ImportIssueCode =
  * field name (`value`, `level`, `specialty`) is reused across the codes that
  * need it.
  */
-export type ImportIssueParams = {
+type ImportIssueParams = {
   email?: string;
   value?: string;
   /**
@@ -303,7 +303,7 @@ export type ImportFatalParams = {
   row?: number;
 };
 
-export type ImportFatal = { code: ImportFatalCode; params?: ImportFatalParams };
+type ImportFatal = { code: ImportFatalCode; params?: ImportFatalParams };
 
 export type PreparedImport = {
   mapping: ColumnMapping[];

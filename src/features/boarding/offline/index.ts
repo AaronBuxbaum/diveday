@@ -2,8 +2,6 @@
 // taps until sync replays them, review settles a roll call the crew must confirm, and shell
 // talks to the service worker that serves the offline page.
 export {
-  type OfflineManifestChangeListener,
-  type OfflineManifestChangeReason,
   type OfflineManifestChangeSource,
   subscribeOfflineManifestChanges,
 } from "./changes";
@@ -11,7 +9,6 @@ export {
   appendOfflineArrival,
   appendOfflineChecklistCheck,
   appendOfflineRollCall,
-  SYNC_TIMEOUT_MS,
   syncOfflineManifest,
 } from "./queue";
 export {
@@ -31,12 +28,10 @@ export {
   OFFLINE_ERASED_NAME,
   OFFLINE_MANIFEST_PENDING_GRACE_MS,
   OfflineManifestError,
-  type OfflineManifestErrorCode,
-  type OfflineSyncResult,
   purgeOfflineManifestsExceptShop,
   readDiscardedOfflineRecords,
   saveOfflineManifest,
   saveOfflineMedicalAlerts,
   wipeOfflineMedicalAlerts,
 } from "./storage";
-export { type OfflineStoragePersistence, offlineStoragePersistence } from "./storage-persistence";
+export { offlineStoragePersistence } from "./storage-persistence";

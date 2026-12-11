@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { bookings, notificationDeliveries } from "@/db/schema/index";
 
 /** How many sends the diver's record lists; the newest, since the rest is history. */
-export const SENT_MESSAGES_LIMIT = 50;
+const SENT_MESSAGES_LIMIT = 50;
 
 export type SentMessage = Pick<
   typeof notificationDeliveries.$inferSelect,

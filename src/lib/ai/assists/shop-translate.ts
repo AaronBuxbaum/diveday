@@ -19,14 +19,12 @@ import { numbersCameFrom, samePlaceholders } from "./facts";
 export const SHOP_TRANSLATE_FEATURE = "shop_translate";
 
 /** The subject kinds and fields a translation may be stored for. */
-export const TRANSLATABLE_FIELDS = {
+const TRANSLATABLE_FIELDS = {
   trip: ["description"],
   course: ["summary"],
   dive_site: ["description", "marineLifeDescription"],
 } as const;
 export type TranslatableKind = keyof typeof TRANSLATABLE_FIELDS;
-export type TranslatableField<K extends TranslatableKind = TranslatableKind> =
-  (typeof TRANSLATABLE_FIELDS)[K][number];
 
 export function isTranslatable(kind: string, field: string): kind is TranslatableKind {
   return (

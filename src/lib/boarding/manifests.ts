@@ -27,7 +27,6 @@ export type {
   MedicalHoldCode,
   RollCallCheckpoint,
   RollCallRecord,
-  RollCallState,
 } from "./roll-call";
 
 /** A missing live readiness read must fail closed on the offline manifest. */
@@ -399,29 +398,6 @@ export type ManifestCrewMember = {
 };
 
 /**
- * A staff member's statement of how many crew were aboard at one checkpoint,
- * out of how many the trip had assigned. **Retired** (ADR
- * 20260804-crew-roll-call-is-per-person): nothing asks for one any more, and
- * roll-call completeness reads the named crew list alone
- * (`ManifestCrewMember.rollCall`). A number named nobody, so it could never say
- * that the third body aboard was the deckhand rather than the divemaster who
- * had not surfaced.
- *
- * The shape survives because the rows do: they are statements humans made about
- * departures that sailed, and the incident export and the shop CSV export both
- * still render them.
- */
-export type CrewAttestation = {
-  /** Bodies counted by a human. Never derived from the assignment list. */
-  crewAboard: number;
-  /** What the assignment count was when it was attested (evidence, not the gate). */
-  crewAssigned: number;
-  attestedByName: string;
-  occurredAt: Date;
-  note: string | null;
-};
-
-/**
  * The person is recorded as **ashore**: somebody said they are not aboard, and
  * that statement is the benign kind — a dock-side "never left" or the
  * carried-forward default that follows from it (`carryForwardNotBoarded`), not
@@ -703,7 +679,7 @@ export type CrewIncompleteReason =
   | "crew_none_aboard"
   | "crew_awaiting";
 
-export type RollCallIncompleteReason =
+type RollCallIncompleteReason =
   | "no_divers"
   | "divers_not_back_aboard"
   | "divers_awaiting"

@@ -8,7 +8,7 @@ import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 // `src/features/messages/reply-keywords/store.ts` decides what happened and hands over a code.
 
 /** The departure an answer names. */
-export type ReplyKeywordDeparture = { tripTitle: string; startsAt: Date; endsAt: Date };
+type ReplyKeywordDeparture = { tripTitle: string; startsAt: Date; endsAt: Date };
 
 /** What a keyword's answer says, as a code with its facts. */
 export type ReplyKeywordAnswer =

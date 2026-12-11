@@ -10,7 +10,7 @@ import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
  * packing list already says so in words (`rentalFitLine`); a proposal that
  * matched the bare number would quietly undo that warning.
  */
-export type ProposalNeed = {
+type ProposalNeed = {
   kind: string;
   size: string | null;
   sizeIsAStart?: true;

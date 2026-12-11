@@ -43,7 +43,7 @@ export const PASTE_LIST_MAX_ROWS = 200;
 export const PASTE_CHOICE_FIELD = "choice";
 
 /** A contact the row had that could not be read, so it was left off. */
-export type PastedContactDrop = "email" | "phone";
+type PastedContactDrop = "email" | "phone";
 
 export type PastedPerson = {
   /** The row's number in what was pasted, from 1, header included. */
