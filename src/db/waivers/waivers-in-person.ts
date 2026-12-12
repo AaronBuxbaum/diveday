@@ -41,6 +41,7 @@ import {
 import {
   bookingRecordLapsed,
   isCompletedWaiverCurrent,
+  isStandingRefusal,
   isUnresolvedMedicalHold,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
@@ -57,6 +58,7 @@ export type InPersonWaiverOutcome =
         | "template_not_found"
         | "staff_not_found"
         | "medical_attestation_required"
+        | "refusal_stands"
         | "invalid_signature"
         /** The diver is a minor on the signing day and no guardian was named on the paper. */
         | "guardian_required"
@@ -473,6 +475,7 @@ export async function recordInPersonWaiver(
       now,
       seat: signer.seat,
     });
+    if (standing && isStandingRefusal(standing)) return { ok: false, reason: "refusal_stands" };
     if (standing) return { ok: true, recordId: standing.id, alreadySigned: true };
     const evidence = inPersonAttestationProvider.capture({
       signerName: signer.fullName,

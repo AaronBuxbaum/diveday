@@ -83,6 +83,11 @@ function modelStep(state: State, step: Step): State {
   }
 }
 
+function expectedDeskOutcome(live: Live) {
+  if (live === "declined") return { ok: false, reason: "refusal_stands" };
+  return { ok: true, alreadySigned: live !== "none" && live !== "pending" };
+}
+
 function expectedBlockers({ live, refusalStands }: State): string[] {
   if (refusalStands && (live === "none" || live === "pending")) return ["medical_not_cleared"];
   switch (live) {
@@ -203,6 +208,9 @@ it("keeps one live release per seat, never completes a referral, and readiness r
         .map((blocker) => blocker.code)
         .filter((code) => WAIVER_BLOCKERS.has(code));
       expect(blockers.sort(), context).toEqual(expectedBlockers(after));
+      if (step.kind === "desk") {
+        expect(outcome, context).toMatchObject(expectedDeskOutcome(state.live));
+      }
       if (step.kind === "sign" && step.shopAnswers && state.live === "pending") {
         const signed = await liveRecordId(inside, seat);
         expect(signed?.id, context).toBe(before?.id);
