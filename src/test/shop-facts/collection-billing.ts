@@ -67,7 +67,6 @@ export async function seedCollectionBilling(
     { gross: 10_000, held: 5_000, currency: "usd", at: at(first) },
     { gross: 10_000, held: 10_000, currency: "usd", at: at(previous) },
     { gross: 7_000, held: 7_000, currency: "usd", at: now },
-    { gross: 5_000, held: 5_000, currency: "jpy", at: now },
   ];
   for (const item of historical) {
     const [order] = await db

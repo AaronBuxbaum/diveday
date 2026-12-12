@@ -37,7 +37,7 @@ describe("collection billing browser facts", () => {
       ).map((entry) => entry.amountCents),
     ).toEqual([12_000]);
   });
-  it("builds real closed credit statements and separate native currency estimates", async () => {
+  it("builds real closed credit statements in the shop's one currency", async () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const now = nowDate();
@@ -73,11 +73,7 @@ describe("collection billing browser facts", () => {
       statement: { feeCents: 150, refundCreditCents: 150 },
       pendingEvidence: false,
     });
-    expect(rows.find((row) => row.currency === "jpy")).toMatchObject({
-      volumeCents: 5_000,
-      statement: null,
-      pendingEvidence: false,
-    });
+    expect(rows.map((row) => row.currency)).toEqual(["usd"]);
   });
   it("opens a priced seat whose real checkout leaves an exact external balance", async () => {
     const { db, shop } = ctx;
