@@ -1,6 +1,6 @@
 language js
 
 `$name` where {
-  $name <: r"checkoutsOfEitherPurpose|checkoutBookingsOfEitherPurpose|rollCallEventsBothSubjects|activityEventsAllAudiences",
-  register_diagnostic(span=$name, message="unfilteredTable: read the half you mean through its view: fareCheckouts or tipCheckouts, seatMarks or crewMarks, diverActivityEvents (all from @/db/schema). The table itself mixes fares with tips, guests with crew, staff lines with diver lines. A new writer or a new reader of both halves belongs in a file biome.json already lists for this rule; adding a file to that list is a rule change the pull request must name.", severity="error")
+  $name <: r"checkoutsOfEitherPurpose|checkoutBookingsOfEitherPurpose|rollCallEventsBothSubjects",
+  register_diagnostic(span=$name, message="unfilteredTable: read the half you mean through its view: fareCheckouts or tipCheckouts or seatMarks or crewMarks (all from @/db/schema). The table itself mixes fares with tips and guests with crew. A new writer or a new reader of both halves belongs in a file biome.json already lists for this rule; adding a file to that list is a rule change the pull request must name.", severity="error")
 }
