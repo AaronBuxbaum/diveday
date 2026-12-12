@@ -1,14 +1,9 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
+import { recordActivityRow } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import {
-  activityEventsAllAudiences,
-  cards,
-  includingRemoved,
-  people,
-  peopleWithRemoved,
-} from "@/db/schema/index";
+import { cards, includingRemoved, people, peopleWithRemoved } from "@/db/schema/index";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,
@@ -121,7 +116,7 @@ export async function restoreCard(
         )
         .returning({ id: cards.id });
       if (!row) return "not_found";
-      await tx.insert(activityEventsAllAudiences).values({
+      await recordActivityRow(tx, {
         shopId: input.shopId,
         tripId: null,
         bookingId: null,

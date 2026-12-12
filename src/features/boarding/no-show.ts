@@ -15,8 +15,8 @@ import { listDepartureInterests } from "@/db/bookings/interests";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
   bookings,
   includingRemoved,
   people,
@@ -232,7 +232,7 @@ export async function markBookingNoShow(
     // The released seat is not the diver's to pay for any more (dde-3 #3).
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: seat.tripId,
       bookingId: seat.id,

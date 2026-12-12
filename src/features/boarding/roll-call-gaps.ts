@@ -19,14 +19,7 @@ import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { asCrewMark, asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { crewMarks, seatMarks } from "@/db/schema";
-import {
-  bookings,
-  courses,
-  type rollCallEventsBothSubjects,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "@/db/schema/index";
+import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -285,7 +278,7 @@ export type OpenRollCall = {
  * a person recorded not back aboard is missing exactly as before, and
  * another dive's open count is raised exactly as before.
  */
-type GapRawEvent = { event: typeof rollCallEventsBothSubjects.$inferSelect; day: number };
+type GapRawEvent = { event: typeof seatMarks.$inferSelect; day: number };
 
 function hasRecountRisk(
   rows: readonly GapRawEvent[],

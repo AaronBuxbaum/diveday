@@ -412,8 +412,7 @@
         "why": "seatLock: every booking row lock now goes through lockSeatRows(query) from @/db/bookings/seat-locks, and the wrapping call re-indents each locked query",
         "files": {
           "src/db/boarding/buddy-teams.ts": "1295 -> 1300",
-          "src/db/safety/fly-safe-correction.ts": "1160 -> 1162",
-          "src/features/boarding/check-in/store.ts": "952 -> 954"
+          "src/db/safety/fly-safe-correction.ts": "1160 -> 1162"
         }
       },
       {
@@ -525,11 +524,11 @@
     "src/features/after-the-dive/reviews/store.test.ts": 1002,
     "src/features/after-the-dive/reviews/store.ts": 1181,
     "src/features/boarding/check-in/store.test.ts": 1209,
-    "src/features/boarding/check-in/store.ts": 954,
+    "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/no-show.test.ts": 1173,
     "src/features/boarding/offline/store.test.ts": 994,
     "src/features/boarding/ready.ts": 1046,
-    "src/features/boarding/roll-call-gaps.ts": 1064,
+    "src/features/boarding/roll-call-gaps.ts": 1057,
     "src/features/bookings/seat-claims/store.test.ts": 1527,
     "src/features/bookings/seat-claims/store.ts": 1187,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,

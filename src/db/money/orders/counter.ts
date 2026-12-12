@@ -6,8 +6,9 @@ import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { recordActivityRow } from "@/db/platform/operations";
 import type { Order, OrderCollection } from "@/db/schema";
-import { activityEventsAllAudiences, orderLineItems, orders, people, shops } from "@/db/schema";
+import { orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
@@ -269,13 +270,12 @@ export async function recordCounterOrder(
       .select({ name: people.fullName })
       .from(people)
       .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)));
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       orderId: created.id,
       actorPersonId: input.createdByPersonId,
       subjectPersonId: input.personId,
       code: "purchase_recorded",
-      audience: "staff",
       params: {
         actor: actor?.name ?? "",
         amountCents: String(totalCents),
