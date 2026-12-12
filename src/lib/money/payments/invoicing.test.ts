@@ -466,4 +466,12 @@ describe("stripe invoicing provider", () => {
       },
     });
   });
+
+  it("fails a retrieved invoice that does not say what was paid, rather than reading nothing paid", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(ok({ id: "in_1", status: "paid", invoice_pdf: null, total: 22_000 }));
+    const provider = providerWith({ STRIPE_SECRET_KEY: "sk_test" }, fetchImpl);
+    expect(await provider.retrieveInvoice("acct_123", "in_1")).toEqual({ status: "failed" });
+  });
 });

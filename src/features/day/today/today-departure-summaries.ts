@@ -249,7 +249,11 @@ export async function standingCrewClashes(
       shopId,
       started.map((trip) => trip.id),
     ),
-    meetingWindowsByTrip(db, started),
+    meetingWindowsByTrip(
+      db,
+      shopId,
+      started.map((trip) => trip.id),
+    ),
   ]);
   // Out is the departure phase's own answer (`tripPhaseOf`), the rule
   // `blockedAboardOnBoatsOut` reads too: one rule, one answer. A `home` from
@@ -482,7 +486,11 @@ export async function blockedAboardOnBoatsOut(
       shopId,
       candidates.map((trip) => trip.id),
     ),
-    meetingWindowsByTrip(db, candidates),
+    meetingWindowsByTrip(
+      db,
+      shopId,
+      candidates.map((trip) => trip.id),
+    ),
   ]);
   const byClock = candidates.filter(
     (trip) =>

@@ -16,6 +16,7 @@ import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { otherShop } from "@/test/other-shop";
 import {
   getLatestCheckoutForBooking,
   markCheckoutExpiredBySessionId,
@@ -82,8 +83,9 @@ async function tipRowsFor(db: DbExecutor, bookingId: string) {
   return rows.map((row) => row.tip);
 }
 
-function tipInput(bookingId: string, amountCents = 1000) {
+function tipInput(bookingId: string, amountCents = 1000, shopId = ctx.shop.id) {
   return {
+    shopId,
     bookingId,
     amountCents,
     successUrl: "https://diveday.example/recap/tok?tip=paid",
@@ -109,6 +111,15 @@ describe("startTipCheckout", () => {
 
     const wrongShopId = "00000000-0000-0000-0000-000000000000";
     expect(await getLatestTipForBooking(db, wrongShopId, bookingId)).toBeNull(); // tenant isolation holds
+  });
+
+  it("starts nothing for a booking asked for as another shop", async () => {
+    const { db, bookingId } = await tipContext();
+    const elsewhere = await otherShop(db);
+    expect(
+      await startTipCheckout(db, tipInput(bookingId, 1000, elsewhere.shop.id), fakeCheckout()),
+    ).toEqual({ ok: false, reason: "invalid_booking" });
+    expect(await tipRowsFor(db, bookingId)).toEqual([]);
   });
 
   it("refuses while the shop has tips switched off", async () => {
@@ -198,7 +209,10 @@ describe("startTipCheckout", () => {
   it("never divides a zero-decimal currency by 100, and bounds it by value", async () => {
     const { db, shop, bookingId } = await tipContext();
     await reseedShopMoneyInCurrency(db, shop.id, "jpy");
-    expect(await getTipCurrencyForBooking(db, bookingId)).toBe("jpy");
+    expect(await getTipCurrencyForBooking(db, { shopId: shop.id, bookingId })).toBe("jpy");
+    expect(
+      await getTipCurrencyForBooking(db, { shopId: (await otherShop(db)).shop.id, bookingId }),
+    ).toBeNull();
 
     // ¥1,000 is 1000 minor units, not 100,000 — the divisor comes from the
     // currency, and JPY's minor unit *is* the yen (docs ADR 20260731-shop-currency).
@@ -328,7 +342,7 @@ describe("getLatestTipForBooking", () => {
   it("returns the most recently started tip, not the first one", async () => {
     const { db, shop, bookingId } = await tipContext({ fresh: true });
     const provider = fakeCheckout();
-    const first = await startTipCheckout(db, tipInput(bookingId, 500), provider);
+    const first = await startTipCheckout(db, tipInput(bookingId, 500, shop.id), provider);
     if (!first.ok) throw new Error("expected ok");
     // A still-pending tip is reused, not duplicated (the concurrent-double-
     // charge fix) — expire the first attempt so the second is a genuinely
@@ -337,7 +351,7 @@ describe("getLatestTipForBooking", () => {
     if (!firstRow) throw new Error("first tip row missing");
     await markCheckoutExpiredBySessionId(db, firstRow.stripeSessionId);
     advanceClock();
-    const second = await startTipCheckout(db, tipInput(bookingId, 1500), provider);
+    const second = await startTipCheckout(db, tipInput(bookingId, 1500, shop.id), provider);
     if (!second.ok) throw new Error("expected ok");
 
     const latest = await getLatestTipForBooking(db, shop.id, bookingId);

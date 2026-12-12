@@ -210,7 +210,7 @@ async function lockCrewRollCallEvidence(
 
 async function crewCheckpointValid(
   tx: DbExecutor,
-  tripId: string,
+  departure: { shopId: string; tripId: string },
   checkpoint: RollCallCheckpoint,
   plannedDives: number,
   meetingDay?: number,
@@ -218,7 +218,7 @@ async function crewCheckpointValid(
   return (
     isRollCallCheckpoint(checkpoint, plannedDives) &&
     (meetingDay === undefined ||
-      (meetingDay >= 0 && (await causalMeetingDay(tx, tripId, meetingDay)) === meetingDay))
+      (meetingDay >= 0 && (await causalMeetingDay(tx, departure, meetingDay)) === meetingDay))
   );
 }
 
@@ -324,13 +324,7 @@ export async function recordCrewRollCall(
           return noteDisposition ? { ...lockedReplay, noteDisposition } : lockedReplay;
         if (!trip) return refuse("trip_unavailable");
         if (
-          !(await crewCheckpointValid(
-            tx,
-            input.tripId,
-            checkpoint,
-            trip.plannedDives,
-            input.meetingDay,
-          ))
+          !(await crewCheckpointValid(tx, input, checkpoint, trip.plannedDives, input.meetingDay))
         ) {
           return refuse("invalid_checkpoint");
         }

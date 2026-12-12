@@ -241,14 +241,13 @@ export async function departureCounts(
       const day = currentDayByTrip.get(tripId);
       const needsRecount =
         day !== undefined &&
-        recountApplies(
-          recount,
+        recountApplies(recount, {
           shopId,
           tripId,
-          seat.id,
-          latest === 0 ? "departure" : `after_dive_${latest}`,
+          subjectId: seat.id,
+          checkpoint: latest === 0 ? "departure" : `after_dive_${latest}`,
           day,
-        );
+        });
       const seatHasSailed = seatSailed({
         noShow: seat.status === "no_show",
         dockResult: said?.dock ?? null,

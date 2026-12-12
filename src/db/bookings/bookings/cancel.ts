@@ -52,7 +52,10 @@ export async function cancelBooking(
   db: AppDb,
   shopId: string,
   bookingId: string,
-  opts: {
+  {
+    trail,
+    now = nowDate(),
+  }: {
     /**
      * The staffer who took the seat off, when one did: the departure's trail
      * line is written in the same transaction (`recordSeatChange`). A diver's
@@ -62,7 +65,7 @@ export async function cancelBooking(
     now?: Date;
   } = {},
 ): Promise<CancelBookingOutcome> {
-  const outcome = await cancelBookingRow(db, shopId, bookingId, opts.now ?? nowDate(), opts.trail);
+  const outcome = await cancelBookingRow(db, { shopId, bookingId, now, trail });
   // A diver just left the roster, which is a manifest change like any other —
   // and one that lands on shore while a captain may already be walking to the
   // boat (ADR 20260804-manifest-web-push). Published *after* the transaction
@@ -75,11 +78,19 @@ export async function cancelBooking(
 
 export async function cancelBookingRow(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  now: Date,
-  trail?: { actorPersonId: string },
-  expireHold = false,
+  {
+    shopId,
+    bookingId,
+    now,
+    trail,
+    expireHold = false,
+  }: {
+    shopId: string;
+    bookingId: string;
+    now: Date;
+    trail?: { actorPersonId: string };
+    expireHold?: boolean;
+  },
 ): Promise<CancelBookingOutcome> {
   return db.transaction(async (tx): Promise<CancelBookingOutcome> => {
     const seat = await lockSeat(tx, { shopId, bookingId });

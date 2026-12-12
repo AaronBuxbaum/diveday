@@ -239,7 +239,7 @@ export async function recordDiverOwnLocale(
  */
 export async function recordDiverOwnLocaleForBooking(
   db: DbExecutor,
-  input: { bookingId: string; locale: DiverLocale | null },
+  input: { shopId: string; bookingId: string; locale: DiverLocale | null },
 ): Promise<void> {
   if (!isDiverLocale(input.locale)) return;
   let booking: { shopId: string; personId: string; identityUnconfirmedAt: Date | null } | undefined;
@@ -251,7 +251,7 @@ export async function recordDiverOwnLocaleForBooking(
         identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       })
       .from(bookings)
-      .where(eq(bookings.id, input.bookingId))
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
   } catch (error) {
     // Same contract as `recordDiverOwnLocale`: never the reason a photo upload

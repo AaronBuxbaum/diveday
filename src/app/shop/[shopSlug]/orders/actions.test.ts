@@ -82,12 +82,11 @@ describe("refundPaidAfterCloseAction", () => {
       noticeUrl(back, "paid-after-close-refunded"),
     );
     // The staffer who sent it is who the activity log names.
-    expect(refundPaidAfterCloseCheckout).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(refundPaidAfterCloseCheckout).toHaveBeenCalledWith(expect.anything(), {
       shopId,
-      CHECKOUT_ID,
-      personId,
-    );
+      checkoutId: CHECKOUT_ID,
+      actorPersonId: personId,
+    });
   });
 
   it("never sends a malformed id to the database", async () => {

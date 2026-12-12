@@ -48,9 +48,9 @@ async function course(db: AppDb) {
 describe("a two-day course shorter than 24 hours", () => {
   it("reads both meeting windows", async () => {
     const { db } = ctx;
-    const { trip } = await course(db);
+    const { shop, trip } = await course(db);
     expect(trip.endsAt.getTime() - trip.startsAt.getTime()).toBeLessThan(24 * 3_600_000);
-    expect((await meetingWindowsByTrip(db, [trip])).get(trip.id)).toHaveLength(2);
+    expect((await meetingWindowsByTrip(db, shop.id, [trip.id])).get(trip.id)).toHaveLength(2);
   });
 
   it("is Sunday's boat on every reader, at its start and two hours in", async () => {

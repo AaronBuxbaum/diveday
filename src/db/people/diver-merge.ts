@@ -16,9 +16,9 @@ import {
   singletonPersonTables,
 } from "@/db/people/person-columns";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
+import { recordActivityRow } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
-  activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
   cards,
@@ -1297,7 +1297,7 @@ export async function mergeDiverRecords(input: {
       if (setAside.length > 0) {
         // The hold governs again, and the diver's trail says why an imported
         // release no longer stands.
-        await tx.insert(activityEventsAllAudiences).values({
+        await recordActivityRow(tx, {
           shopId: input.shopId,
           tripId: null,
           bookingId: null,
@@ -1308,7 +1308,7 @@ export async function mergeDiverRecords(input: {
           occurredAt: mergedAt,
         });
       }
-      await tx.insert(activityEventsAllAudiences).values({
+      await recordActivityRow(tx, {
         shopId: input.shopId,
         tripId: null,
         bookingId: null,

@@ -217,14 +217,13 @@ export async function trustedCrewOfTrips(
   for (const { event, currentDay } of counted) {
     if (
       event.crewPersonId &&
-      recountApplies(
-        projection.recount,
-        event.shopId,
-        event.tripId,
-        `crew:${event.crewPersonId}`,
-        "departure",
-        currentDay,
-      )
+      recountApplies(projection.recount, {
+        shopId: event.shopId,
+        tripId: event.tripId,
+        subjectId: `crew:${event.crewPersonId}`,
+        checkpoint: "departure",
+        day: currentDay,
+      })
     )
       latest.set(`${event.tripId}:${event.crewPersonId}`, "not_boarded");
   }

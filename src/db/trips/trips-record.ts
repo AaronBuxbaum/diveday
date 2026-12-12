@@ -638,7 +638,7 @@ async function followScheduleEdit(
 ): Promise<void> {
   const { shopId, tripId, before, after, now } = input;
   if (after.startsAt.getTime() !== before.startsAt.getTime()) {
-    await rebindDepartureBoatSafetyTime(tx, shopId, tripId, before.startsAt, after.startsAt, now);
+    await rebindDepartureBoatSafetyTime(tx, input);
   }
   if (after.endsAt.getTime() !== before.endsAt.getTime()) {
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });
@@ -1182,7 +1182,7 @@ async function updateTripRecord(
         });
       }
     }
-    if (drafts) await replaceTripDives(tx, tripId, drafts);
+    if (drafts) await replaceTripDives(tx, shopId, tripId, drafts);
     // The diver's "What changed" says the day's sites moved, in
     // this transaction, so the ledger never disagrees with the dives it names.
     if (startMoved || sitesMoved) {

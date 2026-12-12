@@ -39,7 +39,7 @@ export async function arrivalElsewhere(
   const matched = await db
     .select({ id: people.id, fullName: people.fullName })
     .from(people)
-    .where(and(eq(people.shopId, shopId), personSearchMatch(people, query)))
+    .where(and(eq(people.shopId, shopId), personSearchMatch(people, { shopId, query })))
     .orderBy(people.fullName, people.id)
     .limit(ELSEWHERE_LIMIT);
   if (matched.length === 0) return [];
