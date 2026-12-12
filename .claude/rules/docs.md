@@ -34,7 +34,7 @@ doc to update when.
   numbered `H-<n>` or a citation that names no file. Current direction lives in
   [product/features/](../../docs/product/features/roadmap.md); shipped slices move to
   [product/shipped.md](../../docs/product/shipped.md).
-- **Follow-ups are GitHub issues** labelled `needs-triage`, never a doc section
+- **Follow-ups are GitHub issues** labelled `needs-triage` (`check:docs` refuses the section)
   ([agents/issue-tracker.md](../../docs/agents/issue-tracker.md)'s "Filing a follow-up").
 - **Marketing and public-page copy** follows [product/marketing.md](../../docs/product/marketing.md)'s
   claims policy and [design/brand.md](../../docs/design/brand.md)'s voice; `pnpm check:voice`

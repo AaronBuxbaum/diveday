@@ -1,7 +1,7 @@
 // Every relative Markdown link in the docs resolves to a file, and every `#anchor` to a heading in it.
 // Every backticked `src/`, `scripts/` or `e2e/` path in a living doc names something in the tree:
 // a doc that describes deleted code answers "is X shipped?" with a wrong yes. Records of a past
-// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec never lives in docs/.
+// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec and a follow-up list never live in docs/.
 
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -174,6 +174,20 @@ for (const file of files) {
   if (SPEC_HEADINGS.every((heading) => lines.has(heading)))
     broken.push(
       `${file}: a worker's build spec (${SPEC_TEMPLATE}); save it beside the run's notes, in the scratchpad, not in docs/`,
+    );
+}
+
+const FOLLOW_UP_HEADING = /^#{2,6}\s+(?:follow-ups?|todo|open questions)\s*$/i;
+for (const file of files) {
+  const posix = file.split(path.sep).join("/");
+  if (!posix.startsWith("docs/")) continue;
+  const heading = contentsByFile
+    .get(file)
+    .split("\n")
+    .find((line) => FOLLOW_UP_HEADING.test(line.trim()));
+  if (heading)
+    broken.push(
+      `${file}: "${heading.trim()}" — a follow-up is a needs-triage issue (node scripts/file-follow-up.mjs), never a doc section; file each item and link the issue`,
     );
 }
 
