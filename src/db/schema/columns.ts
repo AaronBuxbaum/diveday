@@ -37,3 +37,16 @@ export function sameShopKey(
     foreignColumns: [parent.shopId, parent.id],
   });
 }
+
+export function seatOnItsTrip(
+  shopId: PgColumn,
+  tripId: PgColumn,
+  bookingId: PgColumn,
+  seat: { shopId: PgColumn; tripId: PgColumn; id: PgColumn },
+) {
+  return foreignKey({
+    name: `${getTableName(getColumnTable(bookingId))}_booking_on_trip_fk`,
+    columns: [shopId, tripId, bookingId],
+    foreignColumns: [seat.shopId, seat.tripId, seat.id],
+  });
+}

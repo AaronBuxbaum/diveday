@@ -4,7 +4,6 @@ import {
   bigserial,
   boolean,
   check,
-  date,
   foreignKey,
   index,
   integer,
@@ -22,11 +21,10 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
-import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/safety/boat-safety";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
-import { appNowTimestamp, checkpointKnown, sameShopKey } from "./columns";
+import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { boats, tripsWithDeleted } from "./trips";
 
@@ -200,6 +198,7 @@ export const rollCallEventsBothSubjects = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
+    seatOnItsTrip(table.shopId, table.tripId, table.bookingId, bookings),
     // Lead on the person columns so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes each foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
@@ -449,6 +448,7 @@ export const diveParticipationNotes = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
+    seatOnItsTrip(table.shopId, table.tripId, table.bookingId, bookings),
     index("dive_participation_notes_shop_trip_idx").on(
       table.shopId,
       table.tripId,
@@ -659,6 +659,7 @@ export const buddyTeamMembers = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
+    seatOnItsTrip(table.shopId, table.tripId, table.bookingId, bookings),
     // A diver is in at most one team per departure — the invariant that keeps
     // the manifest unambiguous. Holds under concurrency, where a check in
     // application code cannot.
@@ -907,65 +908,3 @@ export const disruptionRecoveryEvents = pgTable(
 );
 
 export type BlowoutMessageStatus = (typeof blowoutMessageStatus.enumValues)[number];
-
-/**
- * **The boat's papers and kit notices as they stood at the departure
- * checkpoint**. The live boat-safety section reads
- * the boat as it is *now*, so once a departure has sailed it is hidden: paper
- * dates are typed over when renewed and kit moves between hulls. This is the
- * record the departure log and its incident export read instead.
- *
- * One row per departure, rewritten by each departure-checkpoint roll-call
- * write until the boat sails (`hasSailed`) and never after, so it holds what
- * the crew had in front of them as the boat left. No row means nobody recorded
- * roll call at the departure checkpoint before it sailed, which the log says.
- *
- * `papers` keeps the certificate's limits and every paper date verbatim;
- * `notices` keeps the codes the pre-departure check raised about papers and
- * kit (never the head-count lines, which the roll call itself records), worded
- * at render time like every other code on that document.
- */
-export const departureBoatSafetySnapshots = pgTable(
-  "departure_boat_safety_snapshots",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    shopId: uuid("shop_id")
-      .notNull()
-      .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    boatId: uuid("boat_id")
-      .notNull()
-      .references(() => boats.id),
-    /** The hull's name then: a boat renamed later still reads as it sailed. */
-    boatName: text("boat_name").notNull(),
-    /** The departure's own local day the notices were judged on. */
-    judgedOn: date("judged_on").notNull(),
-    /**
-     * The scheduled departure instant this record belongs to. Rebound only
-     * by an unsailed reschedule; kept sailed evidence never follows a later
-     * schedule edit. Null means the safety provenance is unknown, so the
-     * existing record cannot safely be rewritten.
-     */
-    departureStartsAt: timestamp("departure_starts_at", { withTimezone: true }),
-    papers: jsonb("papers").$type<BoatPaperRecord>().notNull(),
-    /**
-     * The radio identity the emergency card printed for this departure (call
-     * sign, MMSI, working channel), written at the
-     * same checkpoint as `papers`. A snapshot kept before it existed reads
-     * every fact as not recorded.
-     */
-    radio: jsonb("radio")
-      .$type<BoatRadioRecord>()
-      .notNull()
-      .default({ callSign: null, mmsi: null, workingChannel: null }),
-    notices: jsonb("notices").$type<BoatSafetyNotice[]>().notNull(),
-    capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [
-    uniqueIndex("departure_boat_safety_snapshots_trip_idx").on(table.tripId),
-    index("departure_boat_safety_snapshots_shop_idx").on(table.shopId),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
-  ],
-);

@@ -1,0 +1,225 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "db43d152-5fa3-4dbe-a256-79340b788fdd",
+  "prevIds": [
+    "c642b5b3-9947-45a2-b1f9-a55718ba2cac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bookings",
+        "bookings_shop_trip_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.bookings_shop_trip_id_unique",
+        "n|idx|public.bookings_shop_trip_id_unique",
+        "e|idx|public.bookings_shop_trip_id_unique",
+        "n|rel|public.bookings_shop_trip_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.trip_id",
+        "n|col|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "buddy_team_members"
+      ],
+      "writes": [
+        "s|fk|public.buddy_team_members.buddy_team_members_booking_on_trip_fk",
+        "n|fk|public.buddy_team_members.buddy_team_members_booking_on_trip_fk",
+        "e|fk|public.buddy_team_members.buddy_team_members_booking_on_trip_fk",
+        "n|con|public.buddy_team_members.buddy_team_members_booking_on_trip_fk"
+      ],
+      "reads": [
+        "n|tbl|public.buddy_team_members",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.buddy_team_members.shop_id",
+        "n|col|public.buddy_team_members.trip_id",
+        "n|col|public.buddy_team_members.booking_id",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.trip_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id.shop_id.trip_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dive_participation_notes"
+      ],
+      "writes": [
+        "s|fk|public.dive_participation_notes.dive_participation_notes_booking_on_trip_fk",
+        "n|fk|public.dive_participation_notes.dive_participation_notes_booking_on_trip_fk",
+        "e|fk|public.dive_participation_notes.dive_participation_notes_booking_on_trip_fk",
+        "n|con|public.dive_participation_notes.dive_participation_notes_booking_on_trip_fk"
+      ],
+      "reads": [
+        "n|tbl|public.dive_participation_notes",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.dive_participation_notes.shop_id",
+        "n|col|public.dive_participation_notes.trip_id",
+        "n|col|public.dive_participation_notes.booking_id",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.trip_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id.shop_id.trip_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "roll_call_events"
+      ],
+      "writes": [
+        "s|fk|public.roll_call_events.roll_call_events_booking_on_trip_fk",
+        "n|fk|public.roll_call_events.roll_call_events_booking_on_trip_fk",
+        "e|fk|public.roll_call_events.roll_call_events_booking_on_trip_fk",
+        "n|con|public.roll_call_events.roll_call_events_booking_on_trip_fk"
+      ],
+      "reads": [
+        "n|tbl|public.roll_call_events",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.roll_call_events.shop_id",
+        "n|col|public.roll_call_events.trip_id",
+        "n|col|public.roll_call_events.booking_id",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.trip_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id.shop_id.trip_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_shop_trip_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "trip_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "buddy_team_members",
+        "name": "buddy_team_members_booking_on_trip_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "trip_id",
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "shop_id",
+          "trip_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_participation_notes",
+        "name": "dive_participation_notes_booking_on_trip_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "trip_id",
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "shop_id",
+          "trip_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roll_call_events",
+        "name": "roll_call_events_booking_on_trip_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "trip_id",
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "shop_id",
+          "trip_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
