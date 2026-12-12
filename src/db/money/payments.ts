@@ -354,7 +354,7 @@ async function withOtherCheckoutsHeld(
     receipt.bookingId,
     receipt.receiptSource.checkoutId,
   );
-  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + held };
+  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + held }; // mutation-ok: a checkout's settlement always names its amount
 }
 
 /**
