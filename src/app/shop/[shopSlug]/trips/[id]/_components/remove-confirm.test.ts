@@ -8,6 +8,7 @@ const card = {
   paymentCurrency: "usd",
   onlineHeldCents: 24_000,
   balanceOwedCents: null,
+  depositUnrecorded: false,
   seatPriceCents: null,
   mark: null,
 };

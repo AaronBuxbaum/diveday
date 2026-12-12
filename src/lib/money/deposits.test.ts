@@ -3,6 +3,7 @@ import {
   cancellationDeadline,
   checkoutCharge,
   checkoutSeatTerms,
+  depositAmountUnrecorded,
   partyMoneyTerms,
   refundOnCancellation,
   seatBalanceOwedCents,
@@ -255,6 +256,19 @@ describe("seatBalanceOwedCents", () => {
     expect(seatBalanceOwedCents(null, null)).toBeNull();
     expect(seatBalanceOwedCents(0, null)).toBeNull();
     expect(seatBalanceOwedCents(5_000, { status: "deposit_paid", amountCents: 5_000 })).toBeNull();
+  });
+
+  it("does not read a deposit with no recorded amount as owing the whole seat", () => {
+    expect(seatBalanceOwedCents(9_500, { status: "deposit_paid", amountCents: null })).toBeNull();
+  });
+});
+
+describe("depositAmountUnrecorded", () => {
+  it("is true only for a paid deposit whose amount was never recorded", () => {
+    expect(depositAmountUnrecorded({ status: "deposit_paid", amountCents: null })).toBe(true);
+    expect(depositAmountUnrecorded({ status: "deposit_paid", amountCents: 5_400 })).toBe(false);
+    expect(depositAmountUnrecorded({ status: "unpaid", amountCents: null })).toBe(false);
+    expect(depositAmountUnrecorded(null)).toBe(false);
   });
 });
 
