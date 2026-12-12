@@ -396,18 +396,13 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   // is exactly what a fresh booking of this seat by this person would face.
   // An unknown claimant is admitted (absence of
   // evidence is never a refusal) and readiness still holds the boarding line.
-  const admission = await tripAdmissionFor(
-    tx,
-    capability.shopId,
-    trip.id,
-    existing ? { id: existing.id } : undefined,
-    false,
-    Boolean(trip.courseId),
-    undefined,
-    // The seat's own type: a rider or a snorkeler is asked for no card, here
-    // exactly as at booking (ADR 20261007-participant-types).
-    booking.participantType,
-  );
+  const admission = await tripAdmissionFor(tx, {
+    shopId: capability.shopId,
+    trip,
+    person: existing ? { id: existing.id } : undefined,
+    identityUnconfirmed: false,
+    participantType: booking.participantType,
+  });
   if (!admission.admitted) {
     return {
       ok: false,

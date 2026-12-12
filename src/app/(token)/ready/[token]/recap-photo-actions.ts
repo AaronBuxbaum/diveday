@@ -24,10 +24,11 @@ export const uploadRecapPhotoFromReadyAction = defineTokenAction({
   run: async (context, _input, { form }) => {
     const { token } = context;
     if (context.data.identityHeld) return go(bounceTarget(token, "invalid"));
-    // At the booking's current recap epoch.
-    const recapToken = await recapTokenFor(await getDb(), context.bookingId);
+    const recapToken = await recapTokenFor(await getDb(), {
+      shopId: context.data.shop.id,
+      bookingId: context.bookingId,
+    });
     if (!recapToken) return go(bounceTarget(token, "invalid"));
-    // The upload lands the diver on the recap itself, from inside.
     return leave(
       await uploadRecapPhotos(recapToken, form, {
         // The sharer's own tick, off unless sent: only the literal "on" a checkbox

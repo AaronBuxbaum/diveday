@@ -1770,7 +1770,7 @@ export async function applyDetailsToFutureSeries(
           cancellationWindowHours: source.cancellationWindowHours,
         })
         .where(and(eq(tripsWithDeleted.id, sibling.id), eq(tripsWithDeleted.shopId, shopId)));
-      await replaceTripDives(tx, sibling.id, drafts);
+      await replaceTripDives(tx, shopId, sibling.id, drafts);
       // Each date whose run of sites moved tells its own divers.
       if (siteListMoved) {
         await recordSiteRunChange(tx, {

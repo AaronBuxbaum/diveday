@@ -52,6 +52,7 @@ describePostgres("startTipCheckout under real concurrency", () => {
 
     const stripe = recordingCheckout();
     const input = {
+      shopId: shop.id,
       bookingId: booked.bookingId,
       amountCents: 1_000,
       successUrl: "https://diveday.example/recap/tok?tip=paid",

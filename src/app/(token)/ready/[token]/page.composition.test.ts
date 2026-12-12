@@ -252,7 +252,7 @@ describe("after the dive", () => {
     // either side would hand a review form the power to release a seat.
     expect(AFTER_THE_DIVE).toContain("readyAfterStateProps({");
     expect(AFTER_STATE_ACTIONS).toContain("actions: afterStateActions(token, recapToken)");
-    expect(AFTER_STATE_ACTIONS).toContain("recapTokenFor(input.db, input.bookingId)");
+    expect(AFTER_STATE_ACTIONS).toContain("bookingId: input.bookingId,");
     for (const action of ["submitReviewAction", "uploadRecapPhotoAction", "startTipAction"]) {
       expect(AFTER_STATE_ACTIONS).not.toContain(`${action}.bind(null, token)`);
     }

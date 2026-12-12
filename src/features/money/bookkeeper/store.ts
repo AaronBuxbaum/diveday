@@ -8,12 +8,8 @@ import {
 import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import {
-  activityEventsAllAudiences,
-  includingRemoved,
-  peopleWithRemoved,
-  shops,
-} from "@/db/schema/index";
+import { recordActivityRow } from "@/db/platform/operations";
+import { includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
@@ -571,7 +567,7 @@ export async function stopBookkeeperByToken(
     if (!spent || !row?.email || row.email.toLowerCase() !== spent.subjectId) return null;
     await tx.update(shops).set(BOOKKEEPER_CLEARED).where(eq(shops.id, row.id));
     await withdrawUnspentCapabilities(tx, { purpose: "bookkeeper_stop", shopId: row.id });
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: row.id,
       actorPersonId: null,
       systemReason: "bookkeeper_stopped",

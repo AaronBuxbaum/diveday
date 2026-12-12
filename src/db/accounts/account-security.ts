@@ -468,7 +468,7 @@ export async function getAccountSecurityPage(
     .from(people)
     .where(and(eq(people.id, personId), eq(people.shopId, shopId)));
   if (!person) return null;
-  const accountId = await getAccountIdForPerson(db, personId);
+  const accountId = await getAccountIdForPerson(db, { shopId, personId });
   if (!accountId) return null;
   const [security, sessions, secret] = await Promise.all([
     getAccountSecurity(db, accountId),

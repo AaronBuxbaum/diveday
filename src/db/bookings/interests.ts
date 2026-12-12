@@ -1178,22 +1178,17 @@ export async function resolveInterestUnsubscribeToken(
   if (!capability) return null;
   const [row] = await db
     .select({
-      interestShopId: interests.shopId,
       shopName: shops.name,
       interestId: interests.id,
       closedAt: interests.closedAt,
     })
     .from(interests)
     .innerJoin(shops, eq(shops.id, interests.shopId))
-    .where(eq(interests.id, capability.subjectId))
+    .where(and(eq(interests.id, capability.subjectId), eq(interests.shopId, capability.shopId)))
     .limit(1);
   if (!row) return null;
-  // Defense in depth, mirroring verifyBookingCapability: nothing legitimate can
-  // cause the capability's own shopId to drift from its interest's, but a
-  // resolved identity must never be trusted past that check.
-  if (capability.shopId !== row.interestShopId) return null;
   return {
-    shopId: row.interestShopId,
+    shopId: capability.shopId,
     shopName: row.shopName,
     interestId: row.interestId,
     alreadyUnsubscribed: row.closedAt !== null,

@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   activateStaffAccount,
   dismissOrientation,
@@ -30,16 +31,16 @@ describe("orientation dismissal (in-memory PGlite)", () => {
   it("starts undismissed for a freshly seeded account", async () => {
     const { db } = ctx;
     const personId = await seededPersonId(db, DEV_STAFF_LOGINS.owner.email);
-    expect(await isOrientationDismissed(db, personId)).toBe(false);
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId })).toBe(false);
   });
 
   it("dismissing records the timestamp and reads back as dismissed", async () => {
     const { db } = ctx;
     const personId = await seededPersonId(db, DEV_STAFF_LOGINS.captain.email);
-    expect(await isOrientationDismissed(db, personId)).toBe(false);
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId })).toBe(false);
 
-    await dismissOrientation(db, personId);
-    expect(await isOrientationDismissed(db, personId)).toBe(true);
+    await dismissOrientation(db, { shopId: ctx.shop.id, personId });
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId })).toBe(true);
   });
 
   it("is scoped per account — dismissing one person's card leaves another's showing", async () => {
@@ -47,15 +48,35 @@ describe("orientation dismissal (in-memory PGlite)", () => {
     const captainId = await seededPersonId(db, DEV_STAFF_LOGINS.captain.email);
     const instructorId = await seededPersonId(db, DEV_STAFF_LOGINS.instructor.email);
 
-    await dismissOrientation(db, captainId);
+    await dismissOrientation(db, { shopId: ctx.shop.id, personId: captainId });
 
-    expect(await isOrientationDismissed(db, captainId)).toBe(true);
-    expect(await isOrientationDismissed(db, instructorId)).toBe(false);
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId: captainId })).toBe(
+      true,
+    );
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId: instructorId })).toBe(
+      false,
+    );
+  });
+
+  it("reads and writes nothing for a staffer asked for as another shop", async () => {
+    const { db } = ctx;
+    const personId = await seededPersonId(db, DEV_STAFF_LOGINS.divemaster.email);
+    const elsewhere = { shopId: (await otherShop(db)).shop.id, personId };
+    await dismissOrientation(db, elsewhere);
+    expect(await isOrientationDismissed(db, { shopId: ctx.shop.id, personId })).toBe(false);
+    await dismissOrientation(db, { shopId: ctx.shop.id, personId });
+    expect(await isOrientationDismissed(db, elsewhere)).toBe(false);
+    expect(await getAccountIdForPerson(db, elsewhere)).toBeNull();
   });
 
   it("an unknown person id reads as not dismissed rather than throwing", async () => {
     const { db } = ctx;
-    expect(await isOrientationDismissed(db, "00000000-0000-0000-0000-000000000000")).toBe(false);
+    expect(
+      await isOrientationDismissed(db, {
+        shopId: ctx.shop.id,
+        personId: "00000000-0000-0000-0000-000000000000",
+      }),
+    ).toBe(false);
   });
 });
 
@@ -67,12 +88,17 @@ describe("the account a person signs in with (in-memory PGlite)", () => {
       .select({ id: userAccounts.id })
       .from(userAccounts)
       .where(eq(userAccounts.personId, personId));
-    expect(await getAccountIdForPerson(db, personId)).toBe(account?.id);
+    expect(await getAccountIdForPerson(db, { shopId: ctx.shop.id, personId })).toBe(account?.id);
   });
 
   it("is null for a person with no account", async () => {
     const { db } = ctx;
-    expect(await getAccountIdForPerson(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
+    expect(
+      await getAccountIdForPerson(db, {
+        shopId: ctx.shop.id,
+        personId: "00000000-0000-0000-0000-000000000000",
+      }),
+    ).toBeNull();
   });
 });
 

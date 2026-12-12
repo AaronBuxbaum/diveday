@@ -85,17 +85,17 @@ export function allocateSettledTotal(
   if (shares.length === 0) return allocation;
 
   const total = sanitize(settledTotalCents);
-  const asked = shares.map((share) => sanitize(share.askedCents));
-  const askedTotal = asked.reduce((sum, cents) => sum + cents, 0);
+  const asked = shares.map((share) => ({ key: share.key, cents: sanitize(share.askedCents) }));
+  const askedTotal = asked.reduce((sum, share) => sum + share.cents, 0);
   // With nothing asked there is no proportion to honour; weight everyone
   // equally so the settled total still lands somewhere and still sums exactly.
-  const weights = askedTotal > 0 ? asked : shares.map(() => 1);
+  const weightOf = (share: { cents: number }) => (askedTotal > 0 ? share.cents : 1);
   const weightTotal = askedTotal > 0 ? askedTotal : shares.length;
 
   // Integer arithmetic throughout: `total * weight` is an exact numerator, so
   // the floor and the remainder below are exact too (no float rounding).
-  const parts = shares.map((share, index) => {
-    const numerator = total * (weights[index] ?? 0);
+  const parts = asked.map((share) => {
+    const numerator = total * weightOf(share);
     const base = Math.floor(numerator / weightTotal);
     return { key: share.key, base, remainder: numerator - base * weightTotal };
   });

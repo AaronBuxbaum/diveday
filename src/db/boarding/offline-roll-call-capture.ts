@@ -50,14 +50,13 @@ export async function validateOfflineRollCallCapture(
   if (source === "live" && offlineRollCallWitnessEnabled()) {
     const { causal, recount } = await manifestRollCallReads(tx, input.shopId, input.tripId);
     const unknownDay = recountHasUnknownDay(recount, input.shopId, input.tripId, input.bookingId);
-    const needsRecount = recountApplies(
-      recount,
-      input.shopId,
-      input.tripId,
-      input.bookingId,
+    const needsRecount = recountApplies(recount, {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      subjectId: input.bookingId,
       checkpoint,
-      causal.meetingDay,
-    );
+      day: causal.meetingDay,
+    });
     if ((needsRecount || unknownDay || input.liveRecountProof) && !input.reviewWitness) {
       const proof = input.liveRecountProof;
       if (!proof || proof.meetingDay !== causal.meetingDay || input.meetingDay !== proof.meetingDay)
@@ -135,14 +134,13 @@ export async function validateOfflineRollCallCapture(
   const { causal, recount } = await manifestRollCallReads(tx, input.shopId, input.tripId);
   if (
     source === "offline" &&
-    recountApplies(
-      recount,
-      input.shopId,
-      input.tripId,
-      input.bookingId,
+    recountApplies(recount, {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      subjectId: input.bookingId,
       checkpoint,
-      input.meetingDay,
-    )
+      day: input.meetingDay,
+    })
   )
     return { ok: false as const };
   const frontier =

@@ -310,7 +310,6 @@
       {
         "why": "roll_call_events export renamed rollCallEventsBothSubjects and the seat/crew mark views added; the longer name re-wraps lines",
         "files": {
-          "src/db/boarding/roll-call-causal-store.ts": "954 -> 958",
           "src/db/export/tables.ts": "954 -> 957",
           "src/features/boarding/no-show.test.ts": "1159 -> 1167",
           "src/features/records/anonymize.test.ts": "1542 -> 1547",
@@ -352,8 +351,6 @@
           "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "1115 -> 1130",
           "src/db/boarding/buddy-teams.test.ts": "989 -> 992",
           "src/db/bookings/interest-offers.optout.test.ts": "905 -> 912",
-          "src/db/bookings/interest-offers.ts": "1127 -> 1130",
-          "src/db/bookings/interests.ts": "1222 -> 1226",
           "src/db/demo/demo-refresh.test.ts": "0 -> 907",
           "src/db/people/diver-merge.ts": "1333 -> 1344",
           "src/db/platform/operations.ts": "1143 -> 1144",
@@ -393,8 +390,6 @@
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
           "src/db/boarding/buddy-teams.ts": "1281 -> 1295",
-          "src/db/bookings/interest-offers.ts": "1130 -> 1131",
-          "src/db/bookings/interests.ts": "1226 -> 1227",
           "src/db/export/index.ts": "1639 -> 1641",
           "src/db/people/diver-merge.ts": "1344 -> 1346",
           "src/db/platform/operations.ts": "1144 -> 1167",
@@ -416,8 +411,7 @@
         "why": "seatLock: every booking row lock now goes through lockSeatRows(query) from @/db/bookings/seat-locks, and the wrapping call re-indents each locked query",
         "files": {
           "src/db/boarding/buddy-teams.ts": "1295 -> 1300",
-          "src/db/safety/fly-safe-correction.ts": "1160 -> 1162",
-          "src/features/boarding/check-in/store.ts": "952 -> 954"
+          "src/db/safety/fly-safe-correction.ts": "1160 -> 1162"
         }
       },
       {
@@ -473,12 +467,12 @@
     "src/db/boarding/manifests.test.ts": 3593,
     "src/db/boarding/participant-types.test.ts": 1210,
     "src/db/boarding/readiness.test.ts": 1322,
-    "src/db/boarding/roll-call-causal-store.ts": 961,
+    "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
     "src/db/bookings/bookings.test.ts": 3550,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
-    "src/db/bookings/interest-offers.ts": 1131,
-    "src/db/bookings/interests.ts": 1228,
+    "src/db/bookings/interest-offers.ts": 1129,
+    "src/db/bookings/interests.ts": 1223,
     "src/db/certifications/self-declared-cards.test.ts": 1889,
     "src/db/demo/demo-refresh.test.ts": 907,
     "src/db/export/index.test.ts": 938,
@@ -525,17 +519,17 @@
     "src/db/waivers/waivers-completion.ts": 1514,
     "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1109,
-    "src/features/after-the-dive/recap/store.test.ts": 2163,
+    "src/features/after-the-dive/recap/store.test.ts": 2159,
     "src/features/after-the-dive/reviews/store.test.ts": 1002,
     "src/features/after-the-dive/reviews/store.ts": 1181,
     "src/features/boarding/check-in/store.test.ts": 1209,
-    "src/features/boarding/check-in/store.ts": 954,
+    "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/no-show.test.ts": 1173,
     "src/features/boarding/offline/store.test.ts": 994,
     "src/features/boarding/ready.ts": 1046,
-    "src/features/boarding/roll-call-gaps.ts": 1064,
+    "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.test.ts": 1527,
-    "src/features/bookings/seat-claims/store.ts": 1187,
+    "src/features/bookings/seat-claims/store.ts": 1182,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
     "src/features/crew-and-boats/staffing/store.test.ts": 936,
     "src/features/day/today/today.test.ts": 1273,
@@ -588,13 +582,11 @@
       {
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
-          "src/db/boarding/manifests/build.ts#getTripManifests": "0 -> 304",
           "src/db/people/diver-merge.ts#mergeDiverRecords": "0 -> 301"
         }
       }
     ],
     "src/app/shop/[shopSlug]/orders/page.tsx#OrdersIndexPage": 316,
-    "src/db/boarding/manifests/build.ts#getTripManifests": 304,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 301,
     "src/db/seed/dive-sites.ts#seedDiveSites": 440,
     "src/db/seed/history.ts#seedHistory": 631,

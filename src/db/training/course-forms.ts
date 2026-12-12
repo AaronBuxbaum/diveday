@@ -10,8 +10,8 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
   courseFormRecords,
@@ -247,7 +247,7 @@ export async function recordCourseFormVersion(
         .from(people)
         .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
         .limit(1);
-      await tx.insert(activityEventsAllAudiences).values({
+      await recordActivityRow(tx, {
         shopId: input.shopId,
         actorPersonId: input.actorPersonId,
         code: "course_form_medical_changed",

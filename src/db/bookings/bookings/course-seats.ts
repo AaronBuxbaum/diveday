@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
+import { onShopTrip, type ShopTrip } from "@/db/trips/trip-of-shop";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
@@ -64,7 +65,7 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
  */
 export async function tripCourseCrewCounts(
   tx: DbExecutor,
-  tripId: string,
+  trip: ShopTrip,
 ): Promise<{ instructorCount: number; assistantCount: number }> {
   // Every assignment, not only those whose holder has an in-water role: the
   // per-trip role is read off the assignment row, so a `left join` keeps a
@@ -77,7 +78,7 @@ export async function tripCourseCrewCounts(
     })
     .from(tripAssignments)
     .leftJoin(personRoles, eq(personRoles.personId, tripAssignments.personId))
-    .where(eq(tripAssignments.tripId, tripId));
+    .where(onShopTrip(tripAssignments.tripId, trip));
   return countInWaterCrew(groupCrewAssignments(crew));
 }
 
@@ -142,7 +143,7 @@ export async function readCourseSession(
   if (!course) return NO_COURSE_SESSION;
   return {
     course: { ...course, poolSession: trip.diveMode === "pool" },
-    crew: await tripCourseCrewCounts(tx, trip.id),
+    crew: await tripCourseCrewCounts(tx, { shopId: trip.shopId, tripId: trip.id }),
   };
 }
 
@@ -175,30 +176,28 @@ export function readTripRequirements(tx: DbExecutor, shopId: string, tripId: str
  * diver has no evidence at this shop by construction, which is precisely the
  * unknown-diver case admission admits.
  *
- * `courseSession` short-circuits the whole thing, reads included: on a training
- * session the course's own gate above is the admission rule, so there is
- * nothing here to read (see `TripAdmissionInput.courseSession`).
- *
- * Exported for exactly one other caller: the seat-claim path
- * (src/features/bookings/seat-claims/store.ts), which re-runs this same gate for the claimant so a
- * claimed seat is admitted on the claimant's own evidence, never the
- * placeholder's (docs ADR 20260804-seat-claim-links). Any new caller should be
- * another door that puts a specific person on a specific trip.
+ * A trip with a course short-circuits the whole thing, reads included: on a
+ * training session the course's own gate above is the admission rule, so there
+ * is nothing here to read (see `TripAdmissionInput.courseSession`).
  */
 export async function tripAdmissionFor(
   tx: DbExecutor,
-  shopId: string,
-  tripId: string,
-  person: { id: string } | undefined,
-  identityUnconfirmed: boolean,
-  courseSession: boolean,
-  /** What the booker said about themselves on this submission, if the form asked. */
-  declared?: SelfDeclaration,
-  /** A seat that is not a diver's is asked for no card, so nothing is read for it. */
-  participantType: ParticipantType = "diver",
-  /** A party's one read of the trip's own requirements, shared by every seat. */
-  tripRequirements?: () => Promise<TripRequirementReads>,
+  seat: {
+    shopId: string;
+    trip: { id: string; courseId: string | null };
+    person: { id: string } | undefined;
+    identityUnconfirmed: boolean;
+    /** What the booker said about themselves on this submission, if the form asked. */
+    declared?: SelfDeclaration;
+    /** A seat that is not a diver's is asked for no card, so nothing is read for it. */
+    participantType?: ParticipantType;
+    /** A party's one read of the trip's own requirements, shared by every seat. */
+    tripRequirements?: () => Promise<TripRequirementReads>;
+  },
 ): Promise<TripAdmission> {
+  const { shopId, person, identityUnconfirmed, declared, tripRequirements } = seat;
+  const { participantType = "diver" } = seat;
+  const tripId = seat.trip.id;
   if (!isDiver(participantType)) {
     return decideTripAdmission({
       requirement: null,
@@ -207,7 +206,7 @@ export async function tripAdmissionFor(
       participantType,
     });
   }
-  if (courseSession) {
+  if (seat.trip.courseId) {
     return decideTripAdmission({
       requirement: null,
       siteRequirement: null,

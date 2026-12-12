@@ -636,7 +636,7 @@ function rosterScope(db: AppDb, shopId: string, options: RosterOptions) {
     eq(personRoles.role, "diver"),
     removalScope(filter),
     diverFilterCondition(db, filter, { shopId, timeZone, now }),
-    personSearchMatch(peopleWithRemoved, options.query?.trim() ?? ""),
+    personSearchMatch(peopleWithRemoved, { shopId, query: options.query?.trim() ?? "" }),
   );
 }
 
@@ -754,7 +754,7 @@ export async function listBookableDivers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        personSearchMatch(people, query),
+        personSearchMatch(people, { shopId, query }),
         bookedIds.length ? notInArray(people.id, bookedIds) : undefined,
       ),
     )

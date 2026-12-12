@@ -2,13 +2,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import {
-  activityEventsAllAudiences,
-  cards,
-  people,
-  peopleWithRemoved,
-  rentalFitProfiles,
-} from "@/db/schema/index";
+import { recordActivityRow } from "@/db/platform/operations";
+import { cards, people, peopleWithRemoved, rentalFitProfiles } from "@/db/schema/index";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,
@@ -134,7 +129,7 @@ export async function recordDrysuitExperienceSeen(
         drysuitExperienceSeenNote: note,
       })
       .where(eq(peopleWithRemoved.id, input.personId));
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -175,7 +170,7 @@ export async function clearDrysuitExperienceSeen(
         drysuitExperienceSeenNote: null,
       })
       .where(eq(peopleWithRemoved.id, input.personId));
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: null,
       bookingId: null,

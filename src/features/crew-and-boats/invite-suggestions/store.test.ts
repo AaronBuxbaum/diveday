@@ -543,7 +543,14 @@ describe("admittedToTrip", () => {
       (p) => ({ personId: p.id }),
     );
     const one = async (personId: string) =>
-      (await tripAdmissionFor(db, shop.id, target.id, { id: personId }, false, false)).admitted;
+      (
+        await tripAdmissionFor(db, {
+          shopId: shop.id,
+          trip: { id: target.id, courseId: null },
+          person: { id: personId },
+          identityUnconfirmed: false,
+        })
+      ).admitted;
     const expected = [];
     for (const c of candidates) if (await one(c.personId)) expected.push(c);
     expect(expected.map((c) => c.personId)).toContain(referred.id);
@@ -567,7 +574,16 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const candidates = people.map((p) => ({ personId: p.id }));
     const expected = [];
     for (const c of candidates) {
-      if ((await tripAdmissionFor(db, shopId, tripId, { id: c.personId }, false, false)).admitted) {
+      if (
+        (
+          await tripAdmissionFor(db, {
+            shopId,
+            trip: { id: tripId, courseId: null },
+            person: { id: c.personId },
+            identityUnconfirmed: false,
+          })
+        ).admitted
+      ) {
         expected.push(c);
       }
     }

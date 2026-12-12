@@ -5,8 +5,8 @@ import { courseSeatRefusal } from "@/db/bookings/bookings";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
   type BoardingObservation,
   boardingObservations,
   bookings,
@@ -393,7 +393,7 @@ async function settleOne(
   await markApplied(tx, observation.id, now);
   if (updated) {
     const actor = await personName(tx, observation.shopId, observation.recordedByPersonId);
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: observation.shopId,
       tripId: trip.id,
       bookingId: seat.id,
@@ -459,7 +459,7 @@ async function markConflict(
     );
   if (diver === null) return;
   const actor = await personName(tx, observation.shopId, observation.recordedByPersonId);
-  await tx.insert(activityEventsAllAudiences).values({
+  await recordActivityRow(tx, {
     shopId: observation.shopId,
     tripId: observation.tripId,
     bookingId: observation.bookingId,
@@ -517,7 +517,7 @@ export async function dismissBoardingObservation(
       .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: input.tripId,
       bookingId: row.bookingId,

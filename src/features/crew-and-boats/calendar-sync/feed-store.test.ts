@@ -6,6 +6,7 @@ import { listStaff } from "@/db/trips/trips";
 import { deleteDiver, restoreDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   issueCalendarFeed,
   listCalendarFeeds,
@@ -172,6 +173,19 @@ describe("verifyCalendarFeed", () => {
     expect(await verifyCalendarFeed(db, { token: feed.token })).toMatchObject({
       personId,
       scope: "shop_trips",
+    });
+  });
+
+  it("cannot hold a feed that names another shop than its staffer's", async () => {
+    const { db, personId } = await staffWithRole("owner");
+    const { shop: theirs } = await otherShop(db);
+    const minted = issueCapability(db, {
+      purpose: "calendar_assignments",
+      shopId: theirs.id,
+      subjectId: personId,
+    });
+    await expect(minted).rejects.toMatchObject({
+      cause: { constraint: "capabilities_person_id_fk" },
     });
   });
 

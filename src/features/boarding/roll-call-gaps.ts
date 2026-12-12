@@ -19,14 +19,7 @@ import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { asCrewMark, asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { crewMarks, seatMarks } from "@/db/schema";
-import {
-  bookings,
-  courses,
-  type rollCallEventsBothSubjects,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "@/db/schema/index";
+import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -285,7 +278,7 @@ export type OpenRollCall = {
  * a person recorded not back aboard is missing exactly as before, and
  * another dive's open count is raised exactly as before.
  */
-type GapRawEvent = { event: typeof rollCallEventsBothSubjects.$inferSelect; day: number };
+type GapRawEvent = { event: typeof seatMarks.$inferSelect; day: number };
 
 function hasRecountRisk(
   rows: readonly GapRawEvent[],
@@ -603,6 +596,7 @@ export async function listRollCallGaps(
     // never takes the place of the second Saturday's open count on Today, the
     // board or the stale alert. A one-day trip has one day, as before.
     for (const { window, index: day } of begun) {
+      const onDay = { shopId, tripId: trip.id, day };
       const found = dayGaps({
         trip,
         window,
@@ -616,27 +610,21 @@ export async function listRollCallGaps(
         notMade: (dive) => notMade(trip.id, day, dive),
         diverStates: (bookingId) =>
           diverStates(day, bookingId).map((state, index) =>
-            recountApplies(
-              projection.recount,
-              shopId,
-              trip.id,
-              bookingId,
-              checkpoints[index] ?? "",
-              day,
-            )
+            recountApplies(projection.recount, {
+              ...onDay,
+              subjectId: bookingId,
+              checkpoint: checkpoints[index] ?? "",
+            })
               ? undefined
               : state,
           ),
         crewStates: (personId) =>
           crewStates(day, personId).map((state, index) =>
-            recountApplies(
-              crewProjection.recount,
-              shopId,
-              trip.id,
-              `crew:${personId}`,
-              checkpoints[index] ?? "",
-              day,
-            )
+            recountApplies(crewProjection.recount, {
+              ...onDay,
+              subjectId: `crew:${personId}`,
+              checkpoint: checkpoints[index] ?? "",
+            })
               ? undefined
               : state,
           ),
@@ -651,11 +639,15 @@ export async function listRollCallGaps(
             (mark) => mark.subject === id && mark.status !== "cleared",
           ),
         diverProtected: (id, checkpoint) =>
-          recountApplies(projection.recount, shopId, trip.id, id, checkpoint, day) ||
+          recountApplies(projection.recount, { ...onDay, subjectId: id, checkpoint }) ||
           !!diverStanding.get(day)?.get(`${id}\u0000${checkpoint}`)?.evidenceConflict ||
           diverStanding.get(-1)?.get(`${id}\u0000${checkpoint}`)?.status === "not_boarded",
         crewProtected: (id, checkpoint) =>
-          recountApplies(crewProjection.recount, shopId, trip.id, `crew:${id}`, checkpoint, day) ||
+          recountApplies(crewProjection.recount, {
+            ...onDay,
+            subjectId: `crew:${id}`,
+            checkpoint,
+          }) ||
           !!crewStanding.get(day)?.get(`${id}\u0000${checkpoint}`)?.evidenceConflict ||
           crewStanding.get(-1)?.get(`${id}\u0000${checkpoint}`)?.status === "not_boarded",
         // Somebody counted on a later meeting day at the dock, or at this

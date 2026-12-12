@@ -439,7 +439,7 @@ export const dismissOrientationAction = defineAction({
   run: async (ctx) => {
     const _formData = ctx.form;
     const { staff, home } = shopHome(ctx);
-    await dismissOrientation(ctx.db, staff.user.personId);
+    await dismissOrientation(ctx.db, { shopId: ctx.shopId, personId: staff.user.personId });
     return land(home);
   },
 });

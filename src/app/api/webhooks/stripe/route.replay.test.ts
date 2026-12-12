@@ -329,7 +329,6 @@ describe("checkout.session.* hostile sequences (real handlers, real db)", () => 
 });
 
 describe("tip session hostile sequences (real handlers, real db)", () => {
-  /** One tip session (`cs_1`), no booking checkout sharing the id space. */
   async function tipScenario() {
     const { db, shop } = await connectedShop();
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
@@ -349,6 +348,7 @@ describe("tip session hostile sequences (real handlers, real db)", () => {
     const outcome = await startTipCheckout(
       db,
       {
+        shopId: shop.id,
         bookingId,
         amountCents: 2_000,
         successUrl: "https://diveday.example/recap/tok?tip=paid",

@@ -16,6 +16,16 @@ describe("allocateSettledTotal", () => {
     expect(allocation.get("b")).toBe(24_000);
   });
 
+  it("keeps the proportion when only one cent was asked of the whole party", () => {
+    const shares: SettlementShare[] = [
+      { key: "a", askedCents: 1 },
+      { key: "b", askedCents: 0 },
+    ];
+    const allocation = allocateSettledTotal(shares, 1);
+    expect(allocation.get("a")).toBe(1);
+    expect(allocation.get("b")).toBe(0);
+  });
+
   it("splits a discounted total in proportion to what each was asked", () => {
     // 10% off a $180 + $240 party: each diver bears their own share of it.
     const allocation = allocateSettledTotal(

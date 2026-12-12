@@ -35,7 +35,7 @@ export async function DepartureNoteSection({
   const db = await getDb();
   const [notes, lastDay] = await Promise.all([
     listDepartureNotes(db, shop.id, trip.id),
-    lastDayStartsAt(db, trip.id),
+    lastDayStartsAt(db, { shopId: shop.id, tripId: trip.id }),
   ]);
   const block = departureNoteBlock({ ...trip, lastDayStartsAt: lastDay }, notes.length, nowDate());
   if (block && block !== "limit" && notes.length === 0) return null;
