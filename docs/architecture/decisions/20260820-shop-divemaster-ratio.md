@@ -39,7 +39,7 @@ does not change when the outing has a syllabus attached.
 **It binds nothing.** No booking is refused by it, no manifest is held up by it, no crew change is
 blocked by it. A shop may crew a departure however it likes; DiveDay shows the departure against the
 target and suggests a divemaster count, and that is the whole of its authority. The one definition
-lives in `src/lib/crew-and-boats/divemaster-ratio.ts`, whose only reportable state is `under_target`.
+lives in `src/features/crew-and-boats/divemaster-ratio.ts`, whose only reportable state is `under_target`.
 
 **It is measured and reported separately from the agency caps, never merged with them.** A shop
 typing a generous number here cannot loosen PADI's published ratio, and typing a tight one does not

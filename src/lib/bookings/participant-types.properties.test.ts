@@ -1,7 +1,7 @@
 /**
  * Properties of `seatRefusal`, `typeChangeRefusal` and `countParticipants`
  * (src/lib/bookings/participant-types.ts), with `divemasterRatioGap`
- * (src/lib/crew-and-boats/divemaster-ratio.ts): the boat counts everyone, the divers-only
+ * (src/features/crew-and-boats/divemaster-ratio.ts): the boat counts everyone, the divers-only
  * limit and the divemaster target count divers alone (ADR
  * 20261007-participant-types). The booking transaction calls `seatRefusal`
  * under the trip-row lock; the race itself is pinned by the real-Postgres
@@ -9,7 +9,7 @@
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";
-import { divemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
+import { divemasterRatioGap } from "@/features/crew-and-boats/divemaster-ratio";
 import { property } from "@/test/property";
 import {
   countParticipants,

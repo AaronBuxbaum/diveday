@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { divemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
+import { divemasterRatioGap } from "@/features/crew-and-boats/divemaster-ratio";
 import { shopCrewTarget } from "./crew-schedule";
 
 describe("shopCrewTarget", () => {

@@ -2869,7 +2869,7 @@
   "src/lib/crew-and-boats/crew-public-name.test.ts": 20,
   "src/lib/crew-and-boats/crew-requests.test.ts": 11,
   "src/lib/crew-and-boats/crew-roles.test.ts": 38,
-  "src/lib/crew-and-boats/divemaster-ratio.test.ts": 9,
+  "src/features/crew-and-boats/divemaster-ratio.test.ts": 9,
   "src/lib/crew-and-boats/shift-coverage.test.ts": 4,
   "src/lib/crew-and-boats/staffing-warnings.test.ts": 61,
   "src/lib/crew-and-boats/usual-crew.test.ts": 14,

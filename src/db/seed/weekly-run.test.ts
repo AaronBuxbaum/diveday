@@ -11,7 +11,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { getTripSeriesSummary } from "@/db/trips/trips";
-import { divemastersNeeded } from "@/lib/crew-and-boats/divemaster-ratio";
+import { divemastersNeeded } from "@/features/crew-and-boats/divemaster-ratio";
 import { seededShopContext } from "@/test/db";
 import { DEMO_WEEKLY_RUN_TITLE, guideSeats, surveySaturday } from "./weekly-run";
 

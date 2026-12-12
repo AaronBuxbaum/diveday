@@ -140,7 +140,7 @@ export const ACTION_KIND_META = {
   seat_wanted: { tone: "neutral" },
   emergency_contact: { tone: "neutral" },
   // Neutral, not warning: the target binds nothing and this is advice, not a
-  // problem (src/lib/crew-and-boats/divemaster-ratio.ts).
+  // problem (src/features/crew-and-boats/divemaster-ratio.ts).
   crew_below_target: { tone: "neutral" },
   stuck_payment_operation: { tone: "warning" },
   failed_photo_deletion: { tone: "warning" },

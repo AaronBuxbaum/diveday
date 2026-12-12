@@ -491,7 +491,7 @@ export function uncrewedCourseDetailText(t: StaffTranslator, divers: number): st
  * target, but not empty. Quieter than {@link uncrewedDepartureDetailText}
  * (`crew_below_target`'s tone is neutral, its severity ranked with the other
  * purely-advisory rows) because the target "binds nothing"
- * (src/lib/crew-and-boats/divemaster-ratio.ts) — this is a nudge, not a problem.
+ * (src/features/crew-and-boats/divemaster-ratio.ts) — this is a nudge, not a problem.
  */
 export function crewBelowTargetDetailText(
   t: StaffTranslator,

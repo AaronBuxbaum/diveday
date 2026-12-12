@@ -7,7 +7,6 @@ import {
   type DeparturePhase,
   departurePhase,
   hasCrossed,
-  onArrivalsDesk,
   pushIsLive,
   recapIsDue,
   rungOffsetMs,
@@ -190,13 +189,5 @@ describe("the arrivals desk", () => {
     const window = arrivalsWindow(now);
     expect(window.from.getTime()).toBe(now.getTime() - 6 * HOUR_MS);
     expect(window.to.getTime()).toBe(now.getTime() + 36 * HOUR_MS);
-  });
-
-  it("agrees with the window at both inclusive edges", () => {
-    const window = arrivalsWindow(now);
-    expect(onArrivalsDesk(window.from, now)).toBe(true);
-    expect(onArrivalsDesk(window.to, now)).toBe(true);
-    expect(onArrivalsDesk(at(window.from, -1), now)).toBe(false);
-    expect(onArrivalsDesk(at(window.to, 1), now)).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { NO_SUPERVISION } from "@/db/training/course-crew-counts";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/features/crew-and-boats/divemaster-ratio";
 import { crewGapFor } from "@/features/crew-and-boats/staffing-week";
 import { urgencyFor } from "@/features/day/today-urgency";
 import {
@@ -13,7 +14,6 @@ import {
   uncrewedDepartureDetailText,
 } from "@/i18n/today-labels";
 import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import { courseSession } from "@/lib/training/course-ratios";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
@@ -132,7 +132,7 @@ export function pushCrewGapRows(
     });
   }
 
-  // The shop's own target (`divemasterRatioGap`, src/lib/crew-and-boats/divemaster-ratio.ts)
+  // The shop's own target (`divemasterRatioGap`, src/features/crew-and-boats/divemaster-ratio.ts)
   // — every dive the shop runs, course session or fun dive alike, unlike
   // `courseCrewGap` above, which is an agency-published training ratio and
   // only ever fires for a course. It reuses `counts`: the same

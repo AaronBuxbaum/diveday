@@ -183,7 +183,7 @@ describe("StaffingWeek", () => {
 
   /**
    * The shop's own divemaster target "binds nothing"
-   * (src/lib/crew-and-boats/divemaster-ratio.ts) — Today ranks it with the advisory rows and
+   * (src/features/crew-and-boats/divemaster-ratio.ts) — Today ranks it with the advisory rows and
    * gives it a neutral tone. Drawn here in the warning fill reserved for a boat
    * with nobody in the water, it would spend the one alarm channel this surface
    * has on a nudge, which is the failure `crewShiftCoverage` already guards

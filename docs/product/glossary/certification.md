@@ -799,7 +799,7 @@
   in-water ratios** are sourced safety caps that refuse a seat; this is a preference, and a shop
   cannot loosen a published cap by typing a bigger number here. It replaced "Divers per departure"
   (`shops.shore_group_size`), which only a shop with no boat was asked for.
-  See `src/lib/crew-and-boats/divemaster-ratio.ts` and
+  See `src/features/crew-and-boats/divemaster-ratio.ts` and
   [20260820-shop-divemaster-ratio](../../architecture/decisions/20260820-shop-divemaster-ratio.md).
 - **Refresher / ReActivate** — short course for certified divers returning after inactivity.
 - **Certifications issued here** — the certification cards the shop's own instructors issued in a
