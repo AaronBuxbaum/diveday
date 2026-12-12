@@ -52,15 +52,15 @@ export type CourseCertifiedProviders = {
  * exactly this rung, the issuing course's agency first. Null when the shop
  * teaches nothing past it, which is most of the ladder's top.
  */
-async function nextCourseAfter(
+export async function nextCourseAfter(
   db: AppDb,
   shopId: string,
   level: CertificationLevel,
   agency: string | null,
 ): Promise<{ title: string; slug: string } | null> {
-  const sameAgency = agency
-    ? sql`case when lower(trim(${courses.agency})) = ${canonicalAgency(agency)} then 0 else 1 end`
-    : sql`0`;
+  const issuingAgencyFirst = agency
+    ? [sql`case when lower(trim(${courses.agency})) = ${canonicalAgency(agency)} then 0 else 1 end`]
+    : [];
   const [row] = await db
     .select({ title: courses.title, slug: courses.slug })
     .from(courses)
@@ -72,7 +72,7 @@ async function nextCourseAfter(
         eq(courses.minimumCertificationLevel, level),
       ),
     )
-    .orderBy(sameAgency, asc(courses.title))
+    .orderBy(...issuingAgencyFirst, asc(courses.title))
     .limit(1);
   return row ?? null;
 }

@@ -8,7 +8,7 @@ paths:
 # Rules for `e2e/`
 
 The **e2e-and-visual** and **visual-triage** skills are the procedures; the **debug** skill covers a
-red run. Each rule names what enforces it; the reasoning and the incidents are in
+red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#e2e) is generated; the reasoning and the incidents are in
 [docs/agents/repo-checks/rules-e2e.md](../../docs/agents/repo-checks/rules-e2e.md).
 
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after

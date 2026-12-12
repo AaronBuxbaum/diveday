@@ -40,6 +40,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import { recordRefusal } from "./hook-log.mjs";
+import { CATCH_UP_HEADING, catchUpProblems } from "./owner-catch-up.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 /** Phrases that promise a *next action by this session*, not by a human. */
@@ -140,6 +141,10 @@ const LOCAL_GREEN_CLAIM = /\ball (?:the )?tests (?:pass|passed|are passing|green
 export const LOCAL_GREEN_REASON =
   'This turn reports "all tests pass locally", which no local run here checks: the whole suite runs on CI. Say what you ran and what you left to CI, e.g. "verify --push green; Not run here: …", or name the focused tests that passed.';
 
+export function catchUpReason(problems) {
+  return `The "Waiting on Aaron" block is for a reader who reads no code:\n- ${problems.join("\n- ")}`;
+}
+
 export function claimsLocalGreen(text) {
   return LOCAL_GREEN_CLAIM.test((text ?? "").slice(-700));
 }
@@ -199,6 +204,14 @@ function main() {
       session: input.session_id,
     });
     process.stderr.write(`${LOCAL_GREEN_REASON}\n`);
+    return 2;
+  }
+  const catchUp = CATCH_UP_HEADING.test(text) ? catchUpProblems(text) : [];
+  if (catchUp.length > 0) {
+    recordRefusal("unfinished-promises", "owner catch-up block broke its contract", {
+      session: input.session_id,
+    });
+    process.stderr.write(`${catchUpReason(catchUp)}\n`);
     return 2;
   }
   // The git call is last: it is the only expensive half, and most turns are

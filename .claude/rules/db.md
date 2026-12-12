@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/db/` and `drizzle/`
 
-Each rule names what enforces it; the reasoning, incidents and the longer form of every row are in
+[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#db) is generated; the reasoning, incidents and the longer form of every row are in
 [docs/agents/repo-checks/rules-db.md](../../docs/agents/repo-checks/rules-db.md).
 
 ## Where things are

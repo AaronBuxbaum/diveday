@@ -263,7 +263,15 @@ export function duplicatedRouteRows(agentsMd, routeMapMd) {
     );
 }
 
-export function reviewerWithoutDroppedList(agentName, contents) {
+const RUBRIC = "docs/agents/review-rubric.md";
+
+export function reviewerWithoutDroppedList(agentName, contents, receiptAgents = []) {
+  if (receiptAgents.includes(agentName)) {
+    if (contents.includes(RUBRIC)) return [];
+    return [
+      `.claude/agents/${agentName}.md: a receipt reviewer reports in the shape of \`${RUBRIC}\`, which its receipt hook checks; cite it`,
+    ];
+  }
   if (agentName === "Explore" || /\*\*Dropped\*\*/.test(contents)) return [];
   return [
     `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,

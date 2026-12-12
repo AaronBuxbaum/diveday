@@ -33,7 +33,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { reviewAnswered, reviewsSection } from "./check-pr-body.mjs";
+import { reviewLaunched, reviewsSection } from "./check-pr-body.mjs";
 import {
   areasOf,
   escapeHtml,
@@ -482,7 +482,10 @@ export function refereeReport({ changes, before, after, hunks, body }) {
   for (const change of changes) {
     const kind = ruleFileKind(change.path);
     if (!kind || kind.kind === "floors") continue;
-    if (change.status === "A" && ADDING_CAN_LOOSEN.has(kind.kind)) {
+    if (change.status === "A" && kind.kind === "allowlist") {
+      loosens += 1;
+      ruleEdits.push({ ...change, ...kind, how: "edited" });
+    } else if (change.status === "A" && ADDING_CAN_LOOSEN.has(kind.kind)) {
       ruleEdits.push({ ...change, ...kind, how: "grew" });
     } else if (change.status === "A") {
       tightens += 1;
@@ -594,9 +597,9 @@ export function refereeProblems({ loosens }, body) {
       `This pull request loosens a rule (${plural(loosens, "change")}) and its "## Rules changed" section says nothing. Write one or two plain sentences: what got looser, and why that is safe. "none" is not an answer to a pull request that edits a test's expected answer, lowers a floor or edits a check.`,
     );
   }
-  if (!reviewAnswered(reviewsSection(body), REFEREE_AGENT)) {
+  if (!reviewLaunched(reviewsSection(body), REFEREE_AGENT)) {
     problems.push(
-      `This pull request loosens a rule and its "## Reviews launched" section does not name \`${REFEREE_AGENT}\` with an answer. Launch it on the rule changes (\`node scripts/check-referee-edits.mjs --base origin/main --explain\` prints what to hand it) and write what it found, or write "\`${REFEREE_AGENT}\`: not needed because <reason>".`,
+      `This pull request loosens a rule and its "## Reviews launched" section does not record a \`${REFEREE_AGENT}\` run. Launch it on the rule changes (\`node scripts/check-referee-edits.mjs --base origin/main --explain\` prints what to hand it) and write what it found; "not needed" is no answer once a rule loosened.`,
     );
   }
   return problems;

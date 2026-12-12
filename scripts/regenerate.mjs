@@ -38,6 +38,7 @@ export function steps({ root = ROOT, snapshot = true } = {}) {
       args: ["scripts/check-human-decisions.mjs", "--write"],
     },
     { label: "glossary index", command: "node", args: ["scripts/check-glossary.mjs", "--write"] },
+    { label: "rule tables", command: "node", args: ["scripts/rule-tables.mjs", "--write"] },
     ...ratchetScripts(root).map((script) => ({
       label: `ratchet ${path.basename(script, ".mjs").replace(/^check-/, "")}`,
       command: "node",

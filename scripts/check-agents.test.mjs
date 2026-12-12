@@ -328,4 +328,18 @@ describe("a reviewer ends with what it dropped", () => {
     ).toEqual([]);
     expect(reviewerWithoutDroppedList("Explore", "Read-only scout.")).toEqual([]);
   });
+
+  it("asks a receipt reviewer to cite the rubric its receipt hook checks", () => {
+    const receipt = ["referee-reviewer"];
+    expect(reviewerWithoutDroppedList("referee-reviewer", "**Dropped**: …", receipt)).toEqual([
+      expect.stringContaining("docs/agents/review-rubric.md"),
+    ]);
+    expect(
+      reviewerWithoutDroppedList(
+        "referee-reviewer",
+        "in the shape of `docs/agents/review-rubric.md`",
+        receipt,
+      ),
+    ).toEqual([]);
+  });
 });

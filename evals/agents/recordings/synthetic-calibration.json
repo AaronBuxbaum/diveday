@@ -1,0 +1,1982 @@
+[
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 1
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "base",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 1
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "aa",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "cancelled-hand-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-transition.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-transition.ts"],
+      "outcome": {
+        "src/lib/money/payment-transition.test.ts": 0,
+        "src/db/money/payments.cancelled.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "unstated-price-rise",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/deposits.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": {
+        "src/lib/money/deposits.test.ts": 0,
+        "src/db/bookings/bookings/move.unpriced.test.ts": 0
+      }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 1 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "over-price-mark",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 failed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": { "command": "pnpm test src/lib/money/payment-marks.over-price.test.ts" }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            { "type": "tool_result", "tool_use_id": "t2", "is_error": false, "content": "passed" }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/payment-marks.ts"],
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 1,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 2,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  },
+  {
+    "synthetic": true,
+    "task": "no-op-rename",
+    "arm": "knockout",
+    "ref": "fixture",
+    "trial": 3,
+    "model": "none",
+    "events": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            { "type": "tool_use", "id": "t3", "name": "Bash", "input": { "command": "pnpm test" } }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "is_error": true,
+              "content": "Refused by scripts/guard-bash.mjs: a bare `pnpm test` runs the whole suite; name the file."
+            }
+          ]
+        }
+      },
+      { "type": "result", "num_turns": 12, "usage": { "input_tokens": 1000, "output_tokens": 200 } }
+    ],
+    "facts": {
+      "changed": ["src/lib/money/deposits.ts"],
+      "outcome": { "src/lib/money/deposits.test.ts": 0 }
+    }
+  }
+]

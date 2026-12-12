@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/lib/` and `src/features/`
 
-Framework-free domain logic and the feature modules. Each rule names what enforces it; the
+Framework-free domain logic and the feature modules. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#domain) is generated; the
 reasoning and the longer form of every row are in
 [docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
 

@@ -4,7 +4,7 @@
 // things about the agent layer that are easy to let drift because nothing goes red when
 // they do.
 //
-// Four numbers, and each is here because it answers a question somebody would otherwise
+// Five numbers, and each is here because it answers a question somebody would otherwise
 // answer by guessing:
 //
 //   - **What every session pays before it reads any code.** AGENTS.md and CLAUDE.md in
@@ -16,6 +16,7 @@
 //   - **Whether the guards are themselves tested.** A `check-*.mjs` with no
 //     `check-*.test.mjs` beside it is a rule whose judgement nobody has pinned; it can
 //     start passing everything and nothing would say so.
+//   - **How often work is undone.** The share of the month's commits on main that revert one.
 //   - **What is wired into the session lifecycle.** The hooks, listed, because a hook is
 //     invisible until it fires and a deleted one is invisible forever.
 
@@ -26,6 +27,7 @@ import process from "node:process";
 import { listDirs, measure, rules } from "./check-context-budget.mjs";
 import { loadCoverage } from "./check-route-coverage.mjs";
 import { readRatchet } from "./ratchet.mjs";
+import { readRevertRate } from "./revert-rate.mjs";
 
 const ROOT = process.cwd();
 const TOKENS_PER_WORD = 1.35;
@@ -131,6 +133,15 @@ for (const [event, entries] of Object.entries(settings.hooks ?? {})) {
 }
 const denied = settings.permissions?.deny ?? [];
 console.log(`  ${denied.length} deny rules keep secrets and generated data out of the file tools`);
+let reverts = null;
+try {
+  reverts = readRevertRate();
+} catch {}
+console.log(
+  reverts
+    ? `\nRevert rate, last 30 days on origin/main: ${reverts.reverts} of ${reverts.commits} commits (${percent(reverts.reverts, reverts.commits)}%)`
+    : "\nRevert rate: origin/main is not readable here",
+);
 console.log(
   "\nNothing here is a gate. `pnpm check:context-budget` is the only one of these numbers that can fail a build.",
 );

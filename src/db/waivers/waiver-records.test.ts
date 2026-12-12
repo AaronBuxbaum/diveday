@@ -65,7 +65,8 @@ async function world() {
     { shopId: base.shop.id, bookingIds: [seatOne.bookingId, seatTwo.bookingId] },
     earlier,
   );
-  return { ...base, copy, issue, seatOne, seatTwo };
+  const key = (waiverRecordId: string) => ({ shopId: base.shop.id, waiverRecordId });
+  return { ...base, copy, issue, key, seatOne, seatTwo };
 }
 
 async function rowOf(db: DbExecutor, id: string) {
@@ -113,8 +114,7 @@ describe("issuing and signing a waiver record", () => {
 
   it("records a signature made at the desk and returns the whole row", async () => {
     const { db, shop, copy, seatOne } = await world();
-    const record = await recordSignedWaiver(db, {
-      shopId: shop.id,
+    const record = await recordSignedWaiver(db, shop.id, {
       ...seatOne,
       ...copy,
       status: "completed",
@@ -128,15 +128,15 @@ describe("issuing and signing a waiver record", () => {
   });
 
   it("marks a pending record started once, keeping the first time", async () => {
-    const { db, issue, seatOne } = await world();
+    const { db, key, issue, seatOne } = await world();
     const id = await issue(seatOne);
-    expect(await markWaiverStarted(db, id, now)).toEqual({ id });
-    await markWaiverStarted(db, id, later);
+    expect(await markWaiverStarted(db, key(id), now)).toEqual({ id });
+    await markWaiverStarted(db, key(id), later);
     expect((await rowOf(db, id)).startedAt).toEqual(now);
   });
 
   it("signs a pending record once and refuses a second signature", async () => {
-    const { db, issue, seatOne } = await world();
+    const { db, key, issue, seatOne } = await world();
     const id = await issue(seatOne);
     const signature = {
       status: "completed" as const,
@@ -147,15 +147,15 @@ describe("issuing and signing a waiver record", () => {
       medicalReviewRequired: false,
       completedAt: now,
     };
-    expect(await signPendingWaiver(db, id, signature)).toEqual({ id, status: "completed" });
-    expect(await signPendingWaiver(db, id, signature)).toBeUndefined();
-    expect(await markWaiverStarted(db, id, now)).toBeUndefined();
+    expect(await signPendingWaiver(db, key(id), signature)).toEqual({ id, status: "completed" });
+    expect(await signPendingWaiver(db, key(id), signature)).toBeUndefined();
+    expect(await markWaiverStarted(db, key(id), now)).toBeUndefined();
   });
 
   it("seals a signed record and caches a passing verdict", async () => {
-    const { db, issue, seatOne } = await world();
+    const { db, key, issue, seatOne } = await world();
     const id = await issue(seatOne);
-    await signPendingWaiver(db, id, {
+    await signPendingWaiver(db, key(id), {
       status: "completed",
       signedName: "Model Diver",
       signatureMethod: "typed",
@@ -169,14 +169,14 @@ describe("issuing and signing a waiver record", () => {
       integrityHash: computeWaiverIntegrityHash(signed),
       integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     };
-    await sealWaiverRecord(db, id, sealed, later);
+    await sealWaiverRecord(db, key(id), sealed, later);
     expect(await rowOf(db, id)).toMatchObject({
       integrityHash: sealed.integrityHash,
       integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
       integrityValid: true,
       integrityCheckedAt: later,
     });
-    await recordWaiverSealVerdict(db, id, { integrityValid: false, integrityCheckedAt: now });
+    await recordWaiverSealVerdict(db, key(id), { integrityValid: false, integrityCheckedAt: now });
     expect(await rowOf(db, id)).toMatchObject({ integrityValid: false, integrityCheckedAt: now });
   });
 });
@@ -250,19 +250,21 @@ describe("superseding live waiver records", () => {
 
 describe("the physician's answer and the diver's doctor's form", () => {
   it("records one answer to a referral and refuses a second either way", async () => {
-    const { db, issue, seatOne, seatTwo } = await world();
+    const { db, key, issue, seatOne, seatTwo } = await world();
     const staff = seatTwo.personId;
     const id = await issue(seatOne);
     await asMedicalReview(db, id);
-    expect(await answerMedicalReferral(db, id, answered(staff, "cleared"))).toEqual({ id });
-    expect(await answerMedicalReferral(db, id, answered(staff, "declined"))).toBeUndefined();
+    expect(await answerMedicalReferral(db, key(id), answered(staff, "cleared"))).toEqual({ id });
+    expect(await answerMedicalReferral(db, key(id), answered(staff, "declined"))).toBeUndefined();
     const declined = await issue(seatTwo);
     await asMedicalReview(db, declined, answered(staff, "declined"));
-    expect(await answerMedicalReferral(db, declined, answered(staff, "cleared"))).toBeUndefined();
+    expect(
+      await answerMedicalReferral(db, key(declined), answered(staff, "cleared")),
+    ).toBeUndefined();
   });
 
   it("attaches the diver's form once, only through the contact the link was read with", async () => {
-    const { db, shop, issue, seatOne } = await world();
+    const { db, key, issue, seatOne } = await world();
     const id = await issue(seatOne);
     await asMedicalReview(db, id);
     const [contact] = await db
@@ -270,7 +272,7 @@ describe("the physician's answer and the diver's doctor's form", () => {
       .from(includingRemoved(peopleWithRemoved))
       .where(eq(peopleWithRemoved.id, seatOne.personId));
     if (!contact) throw new Error("seat diver missing");
-    const record = { id, shopId: shop.id };
+    const record = key(id);
     const form = { url: "forms/one.pdf", sentAt: now };
     const stale = { email: "someone.else@example.com", phone: contact.phone };
     expect(await recordDiverMedicalForm(db, record, form, stale)).toBeUndefined();
@@ -278,23 +280,19 @@ describe("the physician's answer and the diver's doctor's form", () => {
     expect(
       await recordDiverMedicalForm(db, record, { url: "forms/two.pdf", sentAt: later }, contact),
     ).toBeUndefined();
-    expect(
-      await releaseDiverMedicalFormFrom(db, { recordId: id, shopId: shop.id, url: "forms/x.pdf" }),
-    ).toBeUndefined();
-    expect(
-      await releaseDiverMedicalFormFrom(db, { recordId: id, shopId: shop.id, url: form.url }),
-    ).toEqual({ id });
+    expect(await releaseDiverMedicalFormFrom(db, key(id), "forms/x.pdf")).toBeUndefined();
+    expect(await releaseDiverMedicalFormFrom(db, key(id), form.url)).toEqual({ id });
     expect((await rowOf(db, id)).diverMedicalFormUrl).toBeNull();
   });
 
   it("withdraws the diver's form and the time it was sent", async () => {
-    const { db, issue, seatOne } = await world();
+    const { db, key, issue, seatOne } = await world();
     const id = await issue(seatOne);
     await asMedicalReview(db, id, {
       diverMedicalFormUrl: "forms/a.pdf",
       diverMedicalFormSentAt: now,
     });
-    await withdrawDiverMedicalForm(db, id);
+    await withdrawDiverMedicalForm(db, key(id));
     expect(await rowOf(db, id)).toMatchObject({
       diverMedicalFormUrl: null,
       diverMedicalFormSentAt: null,
@@ -308,19 +306,19 @@ describe("how the link reached the diver", () => {
     const id = await issue(seatOne);
     const attempt = { deliveryStatus: "sent" as const, deliveryProviderMessageId: "msg-1" };
     expect(
-      await recordWaiverDeliveryAttempt(db, { recordId: id, shopId: OTHER_SHOP }, attempt),
+      await recordWaiverDeliveryAttempt(db, { waiverRecordId: id, shopId: OTHER_SHOP }, attempt),
     ).toBeUndefined();
     expect(
       await recordWaiverDeliveryAttempt(
         db,
-        { recordId: id, shopId: shop.id, personId: seatTwo.personId },
+        { waiverRecordId: id, shopId: shop.id, personId: seatTwo.personId },
         attempt,
       ),
     ).toBeUndefined();
     expect(
       await recordWaiverDeliveryAttempt(
         db,
-        { recordId: id, shopId: shop.id, personId: seatOne.personId },
+        { waiverRecordId: id, shopId: shop.id, personId: seatOne.personId },
         attempt,
       ),
     ).toEqual({ id });
@@ -328,13 +326,12 @@ describe("how the link reached the diver", () => {
   });
 
   it("takes a newer provider status, ignores an older one, and keeps a bounce over a softer word", async () => {
-    const { db, shop, issue, seatOne } = await world();
+    const { db, key, shop, issue, seatOne } = await world();
     const id = await issue(seatOne);
-    await recordWaiverDeliveryAttempt(
-      db,
-      { recordId: id, shopId: shop.id },
-      { deliveryStatus: "sent", deliveryProviderMessageId: "msg-2" },
-    );
+    await recordWaiverDeliveryAttempt(db, key(id), {
+      deliveryStatus: "sent",
+      deliveryProviderMessageId: "msg-2",
+    });
     const event = { providerMessageId: "msg-2", shopId: shop.id, detail: null };
     expect(
       await recordWaiverProviderStatus(db, { ...event, status: "bounced", occurredAt: later }),
@@ -377,7 +374,7 @@ describe("moving and refiling waiver records", () => {
   });
 
   it("refiles a record under another diver and retires an unsigned link of no seat", async () => {
-    const { db, shop, issue, seatOne, seatTwo } = await world();
+    const { db, key, shop, issue, seatOne, seatTwo } = await world();
     const refile = async (id: string) => {
       const record = await rowOf(db, id);
       const moved = {
@@ -387,7 +384,7 @@ describe("moving and refiling waiver records", () => {
         movedAt: now,
         movedByPersonId: seatTwo.personId,
       };
-      await refileWaiverRecord(db, { shopId: shop.id, record, moved, now: later });
+      await refileWaiverRecord(db, key(id), { moved, now: later });
       return rowOf(db, id);
     };
     const loose = await issue({ bookingId: null, personId: seatOne.personId });
@@ -408,16 +405,16 @@ describe("moving and refiling waiver records", () => {
 
 describe("erasing a waiver record", () => {
   it("strips the diver's words and supersedes only a record still waiting to be signed", async () => {
-    const { db, issue, seatOne, seatTwo } = await world();
+    const { db, key, issue, seatOne, seatTwo } = await world();
     const pending = await issue(seatOne);
-    const erased = await eraseWaiverRecord(db, await rowOf(db, pending), {
+    const erased = await eraseWaiverRecord(db, key(pending), {
       now,
       actorPersonId: seatTwo.personId,
     });
     expect(erased).toMatchObject({ supersededAt: now, anonymizedAt: now, signedName: null });
     const signed = await issue(seatTwo);
     await asMedicalReview(db, signed);
-    const kept = await eraseWaiverRecord(db, await rowOf(db, signed), {
+    const kept = await eraseWaiverRecord(db, key(signed), {
       now,
       actorPersonId: null,
     });
@@ -429,22 +426,19 @@ describe("erasing a waiver record", () => {
       later,
     );
     expect(
-      (await eraseWaiverRecord(db, await rowOf(db, old), { now, actorPersonId: null }))
-        ?.supersededAt,
+      (await eraseWaiverRecord(db, key(old), { now, actorPersonId: null }))?.supersededAt,
     ).toEqual(later);
   });
 
   it("erases a guardian's address and stamps who did it", async () => {
-    const { db, shop, issue, seatOne, seatTwo } = await world();
+    const { db, key, issue, seatOne, seatTwo } = await world();
     const id = await issue(seatOne);
     await db
       .update(waiverRecords)
       .set({ guardianEmail: "guardian@example.com" })
       .where(eq(waiverRecords.id, id));
     const written = { ...(await rowOf(db, id)), guardianEmail: null };
-    await eraseWaiverGuardianEmail(db, {
-      shopId: shop.id,
-      recordId: id,
+    await eraseWaiverGuardianEmail(db, key(id), {
       actorPersonId: seatTwo.personId,
       now,
       written,
@@ -457,15 +451,14 @@ describe("erasing a waiver record", () => {
   });
 
   it("rewrites a diver's delivery message ids and leaves another diver's", async () => {
-    const { db, shop, issue, seatOne, seatTwo } = await world();
+    const { db, key, shop, issue, seatOne, seatTwo } = await world();
     const mine = await issue(seatOne);
     const theirs = await issue(seatTwo);
     for (const id of [mine, theirs]) {
-      await recordWaiverDeliveryAttempt(
-        db,
-        { recordId: id, shopId: shop.id },
-        { deliveryStatus: "sent", deliveryProviderMessageId: "wamid.keep" },
-      );
+      await recordWaiverDeliveryAttempt(db, key(id), {
+        deliveryStatus: "sent",
+        deliveryProviderMessageId: "wamid.keep",
+      });
     }
     await forgetWaiverMessageIds(db, {
       shopId: shop.id,

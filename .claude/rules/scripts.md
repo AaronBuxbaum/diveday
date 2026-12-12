@@ -7,8 +7,7 @@ paths:
 
 # Rules for `scripts/`, `.claude/` and `.github/`
 
-The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. Each rule
-names what enforces it; the reasoning and incidents are in
+The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#scripts) is generated; the reasoning and incidents are in
 [docs/agents/repo-checks/rules-scripts.md](../../docs/agents/repo-checks/rules-scripts.md).
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
@@ -21,7 +20,8 @@ names what enforces it; the reasoning and incidents are in
 - **A guard gets a test beside it** (`scripts/check-<name>.test.mjs`, `scripts/<name>.test.mjs` for
   a hook), "leaves alone" cases included; `pnpm agent:health` lists the ones without.
 - **A rule is one row in `scripts/rules-registry.mjs`**: a guard is a line in its `GUARDS` table,
-  which `pnpm check:repo` spawns, and a rule test is found by the Vitest `guards` project. Its
+  which `pnpm check:repo` spawns, and a rule test is found by the Vitest `guards` project. Each
+  guard and GritQL rule is in `RULE_FILES`, which renders [held-by-a-machine.md](../../docs/agents/repo-checks/held-by-a-machine.md). Its
   holder opens with the sentence it holds; `pnpm check:agents` refuses a guard missing from
   `GUARDS`, a holder with no header sentence, or a cited ADR that does not exist. State no counts.
 - **Ratchets turn one way**: `--write` banks a fall, `--absorb "<why>"` records a rise with its

@@ -126,13 +126,11 @@ export async function eraseGuardianEmail(
             integrityVersion: WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
           }
         : redacted;
-      await eraseWaiverGuardianEmail(tx, {
-        shopId: input.shopId,
-        recordId: record.id,
-        actorPersonId: input.actorPersonId,
-        now,
-        written,
-      });
+      await eraseWaiverGuardianEmail(
+        tx,
+        { shopId: input.shopId, waiverRecordId: record.id },
+        { actorPersonId: input.actorPersonId, now, written },
+      );
     }
 
     // A draft the guardian saved and never submitted holds the same address

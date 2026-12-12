@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import type { PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { walkEveryState } from "@/test/model-walk";
+import { walkAndChart } from "@/test/model-walk";
 import {
   BALANCE_CENTS,
   type BalanceSource,
@@ -47,28 +47,38 @@ const refundedOf = (charge: Charge) => charge.captured - net(charge);
 const refundCount = (stripe: Stripe) =>
   stripe.deposit.refunds.length + stripe.balance.refunds.length;
 
-function enabledSteps({ stripe, books }: State): Step[] {
-  const steps: Step[] = [];
-  if (stripe.deposit.captured === 0) steps.push({ kind: "pay", name: "deposit" });
-  const depositWhole =
-    stripe.deposit.captured > 0 && net(stripe.deposit) === stripe.deposit.captured;
-  if (stripe.balance.captured === 0 && depositWhole && books.seat === "held") {
-    steps.push({ kind: "pay", name: "balance" });
-  }
-  if (books.seat === "held" && stripe.deposit.captured > 0) steps.push({ kind: "cancel" });
-  for (const name of NAMES) {
-    const charge = stripe[name];
-    if (charge.captured === 0) continue;
-    steps.push({ kind: "replayPay", name });
-    if (refundCount(stripe) < MOST_REFUNDS && net(charge) > 0) {
-      steps.push({ kind: "dashboardRefund", name, cents: "rest" });
-      if (net(charge) > PART) steps.push({ kind: "dashboardRefund", name, cents: "part" });
+const whole = (charge: Charge) => charge.captured > 0 && net(charge) === charge.captured;
+
+const enabledSteps = (balanceBy: BalanceSource) =>
+  function enabledSteps({ stripe, books }: State): Step[] {
+    const steps: Step[] = [];
+    const balanceFirst = balanceBy === "invoice" && stripe.balance.captured > 0;
+    if (stripe.deposit.captured === 0 && (!balanceFirst || whole(stripe.balance))) {
+      steps.push({ kind: "pay", name: "deposit" });
     }
-    if (charge.refunds.some((refund) => !refund.failed)) steps.push({ kind: "refundFails", name });
-    if (charge.refunds.length > 0) steps.push({ kind: "replayRefund", name });
-  }
-  return steps;
-}
+    const balanceMayLead = balanceBy === "invoice" && stripe.deposit.captured === 0;
+    if (
+      stripe.balance.captured === 0 &&
+      (whole(stripe.deposit) || balanceMayLead) &&
+      books.seat === "held"
+    ) {
+      steps.push({ kind: "pay", name: "balance" });
+    }
+    if (books.seat === "held" && stripe.deposit.captured > 0) steps.push({ kind: "cancel" });
+    for (const name of NAMES) {
+      const charge = stripe[name];
+      if (charge.captured === 0) continue;
+      steps.push({ kind: "replayPay", name });
+      if (refundCount(stripe) < MOST_REFUNDS && net(charge) > 0) {
+        steps.push({ kind: "dashboardRefund", name, cents: "rest" });
+        if (net(charge) > PART) steps.push({ kind: "dashboardRefund", name, cents: "part" });
+      }
+      if (charge.refunds.some((refund) => !refund.failed))
+        steps.push({ kind: "refundFails", name });
+      if (charge.refunds.length > 0) steps.push({ kind: "replayRefund", name });
+    }
+    return steps;
+  };
 
 function stripeAfter(stripe: Stripe, step: Step): Stripe {
   if (step.kind === "cancel" || step.kind === "replayPay" || step.kind === "replayRefund") {
@@ -189,21 +199,29 @@ async function walkTheSeat(balanceBy: BalanceSource) {
     stripe: { deposit: empty, balance: empty },
     books: await readBooks(ctx.db, two),
   };
-  return walkEveryState<State, Step, null>({
-    db: ctx.db,
-    start,
-    startReal: null,
-    maxDepth: 6,
-    steps: enabledSteps,
-    check: expectSeatHoldsTheNet,
-    take: async (inside, { state }, step) => {
-      const expected = modelStep(state, step);
-      await realStep(inside, two, state.stripe, step);
-      const books = await readBooks(inside, two);
-      expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
-      return { accepted: true, state: expected, real: null };
+  const { chart: _drawn, ...walk } = await walkAndChart<State, Step, null>(
+    {
+      db: ctx.db,
+      start,
+      startReal: null,
+      maxDepth: 6,
+      steps: enabledSteps(balanceBy),
+      check: expectSeatHoldsTheNet,
+      take: async (inside, { state }, step) => {
+        const expected = modelStep(state, step);
+        await realStep(inside, two, state.stripe, step);
+        const books = await readBooks(inside, two);
+        expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
+        return { accepted: true, state: expected, real: null };
+      },
     },
-  });
+    {
+      name: `two-checkouts-${balanceBy}`,
+      state: ({ books }) => `${books.payment?.status ?? "unpaid"}, seat ${books.seat}`,
+      step: (step) => ("name" in step ? `${step.kind} ${step.name}` : step.kind),
+    },
+  );
+  return walk;
 }
 
 describe("the money on one seat paid by a deposit checkout and then a balance checkout", () => {
@@ -218,13 +236,13 @@ describe("the money on one seat paid by a deposit checkout and then a balance ch
   }, 120_000);
 });
 
-describe("the money on one seat paid by a deposit checkout and then an order invoice", () => {
+describe("the money on one seat paid by a deposit checkout and an order invoice, in either order", () => {
   it("holds exactly what the checkout and the invoice captured less what Stripe returned, after every step", async () => {
     expect(await walkTheSeat("invoice")).toMatchInlineSnapshot(`
       {
         "refused": 0,
-        "states": 117,
-        "steps": 420,
+        "states": 135,
+        "steps": 482,
       }
     `);
   }, 120_000);

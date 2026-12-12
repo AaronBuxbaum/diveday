@@ -10,7 +10,7 @@ import {
   waiverSealAcknowledgements,
 } from "@/db/schema/index";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
-import { eraseWaiverRecord, sealWaiverRecord } from "@/db/waivers/waiver-records";
+import { eraseWaiverRecord, recordKeyOf, sealWaiverRecord } from "@/db/waivers/waiver-records";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import {
@@ -61,7 +61,7 @@ export async function scrubWaiverRecords(
     // the same document, a step earlier.
     await retire("waiver_document", record.diverMedicalFormUrl);
 
-    const stripped = await eraseWaiverRecord(tx, record, {
+    const stripped = await eraseWaiverRecord(tx, recordKeyOf(record), {
       now,
       actorPersonId: ctx.actorPersonId,
     });
@@ -82,7 +82,7 @@ export async function scrubWaiverRecords(
             integrityVersion: WAIVER_INTEGRITY_VERSION_ERASED,
           }
         : stripped;
-    await sealWaiverRecord(tx, stripped.id, sealed, now);
+    await sealWaiverRecord(tx, recordKeyOf(stripped), sealed, now);
   }
 
   // A manager's note on a broken seal will often restate the answer

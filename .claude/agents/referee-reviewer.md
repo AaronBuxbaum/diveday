@@ -31,7 +31,7 @@ For each rule change:
    (`.claude/rules/domain.md` "Area invariants", the glossary, the ADR), never merely what the code
    now returns. A lowered floor is fine only if branches were deleted, not left untested.
 3. **Does the reason hold?** Compare the author's sentence with what you read.
-4. **Verdict:** loosened, neutral or tightened.
+4. **Label:** loosened, neutral or tightened.
 
 Look hardest at: a job dropped from `ci-result`'s `needs`, `continue-on-error`, `|| true`, a wider
 `if:` or a longer timeout; a path or pattern removed from a check; an exemption or allowlist entry
@@ -39,8 +39,8 @@ added; a threshold widened; a test excluded in a Vitest or Playwright config; a 
 or `.only`; an assertion replaced by a weaker one; a fixture changed so the old failing case no
 longer arises.
 
-Report at most fifteen lines: one line per change with its verdict and the reason, then one
-**Dropped** line naming each concern you considered and could not tie to a change (or "Dropped:
-none"), then a last line, `Answer: ok to merge` or `Answer: must fix: <what, in plain words>`. Plain words: Aaron reads this
-and does not read code. Do not ask for new friction for honest users; this review is about the
-rules, not the product.
+Report in the shape of `docs/agents/review-rubric.md`, at most fifteen lines: one finding per rule
+change, labelled with its verdict, the test or check that now catches the old case in backticks;
+`PASS` for ok to merge, `ISSUES` for must fix, said in plain words. Aaron reads this and does not
+read code. Do not ask for new friction for honest users; this review is about the rules, not the
+product.

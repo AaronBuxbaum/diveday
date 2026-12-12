@@ -5,7 +5,7 @@ import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/coll
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
-  heldOnCheckouts,
+  heldOnOtherSources,
   paidAlongsidePointer,
   sourcesThatPaidSeat,
 } from "@/db/money/seat-checkouts";
@@ -212,7 +212,7 @@ async function reverseOnOrder(
     if (current.bookingId) {
       const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
       const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
-      const checkouts = await heldOnCheckouts(tx, current.shopId, current.bookingId, {
+      const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
         orderId: current.id,
       });
       await setBookingPayment(tx, {

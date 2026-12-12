@@ -77,7 +77,12 @@ export function toIssue(raw) {
 
 /** One REST comment in `gh issue view --json comments`' shape. */
 export function toComment(raw) {
-  return { body: raw.body ?? "", createdAt: raw.created_at ?? "" };
+  return {
+    body: raw.body ?? "",
+    createdAt: raw.created_at ?? "",
+    author: raw.user?.login ?? "",
+    authorAssociation: raw.author_association ?? "",
+  };
 }
 
 /** A branch name safe to print into a shell command or a comment. */

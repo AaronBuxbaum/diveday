@@ -57,7 +57,7 @@ export async function recordWaiverDelivery(
   const attemptedAt = input.now ?? nowDate();
   const owned = await recordWaiverDeliveryAttempt(
     db,
-    { recordId: input.waiverRecordId, shopId: input.shopId },
+    { waiverRecordId: input.waiverRecordId, shopId: input.shopId },
     {
       deliveryStatus,
       deliveryProviderMessageId: input.delivery.providerMessageId ?? null,

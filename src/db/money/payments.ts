@@ -27,7 +27,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import { SETTLEMENT_AFTER_FINAL_STATE, SETTLEMENT_SOURCE_MISMATCH } from "./payment-operations";
-import { heldOnCheckouts } from "./seat-checkouts";
+import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -342,12 +342,27 @@ async function holdUnallocatedSettlement(
     });
 }
 
-async function withOtherCheckoutsHeld(
+async function paidWholeByAnotherSeatSource(
+  tx: AppTransaction,
+  input: SetPaymentInput,
+  current: BookingPayment,
+) {
+  const paidBy =
+    current.status === "paid" && input.receiptSource
+      ? await sourcesThatPaidSeat(tx, input.shopId, input.bookingId)
+      : { checkouts: [], invoiceIds: [] };
+  return [
+    ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
+    ...paidBy.invoiceIds,
+  ].some((source) => source === current.providerRef);
+}
+
+async function withOtherSourcesHeld(
   tx: AppTransaction,
   receipt: SetPaymentInput,
 ): Promise<SetPaymentInput> {
   if (receipt.provider !== "stripe" || !receipt.receiptSource) return receipt;
-  const { heldCents } = await heldOnCheckouts(
+  const { heldCents } = await heldOnOtherSources(
     tx,
     receipt.shopId,
     receipt.bookingId,
@@ -401,10 +416,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
       const refusal = paymentTransitionRefusal(current, { status: input.status }, "provider");
       if (input.provider === "stripe" && current && current.providerRef !== input.providerRef) {
         if (await providerSourceWasApplied(tx, input)) return current;
-        if (
-          current.provider !== null &&
-          (current.provider !== "stripe" || current.status !== "deposit_paid")
-        ) {
+        const joinsASibling =
+          current.provider === "stripe" &&
+          (current.status === "deposit_paid" ||
+            (await paidWholeByAnotherSeatSource(tx, input, current)));
+        if (current.provider !== null && !joinsASibling) {
           await holdUnallocatedSettlement(tx, input, SETTLEMENT_SOURCE_MISMATCH);
           return current;
         }
@@ -446,14 +462,12 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         });
       }
     }
-    const receipt = await withOtherCheckoutsHeld(tx, input);
+    const receipt = await withOtherSourcesHeld(tx, input);
+    const aDepositLeavesAPaidSeatPaid =
+      current?.status === "paid" && input.status === "deposit_paid";
     return setBookingPayment(
       tx,
-      current?.status === "paid" &&
-        input.status === "deposit_paid" &&
-        current.providerRef === input.providerRef
-        ? { ...receipt, status: "paid" }
-        : receipt,
+      aDepositLeavesAPaidSeatPaid ? { ...receipt, status: "paid" } : receipt,
     );
   });
 }

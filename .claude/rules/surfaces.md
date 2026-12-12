@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/app/` and `src/components/`
 
-Each rule names what enforces it; the reasoning, the ADRs and the longer form of every row are in
+[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#surfaces) is generated; the reasoning, the ADRs and the longer form of every row are in
 [docs/agents/repo-checks/rules-surfaces.md](../../docs/agents/repo-checks/rules-surfaces.md).
 
 ## Where things are

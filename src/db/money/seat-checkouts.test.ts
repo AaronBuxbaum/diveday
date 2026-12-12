@@ -7,7 +7,7 @@ import {
 } from "@/test/seat-paid-by-two-checkouts";
 import {
   checkoutsThatPaidSeat,
-  heldOnCheckouts,
+  heldOnOtherSources,
   paidAlongsidePointer,
   sourcesThatPaidSeat,
 } from "./seat-checkouts";
@@ -80,19 +80,19 @@ describe("sourcesThatPaidSeat", () => {
   });
 });
 
-describe("heldOnCheckouts", () => {
+describe("heldOnOtherSources", () => {
   it("counts what every other checkout still holds on the seat, and what it gave back", async () => {
     const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
     await two.pay("deposit");
     await two.refunded("deposit", 1_000);
 
     expect(
-      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+      await heldOnOtherSources(ctx.db, two.shopId, two.bookingId, {
         checkoutId: two.checkoutIds.balance,
       }),
     ).toEqual({ heldCents: DEPOSIT_CENTS - 1_000, refundedCents: 1_000 });
     expect(
-      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+      await heldOnOtherSources(ctx.db, two.shopId, two.bookingId, {
         checkoutId: two.checkoutIds.deposit,
       }),
     ).toEqual({ heldCents: 0, refundedCents: 0 });
@@ -104,10 +104,27 @@ describe("heldOnCheckouts", () => {
     await two.pay("balance");
 
     expect(
-      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+      await heldOnOtherSources(ctx.db, two.shopId, two.bookingId, {
         orderId: two.checkoutIds.balance,
       }),
     ).toEqual({ heldCents: DEPOSIT_CENTS, refundedCents: 0 });
+  });
+
+  it("counts what an order invoice still holds beside a checkout, and what it gave back", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+    await two.pay("balance");
+    await two.refunded("balance", 1_000);
+
+    expect(
+      await heldOnOtherSources(ctx.db, two.shopId, two.bookingId, {
+        checkoutId: two.checkoutIds.deposit,
+      }),
+    ).toEqual({ heldCents: BALANCE_CENTS - 1_000, refundedCents: 1_000 });
+    expect(
+      await heldOnOtherSources(ctx.db, "00000000-0000-4000-8000-000000000000", two.bookingId, {
+        checkoutId: two.checkoutIds.deposit,
+      }),
+    ).toEqual({ heldCents: 0, refundedCents: 0 });
   });
 });
 

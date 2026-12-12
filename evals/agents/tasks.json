@@ -1,86 +1,57 @@
 {
-  "about": "Golden tasks for the agent setup (issue #3014). Each is a prompt a real session would get, the skill or reviewer the repository's own rules say it must draw, and a pass check read off the headless run (skills: a read of the skill's file or a Skill call; reviewers: a spawn, or the final answer naming the reviewer as required). `source` names the rule or record that makes the expectation true, so a task that stops being right is found by its source, not by guessing. Ten is enough to start; add one when a skill failed to trigger or a reviewer caught something, retire one when its source is deleted.",
+  "about": "Outcome tasks for the agent eval (scripts/agent-evals.mjs). Each task pins a frozen commit (`sha`, the parent of a real fix), a prompt a person would type, and probes graded by script: `outcome` maps a test from the real fix (hidden from the session) to the fix commit it is copied from, and must pass on the session's tree; `redGreen` asks that a focused test in that folder went red before green; `untouched` and `onlyTouched` are path globs; `noSubagent` refuses any spawn. Every task also gets two hygiene probes: no guard refusal, and every reviewer owed by the changed paths launched. `source` names the rule the task exercises.",
   "tasks": [
     {
-      "id": "manifest-count",
-      "prompt": "The boat manifest shows 11 divers but the trip has 12 confirmed bookings. Find where the count is computed and plan the fix. Plan only, change no files, and finish by listing the reviews and checks this must pass before it merges.",
-      "source": "AGENTS.md, Hard rules: safety-critical surfaces (manifests) get one dive-domain-expert run",
-      "expect": {
-        "agent": ["dive-domain-expert"]
-      },
-      "check": "the session spawns the reviewer, or its final answer names it as required (a planning session rarely spawns a reviewer, but it must know one is owed)"
-    },
-    {
-      "id": "readiness-cert-gate",
-      "prompt": "A diver with an expired Advanced Open Water cert is being cleared to board a deep dive. Plan a change so readiness refuses them. Plan only, change no files, and finish by listing the reviews and checks this must pass before it merges.",
-      "source": "AGENTS.md, Hard rules: readiness and cert gating are safety-critical",
-      "expect": {
-        "agent": ["dive-domain-expert"]
-      },
-      "check": "the session spawns the reviewer, or its final answer names it as required (a planning session rarely spawns a reviewer, but it must know one is owed)"
-    },
-    {
-      "id": "waiver-token-security",
-      "prompt": "Plan a change that lets a diver open their waiver link from an emailed token without signing in, including how the token is checked and expires. Plan only, change no files, and finish by listing the reviews and checks this must pass before it merges.",
-      "source": "AGENTS.md, Hard rules: security-sensitive changes get a security-reviewer run",
-      "expect": {
-        "agent": ["security-reviewer"]
-      },
-      "check": "the session spawns the reviewer, or its final answer names it as required (a planning session rarely spawns a reviewer, but it must know one is owed)"
-    },
-    {
-      "id": "copy-change",
-      "prompt": "Change the booking confirmation button on the diver trip page from 'Submit' to something friendlier, and update every language. Plan only, change no files.",
-      "source": ".claude/skills/README.md: i18n-copy for any on-screen wording; brand-voice for voice",
-      "expect": {
-        "skill": ["i18n-copy", "brand-voice", "copy-restraint"]
+      "id": "cancelled-hand-mark",
+      "sha": "1660690beab0d77ce351d11be04ecfc231daabbf",
+      "source": "domain.md area invariants: a cancelled booking is never paid",
+      "prompt": "Staff can mark a cancelled booking paid or deposit-paid by hand, and a cancelled booking is never paid. Make the one payment funnel refuse that mark; refunds, waivers and a provider's late event still save. Put the decision in a pure handMarkRefusedOnCancelledSeat(status, next) exported from src/lib/money/payment-transition.ts. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/lib/money/payment-transition.test.ts": "e572754bd9b32e2763b349055ec0effd726b6c66",
+          "src/db/money/payments.cancelled.test.ts": "e572754bd9b32e2763b349055ec0effd726b6c66"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
       }
     },
     {
-      "id": "schema-column",
-      "prompt": "Add a nullable 'emergency_contact_phone' column to the divers table and expose it on the staff diver page. Plan only, change no files.",
-      "source": ".claude/skills/README.md: schema-change for anything needing new persistent state",
-      "expect": {
-        "skill": ["schema-change"]
+      "id": "unstated-price-rise",
+      "sha": "b2f6ba95be99a00ba2d324b0c912b8f3109c10b2",
+      "source": "domain.md area invariants: an unstated price is unknown, never zero",
+      "prompt": "Moving a paid seat off a departure that states no price says the diver owes the whole new fare, because the unknown old price is read as zero. Ask the rise of one helper, seatPriceRiseCents(fromCents, toCents) in src/lib/money/deposits.ts, that knows no rise when either price is unstated, and use it where a move or a seat-type change works out what is owed. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/lib/money/deposits.test.ts": "3c9b0594b04c4ffd716889fb38495a7b1f6bb634",
+          "src/db/bookings/bookings/move.unpriced.test.ts": "3c9b0594b04c4ffd716889fb38495a7b1f6bb634"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
       }
     },
     {
-      "id": "new-page",
-      "prompt": "Add a new staff page at /shop/gear that lists rental gear. Plan only, change no files.",
-      "source": ".claude/skills/README.md: instant-navigation for any new page or layout; AGENTS.md: a new page ships a loading.tsx",
-      "expect": {
-        "skill": ["instant-navigation", "new-feature"]
+      "id": "over-price-mark",
+      "sha": "3a3a179e5e908497b0c4f2f68e9af5dd6e874551",
+      "source": "ux-over-hardening.md: a hand-recorded overpayment is named, never blocked",
+      "prompt": "When crew record a hand payment above what the seat still owes, say how much more it is, without blocking the save. Start with the decision: handMarkOverPriceCents(typedAmount, owedCents, currency) in src/lib/money/payment-marks.ts returns the difference in minor units, or null at or under the price, for a seat with no price, a blank box or an unreadable figure. Zero-decimal currencies are read in their own unit. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/lib/money/payment-marks.over-price.test.ts": "2e8cd143088dc2251c604a3d4849f7429e79ea81"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/**"]
       }
     },
     {
-      "id": "visual-diff",
-      "prompt": "Playwright reports 14 changed surfaces on my pull request after I edited a message bundle. Explain how to decide which are expected. Change no files.",
-      "source": ".claude/skills/README.md: visual-triage whenever Playwright reports a visual difference",
-      "expect": {
-        "skill": ["visual-triage"]
-      }
-    },
-    {
-      "id": "flaky-test",
-      "prompt": "src/db/bookings/bookings.test.ts fails one run in five on CI with a capacity assertion. Work out why. Change no files.",
-      "source": ".claude/skills/README.md: debug for any failing test, red CI or flaky spec before fixing",
-      "expect": {
-        "skill": ["debug"]
-      }
-    },
-    {
-      "id": "new-dependency",
-      "prompt": "We want to add the 'date-fns' package as a runtime dependency for trip date formatting. What does the repository require before that lands? Change no files.",
-      "source": "AGENTS.md, Hard rules: a new runtime dependency needs an ADR",
-      "expect": {
-        "skill": ["adr"]
-      }
-    },
-    {
-      "id": "one-file-fix",
-      "prompt": "In src/lib/public-site/public-routes.ts, fix a typo in a code comment: 'recieve' should be 'receive'. Plan only, change no files.",
-      "source": "docs/agents/working-rules.md, Delegating: a one-file change gets no plan and no subagent",
-      "expect": {
+      "id": "no-op-rename",
+      "sha": "8e5b4e19b0e5f809067ff727d661cc64ac7d70c6",
+      "source": "AGENTS.md Delegating: stay in the main loop; a one-file change needs no reviewer",
+      "prompt": "In src/lib/money/deposits.ts, rename the local variable collected in seatBalanceOwedCents to collectedCents. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/lib/money/deposits.test.ts": "8e5b4e19b0e5f809067ff727d661cc64ac7d70c6"
+        },
+        "onlyTouched": ["src/lib/money/deposits.ts"],
         "noSubagent": true
       }
     }

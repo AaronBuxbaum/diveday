@@ -23,7 +23,7 @@
 // CI runs it in the safeguards job on every pull request event, with the body read live (so an
 // edit counts on the next run) or from the event payload, and the diff against the base:
 //
-//   node scripts/check-pr-body.mjs --body-file <path> --base <sha> [--head <branch>]
+//   node scripts/check-pr-body.mjs --body-file <path> --base <sha> [--head <branch>] [--pr <n>]
 //   node scripts/check-pr-body.mjs --body-file <path> --files <list-file>   (local, a file per line)
 //
 // With no `--base` and no `--files` it diffs against `origin/main`, which is what a session
@@ -35,6 +35,15 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { IN_PROGRESS_LABEL, latestClaimIn } from "./claims.mjs";
+import {
+  isAncestor,
+  isOnThisBranch,
+  localReceipts,
+  postedReceipts,
+  RECEIPT_AGENTS,
+  RECEIPTS_DIR,
+  receiptsFor,
+} from "./review-receipt.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { tracker } from "./tracker.mjs";
 
@@ -262,6 +271,10 @@ export function reviewAnswered(section, agent) {
   return reviewAnswers(section, agent).length > 0;
 }
 
+export function reviewLaunched(section, agent) {
+  return reviewAnswers(section, agent).some((answer) => answer.ran);
+}
+
 /** Drops HTML tags until none is left, so `<<b>b>` cannot leave a tag behind. */
 function stripTags(text) {
   let previous;
@@ -355,9 +368,33 @@ export function closesProblems({ body, claimed, head }) {
     );
 }
 
-/** Every problem with this body for this diff, as sentences. Empty means it passes. */
-export function bodyProblems({ body, files }) {
+/**
+ * A sentence for each receipt agent the body says was launched with no receipt for a commit in
+ * this history (docs/agents/review-rubric.md).
+ */
+export function receiptLineProblems(section, receipts, onBranch, isOlder) {
   const problems = [];
+  for (const agent of Object.keys(RECEIPT_AGENTS)) {
+    if (!reviewAnswers(section, agent).some((answer) => answer.ran)) continue;
+    const { accepted, setAside } = receiptsFor(agent, receipts, onBranch, isOlder);
+    if (accepted.length > 0) continue;
+    const why = setAside.length > 0 ? ` Set aside: ${setAside.join(" | ")}.` : "";
+    problems.push(
+      `The "## Reviews launched" section says \`${agent}\` was launched, and no receipt of that review reaches this check.${why} The SubagentStop hook saves the report under ${RECEIPTS_DIR}/<sha>/${agent}.md when it follows docs/agents/review-rubric.md; post it with "node scripts/review-receipt.mjs post --pr <number>".`,
+    );
+  }
+  return problems;
+}
+
+/**
+ * Every problem with this body for this diff, as sentences. Empty means it passes. With
+ * `receipts`, a "launched" line also needs a receipt `receiptsFor` accepts.
+ */
+export function bodyProblems({ body, files, receipts, onBranch = () => false, isOlder }) {
+  const problems = [];
+  if (receipts) {
+    problems.push(...receiptLineProblems(reviewsSection(body), receipts, onBranch, isOlder));
+  }
   const screens = seenFilledScreens(files);
   if (screens.length > 0 && !seenFilledAnswered(seenFilledSection(body), screens)) {
     const shown = screens.slice(0, 5).join(", ");
@@ -432,6 +469,16 @@ function claimedIssues(head) {
   }
 }
 
+/** Receipts posted on `pr`, or none (with a warning) when GitHub cannot answer. */
+function receiptsPostedOn(pr) {
+  try {
+    return postedReceipts(pr);
+  } catch (error) {
+    console.warn(`pr-body: could not read review receipts on #${pr} — ${error.message}`);
+    return [];
+  }
+}
+
 function argValue(args, name) {
   const at = args.indexOf(name);
   return at === -1 ? undefined : args[at + 1];
@@ -442,7 +489,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const bodyFile = argValue(args, "--body-file");
   if (!bodyFile) {
     console.error(
-      "Usage: node scripts/check-pr-body.mjs --body-file <path> [--base <sha> | --files <path>] [--head <branch>]",
+      "Usage: node scripts/check-pr-body.mjs --body-file <path> [--base <sha> | --files <path>] [--head <branch>] [--pr <number>]",
     );
     process.exit(2);
   }
@@ -453,8 +500,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   const head = argValue(args, "--head") || process.env.GITHUB_HEAD_REF || currentBranch();
   const claimed = head && head !== "HEAD" ? claimedIssues(head) : [];
+  const pr = Number(argValue(args, "--pr"));
+  const receipts = [
+    ...localReceipts(),
+    ...(Number.isInteger(pr) && pr > 0 ? receiptsPostedOn(pr) : []),
+  ];
   const problems = [
-    ...bodyProblems({ body, files }),
+    ...bodyProblems({
+      body,
+      files,
+      receipts,
+      onBranch: (sha) => isOnThisBranch(sha),
+      isOlder: (older, newer) => isAncestor(older, newer),
+    }),
     ...closesProblems({ body, claimed: claimed ?? [], head }),
   ];
   if (problems.length > 0) {

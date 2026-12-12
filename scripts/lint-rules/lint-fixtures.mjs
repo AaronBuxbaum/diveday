@@ -69,7 +69,9 @@ export function lintFixtures(files) {
         errored.push(entry);
       else if (
         diagnostic.category === "plugin" ||
-        /^(suppressions|parse|lint\/style\/noRestrictedImports)/.test(diagnostic.category)
+        /^(suppressions|parse|lint\/style\/noRestrictedImports|lint\/suspicious\/noFocusedTests)/.test(
+          diagnostic.category,
+        )
       )
         diagnostics.push(entry);
     }

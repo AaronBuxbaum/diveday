@@ -182,6 +182,7 @@
   "src/db/waivers/waiver-drafts.ts": 100,
   "src/db/waivers/waiver-issue.ts": 83.94,
   "src/db/waivers/waiver-record-columns.ts": 100,
+  "src/db/waivers/waiver-records.ts": 100,
   "src/db/waivers/waiver-refile.ts": 100,
   "src/db/waivers/waiver-seal-acknowledgements.ts": 86.95,
   "src/db/waivers/waiver-seal-checks.ts": 95,
