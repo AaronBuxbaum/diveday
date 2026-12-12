@@ -21,6 +21,7 @@ import {
   RECEIPT_AGENTS,
   REVIEW_TEST,
   receiptProblems,
+  reviewTestNamedBy,
 } from "./review-receipt.mjs";
 import { readBounded, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
@@ -30,9 +31,8 @@ export function reviewTestsIn(receipt) {
   return parseReport(receipt.report)
     .findings.filter((finding) => blocking.includes(finding.label))
     .flatMap((finding) => finding.proofs)
-    .map((proof) => proof.match(REVIEW_TEST))
-    .filter((match) => match && !match[0].includes("*"))
-    .map((match) => match[0].replace(/^\.\//, ""));
+    .map(reviewTestNamedBy)
+    .filter(Boolean);
 }
 
 /** The tests among `changed` that a review test became: same folder and stem, `.review` dropped. */

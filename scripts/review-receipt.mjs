@@ -32,6 +32,11 @@ const SHA = /^[0-9a-f]{40}$/;
 const TRUSTED_AUTHORS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 export const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
+export function reviewTestNamedBy(proof) {
+  const named = proof.match(REVIEW_TEST)?.[0];
+  return named && !named.includes("*") ? named.replace(/^\.\//, "") : undefined;
+}
+
 function sections(report) {
   const found = {};
   let current = null;
@@ -182,8 +187,7 @@ export function isOnThisBranch(sha, cwd = process.cwd()) {
 function unprovenBlocking(receipt) {
   const blocking = RECEIPT_AGENTS[receipt.agent].blocking;
   return parseReport(receipt.report).findings.filter(
-    (finding) =>
-      blocking.includes(finding.label) && !finding.proofs.some((proof) => REVIEW_TEST.test(proof)),
+    (finding) => blocking.includes(finding.label) && !finding.proofs.some(reviewTestNamedBy),
   );
 }
 

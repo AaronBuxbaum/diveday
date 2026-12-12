@@ -18,6 +18,8 @@ const PROVEN =
   "Verdict: ISSUES\n## Findings\n- confirmed: a lapsed card boards; `pnpm test src/lib/a.review.test.ts`\n## Dropped\n- none";
 const TRACED =
   "Verdict: ISSUES\n## Findings\n- confirmed: a lapsed card boards; `src/lib/a.ts:12`\n## Dropped\n- none";
+const GLOBBED =
+  "Verdict: ISSUES\n## Findings\n- confirmed: a lapsed card boards; `pnpm test src/**/a.review.test.ts`\n## Dropped\n- none";
 const LOOSENED =
   "Verdict: ISSUES\n## Findings\n- loosened: a floor fell; `scripts/floors.json:3`\n## Dropped\n- none";
 const onBranch = () => true;
@@ -37,6 +39,11 @@ describe("which verdicts satisfy a launched line", () => {
   it("counts an ISSUES review whose blocking findings each have a review test to prove", () => {
     const issues = [found("dive-domain-expert", NEW, PROVEN)];
     expect(receiptsFor("dive-domain-expert", issues, onBranch).accepted).toHaveLength(1);
+  });
+
+  it("holds an ISSUES review whose only proof is a wildcard no runner can run", () => {
+    const issues = [found("dive-domain-expert", NEW, GLOBBED)];
+    expect(receiptsFor("dive-domain-expert", issues, onBranch).accepted).toHaveLength(0);
   });
 
   it("holds an ISSUES review with an unproven blocking finding until a later PASS", () => {
