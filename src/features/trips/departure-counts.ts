@@ -171,7 +171,6 @@ export async function departureCounts(
     )
       continue;
     const ordinal = rollCallCheckpointOrdinal(row.event.checkpoint as RollCallCheckpoint);
-    if (!Number.isInteger(ordinal) || ordinal < 0) continue;
     const byCheckpoint = recountByTrip.get(row.event.tripId) ?? new Map<number, Set<string>>();
     const people = byCheckpoint.get(ordinal) ?? new Set<string>();
     people.add(row.event.bookingId);
@@ -184,18 +183,12 @@ export async function departureCounts(
   // mark that synced after the seat moved) is never this departure's.
   const words = new Map<string, SeatWords>();
   const seatKey = (tripId: string, bookingId: string) => `${tripId}\u0000${bookingId}`;
-  // Supersession is keyed on the checkpoint's place in the day (the dock is 0),
-  // not its spelling: two spellings of one checkpoint ("after_dive_02" beside
-  // "after_dive_2", from imported or hand-written rows) are one checkpoint, and
-  // the newest word at it stands.
   const seen = new Set<string>();
   for (const row of effective) {
     if (row.day !== row.currentDay) continue;
     const event = row.event;
     if (!event.bookingId) continue;
     const ordinal = rollCallCheckpointOrdinal(event.checkpoint as RollCallCheckpoint);
-    // A checkpoint with no place in the day is not read, as `listUnaccountedForByTrip` does.
-    if (!Number.isInteger(ordinal) || ordinal < 0) continue;
     const key = `${event.tripId}\u0000${event.bookingId}\u0000${ordinal}`;
     if (seen.has(key)) continue;
     seen.add(key);
