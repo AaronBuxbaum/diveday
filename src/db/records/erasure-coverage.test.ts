@@ -202,6 +202,8 @@ function erasureHardDeleteOrder(): string[] {
  * indirection is visible rather than looking like a write nobody declared.
  */
 const WRITTEN_VIA_HELPER: Record<string, string> = {
+  waiver_records:
+    "`eraseWaiverRecord` and `forgetWaiverMessageIds` (@/db/waivers/waiver-records), the one door for waiver writes, strip the record, re-seal it and forget its message ids",
   wallet_passes:
     "`voidWalletPassesForPerson` (@/features/boarding/wallet-pass) voids/revokes owned snapshots, strips their name and clears crew identities across tenant snapshots, including expired passes",
   wallet_pass_registrations:
@@ -394,7 +396,11 @@ describe("erasure coverage", () => {
       .map(({ table }) => getTableName(table));
     expect(diverScoped.length).toBeGreaterThan(15);
     expect(
-      diverScoped.filter((name) => !written.has(name) && !(name in ERASURE_KEEPS)).sort(),
+      diverScoped
+        .filter(
+          (name) => !written.has(name) && !(name in ERASURE_KEEPS) && !(name in WRITTEN_VIA_HELPER),
+        )
+        .sort(),
     ).toEqual([]);
   });
 
@@ -561,7 +567,16 @@ describe("erasure coverage", () => {
       for (const key of facts.foreignKeys) {
         const targetDeletedAt = deletedAt.get(key.target);
         if (targetDeletedAt === undefined) continue;
-        if (key.onDelete === "cascade" || key.onDelete === "set null") continue;
+        const clears = (onDelete: string | undefined) =>
+          onDelete === "cascade" || onDelete === "set null";
+        if (clears(key.onDelete)) continue;
+        const clearedBySibling = facts.foreignKeys.some(
+          (sibling) =>
+            sibling.target === key.target &&
+            clears(sibling.onDelete) &&
+            sibling.columns.every((column) => key.columns.includes(column)),
+        );
+        if (clearedBySibling) continue;
         const ownDeletedAt = deletedAt.get(name);
         if (ownDeletedAt !== undefined && ownDeletedAt < targetDeletedAt) continue;
         hazards.push(`${name}.${key.columns.join(",")} -> ${key.target} (${key.onDelete})`);

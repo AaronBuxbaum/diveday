@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability, mintCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
@@ -23,6 +23,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DAY_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { refusedBy } from "@/test/other-shop";
 import {
   clearAnswers,
   issueCounterLink,
@@ -257,7 +258,7 @@ describe("the waiver_link capability", () => {
     expect(record?.status).toBe("pending");
   });
 
-  it("opens nothing for another shop's link, and is never minted over another shop's release", async () => {
+  it("is never minted over another shop's release, and the database refuses such a link", async () => {
     const { db, recordId } = await counterSeat();
     const [otherShop] = await db
       .insert(shops)
@@ -271,15 +272,12 @@ describe("the waiver_link capability", () => {
     await expect(
       mintCapability(db, { purpose: "waiver_link", shopId: otherShop.id, subjectId: recordId }),
     ).rejects.toThrow(/outside its shop/);
-    // A live row that names this shop's release under another shop, however
-    // it got there.
-    await db.insert(capabilities).values({
-      purpose: "waiver_link",
-      shopId: otherShop.id,
-      waiverRecordId: recordId,
-      tokenHash: hashBearerToken("cross-shop-counter-link"),
-      expiresAt: new Date(nowDate().getTime() + 10 * MINUTE_MS),
-    });
+    await refusedBy(
+      db,
+      "capabilities_waiver_record_id_fk",
+      sql`insert into capabilities (purpose, shop_id, waiver_record_id, token_hash, expires_at)
+        values ('waiver_link', ${otherShop.id}, ${recordId}, ${hashBearerToken("cross-shop-counter-link")}, ${new Date(nowDate().getTime() + 10 * MINUTE_MS)})`,
+    );
     expect(await waiverLinkDoor(db, "cross-shop-counter-link")).toBeNull();
   });
 

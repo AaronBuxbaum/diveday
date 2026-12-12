@@ -30,6 +30,16 @@ describe("waiverWrite", () => {
       `${FILE}:2`,
     ],
     [
+      "the table handed to a helper that writes it",
+      "const erase = (tx, table) => tx.delete(table);\nexport const f = (tx) => erase(tx, waiverRecords);",
+      `${FILE}:3`,
+    ],
+    [
+      "the table carried in an object",
+      "export const f = (tx, write) => write(tx, { table: waiverRecords });",
+      `${FILE}:2`,
+    ],
+    [
       "a write through the schema namespace",
       `import * as schema from "@/db/schema";\nexport const f = (tx) => tx.delete(schema.waiverRecords);`,
       `${FILE}:3`,
@@ -51,8 +61,15 @@ describe("waiverWrite", () => {
     expect(lint("export const f = (tx) => tx.delete(waiverRecords);", file)).toEqual([`${file}:2`]);
   });
 
-  it("leaves a read alone", () => {
-    expect(lint("export const f = (db) => db.select().from(waiverRecords);")).toEqual([]);
+  it.each([
+    "export const f = (db) => db.select().from(waiverRecords);",
+    "export const f = (db, q) => db.select().from(q).innerJoin(waiverRecords, q.on);",
+    "export const columns = getTableColumns(waiverRecords);",
+    "export const f = (db) => db.select({ id: waiverRecords.id }).from(waiverRecords);",
+    "export const f = (db) => db.select({ record: waiverRecords }).from(waiverRecords);",
+    'export const f = (q) => q.for("update", { of: waiverRecords });',
+  ])("leaves a read alone: %s", (body) => {
+    expect(lint(body)).toEqual([]);
   });
 
   it.each([

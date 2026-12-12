@@ -75,7 +75,7 @@ const RULE_FILES = [
   [
     "allowlist",
     "the list of database functions the cross-shop sweep skips, excuses or calls by hand",
-    /^src\/test\/cross-shop\/(?:not-shop-scoped|caller-checked-links|hand-filled)\.ts$/,
+    /^src\/test\/cross-shop\/(?:not-shop-scoped|hand-filled)\.ts$/,
   ],
   [
     "verdict",

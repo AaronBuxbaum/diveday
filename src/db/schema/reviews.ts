@@ -182,6 +182,7 @@ export const tripReviews = pgTable(
     sameShopKey(table.shopId, table.crewThanksPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.crewThanksRuledByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("trip_reviews_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -225,6 +226,7 @@ export const reviewReplies = pgTable(
     index("review_replies_shop_idx").on(table.shopId),
     check("review_replies_body_length", sql`length(trim(${table.body})) between 1 and 400`),
     sameShopKey(table.shopId, table.writtenByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.reviewId, tripReviews),
   ],
 );
 
@@ -298,6 +300,7 @@ export const reviewModerationEvents = pgTable(
       sql`${table.reason} <> 'other' or length(trim(coalesce(${table.reasonNote}, ''))) > 0`,
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.reviewId, tripReviews),
   ],
 );
 

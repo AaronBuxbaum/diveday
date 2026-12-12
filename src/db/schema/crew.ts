@@ -85,6 +85,7 @@ export const staffCredentials = pgTable(
     sameShopKey(table.shopId, table.reviewedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("staff_credentials_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -114,6 +115,7 @@ export const staffCredentialHistory = pgTable(
       table.credentialId,
       table.seq,
     ),
+    sameShopKey(table.shopId, table.credentialId, staffCredentials),
   ],
 );
 
@@ -229,6 +231,7 @@ export const tripSeriesCrew = pgTable(
     index("trip_series_crew_shop_idx").on(table.shopId),
     index("trip_series_crew_person_idx").on(table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.seriesId, tripSeries),
   ],
 );
 

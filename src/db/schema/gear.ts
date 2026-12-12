@@ -421,6 +421,8 @@ export const gearItems = pgTable(
     index("gear_items_serial_trgm_idx").using("gin", sql`${table.serialNumber} gin_trgm_ops`),
     index("gear_items_brand_model_trgm_idx").using("gin", sql`${table.brandModel} gin_trgm_ops`),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.aboardBoatId, boats),
+    uniqueIndex("gear_items_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -488,6 +490,7 @@ export const gearServiceEvents = pgTable(
       sql`${table.nextDueDives} is null or ${table.nextDueDives} > 0`,
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.gearItemId, gearItems),
   ],
 );
 
@@ -656,6 +659,8 @@ export const gearReservations = pgTable(
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.fillRecordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.releasedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.gearItemId, gearItems),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 
@@ -701,6 +706,7 @@ export const priorGearAssignments = pgTable(
     ),
     check("prior_gear_assignments_window", sql`${table.assignedUntil} >= ${table.assignedFrom}`),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.gearItemId, gearItems),
   ],
 );
 

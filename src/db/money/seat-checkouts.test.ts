@@ -7,8 +7,9 @@ import {
 } from "@/test/seat-paid-by-two-checkouts";
 import {
   checkoutsThatPaidSeat,
-  heldFromOtherCheckouts,
+  heldOnCheckouts,
   paidAlongsidePointer,
+  sourcesThatPaidSeat,
 } from "./seat-checkouts";
 
 const ctx = fileScopedShopContext();
@@ -61,30 +62,68 @@ describe("checkoutsThatPaidSeat", () => {
   });
 });
 
-describe("heldFromOtherCheckouts", () => {
-  it("counts what every other checkout still holds on the seat", async () => {
+describe("sourcesThatPaidSeat", () => {
+  it("names the invoice whose money landed on the seat beside the checkouts", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+    await two.pay("deposit");
+    expect((await sourcesThatPaidSeat(ctx.db, two.shopId, two.bookingId)).invoiceIds).toEqual([]);
+
+    await two.pay("balance");
+
+    const paidBy = await sourcesThatPaidSeat(ctx.db, two.shopId, two.bookingId);
+    expect(paidBy.invoiceIds).toEqual([two.sessionIds.balance]);
+    expect(paidBy.checkouts.map((checkout) => checkout.id)).toEqual([two.checkoutIds.deposit]);
+    expect(
+      (await sourcesThatPaidSeat(ctx.db, "00000000-0000-4000-8000-000000000000", two.bookingId))
+        .invoiceIds,
+    ).toEqual([]);
+  });
+});
+
+describe("heldOnCheckouts", () => {
+  it("counts what every other checkout still holds on the seat, and what it gave back", async () => {
     const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
     await two.pay("deposit");
     await two.refunded("deposit", 1_000);
 
     expect(
-      await heldFromOtherCheckouts(ctx.db, two.shopId, two.bookingId, two.checkoutIds.balance),
-    ).toBe(DEPOSIT_CENTS - 1_000);
+      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+        checkoutId: two.checkoutIds.balance,
+      }),
+    ).toEqual({ heldCents: DEPOSIT_CENTS - 1_000, refundedCents: 1_000 });
     expect(
-      await heldFromOtherCheckouts(ctx.db, two.shopId, two.bookingId, two.checkoutIds.deposit),
-    ).toBe(0);
+      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+        checkoutId: two.checkoutIds.deposit,
+      }),
+    ).toEqual({ heldCents: 0, refundedCents: 0 });
+  });
+
+  it("counts every checkout beside an order", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+    await two.pay("deposit");
+    await two.pay("balance");
+
+    expect(
+      await heldOnCheckouts(ctx.db, two.shopId, two.bookingId, {
+        orderId: two.checkoutIds.balance,
+      }),
+    ).toEqual({ heldCents: DEPOSIT_CENTS, refundedCents: 0 });
   });
 });
 
 describe("paidAlongsidePointer", () => {
-  const paidBy = [
-    { id: "a", stripeSessionId: "cs_a", refundedCents: 0, capturedOnSeatCents: 3_000 },
-    { id: "b", stripeSessionId: "cs_b", refundedCents: 0, capturedOnSeatCents: 10_000 },
-  ];
+  const paidBy = {
+    checkouts: [
+      { id: "a", stripeSessionId: "cs_a", refundedCents: 0, capturedOnSeatCents: 3_000 },
+      { id: "b", stripeSessionId: "cs_b", refundedCents: 0, capturedOnSeatCents: 10_000 },
+    ],
+    invoiceIds: ["in_c"],
+  };
 
-  it("holds when the checkout paid the seat and the pointer names a checkout that did", () => {
+  it("holds when the checkout paid the seat and the pointer names a source that did", () => {
     expect(paidAlongsidePointer(paidBy, "a", "cs_b")).toBe(true);
     expect(paidAlongsidePointer(paidBy, "b", "cs_b")).toBe(true);
+    expect(paidAlongsidePointer(paidBy, "a", "in_c")).toBe(true);
   });
 
   it("refuses a checkout that never paid the seat, or a pointer at anything else", () => {

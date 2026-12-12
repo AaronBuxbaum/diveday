@@ -237,6 +237,7 @@ export const capabilities = pgTable(
     // An erasure sweeps a shop's links by the address they went to.
     index("capabilities_sent_to_idx").on(table.shopId, table.sentTo),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),
   ],
 );
 

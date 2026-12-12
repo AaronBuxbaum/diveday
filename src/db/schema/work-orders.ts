@@ -130,6 +130,7 @@ export const customerGearItems = pgTable(
       .where(sql`${table.deletedAt} is null`),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("customer_gear_items_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -219,6 +220,8 @@ export const workOrders = pgTable(
     sameShopKey(table.shopId, table.outcomeRecordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.gearItemId, gearItems),
+    uniqueIndex("work_orders_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -242,6 +245,8 @@ export const workOrderItems = pgTable(
     uniqueIndex("work_order_items_unique").on(table.workOrderId, table.customerGearItemId),
     index("work_order_items_item_idx").on(table.customerGearItemId),
     index("work_order_items_shop_idx").on(table.shopId),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
   ],
 );
 
@@ -286,6 +291,7 @@ export const workOrderLines = pgTable(
     // Zero is allowed — a warranty part is a real line at no charge — and a
     // negative one would be a discount, which belongs on the order, not here.
     check("work_order_lines_amount_not_negative", sql`${table.unitAmountCents} >= 0`),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
   ],
 );
 
@@ -332,6 +338,8 @@ export const workOrderEvents = pgTable(
     index("work_order_events_shop_idx").on(table.shopId),
     sameShopKey(table.shopId, table.technicianPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    uniqueIndex("work_order_events_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -372,6 +380,8 @@ export const workOrderCare = pgTable(
       "work_order_care_due_after_performed",
       sql`${table.nextDueOn} is null or ${table.nextDueOn} > ${table.performedOn}`,
     ),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
   ],
 );
 

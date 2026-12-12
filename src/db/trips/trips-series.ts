@@ -63,7 +63,6 @@ import {
 import {
   boatServiceWindow,
   firstHeldDayInWindow,
-  HULL_NOT_IN_SHOP,
   hullHeldSpans,
   type ServiceWindow,
 } from "@/lib/trips/service-window";
@@ -479,9 +478,6 @@ async function materializeWindow(
   const yard = await boatServiceWindowOf(tx, series.shopId, template.trip.boatId, {
     lock: true,
   });
-  // A template on another shop's hull rolls nothing, and names no yard week
-  // the boat's papers here could not explain (attacker review).
-  if (yard === HULL_NOT_IN_SHOP) return { created: [], inTheYard: [] };
 
   // Built in memory, written as one batch:
   // a daily run over the horizon is 121 departures, and one insert chain each

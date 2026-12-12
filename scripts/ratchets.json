@@ -387,7 +387,6 @@
           "src/db/sites/dive-sites.ts": "1849 -> 1858",
           "src/db/trips/trips-queries.ts": "1604 -> 1610",
           "src/db/trips/trips-record.ts": "1547 -> 1552",
-          "src/db/trips/trips-series.ts": "1793 -> 1796",
           "src/features/reports/reporting/store.ts": "1527 -> 1544"
         }
       },
@@ -402,7 +401,6 @@
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
           "src/db/boarding/buddy-teams.ts": "1281 -> 1295",
-          "src/db/boarding/roll-call-causal-store.ts": "961 -> 962",
           "src/db/bookings/interest-offers.ts": "1130 -> 1131",
           "src/db/bookings/interests.ts": "1226 -> 1227",
           "src/db/export/index.ts": "1639 -> 1641",
@@ -412,7 +410,6 @@
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
           "src/db/trips/trips-record.ts": "1552 -> 1553",
-          "src/db/trips/trips-series.ts": "1796 -> 1797",
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
           "src/features/after-the-dive/reviews/store.ts": "1173 -> 1181",
           "src/features/boarding/check-in/store.ts": "950 -> 952",
@@ -430,6 +427,14 @@
           "src/db/boarding/buddy-teams.ts": "1295 -> 1300",
           "src/db/safety/fly-safe-correction.ts": "1160 -> 1162",
           "src/features/boarding/check-in/store.ts": "952 -> 954"
+        }
+      },
+      {
+        "why": "Every foreign key between two shop-owned tables names the shop; each key is one line inside its table's declaration",
+        "files": {
+          "src/db/schema/dive-day.ts": "910 -> 917",
+          "src/db/schema/payments.ts": "1513 -> 1531",
+          "src/db/schema/trips.ts": "982 -> 991"
         }
       }
     ],
@@ -477,7 +482,7 @@
     "src/db/boarding/manifests.test.ts": 3593,
     "src/db/boarding/participant-types.test.ts": 1210,
     "src/db/boarding/readiness.test.ts": 1322,
-    "src/db/boarding/roll-call-causal-store.ts": 962,
+    "src/db/boarding/roll-call-causal-store.ts": 961,
     "src/db/bookings/booking-capabilities.ts": 1471,
     "src/db/bookings/bookings.test.ts": 3550,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
@@ -502,9 +507,9 @@
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.test.ts": 975,
     "src/db/safety/incident-reports.ts": 1614,
-    "src/db/schema/dive-day.ts": 910,
-    "src/db/schema/payments.ts": 1513,
-    "src/db/schema/trips.ts": 982,
+    "src/db/schema/dive-day.ts": 917,
+    "src/db/schema/payments.ts": 1531,
+    "src/db/schema/trips.ts": 991,
     "src/db/seed/booth.ts": 1030,
     "src/db/seed/history.ts": 1232,
     "src/db/seed/index.ts": 1101,
@@ -523,7 +528,7 @@
     "src/db/trips/trips-record.test.ts": 902,
     "src/db/trips/trips-record.ts": 1553,
     "src/db/trips/trips-series.test.ts": 1284,
-    "src/db/trips/trips-series.ts": 1797,
+    "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.test.ts": 1100,
     "src/db/waivers/waiver-issue.ts": 1447,
     "src/db/waivers/waivers-completion.ts": 1516,

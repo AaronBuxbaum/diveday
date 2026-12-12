@@ -64,6 +64,7 @@ export const tripSightings = pgTable(
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.diveSiteId, diveSites),
   ],
 );
 

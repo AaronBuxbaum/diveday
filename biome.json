@@ -508,6 +508,17 @@
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/seed/**",
+        "!src/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/orderStatusWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
         "!**/*.d.ts",
         "!**/*.test.*",
         "!**/*.test-support.*",

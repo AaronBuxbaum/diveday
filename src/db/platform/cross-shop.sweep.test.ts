@@ -3,9 +3,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { gearItems, tripsWithDeleted } from "@/db/schema";
-import { GEAR_ITEM_KINDS } from "@/lib/gear/gear";
-import { CALLER_CHECKED_LINKS } from "@/test/cross-shop/caller-checked-links";
+import { tripDives, tripsWithDeleted } from "@/db/schema";
 import {
   type DbFunction,
   dbModuleSources,
@@ -71,7 +69,7 @@ async function implementation(fn: DbFunction): Promise<Callable> {
 const CANARY_SOURCE = `
 export async function leakyRead(db: AppDb, shopId: string, tripId: string) {}
 export async function leakyWrite(db: AppDb, input: { shopId: string; tripId: string }) {}
-export async function leakyLink(db: AppDb, shopId: string, boatId: string) {}
+export async function leakyLink(db: AppDb, shopId: string, siteId: string) {}
 export async function safeRead(db: AppDb, { shopId, tripId }: { shopId: string; tripId: string }) {}
 `;
 const CANARIES: Record<string, Callable> = {
@@ -86,14 +84,21 @@ const CANARIES: Record<string, Callable> = {
       .set({ title: "Renamed by shop B" })
       .where(eq(tripsWithDeleted.id, (input as { tripId: string }).tripId));
   },
-  // The row is shop B's own, so shop A's rows do not change: only the link shows.
-  leakyLink: async (db, shopId, boatId) => {
-    await db.insert(gearItems).values({
-      shopId: shopId as string,
-      kind: GEAR_ITEM_KINDS[0],
-      label: "Planted by shop B",
-      aboardBoatId: boatId as string,
-    });
+  leakyLink: async (db, shopId, siteId) => {
+    const [own] = await db
+      .insert(tripsWithDeleted)
+      .values({
+        shopId: shopId as string,
+        title: "Planted by shop B",
+        startsAt: new Date("2031-03-01T13:00:00Z"),
+        endsAt: new Date("2031-03-01T17:00:00Z"),
+        capacity: 4,
+      })
+      .returning({ id: tripsWithDeleted.id });
+    if (!own) throw new Error("canary trip insert returned no row");
+    await db
+      .insert(tripDives)
+      .values({ tripId: own.id, diveNumber: 1, diveSiteId: siteId as string });
   },
   safeRead: (db, input) => {
     const { shopId, tripId } = input as { shopId: string; tripId: string };
@@ -189,9 +194,8 @@ describe("the cross-shop sweep", () => {
     expect(fixture.watchedLinks, "the link check watches foreign keys").toBeGreaterThan(0);
     const link = await canary("leakyLink");
     expect(link.error, "the planted link was written").toBeUndefined();
-    expect(link.changed, "a row of shop B's leaves shop A's rows alone").toEqual([]);
-    expect(link.linked, "a row of shop B's pointing at shop A's boat is caught").toEqual([
-      "gear_items.aboard_boat_id -> boats",
+    expect(link.linked, "a row of shop B's pointing at shop A's dive site is caught").toEqual([
+      "trip_dives.dive_site_id -> dive_sites",
     ]);
     expect(await fixture.changedTables(ctx.db), "every call is rolled back").toEqual([]);
     expect(await fixture.crossLinks(ctx.db), "every link is rolled back").toEqual([]);
@@ -199,20 +203,11 @@ describe("the cross-shop sweep", () => {
     expect(leaked(safe), "a scoped read passes").toBe(false);
 
     const leaks: string[] = [];
-    const linksSeen = new Set<string>();
     const brokenByHand: string[] = [];
     let sawShopA = 0;
     for (const { fn, handFilled } of of("swept")) {
       const call = await implementation(fn);
       const asB = await sweepCall(ctx.db, fixture, fn, call, fixture.asB, handFilled);
-      // A writer that ties a row to the id it is handed is named, with the
-      // reason its callers cannot hand it another shop's, in caller-checked-links.ts.
-      const excused = CALLER_CHECKED_LINKS.get(asB.key);
-      if (excused) {
-        for (const link of asB.linked)
-          if (excused.links.includes(link)) linksSeen.add(`${asB.key} ${link}`);
-        asB.linked = asB.linked.filter((link) => !excused.links.includes(link));
-      }
       if (leaked(asB)) leaks.push(describeLeak(asB));
       const asA = await sweepCall(ctx.db, fixture, fn, call, fixture.asA, handFilled);
       if (asA.evidence.length > 0) sawShopA++;
@@ -231,13 +226,6 @@ describe("the cross-shop sweep", () => {
     expect(
       brokenByHand,
       "a call written in hand-filled.ts threw as shop A, so it checks nothing: fix its arguments",
-    ).toEqual([]);
-    const stale = [...CALLER_CHECKED_LINKS].flatMap(([key, { links }]) =>
-      links.filter((link) => !linksSeen.has(`${key} ${link}`)).map((link) => `${key} ${link}`),
-    );
-    expect(
-      stale,
-      "named in caller-checked-links.ts but the sweep no longer sees the link: remove the entry",
     ).toEqual([]);
   });
 });

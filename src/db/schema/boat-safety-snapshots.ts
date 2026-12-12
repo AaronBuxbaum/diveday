@@ -72,5 +72,6 @@ export const departureBoatSafetySnapshots = pgTable(
     uniqueIndex("departure_boat_safety_snapshots_trip_idx").on(table.tripId),
     index("departure_boat_safety_snapshots_shop_idx").on(table.shopId),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.boatId, boats),
   ],
 );

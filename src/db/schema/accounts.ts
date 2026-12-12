@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -101,6 +102,7 @@ export const accountSessions = pgTable(
     // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts).
     index("account_sessions_expires_idx").on(table.expiresAt),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("account_sessions_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 

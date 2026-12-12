@@ -11,8 +11,8 @@ import {
 } from "@/db/schema/index";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
-import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
+import { wholeCard } from "@/test/whole-card";
 
 /** Shared by `gear-counter-rentals.test.ts` and `gear-counter-rentals.screens.test.ts`. */
 
@@ -39,6 +39,12 @@ export async function insertShop(db: AppDb, slug: string) {
     .values({ name: `Shop ${slug}`, slug, timezone: "America/New_York" })
     .returning();
   if (!shop) throw new Error("shop insert failed");
+  const [reviewer] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId: shop.id, fullName: "Rae Reviewer" })
+    .returning();
+  if (!reviewer) throw new Error("reviewer insert failed");
+  await db.insert(personRoles).values({ personId: reviewer.id, role: "instructor" });
   return shop;
 }
 
@@ -61,17 +67,17 @@ export async function person(
   if (!row) throw new Error("person insert failed");
   await db.insert(personRoles).values({ personId: row.id, role: "diver" });
   if (options.card ?? true) {
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: row.id,
-      kind: "level",
-      shopId,
-      personId: row.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: `OW-${row.id.slice(0, 8)}`,
-      status: "verified",
-    });
+    await db.insert(cards).values(
+      wholeCard({
+        kind: "level",
+        shopId,
+        personId: row.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `OW-${row.id.slice(0, 8)}`,
+        status: "verified",
+      }),
+    );
   }
   return row;
 }

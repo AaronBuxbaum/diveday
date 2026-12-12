@@ -265,6 +265,7 @@ export const courses = pgTable(
     // cannot serve however tempting it looks: that index answers equality and
     // prefixes, never an interior substring (DATA-L6).
     index("courses_title_trgm_idx").using("gin", sql`${table.title} gin_trgm_ops`),
+    uniqueIndex("courses_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -311,6 +312,7 @@ export const courseSessionProgress = pgTable(
     check("course_session_progress_step_named", sql`length(btrim(${t.stepTitle})) > 0`),
     sameShopKey(t.shopId, t.doneByPersonId, peopleWithRemoved),
     sameShopKey(t.shopId, t.personId, peopleWithRemoved),
+    sameShopKey(t.shopId, t.courseId, courses),
   ],
 );
 
@@ -358,6 +360,7 @@ export const courseElearningCodes = pgTable(
     ),
     sameShopKey(t.shopId, t.bookingId, bookings),
     sameShopKey(t.shopId, t.assignedByPersonId, peopleWithRemoved),
+    sameShopKey(t.shopId, t.courseId, courses),
   ],
 );
 
