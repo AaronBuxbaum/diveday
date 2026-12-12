@@ -182,3 +182,7 @@ Biome's own `suspicious/noFocusedTests`, raised from a warning to an error: an `
 ## shopReadMemo and shopReadInAction
 
 The public storefront (`src/app/s/**`) reads its shop once per render pass: the shell's brand, chrome and footer and the page each ask `shopBySlugCached`, because none can hand the row to the next and the pool holds five connections. `shopReadMemo` refuses a `getShopBySlug(…)` call there outside tests, `actions.ts`, `route.ts(x)` and `opengraph-image.tsx`, each its own request. `shopReadInAction` refuses `shopBySlugCached(…)` in a storefront `actions.ts`, which reads inside its own transaction and may re-read after a write. They replace the `shop-reads` guard; its count of three shell readers was dropped, since a reader removed is not a second read. Tests: `scripts/lint-rules/shopReadMemo.test.mjs`.
+
+## noSkippedTests
+
+Biome's own `suspicious/noSkippedTests` as an error: `it.skip`, `describe.skip`, `test.skip(…)` and Playwright's conditional `test.skip(condition, reason)`, in a test or at file level. A skipped test passes by not running; a flake is quarantined with a tag instead (`.claude/rules/e2e.md`). A spec that belongs to one job is chosen by `playwright.config.ts`'s `testIgnore` (the offline witness spec), and a state captured only in the exhaustive audit is registered only there. Tests: `scripts/lint-rules/noSkippedTests.test.mjs`.

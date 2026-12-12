@@ -32,7 +32,7 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **An absence assertion pairs with a positive query** of the same string elsewhere in the spec.
   A convention, not a guard (#1403).
 - **A failing or flaky test is part of the work**, even when unrelated; search open PRs for a fix
-  in flight first. A proven flake is fixed or quarantined, never skipped: tag it `@quarantine` with
+  in flight first. A proven flake is fixed or quarantined (lint refuses `.skip`): tag it `@quarantine` with
   `// diveday:quarantine #<open issue> until <YYYY-MM-DD>: <what flakes>` on its line or the four
   above, at most 7 days out, at most 3 at once (`check:e2e-hygiene`). It then runs only in
   `e2e-nightly.yml` (`DIVEDAY_RUN_QUARANTINE=1`); the day after expiry every branch goes red.

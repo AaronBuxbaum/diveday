@@ -33,7 +33,8 @@
         "useMathMinMax": "off"
       },
       "suspicious": {
-        "noFocusedTests": "error"
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
       },
       "performance": {
         "useDomNodeTextContent": "off"
