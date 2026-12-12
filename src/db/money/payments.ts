@@ -354,7 +354,7 @@ async function paidWholeByAnotherSeatSource(
   return [
     ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
     ...paidBy.invoiceIds,
-  ].some((source) => source === current.providerRef && source !== input.providerRef);
+  ].some((source) => source === current.providerRef);
 }
 
 async function withOtherSourcesHeld(
