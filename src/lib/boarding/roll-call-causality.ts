@@ -14,6 +14,16 @@ export function canonicalRollCallEvidenceId(row: {
     : `server:${row.id.toLowerCase()}`;
 }
 
+export function inStatementOrder(
+  a: { event: { id: string; clientEventId?: string | null; occurredAt: Date } },
+  b: { event: { id: string; clientEventId?: string | null; occurredAt: Date } },
+): number {
+  return (
+    a.event.occurredAt.getTime() - b.event.occurredAt.getTime() ||
+    canonicalRollCallEvidenceId(a.event).localeCompare(canonicalRollCallEvidenceId(b.event))
+  );
+}
+
 export const rollCallEvidenceIdPattern =
   /^(?:client|server):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
