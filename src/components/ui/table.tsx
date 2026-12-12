@@ -182,7 +182,7 @@ export function THead({
 }) {
   return (
     <thead className={className || undefined}>
-      <tr className={`border-b border-border text-start ${groupLabelClass()}`}>{children}</tr>
+      <tr className={`border-b border-border ${groupLabelClass()}`}>{children}</tr>
     </thead>
   );
 }
@@ -219,7 +219,7 @@ export function Th({
   return (
     <th
       scope={scope}
-      className={`overflow-hidden bg-clip-padding ${CELL_PAD} font-semibold ${numeric ? "text-end" : ""} ${
+      className={`overflow-hidden bg-clip-padding ${CELL_PAD} font-semibold ${numeric ? "text-end" : "text-start"} ${
         hideBelow ? HIDE_BELOW[hideBelow] : ""
       } ${width ? COLUMN_WIDTH[width] : ""} ${className}`.trim()}
     >
