@@ -1,7 +1,7 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { SAFETY_FILES } from "./scripts/coverage-safety-files.mjs";
+import { SAFETY_FILES_AS_ONE_GLOB } from "./scripts/coverage-safety-files.mjs";
 import { TEST_FROZEN_CLOCK } from "./src/test/frozen-clock";
 import { literalGlob, partitionTestFiles } from "./src/test/projects";
 import { CostWeightedSequencer } from "./src/test/shard-sequencer";
@@ -40,7 +40,7 @@ export default defineConfig({
     // already near total.
     coverage: {
       provider: "v8",
-      include: SAFETY_FILES,
+      include: [SAFETY_FILES_AS_ONE_GLOB],
       reporter: ["json-summary", "text-summary"],
       reportsDirectory: "coverage",
     },
