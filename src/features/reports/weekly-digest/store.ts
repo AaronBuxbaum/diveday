@@ -10,6 +10,7 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
+import type { ShopCurrency } from "@/lib/money/money";
 import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
 /**
@@ -28,7 +29,7 @@ export type WeeklyDigestShop = {
   defaultLocale: string;
   diversPerDivemaster: number;
   /** The shop's one currency: every `*_cents` the money section states is in it. */
-  currency: string;
+  currency: ShopCurrency;
 };
 
 export type WeeklyDigestRecipient = {

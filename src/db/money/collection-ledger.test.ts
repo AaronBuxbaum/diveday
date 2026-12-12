@@ -62,7 +62,7 @@ describe("received-money collection ledger", () => {
     const mark = {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash" as const,
     };
     await setBookingPayment(db, { ...mark, status: "deposit_paid", amountCents: 3_000 });
@@ -84,7 +84,7 @@ describe("received-money collection ledger", () => {
         bookingId: booking.id,
         status: "paid",
         amountCents: 10_000,
-        currency: "usd",
+        currency: "usd" as const,
         provider,
         providerRef: `ref_${provider}`,
       });
@@ -103,7 +103,7 @@ describe("received-money collection ledger", () => {
         status: "paid",
         paidAt: nowDate(),
         collection: "cash",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 12_000,
         amountPaidCents: 12_000,
         taxCents: 1_000,
@@ -118,7 +118,7 @@ describe("received-money collection ledger", () => {
       await recordOrderCollection(tx, shop.id, order.id);
     });
     expect(await db.select().from(collectionEntries)).toEqual([
-      expect.objectContaining({ amountCents: 10_000, currency: "usd", method: "cash" }),
+      expect.objectContaining({ amountCents: 10_000, currency: "usd" as const, method: "cash" }),
     ]);
   });
 
@@ -134,7 +134,7 @@ describe("received-money collection ledger", () => {
         stripeAccountId: "acct_collection",
         stripeCustomerId: "cus_collection",
         stripeInvoiceId: "in_collection",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 12_000,
         amountPaidCents: 3_000,
         taxCents: 1_000,
@@ -185,7 +185,7 @@ describe("received-money collection ledger", () => {
         stripeSessionId: "cs_discount",
         status: "completed",
         completedAt: nowDate(),
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 11_000,
         amountPerDiverCents: 10_000,
         passThroughCents: 1_000,
@@ -216,7 +216,7 @@ describe("received-money collection ledger", () => {
         tripId: booking.tripId,
         stripeAccountId: "acct_tax",
         stripeSessionId: "cs_tax",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
         taxEnabled: true,
@@ -246,7 +246,7 @@ describe("received-money collection ledger", () => {
         stripeAccountId: "acct_late_tax",
         stripeSessionId: "cs_late_tax",
         status: "expired",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
         taxEnabled: true,
@@ -296,7 +296,7 @@ describe("received-money collection ledger", () => {
     expect(receipt).toHaveLength(1);
     expect(receipt[0]).toMatchObject({
       sourceId: checkout.id,
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 9_000,
       recordedAt: firstReceiptAt,
     });
@@ -324,7 +324,7 @@ describe("received-money collection ledger", () => {
         stripeSessionId: "cs_replayed_tax",
         status: "completed",
         completedAt: nowDate(),
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
         settledTotalCents: 10_000,
@@ -362,7 +362,7 @@ describe("received-money collection ledger", () => {
         tripId: booking.tripId,
         stripeAccountId: "acct_missing_total",
         stripeSessionId: "cs_missing_total",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
         taxEnabled: true,
@@ -395,7 +395,7 @@ describe("received-money collection ledger", () => {
         tripId: booking.tripId,
         stripeAccountId: "acct_reread",
         stripeSessionId: "cs_reread",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
         taxEnabled: true,
@@ -435,7 +435,7 @@ describe("received-money collection ledger", () => {
         tripId: booking.tripId,
         stripeAccountId: "acct_over",
         stripeSessionId: "cs_over",
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: 10_000,
         amountPerDiverCents: 10_000,
       })
@@ -466,13 +466,13 @@ describe("received-money collection ledger", () => {
       shopId: shop.id,
       sourceType: "booking" as const,
       sourceId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       method: "other",
       balanceCents: 100,
       evidence: {},
     };
     await expect(
-      db.transaction((tx) => recordCollectionBalance(tx, { ...input, currency: "wat" })),
+      db.transaction((tx) => recordCollectionBalance(tx, { ...input, currency: "wat" as const })),
     ).rejects.toThrow("collection_ledger_invalid_money");
     await expect(
       db.transaction((tx) => recordCollectionBalance(tx, { ...input, shopId: other.id })),

@@ -50,7 +50,7 @@ describe("booking payments", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 6000,
     });
     expect(await getBookingReadiness(db, shop.id, entry.booking.id)).toEqual({
@@ -63,7 +63,7 @@ describe("booking payments", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "refunded",
-      currency: "usd",
+      currency: "usd" as const,
     });
     expect((await getBookingReadiness(db, shop.id, entry.booking.id))?.blockers).toContainEqual(
       expect.objectContaining({ code: "payment_refunded" }),
@@ -76,14 +76,14 @@ describe("booking payments", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18000,
     });
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "waived",
-      currency: "usd",
+      currency: "usd" as const,
     });
     const payment = await getBookingPayment(db, shop.id, entry.booking.id);
     expect(payment?.status).toBe("waived");
@@ -93,7 +93,7 @@ describe("booking payments", () => {
         shopId: "00000000-0000-4000-8000-000000000000",
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
       }),
     ).toBeNull();
   });
@@ -118,7 +118,7 @@ describe("setBookingPaymentIfNotFinal", () => {
               const shared = {
                 shopId: shop.id,
                 bookingId: entry.booking.id,
-                currency: "usd",
+                currency: "usd" as const,
                 amountCents: 10_000,
                 manualHeldCents: 0,
                 provider,
@@ -160,7 +160,7 @@ describe("setBookingPaymentIfNotFinal", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "refunded",
-      currency: "usd",
+      currency: "usd" as const,
       providerRef: "re_original",
     });
 
@@ -169,7 +169,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         providerRef: "cs_replay",
       }),
     );
@@ -184,7 +184,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     const { db, shop, entry } = await paymentContext();
     for (const final of ["refunded", "waived"] as const) {
       const result = await db.transaction(async (tx) => {
-        const shared = { shopId: shop.id, bookingId: entry.booking.id, currency: "usd" };
+        const shared = { shopId: shop.id, bookingId: entry.booking.id, currency: "usd" as const };
         await setBookingPayment(tx, {
           ...shared,
           status: "paid",
@@ -213,7 +213,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "deposit_paid",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 6000,
       }),
     );
@@ -224,7 +224,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 18000,
       }),
     );
@@ -237,7 +237,7 @@ describe("setBookingPaymentIfNotFinal", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18000,
     });
 
@@ -246,7 +246,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "refunded",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 0,
       }),
     );
@@ -275,7 +275,7 @@ describe("setBookingPaymentIfNotFinal", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "waived",
-      currency: "usd",
+      currency: "usd" as const,
     });
 
     const result = await db.transaction((tx) =>
@@ -283,7 +283,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         providerRef: "cs_late_webhook",
       }),
     );
@@ -309,7 +309,7 @@ describe("setBookingPaymentIfNotFinal", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         providerRef: "cs_after_cancel",
       }),
     );
@@ -330,7 +330,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18_000,
       provider: "stripe",
       providerRef: "cs_capture",
@@ -340,7 +340,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "refunded",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18_000,
       provider: "stripe",
       providerRef: "re_reversal",
@@ -377,7 +377,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 12_000,
       method: "cash",
       recordedByPersonId: staffer,
@@ -402,7 +402,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 12_000,
       method: "card",
       recordedByPersonId: staffer,
@@ -416,7 +416,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "waived",
-      currency: "usd",
+      currency: "usd" as const,
     });
     const [event] = await listBookingPaymentEvents(db, shop.id, entry.booking.id);
     expect(event?.operation).toBe("manual_mark");
@@ -434,7 +434,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 18_000,
         provider: "stripe",
         providerRef: "cs_replay",
@@ -454,7 +454,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 6_000,
       operation: "checkout_settled",
     });
@@ -462,7 +462,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18_000,
       operation: "order_settled",
     });
@@ -480,7 +480,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "refunded",
-      currency: "usd",
+      currency: "usd" as const,
       operation: "cancellation_refund",
     });
     await db.transaction((tx) =>
@@ -488,7 +488,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         providerRef: "cs_replay",
         operation: "checkout_settled",
       }),
@@ -506,7 +506,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         operation: "checkout_settled",
       }),
     );
@@ -521,7 +521,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 18_000,
       operation: "checkout_settled",
     });
@@ -541,7 +541,7 @@ describe("booking_payment_events (append-only money trail)", () => {
           shopId: shop.id,
           bookingId: entry.booking.id,
           status: "paid",
-          currency: "usd",
+          currency: "usd" as const,
           amountCents: 18_000,
           operation: "checkout_settled",
         });
@@ -560,7 +560,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     const base = {
       shopId: shop.id,
       bookingId: entry.booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       provider: "stripe",
       providerRef: "cs_fold",
     } as const;
@@ -589,7 +589,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 18_000,
         provider: "stripe",
         providerRef: "cs_time",
@@ -611,7 +611,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: 12_000,
         method: "cash",
         recordedByPersonId,
@@ -630,7 +630,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       shopId: shop.id,
       bookingId: entry.booking.id,
       status: "waived",
-      currency: "usd",
+      currency: "usd" as const,
       note: "comped by the owner",
     });
     expect(await getBookingPayment(db, shop.id, entry.booking.id)).toEqual(written);
@@ -644,7 +644,7 @@ describe("booking_payment_events (append-only money trail)", () => {
         shopId: other,
         bookingId: entry.booking.id,
         status: "paid",
-        currency: "usd",
+        currency: "usd" as const,
       }),
     ).toBeNull();
     expect(await listBookingPaymentEvents(db, other, entry.booking.id)).toEqual([]);

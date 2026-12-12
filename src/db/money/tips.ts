@@ -76,7 +76,7 @@ const MAX_TIP_MAJOR = 500;
  * column and Stripe both use — so a zero-decimal currency is never divided or
  * multiplied by a hundred it doesn't have (docs ADR 20260731-shop-currency).
  */
-export function tipBoundsCents(currency: string): { minCents: number; maxCents: number } {
+export function tipBoundsCents(currency: ShopCurrency): { minCents: number; maxCents: number } {
   const scale = approxMajorUnitsPerUsd(currency);
   return {
     minCents: majorToMinor(MIN_TIP_MAJOR * scale, currency),
@@ -97,7 +97,7 @@ const TIP_PRESETS_MAJOR = [5, 10, 20];
  * buttons and every one of them bounced with a range error
  * (security-reviewer finding). Presets and bounds now cannot drift apart.
  */
-export function tipPresetsMajor(currency: string): number[] {
+export function tipPresetsMajor(currency: ShopCurrency): number[] {
   const scale = approxMajorUnitsPerUsd(currency);
   return TIP_PRESETS_MAJOR.map((amount) => amount * scale);
 }
@@ -332,7 +332,7 @@ export type SeedTip = {
   stripeAccountId: string;
   stripeSessionId: string;
   checkoutUrl: string | null;
-  currency: string;
+  currency: ShopCurrency;
   amountCents: number;
   expiresAt: Date;
   completedAt: Date | null;

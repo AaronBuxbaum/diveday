@@ -143,9 +143,7 @@ export const bookings = pgTable(
       .references(() => shops.id),
     // The trip's key is `bookings_trip_shop_fk` below, over the shop too.
     tripId: uuid("trip_id").notNull(),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     /** Advances when the person or departure represented by this seat changes. */
     offlineAssignmentGeneration: integer("offline_assignment_generation").notNull().default(0),
     /**
@@ -516,9 +514,7 @@ export const bookings = pgTable(
      */
     courseNextStep: text("course_next_step"),
     courseNextStepAt: timestamp("course_next_step_at", { withTimezone: true }),
-    courseNextStepByPersonId: uuid("course_next_step_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    courseNextStepByPersonId: uuid("course_next_step_by_person_id"),
     /**
      * **When a staffer marked this student's learning materials done, and who**
      * (ADR 20261008-course-learning-materials). Ticked on the course session's
@@ -532,15 +528,11 @@ export const bookings = pgTable(
      * next step above. Both columns move together.
      */
     /** Staff-owned preparation follow-up only; never a readiness or certification fact. */
-    courseFollowupByPersonId: uuid("course_followup_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    courseFollowupByPersonId: uuid("course_followup_by_person_id"),
     courseFollowupAt: timestamp("course_followup_at", { withTimezone: true }),
     courseFollowupRevision: integer("course_followup_revision").notNull().default(0),
     courseMaterialsDoneAt: timestamp("course_materials_done_at", { withTimezone: true }),
-    courseMaterialsDoneByPersonId: uuid("course_materials_done_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    courseMaterialsDoneByPersonId: uuid("course_materials_done_by_person_id"),
     /**
      * **A referral student** (glossary "Referral student"): staff
      * said this course seat finished theory and confined water with another
@@ -555,15 +547,11 @@ export const bookings = pgTable(
      * collected only on a referral seat.
      */
     referredInAt: timestamp("referred_in_at", { withTimezone: true }),
-    referredInByPersonId: uuid("referred_in_by_person_id").references(() => peopleWithRemoved.id),
+    referredInByPersonId: uuid("referred_in_by_person_id"),
     referralFormAt: timestamp("referral_form_at", { withTimezone: true }),
-    referralFormByPersonId: uuid("referral_form_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    referralFormByPersonId: uuid("referral_form_by_person_id"),
     referralRecordAt: timestamp("referral_record_at", { withTimezone: true }),
-    referralRecordByPersonId: uuid("referral_record_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    referralRecordByPersonId: uuid("referral_record_by_person_id"),
     /**
      * **A training mark** (ADR 20261012-course-forms-on-charters-and-counter): staff said this seat
      * on
@@ -586,16 +574,10 @@ export const bookings = pgTable(
      */
     trainingEnrollmentBookingId: uuid("training_enrollment_booking_id"),
     trainingMarkedAt: timestamp("training_marked_at", { withTimezone: true }),
-    trainingMarkedByPersonId: uuid("training_marked_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    trainingMarkedByPersonId: uuid("training_marked_by_person_id"),
     /** Planned instructor for this marked student; not proof of an underwater group. */
-    trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
-    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id"),
+    trainingPlanByPersonId: uuid("training_plan_by_person_id"),
     trainingPlanAt: timestamp("training_plan_at", { withTimezone: true }),
     /**
      * **Who cleared a training mark that relaxed a boarding block, when, and
@@ -606,9 +588,7 @@ export const bookings = pgTable(
      * All three columns move together.
      */
     trainingClearedAt: timestamp("training_cleared_at", { withTimezone: true }),
-    trainingClearedByPersonId: uuid("training_cleared_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    trainingClearedByPersonId: uuid("training_cleared_by_person_id"),
     trainingClearedReason: text("training_cleared_reason", {
       enum: ["forms_owed", "mark_invalid"],
     }),
@@ -814,9 +794,7 @@ export const bookingCapabilities = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
+    bookingId: uuid("booking_id").notNull(),
     purpose: bookingCapabilityPurpose("purpose").notNull(),
     /** Strict database order for receipt issuance, independent of app/device clocks. */
     returningOrder: bigserial("returning_order", { mode: "bigint" }).notNull(),

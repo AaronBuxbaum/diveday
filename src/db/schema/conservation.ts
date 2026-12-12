@@ -21,16 +21,12 @@ export const tripConservation = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     kind: text("kind").$type<ConservationKind>().notNull(),
     quantity: doublePrecision("quantity").notNull(),
     location: text("location").notNull().default(""),
     note: text("note").notNull().default(""),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     revision: integer("revision").notNull().default(1),

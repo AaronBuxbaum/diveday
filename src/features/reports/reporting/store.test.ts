@@ -15,6 +15,7 @@ import {
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -43,7 +44,7 @@ async function addImportedFinancialHistory(
     occurredOn: string;
     direction: "payment" | "refund" | "unknown";
     amountCents: number | null;
-    currency: string | null;
+    currency: ShopCurrency | null;
   },
 ): Promise<void> {
   seq += 1;
@@ -116,7 +117,7 @@ async function pay(
       bookingId,
       status,
       amountCents,
-      currency: "usd",
+      currency: "usd" as const,
       provider: source.provider,
       providerRef: source.providerRef,
     }),
@@ -150,7 +151,7 @@ async function makeDepositCheckout(
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
-      currency: "usd",
+      currency: "usd" as const,
       tripId,
       status: "completed",
       completedAt: nowDate(),
@@ -194,7 +195,7 @@ async function makeTip(
     status,
     stripeAccountId: "acct_test",
     stripeSessionId: `cs_tip_${seq}`,
-    currency: "usd",
+    currency: "usd" as const,
     amountCents,
     completedAt: status === "paid" ? new Date("2026-06-11T00:00:00Z") : null,
   });
@@ -245,7 +246,7 @@ describe("getMonthlyReport", () => {
         completedAt: nowDate(),
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_taxed",
-        currency: "usd",
+        currency: "usd" as const,
         amountPerDiverCents: 18_000,
         totalCents: 18_000,
         taxEnabled: true,
@@ -532,7 +533,7 @@ describe("getMonthlyReport", () => {
       createdByPersonId: diver,
       status,
       collection: "cash" as const,
-      currency: "usd",
+      currency: "usd" as const,
       totalCents: 4_500,
       amountPaidCents,
       paidAt,
@@ -568,7 +569,7 @@ describe("getMonthlyReport", () => {
     const { db, shop } = ctx;
     const person = await makePerson(db, shop.id, "Imported Rosa");
     const before = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START, {
-      currency: "usd",
+      currency: "usd" as const,
       timeZone: "UTC",
     });
 
@@ -578,7 +579,7 @@ describe("getMonthlyReport", () => {
       occurredOn: "2026-06-02",
       direction: "payment",
       amountCents: 12_000,
-      currency: "usd",
+      currency: "usd" as const,
     });
     await addImportedFinancialHistory(db, {
       shopId: shop.id,
@@ -586,7 +587,7 @@ describe("getMonthlyReport", () => {
       occurredOn: "2026-06-03",
       direction: "refund",
       amountCents: 2_000,
-      currency: "usd",
+      currency: "usd" as const,
     });
     // All of these stay visible in Orders, but none belongs in this aggregate:
     // unknown direction, a different currency, and a source day outside June.
@@ -596,7 +597,7 @@ describe("getMonthlyReport", () => {
       occurredOn: "2026-06-04",
       direction: "unknown",
       amountCents: 9_999,
-      currency: "usd",
+      currency: "usd" as const,
     });
     await addImportedFinancialHistory(db, {
       shopId: shop.id,
@@ -604,7 +605,7 @@ describe("getMonthlyReport", () => {
       occurredOn: "2026-06-05",
       direction: "payment",
       amountCents: 8_888,
-      currency: "eur",
+      currency: "eur" as const,
     });
     await addImportedFinancialHistory(db, {
       shopId: shop.id,
@@ -612,11 +613,11 @@ describe("getMonthlyReport", () => {
       occurredOn: "2026-05-31",
       direction: "payment",
       amountCents: 7_777,
-      currency: "usd",
+      currency: "usd" as const,
     });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START, {
-      currency: "usd",
+      currency: "usd" as const,
       timeZone: "UTC",
     });
     expect(report.revenueCents).toBe(before.revenueCents + 10_000);

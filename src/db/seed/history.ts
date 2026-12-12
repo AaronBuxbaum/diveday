@@ -742,7 +742,7 @@ export async function seedHistory(
         // Stripe Tax added on top of it (`tax_behavior: "exclusive"`, see
         // src/lib/money/payments/invoicing.ts).
         amountCents: net + (invoice?.taxCents ?? 0),
-        currency: "usd",
+        currency: "usd" as const,
         provider: "stripe",
         // **What makes the tax reportable at all.** `monthlyReport` reads an
         // invoice's tax through `invoiceBookingAmounts`, which joins the order
@@ -857,7 +857,7 @@ export async function seedHistory(
           personId: row.booking.personId,
           createdByPersonId,
           status: "paid" as const,
-          currency: "usd",
+          currency: "usd" as const,
           // Tax sits **on top of** the listed price and inside the total, which
           // is what `tax_behavior: "exclusive"` means at Stripe and what every
           // figure in `monthlyReport` assumes: net revenue is the collected
@@ -1163,7 +1163,7 @@ function demoTipRows(
         stripeAccountId: "acct_demo",
         stripeSessionId: `cs_tip_demo_${shopId}_${i + 1}`,
         checkoutUrl: state === "pending" ? "https://checkout.stripe.com/c/pay/demo-tip" : null,
-        currency: "usd",
+        currency: "usd" as const,
         amountCents: i % 3 === 0 ? 2_500 : 1_500,
         expiresAt,
         completedAt: state === "completed" ? new Date(createdAt.getTime() + 15 * 60 * 1000) : null,

@@ -36,13 +36,11 @@ export const safetyDrills = pgTable(
     /** The shop's calendar date the drill was held on. */
     heldOn: date("held_on", { mode: "string" }).notNull(),
     note: text("note"),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** Who deleted the drill: an insurer's record says who took a line out. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
   },
   (table) => [
     check(
@@ -71,17 +69,13 @@ export const safetyDrillParticipants = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    drillId: uuid("drill_id")
-      .notNull()
-      .references(() => safetyDrills.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    drillId: uuid("drill_id").notNull(),
+    personId: uuid("person_id").notNull(),
   },
   (table) => [
     uniqueIndex("safety_drill_participants_drill_person_unique").on(table.drillId, table.personId),
     index("safety_drill_participants_person_id_idx").on(table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.drillId, safetyDrills),
+    sameShopKey(table.shopId, table.drillId, safetyDrills, { onDelete: "cascade" }),
   ],
 );

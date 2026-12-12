@@ -69,14 +69,12 @@ export const incidentReports = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     status: incidentReportStatus("status").notNull().default("draft"),
     /** When it happened. Entered and shown in the shop's zone; stored as an instant. */
     occurredAt: timestamp("occurred_at", { withTimezone: true }),
     /** One of the shop's sites, or `location_text` for anywhere else. */
-    diveSiteId: uuid("dive_site_id").references(() => diveSites.id),
+    diveSiteId: uuid("dive_site_id"),
     locationText: text("location_text"),
     whatHappened: text("what_happened"),
     kind: incidentKind("kind"),
@@ -93,13 +91,11 @@ export const incidentReports = pgTable(
     handoverDetail: text("handover_detail"),
     handedOverAt: timestamp("handed_over_at", { withTimezone: true }),
     followUp: text("follow_up"),
-    createdByPersonId: uuid("created_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     filedAt: timestamp("filed_at", { withTimezone: true }),
-    filedByPersonId: uuid("filed_by_person_id").references(() => peopleWithRemoved.id),
+    filedByPersonId: uuid("filed_by_person_id"),
     /**
      * **A mistaken draft, discarded** (soft, like every delete): an owner took
      * it off the departure's Details tab and the Reports Safety tab. Only a
@@ -170,9 +166,7 @@ export const incidentReports = pgTable(
      * owners were told about it.
      */
     missingAlertRaisedAt: timestamp("missing_alert_raised_at", { withTimezone: true }),
-    missingAlertRaisedByPersonId: uuid("missing_alert_raised_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    missingAlertRaisedByPersonId: uuid("missing_alert_raised_by_person_id"),
     /**
      * The raised report's affected person, as its `incident_report_people`
      * row: the owners were told this person is missing,
@@ -190,9 +184,7 @@ export const incidentReports = pgTable(
      * again is a new disappearance, and a new report.
      */
     missingFoundAt: timestamp("missing_found_at", { withTimezone: true }),
-    missingFoundByPersonId: uuid("missing_found_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    missingFoundByPersonId: uuid("missing_found_by_person_id"),
     /**
      * When the all-clear was first tried: stamped by the first run, never
      * cleared. Not proof of a send; the report says partial while it is set
@@ -220,7 +212,7 @@ export const incidentReports = pgTable(
      */
     missingAllClearLeasedAt: timestamp("missing_all_clear_leased_at", { withTimezone: true }),
     /** Who discarded the draft, named beside it on the departure log. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
   },
   (table): TableExtras => [
     index("incident_reports_shop_trip_idx")
@@ -323,11 +315,9 @@ export const incidentReportPeople = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    reportId: uuid("report_id")
-      .notNull()
-      .references(() => incidentReports.id, { onDelete: "cascade" }),
-    bookingId: uuid("booking_id").references(() => bookings.id),
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    reportId: uuid("report_id").notNull(),
+    bookingId: uuid("booking_id"),
+    personId: uuid("person_id"),
     outsiderName: text("outsider_name"),
     involvement: incidentInvolvement("involvement").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -349,7 +339,7 @@ export const incidentReportPeople = pgTable(
     ),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.reportId, incidentReports),
+    sameShopKey(table.shopId, table.reportId, incidentReports, { onDelete: "cascade" }),
     uniqueIndex("incident_report_people_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
@@ -362,13 +352,9 @@ export const incidentReportAddenda = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    reportId: uuid("report_id")
-      .notNull()
-      .references(() => incidentReports.id, { onDelete: "cascade" }),
+    reportId: uuid("report_id").notNull(),
     body: text("body").notNull(),
-    authorPersonId: uuid("author_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    authorPersonId: uuid("author_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -376,6 +362,6 @@ export const incidentReportAddenda = pgTable(
     check("incident_report_addenda_body_not_blank", sql`length(trim(${table.body})) > 0`),
     check("incident_report_addenda_body_length", sql`length(${table.body}) <= 5000`),
     sameShopKey(table.shopId, table.authorPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.reportId, incidentReports),
+    sameShopKey(table.shopId, table.reportId, incidentReports, { onDelete: "cascade" }),
   ],
 );

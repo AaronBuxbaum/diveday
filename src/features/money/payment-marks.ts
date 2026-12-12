@@ -28,6 +28,7 @@ import {
 } from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
 import { depositAmountUnrecorded } from "@/lib/money/deposits";
+import type { ShopCurrency } from "@/lib/money/money";
 
 import {
   heldAfterDepositReceipt,
@@ -340,7 +341,7 @@ export async function markPartyPaid(
   db: AppDb,
   input: PartyInput & {
     method: ManualPaymentMethodCode;
-    currency: string;
+    currency: ShopCurrency;
     recordedByPersonId: string;
     expectedOwedCents: number;
   },

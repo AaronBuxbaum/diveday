@@ -29,6 +29,7 @@ import {
   enqueueCheckoutIntegrationEvent,
 } from "@/db/shop-setup/integration-events";
 import { cancellationWindowOutcome, refundOnCancellation } from "@/lib/money/deposits";
+import type { ShopCurrency } from "@/lib/money/money";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -89,7 +90,7 @@ type BookingRefundPlan = {
   stripeAccountId: string;
   /** The captured Stripe object this reversal is taken against. */
   providerRef: string;
-  currency: string;
+  currency: ShopCurrency;
 };
 
 /**

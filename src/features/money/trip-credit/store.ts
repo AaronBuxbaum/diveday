@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
+import type { ShopCurrency } from "@/lib/money/money";
 import {
   STAFF_TRIP_CREDIT_REASONS,
   type StaffTripCreditReason,
@@ -31,7 +32,7 @@ type Scope = {
   personId: string;
   actorPersonId: string;
   attemptId: string;
-  currency: string;
+  currency: ShopCurrency;
 };
 export type TripCreditResult =
   | { ok: true; balanceCents: number; amountCents: number; replay: boolean }
@@ -142,7 +143,7 @@ export async function redeemTripCredit(
 
 export async function redeemOwnTripCredit(
   db: AppDb,
-  input: { token: string; attemptId: string; currency: string; expectedFareCents: number },
+  input: { token: string; attemptId: string; currency: ShopCurrency; expectedFareCents: number },
 ): Promise<TripCreditResult> {
   const capability = await verifyBookingCapability(db, {
     token: input.token,
@@ -176,7 +177,7 @@ export async function redeemSignedInTripCredit(
     sessionToken: string;
     bookingId: string;
     attemptId: string;
-    currency: string;
+    currency: ShopCurrency;
     expectedFareCents: number;
   },
 ): Promise<TripCreditResult> {
@@ -409,7 +410,7 @@ export async function readTripCredit(
   db: DbExecutor,
   shopId: string,
   personId: string,
-  currency: string,
+  currency: ShopCurrency,
 ) {
   const entries = await db
     .select()

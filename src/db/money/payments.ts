@@ -18,6 +18,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
+import type { ShopCurrency } from "@/lib/money/money";
 import {
   isFinalPaymentStatus,
   paymentTransitionRefusal,
@@ -78,7 +79,7 @@ export type SetPaymentInput = {
    * settled amount is evidence, so the currency has to be stated by whoever
    * knows it rather than guessed here (ADR 20260731-shop-currency).
    */
-  currency: string;
+  currency: ShopCurrency;
   provider?: string | null;
   providerRef?: string | null;
   note?: string | null;
@@ -552,7 +553,7 @@ export type PaymentEntrySeed = {
   amountCents?: number | null;
   /** Only the manually received portion on a mixed Stripe/external payment. */
   manualHeldCents?: number;
-  currency: string;
+  currency: ShopCurrency;
   provider?: string | null;
   providerRef?: string | null;
   note?: string | null;

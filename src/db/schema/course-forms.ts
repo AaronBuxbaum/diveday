@@ -76,14 +76,12 @@ export const courseFormVersions = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    formId: uuid("form_id")
-      .notNull()
-      .references(() => courseForms.id),
+    formId: uuid("form_id").notNull(),
     version: integer("version").notNull(),
     title: text("title").notNull(),
     body: text("body").notNull(),
     /** The staff member who wrote this version. */
-    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -107,12 +105,8 @@ export const courseFormRequirements = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    courseId: uuid("course_id")
-      .notNull()
-      .references(() => courses.id),
-    formId: uuid("form_id")
-      .notNull()
-      .references(() => courseForms.id),
+    courseId: uuid("course_id").notNull(),
+    formId: uuid("form_id").notNull(),
     position: integer("position").notNull(),
     /**
      * Asked only of a student this age or younger on the session's first day,
@@ -165,18 +159,10 @@ export const courseFormRecords = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    formId: uuid("form_id")
-      .notNull()
-      .references(() => courseForms.id),
-    formVersionId: uuid("form_version_id")
-      .notNull()
-      .references(() => courseFormVersions.id),
+    bookingId: uuid("booking_id").notNull(),
+    personId: uuid("person_id").notNull(),
+    formId: uuid("form_id").notNull(),
+    formVersionId: uuid("form_version_id").notNull(),
     formTitle: text("form_title").notNull(),
     formVersion: integer("form_version").notNull(),
     /** The words signed, with `{shopName}`, `{courseTitle}` and `{instructorNames}` filled in. */
@@ -187,9 +173,7 @@ export const courseFormRecords = pgTable(
      * a renamed course or a changed crew never rewrites what was agreed to.
      */
     courseTitle: text("course_title").notNull(),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     /**
      * **The seat whose link or row the form was signed from**, when it is not
      * the enrollment's own: a charter seat carrying a training mark. The record is still the
@@ -198,7 +182,7 @@ export const courseFormRecords = pgTable(
      * a signature made on the course seat itself. Outside the integrity seal,
      * whose field set is fixed by version.
      */
-    signedViaBookingId: uuid("signed_via_booking_id").references(() => bookings.id),
+    signedViaBookingId: uuid("signed_via_booking_id"),
     instructorNames: text("instructor_names").notNull(),
     /**
      * The date written on a paper copy, when the staffer recording it gave one.
@@ -209,7 +193,7 @@ export const courseFormRecords = pgTable(
     /** Null only after erasure (`anonymized_at`), which keeps the fact and drops the name. */
     signedName: text("signed_name"),
     signatureMethod: text("signature_method").notNull(),
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id"),
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     signedAt: timestamp("signed_at", { withTimezone: true }).notNull(),
     guardianName: text("guardian_name"),
@@ -219,7 +203,7 @@ export const courseFormRecords = pgTable(
     guardianSignedAt: timestamp("guardian_signed_at", { withTimezone: true }),
     /** Set when erasure stripped the names (ADR 20260802-diver-data-erasure). */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => peopleWithRemoved.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id"),
     /**
      * **The integrity seal over the signed evidence**, the
      * release's own (`waiver_records.integrity_hash`): an HMAC over the words,

@@ -51,7 +51,12 @@ export async function tripCreditTestFixture(db: AppDb, existingShop?: typeof sho
     .insert(bookings)
     .values({ shopId: shop.id, tripId: trip.id, personId: diver.id, bookedAs: "diver" })
     .returning();
-  const scope = { shopId: shop.id, personId: diver.id, actorPersonId: actor.id, currency: "usd" };
+  const scope = {
+    shopId: shop.id,
+    personId: diver.id,
+    actorPersonId: actor.id,
+    currency: "usd" as const,
+  };
   const grant = {
     ...scope,
     attemptId: randomUUID(),

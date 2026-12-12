@@ -17,14 +17,9 @@ export const bookingReferrals = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The new seat. One row per booking: a seat arrives from one link. */
-    bookingId: uuid("booking_id")
-      .notNull()
-      .unique()
-      .references(() => bookings.id),
+    bookingId: uuid("booking_id").notNull().unique(),
     /** The booking whose recap carried the link. Always this shop's. */
-    referredByBookingId: uuid("referred_by_booking_id")
-      .notNull()
-      .references(() => bookings.id),
+    referredByBookingId: uuid("referred_by_booking_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

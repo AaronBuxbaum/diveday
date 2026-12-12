@@ -83,19 +83,13 @@ export const customerGearNotices = pgTable(
       .references(() => shops.id),
     kind: customerGearNoticeKind("kind").notNull(),
     /** The customer it went to. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     /** On a ready notice: the ticket. */
-    workOrderId: uuid("work_order_id").references(() => workOrders.id, { onDelete: "cascade" }),
+    workOrderId: uuid("work_order_id"),
     /** On an automatic ready notice: the move to ready it announced. Null on a resend. */
-    workOrderEventId: uuid("work_order_event_id").references(() => workOrderEvents.id, {
-      onDelete: "cascade",
-    }),
+    workOrderEventId: uuid("work_order_event_id"),
     /** On a reminder: the piece. */
-    customerGearItemId: uuid("customer_gear_item_id").references(() => customerGearItems.id, {
-      onDelete: "cascade",
-    }),
+    customerGearItemId: uuid("customer_gear_item_id"),
     /** On a reminder: which of the piece's clocks came due. */
     dueClock: gearServiceKind("due_clock"),
     /** On a reminder: the due date it was about. */
@@ -103,7 +97,7 @@ export const customerGearNotices = pgTable(
     status: customerGearNoticeStatus("status").notNull().default("sending"),
     channel: customerGearNoticeChannel("channel"),
     /** The staffer who pressed Resend; null on a notice the app sent on its own. */
-    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id),
+    sentByPersonId: uuid("sent_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     /**
@@ -126,9 +120,9 @@ export const customerGearNotices = pgTable(
     index("customer_gear_notices_person_idx").on(table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
-    sameShopKey(table.shopId, table.workOrderEventId, workOrderEvents),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.workOrderEventId, workOrderEvents, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
   ],
 );
 
@@ -145,13 +139,9 @@ export const workOrderBills = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    workOrderId: uuid("work_order_id")
-      .notNull()
-      .references(() => workOrders.id, { onDelete: "cascade" }),
-    orderId: uuid("order_id")
-      .notNull()
-      .references(() => orders.id),
-    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
+    workOrderId: uuid("work_order_id").notNull(),
+    orderId: uuid("order_id").notNull(),
+    createdByPersonId: uuid("created_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     /** Insertion order: which bill is the ticket's latest, even inside one second. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -162,7 +152,7 @@ export const workOrderBills = pgTable(
     index("work_order_bills_shop_idx").on(table.shopId),
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.orderId, orders),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
   ],
 );
 
@@ -179,11 +169,9 @@ export const customerGearReminderSettings = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    customerGearItemId: uuid("customer_gear_item_id")
-      .notNull()
-      .references(() => customerGearItems.id, { onDelete: "cascade" }),
+    customerGearItemId: uuid("customer_gear_item_id").notNull(),
     remindersOffAt: timestamp("reminders_off_at", { withTimezone: true }),
-    changedByPersonId: uuid("changed_by_person_id").references(() => peopleWithRemoved.id),
+    changedByPersonId: uuid("changed_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -193,7 +181,7 @@ export const customerGearReminderSettings = pgTable(
       .on(table.shopId)
       .where(sql`${table.remindersOffAt} is not null`),
     sameShopKey(table.shopId, table.changedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems, { onDelete: "cascade" }),
   ],
 );
 

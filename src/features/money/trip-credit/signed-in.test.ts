@@ -35,7 +35,7 @@ it("spends once however often the same attempt is replayed", async () => {
     sessionToken,
     bookingId: f.booking.id,
     attemptId: randomUUID(),
-    currency: "usd",
+    currency: "usd" as const,
     expectedFareCents: 10_000,
   };
   expect(await redeemSignedInTripCredit(f.db, attempt)).toMatchObject({
@@ -84,7 +84,7 @@ it("refuses after sign out, and on a held identity", async () => {
     sessionToken,
     bookingId: f.booking.id,
     attemptId: randomUUID(),
-    currency: "usd",
+    currency: "usd" as const,
     expectedFareCents: 10_000,
   };
   await f.db

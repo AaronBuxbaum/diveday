@@ -58,7 +58,7 @@ async function aPartyOfThree() {
     method: "cash" as const,
     // What the preview would have shown: the whole party owes three fares.
     expectedOwedCents: FARE * 3,
-    currency: "usd",
+    currency: "usd" as const,
     recordedByPersonId: leadRow?.personId ?? "",
   };
   return { db, shop, trip, other, leadId: lead.bookingId, seatIds: seats, base };
@@ -97,7 +97,7 @@ describe("markPartyPaid", () => {
       shopId: shop.id,
       bookingId: seatIds[0] as string,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 3_000,
       method: "cash",
     });
@@ -128,7 +128,7 @@ describe("markPartyPaid", () => {
       shopId: shop.id,
       bookingId: seatIds[1] as string,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 2_000,
       provider: "stripe",
       providerRef: "pi_party",
@@ -148,7 +148,7 @@ describe("markPartyPaid", () => {
       shopId: shop.id,
       bookingId: seat,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 2_000,
       provider: "stripe",
       providerRef: "cs_party_mixed",
@@ -177,7 +177,7 @@ describe("markPartyPaid", () => {
       shopId: shop.id,
       bookingId: seatIds[0] as string,
       status: "paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: FARE,
       provider: "stripe",
       providerRef: "pi_whole",
@@ -282,7 +282,7 @@ describe("paymentMarkFactsForTrip", () => {
       shopId: shop.id,
       bookingId: leadId,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: null,
       method: "cash",
     });
@@ -290,7 +290,7 @@ describe("paymentMarkFactsForTrip", () => {
       shopId: shop.id,
       bookingId: seatIds[0] as string,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 3_000,
       method: "cash",
     });

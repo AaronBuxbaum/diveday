@@ -53,9 +53,7 @@ export const staffCredentials = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     kind: staffCredentialKind("kind").notNull(),
     name: text("name").notNull(),
     issuingBody: text("issuing_body"),
@@ -66,9 +64,9 @@ export const staffCredentials = pgTable(
     status: certificationStatus("status").notNull().default("pending"),
     reviewNote: text("review_note"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
-    reviewedByPersonId: uuid("reviewed_by_person_id").references(() => peopleWithRemoved.id),
+    reviewedByPersonId: uuid("reviewed_by_person_id"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -97,9 +95,7 @@ export const staffCredentialHistory = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    credentialId: uuid("credential_id")
-      .notNull()
-      .references(() => staffCredentials.id, { onDelete: "cascade" }),
+    credentialId: uuid("credential_id").notNull(),
     event: text("event", {
       enum: ["created", "baseline", "renewed", "corrected", "deleted"],
     }).notNull(),
@@ -115,7 +111,7 @@ export const staffCredentialHistory = pgTable(
       table.credentialId,
       table.seq,
     ),
-    sameShopKey(table.shopId, table.credentialId, staffCredentials),
+    sameShopKey(table.shopId, table.credentialId, staffCredentials, { onDelete: "cascade" }),
   ],
 );
 
@@ -136,13 +132,11 @@ export const tripAssignmentRole = pgEnum("trip_assignment_role", TRIP_CREW_ROLES
 export const tripAssignments = pgTable(
   "trip_assignments",
   {
-    shopId: uuid("shop_id").references(() => shops.id, { onDelete: "cascade" }),
-    tripId: uuid("trip_id")
+    shopId: uuid("shop_id")
       .notNull()
-      .references(() => tripsWithDeleted.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+      .references(() => shops.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
+    personId: uuid("person_id").notNull(),
     /** Identity of this continuous assignment, changed on removal and reassignment. */
     offlineIncarnation: uuid("offline_incarnation").notNull().defaultRandom(),
     /**
@@ -174,17 +168,12 @@ export const tripAssignments = pgTable(
       onDelete: "set null",
     }),
     /** Staff's plan for this assistant; it is not evidence of an underwater group. */
-    trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
-    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id"),
+    trainingPlanByPersonId: uuid("training_plan_by_person_id"),
     trainingPlanAt: timestamp("training_plan_at", { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.tripId, table.personId] }),
-    check("trip_assignments_shop_present", sql`${table.shopId} is not null`),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.assignedByPersonId, peopleWithRemoved),
@@ -217,12 +206,8 @@ export const tripSeriesCrew = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    seriesId: uuid("series_id")
-      .notNull()
-      .references(() => tripSeries.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    seriesId: uuid("series_id").notNull(),
+    personId: uuid("person_id").notNull(),
     /** The job on every date, or null for not specified, as on `trip_assignments`. */
     tripRole: tripAssignmentRole("trip_role"),
   },
@@ -243,13 +228,11 @@ export const staffShifts = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     note: text("note"),
-    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -291,9 +274,7 @@ export const crewAvailabilityBlocks = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The crew member who is away. They own this row; see `src/db/crew-and-boats/crew-requests.ts`. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     startsOn: date("starts_on", { mode: "string" }).notNull(),
     /** Inclusive: a single day is `starts_on = ends_on`. */
     endsOn: date("ends_on", { mode: "string" }).notNull(),
@@ -309,14 +290,12 @@ export const crewAvailabilityBlocks = pgTable(
       .notNull()
       .default("approved"),
     /** The owner or manager who answered; null while pending and for a row nobody had to answer. */
-    decidedByPersonId: uuid("decided_by_person_id").references(() => peopleWithRemoved.id),
+    decidedByPersonId: uuid("decided_by_person_id"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     /** Why, in the owner's words, shown to the requester. */
     decisionNote: text("decision_note"),
     /** Who wrote it — the crew member themselves, or an owner recording it for them. */
-    createdByPersonId: uuid("created_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -358,13 +337,9 @@ export const crewAwayAcknowledgements = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
     /** The crew member who is away and working it anyway. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     /** The staffer who said so. */
     acknowledgedByPersonId: uuid("acknowledged_by_person_id").references(
       () => peopleWithRemoved.id,
@@ -393,10 +368,10 @@ export const crewAwayAcknowledgements = pgTable(
     index("crew_away_acknowledgements_person_idx").on(table.personId),
     index("crew_away_acknowledgements_acknowledged_by_idx").on(table.acknowledgedByPersonId),
     index("crew_away_acknowledgements_cleared_by_idx").on(table.clearedByPersonId),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.acknowledgedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.clearedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
   ],
 );
 
@@ -427,18 +402,14 @@ export const crewAssignmentRequests = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     /** The crew member asking. They own this row. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     requestedAt: appNowTimestamp("requested_at").notNull(),
     decision: crewRequestDecision("decision"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     /** The owner or manager who answered. */
-    decidedByPersonId: uuid("decided_by_person_id").references(() => peopleWithRemoved.id),
+    decidedByPersonId: uuid("decided_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -502,12 +473,8 @@ export const crewNotices = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
     /** The crew member the news is for. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
+    tripId: uuid("trip_id").notNull(),
     change: crewNoticeChange("change").notNull(),
     /**
      * On a `time_moved` row, when the departure left before that move, so the
@@ -537,9 +504,9 @@ export const crewNotices = pgTable(
     index("crew_notices_trip_idx").on(table.tripId),
     index("crew_notices_actor_idx").on(table.actorPersonId),
     index("crew_notices_settled_idx").on(table.settledAt),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 

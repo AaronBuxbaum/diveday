@@ -20,7 +20,7 @@ import { PRICING_PLAN_SOURCES, PRICING_PLANS } from "@/lib/money/billing/pricing
 import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
-import { inShopCurrency, knownCurrency } from "./currency";
+import { currencyCode, inShopCurrency } from "./currency";
 
 /** Stripe's subscription statuses, mirrored as stored (src/lib/money/billing/standing.ts). */
 export const stripeSubscriptionStatus = pgEnum(
@@ -154,7 +154,7 @@ export const pricingVolumeStatements = pgTable(
       .notNull()
       .references(() => shops.id),
     month: date("month", { mode: "string" }).notNull(),
-    currency: text("currency").notNull().default("usd"),
+    currency: currencyCode("currency").notNull().default("usd"),
     /** Net collection lots billed here, retained for original-rate credits. */
     collections: jsonb("collections")
       .$type<Array<{ entryId: number; amountCents: number }>>()
@@ -193,7 +193,6 @@ export const pricingVolumeStatements = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
     uniqueIndex("pricing_volume_statements_shop_month_unique").on(
       table.shopId,
       table.month,
@@ -218,7 +217,7 @@ export const collectionEntries = pgTable(
       .references(() => shops.id),
     sourceType: text("source_type").$type<"order" | "checkout" | "booking">().notNull(),
     sourceId: uuid("source_id").notNull(),
-    currency: text("currency").notNull(),
+    currency: currencyCode("currency").notNull(),
     method: text("method").notNull(),
     amountCents: integer("amount_cents").notNull(),
     /** A refund names its collection lot; a failed-refund restoration names that refund. */
@@ -249,7 +248,6 @@ export const collectionEntries = pgTable(
       "collection_entries_source_check",
       sql`${table.sourceType} in ('order', 'checkout', 'booking')`,
     ),
-    check("collection_entries_currency_check", sql`${table.currency} ~ '^[a-z]{3}$'`),
     check(
       "collection_entries_reversal_check",
       sql`${table.amountCents} <> 0 and (${table.amountCents} > 0 or ${table.reversesEntryId} is not null)`,

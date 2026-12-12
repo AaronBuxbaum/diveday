@@ -99,9 +99,7 @@ export const customerGearItems = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     kind: gearItemKind("kind").notNull(),
     /** One free-text field ("Apeks XTX200"), exactly like the register's. Never a catalog. */
     brandModel: text("brand_model"),
@@ -115,7 +113,7 @@ export const customerGearItems = pgTable(
     /** A cylinder's next hydrostatic test. */
     hydroDueOn: date("hydro_due_on"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -161,9 +159,9 @@ export const workOrders = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The customer whose gear this is; null on a ticket about the shop's own unit. */
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    personId: uuid("person_id"),
     /** The shop's own unit this ticket is about; null on a customer's ticket. */
-    gearItemId: uuid("gear_item_id").references(() => gearItems.id, { onDelete: "cascade" }),
+    gearItemId: uuid("gear_item_id"),
     /** The shop's own ticket number, from 1 — what the claim tag and a phone call use. */
     number: integer("number").notNull(),
     status: workOrderStatus("status").notNull().default("received"),
@@ -172,7 +170,7 @@ export const workOrders = pgTable(
     /** The day the shop said it would be ready, in the shop's own calendar. */
     promisedOn: date("promised_on"),
     /** The staff member working it. Assignment, never authorization. */
-    technicianPersonId: uuid("technician_person_id").references(() => peopleWithRemoved.id),
+    technicianPersonId: uuid("technician_person_id"),
     /** Bench notes. **Staff only** — never rendered on anything a customer reads. */
     technicianNotes: text("technician_notes"),
     /** What was done, written for the customer. */
@@ -186,9 +184,7 @@ export const workOrders = pgTable(
     /** Why, in the technician's words: required for unserviceable and condemned. Staff only. */
     outcomeNote: text("outcome_note"),
     outcomeRecordedAt: timestamp("outcome_recorded_at", { withTimezone: true }),
-    outcomeRecordedByPersonId: uuid("outcome_recorded_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    outcomeRecordedByPersonId: uuid("outcome_recorded_by_person_id"),
     /**
      * A shop unit's status and service note from before this ticket pulled it
      * off the wall, so deleting the ticket puts back exactly what opening it
@@ -197,7 +193,7 @@ export const workOrders = pgTable(
     unitPriorStatus: gearItemStatus("unit_prior_status"),
     unitPriorServiceNote: text("unit_prior_service_note"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -220,7 +216,7 @@ export const workOrders = pgTable(
     sameShopKey(table.shopId, table.outcomeRecordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.gearItemId, gearItems),
+    sameShopKey(table.shopId, table.gearItemId, gearItems, { onDelete: "cascade" }),
     uniqueIndex("work_orders_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
@@ -233,20 +229,16 @@ export const workOrderItems = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    workOrderId: uuid("work_order_id")
-      .notNull()
-      .references(() => workOrders.id, { onDelete: "cascade" }),
-    customerGearItemId: uuid("customer_gear_item_id")
-      .notNull()
-      .references(() => customerGearItems.id, { onDelete: "cascade" }),
+    workOrderId: uuid("work_order_id").notNull(),
+    customerGearItemId: uuid("customer_gear_item_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
     uniqueIndex("work_order_items_unique").on(table.workOrderId, table.customerGearItemId),
     index("work_order_items_item_idx").on(table.customerGearItemId),
     index("work_order_items_shop_idx").on(table.shopId),
-    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
   ],
 );
 
@@ -269,9 +261,7 @@ export const workOrderLines = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    workOrderId: uuid("work_order_id")
-      .notNull()
-      .references(() => workOrders.id, { onDelete: "cascade" }),
+    workOrderId: uuid("work_order_id").notNull(),
     kind: workOrderLineKind("kind").notNull(),
     description: text("description").notNull(),
     quantityHundredths: integer("quantity_hundredths").notNull().default(100),
@@ -291,7 +281,7 @@ export const workOrderLines = pgTable(
     // Zero is allowed — a warranty part is a real line at no charge — and a
     // negative one would be a discount, which belongs on the order, not here.
     check("work_order_lines_amount_not_negative", sql`${table.unitAmountCents} >= 0`),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
   ],
 );
 
@@ -307,23 +297,21 @@ export const workOrderEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    workOrderId: uuid("work_order_id")
-      .notNull()
-      .references(() => workOrders.id, { onDelete: "cascade" }),
+    workOrderId: uuid("work_order_id").notNull(),
     kind: workOrderEventKind("kind").notNull(),
     /** The status before the move; null on the row that opened the ticket. */
     fromStatus: workOrderStatus("from_status"),
     /** The status after the move; null on a technician hand-over. */
     toStatus: workOrderStatus("to_status"),
     /** Who it was handed to, on a `technician_assigned` row; null means unassigned. */
-    technicianPersonId: uuid("technician_person_id").references(() => peopleWithRemoved.id),
+    technicianPersonId: uuid("technician_person_id"),
     /**
      * Who acted. Attribution only, and kept: the house pattern for an actor
      * column (`gear_service_events.recorded_by_person_id`) — erasing a staff
      * member anonymizes the `people` row this points at, so the joined name
      * reads as erased while the history keeps its shape.
      */
-    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id),
+    actorPersonId: uuid("actor_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     /**
      * The order these actually happened in, which `created_at` cannot answer:
@@ -338,7 +326,7 @@ export const workOrderEvents = pgTable(
     index("work_order_events_shop_idx").on(table.shopId),
     sameShopKey(table.shopId, table.technicianPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
     uniqueIndex("work_order_events_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
@@ -360,12 +348,8 @@ export const workOrderCare = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    workOrderId: uuid("work_order_id")
-      .notNull()
-      .references(() => workOrders.id, { onDelete: "cascade" }),
-    customerGearItemId: uuid("customer_gear_item_id").references(() => customerGearItems.id, {
-      onDelete: "cascade",
-    }),
+    workOrderId: uuid("work_order_id").notNull(),
+    customerGearItemId: uuid("customer_gear_item_id"),
     kind: gearServiceKind("kind").notNull(),
     passed: boolean("passed").notNull(),
     performedOn: date("performed_on").notNull(),
@@ -380,8 +364,8 @@ export const workOrderCare = pgTable(
       "work_order_care_due_after_performed",
       sql`${table.nextDueOn} is null or ${table.nextDueOn} > ${table.performedOn}`,
     ),
-    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
-    sameShopKey(table.shopId, table.workOrderId, workOrders),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.workOrderId, workOrders, { onDelete: "cascade" }),
   ],
 );
 

@@ -78,13 +78,9 @@ export const waiverMaterialityDecisions = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    templateId: uuid("template_id")
-      .notNull()
-      .references(() => waiverTemplates.id),
+    templateId: uuid("template_id").notNull(),
     material: boolean("material").notNull(),
-    actorPersonId: uuid("actor_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    actorPersonId: uuid("actor_person_id").notNull(),
     decidedAt: appNowTimestamp("decided_at").notNull(),
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
@@ -176,7 +172,7 @@ export const waiverRecords = pgTable(
      * A digital token may be booking-scoped or person-scoped; the public waiver
      * page handles both contexts without making a schedule part of signing.
      */
-    bookingId: uuid("booking_id").references(() => bookings.id),
+    bookingId: uuid("booking_id"),
     /**
      * The diver the signed release belongs to, denormalized from the booking so
      * a completed waiver is queryable per person. A diver signs once: a current
@@ -184,12 +180,8 @@ export const waiverRecords = pgTable(
      * shop (src/lib/waivers/waivers.ts — effectiveWaiverForBooking), so this is not
      * redundant with `bookingId`, which still records where the link was issued.
      */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    templateId: uuid("template_id")
-      .notNull()
-      .references(() => waiverTemplates.id),
+    personId: uuid("person_id").notNull(),
+    templateId: uuid("template_id").notNull(),
     templateTitle: text("template_title").notNull(),
     templateVersion: integer("template_version").notNull(),
     /** The material generation the signer agreed to, separate from display version. */
@@ -213,7 +205,7 @@ export const waiverRecords = pgTable(
      * diver's own self-service completion — set only when a non-diver records a
      * release the app never saw signed, so the accountable person is on record.
      */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id"),
     consentedAt: timestamp("consented_at", { withTimezone: true }),
     signedAt: timestamp("signed_at", { withTimezone: true }),
     medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
@@ -225,9 +217,7 @@ export const waiverRecords = pgTable(
      */
     medicalClearedAt: timestamp("medical_cleared_at", { withTimezone: true }),
     /** The staff member who recorded the clearance — the accountable person, as `recorded_by_person_id` is for a paper signature. */
-    medicalClearedByPersonId: uuid("medical_cleared_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    medicalClearedByPersonId: uuid("medical_cleared_by_person_id"),
     /**
      * The physician's evaluation, re-stored through DiveDay's own image
      * pipeline like an imported waiver document. Optional: a shop that keeps
@@ -289,9 +279,7 @@ export const waiverRecords = pgTable(
       withTimezone: true,
     }),
     /** The staff member who recorded the refusal — `medical_cleared_by_person_id`'s twin, and accountable the same way. */
-    medicalClearanceDeclinedByPersonId: uuid("medical_clearance_declined_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    medicalClearanceDeclinedByPersonId: uuid("medical_clearance_declined_by_person_id"),
     // `medical_answer_seal` is retired: a recorded
     // clearance counts, with no seal of its own. Undeclared for one release,
     // dropped in the next.
@@ -326,9 +314,7 @@ export const waiverRecords = pgTable(
      * about.
      */
     guardianEmailErasedAt: timestamp("guardian_email_erased_at", { withTimezone: true }),
-    guardianEmailErasedByPersonId: uuid("guardian_email_erased_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    guardianEmailErasedByPersonId: uuid("guardian_email_erased_by_person_id"),
     /**
      * **The shop's questions as asked, with the diver's answers** (glossary
      * *Shop question*): a snapshot `completeWaiver` builds from this record's
@@ -436,7 +422,7 @@ export const waiverRecords = pgTable(
     /** When the diver sent it. Kept after the file is used or deleted: the fact, not the document. */
     diverMedicalFormSentAt: timestamp("diver_medical_form_sent_at", { withTimezone: true }),
     /** The shop owner who ordered the erasure — see `people.anonymized_by_person_id`. */
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => peopleWithRemoved.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id"),
     /**
      * Set when the release was refiled under another diver record: a diver merge moves every
      * release of the record merged away
@@ -449,9 +435,9 @@ export const waiverRecords = pgTable(
      * release can only verify if the move itself is part of what the seal
      * says. Null on every record that never moved.
      */
-    movedFromPersonId: uuid("moved_from_person_id").references(() => peopleWithRemoved.id),
+    movedFromPersonId: uuid("moved_from_person_id"),
     movedAt: timestamp("moved_at", { withTimezone: true }),
-    movedByPersonId: uuid("moved_by_person_id").references(() => peopleWithRemoved.id),
+    movedByPersonId: uuid("moved_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -621,9 +607,7 @@ export const waiverDrafts = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    waiverRecordId: uuid("waiver_record_id")
-      .notNull()
-      .references(() => waiverRecords.id, { onDelete: "cascade" }),
+    waiverRecordId: uuid("waiver_record_id").notNull(),
     door: waiverDraftDoor("door").notNull(),
     linkId: uuid("link_id"),
     signerName: text("signer_name"),
@@ -647,7 +631,7 @@ export const waiverDrafts = pgTable(
       "waiver_drafts_link_matches_door",
       sql`(${table.door} = 'thread') = (${table.linkId} is null)`,
     ),
-    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),
+    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords, { onDelete: "cascade" }),
   ],
 );
 
@@ -676,14 +660,10 @@ export const waiverSealAcknowledgements = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    waiverRecordId: uuid("waiver_record_id")
-      .notNull()
-      .references(() => waiverRecords.id),
+    waiverRecordId: uuid("waiver_record_id").notNull(),
     stateDigest: text("state_digest").notNull(),
     note: text("note").notNull(),
-    acknowledgedByPersonId: uuid("acknowledged_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    acknowledgedByPersonId: uuid("acknowledged_by_person_id").notNull(),
     acknowledgedAt: appNowTimestamp("acknowledged_at").notNull(),
   },
   (table) => [
@@ -711,9 +691,7 @@ export const waiverDeliveries = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    waiverRecordId: uuid("waiver_record_id")
-      .notNull()
-      .references(() => waiverRecords.id),
+    waiverRecordId: uuid("waiver_record_id").notNull(),
     channel: waiverDeliveryChannel("channel").notNull(),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),

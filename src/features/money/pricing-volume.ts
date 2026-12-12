@@ -11,6 +11,7 @@ import {
 import { realShop } from "@/features/reports/founder-metrics";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
 import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import type { ShopCurrency } from "@/lib/money/money";
 import {
   addMonths,
   compareMonths,
@@ -37,7 +38,7 @@ export function billableWindow(
 
 const MAX_COLLECTION_ENTRIES_PER_CLOSE = 50_000;
 
-async function entriesBefore(db: DbExecutor, shopId: string, currency: string, to: Date) {
+async function entriesBefore(db: DbExecutor, shopId: string, currency: ShopCurrency, to: Date) {
   const rows = await db
     .select()
     .from(collectionEntries)
@@ -95,7 +96,7 @@ export async function processedVolumeCents(
   timeZone: string,
   freeUntil: Date | null = null,
   endedAt: Date | null = null,
-  currency?: string,
+  currency?: ShopCurrency,
 ): Promise<number> {
   const window = billableWindow(month, timeZone, freeUntil, endedAt);
   if (window.from >= window.to) return 0;
@@ -115,7 +116,7 @@ function stampedAfterFreeTime(column: AnyColumn, freeUntil: Date | null) {
 export async function hasIncompleteCollectionEvidence(
   db: DbExecutor,
   shopId: string,
-  currency: string,
+  currency: ShopCurrency,
   freeUntil: Date | null = null,
 ): Promise<boolean> {
   const [row] = await db
@@ -143,7 +144,10 @@ export async function hasIncompleteCollectionEvidence(
   return Boolean(row);
 }
 
-export async function collectionCurrencies(db: DbExecutor, shopId: string): Promise<string[]> {
+export async function collectionCurrencies(
+  db: DbExecutor,
+  shopId: string,
+): Promise<ShopCurrency[]> {
   const rows = await db
     .selectDistinct({ currency: collectionEntries.currency })
     .from(collectionEntries)
@@ -172,7 +176,7 @@ export async function collectionCurrencies(db: DbExecutor, shopId: string): Prom
 export async function pricingMonthsToClose(
   db: DbExecutor,
   shopId: string,
-  currency: string,
+  currency: ShopCurrency,
   last: MonthRef,
   timeZone: string,
 ): Promise<MonthRef[]> {
@@ -245,7 +249,7 @@ export async function pricingMonthsToClose(
   return months.sort(compareMonths);
 }
 
-export function meterIdentifier(shopId: string, month: MonthRef, currency: string): string {
+export function meterIdentifier(shopId: string, month: MonthRef, currency: ShopCurrency): string {
   return `diveday-fee-${shopId}-${monthKey(month)}-${currency}`;
 }
 function statementMonth(month: MonthRef): string {
@@ -267,7 +271,7 @@ export async function closePricingMonth(
     terms: PlanTerms;
     freeUntil: Date | null;
     endedAt?: Date | null;
-    currency?: string;
+    currency?: ShopCurrency;
     now?: Date;
   },
 ): Promise<PricingStatement> {
@@ -407,7 +411,7 @@ async function getPricingStatement(
   db: DbExecutor,
   shopId: string,
   month: string,
-  currency?: string,
+  currency?: ShopCurrency,
 ): Promise<PricingStatement | null> {
   const [row] = await db
     .select()
@@ -427,7 +431,7 @@ async function getPricingStatement(
 export async function latestPricingStatement(
   db: DbExecutor,
   shopId: string,
-  currency?: string,
+  currency?: ShopCurrency,
 ): Promise<PricingStatement | null> {
   const [row] = await db
     .select()

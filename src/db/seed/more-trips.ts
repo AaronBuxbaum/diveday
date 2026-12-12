@@ -741,7 +741,7 @@ export async function seedMoreTrips(
         bookingId: (row.booking as { id: string }).id,
         status: row.status,
         amountCents: row.amountCents,
-        currency: "usd",
+        currency: "usd" as const,
       }));
     if (duanePaymentSeed.length > 0)
       await db.insert(bookingPaymentEvents).values(paymentEntries(duanePaymentSeed));

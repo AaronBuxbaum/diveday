@@ -31,7 +31,7 @@ import {
 } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { notRehearsal } from "@/db/trips/trips-live";
-import { majorToMinor } from "@/lib/money/money";
+import { majorToMinor, type ShopCurrency } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {
   type InvoiceCustomerAddress,
@@ -109,7 +109,7 @@ const orderLineItemKindValues = new Set<string>(orderLineItemKind.enumValues);
  * currency gets the same ¥100,000 ceiling a two-decimal one gets at $100,000
  * — not a hundred times looser (docs ADR 20260731-shop-currency).
  */
-export function maxLineItemUnitAmountCents(currency: string): number {
+export function maxLineItemUnitAmountCents(currency: ShopCurrency): number {
   return majorToMinor(MAX_LINE_ITEM_UNIT_AMOUNT_MAJOR, currency);
 }
 
@@ -242,7 +242,7 @@ export async function orderPreconditions(
   | { ok: false; reason: "invalid" | "tax_location_required" }
   | {
       ok: true;
-      currency: string;
+      currency: ShopCurrency;
       taxEnabled: boolean;
       customerAddress: InvoiceCustomerAddress | undefined;
     }

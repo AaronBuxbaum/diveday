@@ -86,9 +86,7 @@ export const claudeCallContent = pgTable(
   "claude_call_content",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    usageId: uuid("usage_id")
-      .notNull()
-      .references(() => claudeUsage.id, { onDelete: "cascade" }),
+    usageId: uuid("usage_id").notNull(),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
@@ -105,7 +103,7 @@ export const claudeCallContent = pgTable(
     index("claude_call_content_shop_created_at_idx").on(table.shopId, table.createdAt),
     // The retention prune.
     index("claude_call_content_created_at_idx").on(table.createdAt),
-    sameShopKey(table.shopId, table.usageId, claudeUsage),
+    sameShopKey(table.shopId, table.usageId, claudeUsage, { onDelete: "cascade" }),
   ],
 );
 

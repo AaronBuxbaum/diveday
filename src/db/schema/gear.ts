@@ -72,9 +72,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
       shopId: uuid("shop_id")
         .notNull()
         .references(() => shops.id),
-      personId: uuid("person_id")
-        .notNull()
-        .references(() => peopleWithRemoved.id),
+      personId: uuid("person_id").notNull(),
       /**
        * Which pieces the shop supplies. A diver with their own kit rents none.
        *
@@ -188,7 +186,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        * the same reason roll-call events record who called them. Attribution
        * only: authorization is checked in the action, not read from this column.
        */
-      needsStaffFitBy: uuid("needs_staff_fit_by").references(() => peopleWithRemoved.id),
+      needsStaffFitBy: uuid("needs_staff_fit_by"),
       /**
        * **A staffer kept this fit after a trip** — recall, never inference (ADR
        * 20260904-reef-all-the-way-down).
@@ -197,7 +195,7 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
        */
       fitConfirmedAt: timestamp("fit_confirmed_at", { withTimezone: true }),
       /** Who kept it. Attribution, never authorization — the same call `needs_staff_fit_by` makes. */
-      fitConfirmedBy: uuid("fit_confirmed_by").references(() => peopleWithRemoved.id),
+      fitConfirmedBy: uuid("fit_confirmed_by"),
       /** Which piece they kept, so the sentence can name it beside the size on file. */
       fitConfirmedItem: rentalFitItem("fit_confirmed_item"),
       createdAt: appNowTimestamp("created_at").notNull(),
@@ -385,7 +383,7 @@ export const gearItems = pgTable(
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** Staff member who deleted it, so the act is not anonymous. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -441,9 +439,7 @@ export const gearServiceEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    gearItemId: uuid("gear_item_id")
-      .notNull()
-      .references(() => gearItems.id, { onDelete: "cascade" }),
+    gearItemId: uuid("gear_item_id").notNull(),
     kind: gearServiceKind("kind").notNull(),
     /** The day the work happened (shop-local calendar date, no instant in it). */
     servicedOn: date("serviced_on").notNull(),
@@ -472,7 +468,7 @@ export const gearServiceEvents = pgTable(
      * should not be anonymous — same reasoning as `needs_staff_fit_by`.
      * Attribution only; nulled if the person is ever erased.
      */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -490,7 +486,7 @@ export const gearServiceEvents = pgTable(
       sql`${table.nextDueDives} is null or ${table.nextDueDives} > 0`,
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.gearItemId, gearItems),
+    sameShopKey(table.shopId, table.gearItemId, gearItems, { onDelete: "cascade" }),
   ],
 );
 
@@ -515,12 +511,10 @@ export const gearReservations = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    gearItemId: uuid("gear_item_id")
-      .notNull()
-      .references(() => gearItems.id, { onDelete: "cascade" }),
+    gearItemId: uuid("gear_item_id").notNull(),
     /** Set only for a bookingless counter rental; see the holder-shape check below. */
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
-    bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+    personId: uuid("person_id"),
+    bookingId: uuid("booking_id"),
     /**
      * The invoice a **counter rental** was billed on, when it was billed at
      * all (`src/features/gear/gear-counter-rentals.ts`). A link, never money: the price,
@@ -529,7 +523,7 @@ export const gearReservations = pgTable(
      * Null on every booking-held row — a trip rental is billed on the booking's
      * own order lines (ADR 20260815-minimal-gear-register).
      */
-    orderId: uuid("order_id").references(() => orders.id),
+    orderId: uuid("order_id"),
     /** Inclusive shop-local calendar dates — a rental window, not an instant. */
     reservedFrom: date("reserved_from").notNull(),
     reservedUntil: date("reserved_until").notNull(),
@@ -579,9 +573,7 @@ export const gearReservations = pgTable(
      * (`gear_reservations_fill_recorded`). Not an analysis: the ticket says so.
      */
     fillRecordedAt: timestamp("fill_recorded_at", { withTimezone: true }),
-    fillRecordedByPersonId: uuid("fill_recorded_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    fillRecordedByPersonId: uuid("fill_recorded_by_person_id"),
     /**
      * **The EANx went in without a current O2-clean record**:
      * `lapsed` or `never`, read by the writer from the tank's cleanings done
@@ -611,7 +603,7 @@ export const gearReservations = pgTable(
      * booking letting go of what it never collected, a departure cancelled or
      * moved onto dates the unit is taken for. Attribution only.
      */
-    releasedByPersonId: uuid("released_by_person_id").references(() => peopleWithRemoved.id),
+    releasedByPersonId: uuid("released_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -656,10 +648,10 @@ export const gearReservations = pgTable(
       sql`(${table.bookingId} is not null and ${table.personId} is null) or (${table.bookingId} is null and ${table.personId} is not null)`,
     ),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.bookingId, bookings, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.fillRecordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.releasedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.gearItemId, gearItems),
+    sameShopKey(table.shopId, table.gearItemId, gearItems, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
@@ -672,12 +664,8 @@ export const priorGearAssignments = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    gearItemId: uuid("gear_item_id")
-      .notNull()
-      .references(() => gearItems.id),
+    personId: uuid("person_id").notNull(),
+    gearItemId: uuid("gear_item_id").notNull(),
     assignedFrom: date("assigned_from").notNull(),
     assignedUntil: date("assigned_until").notNull(),
     statusLabel: text("status_label"),

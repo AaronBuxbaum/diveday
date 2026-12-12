@@ -298,7 +298,7 @@ it("rejects malformed journal grant rows at the database boundary", async () => 
     shopId: grant.shopId,
     personId: grant.personId,
     actorPersonId: grant.actorPersonId,
-    currency: "usd",
+    currency: "usd" as const,
     kind: "grant" as const,
     amountCents: 1,
     reason: null,

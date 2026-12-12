@@ -7,9 +7,15 @@ import {
   readTripCredit,
   redeemSignedInTripCredit,
 } from "@/features/money/trip-credit";
+import type { ShopCurrency } from "@/lib/money/money";
 import { isUuid } from "@/lib/platform/uuid";
 
-type CreditShop = { id: string; currency: string; taxEnabled: boolean; passThroughFee: unknown };
+type CreditShop = {
+  id: string;
+  currency: ShopCurrency;
+  taxEnabled: boolean;
+  passThroughFee: unknown;
+};
 type CreditTrip = Parameters<typeof plainSeatCreditFare>[0];
 
 /**
