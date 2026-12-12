@@ -64,7 +64,6 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **Every route has a spec and a capture**, derived from the path literals in `e2e/`, or a hand
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
   `pnpm check:route-coverage`.
-- **Fixtures**: `staffContext.newPage()` and the exported fixtures (`pnpm check:e2e-fixtures`).
 - **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
 - **Visual baselines live in S3 by commit**, rendered on CI's Linux runners (ADR
   20260729-reg-suit-visual-regression); approving a change is saying in the PR why the pixels moved.
@@ -73,7 +72,3 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **A test that proves a user story says so**: `// story: ID` on the line above it
   ([stories](../../docs/product/stories/README.md), `pnpm check:stories`); a changed behavior edits
   its story in the same PR.
-- **The critical journeys keep their test**: the table in
-  [testing.md](../../docs/engineering/testing.md#critical-journeys), held by
-  `pnpm check:critical-journeys`; renaming a journey's test renames its row. Everything else takes
-  what testing.md's six-step list gives it.

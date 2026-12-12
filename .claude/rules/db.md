@@ -29,10 +29,6 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   2026-10-08).
 - **Buddy teams**: every act appends to `buddy_team_events` (Biome rule `buddyTeamWrite`); informs, never gates
   (ADR 20260804-buddy-teams).
-- **Waiver records** are written only through `src/db/waivers/waiver-records.ts`, each function named
-  for the act (Biome rule `waiverWrite`).
-- **An order's status** moves only in a function that asks `orderTransitionAllowed`
-  (`src/lib/money/order-transition.ts`) first (Biome rule `orderStatusWrite`).
 - **Templates are copied, then the shop's; the catalog is DiveDay's words**: a species without
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).
 - **Date interests** (`interests`, `scope = 'date'`): a row names a course or an interest
