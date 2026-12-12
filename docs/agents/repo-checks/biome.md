@@ -213,7 +213,7 @@ Refuses `issueShopCertification`, `issueShopSpecialtyCertification` and `issueSh
 
 ## deskTableReader
 
-Refuses the activity table (`activityEventsAllAudiences`) anywhere in `src` outside tests, the schema, the seed, the export and the 21 staff readers `biome.json` names for this rule. Every line in that table is the shop's own account or the desk's handoff, so a new direct reader names itself in the pull request; everything else goes through a staff reader. It keeps the reach `unfilteredTable` had over this table before the diver audience was removed. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
+Refuses the activity table (`activityEventsAllAudiences`) anywhere in `src` outside tests and the 28 files `biome.json` names for this rule (21 staff readers, the table's own schema file, three seed files, one test helper, and the export's `index.ts` and `tables.ts`; the diver's own copy in `diver-files.ts` and `shared-files.ts` stays refused). Every line in that table is the shop's own account or the desk's handoff, so a new direct reader names itself in the pull request; everything else goes through a staff reader. It keeps the reach `unfilteredTable` had over this table before the diver audience was removed. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
 
 ## deskLinesStayStaff
 

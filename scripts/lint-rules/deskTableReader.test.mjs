@@ -13,6 +13,11 @@ describe("deskTableReader", () => {
     "src/lib/bookings/summary.ts",
     "src/db/bookings/bookings/cancel.ts",
     "src/app/shop/[shopSlug]/activity/page-body.tsx",
+    "src/db/export/diver-files.ts",
+    "src/db/export/shared-files.ts",
+    "src/db/schema/bookings.ts",
+    "src/db/seed/reef-week.ts",
+    "src/db/trips/trips.test-support.ts",
   ])("refuses a new direct reader of the activity table in %s", (file) => {
     expect(refused(file)).toBe(true);
   });
