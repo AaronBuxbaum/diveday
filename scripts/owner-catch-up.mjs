@@ -1,6 +1,6 @@
-// The closing message of an unattended run opens with what waits for Aaron, in words he can act on
-// without reading code: a "Waiting on Aaron" block, "nothing" or one bullet per call carrying its
-// pick, its evidence and its risk, with no commit hash, file path or code in it.
+// The closing message of an unattended run opens with what waits for the owner, in words a reader
+// of no code can act on: a first block saying "nothing" or one bullet per call carrying its pick,
+// its evidence and its risk, with no commit hash, file path or code in it.
 
 export const CATCH_UP_HEADING = /^\W*Waiting on Aaron\b/im;
 
