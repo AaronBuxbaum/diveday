@@ -61,7 +61,7 @@ export async function boatTagLanding(
     );
   const ids = today.map((trip) => trip.id);
   const [windows, taps, unaccounted, gaps] = await Promise.all([
-    meetingWindowsByTrip(db, today),
+    meetingWindowsByTrip(db, boat.shopId, ids),
     latestTripStagesByTrip(db, boat.shopId, ids),
     listUnaccountedForByTrip(db, boat.shopId, ids),
     listRollCallGaps(db, boat.shopId, input.now, ids),

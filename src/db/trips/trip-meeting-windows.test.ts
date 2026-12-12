@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { tripScheduleDays } from "@/db/schema";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import { meetingWindowsByTrip } from "./trip-meeting-windows";
 import { createTrip } from "./trips";
 
@@ -39,17 +40,19 @@ describe("meetingWindowsByTrip", () => {
       });
     }
 
-    const windows = await meetingWindowsByTrip(db, [run, single]);
+    const windows = await meetingWindowsByTrip(db, ctx.shop.id, [run.id, single.id]);
 
     expect(windows.get(run.id)).toHaveLength(3);
     expect(windows.get(single.id)).toHaveLength(1);
+    const elsewhere = await otherShop(db);
+    expect((await meetingWindowsByTrip(db, elsewhere.shop.id, [run.id, single.id])).size).toBe(0);
   });
 
   it("is absent for a multi-day run with no windows on file, and asks nothing for no trips", async () => {
     const { db } = ctx;
     const bare = await runOf("Run with no windows", 2);
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, bare.id));
-    expect((await meetingWindowsByTrip(db, [bare])).size).toBe(0);
-    expect((await meetingWindowsByTrip(db, [])).size).toBe(0);
+    expect((await meetingWindowsByTrip(db, ctx.shop.id, [bare.id])).size).toBe(0);
+    expect((await meetingWindowsByTrip(db, ctx.shop.id, [])).size).toBe(0);
   });
 });

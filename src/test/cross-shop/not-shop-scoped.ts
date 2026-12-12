@@ -198,25 +198,16 @@ const GROUPS: { reason: string; functions: string[] }[] = [
   },
   {
     reason:
-      "Reads or writes by an id or a row its caller has already matched to the signed-in shop; the caller is what keeps shops apart",
+      "Acts on a row it is handed that names its own shop (a queued notification, a trip, a waiver record, an activity row) and reads and writes only within that row's shop",
     functions: [
       "bookings/bookings/course-seats.ts:courseSeatRefusal",
-      "bookings/seat-locks.ts:lockSeatsInOrder",
-      "bookings/seat-locks.ts:lockDeparture",
-      "sites/dive-site-photos.ts:diveSitePhotosNoOtherSiteHolds",
-      "sites/dive-site-photos.ts:diveSitePhotoStillHeld",
-      "sites/dive-sites.ts:refusingNameClash",
       "safety/fly-safe-correction.ts:prepareFlySafeExposure",
       "safety/fly-safe-correction.ts:discardRefusedFlySafeExposure",
       "safety/fly-safe-correction.ts:queuedFlySafeCorrectionState",
       "bookings/interest-offers.ts:invitableSeats",
       "platform/operations.ts:recordActivityRow",
-      "boarding/readiness/load.ts:getBookingReadinessDetail",
       "demo/rehearsals.ts:notificationHeldForRehearsal",
-      "messages/send-holds.ts:recipientSuppressed",
       "messages/send-holds.ts:notificationHeldBeforeSend",
-      "trips/trip-meeting-windows.ts:meetingWindowsByTrip",
-      "trips/trips-record.ts:getTripDiveSitesPeek",
       "waivers/waiver-seal-acknowledgements.ts:acknowledgedWaiverSeals",
       "waivers/waivers-medical.ts:contactOnFile",
       "waivers/waivers-medical.ts:doctorPageOpen",
@@ -224,6 +215,32 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "waivers/waivers-medical.ts:diverMedicalFormOpen",
       "waivers/waivers-medical.ts:attachDiverMedicalForm",
       "waivers/waivers-medical.ts:revealDoctorReferral",
+    ],
+  },
+  {
+    reason:
+      "Row locks and write wrappers that return no row: a lock taken in a fixed order over the caller's own query, a unique-name refusal",
+    functions: [
+      "bookings/seat-locks.ts:lockSeatsInOrder",
+      "bookings/seat-locks.ts:lockDeparture",
+      "sites/dive-sites.ts:refusingNameClash",
+    ],
+  },
+  {
+    reason:
+      "Shared across shops by design: whether any site still names a stored photo before its object is deleted, and whether an address hard-bounced or complained anywhere",
+    functions: [
+      "sites/dive-site-photos.ts:diveSitePhotosNoOtherSiteHolds",
+      "sites/dive-site-photos.ts:diveSitePhotoStillHeld",
+      "messages/send-holds.ts:recipientSuppressed",
+    ],
+  },
+  {
+    reason:
+      "Reads by an id its caller has already matched to the signed-in shop; the caller is what keeps shops apart",
+    functions: [
+      "boarding/readiness/load.ts:getBookingReadinessDetail",
+      "trips/trips-record.ts:getTripDiveSitesPeek",
     ],
   },
 ];
