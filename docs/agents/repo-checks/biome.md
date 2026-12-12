@@ -207,6 +207,10 @@ Refuses `.defaultNow()` in `src/db/schema/**` outside `columns.ts` and tests. A 
 
 Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `revokeOtherSessions` in `src` outside tests. A session token is stored as its SHA-256, so those better-auth APIs can only hand back or match the digest; the handler refuses their paths (`DIGEST_BLIND_SESSION_PATHS`, proved in `auth-session-token.test.ts`). It replaces that file's walk of `src` for the names. Tests: `scripts/lint-rules/digestBlindSession.test.mjs`.
 
+## shopIssuedOneDoor
+
+Refuses `issueShopCertification`, `issueShopSpecialtyCertification` and `issueShopNitroxCertification` in `src` outside the roster's `course-actions.ts`, the writer `src/db/boarding/readiness/shop-issued.ts`, its barrel, `src/test/**` and tests. A shop-issued card is written only by a staffer's tap on that student's row of the course session's roster; a trip status change, a roll call closing or any other lifecycle event must never issue one.
+
 ## deskLinesStayStaff
 
 Refuses, in `src/app/s/**` and `src/app/(token)/**` outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.

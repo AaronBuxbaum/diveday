@@ -710,6 +710,19 @@
       "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
+        "!src/db/boarding/readiness/shop-issued.ts",
+        "!src/db/boarding/readiness/index.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/shopIssuedOneDoor.grit"]
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/digestBlindSession.grit"]
     },

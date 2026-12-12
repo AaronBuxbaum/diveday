@@ -115,6 +115,7 @@ export const RULE_FILES = {
     "schemaClock",
     "seatLock",
     "seatStatus",
+    "shopIssuedOneDoor",
     "unfilteredTable",
     "waiverWrite",
     "db-concurrency",
