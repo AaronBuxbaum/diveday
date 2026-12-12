@@ -13,6 +13,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import {
+  isAncestor,
   isOnThisBranch,
   localReceipts,
   parseReceipt,
@@ -45,9 +46,16 @@ export function regressionTestsFor(reviewTest, changed) {
 }
 
 /** One line per check: `{ ok, line }`. `run(sha, file)` returns the test run's exit status. */
-export function proveReceipts(receipts, { changedSince, run }) {
+export function proveReceipts(receipts, { changedSince, run, isOlder = () => false }) {
   const results = [];
   for (const receipt of receipts) {
+    const laterPass = receipts.find(
+      (other) =>
+        other.agent === receipt.agent &&
+        other.verdict === "PASS" &&
+        other.head !== receipt.head &&
+        isOlder(receipt.head, other.head),
+    );
     for (const reviewTest of reviewTestsIn(receipt)) {
       const tests = regressionTestsFor(reviewTest, changedSince(receipt.head));
       if (tests.length === 0) {
@@ -60,15 +68,20 @@ export function proveReceipts(receipts, { changedSince, run }) {
       for (const test of tests) {
         const before = run(receipt.head, test);
         const after = run(null, test);
-        const fault =
-          before === 0
+        const cleared = before === 0 && after === 0 && laterPass;
+        const fault = cleared
+          ? ""
+          : before === 0
             ? " (it must fail before the fix)"
             : after !== 0
               ? " (it must pass at HEAD)"
               : "";
+        const note = cleared
+          ? ` (the fix was in the test; the same reviewer's PASS at ${laterPass.head.slice(0, 12)} clears it)`
+          : fault;
         results.push({
           ok: fault === "",
-          line: `${receipt.agent}: ${test} ${before === 0 ? "passes" : "fails"} at the reviewed ${receipt.head.slice(0, 12)} and ${after === 0 ? "passes" : "fails"} at HEAD${fault}`,
+          line: `${receipt.agent}: ${test} ${before === 0 ? "passes" : "fails"} at the reviewed ${receipt.head.slice(0, 12)} and ${after === 0 ? "passes" : "fails"} at HEAD${note}`,
         });
       }
     }
@@ -132,7 +145,7 @@ function main(args) {
       const key = `${receipt.agent} ${receipt.head}`;
       return seen.has(key) ? false : seen.add(key);
     });
-  const results = proveReceipts(receipts, { changedSince, run: runAt });
+  const results = proveReceipts(receipts, { changedSince, run: runAt, isOlder: isAncestor });
   for (const result of results) console.log(`${result.ok ? "ok" : "FAIL"} ${result.line}`);
   console.log(
     `review-proof: ${results.filter((r) => r.ok).length} of ${results.length} finding tests proved`,

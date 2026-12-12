@@ -42,7 +42,9 @@ Verdict: ISSUES
 The implementer renames each confirmed finding's `*.review.test.ts` into the regression test
 (`foo.review.test.ts` becomes `foo.test.ts` or `foo.<case>.test.ts`, beside it).
 `node scripts/review-proof.mjs` runs that test at the reviewed commit (it must fail) and at HEAD
-(it must pass); CI runs it on every pull request with a posted receipt.
+(it must pass); CI runs it on every pull request with a posted receipt. When the fix was in the
+test itself, the test passes at both commits: only the same reviewer's later `PASS` receipt on
+this branch clears that finding.
 
 Post the receipts with `node scripts/review-receipt.mjs post --pr <number>` once the pull request
 exists, so CI and Aaron read the same report.

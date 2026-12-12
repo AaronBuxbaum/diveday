@@ -70,6 +70,33 @@ describe("review-proof", () => {
     expect(result.line).toMatch(/must fail before the fix/);
   });
 
+  it("lets the same reviewer's later PASS clear a finding whose fix was in the test", () => {
+    const later = { agent: receipt.agent, head: "d".repeat(40), verdict: "PASS", report: "" };
+    const prove = (receipts, isOlder) =>
+      proveReceipts(receipts, {
+        changedSince: () => ["src/lib/lapsed.test.ts"],
+        run: () => 0,
+        isOlder,
+      }).map((result) => result.ok);
+    const reviewedFirst = (older, newer) => older === HEAD && newer === later.head;
+    expect(prove([receipt, later], reviewedFirst)).toEqual([true]);
+    expect(prove([receipt, later], () => false)).toEqual([false]);
+    expect(prove([receipt, { ...later, agent: "security-reviewer" }], reviewedFirst)).toEqual([
+      false,
+    ]);
+    expect(prove([receipt, { ...later, verdict: "ISSUES" }], reviewedFirst)).toEqual([false]);
+  });
+
+  it("keeps refusing a test that fails at HEAD, whatever a later PASS says", () => {
+    const later = { agent: receipt.agent, head: "d".repeat(40), verdict: "PASS", report: "" };
+    const [result] = proveReceipts([receipt, later], {
+      changedSince: () => ["src/lib/lapsed.test.ts"],
+      run: () => 1,
+      isOlder: () => true,
+    });
+    expect(result.ok).toBe(false);
+  });
+
   it("refuses a review test never renamed into a regression test", () => {
     const [result] = proveReceipts([receipt], { changedSince: () => [], run: () => 0 });
     expect(result.line).toMatch(/not checkable/);
