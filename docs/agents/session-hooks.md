@@ -22,6 +22,7 @@ Hooks load at session start; a change needs a restart. `pnpm agent:health` lists
 | `PreToolUse` on `Bash` | `scripts/guard-bash.mjs` | refuses command shapes this repository has been burned by, naming the right form; adds a quiet reporter to a focused test run |
 | `PreToolUse` on the GitHub MCP's pull request create/update | `scripts/guard-pr-body.mjs` | refuses a body CI's `check-pr-body.mjs` would refuse |
 | `PreToolUse` on `Read` | `scripts/guard-read.mjs` | refuses a generated artifact and a whole-file read of a large source file |
+| `PreToolUse` on `Write`/`Edit`/`NotebookEdit` | `scripts/guard-reviewer-writes.mjs` | Refuses `security-reviewer` and `dive-domain-expert` any path but a `*.review.test.*` (the input's `agent_type`) |
 | `PostToolUse` on `Edit`/`Write` | `scripts/format-touched.mjs` | Biome over the touched file; hands back what safe fixes could not clear |
 | `PostToolUse` on `Edit`/`Write` | `scripts/sibling-test.mjs` | Runs `foo.test.*` and `foo.<case>.test.*` beside an edited `foo` (or an edited test) in the projects with no database or browser; hands back a failure |
 | `PostToolUseFailure` on `Bash` | `scripts/explain-failure.mjs` | attaches the known answer to a failure the debug skill explains |

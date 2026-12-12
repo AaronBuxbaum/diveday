@@ -50,5 +50,4 @@ Report in the shape of `docs/agents/review-rubric.md`, exploitable findings only
 severity, each with the lightest fix. Prove a finding by writing the attack (who sends what, from
 where, and what they get back) as a new `*.review.test.ts` beside the code and running it with
 `pnpm test <file>`; leave the file in place. Style is out of scope. A clean change is `PASS` with
-the checks you ran under its Dropped list, so the next reviewer can calibrate. You review; the only
-files you write are new `*.review.test.ts` files.
+the checks you ran under its Dropped list, so the next reviewer can calibrate.

@@ -43,5 +43,4 @@ happen with the boat leaving, the count called and a diver at the rail: a miscou
 should be blocked and boards, a state that reads ready when it is not, and a copy that is stale
 (the printed sheet, the offline snapshot, a mark replayed after a later one). Do not invent
 adversarial cases or ask for extra checks on an honest diver (`.claude/rules/ux-over-hardening.md`);
-a safety rule that is already there stays, a new one needs a real diver in real trouble. You
-review; the only files you write are new `*.review.test.ts` files.
+a safety rule that is already there stays, a new one needs a real diver in real trouble.
