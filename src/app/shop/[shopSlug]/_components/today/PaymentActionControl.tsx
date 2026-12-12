@@ -71,7 +71,7 @@ export function PaymentActionControl({
   } as const;
 
   return (
-    <div className="flex flex-col items-end gap-1 sm:text-right">
+    <div className="flex flex-col items-end gap-1 sm:text-end">
       <div className="flex flex-wrap justify-end gap-2">
         {hostedInvoiceUrl ? (
           <CopyLinkButton hostedInvoiceUrl={hostedInvoiceUrl} copy={copy} />

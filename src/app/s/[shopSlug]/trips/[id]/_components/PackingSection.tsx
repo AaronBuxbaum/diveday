@@ -259,7 +259,7 @@ export function PackingLists({
         {hasBring ? (
           <div>
             <h3 className="font-semibold">{t("trip.packBring")}</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">
               {packing.bringPersonal.map((code) => (
                 <li key={code}>{t(PERSONAL_GEAR_KEYS[code])}</li>
               ))}
@@ -272,7 +272,7 @@ export function PackingLists({
         ) : null}
         <div>
           <h3 className="font-semibold">{t("trip.packRenting")}</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+          <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">
             {packing.rented.length ? (
               packing.rented.map((kind) => <li key={kind}>{t(RENTAL_ITEM_KEYS[kind])}</li>)
             ) : (
@@ -282,7 +282,7 @@ export function PackingLists({
         </div>
         <div>
           <h3 className="font-semibold">{t("trip.packProvided")}</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+          <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">
             {packing.provided.map((code) => (
               <li key={code}>{t(PROVIDED_ITEM_KEYS[code])}</li>
             ))}
@@ -402,11 +402,11 @@ export function PackingSection({
                       return timeline.map((entry, entryIndex) => (
                         <li
                           key={`${entry.step}-${entry.number ?? 0}`}
-                          className="relative flex items-start pl-8 pb-5 last:pb-0"
+                          className="relative flex items-start ps-8 pb-5 last:pb-0"
                         >
                           {entryIndex < timeline.length - 1 ? (
                             <div
-                              className="absolute left-[11px] top-6 bottom-0 w-0.5 bg-border"
+                              className="absolute start-[11px] top-6 bottom-0 w-0.5 bg-border"
                               aria-hidden="true"
                             />
                           ) : null}
@@ -415,7 +415,7 @@ export function PackingSection({
                               12px down, and the rail starts at its foot. A
                               20px `text-sm` line beside a `top-0.5` circle hung
                               every circle 3–4px below its time (K-160). */}
-                          <div className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted z-10">
+                          <div className="absolute start-0 top-0 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted z-10">
                             <StepIcon step={entry.step} className="size-3.5" />
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-4">

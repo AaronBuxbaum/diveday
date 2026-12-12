@@ -388,7 +388,7 @@ export function WaiverSendControl({
   );
 
   return (
-    <div className={wrapperClassName ?? "sm:text-right"}>
+    <div className={wrapperClassName ?? "sm:text-end"}>
       {nothingLeftToSend ? null : (
         <SendHold
           className="flex sm:inline-flex"
