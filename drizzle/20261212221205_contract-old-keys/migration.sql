@@ -582,27 +582,27 @@ ALTER TABLE "work_orders" DROP CONSTRAINT "work_orders_technician_person_id_peop
 ALTER TABLE "work_orders" DROP CONSTRAINT "work_orders_outcome_recorded_by_person_id_people_id_fkey";--> statement-breakpoint
 -- diveday:allow-destructive drop-constraint work_orders.work_orders_deleted_by_person_id_people_id_fkey: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "work_orders" DROP CONSTRAINT "work_orders_deleted_by_person_id_people_id_fkey";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint collection_entries.collection_entries_currency_check: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint collection_entries.collection_entries_currency_check: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "collection_entries" DROP CONSTRAINT "collection_entries_currency_check";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint collection_entries.collection_entries_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint collection_entries.collection_entries_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "collection_entries" DROP CONSTRAINT "collection_entries_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint trip_credit_entries.trip_credit_entries_currency: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint trip_credit_entries.trip_credit_entries_currency: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "trip_credit_entries" DROP CONSTRAINT "trip_credit_entries_currency";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint trip_credit_entries.trip_credit_entries_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint trip_credit_entries.trip_credit_entries_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "trip_credit_entries" DROP CONSTRAINT "trip_credit_entries_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint trip_assignments.trip_assignments_shop_present: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint trip_assignments.trip_assignments_shop_present: the column becomes NOT NULL in this migration; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "trip_assignments" DROP CONSTRAINT "trip_assignments_shop_present";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint pricing_volume_statements.pricing_volume_statements_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint pricing_volume_statements.pricing_volume_statements_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "pricing_volume_statements" DROP CONSTRAINT "pricing_volume_statements_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint shops.shops_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint shops.shops_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "shops" DROP CONSTRAINT "shops_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint interests.interests_charter_quote_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint interests.interests_charter_quote_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "interests" DROP CONSTRAINT "interests_charter_quote_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint booking_payment_events.booking_payment_events_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint booking_payment_events.booking_payment_events_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "booking_payment_events" DROP CONSTRAINT "booking_payment_events_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint booking_checkouts.booking_checkouts_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint booking_checkouts.booking_checkouts_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "booking_checkouts" DROP CONSTRAINT "booking_checkouts_currency_known";--> statement-breakpoint
--- diveday:allow-destructive drop-constraint orders.orders_currency_known: the same-shop key on this column holds the same parent and more; pre-pilot, no users, H-20260815-no-legacy
+-- diveday:allow-destructive drop-constraint orders.orders_currency_known: the column becomes the currency_code enum in this migration, which holds the list by type; pre-pilot, no users, H-20260815-no-legacy
 ALTER TABLE "orders" DROP CONSTRAINT "orders_currency_known";--> statement-breakpoint
 DROP VIEW "booking_payments";--> statement-breakpoint
 DROP VIEW "fare_checkouts";--> statement-breakpoint

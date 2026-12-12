@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop, refusedBy } from "@/test/other-shop";
 
@@ -24,5 +24,15 @@ describe("a trip's crew is the trip's own shop's staff", () => {
       sql`insert into trip_assignments (shop_id, trip_id, person_id)
         select shop_id, ${other.trip.id}, id from people where shop_id = ${ctx.shop.id} limit 1`,
     );
+  });
+
+  it("refuses a crew row that names no shop", async () => {
+    await expect(
+      ctx.db.execute(
+        sql`insert into trip_assignments (trip_id, person_id)
+          select trips.id, people.id from trips join people using (shop_id)
+          where trips.shop_id = ${ctx.shop.id} limit 1`,
+      ),
+    ).rejects.toMatchObject({ cause: { code: "23502" } });
   });
 });
