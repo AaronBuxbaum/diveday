@@ -8,6 +8,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { wholeCard } from "@/test/whole-card";
 
 /**
  * **A card Delete waits for the seat write that read the card**.
@@ -50,15 +51,18 @@ describePostgres("a card delete and an undone removal", () => {
     if (!student) throw new Error("student missing");
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: student.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: "RACE-CARD",
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: student.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: "RACE-CARD",
+          status: "verified",
+          reviewedByPersonId: instructor.person.id,
+        }),
+      )
       .returning({ id: cards.id });
     if (!card) throw new Error("card missing");
     const booked = await createBooking(pg.db, {
