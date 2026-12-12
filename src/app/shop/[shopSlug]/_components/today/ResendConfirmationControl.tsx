@@ -45,7 +45,7 @@ export function ResendConfirmationControl({
   } as const;
 
   return (
-    <div className="sm:text-right">
+    <div className="sm:text-end">
       <form action={formAction} className="flex sm:inline-flex">
         {bookingIds.map((id) => (
           <input key={id} type="hidden" name="bookingId" value={id} />

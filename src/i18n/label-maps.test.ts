@@ -132,9 +132,8 @@ import {
   blockerActionLabelText,
   blockerItemText,
   blockerRowText,
-  mediaDeletionKindText,
-  stuckOperationKindText,
 } from "./today-labels";
+import { mediaDeletionKindText, stuckOperationKindText } from "./today-office-labels";
 import {
   depthText,
   diveSiteDepthText,
@@ -190,7 +189,7 @@ import {
  * Every map in the directory has a row, with no deferral list. The scan at the
  * bottom has no allowlist, and holds the table to the map count as well as the
  * names, so a row left behind by a deleted map fails too. A map keyed by
- * `string` is keyed on its closed source instead: `today-labels.ts`'s two
+ * `string` is keyed on its closed source instead: `today-office-labels.ts`'s two
  * Today-queue maps read the `payment_operation_kind` and `media_deletion_kind`
  * pg enums, which is how a stuck `shop_logo` deletion was found printing its
  * raw enum value.
@@ -935,14 +934,14 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "today-labels.ts",
+    module: "today-office-labels.ts",
     map: "STUCK_OPERATION_KIND_KEYS",
     rows: codeRows(PAYMENT_OPERATION_KINDS, (locale, kind) =>
       stuckOperationKindText(staffTranslator(locale), kind),
     ),
   },
   {
-    module: "today-labels.ts",
+    module: "today-office-labels.ts",
     map: "MEDIA_DELETION_KIND_KEYS",
     rows: codeRows(MEDIA_DELETION_KINDS, (locale, kind) =>
       mediaDeletionKindText(staffTranslator(locale), kind),

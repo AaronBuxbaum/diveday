@@ -91,7 +91,7 @@ export function InfoHint({
       role="note"
       style={position ? { left: position.left, top: position.top } : undefined}
       // Match other floating surfaces and stay above sticky chrome.
-      className={`pointer-events-none fixed top-0 left-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed font-normal text-muted shadow-lg transition-opacity ${
+      className={`pointer-events-none fixed top-0 start-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed font-normal text-muted shadow-lg transition-opacity ${
         open && position ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >

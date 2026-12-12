@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -8,6 +9,15 @@ import {
   openTripTab,
   rosterRow,
 } from "./helpers";
+
+const signedOutCopy = staffTranslator("en-US")("divers.certifications.agencyCheck.signedOut");
+const matchedPADICopy = staffTranslator("en-US")("divers.certifications.agencyCheck.matched", {
+  agency: "PADI",
+});
+const severalRecordsPADICopy = staffTranslator("en-US")(
+  "divers.certifications.agencyCheck.severalRecords",
+  { agency: "PADI" },
+);
 
 async function showAllGuests(page: Page) {
   const all = page.getByRole("button", { name: "All guests", exact: true });
@@ -168,14 +178,12 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
 
     await cards.getByRole("button", { name: "Check with PADI" }).click();
 
-    await expect(
-      cards.getByText("Sign in to the PADI Pros’ Site first, then check again."),
-    ).toBeVisible();
+    await expect(cards.getByText(signedOutCopy)).toBeVisible();
     await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
     // The failure points at its cause: the PADI sign-in, one tap away.
     await expect(cards.getByRole("link", { name: "Sign in to PADI", exact: true })).toBeVisible();
     await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeEnabled();
-    await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
+    await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   });
 
   test("a DiveChek page listing several divers by this name certifies nothing", async ({
@@ -187,8 +195,8 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
 
     await cards.getByRole("button", { name: "Check with PADI" }).click();
 
-    await expect(cards.getByText("PADI lists more than one diver by this name.")).toBeVisible();
-    await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
+    await expect(cards.getByText(severalRecordsPADICopy)).toBeVisible();
+    await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
     await expect(cards.getByRole("button", { name: "Mark certified" })).toBeVisible();
   });
 
@@ -224,15 +232,11 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     });
     await expect(page.getByText(/couldn’t read PADI’s page/)).toHaveCount(0);
     expect(await padiLookups(page)).toBe(1);
-    await expect(
-      (await rosterRow(page, name)).getByText(
-        "Sign in to the PADI Pros’ Site first, then check again.",
-      ),
-    ).toBeVisible();
+    await expect((await rosterRow(page, name)).getByText(signedOutCopy)).toBeVisible();
     await expect(
       (await rosterRow(page, name)).getByRole("button", { name: "Check with PADI" }),
     ).toBeEnabled();
-    await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
+    await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   });
 });
 

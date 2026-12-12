@@ -105,7 +105,7 @@ export function RentalQuoteAmount({
   return (
     <>
       {struckPrice ? (
-        <s className="mr-1.5 font-normal text-muted">
+        <s className="me-1.5 font-normal text-muted">
           <span className="sr-only">{beforeDiscountLabel} </span>
           {struckPrice}
         </s>

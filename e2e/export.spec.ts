@@ -1,6 +1,9 @@
 import { strFromU8, unzipSync } from "fflate";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
+
+const exportNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.exportNotAuthorized");
 
 /**
  * The full-shop export flow (ADR 20260722-full-shop-export): the promise that
@@ -278,7 +281,7 @@ test.describe("as captain", () => {
     // via history.replaceState shortly after mount — the rendered banner is
     // the stable signal.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
-    await expect(page.getByText("Data export is limited to owners and managers.")).toBeVisible();
+    await expect(page.getByText(exportNotAuthorizedCopy)).toBeVisible();
     await expect(page.getByRole("link", { name: "Download export" })).toHaveCount(0);
 
     const cookies = await page.context().cookies();

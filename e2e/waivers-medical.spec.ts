@@ -15,6 +15,14 @@ import {
   waiverRequestLinkAfterSend,
 } from "./helpers";
 
+const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
+const medicalClearanceEvidenceRequiredCopy = staffTranslator("en-US")(
+  "divers.notices.medicalClearanceEvidenceRequired",
+);
+const medicalNotClearedCopy = staffTranslator("en-US")(
+  "shared.readiness.blockers.medicalNotCleared",
+);
+
 /** The seeded charter every waiver flow in this file starts from. */
 const TRIP = "Two-Tank Reef — Molasses & French";
 
@@ -43,9 +51,7 @@ test("a physician's clearance ends a medical hold, and the roster leads to it", 
 
   const diver = await rosterRow(page, "Morgan Vale");
   await openRosterDetails(diver);
-  await expect(
-    diver.getByText("A medical answer needs a doctor’s sign-off before this diver dives."),
-  ).toBeVisible();
+  await expect(diver.getByText(medicalReviewCopy)).toBeVisible();
 
   // The link this panel did not have. It is the assertion, not navigation
   // convenience: the dock is where the letter is handed over.
@@ -71,7 +77,7 @@ test("a physician's clearance ends a medical hold, and the roster leads to it", 
   await clearedRadio.check();
   await page.getByLabel("Date of the physician’s evaluation").fill(EVALUATED_ON);
   await confirm.click();
-  await expect(page.getByText("Name the physician, or attach their evaluation.")).toBeVisible();
+  await expect(page.getByText(medicalClearanceEvidenceRequiredCopy)).toBeVisible();
 
   // A letter written before the answers it would clear cannot stand for them.
   await page.getByRole("radio", { name: "Cleared to dive" }).check();
@@ -147,7 +153,7 @@ test("a refused physician evaluation stops the chase without lifting the hold", 
   await page.getByRole("radio", { name: "Not cleared" }).check();
   await page.getByLabel("Date of the physician’s evaluation").fill("2026-07-21");
   await confirm.click();
-  await expect(page.getByText("Name the physician, or attach their evaluation.")).toBeVisible();
+  await expect(page.getByText(medicalClearanceEvidenceRequiredCopy)).toBeVisible();
 
   await page.getByRole("radio", { name: "Not cleared" }).check();
   await page.getByLabel("Date of the physician’s evaluation").fill("2026-07-21");
@@ -171,7 +177,7 @@ test("a refused physician evaluation stops the chase without lifting the hold", 
   await openTripTab(page, "Trip");
   const row = await rosterRow(page, "Morgan Vale");
   await openRosterDetails(row);
-  await expect(row.getByText("A physician did not clear this diver to dive.")).toBeVisible();
+  await expect(row.getByText(medicalNotClearedCopy)).toBeVisible();
   // The record has nowhere for a second answer to go, so its door is gone; the
   // way back is a fresh release (Aaron, 2026-10-06), offered to the owner.
   await expect(row.getByRole("link", { name: "Record physician clearance" })).toHaveCount(0);

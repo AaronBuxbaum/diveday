@@ -4,6 +4,10 @@ import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import { openDiverFileGroup } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const pendingCopy = staffTranslator("en-US")("benchFollowUp.ready.pending");
+const readyNotConfiguredCopy = staffTranslator("en-US")("benchFollowUp.notice.readyNotConfigured");
+const billStripeFailedCopy = staffTranslator("en-US")("benchFollowUp.notice.billStripeFailed");
+
 const staffCopy = staffTranslator("en-US");
 
 /** Same-code refusals need this action's redirect, then the queued reset restoration. */
@@ -363,7 +367,7 @@ test.describe("staff", () => {
       .click();
     await page.getByRole("heading", { level: 2, name: "Parts and labor" }).waitFor();
     const card = page.getByRole("region", { name: "Bill and pickup" });
-    await expect(card.getByText("Goes to the customer when this ticket is ready.")).toBeVisible();
+    await expect(card.getByText(pendingCopy)).toBeVisible();
 
     await page
       .getByRole("button", { name: staffCopy("workOrders.detail.otherMoves"), exact: true })
@@ -371,11 +375,9 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: "Ready for pickup" }).click();
     await expect(page.getByText("Status saved")).toBeVisible();
     await expect(card.getByText("Not sent: messages aren’t set up")).toBeVisible();
-    await expect(card.getByText("Goes to the customer when this ticket is ready.")).toHaveCount(0);
+    await expect(card.getByText(pendingCopy)).toHaveCount(0);
     await card.getByRole("button", { name: "Resend" }).click();
-    await expect(
-      card.getByText("Messages aren’t set up for this shop, so nothing went."),
-    ).toBeVisible();
+    await expect(card.getByText(readyNotConfiguredCopy)).toBeVisible();
   });
 
   // A ticket that is ready with no message on record — set straight in the
@@ -420,9 +422,7 @@ test.describe("staff", () => {
     await seedFacts(request, ["stripeAccount"]);
     await page.reload();
     await card.getByRole("button", { name: "Send the bill" }).click();
-    await expect(
-      card.getByText("Stripe couldn’t create that bill. Try again in a moment."),
-    ).toBeVisible();
+    await expect(card.getByText(billStripeFailedCopy)).toBeVisible();
     // Nothing was linked, so the ticket still offers the bill.
     await expect(card.getByRole("button", { name: "Send the bill" })).toBeVisible();
   });

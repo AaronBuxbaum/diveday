@@ -68,7 +68,7 @@ export function MovePhase({
   return (
     <li
       id={id}
-      className={`switching-move-phase group relative pb-14 pl-14 last:pb-0 sm:pl-16 ${id ? "scroll-mt-48" : ""}`}
+      className={`switching-move-phase group relative pb-14 ps-14 last:pb-0 sm:ps-16 ${id ? "scroll-mt-48" : ""}`}
     >
       {/* The marker is the heading's first line: 32px, `LEAD_TITLE_CLASS`'s
           line box, at the line's top, so the two share a centre 16px down with
@@ -109,7 +109,7 @@ export function StepList({ steps }: { steps: { title: string; detail: string }[]
 /** A phase's honest caveats — footnotes on a rule, not another bordered box. */
 export function PhaseNotes({ notes }: { notes: string[] }) {
   return (
-    <ul className="mt-8 max-w-2xl space-y-2 border-l-2 border-border pl-4 text-sm leading-6 text-muted">
+    <ul className="mt-8 max-w-2xl space-y-2 border-l-2 border-border ps-4 text-sm leading-6 text-muted">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}

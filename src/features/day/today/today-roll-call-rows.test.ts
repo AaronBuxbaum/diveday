@@ -15,8 +15,8 @@ import {
   HOUR,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
+import { sortStationRows } from "./day-spine";
 import type { TodayAction } from "./today";
-import { sortStationRows } from "./today";
 import { getTodayWork } from "./today-reader";
 import { pushRollCallRows } from "./today-roll-call-rows";
 import { rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";

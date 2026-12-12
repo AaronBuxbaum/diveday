@@ -5497,5 +5497,24 @@
       "w": "W",
       "nw": "NW"
     }
+  },
+  "linkCards": {
+    "trip": {
+      "alt": "A dive trip on DiveDay.",
+      "title": "A dive trip"
+    },
+    "recap": {
+      "alt": "A DiveDay dive recap.",
+      "title": "A dive recap",
+      "footer": "{when} · Dive recap"
+    },
+    "water": {
+      "alt": "The water today on DiveDay: wind, seas, and water temperature for a dive area.",
+      "wind": "Wind {direction} {speed} kt",
+      "windCalm": "Wind {speed} kt",
+      "seas": "Seas {feet} ft",
+      "water": "Water {degrees}°F",
+      "footer": "Numbers, not a verdict"
+    }
   }
 }

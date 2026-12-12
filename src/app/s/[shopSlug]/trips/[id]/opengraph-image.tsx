@@ -5,16 +5,15 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { diverTranslator } from "@/i18n/messages";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 
-// i18n-exempt-file: link-preview card rendered for crawlers with no visitor
-// locale context, the same carve-out as the root `opengraph-image.tsx`. The
-// seats line is the one string read from the diver bundle, in the shop's own
-// locale.
+const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+
 /**
  * The unfurl card for one departure's public trip page. A diver sharing a
  * trip link deserves better than the generic DiveDay card the root
@@ -27,7 +26,7 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
  * line only renders when seats are actually open, same honesty the
  * `Event`/`Offer` availability field already commits to.
  */
-export const alt = "A dive trip on DiveDay.";
+export const alt = t("linkCards.trip.alt");
 
 export const size = { width: 1200, height: 630 };
 
@@ -38,7 +37,7 @@ function genericCard() {
     <div style={CARD_STYLE}>
       {OG_WORDMARK}
       <div style={{ display: "flex", fontSize: 56, fontWeight: 600, letterSpacing: "-0.03em" }}>
-        A dive trip
+        {t("linkCards.trip.title")}
       </div>
       {ogFooter()}
     </div>,

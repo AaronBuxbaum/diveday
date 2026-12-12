@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -19,6 +20,10 @@ import {
   tripPathByTitle,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const certifiedCopy = staffTranslator("en-US")("trips.notices.certified");
+const cardNumberImplausibleCopy = staffTranslator("en-US")("divers.notices.cardNumberImplausible");
+const selfDeclaredLabelCopy = staffTranslator("en-US")("divers.certifications.selfDeclaredLabel");
 
 signedInAsOwner();
 
@@ -173,9 +178,7 @@ test("an instructor certifies a diver from the course roster, and they can book 
   await row.getByText("Certify", { exact: true }).click();
   await row.getByLabel("Level").selectOption({ label: "Open Water" });
   await row.getByRole("button", { name: "Confirm certification" }).click();
-  await expect(
-    page.getByText("Certified. They can book their next level with no further review."),
-  ).toBeVisible();
+  await expect(page.getByText(certifiedCopy)).toBeVisible();
 
   // The other half of the loop: no staffer retyped anything, and the same
   // diver (same email — createBookingRecord resolves the person by it)
@@ -289,12 +292,9 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
   await sightingNumber.fill("xx");
   await page.getByRole("button", { name: "Mark certified" }).click();
   await expect(
-    page.getByText(
-      "That doesn’t look like a certification number. Type the number exactly as shown in the certification record, digits included.",
-      {
-        exact: true,
-      },
-    ),
+    page.getByText(cardNumberImplausibleCopy, {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.locator('details[open] input[name="sightedIdentifier"]').filter({ visible: true }),
@@ -446,7 +446,7 @@ test("a diver types their card in from the readiness page, and staff verify it t
   // row says which weak state it is in rather than the bare "pending" it used
   // to wear — one badge per row, and every non-certified state carries a word
   // (ADR 20260827-people-not-lists, decision 6).
-  await expect(card).toContainText("Self-declared — certification card not sighted yet");
+  await expect(card).toContainText(selfDeclaredLabelCopy);
 
   // And the confirm is **not** the one-tap promote a staff-captured card gets.
   // A diver-typed row wears `self_declared_at`, so `reviewCertification` refuses

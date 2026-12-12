@@ -44,7 +44,7 @@ export function MapEmbed({
         latitude={latitude}
         longitude={longitude}
         zoom={zoom}
-        className="absolute -top-16 -left-16 h-[calc(100%+4rem)] w-[calc(100%+8rem)]"
+        className="absolute -top-16 -start-16 h-[calc(100%+4rem)] w-[calc(100%+8rem)]"
       />
       {/* The credit shows with the map it credits, never over a blocked one. */}
       {/* One short line, opened in full on hover, as the library map's credit is. */}
