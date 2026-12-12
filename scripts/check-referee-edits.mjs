@@ -482,7 +482,10 @@ export function refereeReport({ changes, before, after, hunks, body }) {
   for (const change of changes) {
     const kind = ruleFileKind(change.path);
     if (!kind || kind.kind === "floors") continue;
-    if (change.status === "A" && ADDING_CAN_LOOSEN.has(kind.kind)) {
+    if (change.status === "A" && kind.kind === "allowlist") {
+      loosens += 1;
+      ruleEdits.push({ ...change, ...kind, how: "edited" });
+    } else if (change.status === "A" && ADDING_CAN_LOOSEN.has(kind.kind)) {
       ruleEdits.push({ ...change, ...kind, how: "grew" });
     } else if (change.status === "A") {
       tightens += 1;

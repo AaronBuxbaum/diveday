@@ -322,6 +322,10 @@ describe("the referee's report", () => {
     });
     expect(byHand.loosens).toBe(1);
     expect(byHand.needsEyes).toHaveLength(1);
+    const byHandBeside = report({
+      changes: [change("src/test/cross-shop/hand-filled-waivers.ts", "A", 40, 0)],
+    });
+    expect(byHandBeside.loosens).toBe(1);
   });
 
   it("escapes what an author wrote so a stray tag cannot hide the lines after it", () => {
