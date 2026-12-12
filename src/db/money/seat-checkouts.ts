@@ -1,4 +1,4 @@
-import { and, eq, inArray, max, sql } from "drizzle-orm";
+import { and, eq, inArray, max, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookingPaymentEvents,
@@ -19,7 +19,7 @@ export type SeatSources = { checkouts: SeatCheckout[]; invoiceIds: string[] };
 
 export type ReceiptSource = { checkoutId: string } | { orderId: string };
 
-export type HeldOnCheckouts = { heldCents: number; refundedCents: number };
+export type HeldElsewhere = { heldCents: number; refundedCents: number };
 
 const capturedFromStripe = (bookingId: string) =>
   and(
@@ -86,22 +86,49 @@ export async function sourcesThatPaidSeat(
   };
 }
 
-export async function heldOnCheckouts(
+async function invoicesThatPaidSeat(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
   besides: ReceiptSource,
-): Promise<HeldOnCheckouts> {
+): Promise<HeldElsewhere> {
+  const [row] = await db
+    .select({
+      heldCents: sql<number>`coalesce(sum(${orders.amountPaidCents}), 0)::int`,
+      refundedCents: sql<number>`coalesce(sum(${orders.refundedCents}), 0)::int`,
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.shopId, shopId),
+        eq(orders.bookingId, bookingId),
+        inArray(orders.status, ["paid", "partly_refunded", "refunded"]),
+        "orderId" in besides ? ne(orders.id, besides.orderId) : undefined,
+      ),
+    );
+  return { heldCents: row?.heldCents ?? 0, refundedCents: row?.refundedCents ?? 0 };
+}
+
+export async function heldOnOtherSources(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  besides: ReceiptSource,
+): Promise<HeldElsewhere> {
   const paidBy = await checkoutsThatPaidSeat(db, shopId, bookingId);
   const others = paidBy.filter(
     (checkout) => !("checkoutId" in besides) || checkout.id !== besides.checkoutId,
   );
+  const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides);
   return {
     heldCents: others.reduce(
       (held, checkout) => held + Math.max(0, checkout.capturedOnSeatCents - checkout.refundedCents),
-      0,
+      invoices.heldCents,
     ),
-    refundedCents: others.reduce((refunded, checkout) => refunded + checkout.refundedCents, 0),
+    refundedCents: others.reduce(
+      (refunded, checkout) => refunded + checkout.refundedCents,
+      invoices.refundedCents,
+    ),
   };
 }
 

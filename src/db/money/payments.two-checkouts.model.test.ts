@@ -47,28 +47,38 @@ const refundedOf = (charge: Charge) => charge.captured - net(charge);
 const refundCount = (stripe: Stripe) =>
   stripe.deposit.refunds.length + stripe.balance.refunds.length;
 
-function enabledSteps({ stripe, books }: State): Step[] {
-  const steps: Step[] = [];
-  if (stripe.deposit.captured === 0) steps.push({ kind: "pay", name: "deposit" });
-  const depositWhole =
-    stripe.deposit.captured > 0 && net(stripe.deposit) === stripe.deposit.captured;
-  if (stripe.balance.captured === 0 && depositWhole && books.seat === "held") {
-    steps.push({ kind: "pay", name: "balance" });
-  }
-  if (books.seat === "held" && stripe.deposit.captured > 0) steps.push({ kind: "cancel" });
-  for (const name of NAMES) {
-    const charge = stripe[name];
-    if (charge.captured === 0) continue;
-    steps.push({ kind: "replayPay", name });
-    if (refundCount(stripe) < MOST_REFUNDS && net(charge) > 0) {
-      steps.push({ kind: "dashboardRefund", name, cents: "rest" });
-      if (net(charge) > PART) steps.push({ kind: "dashboardRefund", name, cents: "part" });
+const whole = (charge: Charge) => charge.captured > 0 && net(charge) === charge.captured;
+
+const enabledSteps = (balanceBy: BalanceSource) =>
+  function enabledSteps({ stripe, books }: State): Step[] {
+    const steps: Step[] = [];
+    const balanceFirst = balanceBy === "invoice" && stripe.balance.captured > 0;
+    if (stripe.deposit.captured === 0 && (!balanceFirst || whole(stripe.balance))) {
+      steps.push({ kind: "pay", name: "deposit" });
     }
-    if (charge.refunds.some((refund) => !refund.failed)) steps.push({ kind: "refundFails", name });
-    if (charge.refunds.length > 0) steps.push({ kind: "replayRefund", name });
-  }
-  return steps;
-}
+    const balanceMayLead = balanceBy === "invoice" && stripe.deposit.captured === 0;
+    if (
+      stripe.balance.captured === 0 &&
+      (whole(stripe.deposit) || balanceMayLead) &&
+      books.seat === "held"
+    ) {
+      steps.push({ kind: "pay", name: "balance" });
+    }
+    if (books.seat === "held" && stripe.deposit.captured > 0) steps.push({ kind: "cancel" });
+    for (const name of NAMES) {
+      const charge = stripe[name];
+      if (charge.captured === 0) continue;
+      steps.push({ kind: "replayPay", name });
+      if (refundCount(stripe) < MOST_REFUNDS && net(charge) > 0) {
+        steps.push({ kind: "dashboardRefund", name, cents: "rest" });
+        if (net(charge) > PART) steps.push({ kind: "dashboardRefund", name, cents: "part" });
+      }
+      if (charge.refunds.some((refund) => !refund.failed))
+        steps.push({ kind: "refundFails", name });
+      if (charge.refunds.length > 0) steps.push({ kind: "replayRefund", name });
+    }
+    return steps;
+  };
 
 function stripeAfter(stripe: Stripe, step: Step): Stripe {
   if (step.kind === "cancel" || step.kind === "replayPay" || step.kind === "replayRefund") {
@@ -194,7 +204,7 @@ async function walkTheSeat(balanceBy: BalanceSource) {
     start,
     startReal: null,
     maxDepth: 6,
-    steps: enabledSteps,
+    steps: enabledSteps(balanceBy),
     check: expectSeatHoldsTheNet,
     take: async (inside, { state }, step) => {
       const expected = modelStep(state, step);
@@ -218,13 +228,13 @@ describe("the money on one seat paid by a deposit checkout and then a balance ch
   }, 120_000);
 });
 
-describe("the money on one seat paid by a deposit checkout and then an order invoice", () => {
+describe("the money on one seat paid by a deposit checkout and an order invoice, in either order", () => {
   it("holds exactly what the checkout and the invoice captured less what Stripe returned, after every step", async () => {
     expect(await walkTheSeat("invoice")).toMatchInlineSnapshot(`
       {
         "refused": 0,
-        "states": 117,
-        "steps": 420,
+        "states": 135,
+        "steps": 482,
       }
     `);
   }, 120_000);
