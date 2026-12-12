@@ -34,7 +34,7 @@ export const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
 export function reviewTestNamedBy(proof) {
   const named = proof.match(REVIEW_TEST)?.[0];
-  return named && !named.includes("*") ? named.replace(/^\.\//, "") : undefined;
+  return named && !named.includes("*") ? named.replace(/^["']?(\.\/)?/, "") : undefined;
 }
 
 function sections(report) {
