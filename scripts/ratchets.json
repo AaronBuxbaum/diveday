@@ -575,7 +575,7 @@
       }
     ],
     "src/app/(token)": 22033,
-    "src/app/s": 21651
+    "src/app/s": 21650
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",
