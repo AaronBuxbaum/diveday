@@ -23,6 +23,7 @@ Hooks load at session start; a change needs a restart. `pnpm agent:health` lists
 | `PreToolUse` on the GitHub MCP's pull request create/update | `scripts/guard-pr-body.mjs` | refuses a body CI's `check-pr-body.mjs` would refuse |
 | `PreToolUse` on `Read` | `scripts/guard-read.mjs` | refuses a generated artifact and a whole-file read of a large source file |
 | `PostToolUse` on `Edit`/`Write` | `scripts/format-touched.mjs` | Biome over the touched file; hands back what safe fixes could not clear |
+| `PostToolUse` on `Edit`/`Write` | `scripts/sibling-test.mjs` | Runs `foo.test.*` and `foo.<case>.test.*` beside an edited `foo` (or an edited test) in the projects with no database or browser; hands back a failure |
 | `PostToolUseFailure` on `Bash` | `scripts/explain-failure.mjs` | attaches the known answer to a failure the debug skill explains |
 | `Stop` | `scripts/stray-processes.mjs` | reports background shells alive past ten minutes, orphaned dev/test processes, and files written beside the checkouts |
 | `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question, one claiming all tests pass locally, and a "Waiting on Aaron" block with a call missing its pick, evidence or risk, or carrying a hash, a path or code (`owner-catch-up.mjs`) |
@@ -68,6 +69,10 @@ exempt.
 ## `format-touched.mjs` — the lint finding arrives with the edit that caused it
 
 Silent for a file Biome declines (`drizzle/`, canvases, a deleted file).
+
+## `sibling-test.mjs` — the unit test's answer arrives with the edit
+
+Bounded at 20 seconds and silent on a timeout; a database or component test is left to `pnpm test <file>`.
 
 ## Formatting is not a commit hook
 

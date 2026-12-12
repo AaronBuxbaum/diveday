@@ -192,6 +192,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/format-touched.mjs\"",
             "timeout": 45
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/sibling-test.mjs\"",
+            "timeout": 30
           }
         ]
       }

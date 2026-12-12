@@ -129,6 +129,7 @@ export const SUBPROCESS_TIMEOUTS = {
    * step names itself rather than holding the session until the harness gives up.
    */
   verifyPushStep: 3_600_000,
+  siblingTest: 20_000,
   /** `pnpm db:migrate` inside the production build, while the previous release still serves. */
   migrate: 300_000,
   /**
