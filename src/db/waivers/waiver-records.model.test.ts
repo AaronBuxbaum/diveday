@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import { waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { walkEveryState } from "@/test/model-walk";
+import { walkAndChart } from "@/test/model-walk";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -189,40 +189,47 @@ it("keeps one live release per seat, never completes a referral, and readiness r
   const start: State = { ...(await liveOf(db, seat)), refusalStands: false };
   expect(start.live).toBe("none");
 
-  const walk = await walkEveryState<State, Step, number>({
-    db,
-    start,
-    startReal: 0,
-    maxDepth: 8,
-    steps: enabledSteps,
-    take: async (inside, { state, real: tick }, step) => {
-      const at = new Date(now.getTime() + (tick + 1) * 60_000);
-      const before = await liveRecordId(inside, seat);
-      const outcome = await realStep(inside, seat, step, at);
-      const context = JSON.stringify({ state, step, outcome });
-      const expected = modelStep(state, step);
-      const after = { ...(await liveOf(inside, seat)), refusalStands: expected.refusalStands };
-      expect(after, context).toEqual(expected);
-      const readiness = await getBookingReadiness(inside, seat.shopId, seat.bookingId);
-      const blockers = (readiness?.blockers ?? [])
-        .map((blocker) => blocker.code)
-        .filter((code) => WAIVER_BLOCKERS.has(code));
-      expect(blockers.sort(), context).toEqual(expectedBlockers(after));
-      if (step.kind === "desk") {
-        expect(outcome, context).toMatchObject(expectedDeskOutcome(state.live));
-      }
-      if (step.kind === "sign" && step.shopAnswers && state.live === "pending") {
-        const signed = await liveRecordId(inside, seat);
-        expect(signed?.id, context).toBe(before?.id);
-        expect(signed?.shopAnswers?.length, context).toBeGreaterThan(0);
-      }
-      return {
-        accepted: JSON.stringify(after) !== JSON.stringify(state),
-        state: after,
-        real: tick + 1,
-      };
+  const { chart: _drawn, ...walk } = await walkAndChart<State, Step, number>(
+    {
+      db,
+      start,
+      startReal: 0,
+      maxDepth: 8,
+      steps: enabledSteps,
+      take: async (inside, { state, real: tick }, step) => {
+        const at = new Date(now.getTime() + (tick + 1) * 60_000);
+        const before = await liveRecordId(inside, seat);
+        const outcome = await realStep(inside, seat, step, at);
+        const context = JSON.stringify({ state, step, outcome });
+        const expected = modelStep(state, step);
+        const after = { ...(await liveOf(inside, seat)), refusalStands: expected.refusalStands };
+        expect(after, context).toEqual(expected);
+        const readiness = await getBookingReadiness(inside, seat.shopId, seat.bookingId);
+        const blockers = (readiness?.blockers ?? [])
+          .map((blocker) => blocker.code)
+          .filter((code) => WAIVER_BLOCKERS.has(code));
+        expect(blockers.sort(), context).toEqual(expectedBlockers(after));
+        if (step.kind === "desk") {
+          expect(outcome, context).toMatchObject(expectedDeskOutcome(state.live));
+        }
+        if (step.kind === "sign" && step.shopAnswers && state.live === "pending") {
+          const signed = await liveRecordId(inside, seat);
+          expect(signed?.id, context).toBe(before?.id);
+          expect(signed?.shopAnswers?.length, context).toBeGreaterThan(0);
+        }
+        return {
+          accepted: JSON.stringify(after) !== JSON.stringify(state),
+          state: after,
+          real: tick + 1,
+        };
+      },
     },
-  });
+    {
+      name: "waiver-records",
+      state: ({ live, refusalStands }) => (refusalStands ? `${live}, refusal stands` : live),
+      step: (step) => (step.kind === "sign" ? `sign ${step.answers}` : step.kind),
+    },
+  );
   expect(walk).toMatchInlineSnapshot(`
     {
       "refused": 124,

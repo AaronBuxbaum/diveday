@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import type { PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { walkEveryState } from "@/test/model-walk";
+import { walkAndChart } from "@/test/model-walk";
 import {
   BALANCE_CENTS,
   type BalanceSource,
@@ -199,21 +199,29 @@ async function walkTheSeat(balanceBy: BalanceSource) {
     stripe: { deposit: empty, balance: empty },
     books: await readBooks(ctx.db, two),
   };
-  return walkEveryState<State, Step, null>({
-    db: ctx.db,
-    start,
-    startReal: null,
-    maxDepth: 6,
-    steps: enabledSteps(balanceBy),
-    check: expectSeatHoldsTheNet,
-    take: async (inside, { state }, step) => {
-      const expected = modelStep(state, step);
-      await realStep(inside, two, state.stripe, step);
-      const books = await readBooks(inside, two);
-      expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
-      return { accepted: true, state: expected, real: null };
+  const { chart: _drawn, ...walk } = await walkAndChart<State, Step, null>(
+    {
+      db: ctx.db,
+      start,
+      startReal: null,
+      maxDepth: 6,
+      steps: enabledSteps(balanceBy),
+      check: expectSeatHoldsTheNet,
+      take: async (inside, { state }, step) => {
+        const expected = modelStep(state, step);
+        await realStep(inside, two, state.stripe, step);
+        const books = await readBooks(inside, two);
+        expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
+        return { accepted: true, state: expected, real: null };
+      },
     },
-  });
+    {
+      name: `two-checkouts-${balanceBy}`,
+      state: ({ books }) => `${books.payment?.status ?? "unpaid"}, seat ${books.seat}`,
+      step: (step) => ("name" in step ? `${step.kind} ${step.name}` : step.kind),
+    },
+  );
+  return walk;
 }
 
 describe("the money on one seat paid by a deposit checkout and then a balance checkout", () => {
