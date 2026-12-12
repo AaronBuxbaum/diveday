@@ -313,6 +313,7 @@
         "!src/db/money/promo-caps.ts",
         "!src/db/money/refunds/cancellation.ts",
         "!src/db/money/refunds/external.ts",
+        "!src/db/money/seat-checkouts.ts",
         "!src/db/money/seat-payments.ts",
         "!src/db/money/shop-promos.ts",
         "!src/db/money/stripe-payment-targets.ts",
@@ -391,6 +392,7 @@
         "!src/features/shop-setup/integration-backfill.ts",
         "!src/test/shop-facts/collection-billing.ts",
         "!src/test/shop-facts/operational-trust.ts",
+        "!src/test/seat-paid-by-two-checkouts.ts",
         "!src/test/shop-facts/seed-paid-after-close.ts",
         "!src/test/tips.ts"
       ],

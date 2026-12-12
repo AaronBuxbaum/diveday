@@ -4,6 +4,7 @@ import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { checkoutsThatPaidSeat, paidAlongsidePointer } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order, PaymentStatus } from "@/db/schema/index";
@@ -370,10 +371,11 @@ async function reverseOnCheckout(
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
+      const paidBy = await checkoutsThatPaidSeat(tx, current.shopId, coveredIds[0]);
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
-        seat.providerRef === current.stripeSessionId
+        paidAlongsidePointer(paidBy, current.id, seat.providerRef)
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,
@@ -383,7 +385,7 @@ async function reverseOnCheckout(
           method: seat.method,
           currency: seat.currency,
           provider: seat.manualHeldCents > 0 ? "mixed" : "stripe",
-          providerRef: current.stripeSessionId,
+          providerRef: seat.providerRef,
           operation: "refund_failed",
         });
       }
