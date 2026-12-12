@@ -185,7 +185,15 @@
   },
   "db-mocks": {
     "//": "Mocks of an @/db module in the tests under src/db. Written by `node scripts/check-db-mocks.mjs --write`. The number may only go down — see scripts/check-db-mocks.mjs.",
-    "src/db": 18
+    "//absorbed": [
+      {
+        "why": "the count now includes 11 mocks of src/db modules written as relative paths, which it missed; nothing new was mocked",
+        "files": {
+          "src/db": "18 -> 29"
+        }
+      }
+    ],
+    "src/db": 29
   },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
