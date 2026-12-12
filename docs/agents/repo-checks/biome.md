@@ -178,3 +178,7 @@ Refuses `test.slow()` and `test.setTimeout()` inside the body of one `test(…)`
 ## noFocusedTests
 
 Biome's own `suspicious/noFocusedTests`, raised from a warning to an error: an `it.only`, `test.only` or `describe.only` left in a unit test, a script test or a spec makes the file run only that case, so every other test in it passes by not running. Tests: `scripts/lint-rules/noFocusedTests.test.mjs`.
+
+## shopReadMemo and shopReadInAction
+
+The public storefront (`src/app/s/**`) reads its shop once per render pass: the shell's brand, chrome and footer and the page each ask `shopBySlugCached`, because none can hand the row to the next and the pool holds five connections. `shopReadMemo` refuses a `getShopBySlug(…)` call there outside tests, `actions.ts`, `route.ts(x)` and `opengraph-image.tsx`, each its own request. `shopReadInAction` refuses `shopBySlugCached(…)` in a storefront `actions.ts`, which reads inside its own transaction and may re-read after a write. They replace the `shop-reads` guard; its count of three shell readers was dropped, since a reader removed is not a second read. Tests: `scripts/lint-rules/shopReadMemo.test.mjs`.

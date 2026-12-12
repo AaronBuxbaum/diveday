@@ -748,6 +748,23 @@
         "!src/app/(token)/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
+    },
+    {
+      "includes": [
+        "src/app/s/**/*.ts",
+        "src/app/s/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/actions.ts",
+        "!**/route.ts",
+        "!**/route.tsx",
+        "!**/opengraph-image.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/shopReadMemo.grit"]
+    },
+    {
+      "includes": ["src/app/s/**/actions.ts"],
+      "plugins": ["./scripts/lint-rules/shopReadInAction.grit"]
     }
   ],
   "css": {

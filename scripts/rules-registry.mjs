@@ -62,7 +62,6 @@ export const GUARDS = [
   ["node-version", "check-node-version.mjs"],
   ["closing-keywords", "check-closing-keywords.mjs"],
   ["tenant-gates", "check-tenant-gates.mjs"],
-  ["shop-reads", "check-shop-reads.mjs"],
   ["intl-providers", "check-intl-providers.mjs"],
   ["assist-prompts", "check-assist-prompts.mjs"],
 ];
@@ -99,7 +98,8 @@ export const RULE_FILES = {
     "scroll-preservation",
     "bundle-reach",
     "tenant-gates",
-    "shop-reads",
+    "shopReadMemo",
+    "shopReadInAction",
     "critical-text",
   ],
   db: [

@@ -4,8 +4,8 @@ import process from "node:process";
 import { declaredBody } from "./staff-page-declaration.mjs";
 
 /**
- * **Every staff page asks whether the slug in the URL is its reader's own shop**, by calling
- * `requireShopSurface` (`src/features/accounts/session.ts`) in the module it renders.
+ * **Every staff page asks whether the slug in the URL is its reader's own shop**: it is a
+ * `staffPage` declaration, or calls `requireShopSurface` in the module it renders.
  *
  * The staff shell streams beside the page, not above it, so its own slug check cannot cover
  * the page. A page that resolves its shop from `session.user.shopId` alone renders the

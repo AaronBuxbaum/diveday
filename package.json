@@ -68,7 +68,6 @@
     "check:infra-ascii": "node scripts/check-infra-ascii.mjs",
     "check:assist-prompts": "node scripts/check-assist-prompts.mjs",
     "check:tenant-gates": "node scripts/check-tenant-gates.mjs",
-    "check:shop-reads": "node scripts/check-shop-reads.mjs",
     "check:intl-providers": "node scripts/check-intl-providers.mjs",
     "check:locale": "node scripts/check-locale.mjs",
     "locale:draft": "node scripts/draft-locale.mjs",
