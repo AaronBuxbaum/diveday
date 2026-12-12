@@ -31,7 +31,7 @@ export function reviewTestsIn(receipt) {
     .findings.filter((finding) => blocking.includes(finding.label))
     .flatMap((finding) => finding.proofs)
     .map((proof) => proof.match(REVIEW_TEST))
-    .filter(Boolean)
+    .filter((match) => match && !match[0].includes("*"))
     .map((match) => match[0].replace(/^\.\//, ""));
 }
 

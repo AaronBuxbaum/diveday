@@ -21,6 +21,15 @@ describe("review-proof", () => {
     expect(reviewTestsIn(receipt)).toEqual(["src/lib/lapsed.review.test.ts"]);
   });
 
+  it("reads a glob in a finding's prose as words, not as a test to run", () => {
+    const receipt = {
+      agent: "security-reviewer",
+      report:
+        "Verdict: ISSUES\n## Findings\n- confirmed: a forged receipt naming a `*.review.test.ts` passes; proof: `pnpm test scripts/gate.review.test.mjs`\n## Dropped\n- none\n",
+    };
+    expect(reviewTestsIn(receipt)).toEqual(["scripts/gate.review.test.mjs"]);
+  });
+
   it("finds the renamed test beside the review test", () => {
     const changed = [
       "src/lib/lapsed.test.ts",
