@@ -117,9 +117,10 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
           ? row.paymentAmountCents
           : 0,
     balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(row),
-    depositUnrecorded: depositAmountUnrecorded(
-      row.paymentStatus ? { status: row.paymentStatus, amountCents: row.paymentAmountCents } : null,
-    ),
+    depositUnrecorded: depositAmountUnrecorded({
+      status: row.paymentStatus,
+      amountCents: row.paymentAmountCents,
+    }),
     seatPriceCents: seatListPriceCentsFromJoinedRow(row),
     mark:
       row.paymentMethod && row.paymentAmountCents !== null && row.paymentCurrency

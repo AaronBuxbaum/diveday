@@ -298,7 +298,7 @@ export function seatBalanceOwedCents(
 }
 
 export function depositAmountUnrecorded(
-  payment: { status: string; amountCents: number | null } | null,
+  payment: { status: string | null; amountCents: number | null } | null,
 ): boolean {
   return payment?.status === "deposit_paid" && payment.amountCents === null;
 }

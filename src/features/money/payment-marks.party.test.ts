@@ -6,7 +6,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { markPartyPaid, previewPartyPayment } from "./payment-marks";
+import { markPartyPaid, paymentMarkFactsForTrip, previewPartyPayment } from "./payment-marks";
 
 // One seeded database for the file and a rolled-back transaction per test.
 vi.mock("@/db/bookings/seat-locks", async (original) => {
@@ -272,5 +272,37 @@ describe("the party read and its lock", () => {
     vi.mocked(lockSeatRows).mockClear();
     await markPartyPaid(db, { ...base, amountCents: FARE * 3 });
     expect(partyLocks()).toBe(1);
+  });
+});
+
+describe("paymentMarkFactsForTrip", () => {
+  it("says a deposit was taken with no amount, and owes no figure for it", async () => {
+    const { db, shop, trip, leadId, seatIds } = await aPartyOfThree();
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: leadId,
+      status: "deposit_paid",
+      currency: "usd",
+      amountCents: null,
+      method: "cash",
+    });
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: seatIds[0] as string,
+      status: "deposit_paid",
+      currency: "usd",
+      amountCents: 3_000,
+      method: "cash",
+    });
+    const facts = await paymentMarkFactsForTrip(db, shop.id, trip.id);
+    expect(facts.get(leadId)).toMatchObject({ depositUnrecorded: true, balanceOwedCents: null });
+    expect(facts.get(seatIds[0] as string)).toMatchObject({
+      depositUnrecorded: false,
+      balanceOwedCents: FARE - 3_000,
+    });
+    expect(facts.get(seatIds[1] as string)).toMatchObject({
+      depositUnrecorded: false,
+      balanceOwedCents: FARE,
+    });
   });
 });
