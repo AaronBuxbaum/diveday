@@ -186,3 +186,7 @@ The public storefront (`src/app/s/**`) reads its shop once per render pass: the 
 ## noSkippedTests
 
 Biome's own `suspicious/noSkippedTests` as an error: `it.skip`, `describe.skip`, `test.skip(…)` and Playwright's conditional `test.skip(condition, reason)`, in a test or at file level. A skipped test passes by not running; a flake is quarantined with a tag instead (`.claude/rules/e2e.md`). A spec that belongs to one job is chosen by `playwright.config.ts`'s `testIgnore` (the offline witness spec), and a state captured only in the exhaustive audit is registered only there. Tests: `scripts/lint-rules/noSkippedTests.test.mjs`.
+
+## visualFilter
+
+Refuses a string or template chunk carrying `?filter=` or `&filter=` in `e2e/visual*.ts`. A capture narrowed by a filter is cheap and catches less; the orders index once had 323 seeded orders, no pager and no baseline. Bound the page instead. A view that is its own state (the deleted-divers roster) takes `// biome-ignore lint/plugin/visualFilter: <why>` on the line above. Tests: `scripts/lint-rules/visualFilter.test.mjs`.

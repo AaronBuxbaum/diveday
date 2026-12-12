@@ -1,0 +1,9 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsTemplateChunkElement()
+} as $url where {
+  $url <: r"(?s).*[?&]filter=.*",
+  register_diagnostic(span=$url, message="visualFilter: a visual capture is full-size and unfiltered; a ?filter= in the spec shrinks what the baseline can catch. Bound the page (a pager, a default range) instead, or, for a view that is its own state, say why on the line above with biome-ignore lint/plugin/visualFilter.", severity="error")
+}

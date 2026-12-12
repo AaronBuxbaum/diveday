@@ -766,6 +766,10 @@
     {
       "includes": ["src/app/s/**/actions.ts"],
       "plugins": ["./scripts/lint-rules/shopReadInAction.grit"]
+    },
+    {
+      "includes": ["e2e/visual*.ts"],
+      "plugins": ["./scripts/lint-rules/visualFilter.grit"]
     }
   ],
   "css": {

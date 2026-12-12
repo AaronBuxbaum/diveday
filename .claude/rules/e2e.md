@@ -57,8 +57,8 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **A geometry fix is proven by a capture**, not a class assertion; a rule read from source is a
   `check:repo` guard or a `guards` test, never a unit test beside the component
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
-- **Bound the page, not the capture**: a huge screenshot means the page needs a pager, never a
-  `?filter=` in the spec.
+- **Bound the page, not the capture**: a huge screenshot means the page needs a pager (Biome
+  rule `visualFilter` refuses a `?filter=` in a visual spec).
 - **A trouble state is photographed through a named fact** (`src/test/shop-facts/index.ts`, applied by `POST /api/test/shop`),
   never seeded into the demo shop.
 - **Every route has a spec and a capture**, derived from the path literals in `e2e/`, or a hand

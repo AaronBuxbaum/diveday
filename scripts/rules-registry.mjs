@@ -150,6 +150,7 @@ export const RULE_FILES = {
     "screenshotMask",
     "testBudget",
     "testRoute",
+    "visualFilter",
     "e2e-fixtures",
     "e2e-hygiene",
     "critical-journeys",
