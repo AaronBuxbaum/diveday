@@ -641,6 +641,14 @@ export const gearReservations = pgTable(
       sql`${table.releasedAt} is null or (${table.checkedOutAt} is null and ${table.returnedAt} is null)`,
     ),
     check(
+      "gear_reservations_outcome_on_return",
+      sql`${table.returnOutcome} is null or ${table.returnedAt} is not null`,
+    ),
+    check(
+      "gear_reservations_released_by_on_release",
+      sql`${table.releasedByPersonId} is null or ${table.releasedAt} is not null`,
+    ),
+    check(
       "gear_reservations_one_holder",
       sql`(${table.bookingId} is not null and ${table.personId} is null) or (${table.bookingId} is null and ${table.personId} is not null)`,
     ),
