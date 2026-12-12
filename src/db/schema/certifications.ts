@@ -365,6 +365,8 @@ export const cards = pgTable(
     sameShopKey(table.shopId, table.juniorStatusVerifiedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.listedFromCertificationId, table),
+    uniqueIndex("cards_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -402,6 +404,7 @@ export const certificationJuniorReviews = pgTable(
     ),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.certificationId, cards),
   ],
 );
 

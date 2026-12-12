@@ -111,6 +111,7 @@ export const tripSeries = pgTable(
     // The sweep's own ordering. Without it the nightly pass sorts every
     // still-running series in the deployment on each tick.
     index("trip_series_roll_queue_idx").on(table.lastRolledAt),
+    uniqueIndex("trip_series_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -145,6 +146,7 @@ export const tripSeriesSkips = pgTable(
   (table) => [
     uniqueIndex("trip_series_skips_slot_idx").on(table.seriesId, table.occurrenceDate),
     index("trip_series_skips_shop_idx").on(table.shopId),
+    sameShopKey(table.shopId, table.seriesId, tripSeries),
   ],
 );
 
@@ -307,6 +309,7 @@ export const boats = pgTable(
       "boats_certified_passengers_within_total",
       sql`${table.certifiedPassengers} is null or ${table.certifiedTotalPersons} is null or ${table.certifiedPassengers} <= ${table.certifiedTotalPersons}`,
     ),
+    uniqueIndex("boats_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -353,6 +356,7 @@ export const tripLenses = pgTable(
     uniqueIndex("trip_lenses_shop_slug_key")
       .on(table.shopId, table.slug)
       .where(sql`${table.deletedAt} is null`),
+    uniqueIndex("trip_lenses_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -752,6 +756,10 @@ export const tripsWithDeleted = pgTable(
       sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null)`,
     ),
     sameShopKey(table.shopId, table.courseTeachingNoteByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.boatId, boats),
+    sameShopKey(table.shopId, table.courseId, courses),
+    sameShopKey(table.shopId, table.lensId, tripLenses),
+    sameShopKey(table.shopId, table.seriesId, tripSeries),
   ],
 );
 
@@ -929,6 +937,7 @@ export const executedDives = pgTable(
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.actualSiteId, diveSites),
   ],
 );
 

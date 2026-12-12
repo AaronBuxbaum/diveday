@@ -243,6 +243,7 @@ export const activityEventsAllAudiences = pgTable(
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
     sameShopKey(table.shopId, table.subjectPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 
@@ -370,6 +371,7 @@ export const tripStageEvents = pgTable(
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.diveSiteId, diveSites),
   ],
 );
 

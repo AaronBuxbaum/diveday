@@ -1,20 +1,31 @@
+import { and, eq, sum } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
+import { applyInvoicePaid, createOrder, recordOrderPaymentIntent } from "@/db/money/orders";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { checkoutBookingsOfEitherPurpose, checkoutsOfEitherPurpose } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  collectionEntries,
+  orders,
+} from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 export const DEPOSIT_CENTS = 3_000;
 export const BALANCE_CENTS = 7_000;
 const ACCOUNT = "acct_two_checkouts";
 
 export type CheckoutName = "deposit" | "balance";
+export type BalanceSource = "checkout" | "invoice";
 
 export type SeatPaidTwice = {
   shopId: string;
@@ -25,11 +36,49 @@ export type SeatPaidTwice = {
   refunded: (name: CheckoutName, cumulativeCents: number, on?: AppDb) => Promise<void>;
   failed: (name: CheckoutName, refundId: string, amountCents: number, on?: AppDb) => Promise<void>;
   seat: (on?: AppDb) => ReturnType<typeof getBookingPayment>;
+  refundedOn: (name: CheckoutName, on?: AppDb) => Promise<number>;
+  ledgerOf: (name: CheckoutName, on?: AppDb) => Promise<number>;
+};
+
+const BALANCE_INVOICE = "in_two_balance";
+
+const balanceInvoicing: InvoicingProvider = {
+  async createInvoice(request) {
+    return {
+      status: "created",
+      stripeCustomerId: "cus_two_balance",
+      stripeInvoiceId: BALANCE_INVOICE,
+      stripeStatus: "open",
+      hostedInvoiceUrl: null,
+      invoicePdfUrl: null,
+      totalCents: request.lineItems.reduce((s, i) => s + i.quantity * i.unitAmountCents, 0),
+      taxCents: 0,
+    };
+  },
+  async markInvoicePaidOutOfBand() {
+    return { status: "paid" as const };
+  },
+  async voidInvoice() {
+    return { status: "voided" };
+  },
+  async refundInvoice() {
+    return { status: "failed" };
+  },
+  async retrieveInvoice() {
+    return { status: "failed" };
+  },
+  async resendInvoice() {
+    return { status: "sent" };
+  },
 };
 
 const intentOf = (name: CheckoutName) => `pi_two_${name}`;
 
-export async function seatPaidByTwoCheckouts(db: AppDb, shopId: string): Promise<SeatPaidTwice> {
+export async function seatPaidByTwoCheckouts(
+  db: AppDb,
+  shopId: string,
+  balanceBy: BalanceSource = "checkout",
+): Promise<SeatPaidTwice> {
   await upsertShopStripeAccount(db, shopId, ACCOUNT);
   await setShopStripeAccountStatus(db, ACCOUNT, {
     chargesEnabled: true,
@@ -79,8 +128,12 @@ export async function seatPaidByTwoCheckouts(db: AppDb, shopId: string): Promise
     return checkout;
   };
   const deposit = await open("deposit", DEPOSIT_CENTS);
-  const balance = await open("balance", BALANCE_CENTS);
+  const balance =
+    balanceBy === "checkout"
+      ? await open("balance", BALANCE_CENTS)
+      : await invoiceTheBalance(db, shopId, seated.bookingId);
   const checkouts = { deposit, balance };
+  const byInvoice = (name: CheckoutName) => balanceBy === "invoice" && name === "balance";
   return {
     shopId,
     bookingId: seated.bookingId,
@@ -88,6 +141,18 @@ export async function seatPaidByTwoCheckouts(db: AppDb, shopId: string): Promise
     sessionIds: { deposit: deposit.stripeSessionId, balance: balance.stripeSessionId },
     pay: async (name, on = db) => {
       advanceClock();
+      if (byInvoice(name)) {
+        await applyInvoicePaid(on, {
+          stripeInvoiceId: BALANCE_INVOICE,
+          amountPaidCents: BALANCE_CENTS,
+          expectedAccountId: ACCOUNT,
+        });
+        await recordOrderPaymentIntent(on, {
+          stripeInvoiceId: BALANCE_INVOICE,
+          paymentIntentId: intentOf(name),
+        });
+        return;
+      }
       await markCheckoutPaidBySessionId(
         on,
         checkouts[name].stripeSessionId,
@@ -122,5 +187,52 @@ export async function seatPaidByTwoCheckouts(db: AppDb, shopId: string): Promise
       });
     },
     seat: (on = db) => getBookingPayment(on, shopId, seated.bookingId),
+    refundedOn: async (name, on = db) => {
+      const table = byInvoice(name) ? orders : checkoutsOfEitherPurpose;
+      const [row] = await on
+        .select({ cents: table.refundedCents })
+        .from(table)
+        .where(eq(table.id, checkouts[name].id));
+      return row?.cents ?? 0;
+    },
+    ledgerOf: async (name, on = db) => {
+      const [row] = await on
+        .select({ cents: sum(collectionEntries.amountCents) })
+        .from(collectionEntries)
+        .where(
+          and(
+            eq(collectionEntries.sourceType, byInvoice(name) ? "order" : "checkout"),
+            eq(collectionEntries.sourceId, checkouts[name].id),
+          ),
+        );
+      return Number(row?.cents ?? 0);
+    },
+  };
+}
+
+async function invoiceTheBalance(db: AppDb, shopId: string, bookingId: string) {
+  const [seat] = await db
+    .select({ personId: bookings.personId })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  if (!seat) throw new Error("seat missing");
+  const created = await createOrder(
+    db,
+    {
+      shopId,
+      personId: seat.personId,
+      createdByPersonId: await seededStaffPersonId(db, shopId, SEEDED_OWNER_EMAIL),
+      bookingId,
+      lineItems: [
+        { kind: "trip_fee", description: "Balance", quantity: 1, unitAmountCents: BALANCE_CENTS },
+      ],
+    },
+    balanceInvoicing,
+  );
+  if (!created.ok) throw new Error(`balance not invoiced: ${created.reason}`);
+  return {
+    id: created.order.id,
+    stripeSessionId: BALANCE_INVOICE,
+    totalCents: BALANCE_CENTS,
   };
 }

@@ -216,6 +216,7 @@ export const shopIntegrations = pgTable(
       .on(table.shopId, table.provider)
       .where(sql`${table.deletedAt} is null`),
     index("shop_integrations_shop_status_idx").on(table.shopId, table.status),
+    uniqueIndex("shop_integrations_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -264,6 +265,7 @@ export const integrationEvents = pgTable(
       table.idempotencyKey,
     ),
     index("integration_events_shop_created_idx").on(table.shopId, table.createdAt),
+    uniqueIndex("integration_events_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -296,6 +298,8 @@ export const integrationDeliveries = pgTable(
     ),
     index("integration_deliveries_due_idx").on(table.status, table.nextAttemptAt),
     index("integration_deliveries_shop_created_idx").on(table.shopId, table.createdAt),
+    sameShopKey(table.shopId, table.eventId, integrationEvents),
+    sameShopKey(table.shopId, table.integrationId, shopIntegrations),
   ],
 );
 

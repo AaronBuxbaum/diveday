@@ -66,6 +66,7 @@ export const waiverTemplates = pgTable(
     // real invariant instead of a looser one that could let two different
     // titles both claim "version 2" at the same shop (CR-015).
     uniqueIndex("waiver_templates_shop_version_unique").on(table.shopId, table.version),
+    uniqueIndex("waiver_templates_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -90,6 +91,7 @@ export const waiverMaterialityDecisions = pgTable(
   (table) => [
     index("waiver_materiality_decisions_shop_idx").on(table.shopId, table.templateId),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.templateId, waiverTemplates),
   ],
 );
 
@@ -580,6 +582,8 @@ export const waiverRecords = pgTable(
     sameShopKey(table.shopId, table.movedFromPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.movedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.templateId, waiverTemplates),
+    uniqueIndex("waiver_records_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -643,6 +647,7 @@ export const waiverDrafts = pgTable(
       "waiver_drafts_link_matches_door",
       sql`(${table.door} = 'thread') = (${table.linkId} is null)`,
     ),
+    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),
   ],
 );
 
@@ -689,6 +694,7 @@ export const waiverSealAcknowledgements = pgTable(
       sql`length(btrim(${table.note})) > 0 and length(${table.note}) <= ${sql.raw(String(MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE))}`,
     ),
     sameShopKey(table.shopId, table.acknowledgedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),
   ],
 );
 
@@ -727,6 +733,7 @@ export const waiverDeliveries = pgTable(
     // The delivery webhook's only entry point: an event names a message id.
     index("waiver_deliveries_provider_message_idx").on(table.providerMessageId),
     index("waiver_deliveries_shop_record_idx").on(table.shopId, table.waiverRecordId),
+    sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),
   ],
 );
 

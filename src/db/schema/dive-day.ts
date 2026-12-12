@@ -243,6 +243,8 @@ export const rollCallEventsBothSubjects = pgTable(
     sameShopKey(table.shopId, table.crewPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.retractsEventId, table),
+    uniqueIndex("roll_call_events_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -296,6 +298,7 @@ export const preDepartureChecklistItems = pgTable(
       .on(table.shopId, table.label)
       .where(sql`${table.deletedAt} is null`),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    uniqueIndex("pre_departure_checklist_items_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -359,6 +362,7 @@ export const preDepartureCheckEvents = pgTable(
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.checklistItemId, preDepartureChecklistItems),
   ],
 );
 
@@ -542,6 +546,8 @@ export const boatSnags = pgTable(
     sameShopKey(table.shopId, table.fixedOnTripId, tripsWithDeleted),
     sameShopKey(table.shopId, table.fixedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.notedOnTripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.boatId, boats),
+    sameShopKey(table.shopId, table.checklistItemId, preDepartureChecklistItems),
   ],
 );
 
@@ -857,6 +863,7 @@ export const tripBlowoutDivers = pgTable(
     uniqueIndex("trip_blowout_divers_shop_id_id_unique").on(table.shopId, table.id),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.blowoutId, tripBlowouts),
   ],
 );
 

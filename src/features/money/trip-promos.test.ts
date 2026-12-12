@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { askAnytime, askForDeparture } from "@/db/bookings/interests";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { cards, deals, peopleWithRemoved, shops } from "@/db/schema/index";
+import { cards, deals, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { heldSendPayloadSchema } from "@/lib/messages/held-sends";
@@ -432,9 +432,19 @@ describe("listOutstandingLastMinutePromos", () => {
       .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
       .returning();
     if (!other) throw new Error("setup: shop missing");
-    // A row no writer produces: one shop's deal pointing at another shop's trip.
+    const [theirs] = await db
+      .insert(tripsWithDeleted)
+      .values({
+        shopId: other.id,
+        title: "Their departure",
+        startsAt: openTrip.startsAt,
+        endsAt: openTrip.endsAt,
+        capacity: 4,
+      })
+      .returning();
+    if (!theirs) throw new Error("setup: trip missing");
     await expect(
-      db.update(deals).set({ shopId: other.id }).where(eq(deals.id, outcome.promoId)),
+      db.update(deals).set({ tripId: theirs.id }).where(eq(deals.id, outcome.promoId)),
     ).rejects.toMatchObject({ cause: { constraint: "deals_shop_trip_fk" } });
   });
 

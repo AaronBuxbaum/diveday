@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
-import { cards, peopleWithRemoved, shops } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -184,13 +185,9 @@ describe("agencyCheckAction", () => {
    */
   it("refuses another shop's diver and card, under either shop's slug", async () => {
     const { db } = await context();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Reef Runners", slug: "reef-runners-agency", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("failed to insert a shop");
-    const theirDiver = await diver(db, otherShop.id, "Lena Ortiz");
-    const theirCard = await pendingCard(db, otherShop.id, theirDiver);
+    const { shop: theirShop } = await otherShop(db);
+    const theirDiver = await diver(db, theirShop.id, "Lena Ortiz");
+    const theirCard = await pendingCard(db, theirShop.id, theirDiver);
 
     expect(await agencyCheckAction(theirDiver, null, check(theirCard.id, NAUI_PAGE))).toEqual({
       ok: false,
@@ -694,13 +691,9 @@ describe("addAgencyListedCardsAction", () => {
       await addAgencyListedCardsAction(stranger, null, add(card.id, LISTING, ["deep"])),
     ).toEqual({ ok: false });
 
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Reef Runners", slug: "reef-runners-listed", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("failed to insert a shop");
-    const theirDiver = await diver(db, otherShop.id, "Lena Ortiz");
-    const theirCard = await pendingCard(db, otherShop.id, theirDiver, {
+    const { shop: theirShop } = await otherShop(db);
+    const theirDiver = await diver(db, theirShop.id, "Lena Ortiz");
+    const theirCard = await pendingCard(db, theirShop.id, theirDiver, {
       status: "verified",
       agencyCheckedAt: new Date("2026-10-01T00:00:00Z"),
     });

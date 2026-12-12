@@ -1,5 +1,13 @@
 import { getColumnTable, getTableName, sql } from "drizzle-orm";
-import { check, foreignKey, type PgColumn, timestamp } from "drizzle-orm/pg-core";
+import {
+  type CheckBuilder,
+  check,
+  type ForeignKeyBuilder,
+  foreignKey,
+  type IndexBuilder,
+  type PgColumn,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -23,6 +31,8 @@ export function checkpointKnown(name: string, checkpoint: PgColumn) {
 }
 
 const POSTGRES_NAME_LIMIT = 63;
+
+export type TableExtras = (IndexBuilder | CheckBuilder | ForeignKeyBuilder)[];
 
 export function sameShopKey(
   shopId: PgColumn,

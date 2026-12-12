@@ -20,6 +20,7 @@ import { compareMarkOrder, type RollCallRecord } from "@/lib/boarding/roll-call"
 import {
   canonicalRollCallEvidenceId,
   causalScopeAllowsObservation,
+  inStatementOrder,
   type RollCallCausalContext,
   type RollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
@@ -667,7 +668,7 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
         ...(e.causalFrontier ?? [canonicalRollCallEvidenceId(e)]),
       ]),
     ];
-    const evidence = rows.flatMap(({ event, recorder }) =>
+    const evidence = rows.toSorted(inStatementOrder).flatMap(({ event, recorder }) =>
       ids.includes(canonicalRollCallEvidenceId(event))
         ? [
             {
@@ -729,8 +730,6 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
       evidence,
     });
   }
-  // The same selected-day and carry fold as the crew's former separate read,
-  // using the event set already read for this tenant/trip's causal context.
   const crewView = manifestRollCallView(
     rows
       .filter(({ event }) => event.subjectKind === "crew")

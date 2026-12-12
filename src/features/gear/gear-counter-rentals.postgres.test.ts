@@ -9,11 +9,11 @@ import {
   gearReservations,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
 import { createCounterRental } from "./gear-counter-rentals";
 
@@ -40,15 +40,7 @@ const TODAY = "2099-08-31";
 
 async function counterShop(db: AppDb, people_: number) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `Counter Race Divers ${suffix}`,
-      slug: `counter-race-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, `counter-race-${suffix}`);
   const item = await createGearItem(db, { shopId: shop.id, kind: "bcd", label: "BCD #1" });
   if (!item.ok) throw new Error(`gear item refused: ${item.reason}`);
   const personIds: string[] = [];

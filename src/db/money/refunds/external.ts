@@ -5,7 +5,7 @@ import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import { awaitingStripeReconciliation } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { checkoutsThatPaidSeat, paidAlongsidePointer } from "@/db/money/seat-checkouts";
+import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
@@ -269,7 +269,7 @@ async function heldAlongsideAnotherCheckout(
   if (!bookingId || party.length > 0) return [];
   const seat = await getBookingPayment(tx, checkout.shopId, bookingId);
   if (!seat || !isCapturedPaymentStatus(seat.status)) return [];
-  const paidBy = await checkoutsThatPaidSeat(tx, checkout.shopId, bookingId);
+  const paidBy = await sourcesThatPaidSeat(tx, checkout.shopId, bookingId);
   return paidAlongsidePointer(paidBy, checkout.id, seat.providerRef) ? [seat] : [];
 }
 

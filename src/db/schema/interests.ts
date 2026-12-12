@@ -267,6 +267,9 @@ export const interests = pgTable(
     sameShopKey(table.shopId, table.charterQuotedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.courseId, courses),
+    sameShopKey(table.shopId, table.parentInterestId, table),
+    sameShopKey(table.shopId, table.promoId, deals),
   ],
 );
 

@@ -393,6 +393,7 @@ export const diveSites = pgTable(
     // and only the name half was indexed (DATA-L6).
     index("dive_sites_location_trgm_idx").using("gin", sql`${table.locationName} gin_trgm_ops`),
     sameShopKey(table.shopId, table.planningNoteByPersonId, peopleWithRemoved),
+    uniqueIndex("dive_sites_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -503,7 +504,10 @@ export const diveSiteCreatures = pgTable(
      */
     position: integer("position").notNull().default(0),
   },
-  (table) => [index("dive_site_creatures_site_idx").on(table.diveSiteId)],
+  (table) => [
+    index("dive_site_creatures_site_idx").on(table.diveSiteId),
+    sameShopKey(table.shopId, table.diveSiteId, diveSites),
+  ],
 );
 
 /**
@@ -550,6 +554,7 @@ export const marineLifeRequests = pgTable(
   (table) => [
     index("marine_life_requests_created_idx").on(table.createdAt),
     sameShopKey(table.shopId, table.requestedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.diveSiteId, diveSites),
   ],
 );
 

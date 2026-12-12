@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { unseededTestDb } from "@/test/db";
-import { UNSCOPED_FOREIGN_KEYS } from "./tenant-keys.pending";
 
 describe("a shop's row points only at the same shop's rows", () => {
   it("scopes every foreign key between two shop-owned tables by shop_id", async () => {
@@ -29,6 +28,6 @@ describe("a shop's row points only at the same shop's rows", () => {
         )
       order by 1
     `);
-    expect(result.rows.map((row) => row.key)).toEqual(UNSCOPED_FOREIGN_KEYS);
+    expect(result.rows.map((row) => row.key)).toEqual([]);
   });
 });

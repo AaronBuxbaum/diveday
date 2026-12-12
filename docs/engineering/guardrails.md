@@ -96,9 +96,9 @@ These are the holes. Each is something a person would otherwise have to catch.
    is swept), and a function whose type cannot be read is called with arguments written by hand
    (`src/test/cross-shop/hand-filled.ts`, the notification senders). After a write as the second
    shop it also counts that shop's rows whose foreign key points at the first shop's (a leak by
-   insert); a writer that ties a row to whatever id it is handed is named, with the reason its
-   callers cannot pass another shop's, in `src/test/cross-shop/caller-checked-links.ts`. That check
-   reads single-column foreign keys only. It cannot see a count or a yes/no worked out over another
+   insert). Between two tables that carry `shop_id` the database refuses such a row outright: every
+   foreign key between them names the shop (`src/db/schema/tenant-keys.test.ts` reads the catalog and
+   fails on one that does not). That check reads single-column foreign keys only. It cannot see a count or a yes/no worked out over another
    shop's rows, a leak through a route, a server action or a link that skips `src/db`, or a foreign
    value it neither marked nor knows the id of. Those rely on the staff-page scan, the
    end-to-end tenant test and the risk card's "mentions the shop in fewer places" signal. There is

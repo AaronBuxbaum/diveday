@@ -4,7 +4,11 @@ import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { checkoutsThatPaidSeat, paidAlongsidePointer } from "@/db/money/seat-checkouts";
+import {
+  heldOnCheckouts,
+  paidAlongsidePointer,
+  sourcesThatPaidSeat,
+} from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order, PaymentStatus } from "@/db/schema/index";
@@ -208,11 +212,14 @@ async function reverseOnOrder(
     if (current.bookingId) {
       const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
       const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
+      const checkouts = await heldOnCheckouts(tx, current.shopId, current.bookingId, {
+        orderId: current.id,
+      });
       await setBookingPayment(tx, {
         shopId: current.shopId,
         bookingId: current.bookingId,
-        status,
-        amountCents: amountPaidCents + manualHeldCents,
+        status: checkouts.refundedCents > 0 ? "partly_refunded" : status,
+        amountCents: amountPaidCents + manualHeldCents + checkouts.heldCents,
         manualHeldCents,
         method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
         currency: current.currency,
@@ -371,7 +378,7 @@ async function reverseOnCheckout(
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
-      const paidBy = await checkoutsThatPaidSeat(tx, current.shopId, coveredIds[0]);
+      const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&

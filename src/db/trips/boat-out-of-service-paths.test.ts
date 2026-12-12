@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { boats, shops, tripSeriesSkips, trips, tripsWithDeleted } from "@/db/schema";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { refusedBy } from "@/test/other-shop";
 import {
   createTrip,
   createTripSeriesOrRefusal,
@@ -155,25 +156,19 @@ describe("moveTrip onto a hull in the yard", () => {
     expect((await moveTrip(db, shop.id, trip.id, morning(12, 7))).ok).toBe(true);
   });
 
-  // Attacker review: a row holding another shop's hull reads no window, and
-  // the guard must not take that for a clear one.
-  it("refuses to move a departure whose hull this shop does not own", async () => {
-    const { db, shop, trip } = await hullInTheYard();
+  it("cannot hold another shop's hull: the database refuses it", async () => {
+    const { db, trip } = await hullInTheYard();
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Reef", slug: "other-reef-out-of-service", timezone: TZ })
       .returning();
     if (!other) throw new Error("other shop insert failed");
     const foreign = await createBoat(db, other.id, "Their hull", 12);
-    await db
-      .update(tripsWithDeleted)
-      .set({ boatId: foreign.id })
-      .where(eq(tripsWithDeleted.id, trip.id));
-    expect(await moveTrip(db, shop.id, trip.id, morning(12, 20))).toEqual({
-      ok: false,
-      reason: "boat_out_of_service",
-      on: "2030-12-20",
-    });
+    await refusedBy(
+      db,
+      "trips_boat_id_fk",
+      sql`update trips set boat_id = ${foreign.id} where id = ${trip.id}`,
+    );
   });
 
   it("leaves a departure with no boat alone", async () => {
