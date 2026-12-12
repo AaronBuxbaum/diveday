@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { accountSessions } from "./accounts";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { shops } from "./core";
 import { userAccounts } from "./user-accounts";
 
@@ -61,5 +61,6 @@ export const accountPasskeyChallenges = pgTable(
       "account_passkey_challenges_binding",
       sql`(${table.ceremony} = 'sign-in' and ${table.userAccountId} is null and ${table.accountSessionId} is null and ${table.shopId} is null and ${table.purpose} is null) or (${table.ceremony} in ('register', 'step-up') and ${table.userAccountId} is not null and ${table.accountSessionId} is not null and ${table.shopId} is not null and ((${table.ceremony} = 'register' and ${table.purpose} is null) or (${table.ceremony} = 'step-up' and ${table.purpose} is not null and ${table.purpose} in ('money', 'export', 'backup', 'security'))))`,
     ),
+    sameShopKey(table.shopId, table.accountSessionId, accountSessions),
   ],
 );

@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { shops } from "./core";
 
 /**
@@ -58,6 +58,7 @@ export const claudeUsage = pgTable(
     index("claude_usage_shop_created_at_idx").on(table.shopId, table.createdAt),
     // The platform guardrail's sum and the retention prune: every shop, by age.
     index("claude_usage_created_at_idx").on(table.createdAt),
+    uniqueIndex("claude_usage_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -104,6 +105,7 @@ export const claudeCallContent = pgTable(
     index("claude_call_content_shop_created_at_idx").on(table.shopId, table.createdAt),
     // The retention prune.
     index("claude_call_content_created_at_idx").on(table.createdAt),
+    sameShopKey(table.shopId, table.usageId, claudeUsage),
   ],
 );
 

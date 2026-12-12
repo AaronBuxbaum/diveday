@@ -158,6 +158,7 @@ export const deals = pgTable(
       sql`${table.tripId} is null or (${table.expiresAt} is not null and ${table.maxRedemptions} is not null and ${table.startsAt} is null and ${table.status} <> 'disabled' and ${table.scope} = 'all' and ${table.description} is null)`,
     ),
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    uniqueIndex("deals_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -214,6 +215,7 @@ export const divePackages = pgTable(
     check("dive_packages_dive_count_positive", sql`${table.diveCount} > 0`),
     check("dive_packages_price_positive", sql`${table.priceCents} > 0`),
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    uniqueIndex("dive_packages_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -285,6 +287,8 @@ export const divePackageEntitlements = pgTable(
     ),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.orderId, orders),
+    sameShopKey(table.shopId, table.packageId, divePackages),
   ],
 );
 
@@ -808,6 +812,7 @@ export const orders = pgTable(
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("orders_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -850,6 +855,7 @@ export const packageGifts = pgTable(
     // The shop tick's read: gifts still to send.
     index("package_gifts_unsent_idx").on(table.sendOn).where(sql`${table.sentAt} is null`),
     sameShopKey(table.shopId, table.recipientPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 
@@ -1103,6 +1109,8 @@ export const checkoutsOfEitherPurpose = pgTable(
       .on(table.createdAt)
       .where(sql`${table.status} = 'pending' and ${table.abandonedRecoverySentAt} is null`),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.dealId, deals),
+    uniqueIndex("booking_checkouts_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -1152,6 +1160,7 @@ export const checkoutBookingsOfEitherPurpose = pgTable(
       sql`${table.tripCents} is null or ${table.tripCents} >= 0`,
     ),
     sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose),
   ],
 );
 
@@ -1228,6 +1237,8 @@ export const paymentDisputes = pgTable(
       "payment_disputes_one_target",
       sql`(${table.orderId} is null) <> (${table.checkoutId} is null)`,
     ),
+    sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 
@@ -1334,6 +1345,8 @@ export const stripeRefundFailures = pgTable(
     ),
     check("stripe_refund_failures_status", sql`${table.refundStatus} in ('failed', 'canceled')`),
     sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 
@@ -1359,6 +1372,8 @@ export const orderLineItems = pgTable(
     index("order_line_items_order_idx").on(table.orderId),
     check("order_line_items_quantity_positive", sql`${table.quantity} > 0`),
     check("order_line_items_unit_amount_nonnegative", sql`${table.unitAmountCents} >= 0`),
+    sameShopKey(table.shopId, table.orderId, orders),
+    sameShopKey(table.shopId, table.packageId, divePackages),
   ],
 );
 
@@ -1481,6 +1496,9 @@ export const paymentOperationIntents = pgTable(
     ),
     sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
     sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose),
+    sameShopKey(table.shopId, table.dealId, deals),
+    sameShopKey(table.shopId, table.orderId, orders),
   ],
 );
 

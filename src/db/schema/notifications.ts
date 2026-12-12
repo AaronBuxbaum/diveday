@@ -196,6 +196,7 @@ export const notificationDeliveries = pgTable(
     // The webhook's only entry point: an event names the provider's message id.
     index("notification_deliveries_provider_message_idx").on(table.providerMessageId),
     sameShopKey(table.shopId, table.bookingId, bookings),
+    uniqueIndex("notification_deliveries_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -542,6 +543,8 @@ export const inboundMessages = pgTable(
     ),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.inReplyToDeliveryId, notificationDeliveries),
+    uniqueIndex("inbound_messages_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -605,6 +608,7 @@ export const staffReplies = pgTable(
     index("staff_replies_inbound_message_idx").on(table.inboundMessageId),
     sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.inboundMessageId, inboundMessages),
   ],
 );
 

@@ -56,6 +56,7 @@ export const safetyDrills = pgTable(
     index("safety_drills_recorded_by_person_id_idx").on(table.recordedByPersonId),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    uniqueIndex("safety_drills_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -81,5 +82,6 @@ export const safetyDrillParticipants = pgTable(
     uniqueIndex("safety_drill_participants_drill_person_unique").on(table.drillId, table.personId),
     index("safety_drill_participants_person_id_idx").on(table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.drillId, safetyDrills),
   ],
 );

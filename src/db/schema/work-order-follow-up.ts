@@ -126,6 +126,9 @@ export const customerGearNotices = pgTable(
     index("customer_gear_notices_person_idx").on(table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
+    sameShopKey(table.shopId, table.workOrderEventId, workOrderEvents),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
   ],
 );
 
@@ -158,6 +161,8 @@ export const workOrderBills = pgTable(
     index("work_order_bills_work_order_idx").on(table.workOrderId, table.seq),
     index("work_order_bills_shop_idx").on(table.shopId),
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.orderId, orders),
+    sameShopKey(table.shopId, table.workOrderId, workOrders),
   ],
 );
 
@@ -188,6 +193,7 @@ export const customerGearReminderSettings = pgTable(
       .on(table.shopId)
       .where(sql`${table.remindersOffAt} is not null`),
     sameShopKey(table.shopId, table.changedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.customerGearItemId, customerGearItems),
   ],
 );
 
