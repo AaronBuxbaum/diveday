@@ -262,11 +262,18 @@ export function refundOnCancellation(
   paidCents: number,
   now: Date,
 ): RefundDecision {
+  const outcome = cancellationWindowOutcome(trip, now);
+  if (outcome !== "refund") return { refundCents: 0, outcome };
+  return { refundCents: Math.max(0, Math.trunc(paidCents)), outcome };
+}
+
+export function cancellationWindowOutcome(
+  trip: CancellationTrip,
+  now: Date,
+): RefundDecision["outcome"] {
   const deadline = cancellationDeadline(trip);
-  if (deadline === null) return { refundCents: 0, outcome: "no_policy" };
-  if (now >= deadline) return { refundCents: 0, outcome: "forfeit" };
-  const refundCents = Math.max(0, Math.trunc(paidCents));
-  return { refundCents, outcome: "refund" };
+  if (deadline === null) return "no_policy";
+  return now >= deadline ? "forfeit" : "refund";
 }
 
 /**

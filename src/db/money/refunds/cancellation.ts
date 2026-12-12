@@ -28,7 +28,7 @@ import {
   checkoutRefundKey,
   enqueueCheckoutIntegrationEvent,
 } from "@/db/shop-setup/integration-events";
-import { refundOnCancellation } from "@/lib/money/deposits";
+import { cancellationWindowOutcome, refundOnCancellation } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -437,11 +437,9 @@ export async function refundBookingOnCancellation(
         return { proceed: false, outcome: { status: "manual", reason: "turned_away" } };
       }
 
-      const decision = refundOnCancellation(row.trip, payment.amountCents ?? 0, now);
-      if (decision.outcome === "no_policy") {
-        return { proceed: false, outcome: { status: "no_policy" } };
-      }
-      if (decision.outcome === "forfeit") return { proceed: false, outcome: { status: "forfeit" } };
+      const window = cancellationWindowOutcome(row.trip, now);
+      if (window === "no_policy") return { proceed: false, outcome: { status: "no_policy" } };
+      if (window === "forfeit") return { proceed: false, outcome: { status: "forfeit" } };
 
       // A refund is owed. Only a Stripe-captured payment can be auto-reversed
       // here; a counter/cash mark (provider not "stripe", commonly with no
@@ -450,6 +448,10 @@ export async function refundBookingOnCancellation(
       if (payment.provider !== "stripe" || !payment.providerRef) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
+      if (payment.amountCents === null) {
+        throw new Error("A captured Stripe payment names no amount");
+      }
+      const decision = refundOnCancellation(row.trip, payment.amountCents, now);
       if (decision.refundCents <= 0) {
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
       }
