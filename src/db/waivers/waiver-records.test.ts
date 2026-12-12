@@ -13,7 +13,7 @@ import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test
 import {
   answerMedicalReferral,
   eraseWaiverGuardianEmail,
-  eraseWaiverRecord,
+  eraseWaiverRecordsOf,
   forgetWaiverMessageIds,
   issueWaiverRecord,
   markWaiverStarted,
@@ -147,7 +147,11 @@ describe("issuing and signing a waiver record", () => {
       medicalReviewRequired: false,
       completedAt: now,
     };
-    expect(await signPendingWaiver(db, key(id), signature)).toEqual({ id, status: "completed" });
+    expect(await signPendingWaiver(db, key(id), signature)).toMatchObject({
+      id,
+      status: "completed",
+      signedName: "Model Diver",
+    });
     expect(await signPendingWaiver(db, key(id), signature)).toBeUndefined();
     expect(await markWaiverStarted(db, key(id), now)).toBeUndefined();
   });
@@ -404,30 +408,36 @@ describe("moving and refiling waiver records", () => {
 });
 
 describe("erasing a waiver record", () => {
-  it("strips the diver's words and supersedes only a record still waiting to be signed", async () => {
-    const { db, key, issue, seatOne, seatTwo } = await world();
+  it("strips every record of the diver and supersedes only one still waiting to be signed", async () => {
+    const { db, shop, issue, seatOne, seatTwo } = await world();
+    const old = await issue(seatOne);
+    await supersedeLiveWaivers(db, { shopId: shop.id, bookingIds: [seatOne.bookingId] }, later);
     const pending = await issue(seatOne);
-    const erased = await eraseWaiverRecord(db, key(pending), {
-      now,
-      actorPersonId: seatTwo.personId,
+    const erased = await eraseWaiverRecordsOf(
+      db,
+      { shopId: shop.id, personId: seatOne.personId },
+      { now, actorPersonId: seatTwo.personId },
+    );
+    expect(erased.find((row) => row.id === pending)).toMatchObject({
+      supersededAt: now,
+      anonymizedAt: now,
+      signedName: null,
     });
-    expect(erased).toMatchObject({ supersededAt: now, anonymizedAt: now, signedName: null });
+    expect(erased.find((row) => row.id === old)).toMatchObject({
+      supersededAt: later,
+      anonymizedAt: now,
+    });
     const signed = await issue(seatTwo);
     await asMedicalReview(db, signed);
-    const kept = await eraseWaiverRecord(db, key(signed), {
-      now,
-      actorPersonId: null,
-    });
-    expect(kept).toMatchObject({ supersededAt: null, anonymizedAt: now });
-    const old = await issue(seatOne);
-    await supersedeLiveWaivers(
+    const kept = await eraseWaiverRecordsOf(
       db,
-      { shopId: (await rowOf(db, old)).shopId, bookingIds: [seatOne.bookingId] },
-      later,
+      { shopId: shop.id, personId: seatTwo.personId },
+      { now, actorPersonId: null },
     );
-    expect(
-      (await eraseWaiverRecord(db, key(old), { now, actorPersonId: null }))?.supersededAt,
-    ).toEqual(later);
+    expect(kept.find((row) => row.id === signed)).toMatchObject({
+      supersededAt: null,
+      anonymizedAt: now,
+    });
   });
 
   it("erases a guardian's address and stamps who did it", async () => {

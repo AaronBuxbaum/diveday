@@ -1232,19 +1232,12 @@ async function completeWaiverLocked(
     // is now what was signed, and a draft of a signed release is a second copy
     // of personal and medical data with no reader.
     await clearWaiverDrafts(db, state.record.shopId, [saved.id]);
-    const [signedRecord] = await db
-      .select()
-      .from(waiverRecords)
-      .where(eq(waiverRecords.id, saved.id))
-      .limit(1);
-    if (signedRecord) {
-      const sealed = {
-        ...signedRecord,
-        integrityHash: computeWaiverIntegrityHash(signedRecord),
-        integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
-      };
-      await sealWaiverRecord(db, recordKeyOf(signedRecord), sealed, now);
-    }
+    const sealed = {
+      ...saved,
+      integrityHash: computeWaiverIntegrityHash(saved),
+      integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
+    };
+    await sealWaiverRecord(db, recordKeyOf(saved), sealed, now);
     if (input.emergencyContact) {
       if (state.record.bookingId) {
         await saveEmergencyContact(db, state.record.bookingId, input.emergencyContact);

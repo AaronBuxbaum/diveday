@@ -7,7 +7,7 @@ import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test
 import {
   answerMedicalReferral,
   eraseWaiverGuardianEmail,
-  eraseWaiverRecord,
+  eraseWaiverRecordsOf,
   issueWaiverRecord,
   markWaiverStarted,
   recordDiverMedicalForm,
@@ -115,7 +115,13 @@ describe("a waiver record id from another shop writes nothing", () => {
       now,
     });
     await eraseWaiverGuardianEmail(db, elsewhere, { actorPersonId: staff, now, written: sealed });
-    expect(await eraseWaiverRecord(db, elsewhere, { now, actorPersonId: staff })).toBeUndefined();
+    expect(
+      await eraseWaiverRecordsOf(
+        db,
+        { shopId: OTHER_SHOP, personId: before.personId },
+        { now, actorPersonId: staff },
+      ),
+    ).toEqual([]);
 
     expect(await rowOf(db, before.id)).toEqual(before);
   });

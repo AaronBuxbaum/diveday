@@ -394,7 +394,7 @@ export function partySeatGoesWithLead(seat: {
  */
 export async function previewPartyCancel(
   db: DbExecutor,
-  input: { shopId: string; leadBookingId: string; now?: Date },
+  input: { shopId: string; leadBookingId: string; now: Date },
 ): Promise<{ goes: number; stays: number }> {
   const [lead] = await db
     .select({ tripId: bookings.tripId, partyLeadBookingId: bookings.partyLeadBookingId })
@@ -423,7 +423,7 @@ export async function previewPartyCancel(
   const atSea = await aboardAtSeaBookingIds(db, {
     shopId: input.shopId,
     tripId: lead.tripId,
-    now: input.now ?? nowDate(),
+    now: input.now,
     bookingIds: seats.map((seat) => seat.id),
   });
   const goes = seats.filter((seat) => partySeatGoesWithLead(seat) && !atSea.has(seat.id)).length;

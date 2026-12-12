@@ -10,7 +10,7 @@ import {
   waiverSealAcknowledgements,
 } from "@/db/schema/index";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
-import { eraseWaiverRecord, recordKeyOf, sealWaiverRecord } from "@/db/waivers/waiver-records";
+import { eraseWaiverRecordsOf, recordKeyOf, sealWaiverRecord } from "@/db/waivers/waiver-records";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import {
@@ -60,13 +60,19 @@ export async function scrubWaiverRecords(
     // The signed doctor's form the diver sent and nobody has answered yet:
     // the same document, a step earlier.
     await retire("waiver_document", record.diverMedicalFormUrl);
+  }
 
-    const stripped = await eraseWaiverRecord(tx, recordKeyOf(record), {
-      now,
-      actorPersonId: ctx.actorPersonId,
-    });
-    if (!stripped) throw new Error("anonymizeDiver: waiver strip returned no row");
-
+  const sealedBeforeStrip = new Set(
+    waiverRows
+      .filter((record) => verifyWaiverIntegrity(record) === "valid")
+      .map((record) => record.id),
+  );
+  const strippedRows = await eraseWaiverRecordsOf(
+    tx,
+    { shopId, personId },
+    { now, actorPersonId: ctx.actorPersonId },
+  );
+  for (const stripped of strippedRows) {
     // Only a record whose seal verified before the strip is re-sealed. A record
     // that was never sealed (a pending link) stays unsealed: minting a seal here
     // would manufacture assurance the original signing never had. A record whose
@@ -74,14 +80,13 @@ export async function scrubWaiverRecords(
     // tampered rather than having the edit laundered by a fresh seal — the same
     // rule `refileWaiverRecords` follows. Either way the row's cached verdict
     // is re-written from the row as it now stands.
-    const sealed =
-      verifyWaiverIntegrity(record) === "valid"
-        ? {
-            ...stripped,
-            integrityHash: computeWaiverIntegrityHash(stripped, WAIVER_INTEGRITY_VERSION_ERASED),
-            integrityVersion: WAIVER_INTEGRITY_VERSION_ERASED,
-          }
-        : stripped;
+    const sealed = sealedBeforeStrip.has(stripped.id)
+      ? {
+          ...stripped,
+          integrityHash: computeWaiverIntegrityHash(stripped, WAIVER_INTEGRITY_VERSION_ERASED),
+          integrityVersion: WAIVER_INTEGRITY_VERSION_ERASED,
+        }
+      : stripped;
     await sealWaiverRecord(tx, recordKeyOf(stripped), sealed, now);
   }
 
