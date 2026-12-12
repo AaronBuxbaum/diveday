@@ -170,3 +170,7 @@ Refuses `runBounded`, `readBounded`, `runBoundedAsync` or `captureBoundedAsync` 
 ## testBudget
 
 Refuses `test.slow()` and `test.setTimeout()` inside the body of one `test(…)` in `e2e/**/*.spec.ts`. The later call replaces the first, so a test carrying both states two budgets and keeps one; the CI shard summary judges each test against the budget it actually ran with (`scripts/e2e-budget-report.mjs`). Tests: `scripts/lint-rules/testBudget.test.mjs`.
+
+## noFocusedTests
+
+Biome's own `suspicious/noFocusedTests`, raised from a warning to an error: an `it.only`, `test.only` or `describe.only` left in a unit test, a script test or a spec makes the file run only that case, so every other test in it passes by not running. Tests: `scripts/lint-rules/noFocusedTests.test.mjs`.
