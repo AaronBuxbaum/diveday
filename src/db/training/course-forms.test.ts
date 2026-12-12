@@ -2,7 +2,6 @@ import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import type { AppDb } from "@/db/client";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import {
@@ -13,7 +12,6 @@ import {
   courses,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -32,6 +30,7 @@ import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   attachStandardCourseForms,
   courseFormResignImpact,
@@ -260,15 +259,15 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
     const other = await otherShop(ctx.db);
     expect(
       await attachStandardCourseForms(ctx.db, {
-        shopId: other.id,
+        shopId: other.shop.id,
         courseId: ctx.seat.courseId,
         titles: [AGENCY_TITLE],
       }),
     ).toEqual({ created: 0, attached: 0 });
-    expect(await listCourseForms(ctx.db, other.id)).toEqual([]);
-    expect(await courseFormsAwaitingTextByCourse(ctx.db, other.id, [ctx.seat.courseId])).toEqual(
-      new Map(),
-    );
+    expect(await listCourseForms(ctx.db, other.shop.id)).toEqual([]);
+    expect(
+      await courseFormsAwaitingTextByCourse(ctx.db, other.shop.id, [ctx.seat.courseId]),
+    ).toEqual(new Map());
   });
 
   /** Seeded Open Water, with an older template baseline so a sync has something to pull. */
@@ -357,14 +356,6 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
   });
 });
 
-async function otherShop(db: AppDb) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef-forms", timezone: "America/New_York" })
-    .returning();
-  if (!other) throw new Error("other shop insert failed");
-  return other;
-}
 describe("course forms — authoring (in-memory PGlite)", () => {
   it("versions a form by insertion and writes nothing for the same words", async () => {
     const ctx = await courseContext();
@@ -401,21 +392,21 @@ describe("course forms — authoring (in-memory PGlite)", () => {
 
     expect(
       await recordCourseFormVersion(ctx.db, {
-        shopId: other.id,
+        shopId: other.shop.id,
         formId: form.id,
         title: "Hijacked",
         body: BODY,
         actorPersonId: ctx.staff.id,
       }),
     ).toEqual({ ok: false, reason: "not_found" });
-    expect(await deleteCourseForm(ctx.db, { shopId: other.id, formId: form.id })).toBe(false);
-    expect(await listCourseForms(ctx.db, other.id)).toEqual([]);
+    expect(await deleteCourseForm(ctx.db, { shopId: other.shop.id, formId: form.id })).toBe(false);
+    expect(await listCourseForms(ctx.db, other.shop.id)).toEqual([]);
 
     const foreign = await createCourseForm(ctx.db, {
-      shopId: other.id,
+      shopId: other.shop.id,
       title: "Other shop form",
       body: BODY,
-      actorPersonId: ctx.staff.id,
+      actorPersonId: other.person.id,
     });
     expect(
       await setCourseFormRequirements(ctx.db, {
@@ -429,7 +420,7 @@ describe("course forms — authoring (in-memory PGlite)", () => {
     expect(
       await setCourseFormRequirements(ctx.db, {
         mayNarrow: true,
-        shopId: other.id,
+        shopId: other.shop.id,
         courseId: ctx.seat.courseId,
         formIds: [foreign.id],
       }),
@@ -572,7 +563,7 @@ describe("course forms — signing and readiness (in-memory PGlite)", () => {
       reason: "invalid_signature",
     });
     const other = await otherShop(ctx.db);
-    expect(await signCourseForm(ctx.db, { ...base, shopId: other.id })).toEqual({
+    expect(await signCourseForm(ctx.db, { ...base, shopId: other.shop.id })).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -677,7 +668,7 @@ describe("course forms — signing and readiness (in-memory PGlite)", () => {
     const other = await otherShop(ctx.db);
     expect(
       await recordPaperCourseForm(ctx.db, {
-        shopId: other.id,
+        shopId: other.shop.id,
         bookingId: ctx.seat.bookingId,
         formId: form.id,
         recordedByPersonId: ctx.staff.id,

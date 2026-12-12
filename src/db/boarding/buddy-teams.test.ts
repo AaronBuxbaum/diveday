@@ -93,7 +93,7 @@ describe("buddy teams (in-memory PGlite)", () => {
 
   it("takes a crew member as a member, and puts the team on their row too", async () => {
     const { db, shop, trip, a, b, staff } = await buddyContext();
-    await assignCrew(db, trip.id, staff.id);
+    await assignCrew(db, shop.id, trip.id, staff.id);
     expect(
       await formBuddyTeam(db, {
         shopId: shop.id,
@@ -117,7 +117,7 @@ describe("buddy teams (in-memory PGlite)", () => {
 
   it("lets one crew member lead several teams, where a diver may join only one", async () => {
     const { db, shop, trip, a, b, c, staff } = await buddyContext();
-    await assignCrew(db, trip.id, staff.id);
+    await assignCrew(db, shop.id, trip.id, staff.id);
     const base = { shopId: shop.id, tripId: trip.id, recordedByPersonId: staff.id };
     expect(
       await formBuddyTeam(db, { ...base, members: [diver(a.booking.id), crew(staff.id)] }),
@@ -497,7 +497,7 @@ describe("buddy teams (in-memory PGlite)", () => {
    */
   it("numbers the teams by their members' names, not by whichever pair uuid sorted higher", async () => {
     const { db, shop, trip, a, b, c, staff } = await buddyContext();
-    await assignCrew(db, trip.id, staff.id);
+    await assignCrew(db, shop.id, trip.id, staff.id);
     const base = { shopId: shop.id, tripId: trip.id, recordedByPersonId: staff.id };
 
     const alphas = await formBuddyTeam(db, {
@@ -780,7 +780,7 @@ describe("buddy teams (in-memory PGlite)", () => {
 
   it("raises the split on a diver whose divemaster has not come back", async () => {
     const { db, shop, trip, a, staff } = await buddyContext();
-    await assignCrew(db, trip.id, staff.id);
+    await assignCrew(db, shop.id, trip.id, staff.id);
     await formBuddyTeam(db, {
       shopId: shop.id,
       tripId: trip.id,

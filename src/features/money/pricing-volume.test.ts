@@ -14,10 +14,8 @@ import { unseededTestDb } from "@/test/db";
 import {
   billableWindow,
   closePricingMonth,
-  collectionCurrencies,
   latestPricingStatement,
   markPricingStatementReported,
-  meterIdentifier,
   pricingMonthsToClose,
   processedVolumeCents,
 } from "./pricing-volume";
@@ -177,21 +175,6 @@ describe("recorded collection volume", () => {
       new Date("2031-10-02T12:01:00Z"),
     );
   });
-  it("never guesses an exchange rate or rewrites a source's currency", async () => {
-    const f = await fixture();
-    await f.hold(5_000, "2031-06-15T12:00:00Z", { currency: "jpy" });
-    expect(await collectionCurrencies(f.db, f.shop.id)).toEqual(["jpy", "usd"]);
-    expect(await f.close(JUNE, 300, null, "jpy")).toMatchObject({
-      currency: "jpy",
-      volumeCents: 5_000,
-      feeCents: 150,
-    });
-    expect(await f.close(JUNE)).toMatchObject({ currency: "usd", volumeCents: 0, feeCents: 0 });
-    await expect(f.hold(6_000, "2031-07-15T12:00:00Z")).rejects.toThrow(
-      "collection_ledger_currency_changed",
-    );
-    expect(meterIdentifier(f.shop.id, JUNE, "jpy")).toContain("2031-06-jpy");
-  });
 });
 
 describe("original-rate refund fee credits", () => {
@@ -290,29 +273,6 @@ describe("original-rate refund fee credits", () => {
     const months = await pricingMonthsToClose(f.db, f.shop.id, "jpy", JUNE, ZONE);
     expect(months).toContainEqual(JUNE);
     expect(months.length).toBeLessThanOrEqual(24);
-  });
-
-  it("keeps an incomplete old-currency receipt visible after the shop changes currency", async () => {
-    const f = await fixture();
-    const [trip] = await f.db
-      .select()
-      .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.shopId, f.shop.id))
-      .limit(1);
-    if (!trip) throw new Error("trip missing");
-    await f.db.insert(checkoutsOfEitherPurpose).values({
-      expiresAt: new Date("2099-01-01T00:00:00Z"),
-      shopId: f.shop.id,
-      tripId: trip.id,
-      stripeAccountId: "acct_old",
-      stripeSessionId: "cs_old",
-      currency: "jpy",
-      status: "completed",
-      completedAt: new Date("2031-06-20T00:00:00Z"),
-      totalCents: 5_000,
-      amountPerDiverCents: 5_000,
-    });
-    expect(await collectionCurrencies(f.db, f.shop.id)).toEqual(["jpy", "usd"]);
   });
 
   it("refuses to leap over an earlier billable collection without a statement", async () => {

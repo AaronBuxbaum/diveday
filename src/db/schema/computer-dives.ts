@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /** Inert personal instrument evidence. Never a source for operational dive calculations. */
@@ -34,6 +34,7 @@ export const computerImportBatches = pgTable(
   (t) => [
     uniqueIndex("computer_import_request_unique").on(t.shopId, t.personId, t.requestKey),
     index("computer_import_person_idx").on(t.personId),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
   ],
 );
 
@@ -60,6 +61,7 @@ export const computerDives = pgTable(
     uniqueIndex("computer_dives_fingerprint_unique").on(t.shopId, t.personId, t.fingerprint),
     index("computer_dives_person_idx").on(t.personId),
     check("computer_dives_annotation_bounded", sql`length(${t.annotation}) <= 2000`),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
   ],
 );
 
@@ -84,5 +86,6 @@ export const computerDiveProfiles = pgTable(
     uniqueIndex("computer_dive_profile_unique").on(t.diveId),
     index("computer_profile_person_idx").on(t.personId),
     check("computer_profile_samples_bounded", sql`jsonb_array_length(${t.samples}) <= 10000`),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
   ],
 );

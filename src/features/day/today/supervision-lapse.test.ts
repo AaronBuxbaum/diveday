@@ -129,7 +129,7 @@ async function session(
   // Straight to the rows: the crew editor's overlap and instructor refusals
   // are not what these tests are about.
   for (const personId of crew) {
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId });
+    await db.insert(tripAssignments).values({ shopId: shopId, tripId: trip.id, personId });
   }
   return trip;
 }

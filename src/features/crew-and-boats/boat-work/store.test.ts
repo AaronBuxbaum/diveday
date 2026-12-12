@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, shops } from "@/db/schema/index";
+import { bookings, cards } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -100,17 +100,6 @@ describe("readBoatWork: ungated nitrox", () => {
   it("still counts a card that was deleted", async () => {
     const seat = await wantingNitrox();
     await card(seat, { deletedAt: new Date(nowDate().getTime() - DAY_MS) });
-    expect(await ungated(seat)).toEqual([seat.entry.person.fullName]);
-  });
-
-  it("still counts a diver whose only card belongs to another shop", async () => {
-    const seat = await wantingNitrox();
-    const [other] = await seat.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-boat-work", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
-    await card(seat, { shopId: other.id });
     expect(await ungated(seat)).toEqual([seat.entry.person.fullName]);
   });
 

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
 import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
-import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -643,36 +642,6 @@ describe("a capability and the person it opens", () => {
     expect(
       await verifyCapability(db, { purpose: "courtesy_email_unsubscribe", token }),
     ).toMatchObject({ shopId: shop.id, subjectId: survivor.id });
-  });
-
-  it("goes with the person on erasure, even a row whose shop has drifted", async () => {
-    const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-capability-erasure", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
-    const { personId } = await subjects();
-    await db.insert(personRoles).values({ personId, role: "diver" }).onConflictDoNothing();
-    const token = await issueCapability(db, {
-      purpose: "courtesy_email_unsubscribe",
-      shopId: shop.id,
-      subjectId: personId,
-    });
-    await db
-      .update(capabilities)
-      .set({ shopId: otherShop.id })
-      .where(eq(capabilities.tokenHash, hashBearerToken(token)));
-
-    const erased = await anonymizeDiver(db, {
-      shopId: shop.id,
-      personId,
-      actorPersonId: await owner(),
-    });
-    expect(erased.ok).toBe(true);
-    expect(await db.select().from(capabilities).where(eq(capabilities.personId, personId))).toEqual(
-      [],
-    );
   });
 });
 

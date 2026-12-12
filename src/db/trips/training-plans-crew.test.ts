@@ -18,12 +18,14 @@ async function planned() {
   await f.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
   await f.db.insert(tripAssignments).values([
     {
+      shopId: f.shop.id,
       tripId: f.charter.id,
       personId: f.instructor,
       tripRole: "instructor",
       assignedByPersonId: f.owner,
     },
     {
+      shopId: f.shop.id,
       tripId: f.charter.id,
       personId: helper.id,
       tripRole: "divemaster",
@@ -110,6 +112,7 @@ it("clears a student's plan when their instructor leaves the course session", as
   await f.db.insert(personRoles).values({ personId: backup.id, role: "instructor" });
   await f.db.insert(tripAssignments).values(
     [f.instructor, backup.id].map((personId) => ({
+      shopId: f.shop.id,
       tripId: f.course.tripId,
       personId,
       tripRole: "instructor" as const,

@@ -8,7 +8,6 @@ import {
   peopleWithRemoved,
   personRoles,
   type TripAssignmentRole,
-  tripAssignments,
   tripDives,
   tripRequirements,
   tripScheduleDays,
@@ -17,6 +16,7 @@ import {
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
+import { shopCrew } from "./crew-rows";
 import { paperRelease, signingNames } from "./paper-release";
 import { reviewedBy } from "./review";
 
@@ -309,7 +309,7 @@ export async function seedCertGates(
     })),
   );
 
-  await db.insert(tripAssignments).values(
+  await shopCrew(db, shopId).values(
     insertedTrips.flatMap((trip) => {
       if (trip.courseId) {
         return [

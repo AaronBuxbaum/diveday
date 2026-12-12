@@ -2693,46 +2693,6 @@ describe("diver erasure", () => {
         personId: null,
       });
     });
-
-    it("is tenant-scoped — another shop's interest is untouched", async () => {
-      const { db, shop, diver, ownerId } = await erasableDiver();
-      const [rival] = await db
-        .insert(shops)
-        .values({ name: "Rival Reef", slug: "rival-reef-inquiry-link", timezone: "UTC" })
-        .returning();
-      if (!rival) throw new Error("rival shop insert failed");
-      const [rivalCourse] = await db
-        .insert(courses)
-        .values({ shopId: rival.id, slug: "rival-open-water", title: "Open Water" })
-        .returning();
-      if (!rivalCourse) throw new Error("rival course insert failed");
-      // A row in the rival's shop carrying *our* diver's person id is not a
-      // state the app can reach, so this pins the query's own scoping: the
-      // sweep must key on shop as well as person.
-      const [foreign] = await db
-        .insert(interests)
-        .values({
-          shopId: rival.id,
-          ...DATE_INTEREST,
-          courseId: rivalCourse.id,
-          personId: diver.id,
-          name: "Erasure Elena",
-          email: "elena@example.com",
-          phone: "+1 305 555 0142",
-          experienceLevel: "certified",
-          message: "Same person, other shop’s interest",
-        })
-        .returning();
-      if (!foreign) throw new Error("rival inquiry insert failed");
-
-      await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: ownerId });
-
-      expect(await inquiryById(db, foreign.id)).toMatchObject({
-        name: "Erasure Elena",
-        email: "elena@example.com",
-        message: "Same person, other shop’s interest",
-      });
-    });
   });
 });
 

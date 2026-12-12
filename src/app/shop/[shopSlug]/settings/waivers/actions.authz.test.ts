@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courseForms, shops } from "@/db/schema";
+import { courseForms, peopleWithRemoved, shops } from "@/db/schema";
 import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
@@ -451,11 +451,16 @@ describe("writing a course form", () => {
       .values({ name: "Other Reef", slug: "other-reef-forms", timezone: "America/New_York" })
       .returning();
     if (!other) throw new Error("other shop insert failed");
+    const [theirOwner] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: other.id, fullName: "Their Owner" })
+      .returning();
+    if (!theirOwner) throw new Error("other shop owner insert failed");
     const foreign = await createCourseForm(db, {
       shopId: other.id,
       title: "Their form",
       body: FORM_BODY,
-      actorPersonId: owner,
+      actorPersonId: theirOwner.id,
     });
     signIn(shop, owner);
 

@@ -33,7 +33,7 @@ async function context() {
   if (!trip || !other || !staffer) throw new Error("expected two seeded trips and a staffer");
   await db
     .insert(tripAssignments)
-    .values({ tripId: trip.id, personId: staffer.personId })
+    .values({ shopId: shop.id, tripId: trip.id, personId: staffer.personId })
     .onConflictDoNothing();
   const device = {
     shopId: shop.id,

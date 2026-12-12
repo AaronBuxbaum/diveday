@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
@@ -58,6 +58,8 @@ export const recapPhotos = pgTable(
   (table) => [
     index("recap_photos_booking_idx").on(table.bookingId, table.createdAt),
     index("recap_photos_trip_idx").on(table.tripId, table.createdAt),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -84,6 +86,8 @@ export const tripRecapPhotos = pgTable(
   },
   (table) => [
     index("trip_recap_photos_shop_trip_idx").on(table.shopId, table.tripId, table.createdAt),
+    sameShopKey(table.shopId, table.uploadedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -173,6 +177,11 @@ export const tripReviews = pgTable(
     // One diver's reviews: the export and the erasure both read them this way.
     index("trip_reviews_shop_person_idx").on(table.shopId, table.personId),
     check("trip_reviews_rating_range", sql`${table.rating} between 1 and 5`),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.crewThanksPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.crewThanksRuledByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -215,6 +224,7 @@ export const reviewReplies = pgTable(
       .where(sql`${table.deletedAt} is null`),
     index("review_replies_shop_idx").on(table.shopId),
     check("review_replies_body_length", sql`length(trim(${table.body})) between 1 and 400`),
+    sameShopKey(table.shopId, table.writtenByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -287,6 +297,7 @@ export const reviewModerationEvents = pgTable(
       "review_moderation_events_other_has_note",
       sql`${table.reason} <> 'other' or length(trim(coalesce(${table.reasonNote}, ''))) > 0`,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -389,5 +400,9 @@ export const recapPulses = pgTable(
       "recap_pulses_addressed_has_actor",
       sql`(${table.addressedAt} is null) = (${table.addressedByPersonId} is null)`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.addressedByPersonId, peopleWithRemoved),
   ],
 );

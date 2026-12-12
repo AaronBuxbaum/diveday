@@ -3,7 +3,8 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { crewNotices, tripsWithDeleted } from "@/db/schema";
+import { gearItems, tripsWithDeleted } from "@/db/schema";
+import { GEAR_ITEM_KINDS } from "@/lib/gear/gear";
 import { CALLER_CHECKED_LINKS } from "@/test/cross-shop/caller-checked-links";
 import {
   type DbFunction,
@@ -70,7 +71,7 @@ async function implementation(fn: DbFunction): Promise<Callable> {
 const CANARY_SOURCE = `
 export async function leakyRead(db: AppDb, shopId: string, tripId: string) {}
 export async function leakyWrite(db: AppDb, input: { shopId: string; tripId: string }) {}
-export async function leakyLink(db: AppDb, shopId: string, tripId: string, actorPersonId: string) {}
+export async function leakyLink(db: AppDb, shopId: string, boatId: string) {}
 export async function safeRead(db: AppDb, { shopId, tripId }: { shopId: string; tripId: string }) {}
 `;
 const CANARIES: Record<string, Callable> = {
@@ -86,12 +87,12 @@ const CANARIES: Record<string, Callable> = {
       .where(eq(tripsWithDeleted.id, (input as { tripId: string }).tripId));
   },
   // The row is shop B's own, so shop A's rows do not change: only the link shows.
-  leakyLink: async (db, shopId, tripId, actorPersonId) => {
-    await db.insert(crewNotices).values({
+  leakyLink: async (db, shopId, boatId) => {
+    await db.insert(gearItems).values({
       shopId: shopId as string,
-      personId: actorPersonId as string,
-      tripId: tripId as string,
-      change: "assigned",
+      kind: GEAR_ITEM_KINDS[0],
+      label: "Planted by shop B",
+      aboardBoatId: boatId as string,
     });
   },
   safeRead: (db, input) => {
@@ -189,8 +190,8 @@ describe("the cross-shop sweep", () => {
     const link = await canary("leakyLink");
     expect(link.error, "the planted link was written").toBeUndefined();
     expect(link.changed, "a row of shop B's leaves shop A's rows alone").toEqual([]);
-    expect(link.linked, "a row of shop B's pointing at shop A's trip is caught").toEqual([
-      "crew_notices.trip_id -> trips",
+    expect(link.linked, "a row of shop B's pointing at shop A's boat is caught").toEqual([
+      "gear_items.aboard_boat_id -> boats",
     ]);
     expect(await fixture.changedTables(ctx.db), "every call is rolled back").toEqual([]);
     expect(await fixture.crossLinks(ctx.db), "every link is rolled back").toEqual([]);

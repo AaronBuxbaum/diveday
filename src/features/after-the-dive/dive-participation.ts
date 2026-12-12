@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
+import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, diveParticipationNotes, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -52,28 +53,33 @@ export async function recordDiveParticipation(
   ) {
     return { ok: false, reason: "dive_invalid" };
   }
-  const [seat] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.id, input.bookingId),
-        eq(bookings.tripId, input.tripId),
-        eq(bookings.shopId, input.shopId),
-        seatNotCancelled,
-      ),
-    )
-    .limit(1);
-  if (!seat) return { ok: false, reason: "seat_not_found" };
-  await db.insert(diveParticipationNotes).values({
-    shopId: input.shopId,
-    tripId: input.tripId,
-    bookingId: input.bookingId,
-    diveNumber: input.diveNumber,
-    participation: input.participation,
-    recordedByPersonId: input.recordedByPersonId,
+  return db.transaction(async (tx) => {
+    const [seat] = await lockSeatRows(
+      tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.tripId, input.tripId),
+            eq(bookings.shopId, input.shopId),
+            seatNotCancelled,
+          ),
+        )
+        .limit(1),
+      { strength: "no key update" },
+    );
+    if (!seat) return { ok: false, reason: "seat_not_found" } as const;
+    await tx.insert(diveParticipationNotes).values({
+      shopId: input.shopId,
+      tripId: input.tripId,
+      bookingId: input.bookingId,
+      diveNumber: input.diveNumber,
+      participation: input.participation,
+      recordedByPersonId: input.recordedByPersonId,
+    });
+    return { ok: true } as const;
   });
-  return { ok: true };
 }
 
 /**

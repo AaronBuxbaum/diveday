@@ -81,7 +81,9 @@ re-derives a stored row's currency from `shops.currency`. `setShopCurrency`
 collection entry; amendment 2026-12-11). Before that, a switch `usd → jpy` reinterprets the
 shop's own price list from $130.00 to ¥13,000 and the settings copy says so out loud. After it,
 every stored amount is in the shop's one currency, so no reader compares a row's currency against
-the shop's.
+the shop's. The database holds this on its own (amendment 2026-12-12): each money table keys
+`(shop_id, currency)` to the shop's `(id, currency)`, so a switch under money fails whoever writes
+it, and a money row written beside a racing switch fails rather than landing in the old currency.
 
 **`SHOP_CURRENCIES` is a curated list of 21, not all of ISO 4217.** It is the picker's contents.
 Every entry is somewhere dive shops actually operate, and every entry has been checked as a

@@ -155,15 +155,6 @@ describe("staffing view", () => {
     expect(person?.shopId).toBe(shop.id);
   });
 
-  // The one "course crew gap" computation: an entry-level
-  // PADI session with an instructor but no assistant, booked past the 8-seat
-  // solo-instructor ratio, still needs crew — the old boolean
-  // "has an instructor?" check would have called this trip covered.
-  // `createBooking` refuses to *sell* a seat past the ratio, so the 9th seat
-  // here is inserted directly — standing in for a trip a data import, a
-  // since-tightened rule, or a crew member calling in sick left in that state
-  // (crew changes are always recorded, never refused), which is exactly the
-  // case staff need the warning for.
   /**
    * Stands up an instructor-crewed session on `courseTitle`, seats `withinRatio`
    * divers through the booking gate, then inserts one more seat *directly* to
@@ -302,7 +293,9 @@ describe("staffing view", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("failed to create uninstructed test trip");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: deckhand.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: deckhand.person.id });
 
     const view = await getStaffingView(
       db,
@@ -551,6 +544,7 @@ describe("staffing view", () => {
       if (crew.length > 0)
         await db.insert(tripAssignments).values(
           crew.map((entry) => ({
+            shopId: shopId,
             tripId: trip.id,
             personId: entry.personId,
             tripRole: entry.tripRole,

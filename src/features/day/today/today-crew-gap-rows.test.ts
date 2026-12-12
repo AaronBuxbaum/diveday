@@ -122,7 +122,9 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
     // Inserted directly rather than through `setTripCrew`: the seeded
     // instructor already crews a boat in this window, and the overlap refusal
     // is not what this test is about.
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     return { db, shop, trip, instructorId: instructor.person.id };
   }
 
@@ -432,7 +434,9 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     // realistic way this scenario actually arises: a session books out while
     // staffed, and the instructor is reassigned to something else afterward
     // (the booking gate only checks at booking time, never continuously).
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,
@@ -520,7 +524,9 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     // than `crew`, so the same person now counts as a certified assistant in
     // the water and the session is short an instructor without being empty
     // (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,

@@ -395,7 +395,7 @@ describe("recordRentalFit / getRentalFit", () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Nora Quinn");
       const shopWithNoRow = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-      await db.execute(sql`alter table people drop constraint people_shop_id_shops_id_fkey`);
+      await db.execute(sql`set local session_replication_role = replica`);
       await db
         .update(peopleWithRemoved)
         .set({ shopId: shopWithNoRow })

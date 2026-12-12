@@ -111,7 +111,9 @@ async function roster(
   await ctx.db
     .delete(tripAssignments)
     .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, personId)));
-  await ctx.db.insert(tripAssignments).values({ tripId, personId, tripRole, assignedByPersonId });
+  await ctx.db
+    .insert(tripAssignments)
+    .values({ shopId: ctx.shop.id, tripId, personId, tripRole, assignedByPersonId });
 }
 
 /** The session's instructor, rostered as its instructor on both the session and the charter. */

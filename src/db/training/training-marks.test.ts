@@ -300,6 +300,7 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       const ctx = await charterContext();
       await mark(ctx);
       await ctx.db.insert(tripAssignments).values({
+        shopId: ctx.shop.id,
         tripId: ctx.course.tripId,
         personId: ctx.instructor,
         tripRole: "instructor",

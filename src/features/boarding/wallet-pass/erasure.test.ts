@@ -77,7 +77,9 @@ it("erases a former crew member from owned and bystander expired snapshots and b
       capacity: 10,
     })
     .returning();
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: subject.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shopId, tripId: trip.id, personId: subject.id });
   const seats = await db
     .insert(bookings)
     .values([

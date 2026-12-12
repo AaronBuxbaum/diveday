@@ -318,7 +318,9 @@ describe("roll call on a course that meets on two Saturdays", () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("seed staff missing");
-    await db.insert(tripAssignments).values({ tripId: c.trip.id, personId: staff.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: c.trip.id, personId: staff.person.id });
     const crew = async (
       checkpoint: string,
       status: "boarded" | "not_boarded",

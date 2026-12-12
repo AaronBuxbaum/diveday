@@ -17,9 +17,11 @@ async function currencyOf(db: AppDb, shopId: string) {
 }
 
 async function rehomeOneRow(db: AppDb, table: string, from: string, to: string) {
+  await db.execute(sql`set session_replication_role = replica`);
   await db.execute(
     sql`update ${sql.identifier(table)} set shop_id = ${to} where ctid = (select ctid from ${sql.identifier(table)} where shop_id = ${from} limit 1)`,
   );
+  await db.execute(sql`set session_replication_role = origin`);
 }
 
 describe("setShopCurrency fixes the currency once the shop holds money", () => {

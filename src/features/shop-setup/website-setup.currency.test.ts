@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { courses, peopleWithRemoved, shops } from "@/db/schema/index";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses/store";
 import { fileScopedShopContext } from "@/test/db";
@@ -10,10 +11,8 @@ import { acceptSetupLine, readWebsiteForSetup, readWebsiteSetup } from "./websit
 const ctx = fileScopedShopContext();
 
 beforeEach(async () => {
-  await ctx.db
-    .update(shops)
-    .set({ isDemo: false, currency: "jpy" })
-    .where(eq(shops.id, ctx.shop.id));
+  await ctx.db.update(shops).set({ isDemo: false }).where(eq(shops.id, ctx.shop.id));
+  await reseedShopMoneyInCurrency(ctx.db, ctx.shop.id, "jpy");
 });
 
 async function owner() {

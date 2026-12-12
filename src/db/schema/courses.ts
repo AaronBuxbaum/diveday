@@ -21,7 +21,7 @@ import type {
   CourseScheduleDay,
 } from "@/lib/training/courses";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationLevel, peopleWithRemoved, shops } from "./core";
 
 /**
@@ -309,6 +309,8 @@ export const courseSessionProgress = pgTable(
     ),
     index("course_session_progress_course_idx").on(t.courseId),
     check("course_session_progress_step_named", sql`length(btrim(${t.stepTitle})) > 0`),
+    sameShopKey(t.shopId, t.doneByPersonId, peopleWithRemoved),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
   ],
 );
 
@@ -354,6 +356,8 @@ export const courseElearningCodes = pgTable(
       "course_elearning_codes_assigned_pair",
       sql`(${t.bookingId} is null) = (${t.assignedAt} is null)`,
     ),
+    sameShopKey(t.shopId, t.bookingId, bookings),
+    sameShopKey(t.shopId, t.assignedByPersonId, peopleWithRemoved),
   ],
 );
 

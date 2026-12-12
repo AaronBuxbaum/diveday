@@ -420,7 +420,7 @@ describePostgres("witnessed offline projection", () => {
     if (!subject || !owner) throw new Error("fixture missing");
     await pg.db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: subject.booking.personId })
+      .values({ shopId: shop.id, tripId: trip.id, personId: subject.booking.personId })
       .onConflictDoNothing();
     await seedRollCallEvidence(pg.db, {
       shopId: shop.id,

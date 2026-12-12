@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
 import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationStatus, peopleWithRemoved, shops } from "./core";
 import { tripSeries, tripsWithDeleted } from "./trips";
 
@@ -82,6 +82,9 @@ export const staffCredentials = pgTable(
       "staff_credentials_renewal_after_issue",
       sql`${table.issuedAt} is null or ${table.renewsAt} is null or ${table.renewsAt} >= ${table.issuedAt}`,
     ),
+    sameShopKey(table.shopId, table.reviewedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -131,6 +134,7 @@ export const tripAssignmentRole = pgEnum("trip_assignment_role", TRIP_CREW_ROLES
 export const tripAssignments = pgTable(
   "trip_assignments",
   {
+    shopId: uuid("shop_id").references(() => shops.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
       .references(() => tripsWithDeleted.id),
@@ -178,6 +182,12 @@ export const tripAssignments = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.tripId, table.personId] }),
+    check("trip_assignments_shop_present", sql`${table.shopId} is not null`),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.assignedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanInstructorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanByPersonId, peopleWithRemoved),
     // The crew-clash reads ask "which departures is this person on?", by
     // person first; the primary key leads with the trip.
     index("trip_assignments_person_idx").on(table.personId),
@@ -218,6 +228,7 @@ export const tripSeriesCrew = pgTable(
     primaryKey({ columns: [table.seriesId, table.personId] }),
     index("trip_series_crew_shop_idx").on(table.shopId),
     index("trip_series_crew_person_idx").on(table.personId),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -242,6 +253,8 @@ export const staffShifts = pgTable(
     index("staff_shifts_shop_starts_idx").on(table.shopId, table.startsAt),
     index("staff_shifts_person_starts_idx").on(table.personId, table.startsAt),
     check("staff_shifts_ends_after_starts", sql`${table.endsAt} > ${table.startsAt}`),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -316,6 +329,9 @@ export const crewAvailabilityBlocks = pgTable(
       .on(table.shopId, table.startsOn, table.endsOn)
       .where(sql`deleted_at is null`),
     check("crew_availability_blocks_ends_on_or_after", sql`${table.endsOn} >= ${table.startsOn}`),
+    sameShopKey(table.shopId, table.decidedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -374,6 +390,10 @@ export const crewAwayAcknowledgements = pgTable(
     index("crew_away_acknowledgements_person_idx").on(table.personId),
     index("crew_away_acknowledgements_acknowledged_by_idx").on(table.acknowledgedByPersonId),
     index("crew_away_acknowledgements_cleared_by_idx").on(table.clearedByPersonId),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.acknowledgedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.clearedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -434,6 +454,9 @@ export const crewAssignmentRequests = pgTable(
       sql`(${table.decision} is null) = (${table.decidedAt} is null)
         and (${table.decision} is null) = (${table.decidedByPersonId} is null)`,
     ),
+    sameShopKey(table.shopId, table.decidedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -511,6 +534,9 @@ export const crewNotices = pgTable(
     index("crew_notices_trip_idx").on(table.tripId),
     index("crew_notices_actor_idx").on(table.actorPersonId),
     index("crew_notices_settled_idx").on(table.settledAt),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

@@ -115,10 +115,16 @@ export async function seedMinimumSeats(
 
   await db.insert(tripAssignments).values([
     // The owner, not the captain — see `ownerId` above.
-    { tripId: trip.id, personId: ctx.ownerId, tripRole: "captain" as TripAssignmentRole },
+    {
+      shopId: shopId,
+      tripId: trip.id,
+      personId: ctx.ownerId,
+      tripRole: "captain" as TripAssignmentRole,
+    },
     ...(ctx.divemasterId
       ? [
           {
+            shopId: shopId,
             tripId: trip.id,
             personId: ctx.divemasterId,
             tripRole: "divemaster" as TripAssignmentRole,

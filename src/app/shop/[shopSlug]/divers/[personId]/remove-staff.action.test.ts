@@ -97,7 +97,9 @@ async function isRemoved(personId: string) {
 describe("removing a person who also holds a staff role", () => {
   it("refuses while they are crew on a departure still ahead", async () => {
     const personId = await dualRolePerson();
-    await ctx.db.insert(tripAssignments).values({ tripId: await anUpcomingTrip(), personId });
+    await ctx.db
+      .insert(tripAssignments)
+      .values({ shopId: ctx.shop.id, tripId: await anUpcomingTrip(), personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
@@ -115,7 +117,7 @@ describe("removing a person who also holds a staff role", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 2 * HOUR_MS), endsAt: new Date(now + 2 * HOUR_MS) })
       .where(eq(tripsWithDeleted.id, tripId));
-    await ctx.db.insert(tripAssignments).values({ tripId, personId });
+    await ctx.db.insert(tripAssignments).values({ shopId: ctx.shop.id, tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
@@ -131,7 +133,7 @@ describe("removing a person who also holds a staff role", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * HOUR_MS), endsAt: new Date(now - 26 * HOUR_MS) })
       .where(eq(tripsWithDeleted.id, tripId));
-    await ctx.db.insert(tripAssignments).values({ tripId, personId });
+    await ctx.db.insert(tripAssignments).values({ shopId: ctx.shop.id, tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 

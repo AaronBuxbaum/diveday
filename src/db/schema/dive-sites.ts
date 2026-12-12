@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
 import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { type certificationLevel, type diveSpecialty, peopleWithRemoved, shops } from "./core";
 import { requirementColumns } from "./requirement";
 
@@ -392,6 +392,7 @@ export const diveSites = pgTable(
     // ("Key Largo") — `listDiveSitesPage` in src/db/sites/dive-sites.ts ors the two,
     // and only the name half was indexed (DATA-L6).
     index("dive_sites_location_trgm_idx").using("gin", sql`${table.locationName} gin_trgm_ops`),
+    sameShopKey(table.shopId, table.planningNoteByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -546,7 +547,10 @@ export const marineLifeRequests = pgTable(
     diveSiteId: uuid("dive_site_id").references(() => diveSites.id, { onDelete: "set null" }),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
-  (table) => [index("marine_life_requests_created_idx").on(table.createdAt)],
+  (table) => [
+    index("marine_life_requests_created_idx").on(table.createdAt),
+    sameShopKey(table.shopId, table.requestedByPersonId, peopleWithRemoved),
+  ],
 );
 
 export type DiveSiteFitTone = (typeof diveSiteFitTone.enumValues)[number];

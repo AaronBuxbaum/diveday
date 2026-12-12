@@ -15,7 +15,7 @@ import {
 import type { HeldSendPayload } from "@/lib/messages/held-sends";
 import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /**
@@ -195,6 +195,7 @@ export const notificationDeliveries = pgTable(
     ),
     // The webhook's only entry point: an event names the provider's message id.
     index("notification_deliveries_provider_message_idx").on(table.providerMessageId),
+    sameShopKey(table.shopId, table.bookingId, bookings),
   ],
 );
 
@@ -255,6 +256,7 @@ export const emailBounces = pgTable(
     // The erasure and a person merge look rows up by who sent them.
     index("email_bounces_sent_by_idx").on(table.sentByPersonId),
     check("email_bounces_event_check", sql`${table.event} in ('bounce', 'complaint')`),
+    sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -368,6 +370,7 @@ export const notificationSendQueue = pgTable(
       "notification_send_queue_one_payload",
       sql`${table.intent} is null or ${table.payloadSealed} is null`,
     ),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
   ],
 );
 
@@ -537,6 +540,8 @@ export const inboundMessages = pgTable(
       table.personId,
       table.receivedAt,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -598,6 +603,8 @@ export const staffReplies = pgTable(
     index("staff_replies_person_id_idx").on(table.personId),
     index("staff_replies_shop_person_sent_idx").on(table.shopId, table.personId, table.sentAt),
     index("staff_replies_inbound_message_idx").on(table.inboundMessageId),
+    sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -745,6 +752,7 @@ export const pushSubscriptions = pgTable(
     // The send path reads a shop's devices by person (crew and owners).
     index("push_subscriptions_shop_person_idx").on(table.shopId, table.personId),
     index("push_subscriptions_confirmed_at_idx").on(table.confirmedAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

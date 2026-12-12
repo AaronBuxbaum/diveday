@@ -104,16 +104,17 @@ export async function setShopFeature(
 }
 
 export async function reseedShopMoneyInCurrency(db: AppDb, shopId: string, currency: string) {
-  for (const table of [
+  const money = [
     "booking_payment_events",
     "orders",
     "booking_checkouts",
     "trip_credit_entries",
     "collection_entries",
-  ]) {
-    await db.execute(
-      sql`update ${sql.identifier(table)} set currency = ${currency} where shop_id = ${shopId}`,
-    );
-  }
-  await db.update(shops).set({ currency }).where(eq(shops.id, shopId));
+  ].map(
+    (table) =>
+      sql`${sql.identifier(`moved_${table}`)} as (update ${sql.identifier(table)} set currency = ${currency} where shop_id = ${shopId})`,
+  );
+  await db.execute(
+    sql`with ${sql.join(money, sql`, `)} update shops set currency = ${currency} where id = ${shopId}`,
+  );
 }

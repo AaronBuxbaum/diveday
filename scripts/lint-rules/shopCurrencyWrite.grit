@@ -1,0 +1,6 @@
+language js
+
+`$_.update(shops).set($values)` where {
+  $values <: r"(?s).*\bcurrency\b.*",
+  register_diagnostic(span=$values, message="shopCurrencyWrite: change a shop's currency through setShopCurrency in src/features/shop-setup/shop-currency.ts, which locks the shop row and refuses once the shop holds money. A currency written anywhere else reprices every stored amount the shop has taken.", severity="error")
+}
