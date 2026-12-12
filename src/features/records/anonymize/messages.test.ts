@@ -26,7 +26,7 @@ it("rewrites the WhatsApp message id kept on an erased diver's release", async (
   if (!record) throw new Error("no release issued");
   await recordWaiverDeliveryAttempt(
     db,
-    { recordId: record.id, shopId: shop.id },
+    { waiverRecordId: record.id, shopId: shop.id },
     { deliveryStatus: "sent", deliveryProviderMessageId: "wamid.HBgLMTU1NTEyMzQ1Njc" },
   );
 

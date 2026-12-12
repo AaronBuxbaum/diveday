@@ -28,10 +28,19 @@ type Sealed = Parameters<typeof waiverIntegrityVerdict>[0] & {
   integrityVersion: number | null;
 };
 
-export async function issueWaiverRecord(
-  db: DbExecutor,
-  values: Pick<NewWaiverRecord, "id" | "shopId" | "bookingId" | "personId"> & WaiverTemplateCopy,
-) {
+export type WaiverRecordKey = { shopId: string; waiverRecordId: string };
+
+type WaiverSeat = { id?: string; shopId: string; bookingId: string | null; personId: string };
+
+export const recordKeyOf = (record: { id: string; shopId: string }): WaiverRecordKey => ({
+  shopId: record.shopId,
+  waiverRecordId: record.id,
+});
+
+const theRecord = (key: WaiverRecordKey) =>
+  and(eq(waiverRecords.id, key.waiverRecordId), eq(waiverRecords.shopId, key.shopId));
+
+export async function issueWaiverRecord(db: DbExecutor, values: WaiverSeat & WaiverTemplateCopy) {
   const [record] = await db
     .insert(waiverRecords)
     .values(values)
@@ -41,17 +50,21 @@ export async function issueWaiverRecord(
 
 export async function recordSignedWaiver(
   db: DbExecutor,
-  values: NewWaiverRecord & { status: "completed" },
+  shopId: string,
+  values: Omit<NewWaiverRecord, "shopId"> & { status: "completed" },
 ) {
-  const [record] = await db.insert(waiverRecords).values(values).returning();
+  const [record] = await db
+    .insert(waiverRecords)
+    .values({ ...values, shopId })
+    .returning();
   return record;
 }
 
-export async function markWaiverStarted(db: DbExecutor, recordId: string, now: Date) {
+export async function markWaiverStarted(db: DbExecutor, record: WaiverRecordKey, now: Date) {
   const [saved] = await db
     .update(waiverRecords)
     .set({ startedAt: sql`coalesce(${waiverRecords.startedAt}, ${now})` })
-    .where(and(eq(waiverRecords.id, recordId), eq(waiverRecords.status, "pending")))
+    .where(and(theRecord(record), eq(waiverRecords.status, "pending")))
     .returning({ id: waiverRecords.id });
   return saved;
 }
@@ -79,20 +92,20 @@ export type WaiverSignature = Pick<
 
 export async function signPendingWaiver(
   db: DbExecutor,
-  recordId: string,
+  record: WaiverRecordKey,
   signature: WaiverSignature,
 ) {
   const [saved] = await db
     .update(waiverRecords)
     .set(signature)
-    .where(and(eq(waiverRecords.id, recordId), eq(waiverRecords.status, "pending")))
+    .where(and(theRecord(record), eq(waiverRecords.status, "pending")))
     .returning({ id: waiverRecords.id, status: waiverRecords.status });
   return saved;
 }
 
 export async function sealWaiverRecord(
   db: DbExecutor,
-  recordId: string,
+  record: WaiverRecordKey,
   sealed: Sealed,
   checkedAt: Date,
 ) {
@@ -103,15 +116,15 @@ export async function sealWaiverRecord(
       integrityVersion: sealed.integrityVersion,
       ...waiverIntegrityVerdict(sealed, checkedAt),
     })
-    .where(eq(waiverRecords.id, recordId));
+    .where(theRecord(record));
 }
 
 export async function recordWaiverSealVerdict(
   db: DbExecutor,
-  recordId: string,
+  record: WaiverRecordKey,
   verdict: Pick<NewWaiverRecord, "integrityValid" | "integrityCheckedAt">,
 ) {
-  await db.update(waiverRecords).set(verdict).where(eq(waiverRecords.id, recordId));
+  await db.update(waiverRecords).set(verdict).where(theRecord(record));
 }
 
 export type WaiverSupersedeScope =
@@ -183,7 +196,7 @@ export type MedicalReferralAnswer = Pick<
 
 export async function answerMedicalReferral(
   db: DbExecutor,
-  recordId: string,
+  record: WaiverRecordKey,
   answer: MedicalReferralAnswer,
 ) {
   const [written] = await db
@@ -191,7 +204,7 @@ export async function answerMedicalReferral(
     .set(answer)
     .where(
       and(
-        eq(waiverRecords.id, recordId),
+        theRecord(record),
         isNull(waiverRecords.medicalClearanceDeclinedAt),
         isNull(waiverRecords.medicalClearedAt),
       ),
@@ -202,7 +215,7 @@ export async function answerMedicalReferral(
 
 export async function recordDiverMedicalForm(
   db: DbExecutor,
-  record: Pick<WaiverRecordRow, "id" | "shopId">,
+  record: WaiverRecordKey,
   form: { url: string; sentAt: Date },
   readContact: { email: string | null; phone: string | null },
 ) {
@@ -211,8 +224,7 @@ export async function recordDiverMedicalForm(
     .set({ diverMedicalFormUrl: form.url, diverMedicalFormSentAt: form.sentAt })
     .where(
       and(
-        eq(waiverRecords.id, record.id),
-        eq(waiverRecords.shopId, record.shopId),
+        theRecord(record),
         eq(waiverRecords.status, "medical_review"),
         isNull(waiverRecords.supersededAt),
         isNull(waiverRecords.medicalClearedAt),
@@ -228,16 +240,16 @@ export async function recordDiverMedicalForm(
 
 export async function releaseDiverMedicalFormFrom(
   db: DbExecutor,
-  input: { recordId: string; shopId: string; url: string },
+  record: WaiverRecordKey,
+  url: string,
 ) {
   const [moved] = await db
     .update(waiverRecords)
     .set({ diverMedicalFormUrl: null })
     .where(
       and(
-        eq(waiverRecords.id, input.recordId),
-        eq(waiverRecords.shopId, input.shopId),
-        eq(waiverRecords.diverMedicalFormUrl, input.url),
+        theRecord(record),
+        eq(waiverRecords.diverMedicalFormUrl, url),
         isNull(waiverRecords.anonymizedAt),
       ),
     )
@@ -245,11 +257,11 @@ export async function releaseDiverMedicalFormFrom(
   return moved;
 }
 
-export async function withdrawDiverMedicalForm(db: DbExecutor, recordId: string) {
+export async function withdrawDiverMedicalForm(db: DbExecutor, record: WaiverRecordKey) {
   await db
     .update(waiverRecords)
     .set({ diverMedicalFormUrl: null, diverMedicalFormSentAt: null })
-    .where(eq(waiverRecords.id, recordId));
+    .where(theRecord(record));
 }
 
 export type WaiverDeliveryAttempt = Pick<
@@ -263,7 +275,7 @@ export type WaiverDeliveryAttempt = Pick<
 
 export async function recordWaiverDeliveryAttempt(
   db: DbExecutor,
-  target: { recordId: string; shopId: string; personId?: string },
+  target: WaiverRecordKey & { personId?: string },
   attempt: WaiverDeliveryAttempt,
 ) {
   const [owned] = await db
@@ -271,8 +283,7 @@ export async function recordWaiverDeliveryAttempt(
     .set(attempt)
     .where(
       and(
-        eq(waiverRecords.id, target.recordId),
-        eq(waiverRecords.shopId, target.shopId),
+        theRecord(target),
         ...(target.personId ? [eq(waiverRecords.personId, target.personId)] : []),
       ),
     )
@@ -354,19 +365,19 @@ export async function moveUnsignedWaiverLinks(
     .returning({ id: waiverRecords.id });
 }
 
+const supersededIfStillPending = (now: Date, ofNoSeat: boolean) =>
+  sql`case when ${waiverRecords.status} = 'pending' and ${waiverRecords.supersededAt} is null${ofNoSeat ? sql` and ${waiverRecords.bookingId} is null` : sql``} then ${now}::timestamptz else ${waiverRecords.supersededAt} end`;
+
 export async function refileWaiverRecord(
   db: DbExecutor,
+  record: WaiverRecordKey,
   input: {
-    shopId: string;
-    record: Pick<WaiverRecordRow, "id" | "status" | "bookingId" | "supersededAt">;
     moved: Sealed &
       Pick<WaiverRecordRow, "personId" | "movedFromPersonId" | "movedAt" | "movedByPersonId">;
     now: Date;
   },
 ) {
-  const { moved, record } = input;
-  const unsignedLinkOfNoSeat =
-    record.status === "pending" && record.bookingId === null && !record.supersededAt;
+  const { moved } = input;
   await db
     .update(waiverRecords)
     .set({
@@ -374,17 +385,17 @@ export async function refileWaiverRecord(
       movedFromPersonId: moved.movedFromPersonId,
       movedAt: moved.movedAt,
       movedByPersonId: moved.movedByPersonId,
-      ...(unsignedLinkOfNoSeat ? { supersededAt: input.now } : {}),
+      supersededAt: supersededIfStillPending(input.now, true),
       integrityHash: moved.integrityHash,
       integrityVersion: moved.integrityVersion,
       ...waiverIntegrityVerdict(moved, input.now),
     })
-    .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
+    .where(theRecord(record));
 }
 
 export async function eraseWaiverRecord(
   db: DbExecutor,
-  record: Pick<WaiverRecordRow, "id" | "status" | "supersededAt">,
+  record: WaiverRecordKey,
   input: { now: Date; actorPersonId: string | null },
 ) {
   const [stripped] = await db
@@ -403,19 +414,19 @@ export async function eraseWaiverRecord(
       medicalClearanceDocumentUrl: null,
       diverMedicalFormUrl: null,
       startedAt: null,
-      supersededAt:
-        record.status === "pending" && !record.supersededAt ? input.now : record.supersededAt,
+      supersededAt: supersededIfStillPending(input.now, false),
       anonymizedAt: input.now,
       anonymizedByPersonId: input.actorPersonId,
     })
-    .where(eq(waiverRecords.id, record.id))
+    .where(theRecord(record))
     .returning();
   return stripped;
 }
 
 export async function eraseWaiverGuardianEmail(
   db: DbExecutor,
-  input: { shopId: string; recordId: string; actorPersonId: string; now: Date; written: Sealed },
+  record: WaiverRecordKey,
+  input: { actorPersonId: string; now: Date; written: Sealed },
 ) {
   await db
     .update(waiverRecords)
@@ -427,7 +438,7 @@ export async function eraseWaiverGuardianEmail(
       integrityVersion: input.written.integrityVersion,
       ...waiverIntegrityVerdict(input.written, input.now),
     })
-    .where(and(eq(waiverRecords.id, input.recordId), eq(waiverRecords.shopId, input.shopId)));
+    .where(theRecord(record));
 }
 
 export async function forgetWaiverMessageIds(

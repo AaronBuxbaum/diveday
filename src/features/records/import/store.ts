@@ -954,8 +954,7 @@ async function writeEvidence(
         summary.waiversSkippedExisting += 1;
       } else {
         const signedAt = row.waiver.signedAt ? calendarDateToUtcMidnight(row.waiver.signedAt) : now;
-        await recordSignedWaiver(tx, {
-          shopId,
+        await recordSignedWaiver(tx, shopId, {
           bookingId: null,
           personId,
           templateId: template.id,

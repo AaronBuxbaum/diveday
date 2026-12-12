@@ -24,6 +24,7 @@ import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   answerMedicalReferral,
   recordDiverMedicalForm,
+  recordKeyOf,
   releaseDiverMedicalFormFrom,
   retireDeclinedMedicalReview,
   withdrawDiverMedicalForm,
@@ -452,12 +453,10 @@ export async function recordMedicalEvaluation(
       medicalClearanceEvaluatedOn: input.evaluatedOn,
       medicalClearancePhysicianName: physicianName,
       medicalClearanceDocumentFromDiver: usedForm !== null,
-    };
-    const written = await answerMedicalReferral(tx, open.id, {
-      ...answer,
       medicalClearanceDocumentUrl: evidenceUrl,
       diverMedicalFormUrl: null,
-    });
+    };
+    const written = await answerMedicalReferral(tx, recordKeyOf(open), answer);
     // Lost the race: somebody else answered in the same breath. Re-read rather
     // than assume it was the same answer — reporting a refusal as a recorded
     // clearance is the one mistake this whole path exists to prevent.
@@ -476,12 +475,11 @@ export async function recordMedicalEvaluation(
     // file. A form on this row the staffer did not use is not evidence of
     // anything now, so it is queued for deletion rather than kept.
     if (usedForm && usedForm.recordId !== open.id) {
-      const moved = await releaseDiverMedicalFormFrom(tx, {
-        recordId: usedForm.recordId,
-        shopId: input.shopId,
-        url: usedForm.url,
-      });
-      // Erased or changed under us: fail closed and write nothing.
+      const moved = await releaseDiverMedicalFormFrom(
+        tx,
+        { shopId: input.shopId, waiverRecordId: usedForm.recordId },
+        usedForm.url,
+      );
       if (!moved) throw new Error("recordMedicalEvaluation: the diver's form moved");
     }
     if (openForm && openForm !== evidenceUrl) {
@@ -767,7 +765,7 @@ export async function rejectDiverMedicalForm(
       .for("update")
       .limit(1);
     if (!held?.url) return { ok: false, reason: "no_form" };
-    await withdrawDiverMedicalForm(tx, input.recordId);
+    await withdrawDiverMedicalForm(tx, { shopId: input.shopId, waiverRecordId: input.recordId });
     await queueMediaDeletion(tx, {
       shopId: input.shopId,
       personId: input.personId,
@@ -1050,7 +1048,8 @@ export async function attachDiverMedicalForm(
   // S1): a correction while the file was being stored revoked that link and
   // reopened the slot, and the old address must not fill it.
   if (!readContact) return "closed";
-  const written = await recordDiverMedicalForm(db, record, { url, sentAt: now }, readContact);
+  const form = { url, sentAt: now };
+  const written = await recordDiverMedicalForm(db, recordKeyOf(record), form, readContact);
   if (written) return "sent";
   if (!(await contactStillOnFile(db, record, readContact))) return "closed";
   const [current] = await db

@@ -29,6 +29,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   markWaiverStarted,
+  recordKeyOf,
   sealWaiverRecord,
   signPendingWaiver,
 } from "@/db/waivers/waiver-records";
@@ -633,10 +634,7 @@ async function saveWaiverDraftLocked(
   // at the write even though its row stayed locked throughout.
   if ((await getWaiverForToken(db, token, input.now ?? nowDate())).state !== "available")
     return false;
-  const saved = await markWaiverStarted(db, state.record.id, now);
-  // Each door keeps its own draft: a link gets back only what
-  // was saved through it, and a save
-  // here never touches what another door typed.
+  const saved = await markWaiverStarted(db, recordKeyOf(state.record), now);
   if (saved)
     await recordDoorDraft(db, draftDoorOf(token), {
       signerName: input.signerName?.trim() || null,
@@ -1201,7 +1199,7 @@ async function completeWaiverLocked(
     });
     if (!spent) return { ok: false, reason: "unavailable" };
   }
-  const saved = await signPendingWaiver(db, state.record.id, {
+  const saved = await signPendingWaiver(db, recordKeyOf(state.record), {
     status,
     signedName: evidence.signerName,
     signatureMethod: evidence.method,
@@ -1245,7 +1243,7 @@ async function completeWaiverLocked(
         integrityHash: computeWaiverIntegrityHash(signedRecord),
         integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
       };
-      await sealWaiverRecord(db, signedRecord.id, sealed, now);
+      await sealWaiverRecord(db, recordKeyOf(signedRecord), sealed, now);
     }
     if (input.emergencyContact) {
       if (state.record.bookingId) {

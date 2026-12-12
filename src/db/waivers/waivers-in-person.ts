@@ -18,6 +18,7 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
+  recordKeyOf,
   recordSignedWaiver,
   sealWaiverRecord,
   supersedeLiveWaivers,
@@ -496,8 +497,7 @@ export async function recordInPersonWaiver(
       await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: [signer.bookingId] }, now);
     }
 
-    const record = await recordSignedWaiver(tx, {
-      shopId: input.shopId,
+    const record = await recordSignedWaiver(tx, input.shopId, {
       bookingId: signer.bookingId,
       personId: signer.personId,
       templateId: template.id,
@@ -533,7 +533,7 @@ export async function recordInPersonWaiver(
       integrityHash: computeWaiverIntegrityHash(record),
       integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     };
-    await sealWaiverRecord(tx, record.id, sealed, now);
+    await sealWaiverRecord(tx, recordKeyOf(record), sealed, now);
     signedPersonId = record.personId;
     return { ok: true, recordId: record.id, alreadySigned: false };
   });

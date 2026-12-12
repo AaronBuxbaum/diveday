@@ -44,7 +44,7 @@ export async function recordIndependentWaiverDelivery(
   await recordWaiverDeliveryAttempt(
     db,
     {
-      recordId: notification.waiverRecordId,
+      waiverRecordId: notification.waiverRecordId,
       shopId: notification.shopId,
       personId: expectedPersonId,
     },

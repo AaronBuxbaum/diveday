@@ -91,12 +91,11 @@ export async function refileWaiverRecords(
           integrityVersion: signedIntegrityVersionFor(moved),
         }
       : moved;
-    await refileWaiverRecord(tx, {
-      shopId: input.shopId,
-      record,
-      moved: written,
-      now,
-    });
+    await refileWaiverRecord(
+      tx,
+      { shopId: input.shopId, waiverRecordId: record.id },
+      { moved: written, now },
+    );
   }
   return records.map((record) => record.id);
 }
