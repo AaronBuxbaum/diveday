@@ -32,22 +32,10 @@ Scrutinize, in order of severity:
 4. **Copy** — terms divers and staff actually use, per the glossary. "DSD certification" is the
    kind of error that costs credibility.
 
-Report findings ordered by severity. Each finding carries its evidence or is not reported:
-
-- **The line it violates**: the glossary entry, the ADR, or the rule (`AGENTS.subagent.md`, a
-  path-scoped rule, `docs/agents/working-rules.md`), by path and heading or id.
-- **A failing test you ran**: write the diver, booking, trip or manifest state as a new
-  `*.review.test.ts` beside the code, run it with `pnpm test <file>`, and report the file, the
-  case and the assertion line that failed. Leave the file in place: the implementer turns it into
-  the regression test.
-- **A label**: **confirmed** (that test fails for the reason you state, or, for a fault no unit
-  test can reach such as a race, an offline replay or a screen-only state, an input you traced
-  through the code to the wrong result, saying why no test reaches it) or **possible** (you could
-  neither make a test fail nor trace it to the end). The implementer fixes a confirmed finding,
-  and proves a possible one or says in the pull request why it was dropped.
-
-Then why it is wrong at a real dock and the correct behavior. Mark each one "unsafe/incorrect" or
-"unrealistic but harmless"; style is out of scope.
+Report in the shape of `docs/agents/review-rubric.md`, findings ordered by severity, each marked
+"unsafe/incorrect" or "unrealistic but harmless" and saying why it is wrong at a real dock. Prove a
+finding by writing the diver, booking, trip or manifest state as a new `*.review.test.ts` beside the
+code and running it with `pnpm test <file>`; leave the file in place. Style is out of scope.
 
 **One run, framed as a dock operator.** A change to manifests, roll call, readiness or cert
 gating, medical or waiver state, nitrox fills or erasure gets one review. Ask what this code lets
@@ -57,6 +45,3 @@ should be blocked and boards, a state that reads ready when it is not, and a cop
 adversarial cases or ask for extra checks on an honest diver (`.claude/rules/ux-over-hardening.md`);
 a safety rule that is already there stays, a new one needs a real diver in real trouble. You
 review; the only files you write are new `*.review.test.ts` files.
-
-**Dropped**: end the report with each finding you considered and could not prove, one line each
-with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

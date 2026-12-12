@@ -72,10 +72,9 @@ isolation, authz, data exposure — required for auth/allowlist/token/PII/export
 collateral — recommended after drafting or editing a marketing page, switching guide, or
 `commercial-outreach` artifact), `referee-reviewer` (reads only a pull request's edits to tests,
 floors, ratchets and checks — required when `## Rules changed` is not "none"). Each agent's
-frontmatter pins its model and effort. Every reviewer's finding cites the line it violates,
-labelled confirmed or possible; the two required reviewers confirm a finding only with a
-`*.review.test.ts` they ran and saw fail, which the implementer renames into the regression
-test (`pnpm check:repo` refuses one left behind); a safety-critical surface gets one run
+frontmatter pins its model and effort. The three required reviewers report in the shape of
+[review-rubric.md](../../docs/agents/review-rubric.md), saved as the receipt a "launched" line
+needs; a safety-critical surface gets one run
 ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)). `Explore` is not a reviewer:
 it replaces the built-in scout with a read-only one.
 

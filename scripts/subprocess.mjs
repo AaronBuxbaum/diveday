@@ -199,6 +199,8 @@ export const SUBPROCESS_TIMEOUTS = {
    */
   mutantRun: 30_000,
   mutantRunDb: 90_000,
+  /** One Vitest run of one regression test (`review-proof.mjs`), at HEAD or at a reviewed commit. */
+  regressionTest: 300_000,
   /**
    * The unmutated run of the same tests before any mutant (the baseline), which builds the PGlite
    * template on a cold runner when a database file is selected. Five minutes, as `regenerateSnapshot`.

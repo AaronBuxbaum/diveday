@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import { proveReceipts, regressionTestsFor, reviewTestsIn } from "./review-proof.mjs";
+
+const HEAD = "c".repeat(40);
+const receipt = {
+  agent: "dive-domain-expert",
+  head: HEAD,
+  report: [
+    "Verdict: ISSUES",
+    "## Findings",
+    "- confirmed: lapsed card boards; proof: `pnpm test src/lib/lapsed.review.test.ts`",
+    "- possible: replay; proof: `src/lib/other.review.test.ts`",
+    "## Dropped",
+    "none",
+  ].join("\n"),
+};
+
+describe("review-proof", () => {
+  it("reads only the confirmed findings' review tests", () => {
+    expect(reviewTestsIn(receipt)).toEqual(["src/lib/lapsed.review.test.ts"]);
+  });
+
+  it("finds the renamed test beside the review test", () => {
+    const changed = [
+      "src/lib/lapsed.test.ts",
+      "src/lib/lapsed.card.test.ts",
+      "src/lib/lapsedx.test.ts",
+      "src/lib/lapsed.ts",
+    ];
+    expect(regressionTestsFor("src/lib/lapsed.review.test.ts", changed)).toEqual([
+      "src/lib/lapsed.test.ts",
+      "src/lib/lapsed.card.test.ts",
+    ]);
+  });
+
+  it("passes a test that failed at the reviewed commit and passes at HEAD", () => {
+    const run = (sha) => (sha === HEAD ? 1 : 0);
+    const [result] = proveReceipts([receipt], {
+      changedSince: () => ["src/lib/lapsed.test.ts"],
+      run,
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("refuses a test that already passed before the fix", () => {
+    const [result] = proveReceipts([receipt], {
+      changedSince: () => ["src/lib/lapsed.test.ts"],
+      run: () => 0,
+    });
+    expect(result).toMatchObject({ ok: false });
+    expect(result.line).toMatch(/must fail before the fix/);
+  });
+
+  it("refuses a review test never renamed into a regression test", () => {
+    const [result] = proveReceipts([receipt], { changedSince: () => [], run: () => 0 });
+    expect(result.line).toMatch(/not checkable/);
+    expect(result.ok).toBe(false);
+  });
+});

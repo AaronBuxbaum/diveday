@@ -133,6 +133,11 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/stray-processes.mjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/save-review-receipt.mjs\"",
+            "timeout": 30
           }
         ]
       }

@@ -149,8 +149,7 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
   the waiver state they are read from, nitrox fill authorization and the prep list's air/nitrox
   split, erasure) get boring code, failure-path tests, and **one `dive-domain-expert` run framed
   as a dock operator**: the boat is leaving, the count is called, the diver is at the rail, what
-  does this code let happen? It cites the rule, ADR or glossary line violated and a failing input
-  or test, labelled confirmed or possible; a finding is acted on once its test runs and fails.
+  does this code let happen? Its report is a receipt ([review-rubric.md](review-rubric.md)).
   Waiver tests and fixtures need the review too. Whether a change "only moves layout" is the
   author's judgment. No adversarial second run; a defense-in-depth finding is closed with a
   one-line reason (`.claude/rules/ux-over-hardening.md`).

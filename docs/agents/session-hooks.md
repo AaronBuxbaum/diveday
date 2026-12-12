@@ -28,6 +28,7 @@ Hooks load at session start; a change needs a restart. `pnpm agent:health` lists
 | `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question, and one claiming all tests pass locally |
 | `Stop` | `scripts/unpushed-work.mjs` | in a cloud container, blocks an ending with commits on no remote branch |
 | `SubagentStop` | `scripts/stray-processes.mjs` | the same report for a subagent's shells |
+| `SubagentStop` | `scripts/save-review-receipt.mjs` | saves a receipt reviewer's report under `.agent-out/reviews/`, or sends it back once ([review-rubric.md](review-rubric.md)) |
 | `SessionEnd` | `scripts/stray-processes.mjs --kill` | reaps this session's own shells and orphans |
 
 ## `session-context.mjs` — the state a session would otherwise spend tool calls on

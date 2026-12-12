@@ -19,6 +19,7 @@ import {
 } from "./agent-layer.mjs";
 import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
+import { RECEIPT_AGENTS } from "./review-receipt.mjs";
 import { registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
@@ -114,7 +115,7 @@ for (const file of agentFiles) {
   const agentName = file.replace(/\.md$/, "");
   const agentSource = await readFile(path.join(ROOT, ".claude/agents", file), "utf8");
   const fields = frontmatter(agentSource, `.claude/agents/${file}`);
-  problems.push(...reviewerWithoutDroppedList(agentName, agentSource));
+  problems.push(...reviewerWithoutDroppedList(agentName, agentSource, Object.keys(RECEIPT_AGENTS)));
   if (fields.name && fields.name !== agentName)
     problems.push(
       `.claude/agents/${file}: frontmatter name "${fields.name}" does not match filename`,
