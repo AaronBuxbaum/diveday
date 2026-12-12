@@ -170,90 +170,105 @@ function check(declaration, renderedByViewport, problems) {
   }
 }
 
-const registry = JSON.parse(await readFile(path.join(ROOT, REGISTRY), "utf8"));
-const { declarations, missing } = await declarationsInTree();
+export function imageSizeProblems({ declarations, registry, missing }) {
+  const problems = [];
+  const usedKeys = new Set();
+  let derived = 0;
+  let registered = 0;
+  let exempt = 0;
 
-// Said before anything else, so it is visible whether the run passes or fails:
-// the counts below moved, and the reason is a deletion this session has not
-// staged rather than anything wrong with the tree.
-if (missing.length > 0) {
-  console.warn(
-    `image-sizes: skipped ${missing.length} tracked path(s) that are not on disk — ${missing.join(", ")}.\n` +
-      "    `git ls-files` answers from the index, so a deletion that is not staged yet is still listed. Stage it\n" +
-      "    (`git add -- <path>`) and the count below, and the registry sweep, come back in step.",
-  );
-}
+  for (const declaration of declarations) {
+    const key = `${declaration.file} :: ${declaration.sizes}`;
+    const entry = registry[key];
+    if (entry) usedKeys.add(key);
 
-const problems = [];
-const usedKeys = new Set();
-let derived = 0;
-let registered = 0;
-let exempt = 0;
+    if (entry?.exempt) {
+      exempt += 1;
+      continue;
+    }
 
-for (const declaration of declarations) {
-  const key = `${declaration.file} :: ${declaration.sizes}`;
-  const entry = registry[key];
-  if (entry) usedKeys.add(key);
+    // Derived first: a fixed-px declaration on a fixed-width element needs no
+    // registry entry at all, and is the half of this guard that cannot go stale.
+    const fixed = /^\d+px$/.test(declaration.sizes)
+      ? fixedWidthFromClasses(declaration.block)
+      : null;
+    if (fixed !== null) {
+      derived += 1;
+      const declaredPx = Number(declaration.sizes.replace("px", ""));
+      if (declaredPx !== fixed) {
+        problems.push(
+          `${declaration.file}:${declaration.line}: sizes says ${declaredPx}px but the element's own ` +
+            `Tailwind class fixes it at ${fixed}px. One of the two moved without the other.`,
+        );
+      }
+      continue;
+    }
 
-  if (entry?.exempt) {
-    exempt += 1;
-    continue;
+    if (!entry) {
+      problems.push(
+        `${declaration.file}:${declaration.line}: no entry in ${REGISTRY} for sizes=${JSON.stringify(declaration.sizes)}.\n` +
+          `    Measure this slot's rendered CSS width at ${VIEWPORTS.join("/")}px against a running \`pnpm dev\`\n` +
+          `    (the optimizer is on there, so \`sizes\` is in the DOM), or add an "exempt" reason naming the\n` +
+          `    surface. Key it exactly: ${JSON.stringify(key)}`,
+      );
+      continue;
+    }
+    registered += 1;
+    check(declaration, entry.rendered ?? {}, problems);
   }
 
-  // Derived first: a fixed-px declaration on a fixed-width element needs no
-  // registry entry at all, and is the half of this guard that cannot go stale.
-  const fixed = /^\d+px$/.test(declaration.sizes) ? fixedWidthFromClasses(declaration.block) : null;
-  if (fixed !== null) {
-    derived += 1;
-    const declaredPx = Number(declaration.sizes.replace("px", ""));
-    if (declaredPx !== fixed) {
+  const missingFiles = new Set(missing);
+  for (const key of Object.keys(registry)) {
+    // `_`-prefixed keys are the file's own notes to a reader, not entries.
+    if (key.startsWith("_")) continue;
+    // An entry keyed to a file this session has deleted but not staged is not
+    // stale — the file's declarations are simply not in the scan. Refusing here
+    // would trade one confusing failure for another (issue #1763).
+    if (missingFiles.has(key.split(" :: ")[0])) continue;
+    if (!usedKeys.has(key)) {
       problems.push(
-        `${declaration.file}:${declaration.line}: sizes says ${declaredPx}px but the element's own ` +
-          `Tailwind class fixes it at ${fixed}px. One of the two moved without the other.`,
+        `${REGISTRY}: stale entry for ${JSON.stringify(key)} — no such sizes declaration in the tree.`,
       );
     }
-    continue;
   }
-
-  if (!entry) {
-    problems.push(
-      `${declaration.file}:${declaration.line}: no entry in ${REGISTRY} for sizes=${JSON.stringify(declaration.sizes)}.\n` +
-        `    Measure this slot's rendered CSS width at ${VIEWPORTS.join("/")}px against a running \`pnpm dev\`\n` +
-        `    (the optimizer is on there, so \`sizes\` is in the DOM), or add an "exempt" reason naming the\n` +
-        `    surface. Key it exactly: ${JSON.stringify(key)}`,
-    );
-    continue;
-  }
-  registered += 1;
-  check(declaration, entry.rendered ?? {}, problems);
+  return { problems, derived, registered, exempt };
 }
 
-const missingFiles = new Set(missing);
-for (const key of Object.keys(registry)) {
-  // `_`-prefixed keys are the file's own notes to a reader, not entries.
-  if (key.startsWith("_")) continue;
-  // An entry keyed to a file this session has deleted but not staged is not
-  // stale — the file's declarations are simply not in the scan. Refusing here
-  // would trade one confusing failure for another (issue #1763).
-  if (missingFiles.has(key.split(" :: ")[0])) continue;
-  if (!usedKeys.has(key)) {
-    problems.push(
-      `${REGISTRY}: stale entry for ${JSON.stringify(key)} — no such sizes declaration in the tree.`,
+async function main() {
+  const registry = JSON.parse(await readFile(path.join(ROOT, REGISTRY), "utf8"));
+  const { declarations, missing } = await declarationsInTree();
+
+  // Said before anything else, so it is visible whether the run passes or fails:
+  // the counts below moved, and the reason is a deletion this session has not
+  // staged rather than anything wrong with the tree.
+  if (missing.length > 0) {
+    console.warn(
+      `image-sizes: skipped ${missing.length} tracked path(s) that are not on disk — ${missing.join(", ")}.\n` +
+        "    `git ls-files` answers from the index, so a deletion that is not staged yet is still listed. Stage it\n" +
+        "    (`git add -- <path>`) and the count below, and the registry sweep, come back in step.",
     );
   }
-}
 
-if (problems.length > 0) {
-  console.error(`image-sizes violations:\n${problems.map((p) => `- ${p}`).join("\n")}`);
-  console.error(
-    "\nA `sizes` attribute picks which file the browser downloads out of the srcset. The visual suite cannot see it — the e2e build runs with images.unoptimized, so there is no srcset at all — which is why it is checked here. See the docblock in scripts/check-image-sizes.mjs.",
+  const { problems, derived, registered, exempt } = imageSizeProblems({
+    declarations,
+    registry,
+    missing,
+  });
+
+  if (problems.length > 0) {
+    console.error(`image-sizes violations:\n${problems.map((p) => `- ${p}`).join("\n")}`);
+    console.error(
+      "\nA `sizes` attribute picks which file the browser downloads out of the srcset. The visual suite cannot see it — the e2e build runs with images.unoptimized, so there is no srcset at all — which is why it is checked here. See the docblock in scripts/check-image-sizes.mjs.",
+    );
+    process.exit(1);
+  }
+
+  console.log(
+    `image-sizes: ${derived} derived from their element's own width class, ${registered} checked against measured slots at ${VIEWPORTS.length} viewports` +
+      (exempt > 0 ? `, ${exempt} exempt with a written reason` : "") +
+      (missing.length > 0 ? `, ${missing.length} tracked but not on disk (skipped above)` : "") +
+      " (the visual suite cannot see any of these — issue #1350)",
   );
-  process.exit(1);
 }
 
-console.log(
-  `image-sizes: ${derived} derived from their element's own width class, ${registered} checked against measured slots at ${VIEWPORTS.length} viewports` +
-    (exempt > 0 ? `, ${exempt} exempt with a written reason` : "") +
-    (missing.length > 0 ? `, ${missing.length} tracked but not on disk (skipped above)` : "") +
-    " (the visual suite cannot see any of these — issue #1350)",
-);
+if (import.meta.main) await main();
