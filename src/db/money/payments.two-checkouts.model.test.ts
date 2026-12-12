@@ -1,18 +1,14 @@
-import { and, eq, sum } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import type { PaymentStatus } from "@/db/schema";
-import {
-  bookingPaymentEvents,
-  bookings,
-  checkoutsOfEitherPurpose,
-  collectionEntries,
-} from "@/db/schema";
+import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
 import {
   BALANCE_CENTS,
+  type BalanceSource,
   type CheckoutName,
   DEPOSIT_CENTS,
   type SeatPaidTwice,
@@ -155,33 +151,20 @@ async function readBooks(on: AppDb, two: SeatPaidTwice): Promise<Books> {
     .select({ status: bookingPaymentEvents.status })
     .from(bookingPaymentEvents)
     .where(eq(bookingPaymentEvents.bookingId, two.bookingId));
-  const refundedOn = async (name: CheckoutName) => {
-    const [row] = await on
-      .select({ cents: checkoutsOfEitherPurpose.refundedCents })
-      .from(checkoutsOfEitherPurpose)
-      .where(eq(checkoutsOfEitherPurpose.id, two.checkoutIds[name]));
-    return row?.cents ?? 0;
-  };
-  const ledgerOf = async (name: CheckoutName) => {
-    const [row] = await on
-      .select({ cents: sum(collectionEntries.amountCents) })
-      .from(collectionEntries)
-      .where(
-        and(
-          eq(collectionEntries.sourceType, "checkout"),
-          eq(collectionEntries.sourceId, two.checkoutIds[name]),
-        ),
-      );
-    return Number(row?.cents ?? 0);
-  };
   return {
     seat: seat?.status === "cancelled" ? "cancelled" : "held",
     payment: payment ? { status: payment.status, amount: payment.amountCents ?? 0 } : null,
     trailNamesARefund: trail.some(
       (event) => event.status === "refunded" || event.status === "partly_refunded",
     ),
-    refunded: { deposit: await refundedOn("deposit"), balance: await refundedOn("balance") },
-    ledger: { deposit: await ledgerOf("deposit"), balance: await ledgerOf("balance") },
+    refunded: {
+      deposit: await two.refundedOn("deposit", on),
+      balance: await two.refundedOn("balance", on),
+    },
+    ledger: {
+      deposit: await two.ledgerOf("deposit", on),
+      balance: await two.ledgerOf("balance", on),
+    },
   };
 }
 
@@ -199,30 +182,45 @@ function expectSeatHoldsTheNet({ stripe, books }: State) {
   }
 }
 
+async function walkTheSeat(balanceBy: BalanceSource) {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, balanceBy);
+  const empty: Charge = { captured: 0, refunds: [] };
+  const start: State = {
+    stripe: { deposit: empty, balance: empty },
+    books: await readBooks(ctx.db, two),
+  };
+  return walkEveryState<State, Step, null>({
+    db: ctx.db,
+    start,
+    startReal: null,
+    maxDepth: 6,
+    steps: enabledSteps,
+    check: expectSeatHoldsTheNet,
+    take: async (inside, { state }, step) => {
+      const expected = modelStep(state, step);
+      await realStep(inside, two, state.stripe, step);
+      const books = await readBooks(inside, two);
+      expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
+      return { accepted: true, state: expected, real: null };
+    },
+  });
+}
+
 describe("the money on one seat paid by a deposit checkout and then a balance checkout", () => {
   it("holds exactly what both checkouts captured less what Stripe returned, after every step", async () => {
-    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
-    const empty: Charge = { captured: 0, refunds: [] };
-    const start: State = {
-      stripe: { deposit: empty, balance: empty },
-      books: await readBooks(ctx.db, two),
-    };
-    const walk = await walkEveryState<State, Step, null>({
-      db: ctx.db,
-      start,
-      startReal: null,
-      maxDepth: 6,
-      steps: enabledSteps,
-      check: expectSeatHoldsTheNet,
-      take: async (inside, { state }, step) => {
-        const expected = modelStep(state, step);
-        await realStep(inside, two, state.stripe, step);
-        const books = await readBooks(inside, two);
-        expect(books, JSON.stringify({ state, step })).toEqual(expected.books);
-        return { accepted: true, state: expected, real: null };
-      },
-    });
-    expect(walk).toMatchInlineSnapshot(`
+    expect(await walkTheSeat("checkout")).toMatchInlineSnapshot(`
+      {
+        "refused": 0,
+        "states": 117,
+        "steps": 420,
+      }
+    `);
+  }, 120_000);
+});
+
+describe("the money on one seat paid by a deposit checkout and then an order invoice", () => {
+  it("holds exactly what the checkout and the invoice captured less what Stripe returned, after every step", async () => {
+    expect(await walkTheSeat("invoice")).toMatchInlineSnapshot(`
       {
         "refused": 0,
         "states": 117,

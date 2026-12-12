@@ -7,6 +7,7 @@ import {
   setBookingPayment,
   setBookingPaymentIfNotFinal,
 } from "@/db/money/payments";
+import { heldOnCheckouts } from "@/db/money/seat-checkouts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderStatus, PaymentEventOperation } from "@/db/schema";
 import { orders, stripeRefundFailures } from "@/db/schema";
@@ -261,12 +262,16 @@ export async function applyOrderUpdate(
       // half their money back has still paid.
       const currentSeat = await getBookingPayment(tx, updated.shopId, updated.bookingId);
       const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
+      const { heldCents } = await heldOnCheckouts(tx, updated.shopId, updated.bookingId, {
+        orderId: updated.id,
+      });
+      const stillHeldCents = manualHeldCents + heldCents;
       await setBookingPayment(tx, {
         shopId: updated.shopId,
         bookingId: updated.bookingId,
         status:
-          updated.status === "refunded" && manualHeldCents === 0 ? "refunded" : "partly_refunded",
-        amountCents: updated.amountPaidCents + manualHeldCents,
+          updated.status === "refunded" && stillHeldCents === 0 ? "refunded" : "partly_refunded",
+        amountCents: updated.amountPaidCents + stillHeldCents,
         manualHeldCents,
         method: manualHeldCents > 0 ? (currentSeat?.method ?? null) : null,
         currency: updated.currency,

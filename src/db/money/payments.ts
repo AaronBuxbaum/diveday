@@ -27,7 +27,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import { SETTLEMENT_AFTER_FINAL_STATE, SETTLEMENT_SOURCE_MISMATCH } from "./payment-operations";
-import { heldFromOtherCheckouts } from "./seat-checkouts";
+import { heldOnCheckouts } from "./seat-checkouts";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -347,14 +347,13 @@ async function withOtherCheckoutsHeld(
   receipt: SetPaymentInput,
 ): Promise<SetPaymentInput> {
   if (receipt.provider !== "stripe" || !receipt.receiptSource) return receipt;
-  if (!("checkoutId" in receipt.receiptSource)) return receipt;
-  const held = await heldFromOtherCheckouts(
+  const { heldCents } = await heldOnCheckouts(
     tx,
     receipt.shopId,
     receipt.bookingId,
-    receipt.receiptSource.checkoutId,
+    receipt.receiptSource,
   );
-  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + held }; // mutation-ok: a checkout's settlement always names its amount
+  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + heldCents }; // mutation-ok: a checkout's settlement always names its amount
 }
 
 /**
