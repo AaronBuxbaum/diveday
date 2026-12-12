@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearServiceKind } from "./gear";
 import { orders } from "./payments";
@@ -124,6 +124,8 @@ export const customerGearNotices = pgTable(
     index("customer_gear_notices_item_idx").on(table.customerGearItemId, table.seq),
     index("customer_gear_notices_shop_idx").on(table.shopId),
     index("customer_gear_notices_person_idx").on(table.personId),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -155,6 +157,7 @@ export const workOrderBills = pgTable(
     uniqueIndex("work_order_bills_order_unique").on(table.orderId),
     index("work_order_bills_work_order_idx").on(table.workOrderId, table.seq),
     index("work_order_bills_shop_idx").on(table.shopId),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -184,6 +187,7 @@ export const customerGearReminderSettings = pgTable(
     index("customer_gear_reminder_settings_shop_off_idx")
       .on(table.shopId)
       .where(sql`${table.remindersOffAt} is not null`),
+    sameShopKey(table.shopId, table.changedByPersonId, peopleWithRemoved),
   ],
 );
 

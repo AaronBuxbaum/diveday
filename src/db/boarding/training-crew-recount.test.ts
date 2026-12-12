@@ -17,6 +17,7 @@ it("does not count an instructor with an unresolved missing mark from an earlier
       and(eq(tripAssignments.tripId, ctx.charter.id), eq(tripAssignments.personId, ctx.instructor)),
     );
   await ctx.db.insert(tripAssignments).values({
+    shopId: ctx.shop.id,
     tripId: ctx.charter.id,
     personId: ctx.instructor,
     tripRole: "instructor",

@@ -563,12 +563,6 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   });
 
   it("answers one seat's own departure result, for the diver's own page", async () => {
-    // `departureRollCallForBooking` is what keeps the thread's after-state
-    // from asserting that somebody dived on the strength of a clock
-    // (`isAfterTheDive`, src/features/bookings/seat-ladder.ts). Null is the ordinary answer
-    // — plenty of shops record nothing — and it is the answer that makes that
-    // page wait for the four-hour recap floor instead of opening at the
-    // one-hour late-arrival buffer.
     const { db, shop, reef, booking, staff } = await manifestContext();
     expect(await departureRollCallForBooking(db, shop.id, reef.id, booking.booking.id)).toBeNull();
 
@@ -717,7 +711,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -767,7 +761,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -816,7 +810,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -869,7 +863,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -923,7 +917,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -1038,7 +1032,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [seat] = await db
       .insert(bookings)
@@ -1078,7 +1072,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     if (!other) throw new Error("expected a second demo departure");
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const [elsewhere] = await db
       .insert(bookings)
@@ -1691,7 +1685,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const occurredAt = new Date("2026-07-20T14:00:00.000Z");
     await db.transaction(async (tx) => {
@@ -1986,13 +1980,6 @@ describe("age and birthdays are measured on the day of the dive", () => {
  * 20260802-crew-roll-call-attestation.
  */
 describe("crew emergency contacts (in-memory PGlite)", () => {
-  // The glossary defines a manifest as every person on the boat *with* their
-  // emergency contacts, and the printed sheet is what a coastguard reads.
-  // Before this, `TripManifest["crew"]` carried no contact fields at all, so
-  // the paper answered "who do we call?" for nine paying divers and for
-  // neither of the two staff most reliably in the water (dive-domain review
-  // 20260810). Crew are `people` rows, so nothing had to be stored — the
-  // columns were already there and simply never read.
   it("carries each crew member's emergency contact off their person record", async () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
@@ -2004,7 +1991,7 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
       .onConflictDoNothing();
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
@@ -2033,7 +2020,7 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "divemaster" });
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -2053,7 +2040,9 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       { personId: staff.id, role: "assistant_instructor" },
     ]);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
-    await db.insert(tripAssignments).values({ tripId: reef.id, personId: staff.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -2072,7 +2061,7 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
       .onConflictDoNothing();
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
@@ -2097,7 +2086,7 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
       .onConflictDoNothing();
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
@@ -2222,7 +2211,9 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     );
     const extra = staffRows.find((row) => !assignedIds.has(row.person.id));
     if (!extra) throw new Error("seed should have a staff member not on this trip");
-    await db.insert(tripAssignments).values({ tripId: reef.id, personId: extra.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: reef.id, personId: extra.person.id });
 
     const reopened = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
     expect(reopened?.crew.length).toBe(assigned + 1);
@@ -2692,7 +2683,9 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       const { db, shop, reef, staff, booking } = await manifestContext();
       // A booked diver, rostered onto the trip by a direct insert: assigned,
       // but not staff.
-      await db.insert(tripAssignments).values({ tripId: reef.id, personId: booking.person.id });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: reef.id, personId: booking.person.id });
       expect(
         (await getTripManifest(db, shop.id, reef.id))?.crew.some(
           (member) => member.id === booking.person.id,
@@ -2795,7 +2788,9 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // rostered non-staff person with no events stays off the list and off
       // the denominator, so no checkpoint is held open by a ghost.
       const { db, shop, reef, staff, booking } = await manifestContext();
-      await db.insert(tripAssignments).values({ tripId: reef.id, personId: booking.person.id });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: reef.id, personId: booking.person.id });
 
       const manifest = await getTripManifest(db, shop.id, reef.id);
       expect(manifest?.crew.some((member) => member.id === booking.person.id)).toBe(false);
@@ -3231,7 +3226,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
     if (!trip) throw new Error(`${title} not created`);
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId, tripRole: "divemaster" })
+      .values({ shopId: shopId, tripId: trip.id, personId, tripRole: "divemaster" })
       .onConflictDoNothing();
     return trip;
   }
@@ -3248,7 +3243,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
       .onConflictDoNothing();
     await twinDeparture(db, shop.id, reef, staff.id, "The other boat, same hours");
 
@@ -3263,7 +3258,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
       .onConflictDoNothing();
     // Four hours after this one ties up. A morning two-tank and an afternoon
     // single is how a shop runs a Saturday, and calling that a clash is the
@@ -3280,7 +3275,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
       .onConflictDoNothing();
     await twinDeparture(db, shop.id, reef, staff.id, "The other boat, same hours");
 
@@ -3295,7 +3290,7 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
     const { db, shop, reef, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" })
       .onConflictDoNothing();
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
@@ -3440,7 +3435,7 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
     const { db, shop, reef, booking, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const crewFirst = await recordCrewRollCall(db, {
       shopId: shop.id,
@@ -3473,7 +3468,7 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
     const { db, shop, reef, booking, staff } = await manifestContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     await db
       .delete(rollCallEventsBothSubjects)

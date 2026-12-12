@@ -101,8 +101,8 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
  * Nothing is sent anywhere: no Stripe call, no email. The row is written
  * `paid` with `amount_paid_cents = total_cents`, the sum of the lines, so it
  * reads as Paid on the Orders ledger and counts in Reports exactly like a
- * settled invoice. `tax_cents` is 0 because the figure is what was collected,
- * tax included; DiveDay computed none of it.
+ * settled invoice. The lines are what was collected, tax included; `tax_cents`
+ * holds the tax the staffer typed, 0 when nobody said, and DiveDay computes none.
  *
  * **Any active staff member may record one.** Taking cash for a rental is day
  * work, like renting the gear out (H-20260724-initial-gear-policy-sizing); billing a diver by invoice stays

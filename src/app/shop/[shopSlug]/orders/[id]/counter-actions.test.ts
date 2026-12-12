@@ -294,7 +294,7 @@ describe("countdown reconciliation after a hold is gone", () => {
       .returning();
     await ctx.db
       .update(orders)
-      .set({ shopId: other.id, personId: guest.id })
+      .set({ shopId: other.id, personId: guest.id, createdByPersonId: guest.id })
       .where(eq(orders.id, orderId));
     expect(await settledCounterPaymentHrefAction(orderId, "card_machine")).toBeNull();
   });

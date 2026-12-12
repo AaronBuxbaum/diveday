@@ -962,7 +962,7 @@ describe("a departure with somebody not back aboard", () => {
     const { db, reef, missing, boatmate, staffId, recordCrew, afterTrip } = await missingContext();
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staffId })
+      .values({ shopId: ctx.shop.id, tripId: reef.id, personId: staffId })
       .onConflictDoNothing();
     await recordCrew(staffId, "boarded", "departure");
     await recordCrew(staffId, "not_boarded", "after_dive_1");
@@ -1073,7 +1073,7 @@ describe("a departure with somebody not back aboard", () => {
       const { db, shop, reef, staffId } = await missingContext();
       await db
         .insert(tripAssignments)
-        .values({ tripId: reef.id, personId: staffId })
+        .values({ shopId: shop.id, tripId: reef.id, personId: staffId })
         .onConflictDoNothing();
       const said = await recordCrewRollCall(db, {
         shopId: shop.id,

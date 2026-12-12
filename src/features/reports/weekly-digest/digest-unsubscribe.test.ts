@@ -1,12 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  capabilities,
-  peopleWithRemoved,
-  shops,
-  userAccounts,
-  weeklyDigestSends,
-} from "@/db/schema";
+import { capabilities, peopleWithRemoved, userAccounts, weeklyDigestSends } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { sendWeeklyDigestForShop } from "./digest";
@@ -134,27 +128,6 @@ describe("the Monday email's opt-out link", () => {
     expect(await db.select().from(capabilities).where(mine)).toHaveLength(1);
     await sendWeeklyDigestForShop(db, shop, { now: monday, origin: ORIGIN, provider });
     expect(await db.select().from(capabilities).where(mine)).toHaveLength(1);
-  });
-
-  it("refuses a link whose person is in another shop than the link's own", async () => {
-    const { db, shop, owner, monday } = await context();
-    const { sent, provider } = capturingProvider();
-    await sendWeeklyDigestForShop(db, shop, { now: monday, origin: ORIGIN, provider });
-    const notification = sent[0];
-    if (notification?.kind !== "weekly_digest") throw new Error("no digest sent");
-    const token = notification.turnOffUrl.split("/unsubscribe/")[1] ?? "";
-    const [elsewhere] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: "elsewhere-digest-link", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!elsewhere) throw new Error("second shop insert failed");
-    await db
-      .update(capabilities)
-      .set({ shopId: elsewhere.id })
-      .where(eq(capabilities.personId, owner.personId));
-
-    expect(await resolveWeeklyDigestUnsubscribeToken(db, token)).toBeNull();
-    expect(await turnOffWeeklyDigestByToken(db, { token })).toBeNull();
   });
 
   it("reads a link sent to someone since deleted as unavailable", async () => {

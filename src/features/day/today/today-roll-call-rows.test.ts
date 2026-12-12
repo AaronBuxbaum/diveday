@@ -460,7 +460,9 @@ describe("unclosed roll call (DOM-H3)", () => {
       const personIds = staff.map((entry) => entry.person.id);
       await db
         .insert(tripAssignments)
-        .values(personIds.map((personId) => ({ tripId: input.tripId, personId })));
+        .values(
+          personIds.map((personId) => ({ shopId: input.shopId, tripId: input.tripId, personId })),
+        );
       await seedRollCallEvidence(
         db,
         personIds.map((personId) => ({
@@ -640,7 +642,9 @@ describe("unclosed roll call (DOM-H3)", () => {
           checkpoint: "after_dive_1",
         });
       }
-      await db.insert(tripAssignments).values({ tripId: quiet.trip.id, personId: staffId });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: quiet.trip.id, personId: staffId });
       const quietWork = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
       expect(rollCallRows(quietWork, quiet.trip.id)).toHaveLength(0);
     });

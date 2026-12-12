@@ -8,27 +8,26 @@ const t = staffTranslator("en-US");
 test.describe("recorded collection statements", () => {
   test.use({ privateShopFacts: ["collectionBilling"], privateShopDemo: false });
   // story: PAY-07
-  test("shows original-rate credits and native currencies without combining them", async ({
+  test("shows original-rate credits in a shop whose one currency is not billed automatically", async ({
     page,
     privateShop,
   }) => {
+    const fact = privateShop.values.collectionBilling as {
+      currency: string;
+      currentCents: number;
+      priorCreditCents: number;
+    };
+    const money = (cents: number) => formatMoneyCents(cents, fact.currency, "en-US");
     await page.goto(`/shop/${privateShop.slug}/settings/billing`);
     await expect(page.getByRole("heading", { name: t("billing.plan.heading") })).toBeVisible();
-    await expect(
-      page.getByText(formatMoneyCents(7_000, "usd", "en-US"), { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(money(fact.currentCents), { exact: true })).toBeVisible();
     expect(
       await page
-        .getByText(formatMoneyCents(7_000, "usd", "en-US"), { exact: true })
+        .getByText(money(fact.currentCents), { exact: true })
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)),
     ).toBeGreaterThanOrEqual(16);
-    await expect(
-      page.getByText(formatMoneyCents(5_000, "jpy", "en-US"), { exact: true }),
-    ).toBeVisible();
     await expect(page.getByText(t("billing.plan.refundCredit"), { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(formatMoneyCents(150, "usd", "en-US"), { exact: true }),
-    ).toHaveCount(2);
+    await expect(page.getByText(money(fact.priorCreditCents), { exact: true })).toHaveCount(2);
     await expect(
       page.getByText(t("billing.plan.currencyNotConfigured"), { exact: true }),
     ).toBeVisible();

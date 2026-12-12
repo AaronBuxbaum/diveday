@@ -30,7 +30,7 @@ async function scenario(role: "diver" | "crew") {
   if (role === "crew") {
     await db
       .insert(tripAssignments)
-      .values({ tripId: reef.id, personId: staff.id })
+      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
     const existing = await db
       .select({ id: bookings.id })

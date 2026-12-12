@@ -69,7 +69,7 @@ async function trip(
   });
   if (!created) throw new Error("trip not created");
   for (const member of crew) {
-    await db.insert(tripAssignments).values({ tripId: created.id, ...member });
+    await db.insert(tripAssignments).values({ shopId: shopId, tripId: created.id, ...member });
   }
   return created.id;
 }

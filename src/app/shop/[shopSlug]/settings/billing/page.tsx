@@ -284,13 +284,11 @@ export default async function BillingSettingsPage({
                 {fact.pendingEvidence ? (
                   <p className="mt-1 text-sm text-muted">{t("billing.plan.pendingEvidence")}</p>
                 ) : null}
-                {fact.currency !== "usd" ? (
-                  <p className="mt-1 text-sm text-muted">
-                    {t("billing.plan.currencyNotConfigured")}
-                  </p>
-                ) : null}
               </div>
             ))}
+            {percentFacts.some((fact) => fact.currency !== "usd") ? (
+              <p className="text-sm text-muted">{t("billing.plan.currencyNotConfigured")}</p>
+            ) : null}
           </div>
         ) : null}
         {dateFact && !shop.isDemo ? (

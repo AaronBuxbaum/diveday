@@ -144,7 +144,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
     // On it by their own hand.
     await db
       .insert(tripAssignments)
-      .values({ tripId, personId: divemaster, assignedByPersonId: divemaster });
+      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: divemaster });
     expect((await call(tripId)).status).toBe(403);
     // On it by an instructor's hand (security review 2, M-1): still refused.
     const instructor = await makeStaff(db, shop.id, ["instructor"]);

@@ -63,7 +63,7 @@ export async function fixture(db: AppDb, shopId: string) {
   const ashore = byRole("captain");
   if (!seat || !owner || !crew || !ashore) throw new Error("expected seeded people");
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: crew.id });
+  await db.insert(tripAssignments).values({ shopId: shopId, tripId: trip.id, personId: crew.id });
   return { trip, seat, owner, crew, ashore };
 }
 

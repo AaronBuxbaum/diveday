@@ -189,11 +189,6 @@ describe("trip readiness (in-memory PGlite)", () => {
   });
 
   it("takes a diver's own specialty and nitrox cards without letting either clear a gate", async () => {
-    // The readiness page now offers an entry form for *every* card the trip is
-    // still waiting on, not only the level card. This is the property that lets
-    // it: what a diver types lands `pending`, and `pending` blocks — so a
-    // bearer link can put a number on the record and can never put a diver on a
-    // boat. The equivalent for level cards is pinned by the test above.
     const { db, shop, reef } = await readinessContext();
     await upsertTripRequirements(db, {
       shopId: shop.id,
@@ -949,7 +944,9 @@ describe("issueShopCertification (issue #717)", () => {
     if (!trip) throw new Error("failed to create course trip");
     // The booking gate refuses course_unstaffed with no instructor rostered —
     // orthogonal to what this describe block is testing, so roster one first.
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,
@@ -1169,7 +1166,9 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
       plannedDives: 2,
     });
     if (!trip) throw new Error("failed to create course trip");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,

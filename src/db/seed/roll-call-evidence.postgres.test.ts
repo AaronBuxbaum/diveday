@@ -48,7 +48,9 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
         origin: "waitlist",
         roles: ["captain"],
       });
-      await pg.db.insert(tripAssignments).values({ tripId: trip.id, personId: captain.id });
+      await pg.db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: trip.id, personId: captain.id });
       const base = {
         shopId: shop.id,
         tripId: trip.id,

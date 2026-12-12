@@ -23,11 +23,12 @@ import {
   reusablePurposes,
   spentPurposes,
 } from "@/lib/accounts/capabilities";
-import { appNowTimestamp } from "./columns";
-import { peopleWithRemoved, shops, userAccounts } from "./core";
+import { appNowTimestamp, sameShopKey } from "./columns";
+import { peopleWithRemoved, shops } from "./core";
 import { setupRequests } from "./funnel";
 import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
+import { userAccounts } from "./user-accounts";
 import { waiverRecords } from "./waivers";
 
 /**
@@ -235,6 +236,7 @@ export const capabilities = pgTable(
     ),
     // An erasure sweeps a shop's links by the address they went to.
     index("capabilities_sent_to_idx").on(table.shopId, table.sentTo),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

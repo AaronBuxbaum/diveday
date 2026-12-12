@@ -531,16 +531,6 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
       .returning();
     if (!rivalRecord) throw new Error("rival record insert failed");
 
-    const localRecord = (await listWaiverIntegrityAudit(db, shop.id, { limit: 1 })).entries[0];
-    if (!localRecord) throw new Error("local signed record missing");
-    await db
-      .update(waiverRecords)
-      .set({ recordedByPersonId: rivalDiver.id })
-      .where(eq(waiverRecords.id, localRecord.id));
-    expect(await getSignedWaiverRecordForShop(db, shop.id, localRecord.id)).toMatchObject({
-      recorderName: null,
-    });
-
     // Shop A's own audit (well past a page's worth of seeded history) never
     // includes the rival's record.
     const shopEntries = await listWaiverIntegrityAudit(db, shop.id, { limit: 1000 });

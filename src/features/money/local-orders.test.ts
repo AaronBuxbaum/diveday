@@ -288,8 +288,3 @@ it("rechecks billing permission after the unpaid void lock", async () => {
     await voidLocalOrder(db, { shopId: shop.id, orderId: order.id, actorPersonId: owner }),
   ).toEqual({ ok: false, reason: "invalid" });
 });
-it("collects the saved order currency after the shop changes its native currency", async () => {
-  const { db, shop, payment } = await opened();
-  await db.update(shops).set({ currency: "eur" }).where(eq(shops.id, shop.id));
-  expect((await recordLocalOrderReceipt(db, payment)).ok).toBe(true);
-});

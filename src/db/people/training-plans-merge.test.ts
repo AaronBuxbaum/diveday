@@ -55,6 +55,7 @@ it("clears plans involving a merged person before moving their booking", async (
     .returning();
   if (!seat) throw new Error("seat missing");
   await db.insert(tripAssignments).values({
+    shopId: shop.id,
     tripId: trip.id,
     personId: helper.id,
     tripRole: "crew",

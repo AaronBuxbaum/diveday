@@ -18,7 +18,7 @@ import {
 import type { DraftFields } from "@/lib/platform/form-drafts";
 import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { orders } from "./payments";
@@ -72,6 +72,10 @@ export const internalNotes = pgTable(
     index("internal_notes_shop_person_idx").on(table.shopId, table.personId, table.createdAt),
     index("internal_notes_booking_idx").on(table.bookingId, table.createdAt),
     check("internal_notes_body_not_blank", sql`length(trim(${table.body})) > 0`),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -235,6 +239,10 @@ export const activityEventsAllAudiences = pgTable(
     // newest first, with `seq` breaking the frozen-clock ties.
     index("activity_events_shop_occurred_idx").on(table.shopId, table.occurredAt, table.seq),
     check("activity_events_code_not_blank", sql`length(trim(${table.code})) > 0`),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.subjectPersonId, peopleWithRemoved),
   ],
 );
 
@@ -287,6 +295,8 @@ export const tripChangeEvents = pgTable(
       table.occurredAt,
       table.seq,
     ),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -358,6 +368,8 @@ export const tripStageEvents = pgTable(
       table.recordedAt,
       table.seq,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -418,6 +430,8 @@ export const diveNotMadeEvents = pgTable(
       table.recordedAt,
       table.seq,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -445,6 +459,7 @@ export const formDrafts = pgTable(
   (table) => [
     uniqueIndex("form_drafts_person_form_unique").on(table.shopId, table.personId, table.form),
     index("form_drafts_saved_at_idx").on(table.savedAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -482,6 +497,8 @@ export const tripReadMarks = pgTable(
   (table) => [
     uniqueIndex("trip_read_marks_trip_person_unique").on(table.tripId, table.personId),
     index("trip_read_marks_shop_seen_idx").on(table.shopId, table.lastSeenAt),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -508,6 +525,7 @@ export const todayReadMarks = pgTable(
     index("today_read_marks_person_idx").on(table.personId),
     index("today_read_marks_seen_idx").on(table.lastSeenAt),
     uniqueIndex("today_read_marks_shop_id_id_unique").on(table.shopId, table.id),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

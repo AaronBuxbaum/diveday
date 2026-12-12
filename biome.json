@@ -464,6 +464,18 @@
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.test-support.ts",
+        "!src/test/**",
+        "!src/features/shop-setup/shop-currency.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/shopCurrencyWrite.grit"]
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/cookieScope.grit"]
     },

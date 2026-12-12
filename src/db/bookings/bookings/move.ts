@@ -18,6 +18,7 @@ import {
   buddyTeamMembers,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  diveParticipationNotes,
   inboundMessages,
   includingRemoved,
   peopleWithRemoved,
@@ -72,7 +73,7 @@ export type MoveBookingRefusal =
   | "leads_party"
   /** Still on a buddy team here: the team is taken apart first, on its own trail. */
   | "on_buddy_team"
-  /** The crew has recorded this seat at roll call. */
+  /** The crew has recorded this seat at roll call, or noted it on one of this departure's dives. */
   | "roll_call_started"
   | "trip_full"
   | "divers_full"
@@ -331,6 +332,18 @@ async function moveBookingIn(
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, booking.id)))
     .limit(1);
   if (rolled) return { ok: false, reason: "roll_call_started" };
+  const [noted] = await tx
+    .select({ id: diveParticipationNotes.id })
+    .from(diveParticipationNotes)
+    .where(
+      and(
+        eq(diveParticipationNotes.shopId, shopId),
+        eq(diveParticipationNotes.tripId, source.id),
+        eq(diveParticipationNotes.bookingId, booking.id),
+      ),
+    )
+    .limit(1);
+  if (noted) return { ok: false, reason: "roll_call_started" };
 
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
   const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);

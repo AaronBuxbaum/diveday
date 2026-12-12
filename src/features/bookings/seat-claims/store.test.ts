@@ -648,27 +648,6 @@ describe("claimPartySeat", () => {
     ).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("fails closed on a capability whose shop has drifted from its booking's (cross-tenant)", async () => {
-    const { db, shop, open } = await seededContext();
-    const { lead, memberOne } = await bookParty(db, shop.id, open.id);
-    const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-claims", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop setup failed");
-    // Nothing legitimate drifts a row's shop (it is immutable): rewrite it.
-    const rows = await db
-      .delete(bookingCapabilities)
-      .where(eq(bookingCapabilities.bookingId, memberOne.bookingId))
-      .returning();
-    await db.insert(bookingCapabilities).values(rows.map((row) => ({ ...row, shopId: other.id })));
-    expect(await getClaimPageData(db, token)).toBeNull();
-    expect(
-      await claimPartySeat(db, { token, fullName: "Milo Actual", email: "milo@example.com" }),
-    ).toEqual({ ok: false, reason: "invalid" });
-  });
-
   it("refuses a claimant who already holds their own seat on the trip", async () => {
     const { db, shop, open } = await seededContext();
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);

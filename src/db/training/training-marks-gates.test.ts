@@ -113,6 +113,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       // Rostered by the owner as the divemaster, written straight in: the
       // course rules would refuse a session left with no instructor.
       await ctx.db.insert(tripAssignments).values({
+        shopId: ctx.shop.id,
         tripId: ctx.course.tripId,
         personId: ctx.instructor,
         tripRole: "divemaster",
@@ -234,13 +235,19 @@ describe("training marks — the gates the build review closed (in-memory PGlite
     // session is not the course's; once they teach it, they are,
     // rostered by somebody else.
     const rostered = { personId: ctx.instructor, tripRole: "instructor" as const };
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ ...rostered, tripId: ctx.charter.id, assignedByPersonId: ctx.owner });
+    await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
+      ...rostered,
+      tripId: ctx.charter.id,
+      assignedByPersonId: ctx.owner,
+    });
     expect((await row())?.trainingDive?.instructorAboard).toBe(false);
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ ...rostered, tripId: ctx.course.tripId, assignedByPersonId: ctx.owner });
+    await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
+      ...rostered,
+      tripId: ctx.course.tripId,
+      assignedByPersonId: ctx.owner,
+    });
     expect((await row())?.trainingDive?.instructorAboard).toBe(true);
     // A mark that no longer stands names no course.
     await cancelBooking(ctx.db, ctx.shop.id, ctx.course.bookingId);
@@ -421,6 +428,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       const instructor = await charterContext();
       await markSeat(instructor);
       await instructor.db.insert(tripAssignments).values({
+        shopId: instructor.shop.id,
         tripId: instructor.course.tripId,
         personId: instructor.instructor,
         tripRole: "instructor",

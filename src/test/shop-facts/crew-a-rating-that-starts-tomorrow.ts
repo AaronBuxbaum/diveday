@@ -65,7 +65,9 @@ export async function crewARatingThatStartsTomorrow(
     plannedDives: 1,
   });
   if (!emptyTrip) throw new Error("future crew fixture needs a roster control");
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
   const booking = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

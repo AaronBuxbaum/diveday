@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /**
@@ -239,6 +239,7 @@ export const integrationOauthStates = pgTable(
   (table) => [
     uniqueIndex("integration_oauth_states_hash_unique").on(table.stateHash),
     index("integration_oauth_states_expiry_idx").on(table.expiresAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

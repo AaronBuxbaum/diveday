@@ -59,7 +59,9 @@ describePostgres("a dive not made raced against its first count", () => {
       })
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
-    await pg.db.insert(tripAssignments).values({ tripId: trip.id, personId: crew.id });
+    await pg.db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
     const input = { shopId: shop.id, tripId: trip.id, diveNumber: 2, personId: crew.id };
     const notMade = () => recordDiveNotMade(pg.connect(), input);
     const count = () =>

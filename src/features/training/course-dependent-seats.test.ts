@@ -68,7 +68,9 @@ async function advancedSession(db: AppDb, shopId: string, startsAt: number) {
     entry.roles.includes("instructor"),
   );
   if (!instructor) throw new Error("seeded instructor missing");
-  await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
   return session;
 }
 

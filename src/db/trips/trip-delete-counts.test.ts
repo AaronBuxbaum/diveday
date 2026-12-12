@@ -122,7 +122,7 @@ describe("boat and trip-tag deletion counts", () => {
     const crewAfterDive = await targetTrip("crew-after-dive");
     await db
       .insert(tripAssignments)
-      .values({ tripId: crewAfterDive.trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: crewAfterDive.trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     await seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -140,7 +140,7 @@ describe("boat and trip-tag deletion counts", () => {
     const crewCleared = await targetTrip("crew-cleared");
     await db
       .insert(tripAssignments)
-      .values({ tripId: crewCleared.trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: crewCleared.trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     await seedRollCallEvidence(db, [
       {

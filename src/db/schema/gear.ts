@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { GEAR_ITEM_KINDS, GEAR_ITEM_STATUSES, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { orders } from "./payments";
 import { boats } from "./trips";
@@ -214,6 +214,9 @@ export function makeRentalFitProfiles<Extra extends Record<string, AnyPgColumnBu
         "rental_fit_profiles_dry_rents_no_wetsuit",
         sql`not (${table.divesDry} and ${table.rentsWetsuit})`,
       ),
+      sameShopKey(table.shopId, table.needsStaffFitBy, peopleWithRemoved),
+      sameShopKey(table.shopId, table.fitConfirmedBy, peopleWithRemoved),
+      sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     ],
   );
 }
@@ -417,6 +420,7 @@ export const gearItems = pgTable(
     ),
     index("gear_items_serial_trgm_idx").using("gin", sql`${table.serialNumber} gin_trgm_ops`),
     index("gear_items_brand_model_trgm_idx").using("gin", sql`${table.brandModel} gin_trgm_ops`),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -483,6 +487,7 @@ export const gearServiceEvents = pgTable(
       "gear_service_events_due_dives_positive",
       sql`${table.nextDueDives} is null or ${table.nextDueDives} > 0`,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -636,9 +641,21 @@ export const gearReservations = pgTable(
       sql`${table.releasedAt} is null or (${table.checkedOutAt} is null and ${table.returnedAt} is null)`,
     ),
     check(
+      "gear_reservations_outcome_on_return",
+      sql`${table.returnOutcome} is null or ${table.returnedAt} is not null`,
+    ),
+    check(
+      "gear_reservations_released_by_on_release",
+      sql`${table.releasedByPersonId} is null or ${table.releasedAt} is not null`,
+    ),
+    check(
       "gear_reservations_one_holder",
       sql`(${table.bookingId} is not null and ${table.personId} is null) or (${table.bookingId} is null and ${table.personId} is not null)`,
     ),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.fillRecordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.releasedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -683,6 +700,7 @@ export const priorGearAssignments = pgTable(
       table.dedupeKey,
     ),
     check("prior_gear_assignments_window", sql`${table.assignedUntil} >= ${table.assignedFrom}`),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

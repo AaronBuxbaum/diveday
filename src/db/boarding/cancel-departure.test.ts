@@ -80,7 +80,7 @@ describe("cancelDeparture refuses a boat that may be on the water", () => {
     if (!staff) throw new Error("expected seeded staff missing");
     await db
       .insert(tripAssignments)
-      .values({ tripId, personId: staff.person.id })
+      .values({ shopId: shopId, tripId, personId: staff.person.id })
       .onConflictDoNothing();
     return staff.person.id;
   }

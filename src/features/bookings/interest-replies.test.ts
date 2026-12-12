@@ -4,6 +4,7 @@ import { listDateInterestsByIds } from "@/db/bookings/interest-dates";
 import { setDateInterestOutcome } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { interestReplies, interests, shops } from "@/db/schema/index";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
@@ -541,7 +542,7 @@ describe("sendInterestReply", () => {
     it("reads the typed figure in the currency it stores and sends it in", async () => {
       // Security review, layer 3, L3: parsed and stored from one read of the shop.
       const { db, shop, id, staff } = await charterRequest();
-      await db.update(shops).set({ currency: "jpy" }).where(eq(shops.id, shop.id));
+      await reseedShopMoneyInCurrency(db, shop.id, "jpy");
       const email = fakeEmail();
       await sendInterestReply(
         db,

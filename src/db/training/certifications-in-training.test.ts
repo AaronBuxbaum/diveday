@@ -58,7 +58,9 @@ async function courseSession(db: AppDb, shopId: string, templateSlug: string, st
     entry.roles.includes("instructor"),
   );
   if (!instructor) throw new Error("seeded instructor missing");
-  await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
   return session;
 }
 
@@ -232,7 +234,9 @@ describe("listCourseSeatsInTraining reads the course's own level (issue #2059)",
       entry.roles.includes("instructor"),
     );
     if (!instructor) throw new Error("seeded instructor missing");
-    await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
     return session;
   }
 
