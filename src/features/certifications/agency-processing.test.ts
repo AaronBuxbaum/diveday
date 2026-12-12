@@ -49,18 +49,17 @@ async function fixture() {
       })),
     )
     .returning();
-  const card = (personId: string, issuedAt: Date | null) =>
-    wholeCard({
-      kind: "level" as const,
-      shopId: shop.id,
-      personId,
-      agency: "padi" as const,
-      level: "open_water" as const,
-      status: "verified" as const,
-      issuedByShopAt: issuedAt,
-      issuedFromTripId: issuedAt ? session.id : null,
-      identifier: issuedAt ? null : "OW-12345",
-    });
+  const card = (personId: string, issuedAt: Date | null) => ({
+    kind: "level" as const,
+    shopId: shop.id,
+    personId,
+    agency: "padi" as const,
+    level: "open_water" as const,
+    status: "verified" as const,
+    issuedByShopAt: issuedAt,
+    issuedFromTripId: issuedAt ? session.id : null,
+    identifier: issuedAt ? null : "OW-12345",
+  });
   const [priyaCard, tomCard, oldCard] = await db
     .insert(cards)
     .values(
