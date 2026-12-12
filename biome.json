@@ -740,6 +740,10 @@
         "src/features/public-site/**/*.tsx",
         "src/lib/public-site/**/*.ts",
         "src/lib/after-the-dive/**/*.ts",
+        "src/features/after-the-dive/recap/**/*.ts",
+        "src/features/after-the-dive/recap/**/*.tsx",
+        "src/features/money/checkout-recovery/**/*.ts",
+        "src/features/gear/work-order-follow-up/**/*.ts",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ],
