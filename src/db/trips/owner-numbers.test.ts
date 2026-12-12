@@ -29,6 +29,7 @@ import {
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
+import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
@@ -126,6 +127,7 @@ describe("each departure's net (item 26)", () => {
         shopId,
         tripId: reef,
         status: "completed",
+        completedAt: nowDate(),
         stripeAccountId: "acct_net",
         stripeSessionId: "cs_net",
         currency: "usd",
@@ -303,6 +305,7 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
       deleted = false,
     ) =>
       db.insert(cards).values({
+        deletionKind: deleted ? ("system" as const) : null,
         kind: "level",
         shopId,
         personId: await person(db, shopId, `Student ${level} ${at}`),
@@ -320,10 +323,13 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     await issue("open_water", "2026-05-02T15:00:00Z", true);
     await issue("open_water", "2025-12-01T15:00:00Z");
     // A card someone else issued, captured rather than issued here.
+    const walkIn = await person(db, shopId, "Walk-in");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: walkIn,
       kind: "level",
       shopId,
-      personId: await person(db, shopId, "Walk-in"),
+      personId: walkIn,
       agency: "padi",
       level: "rescue",
       status: "verified",
@@ -350,11 +356,11 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     // A pool session is a day on the schedule, not at sea (dive-domain review N1).
     const pool = await trip(db, shopId, "2026-06-07T13:00:00Z", { diveMode: "pool" });
     await db.insert(tripAssignments).values([
-      { tripId: morning, personId: marcus },
-      { tripId: night, personId: marcus },
-      { tripId: later, personId: marcus },
-      { tripId: cancelled, personId: marcus },
-      { tripId: pool, personId: marcus },
+      { shopId: shopId, tripId: morning, personId: marcus },
+      { shopId: shopId, tripId: night, personId: marcus },
+      { shopId: shopId, tripId: later, personId: marcus },
+      { shopId: shopId, tripId: cancelled, personId: marcus },
+      { shopId: shopId, tripId: pool, personId: marcus },
     ]);
 
     const facts = await crewYearFacts(db, shopId, {

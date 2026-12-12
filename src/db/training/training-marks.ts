@@ -3,9 +3,9 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { recordActivityRow } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
-  activityEventsAllAudiences,
   bookings,
   courses,
   includingRemoved,
@@ -173,7 +173,7 @@ export async function markTrainingDive(
           trainingMarkedByPersonId: input.actorPersonId,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEventsAllAudiences).values({
+      await recordActivityRow(tx, {
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -328,7 +328,7 @@ export async function clearTrainingDive(
           trainingClearedReason: reason,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEventsAllAudiences).values({
+      await recordActivityRow(tx, {
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -604,7 +604,7 @@ export async function dropTrainingMarkWithin(
       trainingMarkedByPersonId: null,
     })
     .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-  await tx.insert(activityEventsAllAudiences).values({
+  await recordActivityRow(tx, {
     shopId: input.shopId,
     tripId: seat.tripId,
     bookingId: seat.bookingId,

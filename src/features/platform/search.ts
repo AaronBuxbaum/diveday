@@ -94,15 +94,7 @@ export async function searchShop(
           phone: people.phone,
         })
         .from(people)
-        .where(
-          and(
-            eq(people.shopId, shopId),
-            // Name, email and phone through the one shared predicate
-            // (`src/db/people/person-search.ts`), which is where the digits-to-digits
-            // phone comparison and its index coupling are argued.
-            personSearchMatch(people, query),
-          ),
-        )
+        .where(and(eq(people.shopId, shopId), personSearchMatch(people, { shopId, query })))
         .orderBy(people.fullName)
         .limit(PER_GROUP),
       db

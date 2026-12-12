@@ -270,7 +270,7 @@ async function moneyByBooking(
       .select({ id: orders.id, bookingId: orders.bookingId, status: orders.status })
       .from(orders)
       .where(and(eq(orders.shopId, shopId), inArray(orders.bookingId, [...bookingIds])))
-      // diveday:allow-time-id-order: it only picks each booking's newest order; the order is never shown
+      // biome-ignore lint/plugin/timeIdOrder: it only picks each booking's newest order; the order is never shown
       .orderBy(desc(orders.createdAt), desc(orders.id)),
     db
       .select({ bookingId: bookingPayments.bookingId, status: bookingPayments.status })

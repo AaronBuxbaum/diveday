@@ -3,21 +3,30 @@ import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogFooter } from "@/app/_o
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { waterArea } from "@/features/public-site/water-areas";
 import { forecastHourFor, LIVE_WATER_READERS } from "@/features/public-site/water-today";
+import { diverTranslator } from "@/i18n/messages";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { celsiusToFahrenheit } from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
 
-// i18n-exempt-file: link-preview card rendered for crawlers with no visitor
-// locale context, the same carve-out as the shop's own `opengraph-image.tsx`.
+const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+
 /**
  * The card an area page is shared with: the place, and this morning's wind and
  * water in American units, since the areas are all in Florida. With no
  * forecast it is the place alone.
  */
-export const alt = "The water today on DiveDay: wind, seas, and water temperature for a dive area.";
+export const alt = t("linkCards.water.alt");
 
 export const size = { width: 1200, height: 630 };
 
 export const contentType = "image/png";
+
+function windFact(wind: { direction: string | null; speedKnots: number }) {
+  const speed = String(wind.speedKnots);
+  return wind.direction
+    ? t("linkCards.water.wind", { direction: wind.direction.toUpperCase(), speed })
+    : t("linkCards.water.windCalm", { speed });
+}
 
 export default async function WaterAreaImage({ params }: { params: Promise<{ area: string }> }) {
   await allowSvgRasterization();
@@ -27,12 +36,16 @@ export default async function WaterAreaImage({ params }: { params: Promise<{ are
     ? await LIVE_WATER_READERS.forecast(area, forecastHourFor(now, area.timeZone)).catch(() => null)
     : null;
   const facts = [
-    forecast?.wind
-      ? `Wind ${forecast.wind.direction ? `${forecast.wind.direction.toUpperCase()} ` : ""}${forecast.wind.speedKnots} kt`
+    forecast?.wind ? windFact(forecast.wind) : null,
+    forecast?.surface
+      ? t("linkCards.water.seas", {
+          feet: String(Math.round(forecast.surface.waveHeightMeters * 3.28084)),
+        })
       : null,
-    forecast?.surface ? `Seas ${Math.round(forecast.surface.waveHeightMeters * 3.28084)} ft` : null,
     forecast?.waterTemperatureC != null
-      ? `Water ${Math.round(celsiusToFahrenheit(forecast.waterTemperatureC))}°F`
+      ? t("linkCards.water.water", {
+          degrees: String(Math.round(celsiusToFahrenheit(forecast.waterTemperatureC))),
+        })
       : null,
   ].filter((fact): fact is string => Boolean(fact));
 
@@ -40,7 +53,9 @@ export default async function WaterAreaImage({ params }: { params: Promise<{ are
     <div style={CARD_STYLE}>
       {OG_WORDMARK}
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-        <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>The water today</div>
+        <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>
+          {t("waterToday.title")}
+        </div>
         <div
           style={{
             display: "flex",
@@ -56,7 +71,7 @@ export default async function WaterAreaImage({ params }: { params: Promise<{ are
           <div style={{ display: "flex", fontSize: 40 }}>{facts.join("   ")}</div>
         ) : null}
       </div>
-      {ogFooter("Numbers, not a verdict")}
+      {ogFooter(t("linkCards.water.footer"))}
     </div>,
     { ...size, headers: OG_CACHE.seats },
   );

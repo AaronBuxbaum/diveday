@@ -1,7 +1,10 @@
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
+import { diverTranslator } from "../src/i18n/messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
+
+const savedPendingCopy = diverTranslator("en-US")("reviews.savedPending");
 
 /**
  * **The shop answers a review in public** (batch 4, K2): an owner writes one
@@ -23,9 +26,7 @@ test("an owner replies under a published review, and the reply reaches the publi
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
   await page.getByLabel("Anything you’d tell another diver?").fill(comment);
   await page.getByRole("button", { name: "Leave my review" }).click();
-  await expect(
-    page.getByText("Thanks. The shop will read your words before they go up."),
-  ).toBeVisible();
+  await expect(page.getByText(savedPendingCopy)).toBeVisible();
 
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/reviews");

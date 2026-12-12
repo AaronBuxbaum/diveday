@@ -19,7 +19,7 @@ describe("Settings destinations keep their navigation", () => {
       readFile(new URL("../dive-sites/layout.tsx", import.meta.url), "utf8"),
     ).rejects.toMatchObject({ code: "ENOENT" });
     const source = await readFile(new URL("../dive-sites/page.tsx", import.meta.url), "utf8");
-    expect(source).toContain("await requireShopSurface(");
+    expect(source).toContain("export default staffPage(");
   });
   it("offers bookkeeper settings from the hub and removes the editor from reports", async () => {
     const hub = await readFile(

@@ -245,7 +245,7 @@ async function openUntouchedDraft(
         sql`not exists (select 1 from ${incidentReportPeople} where ${incidentReportPeople.reportId} = ${incidentReports.id})`,
       ),
     )
-    // diveday:allow-time-id-order: picks the one draft to reopen; nobody is shown this order.
+    // biome-ignore lint/plugin/timeIdOrder: picks the one draft to reopen; nobody is shown this order.
     .orderBy(asc(incidentReports.createdAt), asc(incidentReports.id))
     .limit(1);
   if (open) return { ok: true, reportId: open.id, reused: true };
@@ -375,7 +375,7 @@ async function openMissingReport(
           : eq(incidentReportPeople.personId, subject.personId),
       ),
     )
-    // diveday:allow-time-id-order: picks the one report to reopen; nobody is shown this order.
+    // biome-ignore lint/plugin/timeIdOrder: picks the one report to reopen; nobody is shown this order.
     .orderBy(asc(incidentReports.createdAt), asc(incidentReports.id))
     .limit(1);
   if (open) return { ok: true, report: open, created: false };
@@ -688,7 +688,7 @@ export async function openMissingAlerts(
           eq(incidentReportPeople.involvement, "affected"),
         ),
       )
-      // diveday:allow-time-id-order: picks the newest open report per person; nobody is shown this order.
+      // biome-ignore lint/plugin/timeIdOrder: picks the newest open report per person; nobody is shown this order.
       .orderBy(desc(incidentReports.createdAt), asc(incidentReports.id))
   );
 }

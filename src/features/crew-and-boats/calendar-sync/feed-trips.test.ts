@@ -39,7 +39,7 @@ describe("listFeedTrips", () => {
   it("narrows an assignments feed to the trips this person actually crews", async () => {
     const { db, shop, personId, trip } = await context();
     await db.delete(tripAssignments).where(eq(tripAssignments.personId, personId));
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId });
+    await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId });
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "assignments" });
     expect(feed.length).toBeGreaterThan(0);

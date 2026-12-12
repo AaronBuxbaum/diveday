@@ -1206,7 +1206,7 @@ export async function searchWorkOrderCustomers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        personSearchMatch(people, trimmed),
+        personSearchMatch(people, { shopId, query: trimmed }),
       ),
     )
     .orderBy(asc(people.fullName), asc(people.id))

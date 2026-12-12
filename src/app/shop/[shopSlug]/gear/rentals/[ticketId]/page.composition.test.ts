@@ -8,7 +8,7 @@ import { routeSource } from "@/test/route-source";
  * read its source rather than render it, as the trip slip's test does. The
  * slip itself is rendered in `RentalSlip.test.tsx`.
  */
-const SOURCE = routeSource(import.meta.dirname, "page.tsx");
+const SOURCE = routeSource(import.meta.dirname, "page-body.tsx");
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 /** The page's one reader: where the ticket's reads now live. */
 const READER = readFileSync(
@@ -61,6 +61,6 @@ describe("the counter-rental ticket", () => {
     }
     // Reached from Rent out, not a Print: the dialog waits for the button.
     expect(CODE).toContain("autoPrint={false}");
-    expect(CODE).not.toMatch(/print:|StaffPage|EyebrowWayUp|PrintButton/);
+    expect(CODE).not.toMatch(/print:|StaffPage(?!BodyProps)|EyebrowWayUp|PrintButton/);
   });
 });

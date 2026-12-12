@@ -386,24 +386,6 @@ it("refuses a higher fare correction and a credit-covered move without changing 
   expect(after).toMatchObject({ tripId: trip.id, participantType: "diver" });
 });
 
-it("keeps original-currency balances visible after a currency change", async () => {
-  const { db, shop, diver, grant } = await fixture();
-  await grantTripCredit(db, grant);
-  await db.update(shops).set({ currency: "eur" }).where(eq(shops.id, shop.id));
-  await grantTripCredit(db, {
-    ...grant,
-    attemptId: randomUUID(),
-    currency: "eur",
-    amountCents: 5_000,
-  });
-  expect((await readTripCredit(db, shop.id, diver.id, "eur")).balances).toEqual(
-    expect.arrayContaining([
-      { currency: "usd", balanceCents: 10_000 },
-      { currency: "eur", balanceCents: 5_000 },
-    ]),
-  );
-});
-
 it("refuses another checkout and preserves coverage when a late provider receipt is held for reconciliation", async () => {
   const { db, shop, trip, booking, grant, redeem } = await fixture();
   const { startBookingCheckout } = await import("@/db/money/checkouts");

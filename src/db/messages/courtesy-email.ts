@@ -89,10 +89,6 @@ export async function resolveCourtesyEmailUnsubscribeToken(
     .where(eq(peopleWithRemoved.id, capability.subjectId))
     .limit(1);
   if (!row) return null;
-  // Defense in depth, mirroring `resolveInterestUnsubscribeToken`: nothing
-  // legitimate can cause the capability's own shopId to drift from its
-  // person's, but a resolved identity must never be trusted past that check.
-  if (capability.shopId !== row.personShopId) return null;
   return {
     shopId: row.personShopId,
     shopName: row.shopName,

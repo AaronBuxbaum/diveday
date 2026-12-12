@@ -60,7 +60,7 @@ async function departureWithCrew(db: AppDb) {
   if (!crew) throw new Error("person insert returned no row");
   await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
   await db.insert(userAccounts).values({ personId: crew.id, email: `sal-${suffix}@example.com` });
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: crew.id });
+  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
   return { shopId: shop.id, tripId: trip.id, crewId: crew.id, suffix };
 }
 
@@ -81,7 +81,9 @@ async function twoMoreCrew(
       personId: person.id,
       email: `${name.split(" ")[0]?.toLowerCase()}-${at.suffix}@example.com`,
     });
-    await db.insert(tripAssignments).values({ tripId: at.tripId, personId: person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: at.shopId, tripId: at.tripId, personId: person.id });
     ids.push(person.id);
   }
   const [second, missing] = ids as [string, string];

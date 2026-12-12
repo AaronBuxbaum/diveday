@@ -1,0 +1,71 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8fe68544-d99b-40bf-b66f-d946c32918df",
+  "prevIds": [
+    "0c7dc8f0-323d-48da-b08d-5bb3b90d8a34"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "roll_call_deck_counts"
+      ],
+      "writes": [
+        "s|ck|public.roll_call_deck_counts.roll_call_deck_counts_checkpoint_known",
+        "n|ck|public.roll_call_deck_counts.roll_call_deck_counts_checkpoint_known",
+        "e|ck|public.roll_call_deck_counts.roll_call_deck_counts_checkpoint_known",
+        "n|con|public.roll_call_deck_counts.roll_call_deck_counts_checkpoint_known"
+      ],
+      "reads": [
+        "n|tbl|public.roll_call_deck_counts",
+        "n|sch|public",
+        "n|col|public.roll_call_deck_counts.checkpoint"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "roll_call_events"
+      ],
+      "writes": [
+        "s|ck|public.roll_call_events.roll_call_events_checkpoint_known",
+        "n|ck|public.roll_call_events.roll_call_events_checkpoint_known",
+        "e|ck|public.roll_call_events.roll_call_events_checkpoint_known",
+        "n|con|public.roll_call_events.roll_call_events_checkpoint_known"
+      ],
+      "reads": [
+        "n|tbl|public.roll_call_events",
+        "n|sch|public",
+        "n|col|public.roll_call_events.checkpoint"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roll_call_deck_counts",
+        "name": "roll_call_deck_counts_checkpoint_known",
+        "value": "\"checkpoint\" ~ '^(departure|after_dive_[1-5])$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roll_call_events",
+        "name": "roll_call_events_checkpoint_known",
+        "value": "\"checkpoint\" ~ '^(departure|after_dive_[1-5])$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

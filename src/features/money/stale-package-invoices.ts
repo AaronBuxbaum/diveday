@@ -97,9 +97,7 @@ export async function voidStalePublicPackageInvoices(
         ),
       ),
     )
-    // diveday:allow-time-id-order: a batch nobody is shown. Never-refused
-    // first, then oldest first, so a backlog drains in the order it built up
-    // and a refused invoice goes to the back.
+    // biome-ignore lint/plugin/timeIdOrder: a batch nobody is shown. Never-refused first, then oldest first, so a backlog drains in the order it built up and a refused invoice goes to the back.
     .orderBy(sql`${orders.autoVoidFailedAt} asc nulls first`, asc(orders.createdAt), asc(orders.id))
     .limit(SWEEP_LIMIT);
 

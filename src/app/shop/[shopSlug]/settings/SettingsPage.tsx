@@ -76,6 +76,10 @@ function noticeMessages(
       }),
     },
     "units-invalid": { tone: "danger", text: t("settings.main.notice.unitsInvalid") },
+    "units-currency-fixed": {
+      tone: "danger",
+      text: t("settings.main.notice.unitsCurrencyFixed"),
+    },
     "pass-through-saved": { tone: "success", text: t("settings.main.notice.passThroughSaved") },
     "pass-through-invalid": { tone: "danger", text: t("settings.main.notice.passThroughInvalid") },
     "buddy-credit-saved": { tone: "success", text: t("settings.main.notice.buddyCreditSaved") },

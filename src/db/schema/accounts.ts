@@ -9,10 +9,12 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
-import { peopleWithRemoved, shops, userAccounts } from "./core";
+import { appNowTimestamp, sameShopKey } from "./columns";
+import { peopleWithRemoved, shops } from "./core";
+import { userAccounts } from "./user-accounts";
 
 /**
  * Sign-in machinery around `user_accounts`: tokens, sessions, step-ups,
@@ -99,6 +101,8 @@ export const accountSessions = pgTable(
     index("account_sessions_person_idx").on(table.personId),
     // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts).
     index("account_sessions_expires_idx").on(table.expiresAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    uniqueIndex("account_sessions_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 

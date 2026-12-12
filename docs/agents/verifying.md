@@ -18,8 +18,7 @@ state fails order-dependently: `pnpm test:lib --sequence.shuffle` reproduces it.
 
 Four coverage guards assert over `src/db/schema/` from files nothing you edit selects (the list is
 step 3 of the verify skill). After any edit under `src/db/schema/`, even one column, run them by
-path. Do not reach for `vitest related` instead mid-iteration: a schema diff selects the whole
-suite.
+path.
 
 ## The pre-push gate
 
@@ -29,8 +28,7 @@ is an optional local run against the layer below: regen and a clean tree, lint, 
 captures `pnpm verify --plan` selects. It stops at the first red step. `E2E_WORKERS` overrides its
 worker count. Budget about 1.4 times the recorded CI time plus three minutes for a cold build.
 
-A green run ends with **"Not run here"**: what it left to CI. Report "verify --push green", never
-"all tests pass locally".
+A green run ends with **"Not run here"**: what it left to CI; report it as "verify --push green".
 
 ### The quick run, and fixing forward
 

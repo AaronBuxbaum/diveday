@@ -19,6 +19,7 @@ import {
   recordMedicalEvaluationForShop,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { noDiverSignature } from "@/test/waiver-signature";
 import { getBookingReadiness, listTripReadiness, upsertTripRequirements } from "./readiness";
 
 /**
@@ -113,7 +114,7 @@ describe("readiness over a release whose seal failed", () => {
     const ctx = await signedOnAWaiverOnlyTrip(medicalReferralAnswers);
     await ctx.db
       .update(waiverRecords)
-      .set({ status: "pending" })
+      .set({ status: "pending", ...noDiverSignature })
       .where(eq(waiverRecords.id, ctx.recordId));
     await recheckWaiverSeals(ctx.db, { now: nightly });
     expect((await seatCodes(ctx)).codes).toContain("waiver_seal_failed");

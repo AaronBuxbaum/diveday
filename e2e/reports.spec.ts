@@ -5,6 +5,8 @@ import { formatMoneyCents } from "../src/lib/time/format";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const captionCopy = staffTranslator("en-US")("reports.byLine.caption");
+
 /**
  * READ_ONLY holds here: the monthly report is a read of trips that already sailed, and
  * the month arrows are plain links. Nothing on this surface writes.
@@ -39,9 +41,7 @@ test.describe("owner", () => {
     // Two "this month" totals on one page say which month each one means
     // (third review, item 1): the headline by departure, the by-line table by
     // the day the money was paid.
-    await expect(
-      page.getByText("Paid this month, whichever departure it was for, after tax and refunds"),
-    ).toBeVisible();
+    await expect(page.getByText(captionCopy)).toBeVisible();
 
     // The tax figure is a footnote to net revenue now, not a sixth tile beside
     // it; the month's files are in the header's Export menu.

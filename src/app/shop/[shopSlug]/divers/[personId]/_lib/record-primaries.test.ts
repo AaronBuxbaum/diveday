@@ -76,7 +76,7 @@ describe("the diver record's one primary", () => {
   it("keeps Book and Restore off the screen at the same time", () => {
     // The page hands `book` only to a live record and mounts `RestoreDiver`
     // only on a removed one, so the two primaries can never render together.
-    const page = readFileSync(join(ROUTE, "page.tsx"), "utf8");
+    const page = readFileSync(join(ROUTE, "page-body.tsx"), "utf8");
     expect(page).toContain("removed ? null : (");
     expect(page).toContain("{removed ? (\n        <RestoreDiver");
   });

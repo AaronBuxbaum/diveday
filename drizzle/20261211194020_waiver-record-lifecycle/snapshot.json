@@ -1,0 +1,175 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "db38c08c-c1ad-4e28-85c9-d51a71401867",
+  "prevIds": [
+    "c208b378-dab9-4858-aa71-4891c8b20a6d"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waiver_records",
+        "waiver_records_booking_current_idx"
+      ],
+      "writes": [
+        "s|idx|public.waiver_records_booking_current_idx",
+        "n|idx|public.waiver_records_booking_current_idx",
+        "e|idx|public.waiver_records_booking_current_idx",
+        "n|rel|public.waiver_records_booking_current_idx"
+      ],
+      "reads": [
+        "e|tbl|public.waiver_records",
+        "n|sch|public",
+        "e|col|public.waiver_records.booking_id",
+        "e|col|public.waiver_records.superseded_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waiver_records",
+        "waiver_records_booking_live_unique"
+      ],
+      "writes": [
+        "s|idx|public.waiver_records_booking_live_unique",
+        "n|idx|public.waiver_records_booking_live_unique",
+        "e|idx|public.waiver_records_booking_live_unique",
+        "n|rel|public.waiver_records_booking_live_unique"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.booking_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_records"
+      ],
+      "writes": [
+        "s|ck|public.waiver_records.waiver_records_status_matches_referral",
+        "n|ck|public.waiver_records.waiver_records_status_matches_referral",
+        "e|ck|public.waiver_records.waiver_records_status_matches_referral",
+        "n|con|public.waiver_records.waiver_records_status_matches_referral"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.status",
+        "n|col|public.waiver_records.medical_review_required"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_records"
+      ],
+      "writes": [
+        "s|ck|public.waiver_records.waiver_records_diver_signature_whole",
+        "n|ck|public.waiver_records.waiver_records_diver_signature_whole",
+        "e|ck|public.waiver_records.waiver_records_diver_signature_whole",
+        "n|con|public.waiver_records.waiver_records_diver_signature_whole"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.status",
+        "n|col|public.waiver_records.signed_at",
+        "n|col|public.waiver_records.consented_at",
+        "n|col|public.waiver_records.signature_method",
+        "n|col|public.waiver_records.completed_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_records"
+      ],
+      "writes": [
+        "s|ck|public.waiver_records.waiver_records_integrity_pair",
+        "n|ck|public.waiver_records.waiver_records_integrity_pair",
+        "e|ck|public.waiver_records.waiver_records_integrity_pair",
+        "n|con|public.waiver_records.waiver_records_integrity_pair"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.integrity_hash",
+        "n|col|public.waiver_records.integrity_version"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_booking_live_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"booking_id\" is not null and \"superseded_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_status_matches_referral",
+        "value": "(\"status\" <> 'completed' or not \"medical_review_required\")\n        and (\"status\" <> 'medical_review' or \"medical_review_required\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_diver_signature_whole",
+        "value": "(\"status\" in ('completed', 'medical_review')) = (\"signed_at\" is not null)\n        and (\"signed_at\" is null) = (\"consented_at\" is null)\n        and (\"signed_at\" is null) = (\"signature_method\" is null)\n        and (\"signed_at\" is null) = (\"completed_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_integrity_pair",
+        "value": "(\"integrity_hash\" is null) = (\"integrity_version\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"waiver_records_booking_current_idx\"]"
+    }
+  ]
+}

@@ -1,0 +1,381 @@
+import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
+import { EmptyState } from "@/components/EmptyState";
+import { FlashParams } from "@/components/FlashParams";
+import { keptTypedScope } from "@/components/kept-typed-scope";
+import { Pager, staffPagerWords } from "@/components/Pager";
+import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
+import { UndoToast } from "@/components/UndoToast";
+import { buttonClass } from "@/components/ui/button";
+import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
+import type { NoticeTone } from "@/components/ui/tone";
+import { getGearRegisterPage } from "@/features/gear/gear-register-page";
+import { gearItemKindLabel } from "@/i18n/gear-labels";
+import { requestLocale } from "@/i18n/request";
+import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import type { StaffPageBodyProps } from "../_components/declare-staff-page";
+import { StaffSectionTabs } from "../_components/StaffSectionTabs";
+import { AddUnitControl } from "./_components/AddUnitControl";
+import { AddUnitForm } from "./_components/AddUnitForm";
+import { DeletedList } from "./_components/DeletedGearList";
+import { GearRegisterLedger, GearServiceDueList } from "./_components/GearRegisterLedger";
+import { GearRentalsList } from "./_components/GearRentalsList";
+import { GearSearchForm } from "./_components/GearSearchForm";
+import { RegisterHeaderActions } from "./_components/RegisterHeaderActions";
+import {
+  checkOutGearReservationAction,
+  releaseGearReservationAction,
+  restoreGearItemAction,
+  returnGearReservationAction,
+} from "./actions";
+import * as rentOut from "./rentals/_components/RentOutPanel";
+
+/** `?notice=` codes this page redirects back to itself with. Read through
+ * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
+ * attacker-supplied (src/lib/platform/staff-notices.ts). */
+const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
+  added: { tone: "success", key: "gear.notice.added" },
+  restored: { tone: "success", key: "gear.notice.restored" },
+  returned: { tone: "success", key: "gear.notice.returned" },
+  "checked-out": { tone: "success", key: "gear.notice.checkedOut" },
+  released: { tone: "success", key: "gear.notice.released" },
+  "already-returned": { tone: "warning", key: "gear.notice.alreadyReturned" },
+  "already-checked-out": { tone: "warning", key: "gear.notice.alreadyCheckedOut" },
+  "not-found": { tone: "danger", key: "gear.notice.notFound" },
+  invalid: { tone: "danger", key: "gear.notice.invalid" },
+  "empty-label": { tone: "danger", key: "gear.notice.emptyLabel" },
+  "duplicate-label": { tone: "danger", key: "gear.notice.duplicateLabel" },
+  "restore-duplicate-label": { tone: "danger", key: "gear.notice.restoreDuplicateLabel" },
+  "invalid-date": { tone: "danger", key: "gear.notice.invalidDate" },
+  deleted: { tone: "success", key: "gear.notice.deleted" },
+  updated: { tone: "success", key: "gear.notice.updated" },
+  "service-logged": { tone: "success", key: "gear.notice.serviceLogged" },
+};
+
+/** Refusals born in the add form render beside it, not in the page banner. */
+const NOTICE_FIELD: Record<string, "label" | "purchasedOn"> = {
+  "empty-label": "label",
+  "duplicate-label": "label",
+  "invalid-date": "purchasedOn",
+};
+
+const ADD_FORM_NOTICES = new Set(["empty-label", "duplicate-label", "invalid-date"]);
+
+function parseKind(value: string | undefined): GearItemKind | undefined {
+  return GEAR_KIND_ORDER.find((kind) => kind === value);
+}
+
+/**
+ * **The gear register, as one story** — ADR 20260827-the-shops-shelves, the
+ * instrument pattern. The page is a filter band over three groups that *are*
+ * the states (`GearRegisterLedger`), the add-a-unit form, and nothing else.
+ *
+ * The band's last two chips open the register's two other views, each its own
+ * complete list with no groups over it: **Service due**, the fleet-wide answer
+ * to what the bench owes, and **Deleted**. Service due is the one reading the
+ * three groups do not absorb — the retired stat tiles duplicated Out and Due
+ * back, but nothing duplicated the service clock, and a register that could
+ * only answer it for the fifty units on the current wall page would be
+ * promising something in its own description that it no longer does.
+ *
+ * The register stays opt-in by presence (ADR 20260815-minimal-gear-register):
+ * a shop with zero units gets the empty state and its one door — no groups, no
+ * kind chips, no earned line, and no header action.
+ */
+export async function GearRegisterPageBody({
+  surface,
+  params: { shopSlug },
+  searchParams: search,
+}: StaffPageBodyProps<{ shopSlug: string }, rentOut.RegisterSearch>) {
+  const { db, shop, session } = surface;
+  const rentingOut = rentOut.rentOutOpen(search); // its notices are said beside its steps
+  const { page, kind: kindParam } = search;
+  const notice = rentingOut ? undefined : search.notice;
+  const locale = await requestLocale(shop.defaultLocale);
+  const t = staffTranslator(locale);
+
+  const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
+  const kind = parseKind(kindParam);
+  // `find`, not `q`: the rent-out panel's person search owns `q` on this URL.
+  const find = search.find?.trim() || undefined;
+  const requestedPage = Number.parseInt(page ?? "", 10);
+  const wantedPage = Number.isFinite(requestedPage) ? requestedPage : 1;
+  // The one view that leaves the live fleet behind. Its own paging, so a long
+  // register and a long list of deleted units never share a page number.
+  const deletedView = search.view === "deleted";
+  // The register's other view that leaves the groups behind: what the bench
+  // owes, fleet-wide and unpaged. Read on every request rather than only when
+  // asked for, because its chip states the count (`listGearServiceDueRows`).
+  const serviceView = search.view === "service";
+  // Every open rental by who holds it, trip and counter alike. Its chip states
+  // a count, so the count is read on every request; the list only when asked.
+  const rentalsView = search.view === "rentals";
+  const { groups, deletedPage, countsByKind, serviceDue, rentalHolders, rentalsPage } =
+    await getGearRegisterPage(db, shop.id, {
+      todayLocal,
+      kind,
+      query: find,
+      view: deletedView ? "deleted" : serviceView ? "service" : rentalsView ? "rentals" : "groups",
+      page: wantedPage,
+      timezone: shop.timezone,
+    });
+  const fleetTotal = [...countsByKind.values()].reduce((sum, value) => sum + value, 0);
+  // A view with nothing in it is not a view: an empty Deleted list falls back
+  // to the fleet rather than rendering a heading over nothing. A shop that has
+  // deleted its whole fleet lands here whether it asked to or not — otherwise
+  // the empty state would be the only thing left and the units unreachable.
+  const showDeleted = deletedPage.total > 0 && (deletedView || fleetTotal === 0);
+  // Same rule one line up: a view with nothing in it is not a view. A shop
+  // whose whole fleet is in date lands back on the register rather than on a
+  // heading over nothing — and its chip is not there to click in the first
+  // place, so this only catches a hand-typed or stale URL.
+  const showService = !showDeleted && serviceView && serviceDue.length > 0;
+  // The same rule once more: no open rentals, no view, and no chip to reach it.
+  const showRentals = !showDeleted && !showService && rentalsPage !== null && rentalsPage.total > 0;
+  // The register's one coral moment (ADR 20260827-clearwater-surface-language,
+  // decision 11): units on the register, nothing out, nothing overdue. Derived
+  // from the groups themselves, so it can never disagree with them, and it
+  // only plays its entrance for the reader who just closed the last one.
+  //
+  // **Never under a kind filter.** The groups narrow with the chips, so "all
+  // home" on the Tanks view would be claiming something about the whole
+  // register while a regulator is overdue one chip away.
+  const allHome =
+    !showDeleted &&
+    !showService &&
+    !showRentals &&
+    kind === undefined &&
+    find === undefined &&
+    fleetTotal > 0 &&
+    groups.out.length === 0 &&
+    groups.overdue.length === 0;
+
+  const banner = noticeFromParam(notice, NOTICES);
+  const noticeField = noticeFromParam(notice, NOTICE_FIELD);
+  const addStatus = notice && ADD_FORM_NOTICES.has(notice) ? NOTICES[notice] : undefined;
+  // "Marked returned — the unit is home." and the earned line say the same
+  // thing; when the register has earned the line, the line is the better half.
+  const pageBanner =
+    noticeField || addStatus || (allHome && notice === "returned") ? undefined : banner;
+  const fieldError = (field: "label" | "purchasedOn") =>
+    noticeField === field && banner ? t(banner.key) : undefined;
+
+  const gearHref = (target: {
+    kind?: GearItemKind;
+    page?: number;
+    deleted?: boolean;
+    service?: boolean;
+    rentals?: boolean;
+    find?: string;
+  }) => {
+    const query = new URLSearchParams();
+    if (target.find) query.set("find", target.find);
+    if (target.deleted) query.set("view", "deleted");
+    if (target.service) query.set("view", "service");
+    if (target.rentals) query.set("view", "rentals");
+    if (target.kind) query.set("kind", target.kind);
+    if ((target.page ?? 1) > 1) query.set("page", String(target.page));
+    const encoded = query.toString();
+    return encoded ? `/shop/${shopSlug}/gear?${encoded}` : `/shop/${shopSlug}/gear`;
+  };
+
+  const chips: FilterChip[] = [];
+  if (fleetTotal > 0) {
+    chips.push({
+      key: "all",
+      href: gearHref({ find }),
+      active: !showDeleted && !showService && !showRentals && kind === undefined,
+      label: t("gear.fleet.filterAll", { count: fleetTotal }),
+    });
+    for (const option of GEAR_KIND_ORDER) {
+      const count = countsByKind.get(option) ?? 0;
+      if (count === 0) continue;
+      chips.push({
+        key: option,
+        href: gearHref({ kind: option, find }),
+        active: !showDeleted && !showService && !showRentals && kind === option,
+        label: t("gear.fleet.filterKind", { label: gearItemKindLabel(t, option), count }),
+      });
+    }
+  }
+  // The one reading no group owns: what the bench owes across the whole fleet,
+  // not just the wall page in front of you. It appears only when something is
+  // actually due — three tiles reading 0 taught a day-one shop nothing, and
+  // neither does a chip promising a list with nothing in it.
+  if (serviceDue.length > 0) {
+    chips.push({
+      key: "service-due",
+      href: gearHref({ service: true }),
+      active: showService,
+      label: t("gear.fleet.serviceDue.filter", { count: serviceDue.length }),
+    });
+  }
+  // Who has the shop's gear, until when, and whether it is paid — only while
+  // somebody does.
+  if (rentalHolders > 0) {
+    chips.push({
+      key: "rentals",
+      href: gearHref({ rentals: true }),
+      active: showRentals,
+      label: t("gearRentals.filter", { count: rentalHolders }),
+    });
+  }
+  // The way back to a deleted unit, and the only one: it is off the fleet, off
+  // every picker, and its own URL is a 404.
+  if (deletedPage.total > 0) {
+    chips.push({
+      key: "deleted",
+      href: gearHref({ deleted: true }),
+      active: showDeleted,
+      label: t("gear.deleted.filter", { count: deletedPage.total }),
+    });
+  }
+  const addUnitControl = (
+    <AddUnitControl
+      className={buttonClass({
+        variant: fleetTotal === 0 && showDeleted ? "secondary" : "primary",
+      })}
+      initialOpen={Boolean(addStatus)}
+      title={t("gear.addUnit.title")}
+    >
+      <AddUnitForm
+        t={t}
+        keptScope={keptTypedScope(shopSlug, session.user.personId)}
+        refused={Boolean(addStatus)}
+        labelError={fieldError("label")}
+        purchasedOnError={fieldError("purchasedOn")}
+        status={addStatus && { tone: addStatus.tone, text: noticeField ? null : t(addStatus.key) }}
+        focusKey={notice}
+      />
+    </AddUnitControl>
+  );
+  return (
+    <StaffPage width="full">
+      <FlashParams params={["notice", "undoId", "unit"]} />
+      <ShopPageHeader
+        title={t("gear.title")}
+        // Rent out, then the page's primary "Add a unit"; the empty register
+        // keeps its one door in the card below.
+        actions={
+          fleetTotal > 0 ? (
+            <RegisterHeaderActions {...{ shopSlug, t, addUnitControl, rentingOut }} />
+          ) : undefined
+        }
+      />
+      {/* The register is the Gear section's first tab; the bench is the second
+          (ADR 20261008-gear-work-orders). */}
+      <StaffSectionTabs
+        section="gear"
+        current="gear"
+        roles={session.user.roles}
+        shop={shop}
+        t={t}
+      />
+
+      <rentOut.RegisterRentOutPanel {...{ surface, shopSlug, search, t, locale }} />
+
+      {notice === "deleted" && search.undoId ? (
+        <UndoToast
+          message={t("gear.notice.deleted")}
+          action={restoreGearItemAction}
+          fields={{ gearItemId: search.undoId }}
+          pendingLabel={t("words.busy.undoing")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
+        />
+      ) : pageBanner ? (
+        <StaffNoticeBanner tone={pageBanner.tone}>{t(pageBanner.key)}</StaffNoticeBanner>
+      ) : null}
+
+      <div className="space-y-10">
+        {fleetTotal === 0 && !showDeleted ? (
+          <EmptyState title={t("gear.empty.heading")} action={addUnitControl} className="mt-4" />
+        ) : (
+          <section
+            aria-label={
+              showDeleted
+                ? t("gear.deleted.title")
+                : showService
+                  ? t("gear.fleet.serviceDue.title")
+                  : showRentals
+                    ? t("gearRentals.title")
+                    : t("gear.fleet.ariaLabel")
+            }
+          >
+            {fleetTotal > 0 && !showDeleted && !showService && !showRentals ? (
+              <GearSearchForm {...{ t, find, kind }} clearHref={gearHref({ kind })} />
+            ) : null}
+            {chips.length > 0 ? (
+              <FilterChips label={t("gear.fleet.filterAriaLabel")} chips={chips} />
+            ) : null}
+
+            {showDeleted ? (
+              <>
+                <DeletedList
+                  rows={deletedPage.rows}
+                  shopSlug={shopSlug}
+                  t={t}
+                  locale={locale}
+                  timeZone={shop.timezone}
+                />
+                <Pager
+                  page={deletedPage.page}
+                  pageCount={deletedPage.pageCount}
+                  href={(target) => gearHref({ deleted: true, page: target })}
+                  total={t("gear.fleet.pagination.total", { count: deletedPage.total })}
+                  words={staffPagerWords(t)}
+                />
+              </>
+            ) : showRentals && rentalsPage ? (
+              <GearRentalsList
+                page={rentalsPage}
+                shopSlug={shopSlug}
+                t={t}
+                locale={locale}
+                pageHref={(target) => gearHref({ rentals: true, page: target })}
+              />
+            ) : showService ? (
+              <GearServiceDueList
+                rows={serviceDue}
+                shopSlug={shopSlug}
+                t={t}
+                locale={locale}
+                timeZone={shop.timezone}
+                todayLocal={todayLocal}
+                returnAction={returnGearReservationAction}
+                checkOutAction={checkOutGearReservationAction}
+                releaseAction={releaseGearReservationAction}
+              />
+            ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
+              <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
+            ) : (
+              <div className="mt-6">
+                <GearRegisterLedger
+                  groups={groups}
+                  shopSlug={shopSlug}
+                  t={t}
+                  locale={locale}
+                  timeZone={shop.timezone}
+                  todayLocal={todayLocal}
+                  allHome={allHome}
+                  celebrate={notice === "returned"}
+                  pageHref={(target) => gearHref({ kind, find, page: target })}
+                  returnAction={returnGearReservationAction}
+                  checkOutAction={checkOutGearReservationAction}
+                  releaseAction={releaseGearReservationAction}
+                />
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* The only control moves to this view when the whole fleet is deleted. */}
+        {fleetTotal === 0 && showDeleted ? addUnitControl : null}
+      </div>
+    </StaffPage>
+  );
+}

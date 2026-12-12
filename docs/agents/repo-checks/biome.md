@@ -74,6 +74,10 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `scripts/**` overrid
 
 Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)`) anywhere under `src`, tests excluded. Retention prunes trails, never people, and erasure anonymizes the row in place (`src/features/records/anonymization.ts`), so every booking, waiver and roll-call mark that names a person still resolves. The one exemption carries a `biome-ignore` with its reason: `discardUnusedBuyer` in `src/db/money/orders/packages.ts` takes back the emailless buyer record a refused public order created a moment ago, before anything names it. Tests: `scripts/lint-rules/personDelete.test.mjs`.
 
+## shopCurrencyWrite
+
+Refuses `.update(shops).set(…)` whose values name `currency`, anywhere under `src` but tests, test support and `src/features/shop-setup/shop-currency.ts`. `setShopCurrency` there is the one door: it locks the shop row and answers `money-exists` once the shop holds a payment, order, checkout, credit or collection, because every stored amount is in the currency it was taken in. The database holds the same line on its own: each money table keys `(shop_id, currency)` to the shop's `(id, currency)`, so a switch under money fails whoever writes it, and a money row written beside a racing switch fails instead of landing in the old currency. The rule keeps writers on the door that answers `money-exists` rather than meeting that key. Creating a shop (`insert(shops)`) names its first currency and is not a switch. A currency written through a variable patch is not seen; none is. Tests: `scripts/lint-rules/shopCurrencyWrite.test.mjs`.
+
 ## cookieScope
 
 Refuses, anywhere under `src` outside tests, a `domain` property (any case, quoted or shorthand) in the arguments of a cookie `.set(…)` (a receiver whose text names a cookie or a jar: `res.cookies`, `cookieStore`, `(await cookies())`, `jar`), and better-auth's `crossSubDomainCookies`, `cookieDomain` or `defaultCookieAttributes` as an object key. A cookie without `Domain` is host-only; `media.dive.day` shares the app's registrable domain (`infra/lib/infra-stack.ts`), so a Domain-scoped session cookie would ride on every image request to a CloudFront edge we do not control, and only a `__Host-` prefix forbids a `Domain` (the session cookie is `__Secure-`). A Domain passed through a helper's returned attributes is not seen; none does. This replaced `cookie-scope.test.ts`, a text scan of `cookies.set(` arguments plus a substring check of `src/db/accounts/auth.ts`; the rule also reads `cookieStore.set`, `jar.set` and an awaited `cookies()`, which the scan's `cookies.set(` pattern missed, and the knobs in every file. Tests: `scripts/lint-rules/cookieScope.test.mjs`.
@@ -81,6 +85,14 @@ Refuses, anywhere under `src` outside tests, a `domain` property (any case, quot
 ## buddyTeamWrite
 
 Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEvents` under `src` outside `src/db/boarding/buddy-teams.ts`, the seeds and tests. Every buddy-team act appends a `buddy_team_events` row (ADR 20260804-buddy-teams), and the store is the one file whose every member write records its event in the same transaction, so a team changed anywhere else leaves no trail of who paired whom. The one exemption carries a `biome-ignore` with its reason: erasure (`src/features/records/anonymize/activity.ts`) redacts an erased person's name inside past events, element for element. Retention prunes the events through its generic table list in `src/features/records/retention/store.ts`, which this rule does not read. Tests: `scripts/lint-rules/buddyTeamWrite.test.mjs`.
+
+## waiverWrite
+
+Refuses an `insert`, `update` or `delete` of `waiverRecords` (or `schema.waiverRecords`) under `src` outside `src/db/waivers/waiver-records.ts`, the seeds, tests and one fixture, `src/test/shop-facts/mark-mixed-waiver-delivery.ts`, which moves a record's `createdAt` and has no act to call. It also refuses importing the table under another name, aliasing it to a constant, and handing it to anything but a read (`from`, a join, a `select`, a `for` lock, `getTableColumns`, `getTableName`, the schema's `sameShopKey`): a helper's argument, bare or inside an object, is where a write could no longer be seen. A table kept in a constant object (the export registry) is not followed; a fixture that takes a release back calls `supersedeLiveWaivers` (`src/test/shop-facts/take-back-releases.ts`). The table module names each write for its act: `issueWaiverRecord`, `recordSignedWaiver` (a desk signature or an import), `markWaiverStarted`, `signPendingWaiver`, `sealWaiverRecord`, `recordWaiverSealVerdict`, `supersedeLiveWaivers`, `retireDeclinedMedicalReview`, `answerMedicalReferral`, the diver's doctor's form (`recordDiverMedicalForm`, `releaseDiverMedicalFormFrom`, `withdrawDiverMedicalForm`), delivery (`recordWaiverDeliveryAttempt`, `recordWaiverProviderStatus`), moves (`moveUnsignedWaiverLinks`, `refileWaiverRecord`) and erasure (`eraseWaiverRecordsOf`, `eraseWaiverGuardianEmail`, `forgetWaiverMessageIds`). Boarding readiness reads this record, and sixteen files used to write it: one door is where "one live record per seat" and "complete never beside an open referral" are kept. Tests: `scripts/lint-rules/waiverWrite.test.mjs`.
+
+## orderStatusWrite
+
+Refuses, under `src` outside the seeds, tests and `src/test`, an `update` of `orders` (or `schema.orders`) that writes `status` (a `status:` key or shorthand) or whose `.set(…)` is not an object literal or spreads one, unless a function around it calls `orderTransitionAllowed(from, to, door)` from `src/lib/money/order-transition.ts`. It also refuses importing the table under another name or aliasing it to a constant. There is no list of exempt writers: the writers are whichever functions ask the table, today `applyOrderUpdate` (`src/db/money/orders/settle.ts`), the counter doors (`src/db/money/orders/counter.ts`), `src/features/money/local-orders.ts`, the recorded-purchase refund (`src/features/money/recorded-purchases/store.ts`) and the failed-refund reversal (`src/features/money/refund-failures.ts`). An insert opens an order and is left alone. Reports, refunds and the seat's payment row read the status, and an order written past the table could go from paid back to open. Tests: `scripts/lint-rules/orderStatusWrite.test.mjs`.
 
 ## openGraph
 
@@ -154,3 +166,67 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 ## tokenNotFound
 
 Refuses `<anything>.notFound()` under `src/app/(token)` (tests excluded), which is the namespace-import way around the `noRestrictedImports` entry that refuses the named `notFound` import there. A capability page renders its own expired-link card.
+
+## trackerDoor
+
+Refuses `runBounded`, `readBounded`, `runBoundedAsync` or `captureBoundedAsync` spawning `gh` with an argument array that starts `"issue"` or `"pr"`, in `scripts/**/*.mjs` outside tests and `scripts/tracker.mjs`. Those subcommands go through GitHub's GraphQL API, which answers 403 in Claude Code's cloud containers; `createTracker()` speaks REST through `gh api`. Tests: `scripts/lint-rules/trackerDoor.test.mjs`.
+
+## testBudget
+
+Refuses `test.slow()` and `test.setTimeout()` inside the body of one `test(…)` in `e2e/**/*.spec.ts`. The later call replaces the first, so a test carrying both states two budgets and keeps one; the CI shard summary judges each test against the budget it actually ran with (`scripts/e2e-budget-report.mjs`). Tests: `scripts/lint-rules/testBudget.test.mjs`.
+
+## noFocusedTests
+
+Biome's own `suspicious/noFocusedTests`, raised from a warning to an error: an `it.only`, `test.only` or `describe.only` left in a unit test, a script test or a spec makes the file run only that case, so every other test in it passes by not running. Tests: `scripts/lint-rules/noFocusedTests.test.mjs`.
+
+## shopReadMemo and shopReadInAction
+
+The public storefront (`src/app/s/**`) reads its shop once per render pass: the shell's brand, chrome and footer and the page each ask `shopBySlugCached`, because none can hand the row to the next and the pool holds five connections. `shopReadMemo` refuses a `getShopBySlug(…)` call there outside tests, `actions.ts`, `route.ts(x)` and `opengraph-image.tsx`, each its own request. `shopReadInAction` refuses `shopBySlugCached(…)` in a storefront `actions.ts`, which reads inside its own transaction and may re-read after a write. They replace the `shop-reads` guard; its count of three shell readers was dropped, since a reader removed is not a second read. Tests: `scripts/lint-rules/shopReadMemo.test.mjs`.
+
+## noSkippedTests
+
+Biome's own `suspicious/noSkippedTests` as an error: `it.skip`, `describe.skip`, `test.skip(…)` and Playwright's conditional `test.skip(condition, reason)`, in a test or at file level. A skipped test passes by not running; a flake is quarantined with a tag instead (`.claude/rules/e2e.md`). A spec that belongs to one job is chosen by `playwright.config.ts`'s `testIgnore` (the offline witness spec), and a state captured only in the exhaustive audit is registered only there. Tests: `scripts/lint-rules/noSkippedTests.test.mjs`.
+
+## visualFilter
+
+Refuses a string or template chunk carrying `?filter=` or `&filter=` in `e2e/visual*.ts`. A capture narrowed by a filter is cheap and catches less; the orders index once had 323 seeded orders, no pager and no baseline. Bound the page instead. A view that is its own state (the deleted-divers roster) takes `// biome-ignore lint/plugin/visualFilter: <why>` on the line above. Tests: `scripts/lint-rules/visualFilter.test.mjs`.
+
+## adviceNeverGates
+
+Refuses, in the modules that decide readiness, admission, roll-call readiness and medical review (`src/lib/boarding/readiness/**`, `readiness-summary.ts`, `roll-call-readiness.ts`, `trip-admission*.ts`, `src/lib/waivers/medical.ts`, `src/lib/public-site/referrals.ts`, `src/db/boarding/readiness/**`, `src/db/waivers/waivers-medical.ts`; tests excluded), any identifier or string naming the crew's medical alert (`medicalAlert`, `medical_alert`, `medical-alert`) or the decompression card reminder (`exceedsNoDecoLimits`, `needsDecompressionCardReminder`, `decompression-reminder`). Both inform the crew and never gate (H-20261023-medical-alert-for-the, H-20261017-decompression-departure-reminds-crew). It replaces two tests that read those files as text, `medical-alert-never-gates.test.ts` and `decompression-reminder.composition.test.ts`. Tests: `scripts/lint-rules/adviceNeverGates.test.mjs`.
+
+## interestBoundary
+
+Refuses, on the seat's path (`src/db/bookings/bookings/**`, `src/features/bookings/seat-diver.ts`, `src/db/bookings/seat-locks.ts`, `src/db/trips/trips-queries.ts`, both readiness folders and `src/lib/bookings/trip-admission.ts`; tests excluded), an import of an interest module (`interests`, `interest-*`, static, type-only or dynamic) and the interest tables' names (`interests`, `Interest`, `interestScope`, `interestAskedBy`). An interest reserves nothing (ADR 20261017-one-interest-with-a-scope). It replaces `booking-interests-boundary.test.ts`, which read those files as text. Tests: `scripts/lint-rules/interestBoundary.test.mjs`.
+
+## schemaClock
+
+Refuses `.defaultNow()` in `src/db/schema/**` outside `columns.ts` and tests. A column that defaults to now is `appNowTimestamp`, which keeps the database default for raw SQL and stamps a Drizzle insert with the app clock, so a row made under a pinned `DIVEDAY_CLOCK` carries that time. It replaces the source-reading case of `schema-clock-default.test.ts`; the behaviour cases stay there. Tests: `scripts/lint-rules/schemaClock.test.mjs`.
+
+## digestBlindSession
+
+Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `revokeOtherSessions` in `src` outside tests. A session token is stored as its SHA-256, so those better-auth APIs can only hand back or match the digest; the handler refuses their paths (`DIGEST_BLIND_SESSION_PATHS`, proved in `auth-session-token.test.ts`). It replaces that file's walk of `src` for the names. Tests: `scripts/lint-rules/digestBlindSession.test.mjs`.
+
+## shopIssuedOneDoor
+
+Refuses `issueShopCertification`, `issueShopSpecialtyCertification` and `issueShopNitroxCertification` in `src` outside the roster's `course-actions.ts`, the writer `src/db/boarding/readiness/shop-issued.ts`, its barrel, `src/test/**` and tests. A shop-issued card is written only by a staffer's tap on that student's row of the course session's roster; a trip status change, a roll call closing or any other lifecycle event must never issue one.
+
+## deskTableReader
+
+Refuses the activity table (`activityEventsAllAudiences`) anywhere in `src` outside tests and the 28 files `biome.json` names for this rule (21 staff readers, the table's own schema file, three seed files, one test helper, and the export's `index.ts` and `tables.ts`; the diver's own copy in `diver-files.ts` and `shared-files.ts` stays refused). Every line in that table is the shop's own account or the desk's handoff, so a new direct reader names itself in the pull request; everything else goes through a staff reader. It keeps the reach `unfilteredTable` had over this table before the diver audience was removed. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
+
+## deskLinesStayStaff
+
+Refuses, in `src/app/s/**`, `src/app/(token)/**` and the modules that write to divers (`src/features/messages`, `src/lib/messages`, `src/db/messages`, `src/features/public-site`, `src/lib/public-site`, `src/lib/after-the-dive`, `src/features/after-the-dive/recap` and `recap-after-state.ts`, `src/features/money/checkout-recovery`, `src/features/gear/work-order-follow-up`) outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.
+
+## selfContained
+
+Refuses every import, re-export, `require` and dynamic `import()` in `src/lib/boarding/roll-call.ts` and `src/db/seed/identifiers.ts`. The first is compiled into the offline service worker, where one import that reaches `node:crypto` breaks the worker build while `tsc` stays green; the second is read by browser specs, which must not load the seed graph for a constant (the `e2e/**/*.spec.ts` override's `noRestrictedImports` refuses `../src/db/seed`, its `index` and `listed-shops`; tests: `scripts/lint-rules/seedImports.test.mjs`). It replaces the source-reading cases in `roll-call.test.ts` and `seed/identifiers.test.ts`. Tests: `scripts/lint-rules/selfContained.test.mjs`.
+
+## demoIdentity
+
+Refuses a string that is exactly the demo shop's slug (`"blue-mantis"`) or a dev login (`…@demo.invalid`) in `scripts/` outside tests. Each has one source, `src/db/demo/demo-shop.json` and `src/db/demo/dev-credentials.json`, which a script reads as JSON; a copy that fell behind once signed the contact sheet in as nobody. A route that contains the slug is not the slug. It replaces the source walk in `dev-credentials.test.ts`. Tests: `scripts/lint-rules/demoIdentity.test.mjs`.
+
+## timeIdOrder
+
+Refuses an `.orderBy(…)` in `src/db`, `src/features`, `src/app` and `src/lib` (tests and `src/db/export/index.ts` excluded) whose last two keys are a timestamp (any key naming a column that ends in `At`, raw SQL included) and then an `id`. Every `id` here is a `defaultRandom()` uuid: in production the clock decides, but under the frozen test clock every row shares one instant and the uuid decides the whole order, so a visual baseline re-orders itself on an unrelated commit (H-20260916-tiebreaker-user-visible-list). Put a key a person could predict between the two and keep the id last. An order nobody is shown (a cursor, an outbox drain, a seed picking its only row) takes `// biome-ignore lint/plugin/timeIdOrder: <why>` on the line above the timestamp key. The export is exempt because only `bookings.csv` and `buddy_teams.csv` are read by a person, and they carry their own keys. A comparator that ties on a timestamp has no signature this can read. It replaces the `time-id-order` guard; the guard read keys up to any arity, the rule reads orders of up to fourteen keys, more than any query here has. Tests: `scripts/lint-rules/timeIdOrder.test.mjs`.

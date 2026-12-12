@@ -62,21 +62,12 @@ export function foldUnaccountedByTrip(rows: readonly AfterDiveRow[]): Map<string
   // compared within a day, and a later day's `boarded` at the dock or at that
   // checkpoint or a later one settles an earlier day's "not back"
   //.
-  // Keyed on the checkpoint's place, not its spelling: "after_dive_02" and
-  // "after_dive_2" are one checkpoint.
   const marksByTrip = new Map<string, DayMark[]>();
   for (const row of [...rows].reverse()) {
-    const dock = row.checkpoint === "departure";
-    const ordinal = dock ? 0 : rollCallCheckpointOrdinal(row.checkpoint as RollCallCheckpoint);
-    if (
-      !dock &&
-      (!row.checkpoint.startsWith("after_dive_") || !Number.isInteger(ordinal) || ordinal < 1)
-    )
-      continue;
     const marks = marksByTrip.get(row.tripId) ?? [];
     marks.push({
       subject: row.bookingId,
-      checkpoint: dock ? "departure" : `after_dive_${ordinal}`,
+      checkpoint: row.checkpoint,
       status: row.status,
       day: row.day,
       id: row.id,

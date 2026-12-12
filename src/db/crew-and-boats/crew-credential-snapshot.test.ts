@@ -25,7 +25,7 @@ describe("crew credential evidence on live boarding marks", () => {
     if (!staff || !trip) throw new Error("seed crew or departure missing");
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     const card = await createStaffCredential(db, {
       shopId: shop.id,
@@ -79,7 +79,7 @@ describe("crew credential evidence on live boarding marks", () => {
     if (!staff || !trip) throw new Error("seed crew or departure missing");
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     const card = await createStaffCredential(db, {
       shopId: shop.id,
@@ -142,7 +142,7 @@ describe("crew credential evidence on live boarding marks", () => {
     if (!staff || !trip) throw new Error("seed crew or departure missing");
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     const at = nowDate();
     expect(
@@ -187,7 +187,9 @@ describe("crew credential evidence on live boarding marks", () => {
       .returning();
     if (!person) throw new Error("person missing");
     await db.insert(personRoles).values({ personId: person.id, role: "captain" });
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
     const card = await createStaffCredential(db, {
       shopId: shop.id,
       personId: person.id,

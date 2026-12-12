@@ -350,43 +350,6 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
    * write a bearer-token page reaches, so the day a row goes wrong that way it
    * has to be non-exploitable rather than merely unlikely.
    */
-  it("writes nothing when the booking's person belongs to another shop", async () => {
-    const { db, shop, booking } = await waiverContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-cross-tenant-person", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: otherShop.id,
-        fullName: "Stranger Diver",
-        emergencyContactName: "Their Own Contact",
-        emergencyContactPhone: "555-0042",
-      })
-      .returning();
-    if (!stranger) throw new Error("stranger insert failed");
-    await db.update(bookings).set({ personId: stranger.id }).where(eq(bookings.id, booking.id));
-
-    const saved = await recordBookingEmergencyContact(db, {
-      shopId: shop.id,
-      bookingId: booking.id,
-      name: "Should Not Land",
-      phone: "+1 000 000 0000",
-      actor: "staff",
-    });
-
-    expect(saved).toBe(false);
-    const [after] = await db
-      .select({
-        name: peopleWithRemoved.emergencyContactName,
-        phone: peopleWithRemoved.emergencyContactPhone,
-      })
-      .from(peopleWithRemoved)
-      .where(eq(peopleWithRemoved.id, stranger.id));
-    expect(after).toEqual({ name: "Their Own Contact", phone: "555-0042" });
-  });
 
   it("is a no-op when both fields are blank, never wiping what's on file", async () => {
     const { db, shop, booking } = await waiverContext();

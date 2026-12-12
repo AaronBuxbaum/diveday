@@ -19,7 +19,7 @@ async function oneMarkOfEachKind() {
   if (!seat || !staff) throw new Error("demo reef trip needs a diver and a staffer");
   await db
     .insert(tripAssignments)
-    .values({ tripId: reef.id, personId: staff.person.id })
+    .values({ shopId: shop.id, tripId: reef.id, personId: staff.person.id })
     .onConflictDoNothing();
   const at = new Date("2026-07-21T13:30:00.000Z");
   const base = {

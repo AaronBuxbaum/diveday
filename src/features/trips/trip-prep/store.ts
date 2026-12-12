@@ -464,7 +464,7 @@ export async function getTripPrepPage(
   ]);
   if (!prep) return null;
   const { trip } = prep;
-  const meetingWindows = (await meetingWindowsByTrip(db, [trip])).get(tripId);
+  const meetingWindows = (await meetingWindowsByTrip(db, shop.id, [tripId])).get(tripId);
   const {
     shown: shownStage,
     sailed,

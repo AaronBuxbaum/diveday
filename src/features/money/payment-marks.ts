@@ -27,6 +27,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
+import { depositAmountUnrecorded } from "@/lib/money/deposits";
 
 import {
   heldAfterDepositReceipt,
@@ -45,6 +46,7 @@ export type PaymentMarkFacts = {
   manualHeldCents?: number;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
+  depositUnrecorded: boolean;
   seatPriceCents: number | null;
   /** The last hand mark that recorded money, while it is the seat's current state. */
   mark: {
@@ -115,6 +117,10 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
           ? row.paymentAmountCents
           : 0,
     balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(row),
+    depositUnrecorded: depositAmountUnrecorded({
+      status: row.paymentStatus,
+      amountCents: row.paymentAmountCents,
+    }),
     seatPriceCents: seatListPriceCentsFromJoinedRow(row),
     mark:
       row.paymentMethod && row.paymentAmountCents !== null && row.paymentCurrency
@@ -345,13 +351,6 @@ export async function markPartyPaid(
     if (read.kind !== "split") return read;
     if (read.owedCents !== input.expectedOwedCents) return { kind: "changed" };
     const { payments, ...result } = read;
-    if (
-      result.shares.some((share) => {
-        const payment = payments.get(share.bookingId);
-        return payment && payment.currency !== input.currency;
-      })
-    )
-      return { kind: "refused" };
     for (const share of result.shares) {
       const current = payments.get(share.bookingId) ?? null;
       const status = share.settles ? "paid" : "deposit_paid";

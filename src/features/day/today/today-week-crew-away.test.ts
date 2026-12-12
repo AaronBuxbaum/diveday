@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type TodayAction, weekCrewAway } from "./today";
+import { weekCrewAway } from "./day-spine";
+import type { TodayAction } from "./today";
 
 function action(overrides: Partial<TodayAction> = {}): TodayAction {
   return {

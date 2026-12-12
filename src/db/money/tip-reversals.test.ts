@@ -56,8 +56,8 @@ async function setup(db: AppDb) {
     .returning();
   if (!trip) throw new Error("trip insert failed");
   await db.insert(tripAssignments).values([
-    { tripId: trip.id, personId: ana.id },
-    { tripId: trip.id, personId: ben.id },
+    { shopId: shop.id, tripId: trip.id, personId: ana.id },
+    { shopId: shop.id, tripId: trip.id, personId: ben.id },
   ]);
   const [booking] = await db
     .insert(bookings)

@@ -18,6 +18,7 @@ import {
   buddyTeamMembers,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  diveParticipationNotes,
   inboundMessages,
   includingRemoved,
   peopleWithRemoved,
@@ -39,7 +40,7 @@ import { hasArrived } from "@/lib/boarding/presence";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
-import { seatListPriceCents } from "@/lib/money/deposits";
+import { seatListPriceCents, seatPriceRiseCents } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
@@ -72,7 +73,7 @@ export type MoveBookingRefusal =
   | "leads_party"
   /** Still on a buddy team here: the team is taken apart first, on its own trail. */
   | "on_buddy_team"
-  /** The crew has recorded this seat at roll call. */
+  /** The crew has recorded this seat at roll call, or noted it on one of this departure's dives. */
   | "roll_call_started"
   | "trip_full"
   | "divers_full"
@@ -92,8 +93,8 @@ export type MoveBookingOutcome =
       toTripId: string;
       /** When the diver was last told to come: the old departure's start. */
       previousStartsAt: Date;
-      /** A paid seat whose new departure lists higher owes this. Said, never collected. */
-      owedCents: number;
+      /** A paid seat whose new departure lists higher owes this; null when either states no price. */
+      owedCents: number | null;
     }
   | { ok: false; reason: Exclude<MoveBookingRefusal, "trip_prerequisite"> }
   | { ok: false; reason: "trip_prerequisite"; refusal: TripAdmissionRefusal };
@@ -156,16 +157,13 @@ async function moveAdmissionRefusal(
   });
   if (courseRefusal) return { ok: false, reason: courseRefusal };
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
-  const admission = await tripAdmissionFor(
-    tx,
+  const admission = await tripAdmissionFor(tx, {
     shopId,
-    target.id,
-    { id: booking.personId },
+    trip: target,
+    person: { id: booking.personId },
     identityUnconfirmed,
-    Boolean(target.courseId),
-    undefined,
-    booking.participantType,
-  );
+    participantType: booking.participantType,
+  });
   if (!admission.admitted) {
     return { ok: false, reason: "trip_prerequisite", refusal: admission.refusal };
   }
@@ -331,6 +329,18 @@ async function moveBookingIn(
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, booking.id)))
     .limit(1);
   if (rolled) return { ok: false, reason: "roll_call_started" };
+  const [noted] = await tx
+    .select({ id: diveParticipationNotes.id })
+    .from(diveParticipationNotes)
+    .where(
+      and(
+        eq(diveParticipationNotes.shopId, shopId),
+        eq(diveParticipationNotes.tripId, source.id),
+        eq(diveParticipationNotes.bookingId, booking.id),
+      ),
+    )
+    .limit(1);
+  if (noted) return { ok: false, reason: "roll_call_started" };
 
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
   const admissionRefusal = await moveAdmissionRefusal(tx, shopId, target, booking);
@@ -434,13 +444,13 @@ async function moveBookingIn(
     participantType: booking.participantType,
   });
 
-  let owedCents = 0;
   const payment = await getBookingPayment(tx, shopId, booking.id);
-  if (isCapturedPaymentStatus(payment?.status)) {
-    const before = seatListPriceCents(source, null, booking.participantType) ?? 0;
-    const after = seatListPriceCents(target, null, booking.participantType);
-    if (after !== null && after > before) owedCents = after - before;
-  }
+  const owedCents = isCapturedPaymentStatus(payment?.status)
+    ? seatPriceRiseCents(
+        seatListPriceCents(source, null, booking.participantType),
+        seatListPriceCents(target, null, booking.participantType),
+      )
+    : 0;
   // A pending checkout quoted the old departure's price. Withdrawn, as a
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.
@@ -609,7 +619,7 @@ export async function moveParty(
                   seatNotCancelled,
                 ),
               )
-              // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
+              // biome-ignore lint/plugin/timeIdOrder: the order the seats land in; nobody is shown it.
               .orderBy(asc(bookings.createdAt), asc(bookings.id)),
           )
         : [];

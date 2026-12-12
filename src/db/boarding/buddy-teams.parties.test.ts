@@ -184,6 +184,9 @@ describe("which parties one tap leaves for the divemaster", () => {
       const card = member.card ?? true;
       if (card !== false) {
         await db.insert(cards).values({
+          reviewedAt: nowDate(),
+          reviewedByPersonId: person.id,
+          deletionKind: card === "deleted" ? ("system" as const) : null,
           kind: "level",
           shopId,
           personId: person.id,

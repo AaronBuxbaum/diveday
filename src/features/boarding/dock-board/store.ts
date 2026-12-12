@@ -108,7 +108,11 @@ export async function readDockBoard(
     .leftJoin(boats, eq(boats.id, trips.boatId))
     .where(and(notRehearsal(trips), eq(trips.shopId, input.shopId), meetsOnShopDaySql(trips, day)));
   const [windows, taps] = await Promise.all([
-    meetingWindowsByTrip(db, today),
+    meetingWindowsByTrip(
+      db,
+      input.shopId,
+      today.map((trip) => trip.id),
+    ),
     latestTripStagesByTrip(
       db,
       input.shopId,

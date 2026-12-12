@@ -17,7 +17,6 @@ import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isUuid } from "@/lib/platform/uuid";
 import {
-  activityAudience,
   catchUpKind,
   DESK_ONLY_CODES,
   type DeskOnlyCode,
@@ -40,8 +39,7 @@ function onTheTrail() {
 
 /**
  * **The one recorder for a line that may be a desk line**.
- * Inserts the row with the audience its code has (`activityAudience`) and,
- * when the strip reads the code (`catchUpKind`) and a person did it, gives
+ * Inserts the row and, when the strip reads the code (`catchUpKind`) and a person did it, gives
  * that person a read mark at it if they had none (`startReadMark`). An
  * existing mark never moves on an act: it would carry the actor past a
  * teammate's line they have not read. Takes a {@link DbExecutor} so a caller inside a
@@ -54,7 +52,7 @@ export async function recordActivityRow(
   const occurredAt = values.occurredAt ?? nowDate();
   const [row] = await db
     .insert(activityEventsAllAudiences)
-    .values({ ...values, occurredAt, audience: activityAudience(values.code) })
+    .values({ ...values, occurredAt })
     .returning();
   if (!row) return null;
   if (row.tripId && row.actorPersonId && catchUpKind(row.code, row.params)) {

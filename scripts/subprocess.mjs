@@ -129,6 +129,7 @@ export const SUBPROCESS_TIMEOUTS = {
    * step names itself rather than holding the session until the harness gives up.
    */
   verifyPushStep: 3_600_000,
+  siblingTest: 20_000,
   /** `pnpm db:migrate` inside the production build, while the previous release still serves. */
   migrate: 300_000,
   /**
@@ -199,6 +200,8 @@ export const SUBPROCESS_TIMEOUTS = {
    */
   mutantRun: 30_000,
   mutantRunDb: 90_000,
+  /** One Vitest run of one regression test (`review-proof.mjs`), at HEAD or at a reviewed commit. */
+  regressionTest: 300_000,
   /**
    * The unmutated run of the same tests before any mutant (the baseline), which builds the PGlite
    * template on a cold runner when a database file is selected. Five minutes, as `regenerateSnapshot`.

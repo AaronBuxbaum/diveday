@@ -460,6 +460,8 @@ describe("departure-log certification captures", () => {
       .insert(bookings)
       .values({ shopId: shop.id, tripId: reef.id, personId: survivor.id, bookedAs: "diver" });
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: first.person.id,
       kind: "level",
       shopId: shop.id,
       personId: first.person.id,

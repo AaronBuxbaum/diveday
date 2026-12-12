@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -11,6 +12,10 @@ import {
   openTripTab,
   rosterRow,
 } from "./helpers";
+
+const matchedGUECopy = staffTranslator("en-US")("divers.certifications.agencyCheck.matched", {
+  agency: "GUE",
+});
 
 signedInAsOwner();
 
@@ -133,7 +138,7 @@ test("Check all certifies the departure one card at a time, and each card keeps 
   ).toBeVisible();
   for (const diver of [other, newcomer]) {
     const row = await rosterRow(page, diver);
-    await expect(row.getByText("GUE shows this certification. Marked certified.")).toBeVisible();
+    await expect(row.getByText(matchedGUECopy)).toBeVisible();
     await expect(row.getByRole("button", { name: "Check with GUE" })).toHaveCount(0);
   }
   // Undo is the card's, never the departure's.
@@ -144,9 +149,7 @@ test("Check all certifies the departure one card at a time, and each card keeps 
     (await rosterRow(page, newcomer)).getByRole("button", { name: "Check with GUE" }),
   ).toBeVisible();
   // The other card stays certified.
-  await expect(
-    (await rosterRow(page, other)).getByText("GUE shows this certification. Marked certified."),
-  ).toBeVisible();
+  await expect((await rosterRow(page, other)).getByText(matchedGUECopy)).toBeVisible();
 });
 
 test("Check all skips one page it cannot read, stops on two in a row, and leaves them for the staffer", async ({
@@ -172,7 +175,7 @@ test("Check all skips one page it cannot read, stops on two in a row, and leaves
     ).toBeVisible();
     await expect(row.getByRole("link", { name: "Check with GUE" })).toBeVisible();
   }
-  await expect(page.getByText("GUE shows this certification. Marked certified.")).toHaveCount(0);
+  await expect(page.getByText(matchedGUECopy)).toHaveCount(0);
 });
 
 test("one row's own check certifies that card with the diver record's toast", async ({ page }) => {

@@ -110,6 +110,7 @@ describe("the card rule: life support needs a verified card", () => {
     const { db, shop } = await rentalShop();
     const gasOnly = await person(db, shop.id, "Nitrox Only", undefined, { card: false });
     await db.insert(cards).values({
+      reviewedByPersonId: gasOnly.id,
       kind: "nitrox",
       shopId: shop.id,
       personId: gasOnly.id,

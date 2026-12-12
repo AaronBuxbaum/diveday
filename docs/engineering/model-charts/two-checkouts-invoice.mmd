@@ -1,0 +1,44 @@
+stateDiagram-v2
+  s858063038: deposit_paid, seat cancelled
+  s1847347112: deposit_paid, seat held
+  s1461028029: paid, seat cancelled
+  s1868234825: paid, seat held
+  s545770809: partly_refunded, seat cancelled
+  s3531889229: partly_refunded, seat held
+  s4246765192: refunded, seat cancelled
+  s812110750: refunded, seat held
+  s1856694864: unpaid, seat held
+  [*] --> s1856694864
+  s1461028029 --> s545770809: dashboardRefund balance
+  s1461028029 --> s545770809: dashboardRefund deposit
+  s1847347112 --> s1868234825: pay balance
+  s1847347112 --> s3531889229: dashboardRefund deposit
+  s1847347112 --> s812110750: dashboardRefund deposit
+  s1847347112 --> s858063038: cancel
+  s1856694864 --> s1847347112: pay deposit
+  s1856694864 --> s1868234825: pay balance
+  s1868234825 --> s1461028029: cancel
+  s1868234825 --> s3531889229: dashboardRefund balance
+  s1868234825 --> s3531889229: dashboardRefund deposit
+  s1868234825 --> s812110750: dashboardRefund balance
+  s3531889229 --> s1847347112: refundFails deposit
+  s3531889229 --> s1868234825: refundFails balance
+  s3531889229 --> s1868234825: refundFails deposit
+  s3531889229 --> s545770809: cancel
+  s3531889229 --> s812110750: dashboardRefund balance
+  s3531889229 --> s812110750: dashboardRefund deposit
+  s4246765192 --> s545770809: refundFails balance
+  s4246765192 --> s545770809: refundFails deposit
+  s4246765192 --> s858063038: refundFails deposit
+  s545770809 --> s1461028029: refundFails balance
+  s545770809 --> s1461028029: refundFails deposit
+  s545770809 --> s4246765192: dashboardRefund balance
+  s545770809 --> s4246765192: dashboardRefund deposit
+  s545770809 --> s858063038: refundFails deposit
+  s812110750 --> s1847347112: refundFails deposit
+  s812110750 --> s1868234825: refundFails balance
+  s812110750 --> s3531889229: refundFails balance
+  s812110750 --> s3531889229: refundFails deposit
+  s812110750 --> s4246765192: cancel
+  s858063038 --> s4246765192: dashboardRefund deposit
+  s858063038 --> s545770809: dashboardRefund deposit

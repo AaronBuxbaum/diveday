@@ -115,3 +115,33 @@ describe("backticked code paths", () => {
     ).toBe(0);
   });
 });
+
+describe("a worker's build spec saved in docs/", () => {
+  const spec =
+    "# Layer: goal\n\n## Goal\nx\n\n## Files owned\nx\n\n## Done when\nx\n\n## Hand back\nx\n";
+
+  it("refuses a docs file carrying the spec template's headings", () => {
+    const result = run({ "docs/product/features/layer-two.md": spec });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("docs/product/features/layer-two.md: a worker's build spec");
+  });
+
+  it("leaves the template itself and a doc with only one of the headings alone", () => {
+    expect(run({ "docs/agents/spec-template.md": spec }).status).toBe(0);
+    expect(run({ "docs/a.md": "# A\n\n## Done when\nx\n" }).status).toBe(0);
+  });
+});
+
+describe("a follow-up list kept in docs/", () => {
+  it("refuses a Follow-ups, TODO or Open questions section and names the issue door", () => {
+    for (const heading of ["## Follow-ups", "### Follow-up", "## TODO", "## Open questions"]) {
+      const result = run({ "docs/architecture/decisions/x.md": `# X\n\n${heading}\n\n- later\n` });
+      expect(result.status, heading).toBe(1);
+      expect(result.stderr).toContain("file-follow-up.mjs");
+    }
+  });
+
+  it("leaves a heading that only starts with the words alone", () => {
+    expect(run({ "docs/a.md": "# A\n\n## Follow-up and channel\nx\n" }).status).toBe(0);
+  });
+});

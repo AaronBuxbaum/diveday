@@ -7,15 +7,20 @@ import path from "node:path";
 import process from "node:process";
 
 import {
+  duplicatedRouteRows,
   gitignoredPaths,
   linkedSkillProblems,
   missingDocPaths,
   missingModulePaths,
   providerSkillProblems,
+  restatedAgentPins,
+  reviewerWithoutDroppedList,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
+import { RECEIPT_AGENTS } from "./review-receipt.mjs";
+import { ruleTableProblems } from "./rule-tables.mjs";
 import { registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
@@ -109,16 +114,27 @@ const agentFiles = (await readdir(path.join(ROOT, ".claude/agents"))).filter((f)
 );
 for (const file of agentFiles) {
   const agentName = file.replace(/\.md$/, "");
-  const fields = frontmatter(
-    await readFile(path.join(ROOT, ".claude/agents", file), "utf8"),
-    `.claude/agents/${file}`,
-  );
+  const agentSource = await readFile(path.join(ROOT, ".claude/agents", file), "utf8");
+  const fields = frontmatter(agentSource, `.claude/agents/${file}`);
+  problems.push(...reviewerWithoutDroppedList(agentName, agentSource, Object.keys(RECEIPT_AGENTS)));
   if (fields.name && fields.name !== agentName)
     problems.push(
       `.claude/agents/${file}: frontmatter name "${fields.name}" does not match filename`,
     );
   if (!skillIndex.includes(agentName))
     problems.push(`.claude/skills/README.md: reviewer agent "${agentName}" is not mentioned`);
+}
+const agentPinReaders = [
+  ".claude/skills/README.md",
+  "AGENTS.md",
+  "AGENTS.subagent.md",
+  ...(await readdir(path.join(ROOT, "docs/agents")))
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => `docs/agents/${file}`),
+];
+for (const file of agentPinReaders) {
+  const contents = await readFile(path.join(ROOT, file), "utf8").catch(() => "");
+  problems.push(...restatedAgentPins(file, contents));
 }
 
 // 5. AGENTS.md's route map is the primary navigation surface every session reads first — a
@@ -135,6 +151,12 @@ const repoPathTokens = (markdown) =>
       .filter((token) => !token.includes("*") && !token.includes("<")),
   );
 const routePathTokens = repoPathTokens(agentsMd);
+problems.push(
+  ...duplicatedRouteRows(
+    agentsMd,
+    await readFile(path.join(ROOT, "docs/agents/route-map.md"), "utf8").catch(() => ""),
+  ),
+);
 for (const token of routePathTokens) {
   try {
     await access(path.join(ROOT, token));
@@ -424,6 +446,9 @@ problems.push(
   }),
 );
 
+const ruleTables = ruleTableProblems(ROOT);
+problems.push(...ruleTables.problems);
+
 if (problems.length > 0) {
   console.error(`Agent-layer drift:\n${problems.map((item) => `- ${item}`).join("\n")}`);
   console.error(
@@ -433,5 +458,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `agents: ${skillDirs.length} skills (${linkedSkills.size} linked in from .agents/skills), ${agentFiles.length} reviewer agents, ${ruleFiles.length} path-scoped rules, ${hookCommands.length} hooks, ${routePathTokens.size} AGENTS.md and ${rulePathCount} rules paths in sync, ${handoffDocs.length} handoff docs' and ${featureReadmeCount} feature READMEs' paths resolve`,
+  `agents: ${skillDirs.length} skills (${linkedSkills.size} linked in from .agents/skills), ${agentFiles.length} reviewer agents, ${ruleFiles.length} path-scoped rules, ${hookCommands.length} hooks, ${routePathTokens.size} AGENTS.md and ${rulePathCount} rules paths in sync, ${handoffDocs.length} handoff docs' and ${featureReadmeCount} feature READMEs' paths resolve; ${ruleTables.proseOnly} of ${ruleTables.total} hand-written rules name no machine holder`,
 );

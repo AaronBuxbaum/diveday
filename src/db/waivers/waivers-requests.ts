@@ -24,6 +24,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { issueWaiverRecord, supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
@@ -408,34 +409,26 @@ async function openRelease(
     if (live) return { ok: true, recordId: live.id, reused: true };
 
     if (current.length > 0) {
-      await tx
-        .update(waiverRecords)
-        .set({ supersededAt: now })
-        .where(
-          and(
-            eq(waiverRecords.shopId, input.shopId),
-            booking
-              ? eq(waiverRecords.bookingId, booking.id)
-              : and(eq(waiverRecords.personId, personId), isNull(waiverRecords.bookingId)),
-            isNull(waiverRecords.supersededAt),
-          ),
-        );
+      await supersedeLiveWaivers(
+        tx,
+        booking
+          ? { shopId: input.shopId, bookingIds: [booking.id] }
+          : { shopId: input.shopId, unattachedOf: personId },
+        now,
+      );
     }
 
-    const [record] = await tx
-      .insert(waiverRecords)
-      .values({
-        id: recordId,
-        shopId: input.shopId,
-        bookingId: booking?.id ?? null,
-        personId,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateGeneration: template.materialGeneration,
-        templateBody: template.body,
-      })
-      .returning({ id: waiverRecords.id });
+    const record = await issueWaiverRecord(tx, {
+      id: recordId,
+      shopId: input.shopId,
+      bookingId: booking?.id ?? null,
+      personId,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateGeneration: template.materialGeneration,
+      templateBody: template.body,
+    });
     if (!record) throw new Error("openRelease: insert returned no row");
     return { ok: true, recordId: record.id, reused: false };
   };

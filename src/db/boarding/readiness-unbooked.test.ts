@@ -31,7 +31,9 @@ it("refuses a diver who is not booked on the session while issuing only pending 
     plannedDives: 2,
   });
   if (!trip) throw new Error("course trip refused");
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
   const party = await createBookingParty(db, [
     {
       actor: "staff",

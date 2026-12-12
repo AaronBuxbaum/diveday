@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -5,6 +6,8 @@ import {
   payInvoiceThroughWebhook,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const failedCopy = diverTranslator("en-US")("packages.error.failed");
 
 /**
  * **A diver buys a dive package online** (owner decision 2026-10-09; ADR
@@ -73,9 +76,7 @@ test("a shop's packages earn a tab, and Buy goes to Stripe or says why not", asy
   await page.getByLabel("Name").fill("Ola Online");
   await page.getByLabel("Email").fill("ola.online@example.com");
   await buy.click();
-  await expect(
-    page.getByText("The payment page didn’t open. Nothing was charged. Try again in a moment."),
-  ).toBeVisible();
+  await expect(page.getByText(failedCopy)).toBeVisible();
 });
 
 /**

@@ -535,7 +535,7 @@ export function Field({
       <span className="self-end text-pretty">
         <label htmlFor={controlId}>{captionContent}</label>
         {requiredMarker}
-        {aside ? <span className="ml-1.5">{aside}</span> : null}
+        {aside ? <span className="ms-1.5">{aside}</span> : null}
       </span>
       {/* `content-start`: the control row is a subgrid track shared with every
           other field on this row, so it is as tall as the *longest* neighbour's

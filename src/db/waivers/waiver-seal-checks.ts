@@ -1,18 +1,7 @@
-import {
-  and,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  ne,
-  or,
-  type SQLWrapper,
-  sql,
-} from "drizzle-orm";
+import { and, gt, inArray, isNotNull, isNull, lt, ne, or, type SQLWrapper, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { waiverRecords } from "@/db/schema";
+import { recordKeyOf, recordWaiverSealVerdict } from "@/db/waivers/waiver-records";
 import { log } from "@/lib/platform/log";
 import { waiverIntegrityVerdict } from "@/lib/waivers/waiver-integrity";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
@@ -129,9 +118,9 @@ export async function recheckWaiverSeals(
         })
         .from(waiverRecords)
         .where(due)
-        // diveday:allow-time-id-order: a drain nobody is shown; the id only keeps a batch stable.
         .orderBy(
           sql`coalesce(${waiverRecords.integrityCheckedAt} > ${options.now}, false) desc`,
+          // biome-ignore lint/plugin/timeIdOrder: a drain nobody is shown; the id only keeps a batch stable.
           sql`${waiverRecords.integrityCheckedAt} asc nulls first`,
           waiverRecords.id,
         )
@@ -157,7 +146,7 @@ export async function recheckWaiverSeals(
         verdicts.filter(({ verdict }) => !verdict.integrityValid).map(({ row }) => row),
       );
       for (const { row, sealed, verdict } of verdicts) {
-        await tx.update(waiverRecords).set(verdict).where(eq(waiverRecords.id, row.record.id));
+        await recordWaiverSealVerdict(tx, recordKeyOf(row.record), verdict);
         summary.checked += 1;
         if (!verdict.integrityValid) {
           const newly = row.previousVerdict !== false;

@@ -464,7 +464,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
     await db
       .insert(tripAssignments)
-      .values({ tripId, personId: divemaster, assignedByPersonId: personId });
+      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: personId });
     vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, divemaster, ["divemaster"]));
     const seat = await seatOnCopy(bookingId);
@@ -493,7 +493,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     // Put on the crew by the owner: may hold them.
     await db
       .insert(tripAssignments)
-      .values({ tripId, personId: divemaster, assignedByPersonId: personId });
+      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: personId });
     expect(await answer()).toBe(true);
     // Taken off the boat: the next refresh is told to drop them.
     await db

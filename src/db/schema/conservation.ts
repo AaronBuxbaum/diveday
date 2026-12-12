@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ConservationKind } from "@/lib/sites/conservation";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
@@ -48,5 +48,7 @@ export const tripConservation = pgTable(
       "trip_conservation_quantity",
       sql`${table.quantity} > 0 and ${table.quantity} <= 100000 and (${table.kind} not in ('litter_items', 'lionfish_count') or ${table.quantity} = trunc(${table.quantity}::numeric))`,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );

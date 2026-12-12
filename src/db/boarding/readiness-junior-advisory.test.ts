@@ -4,6 +4,7 @@ import { cards, diveSites, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createCertification,
@@ -34,7 +35,12 @@ async function fixture() {
     identifier: "PADI-DEPTH-OW",
   });
   if (!card) throw new Error("card missing");
-  await reviewCertification(db, { shopId: shop.id, certificationId: card.id, status: "verified" });
+  await reviewCertification(db, {
+    reviewedByPersonId: await cardReviewerId(db, shop.id),
+    shopId: shop.id,
+    certificationId: card.id,
+    status: "verified",
+  });
   return { db, shop, reef, seat, card };
 }
 

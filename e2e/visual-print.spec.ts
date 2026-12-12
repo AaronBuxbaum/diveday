@@ -35,6 +35,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
+
 const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
@@ -401,7 +403,7 @@ test.describe("print", () => {
   test("the paper pass prints A6 with the booking's own code", async ({ page }) => {
     const reefId = await seededTripId(page, "blue-mantis", "Two-Tank Reef — Molasses & French");
     await page.goto(`/shop/blue-mantis/trips/${reefId}?pass=${DEMO_RECAP_BOOKING_ID}`);
-    await page.getByText("Show this at the counter, or say your name.").waitFor();
+    await page.getByText(showCopy).waitFor();
     await capturePrint(page, "paper-pass");
   });
 

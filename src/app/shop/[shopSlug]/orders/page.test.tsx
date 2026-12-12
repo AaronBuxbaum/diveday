@@ -175,12 +175,6 @@ describe("the stuck-payment-operations panel", () => {
   });
 
   it("shows it to a manager too — the same role set the reports gate had", async () => {
-    // The panel left `canPersonViewShopReports` for
-    // `canPersonManagePaymentSettings`. Both are `isOwnerOrManager`, so the
-    // move must not have cost a manager the visibility they already had. The
-    // seed's only manager is also the owner (`src/db/seed/cast.ts`), so the
-    // owner role is dropped first — the gate is DB-checked, so the demotion is
-    // what the page sees.
     const element = await renderOrders("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await stickAnOperation(db, session);
@@ -330,6 +324,7 @@ async function aRefundFailed(db: AppDb, session: DiveDaySession) {
       personId: session.user.personId,
       createdByPersonId: session.user.personId,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 4_200,
       amountPaidCents: 4_200,
@@ -879,6 +874,7 @@ describe("the day ledger", () => {
         personId: diver.id,
         createdByPersonId: session.user.personId,
         status: "paid" as const,
+        paidAt: new Date(at),
         currency: "usd",
         totalCents: cents,
         amountPaidCents: cents,

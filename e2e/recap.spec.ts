@@ -14,6 +14,9 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const savedPendingCopy = diverTranslator("en-US")("reviews.savedPending");
+const didNotDiveBodyCopy = diverTranslator("en-US")("recap.didNotDiveBody");
+
 // The recap page (`/recap/[token]`) is a public, signed-token diver surface, the
 // same shape as the readiness page: it must fail closed on a bad or forged
 // token and reveal nothing. The happy-path rendering is covered by the
@@ -181,9 +184,7 @@ test("comment moderation is disclosed when the words land, not as a standing hin
   await page.getByRole("button", { name: "Leave my review" }).click();
 
   // A rating alone posts; written words wait, and the diver is told so here.
-  await expect(
-    page.getByText("Thanks. The shop will read your words before they go up."),
-  ).toBeVisible();
+  await expect(page.getByText(savedPendingCopy)).toBeVisible();
 });
 
 test("a booking canceled after the recap page loaded gets an honest notice, not a lie about a bad rating or a bad file (task 56)", async ({
@@ -240,7 +241,7 @@ test("a booking canceled after the recap page loaded gets an honest notice, not 
     // Reworded deliberately, and the page says so at the branch: for a no-show
     // the boat *did* sail, without them, so the sentence stopped claiming
     // otherwise.
-    page.getByText("There’s no recap for this booking to rate or add a photo to."),
+    page.getByText(didNotDiveBodyCopy),
   ).toBeVisible();
 
   // The same dead booking opened *cold*, with no `?review=`/`?photo=` on the

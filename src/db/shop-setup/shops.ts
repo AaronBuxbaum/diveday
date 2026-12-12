@@ -16,7 +16,6 @@ import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import type { DeskPayment } from "@/lib/money/desk-payment";
-import type { ShopCurrency } from "@/lib/money/money";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { SeasonStart } from "@/lib/reports/season";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
@@ -564,23 +563,6 @@ export async function setShopDeskPayment(
     .set({ deskPayment })
     .where(eq(shops.id, shopId))
     .returning({ id: shops.id, deskPayment: shops.deskPayment });
-  return shop ?? null;
-}
-
-/**
- * Sets the currency the shop displays and charges in. Unlike the depth unit
- * below, this is **not** lossless: every stored `*_cents` amount is an integer
- * count of the old currency's minor unit and no conversion happens here, so a
- * shop switching usd → jpy reinterprets a $130.00 trip as ¥13,000. Rows that
- * already settled (orders, checkouts, payments, refunds) carry their own
- * currency and are unaffected — it is the shop's own price list that needs
- * re-checking, which the settings copy says out loud.
- *
- * The route narrows the incoming value through `toShopCurrency` before calling
- * this, so an unsupported code can never be stored.
- */
-export async function setShopCurrency(db: AppDb, shopId: string, currency: ShopCurrency) {
-  const [shop] = await db.update(shops).set({ currency }).where(eq(shops.id, shopId)).returning();
   return shop ?? null;
 }
 

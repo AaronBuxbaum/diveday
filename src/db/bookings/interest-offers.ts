@@ -1022,7 +1022,7 @@ export async function departureOpenToDiver(
       .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, input.shopId)))
       .limit(1);
     if (!course) return false;
-    const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, trip.id);
+    const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, input);
     if (instructorCount === 0) return false;
     const seatCap = courseSeatCapacity(
       courseSession(course, trip.diveMode),
@@ -1050,14 +1050,12 @@ export async function departureOpenToDiver(
     }
   }
 
-  const admission = await tripAdmissionFor(
-    db,
-    input.shopId,
-    trip.id,
-    { id: input.personId },
-    false,
-    Boolean(trip.courseId),
-  );
+  const admission = await tripAdmissionFor(db, {
+    shopId: input.shopId,
+    trip,
+    person: { id: input.personId },
+    identityUnconfirmed: false,
+  });
   return admission.admitted;
 }
 

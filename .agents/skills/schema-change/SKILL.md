@@ -16,8 +16,7 @@ questions — read the schema module.
    `src/lib/accounts/authz.ts` ↔ `person_role`). Multi-tenancy rule: every domain table carries
    `shop_id`. A surprising modeling choice gets an ADR; a new domain concept goes in the
    glossary — same PR.
-2. **Generate the migration**: `pnpm db:generate` (drizzle-kit will prompt a name via
-   `--name=<kebab-slug>` — always name it). Review the generated SQL once — you are the only
+2. **Generate the migration**: `pnpm db:generate --name=<kebab-slug>`. Review the generated SQL once — you are the only
    reviewer there will be.
 3. **Update `src/db/seed/index.ts`** if dev/e2e needs rows in the new table — e2e boots from the seed,
    so an unseeded feature is an untested feature.

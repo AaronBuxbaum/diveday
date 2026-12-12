@@ -29,6 +29,10 @@ import {
 import { type BoatWork, boatWorkFor, readBoatWork } from "@/features/crew-and-boats/boat-work";
 import { crewLanguageBriefings } from "@/features/crew-and-boats/crew-languages";
 import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";
+import {
+  divemasterRatioGap,
+  inWaterDivemasterCount,
+} from "@/features/crew-and-boats/divemaster-ratio";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing";
 import { type DepartureCount, departureCounts } from "@/features/trips/departure-counts";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
@@ -40,7 +44,6 @@ import {
   rungLostToUnverified,
   unverifiedRungs,
 } from "@/lib/crew-and-boats/crew-roles";
-import { divemasterRatioGap, inWaterDivemasterCount } from "@/lib/crew-and-boats/divemaster-ratio";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";

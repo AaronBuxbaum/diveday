@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
@@ -16,13 +16,13 @@ import {
   tripAssignments,
   tripRequirements,
   tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { takeBackEveryLiveRelease } from "./take-back-releases";
 
 const OPERATIONAL_STATES = ["capacity", "boat", "historic", "buddy", "intro", "ashore"] as const;
 export type OperationalState = (typeof OPERATIONAL_STATES)[number];
@@ -114,6 +114,7 @@ export async function seedOperationalTrust(
           .select({ id: courses.id })
           .from(courses)
           .where(and(eq(courses.shopId, shop.id), eq(courses.isIntroCourse, true)))
+          .orderBy(asc(courses.title), asc(courses.id))
           .limit(1)
       : [];
   if (state === "intro" && !intro) throw new Error("operational fixture intro course missing");
@@ -140,6 +141,7 @@ export async function seedOperationalTrust(
   });
   await db.insert(tripAssignments).values(
     staff.map((person, index) => ({
+      shopId: shop.id,
       tripId: trip.id,
       personId: person.id,
       tripRole: index === 0 ? ("captain" as const) : ("divemaster" as const),
@@ -238,16 +240,7 @@ export async function seedOperationalTrust(
       .set({ dateOfBirth: `${Number(localDay.slice(0, 4)) - 11}${localDay.slice(4)}` })
       .where(and(eq(peopleWithRemoved.id, junior.personId), eq(peopleWithRemoved.shopId, shop.id)));
     // Signed first, then withdrawn: the panel must retain the shared blocked verdict.
-    await db
-      .update(waiverRecords)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(waiverRecords.shopId, shop.id),
-          eq(waiverRecords.personId, junior.personId),
-          isNull(waiverRecords.supersededAt),
-        ),
-      );
+    await takeBackEveryLiveRelease(db, shop.id, junior.personId, now);
   }
   if (state === "ashore" || state === "intro") {
     const team = await formBuddyTeam(db, {

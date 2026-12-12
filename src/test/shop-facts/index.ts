@@ -113,6 +113,7 @@ import { slideOneDepartureOntoAnother } from "./slide-one-departure-onto-another
 import { seedDisconnectedSquareReceipt } from "./square-receipt";
 import { holdAStaffCalendarFeed } from "./staff-calendar-feed";
 import { standingCrewShifts, standingCrewShiftsArgs } from "./standing-crew-shifts";
+import { takeMoneyIn, takeMoneyInArgs } from "./take-money-in";
 import {
   connectStripe,
   diverEmailArgs,
@@ -382,6 +383,9 @@ const FACTS = {
     ({ db, shop, now }, args) => lightClaudeAssists(db, shop.id, args, now),
     { privateOnly: true },
   ),
+  takeMoneyIn: withArgs(takeMoneyInArgs, ({ db, shop }, args) => takeMoneyIn(db, shop.id, args), {
+    privateOnly: true,
+  }),
 } satisfies Record<string, Fact | FactSpec>;
 
 export type FactName = keyof typeof FACTS;

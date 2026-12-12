@@ -22,7 +22,7 @@ export async function activityCodesFor(db: AppDb, bookingId: string) {
     // biome-ignore lint/plugin/eventScope: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
     .from(activityEventsAllAudiences)
     .where(eq(activityEventsAllAudiences.bookingId, bookingId))
-    // diveday:allow-time-id-order: test-only audit inspection; no staff or diver list is rendered from this order.
+    // biome-ignore lint/plugin/timeIdOrder: test-only audit inspection; no staff or diver list is rendered from this order.
     .orderBy(asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.id));
   return rows.map((row) => row.code);
 }

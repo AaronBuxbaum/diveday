@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { orders, peopleWithRemoved, shops } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordDemoPaymentOnOpenOrder } from "./orders";
 
@@ -102,21 +104,14 @@ describe("recordDemoPaymentOnOpenOrder", () => {
 
   it("refuses a real shop's order named through a demo shop's id", async () => {
     // The demo session's shop is demo; the order belongs to a real shop.
-    const { db, shop, staff, guest } = await fixture({ demo: true });
-    const [real] = await db
-      .insert(shops)
-      .values({
-        name: "Real Reef",
-        slug: `real-reef-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning();
+    const { db, shop, staff } = await fixture({ demo: true });
+    const { shop: real, person: theirGuest } = await otherShop(db);
     const [theirs] = await db
       .insert(orders)
       .values({
         shopId: real.id,
-        personId: guest.id,
-        createdByPersonId: staff,
+        personId: theirGuest.id,
+        createdByPersonId: theirGuest.id,
         currency: "usd",
         totalCents: 9_000,
         stripeAccountId: "acct_real",
@@ -186,7 +181,7 @@ describe("recordDemoPaymentOnOpenOrder", () => {
     expect(await record(order.id)).toEqual({ ok: false, reason: "invalid" });
     expect((await reread(db, order.id))?.amountPaidCents).toBe(34_000);
 
-    const voided = await open({ status: "void" });
+    const voided = await open({ status: "void", voidedAt: nowDate() });
     expect((await record(voided.id)).ok).toBe(false);
     const paidOnline = await open({ stripePaymentIntentId: "pi_demo_1" });
     expect((await record(paidOnline.id)).ok).toBe(false);

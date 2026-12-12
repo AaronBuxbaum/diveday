@@ -15,7 +15,7 @@ the next agent to copy it.
   move may carry existing comments along; delete the ones the code already says.
 - **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`), and one
   line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision
-  (`H-20260815-no-legacy`) that exists, for a constraint code cannot express.
+  (`H-20260815-no-legacy`) that exists, for a constraint code cannot express (held: comments).
 - **Guidance for the next agent goes in the lint rule or guard that fires when it goes wrong**,
   whose message names the fix.
 - **No history in a comment**, under `scripts/` too: no issue or PR number, date, review citation

@@ -130,10 +130,10 @@ export async function heldRescheduleIsPlaceOnly(
  */
 async function stillAhead(
   db: DbExecutor,
-  trip: { id: string; startsAt: Date },
+  trip: { id: string; shopId: string; startsAt: Date },
   now: Date,
 ): Promise<boolean> {
-  const lastDay = await lastDayStartsAt(db, trip.id);
+  const lastDay = await lastDayStartsAt(db, { shopId: trip.shopId, tripId: trip.id });
   const sails = lastDay && lastDay > trip.startsAt ? lastDay : trip.startsAt;
   return sails.getTime() > now.getTime();
 }
@@ -222,7 +222,7 @@ export async function holdRescheduleNotice(
     if (trip?.status !== "scheduled") return null;
     // A departure that has sailed hears nothing, so the staffer is told nothing
     // is on its way rather than "Telling 11 divers".
-    if (!(await stillAhead(tx, trip, now))) return null;
+    if (!(await stillAhead(tx, { ...trip, shopId: input.shopId }, now))) return null;
     const toldStartsAt = trip.diversToldStartsAt ?? input.movedFrom ?? null;
     // The place has moved if an earlier move said so or this one does.
     const placeMoved = trip.diversToldMeetingPoint || (input.meetingPointMoved ?? false);

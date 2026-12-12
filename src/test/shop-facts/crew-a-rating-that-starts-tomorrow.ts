@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
@@ -23,7 +23,11 @@ export async function crewARatingThatStartsTomorrow(
   shop: { id: string; timezone: string },
   now: Date,
 ) {
-  const catalog = await db.select().from(courses).where(eq(courses.shopId, shop.id));
+  const catalog = await db
+    .select()
+    .from(courses)
+    .where(eq(courses.shopId, shop.id))
+    .orderBy(asc(courses.title), asc(courses.id));
   const course = catalog.find(
     (row) =>
       !row.isIntroCourse && row.agency.toLowerCase() === "padi" && !row.minimumCertificationLevel,
@@ -65,7 +69,9 @@ export async function crewARatingThatStartsTomorrow(
     plannedDives: 1,
   });
   if (!emptyTrip) throw new Error("future crew fixture needs a roster control");
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
   const booking = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

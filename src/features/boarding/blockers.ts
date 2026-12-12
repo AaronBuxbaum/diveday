@@ -76,7 +76,11 @@ export async function inHorizonReadiness(db: AppDb, shopId: string, now: Date) {
       inWindow.map((trip) => trip.id),
       now,
     ),
-    meetingWindowsByTrip(db, inWindow),
+    meetingWindowsByTrip(
+      db,
+      shopId,
+      inWindow.map((trip) => trip.id),
+    ),
   ]);
   for (const row of readinessRows) {
     // **A seat the desk turned away is nobody's work any more**:

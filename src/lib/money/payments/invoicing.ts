@@ -563,14 +563,14 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
             path: `/v1/invoices/${stripeInvoiceId}`,
           }),
         );
-        if (!body.success) return { status: "failed" };
+        if (!body.success || body.data.amount_paid === undefined) return { status: "failed" };
         return {
           status: "ok",
           invoice: {
             status: body.data.status,
             hostedInvoiceUrl: body.data.hosted_invoice_url ?? null,
             invoicePdfUrl: body.data.invoice_pdf ?? null,
-            amountPaidCents: fromStripe(body.data.amount_paid ?? 0, body.data.currency),
+            amountPaidCents: fromStripe(body.data.amount_paid, body.data.currency),
             totalCents: fromStripe(body.data.total, body.data.currency),
             taxCents: taxCentsOf(body.data),
           },

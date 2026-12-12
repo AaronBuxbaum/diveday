@@ -4,11 +4,11 @@ import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
 import { getRecapPageData } from "@/features/after-the-dive/recap";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
+import { diverTranslator } from "@/i18n/messages";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
-// i18n-exempt-file: link-preview card rendered for crawlers with no visitor
-// locale context, the same carve-out as `src/app/link-card/route.tsx`.
 /**
  * The unfurl card for a shared recap link. This is a
  * *bearer-token* page: the token in the URL is the only credential, so
@@ -22,7 +22,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
  * unreachable token renders the same generic DiveDay card a dead link would,
  * disclosing nothing about why.
  */
-export const alt = "A DiveDay dive recap.";
+export const alt = diverTranslator(DEFAULT_DIVER_LOCALE)("linkCards.recap.alt");
 
 export const size = { width: 1200, height: 630 };
 
@@ -33,7 +33,7 @@ function genericCard() {
     <div style={CARD_STYLE}>
       {OG_WORDMARK}
       <div style={{ display: "flex", fontSize: 56, fontWeight: 600, letterSpacing: "-0.03em" }}>
-        A dive recap
+        {diverTranslator(DEFAULT_DIVER_LOCALE)("linkCards.recap.title")}
       </div>
       {ogFooter()}
     </div>,
@@ -90,7 +90,7 @@ export default async function RecapOpenGraphImage({
           </div>
         ) : null}
       </div>
-      {ogFooter(`${when} · Dive recap`)}
+      {ogFooter(diverTranslator(DEFAULT_DIVER_LOCALE)("linkCards.recap.footer", { when }))}
     </div>,
     size,
   );

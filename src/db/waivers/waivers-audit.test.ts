@@ -169,6 +169,9 @@ describe("listWaiverIntegrityAudit search and views", () => {
         templateBody: template.body,
         status: "completed",
         signedAt: now,
+        consentedAt: now,
+        signatureMethod: "typed_consent",
+        completedAt: now,
         importedFromLabel: "Prior shop system",
       })
       .returning({ id: waiverRecords.id });
@@ -317,6 +320,9 @@ describe("listWaiverIntegrityAudit search and views", () => {
         medicalReviewRequired: true,
         medicalAnswers: null,
         signedAt: now,
+        consentedAt: now,
+        signatureMethod: "typed_consent",
+        completedAt: now,
         ...(outcome === "cleared"
           ? { ...answered, medicalClearedAt: now, medicalClearedByPersonId: diver.id }
           : {}),
@@ -476,6 +482,9 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
       templateBody: template.body,
       status: "completed",
       signedAt: now,
+      consentedAt: now,
+      signatureMethod: "typed_consent",
+      completedAt: now,
       importedFromLabel: "Prior shop system",
     });
     const { entries } = await listWaiverIntegrityAudit(db, shop.id, { limit: 1000 });
@@ -515,19 +524,12 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
         templateBody: rivalTemplate.body,
         status: "completed",
         signedAt: now,
+        consentedAt: now,
+        signatureMethod: "typed_consent",
+        completedAt: now,
       })
       .returning();
     if (!rivalRecord) throw new Error("rival record insert failed");
-
-    const localRecord = (await listWaiverIntegrityAudit(db, shop.id, { limit: 1 })).entries[0];
-    if (!localRecord) throw new Error("local signed record missing");
-    await db
-      .update(waiverRecords)
-      .set({ recordedByPersonId: rivalDiver.id })
-      .where(eq(waiverRecords.id, localRecord.id));
-    expect(await getSignedWaiverRecordForShop(db, shop.id, localRecord.id)).toMatchObject({
-      recorderName: null,
-    });
 
     // Shop A's own audit (well past a page's worth of seeded history) never
     // includes the rival's record.

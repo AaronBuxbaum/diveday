@@ -1,0 +1,4 @@
+CREATE UNIQUE INDEX "bookings_shop_trip_id_unique" ON "bookings" ("shop_id","trip_id","id");--> statement-breakpoint
+ALTER TABLE "buddy_team_members" ADD CONSTRAINT "buddy_team_members_booking_on_trip_fk" FOREIGN KEY ("shop_id","trip_id","booking_id") REFERENCES "bookings"("shop_id","trip_id","id");--> statement-breakpoint
+ALTER TABLE "dive_participation_notes" ADD CONSTRAINT "dive_participation_notes_booking_on_trip_fk" FOREIGN KEY ("shop_id","trip_id","booking_id") REFERENCES "bookings"("shop_id","trip_id","id");--> statement-breakpoint
+ALTER TABLE "roll_call_events" ADD CONSTRAINT "roll_call_events_booking_on_trip_fk" FOREIGN KEY ("shop_id","trip_id","booking_id") REFERENCES "bookings"("shop_id","trip_id","id");

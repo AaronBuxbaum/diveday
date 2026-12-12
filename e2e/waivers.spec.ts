@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   expectSignedOnThread,
@@ -11,6 +12,8 @@ import {
   sendWaiverForFirstDiver,
   waiverRequestLinkAfterSend,
 } from "./helpers";
+
+const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
 
 /** The seeded charter every waiver flow in this file starts from. */
 const TRIP = "Two-Tank Reef — Molasses & French";
@@ -29,9 +32,7 @@ test("the demo keeps its synthetic medical-review training hold on a future trip
   await openRosterDetails(diver);
   // The hold is the row's reason line, with its doors under it (Aaron,
   // 2026-10-06): no tinted panel restating it.
-  await expect(
-    diver.getByText("A medical answer needs a doctor’s sign-off before this diver dives."),
-  ).toBeVisible();
+  await expect(diver.getByText(medicalReviewCopy)).toBeVisible();
   await expect(diver.getByRole("link", { name: "Record physician clearance" })).toBeVisible();
   await diver.getByRole("link", { name: "View signed record" }).click();
   // The signed release itself, on the diver's record: what they signed and
@@ -235,9 +236,7 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   // state, and the medical answer is spelled out for staff follow-up.
   await page.goto(staffTripUrl);
   await openRosterDetails(await rosterRow(page, "Priya Sharma"));
-  await expect(
-    diverSection.getByText("A medical answer needs a doctor’s sign-off before this diver dives."),
-  ).toBeVisible();
+  await expect(diverSection.getByText(medicalReviewCopy)).toBeVisible();
 
   // The reason line's door opens the signed release itself (Aaron,
   // 2026-10-06: "you actually can't even view the signed record!"): every

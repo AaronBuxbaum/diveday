@@ -8,6 +8,7 @@ import { firstHandLocale } from "@/i18n/negotiate";
 import type { DiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   createPerson,
   findOrCreatePerson,
@@ -386,7 +387,7 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
     if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
     const bookingId = party.bookings[0].bookingId;
 
-    await recordDiverOwnLocaleForBooking(db, { bookingId, locale: "es-ES" });
+    await recordDiverOwnLocaleForBooking(db, { shopId: shop.id, bookingId, locale: "es-ES" });
     expect(await storedLocale(db, victim.person.id)).toBe("en-US");
   });
 
@@ -412,7 +413,14 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
       .where(eq(bookings.id, bookingId));
     if (!row) throw new Error("booking has no person");
 
-    await recordDiverOwnLocaleForBooking(db, { bookingId, locale: "es-ES" });
+    const elsewhere = await otherShop(db);
+    await recordDiverOwnLocaleForBooking(db, {
+      shopId: elsewhere.shop.id,
+      bookingId,
+      locale: "es-ES",
+    });
+    expect(await storedLocale(db, row.personId)).not.toBe("es-ES");
+    await recordDiverOwnLocaleForBooking(db, { shopId: shop.id, bookingId, locale: "es-ES" });
     expect(await storedLocale(db, row.personId)).toBe("es-ES");
   });
 

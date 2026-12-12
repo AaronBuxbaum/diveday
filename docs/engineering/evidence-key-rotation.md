@@ -4,7 +4,8 @@ Waiver and course-form seals protect their existing versioned field sets. Key id
 from that field version: every seal is `hmac-sha256:<key-id>:<digest>` in the existing text
 column, and the key ID is authenticated by the digest. With no registry configured, seals are made
 under the key ID `default` from `WAIVER_INTEGRITY_SECRET`, or `AUTH_SECRET` when that is unset.
-Deploying the code alone does not change any secret or re-seal any row.
+Deploying the code alone does not change any secret or re-seal any row
+([ADR 20261109](../architecture/decisions/20261109-evidence-key-history.md)).
 
 ## Before changing keys
 

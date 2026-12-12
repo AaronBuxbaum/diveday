@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { setShopCurrency } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   applyStripeAccountStatus,
@@ -233,7 +233,7 @@ describe("getShopCurrency", () => {
     const { db, shop } = await shopContext();
     expect(await getShopCurrency(db, shop.id)).toBe("usd"); // the column default
 
-    await setShopCurrency(db, shop.id, "jpy");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
     expect(await getShopCurrency(db, shop.id)).toBe("jpy");
 
     // A shop that isn't there reads as the default rather than throwing —

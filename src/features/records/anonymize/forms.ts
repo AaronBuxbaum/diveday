@@ -10,6 +10,7 @@ import {
   waiverSealAcknowledgements,
 } from "@/db/schema/index";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
+import { eraseWaiverRecordsOf, recordKeyOf, sealWaiverRecord } from "@/db/waivers/waiver-records";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import {
@@ -27,7 +28,6 @@ import {
   computeWaiverIntegrityHash,
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
-  waiverIntegrityVerdict,
 } from "@/lib/waivers/waiver-integrity";
 
 /** The erasure's "waiver records: strip, retire the link, re-seal under version 2" sweep. */
@@ -60,50 +60,19 @@ export async function scrubWaiverRecords(
     // The signed doctor's form the diver sent and nobody has answered yet:
     // the same document, a step earlier.
     await retire("waiver_document", record.diverMedicalFormUrl);
+  }
 
-    const [stripped] = await tx
-      .update(waiverRecords)
-      .set({
-        signedName: null,
-        medicalAnswers: null,
-        // The shop's questions as answered are the diver's own words, and a
-        // text answer can carry somebody else's ("my wife Ana dives too").
-        // Outside the v2 seal, so destroying them reads as erased, not as
-        // tampered (glossary *Shop question*).
-        shopAnswers: null,
-        // The medical alert for the crew is the diver's own health words.
-        // Outside the v2 seal like the answers above, so it
-        // reads as erased, not as tampered; its draft goes with the rest of
-        // `waiver_drafts` below.
-        medicalAlert: null,
-        // The guardian's name and email are a third party's personal data
-        // held only because they are on this diver's release, and they go
-        // with the diver's own. The fact of the co-signature — relationship,
-        // provider, when — survives, exactly as `signed_at` does, and is what
-        // the v2 seal covers (ADR 20260907-guardian-co-signature).
-        guardianName: null,
-        guardianEmail: null,
-        // The provider's own words for a bounce quote the address they failed
-        // to reach, which is the reason `notification_deliveries.provider_detail`
-        // is cleared further down. This column is the same text on the waiver's
-        // own row, and the per-channel table below carries a copy of it.
-        deliveryError: null,
-        importedFromLabel: null,
-        importSourceDocumentUrl: null,
-        importSourceMedicalDocumentUrl: null,
-        medicalClearanceDocumentUrl: null,
-        diverMedicalFormUrl: null,
-        // A still-live record is marked superseded, so nothing reaches it to
-        // sign; the links to the person's releases are deleted below.
-        startedAt: null,
-        supersededAt: record.supersededAt ?? (record.status === "pending" ? now : null),
-        anonymizedAt: now,
-        anonymizedByPersonId: ctx.actorPersonId,
-      })
-      .where(eq(waiverRecords.id, record.id))
-      .returning();
-    if (!stripped) throw new Error("anonymizeDiver: waiver strip returned no row");
-
+  const sealedBeforeStrip = new Set(
+    waiverRows
+      .filter((record) => verifyWaiverIntegrity(record) === "valid")
+      .map((record) => record.id),
+  );
+  const strippedRows = await eraseWaiverRecordsOf(
+    tx,
+    { shopId, personId },
+    { now, actorPersonId: ctx.actorPersonId },
+  );
+  for (const stripped of strippedRows) {
     // Only a record whose seal verified before the strip is re-sealed. A record
     // that was never sealed (a pending link) stays unsealed: minting a seal here
     // would manufacture assurance the original signing never had. A record whose
@@ -111,22 +80,14 @@ export async function scrubWaiverRecords(
     // tampered rather than having the edit laundered by a fresh seal — the same
     // rule `refileWaiverRecords` follows. Either way the row's cached verdict
     // is re-written from the row as it now stands.
-    const sealed =
-      verifyWaiverIntegrity(record) === "valid"
-        ? {
-            ...stripped,
-            integrityHash: computeWaiverIntegrityHash(stripped, WAIVER_INTEGRITY_VERSION_ERASED),
-            integrityVersion: WAIVER_INTEGRITY_VERSION_ERASED,
-          }
-        : stripped;
-    await tx
-      .update(waiverRecords)
-      .set({
-        integrityHash: sealed.integrityHash,
-        integrityVersion: sealed.integrityVersion,
-        ...waiverIntegrityVerdict(sealed, now),
-      })
-      .where(eq(waiverRecords.id, stripped.id));
+    const sealed = sealedBeforeStrip.has(stripped.id)
+      ? {
+          ...stripped,
+          integrityHash: computeWaiverIntegrityHash(stripped, WAIVER_INTEGRITY_VERSION_ERASED),
+          integrityVersion: WAIVER_INTEGRITY_VERSION_ERASED,
+        }
+      : stripped;
+    await sealWaiverRecord(tx, recordKeyOf(stripped), sealed, now);
   }
 
   // A manager's note on a broken seal will often restate the answer

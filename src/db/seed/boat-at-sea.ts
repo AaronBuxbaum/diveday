@@ -210,7 +210,9 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     requiresNitrox: false,
     requiresPayment: false,
   });
-  await db.insert(tripAssignments).values(crew.map((member) => ({ tripId: trip.id, ...member })));
+  await db
+    .insert(tripAssignments)
+    .values(crew.map((member) => ({ shopId: shopId, tripId: trip.id, ...member })));
 
   const divers = await seatTheDivers(db, shopId, trip, plan, captainId);
   if (divers.length < AT_SEA_ABOARD) {

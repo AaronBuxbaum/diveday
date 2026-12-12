@@ -13,6 +13,13 @@ import {
 } from "./helpers";
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
 
+const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
+const paymentHistoryLineOther2Copy = staffTranslator("en-US")(
+  "settings.import.wizard.result.paymentHistoryLineOther",
+  { count: 2 },
+);
+const importNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.importNotAuthorized");
+
 /**
  * The contact importer (ADR 20260723-contact-importer, ADR
  * 20260724-import-waiver-acceptance, ADR 20260724-import-verified-cards): the
@@ -179,9 +186,7 @@ test.describe("contact import — specialty cards", () => {
     await page.goto("/shop/blue-mantis/settings/import");
     // The full provenance reference remains reachable below the upload workflow.
     await page.getByText("What comes across", { exact: true }).click();
-    await expect(
-      page.getByText("Specialty certifications (deep, wreck, night, drysuit)"),
-    ).toBeVisible();
+    await expect(page.getByText(whatCopy)).toBeVisible();
     await expect(page.locator('input[type="file"]').filter({ visible: true })).toHaveAttribute(
       "data-hydrated",
       "true",
@@ -425,9 +430,7 @@ test.describe("contact import — payment and receipt history", () => {
       ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Import 1 contact" }).click();
-    await expect(
-      page.getByText("2 unverified payment / receipt source records added to Orders."),
-    ).toBeVisible();
+    await expect(page.getByText(paymentHistoryLineOther2Copy)).toBeVisible();
 
     await page.goto("/shop/blue-mantis/orders?from=2026-03-01&to=2026-03-31&range=custom");
     const history = page.getByRole("region", { name: "Imported payment history" });
@@ -585,11 +588,7 @@ test.describe("as captain", () => {
     // rather than the URL param.
     await page.goto("/shop/blue-mantis/settings/import");
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
-    await expect(
-      page.getByText(
-        "Importing writes divers’ personal and medical records, so it’s limited to owners and managers.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText(importNotAuthorizedCopy)).toBeVisible();
     await expect(page.locator('input[type="file"]').filter({ visible: true })).toHaveCount(0);
   });
 });

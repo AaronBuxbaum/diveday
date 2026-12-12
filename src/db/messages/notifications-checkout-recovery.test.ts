@@ -4,6 +4,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { checkoutsOfEitherPurpose, notificationSendQueue } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { NotificationProvider } from "@/lib/messages/notifications";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
@@ -59,6 +60,7 @@ describe("a checkout reminder waiting in the queue", () => {
         shopId: shop.id,
         tripId: trip.id,
         status,
+        completedAt: status === "completed" ? nowDate() : null,
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_queued",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_queued",

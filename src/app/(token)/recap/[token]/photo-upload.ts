@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { openRecapLink } from "@/db/after-the-dive/recap-links";
+import { openRecapSeat } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
 import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
 import {
@@ -48,9 +48,6 @@ export async function uploadRecapPhotos(
   options: { shareWithBoat: boolean },
 ): Promise<TokenLanding> {
   const back = `/recap/${token}`;
-  // Checked before verifying the token, so this also throttles brute-force
-  // token guessing, not just abuse of a link already known to be valid
-  // (CR-013).
   const ip = await clientIp();
   if (
     !(await checkRateLimit(rateLimitKey("recap-upload-ip", ip), RATE_LIMITS.recapUploadByIp))
@@ -58,8 +55,9 @@ export async function uploadRecapPhotos(
   ) {
     return go(`${back}?photo=error`);
   }
-  const bookingId = await openRecapLink(await getDb(), token);
-  if (!bookingId) return go(`${back}?photo=error`);
+  const seat = await openRecapSeat(await getDb(), token);
+  if (!seat) return go(`${back}?photo=error`);
+  const { shopId, bookingId } = seat;
   if (
     !(
       await checkRateLimit(
@@ -100,6 +98,7 @@ export async function uploadRecapPhotos(
   // upload is allowed, so a refused one (recap photos switched off, a closed
   // recap, a full album) leaves nothing behind.
   await recordDiverOwnLocaleForBooking(db, {
+    shopId,
     bookingId,
     locale: await requestFirstHandLocale(),
   });
@@ -117,8 +116,6 @@ export async function uploadRecapPhotos(
     });
     if (stored.status !== "stored") {
       if (stored.status === "not_configured") {
-        // A shop-wide config gap — the next file in the batch won't fare
-        // any differently, so stop trying.
         unconfigured = true;
         break;
       }
@@ -132,9 +129,6 @@ export async function uploadRecapPhotos(
       shareWithBoat,
     });
     if (!result.ok) {
-      // Only reachable if a concurrent upload filled the cap (or the booking
-      // was cancelled) mid-batch — the object we just stored is now
-      // orphaned, so clean it up.
       await retireRejectedRecapPhoto(db, bookingId, stored.url);
       if (result.reason === "limit") {
         hitLimit = true;

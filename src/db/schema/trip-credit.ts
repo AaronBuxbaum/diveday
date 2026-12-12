@@ -13,8 +13,9 @@ import {
 } from "drizzle-orm/pg-core";
 import type { TripCreditKind, TripCreditReason } from "@/lib/money/trip-credit";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { inShopCurrency } from "./currency";
 
 /** Economic entries never change. Audited identity merge may repoint only personId. */
 export const tripCreditEntries = pgTable(
@@ -40,6 +41,7 @@ export const tripCreditEntries = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
+    ...inShopCurrency(table.shopId, table.currency, shops),
     uniqueIndex("trip_credit_entries_scoped_id_unique").on(table.shopId, table.id),
     uniqueIndex("trip_credit_entries_restore_once").on(table.restoresEntryId),
     // A buddy's seat earns its referrer one credit (ADR 20261125-buddy-referral-trip-credit).
@@ -76,5 +78,7 @@ export const tripCreditEntries = pgTable(
     or (${table.kind} = 'restore' and ${table.reason} is null and ${table.bookingId} is not null and ${table.restoresEntryId} is not null)
   )`,
     ),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );

@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
@@ -86,6 +86,11 @@ export const lostItems = pgTable(
       "lost_items_seat_and_person_together",
       sql`(${table.bookingId} is null) = (${table.personId} is null)`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.resolvedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -120,6 +125,8 @@ export const departureNotes = pgTable(
   (table) => [
     index("departure_notes_shop_trip_idx").on(table.shopId, table.tripId, table.sentAt),
     check("departure_notes_body_length", sql`length(trim(${table.body})) between 1 and 500`),
+    sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -208,6 +215,8 @@ export const boardingObservations = pgTable(
       "boarding_observations_dismissed_by",
       sql`(${table.state} = 'dismissed') = (${table.dismissedByPersonId} is not null)`,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.dismissedByPersonId, peopleWithRemoved),
   ],
 );
 

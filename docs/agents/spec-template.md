@@ -4,7 +4,7 @@ When a thread steers parallel layers ([working-rules.md](working-rules.md#parall
 ticket or stack layer goes to a fresh worker, a subagent or a new thread, with one file written
 from this template. The spec is the worker's whole brief. Write it so a session with none of your
 context can finish the work from it alone, and save it beside the run's other notes (the
-scratchpad, or the project's build folder), never in `docs/`.
+scratchpad, or the project's build folder); `pnpm check:docs` refuses one in `docs/`.
 
 Copy the block below and fill in every heading. A heading you cannot fill is a question to answer
 before the worker starts.
@@ -36,9 +36,11 @@ The exact commands to run, focused (`pnpm test <file> --reporter=dot`,
 `pnpm e2e <spec> --reporter=line`, `node scripts/check-<name>.mjs`); then push, and CI is the gate.
 
 ## Hand back
-Write the full result to <path>, then hand back that path plus at most ten lines: the commit
-sha or why there is none, the files changed, each check and its result, review outcomes, and
-what was not done. Include pending review/CI run IDs, process ownership and the next executable
+Write the full result to <path>, then hand back that path plus at most ten lines, the first one
+of three: `PASS` (done, every "Done when" observed), `ISSUES` (done, with named defects left) or
+`BLOCKED` (not done: what stopped it and who can move it). Then the commit sha or why there is
+none, the files changed, each check with its result and evidence path or command, review
+outcomes, and what was not done. Include pending review/CI run IDs, process ownership and the next executable
 command. Update the durable task state with `pnpm task:state <prepared-state.json>`.
 ```
 

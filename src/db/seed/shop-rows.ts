@@ -16,6 +16,18 @@ type SchemaTable = {
   foreignKeys: ForeignKey[];
 };
 
+function clearedThroughSiblings(keys: ForeignKey[]): ForeignKey[] {
+  return keys.map((key) => ({
+    ...key,
+    clearedByParent: keys.some(
+      (sibling) =>
+        sibling.parent === key.parent &&
+        sibling.clearedByParent &&
+        sibling.columns.every((column) => key.columns.some(({ name }) => name === column.name)),
+    ),
+  }));
+}
+
 function schemaTables(): Map<string, SchemaTable> {
   const tables = new Map<string, SchemaTable>();
   for (const value of Object.values(schema)) {
@@ -30,17 +42,19 @@ function schemaTables(): Map<string, SchemaTable> {
     tables.set(name, {
       table: value as PgTable,
       shopId: config.columns.find((column) => column.name === "shop_id"),
-      foreignKeys: config.foreignKeys
-        .map((key) => {
-          const reference = key.reference();
-          return {
-            parent: getTableName(reference.foreignTable),
-            columns: reference.columns,
-            parentColumns: reference.foreignColumns,
-            clearedByParent: key.onDelete === "cascade",
-          };
-        })
-        .filter((key) => key.parent !== name),
+      foreignKeys: clearedThroughSiblings(
+        config.foreignKeys
+          .map((key) => {
+            const reference = key.reference();
+            return {
+              parent: getTableName(reference.foreignTable),
+              columns: reference.columns,
+              parentColumns: reference.foreignColumns,
+              clearedByParent: key.onDelete === "cascade",
+            };
+          })
+          .filter((key) => key.parent !== name),
+      ),
     });
   }
   return tables;

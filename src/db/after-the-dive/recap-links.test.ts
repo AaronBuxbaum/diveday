@@ -5,6 +5,7 @@ import { createDiver, editDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { signRecapToken } from "@/lib/after-the-dive/recap-links";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { openRecapLink, recapTokenFor } from "./recap-links";
 
@@ -48,22 +49,28 @@ const fix = (diver: { id: string; fullName: string }, change: { email: string; p
   });
 
 describe("the recap link's epoch", () => {
+  it("mints nothing for a booking asked for as another shop", async () => {
+    const { db, bookingId } = await bookedDiver("other-shop");
+    const elsewhere = await otherShop(db);
+    expect(await recapTokenFor(db, { shopId: elsewhere.shop.id, bookingId })).toBeNull();
+  });
+
   it("opens its booking while the contact it went to is still on file", async () => {
     const { db, bookingId } = await bookedDiver("opens");
-    const token = await recapTokenFor(db, bookingId);
+    const token = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!token) throw new Error("no recap token");
     expect(await openRecapLink(db, token)).toBe(bookingId);
   });
 
   it("opens nothing once the email is corrected, and a fresh link opens", async () => {
     const { db, diver, bookingId } = await bookedDiver("email");
-    const old = await recapTokenFor(db, bookingId);
+    const old = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!old) throw new Error("no recap token");
     expect(
       (await fix(diver, { email: "recap-epoch-fixed@example.com", phone: "+1 305 555 0171" })).ok,
     ).toBe(true);
     expect(await openRecapLink(db, old)).toBeNull();
-    const fresh = await recapTokenFor(db, bookingId);
+    const fresh = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!fresh) throw new Error("no fresh token");
     expect(fresh).not.toBe(old);
     expect(await openRecapLink(db, fresh)).toBe(bookingId);
@@ -71,7 +78,7 @@ describe("the recap link's epoch", () => {
 
   it("opens nothing once the phone alone is corrected", async () => {
     const { db, diver, bookingId } = await bookedDiver("phone");
-    const old = await recapTokenFor(db, bookingId);
+    const old = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!old) throw new Error("no recap token");
     await fix(diver, { email: "recap-epoch-phone@example.com", phone: "+1 305 555 0199" });
     expect(await openRecapLink(db, old)).toBeNull();
@@ -79,7 +86,7 @@ describe("the recap link's epoch", () => {
 
   it("keeps the link when an edit leaves the contact as it was", async () => {
     const { db, diver, bookingId } = await bookedDiver("unchanged");
-    const token = await recapTokenFor(db, bookingId);
+    const token = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!token) throw new Error("no recap token");
     await fix(diver, { email: "recap-epoch-unchanged@example.com", phone: "+1 305 555 0171" });
     expect(await openRecapLink(db, token)).toBe(bookingId);
@@ -96,7 +103,7 @@ describe("the recap link's epoch", () => {
   it("leaves another diver's link alone", async () => {
     const one = await bookedDiver("one");
     const two = await bookedDiver("two");
-    const kept = await recapTokenFor(one.db, two.bookingId);
+    const kept = await recapTokenFor(one.db, { shopId: ctx.shop.id, bookingId: two.bookingId });
     if (!kept) throw new Error("no recap token");
     await fix(one.diver, { email: "recap-epoch-one-fixed@example.com", phone: "+1 305 555 0171" });
     expect(await openRecapLink(two.db, kept)).toBe(two.bookingId);
@@ -104,7 +111,7 @@ describe("the recap link's epoch", () => {
 
   it("opens nothing once the diver is erased", async () => {
     const { db, shop, diver, bookingId } = await bookedDiver("erased");
-    const token = await recapTokenFor(db, bookingId);
+    const token = await recapTokenFor(db, { shopId: ctx.shop.id, bookingId });
     if (!token) throw new Error("no recap token");
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,

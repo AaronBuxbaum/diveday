@@ -77,7 +77,9 @@
       "Read(.pglite/**)",
       "Read(**/*.pem)",
       "Read(~/.aws/**)",
-      "Read(~/.ssh/**)"
+      "Read(~/.ssh/**)",
+      "Edit(/drizzle/**)",
+      "mcp__github__cancel_workflow_run"
     ]
   },
   "env": {
@@ -131,6 +133,11 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/stray-processes.mjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/save-review-receipt.mjs\"",
+            "timeout": 30
           }
         ]
       }
@@ -175,6 +182,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-reviewer-writes.mjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -185,6 +202,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/format-touched.mjs\"",
             "timeout": 45
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/sibling-test.mjs\"",
+            "timeout": 30
           }
         ]
       }

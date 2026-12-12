@@ -74,6 +74,8 @@ describe("reading issues", () => {
     expect(first.comments[0]).toEqual({
       body: RECORDED.comments[0].body,
       createdAt: RECORDED.comments[0].created_at,
+      author: "",
+      authorAssociation: "",
     });
   });
 

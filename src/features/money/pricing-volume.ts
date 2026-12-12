@@ -245,7 +245,7 @@ export async function pricingMonthsToClose(
   return months.sort(compareMonths);
 }
 
-export function meterIdentifier(shopId: string, month: MonthRef, currency = "usd"): string {
+export function meterIdentifier(shopId: string, month: MonthRef, currency: string): string {
   return `diveday-fee-${shopId}-${monthKey(month)}-${currency}`;
 }
 function statementMonth(month: MonthRef): string {

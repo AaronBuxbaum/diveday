@@ -63,7 +63,6 @@ import {
 import {
   boatServiceWindow,
   firstHeldDayInWindow,
-  HULL_NOT_IN_SHOP,
   hullHeldSpans,
   type ServiceWindow,
 } from "@/lib/trips/service-window";
@@ -479,9 +478,6 @@ async function materializeWindow(
   const yard = await boatServiceWindowOf(tx, series.shopId, template.trip.boatId, {
     lock: true,
   });
-  // A template on another shop's hull rolls nothing, and names no yard week
-  // the boat's papers here could not explain (attacker review).
-  if (yard === HULL_NOT_IN_SHOP) return { created: [], inTheYard: [] };
 
   // Built in memory, written as one batch:
   // a daily run over the horizon is 121 departures, and one insert chain each
@@ -889,7 +885,7 @@ export async function rollAllSeriesForward(
     // its own keyword, which would put the null clause in front of it and make
     // the SQL unparseable. A never-rolled run has to sort first — it is the one
     // most in need of a pass.
-    // diveday:allow-time-id-order: the nightly roll's queue order; no one is shown it.
+    // biome-ignore lint/plugin/timeIdOrder: the nightly roll's queue order; no one is shown it.
     .orderBy(sql`${tripSeries.lastRolledAt} asc nulls first`, asc(tripSeries.id))
     .limit(SERIES_SWEEP_LIMIT + 1);
 
@@ -1774,7 +1770,7 @@ export async function applyDetailsToFutureSeries(
           cancellationWindowHours: source.cancellationWindowHours,
         })
         .where(and(eq(tripsWithDeleted.id, sibling.id), eq(tripsWithDeleted.shopId, shopId)));
-      await replaceTripDives(tx, sibling.id, drafts);
+      await replaceTripDives(tx, shopId, sibling.id, drafts);
       // Each date whose run of sites moved tells its own divers.
       if (siteListMoved) {
         await recordSiteRunChange(tx, {

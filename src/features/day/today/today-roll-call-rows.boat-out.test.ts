@@ -22,7 +22,7 @@ import {
   HOUR,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
-import { sortStationRows } from "./today";
+import { sortStationRows } from "./day-spine";
 import { countBlockedDiversNextBoatDay } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 import { afterDiveRow, rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";

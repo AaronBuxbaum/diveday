@@ -1,61 +1,112 @@
 name: Agent evals
 
-# The agent setup's golden tasks (evals/agents/tasks.json), run headless once a
-# month so a rule or skill trigger that stopped firing is seen without anyone
-# remembering to run it. Each run is a real model session, so this is a monthly
-# schedule and a manual dispatch, never part of ci.yml. The dated summary is
-# the job summary and an artifact; commit one to evals/agents/ only when it is a
-# comparison worth keeping (evals/README.md).
+# The agent eval (scripts/agent-evals.mjs, evals/README.md). A pull request that changes the
+# agent instructions gets the free half: the tasks validated, the recorded trials graded, and a
+# summary line with the one command that measures its score change for real. The measured half
+# runs real sessions, so it is a dispatch (base against head, commented on the pull request) and
+# a monthly calibration (A/A and knock-out against main), never part of ci.yml.
 #
-# `ANTHROPIC_API_KEY` is a repository secret a human adds. Absent, the job says
-# DID NOT RUN and passes: a missing key is not a finding about the setup.
+# `ANTHROPIC_API_KEY` is a repository secret a human adds. Absent, the measured job says DID NOT
+# RUN and passes: a missing key is not a finding about the instructions.
 on:
+  pull_request:
+    paths:
+      - AGENTS.md
+      - CLAUDE.md
+      - AGENTS.subagent.md
+      - ".claude/**"
+      - ".agents/**"
+      - "docs/agents/**"
+      - "evals/agents/**"
+      - "scripts/agent-eval*.mjs"
   schedule:
-    # The first of the month, 06:00 UTC.
     - cron: "0 6 1 * *"
   workflow_dispatch:
     inputs:
-      task:
-        description: One task id, or empty for every task
+      base:
+        description: Base ref (the instructions before)
+        required: true
+        default: origin/main
+      head:
+        description: Head ref (the instructions after)
+        required: true
+      pr:
+        description: Pull request number to comment the score change on, or empty
         required: false
         default: ""
       runs:
-        description: Runs per task
+        description: Trials per task and arm
         required: false
-        default: "2"
+        default: "3"
 
 concurrency:
-  group: agent-evals
-  cancel-in-progress: false
+  group: agent-evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  evals:
+  graded:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup
-      - name: Run the golden tasks
+      - name: Grade the recorded trials
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/agent-evals.mjs --validate
+          node scripts/agent-evals.mjs --recorded evals/agents/recordings | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '\nAgent instructions changed; no model ran. Measure the score change with:\n\n    gh workflow run agent-evals.yml -f base=%s -f head=%s -f pr=%s\n' "$BASE_SHA" "$HEAD_SHA" "$PR_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+
+  measured:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Run the arms
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          TASK: ${{ inputs.task }}
-          RUNS: ${{ inputs.runs || '2' }}
+          BASE: ${{ inputs.base }}
+          HEAD: ${{ inputs.head }}
+          RUNS: ${{ inputs.runs || '3' }}
         run: |
           node scripts/agent-evals.mjs --validate
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "DID NOT RUN: no ANTHROPIC_API_KEY secret" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          npm install --global @anthropic-ai/claude-code@2.1.336
-          mkdir -p agent-evals
-          out="agent-evals/agent-evals-$(date -u +%F).txt"
-          args=(--runs "$RUNS" --out "$out")
-          if [ -n "$TASK" ]; then args+=(--task "$TASK"); fi
-          node scripts/agent-evals.mjs "${args[@]}"
-          { echo "## Agent evals $(date -u +%F)"; echo; cat "$out"; } >> "$GITHUB_STEP_SUMMARY"
+          npm install --global @anthropic-ai/claude-code@2.1.346
+          if [ -n "$HEAD" ]; then
+            arms=("base=$BASE" "head=$HEAD")
+          else
+            arms=(base=origin/main aa=origin/main knockout=origin/main)
+          fi
+          node scripts/agent-evals.mjs --run "${arms[@]}" --runs "$RUNS" --model sonnet --out agent-evals > agent-evals.txt
+          { echo "## Agent evals $(date -u +%F)"; echo; cat agent-evals.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Post the scores to the pull request
+        if: inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          if [ -f agent-evals.txt ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@agent-evals.txt > /dev/null
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

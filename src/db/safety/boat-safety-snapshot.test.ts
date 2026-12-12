@@ -231,7 +231,9 @@ describe("captureDepartureBoatSafety", () => {
     const trip = await departure(db, shop.id, boat.id, new Date(nowMs() + 3 * 3_600_000));
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: staff.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id });
 
     const afterDive = await recordCrewRollCall(db, {
       shopId: shop.id,
@@ -266,7 +268,9 @@ describe("captureDepartureBoatSafety", () => {
     const trip = await departure(db, shop.id, boat.id, startsAt);
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: staff.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id });
     const tappedAt = new Date(startsAt.getTime() - 10 * 60_000);
 
     const synced = await recordCrewRollCall(db, {

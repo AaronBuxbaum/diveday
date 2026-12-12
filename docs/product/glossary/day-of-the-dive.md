@@ -62,6 +62,7 @@
   departure time. The panel on the public trip page is public and non-sensitive. The **download**
   is not: it is the booked diver's own card, released only against their `/ready` capability. It
   contains no waiver, readiness or medical state, no credential, and no booking id.
+  ADR [20260901-dive-arrival-arc](../../architecture/decisions/20260901-dive-arrival-arc.md).
 - **Day sheet** — what a booked diver's `/ready` link prints before the dive, and the only thing
   it prints: the arrival card's facts on one sheet of paper, with the day's date and zone, the
   dock call (or the hotel pickup's time, never the hotel), the planned sites, the packing lists
@@ -104,6 +105,7 @@
   evidence: readiness, trip admission, capacity, boarding, and roll-call completion do not read it.
   New note kinds must name their audience and retention before they are added; free text is not a
   license to put medical or boarding decisions into an unaudited gate.
+  ADR [20260815-shared-diver-notes](../../architecture/decisions/20260815-shared-diver-notes.md).
 - **Saved trip-prep copy** — a read-only snapshot of where to go and when, kept in a diver's own
   browser for a marina with no signal. The server builds it from one verified booking, choosing
   each field by name (`src/app/(token)/ready/[token]/offline/`); it is not the `/ready/<token>` page and
@@ -218,7 +220,7 @@
   space remains; it reserves neither a place nor a facility. Choosing it does not move a booking,
   change a refund, or establish that the diver has accepted it.
 
-- **Classroom recovery activity** — A complimentary, non-diving activity arranged after a departure cancellation. A prepared offer is neither sent nor accepted. Staff confirm a place after contact; this is not attendance, a booking, course completion or certification, and the original refund process continues. Erasure does not release a promised place; staff cancel it explicitly.
+- **Classroom recovery activity** — A complimentary, non-diving activity arranged after a departure cancellation. A prepared offer is neither sent nor accepted. Staff confirm a place after contact; this is not attendance, a booking, course completion or certification, and the original refund process continues. Erasure does not release a promised place; staff cancel it explicitly. ADR [20261116-complimentary-classroom-recovery](../../architecture/decisions/20261116-complimentary-classroom-recovery.md).
 
 - **Boat tag** — a printed tag (QR, optionally an NFC sticker) fixed to a boat. Its link names the
   boat by a signed id and carries no session: a signed-in crew member of that shop lands on the

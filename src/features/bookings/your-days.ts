@@ -187,7 +187,10 @@ export async function openYourDay(
   });
   if (days.past.some((day) => day.bookingId === input.targetBookingId)) {
     // At the booking's current recap epoch.
-    const recapToken = await recapTokenFor(db, input.targetBookingId);
+    const recapToken = await recapTokenFor(db, {
+      shopId: input.shopId,
+      bookingId: input.targetBookingId,
+    });
     return recapToken ? `/recap/${recapToken}` : null;
   }
   if (!days.upcoming.some((day) => day.bookingId === input.targetBookingId)) return null;
@@ -295,7 +298,7 @@ export async function sendYourDayLink(
         expiresAt = issued.expiresAt;
       } else {
         // At the booking's current recap epoch.
-        const recapToken = await recapTokenFor(tx, plan.bookingId);
+        const recapToken = await recapTokenFor(tx, plan);
         if (!recapToken) return null;
         url = `/recap/${recapToken}`;
         expiresAt = new Date(now.getTime() + RECAP_TOKEN_MAX_AGE_MS);

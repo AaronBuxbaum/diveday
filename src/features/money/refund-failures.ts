@@ -4,9 +4,14 @@ import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import {
+  heldOnOtherSources,
+  paidAlongsidePointer,
+  sourcesThatPaidSeat,
+} from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
-import type { BookingCheckout, Order } from "@/db/schema/index";
+import type { BookingCheckout, BookingPayment, Order, PaymentStatus } from "@/db/schema/index";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -16,7 +21,8 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema/index";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
+import { capturedPaymentStatuses, isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 
@@ -162,11 +168,10 @@ async function reverseOnOrder(
     const [current] = await tx.select().from(orders).where(eq(orders.id, order.id)).for("update");
     if (!current) return { status: "not_found" };
     if (await alreadyRecorded(tx, input.refund.id)) return { status: "already_recorded" };
-    const reversed =
-      current.status === "refunded" || current.status === "partly_refunded"
-        ? Math.min(input.refund.amountCents, current.refundedCents)
-        : 0;
-    if (reversed <= 0) {
+    const reversed = Math.min(input.refund.amountCents, current.refundedCents);
+    const refundedCents = current.refundedCents - reversed;
+    const status = refundedCents > 0 ? "partly_refunded" : "paid";
+    if (!orderTransitionAllowed(current.status, status, "refund_failed")) {
       await recordFailureBeforeItsRefund(tx, input, {
         shopId: current.shopId,
         orderId: current.id,
@@ -176,9 +181,7 @@ async function reverseOnOrder(
       return { status: "not_recorded" };
     }
 
-    const refundedCents = current.refundedCents - reversed;
     const amountPaidCents = current.amountPaidCents + reversed;
-    const status = refundedCents > 0 ? "partly_refunded" : "paid";
     // A refund prorated tax and the pass-through fee down with the money; the
     // money coming back brings them back in the same proportion. An order
     // refunded to zero kept neither figure, so there is nothing to scale from.
@@ -209,11 +212,14 @@ async function reverseOnOrder(
     if (current.bookingId) {
       const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
       const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
+      const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
+        orderId: current.id,
+      });
       await setBookingPayment(tx, {
         shopId: current.shopId,
         bookingId: current.bookingId,
-        status,
-        amountCents: amountPaidCents + manualHeldCents,
+        status: checkouts.refundedCents > 0 ? "partly_refunded" : status,
+        amountCents: amountPaidCents + manualHeldCents + checkouts.heldCents,
         manualHeldCents,
         method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
         currency: current.currency,
@@ -291,6 +297,38 @@ async function restoreRefundedSeat(
   return seat.bookingId;
 }
 
+async function largestHolding(tx: AppTransaction, shopId: string, bookingId: string) {
+  const [peak] = await tx
+    .select({ status: bookingPaymentEvents.status, amountCents: bookingPaymentEvents.amountCents })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
+      ),
+    )
+    .orderBy(desc(bookingPaymentEvents.amountCents), desc(bookingPaymentEvents.seq));
+  return peak;
+}
+
+async function seatAfterFailedRefund(
+  tx: AppTransaction,
+  seat: BookingPayment,
+  stillRefundedCents: number,
+  reversedCents: number,
+): Promise<{ status: PaymentStatus; amountCents: number }> {
+  const amountCents = (seat.amountCents ?? 0) + reversedCents; // mutation-ok: a refunded seat holds 0, so ?? and || agree
+  const peak = await largestHolding(tx, seat.shopId, seat.bookingId);
+  if (stillRefundedCents === 0 && peak?.amountCents === amountCents) {
+    return { status: peak.status, amountCents };
+  }
+  return {
+    status: isCapturedPaymentStatus(seat.status) ? seat.status : "partly_refunded",
+    amountCents,
+  };
+}
+
 async function reverseOnCheckout(
   db: DbExecutor,
   checkout: BookingCheckout,
@@ -311,7 +349,6 @@ async function reverseOnCheckout(
     );
   const coveredIds = covered.map((row) => row.bookingId);
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
-    // Seats, then the checkout: the one order for this pair.
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()
@@ -341,22 +378,21 @@ async function reverseOnCheckout(
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
+      const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
-        seat.providerRef === current.stripeSessionId
+        paidAlongsidePointer(paidBy, current.id, seat.providerRef)
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,
           bookingId: seat.bookingId,
-          status: isCapturedPaymentStatus(seat.status) ? seat.status : "partly_refunded",
-          amountCents:
-            (isCapturedPaymentStatus(seat.status) ? (seat.amountCents ?? 0) : 0) + reversed,
+          ...(await seatAfterFailedRefund(tx, seat, current.refundedCents - reversed, reversed)),
           manualHeldCents: seat.manualHeldCents,
           method: seat.method,
           currency: seat.currency,
           provider: seat.manualHeldCents > 0 ? "mixed" : "stripe",
-          providerRef: current.stripeSessionId,
+          providerRef: seat.providerRef,
           operation: "refund_failed",
         });
       }

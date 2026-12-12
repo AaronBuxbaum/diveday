@@ -5,7 +5,6 @@ const seat = (over: Partial<TripMoneySeat>): TripMoneySeat => ({
   live: true,
   paymentStatus: null,
   amountCents: null,
-  paymentCurrency: null,
   owedCents: null,
   rentalCents: 0,
   ...over,
@@ -23,16 +22,14 @@ describe("a departure's money", () => {
         seat({
           paymentStatus: "paid",
           amountCents: 15_000,
-          paymentCurrency: "usd",
           rentalCents: 3_000,
         }),
         seat({
           paymentStatus: "deposit_paid",
           amountCents: 5_000,
-          paymentCurrency: "usd",
           owedCents: 10_000,
         }),
-        seat({ paymentStatus: "partly_refunded", amountCents: 7_500, paymentCurrency: "usd" }),
+        seat({ paymentStatus: "partly_refunded", amountCents: 7_500 }),
         seat({ owedCents: 15_000 }),
       ],
       "usd",
@@ -43,16 +40,15 @@ describe("a departure's money", () => {
       rentalCents: 3_000,
       rentalGuests: 1,
       owedCents: 25_000,
-      otherCurrencySeats: 0,
     });
   });
 
   it("counts nothing a refund gave back, a waiver, or a pending payment", () => {
     const money = tallyTripMoney(
       [
-        seat({ paymentStatus: "refunded", amountCents: 0, paymentCurrency: "usd" }),
-        seat({ paymentStatus: "waived", amountCents: null, paymentCurrency: "usd" }),
-        seat({ paymentStatus: "unpaid", amountCents: 9_000, paymentCurrency: "usd" }),
+        seat({ paymentStatus: "refunded", amountCents: 0 }),
+        seat({ paymentStatus: "waived", amountCents: null }),
+        seat({ paymentStatus: "unpaid", amountCents: 9_000 }),
       ],
       "usd",
     );
@@ -76,14 +72,5 @@ describe("a departure's money", () => {
     // More refunded than taken never reads as money owed back on gear.
     expect(netOfRefund(5_000, 20_000, 30_000)).toBe(0);
     expect(netOfRefund(0, 0, 0)).toBe(0);
-  });
-
-  it("never adds another currency's amount to the shop's", () => {
-    const money = tallyTripMoney(
-      [seat({ paymentStatus: "paid", amountCents: 10_000, paymentCurrency: "eur" })],
-      "USD",
-    );
-    expect(money.collectedCents).toBe(0);
-    expect(money.otherCurrencySeats).toBe(1);
   });
 });

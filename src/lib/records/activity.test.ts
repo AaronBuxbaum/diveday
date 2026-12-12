@@ -3,12 +3,10 @@ import { CATCH_UP_KINDS } from "@/lib/day/catch-up";
 import {
   ACTIVITY_CODES,
   ACTIVITY_REDACTED,
-  activityAudience,
   activityParams,
   catchUpKind,
   DESK_FLAGGED_CODES,
   DESK_ONLY_CODES,
-  DIVER_AUDIENCE_CODES,
   deskCodesFeeding,
   isActivityCode,
   isDeskOnlyCode,
@@ -118,17 +116,5 @@ describe("a desk line read back from the table", () => {
     expect(deskCodesFeeding("seat_taken").sort()).toEqual(
       ["rider_added_at_dock", "seat_added", "seat_moved_here"].sort(),
     );
-  });
-});
-
-describe("who may read a line", () => {
-  it("addresses every desk line and every trail line to staff", () => {
-    for (const code of [...DESK_FLAGGED_CODES, ...ACTIVITY_CODES]) {
-      expect(activityAudience(code)).toBe("staff");
-    }
-  });
-
-  it("has no diver-audience code yet, so no diver reader has anything to read", () => {
-    expect(DIVER_AUDIENCE_CODES).toEqual([]);
   });
 });

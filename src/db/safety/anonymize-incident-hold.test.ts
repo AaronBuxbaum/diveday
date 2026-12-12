@@ -132,7 +132,9 @@ describe("erasure and an incident's legal hold", () => {
         status: index === 0 ? ("booked" as const) : ("cancelled" as const),
       })),
     );
-    await db.insert(tripAssignments).values({ tripId: crewOnly.id, personId: person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: crewOnly.id, personId: person.id });
     expect(await unrelatedDeparture(person.id)).toEqual(unrelated);
   });
 
@@ -172,7 +174,9 @@ describe("erasure and an incident's legal hold", () => {
 
   it("refuses a former staffer who crewed the held departure", async () => {
     const { db, shop, owner, diver, elsewhere } = await setting();
-    await db.insert(tripAssignments).values({ tripId: elsewhere.id, personId: diver });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: elsewhere.id, personId: diver });
     await report(db, { shopId: shop.id, tripId: elsewhere.id, createdBy: owner, held: true });
     expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
   });

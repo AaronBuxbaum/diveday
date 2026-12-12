@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "63b039a3-5dbf-4a69-9639-a7a34d34aef5",
+  "prevIds": [
+    "b2662443-dece-49f6-b7a1-7fbcb0130ce6"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "diver_activity_events"
+      ],
+      "writes": [
+        "s|view|public.diver_activity_events",
+        "n|view|public.diver_activity_events",
+        "e|view|public.diver_activity_events",
+        "n|rel|public.diver_activity_events",
+        "n|type|public.diver_activity_events"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "views\u0000[\"public\",\"diver_activity_events\"]"
+    }
+  ]
+}

@@ -33,7 +33,10 @@ export async function manifestCrewSeat(
   tripId: string,
   staffId: string,
 ) {
-  await db.insert(tripAssignments).values({ tripId, personId: staffId }).onConflictDoNothing();
+  await db
+    .insert(tripAssignments)
+    .values({ shopId, tripId, personId: staffId })
+    .onConflictDoNothing();
   const [seat] = await db
     .insert(bookings)
     .values({

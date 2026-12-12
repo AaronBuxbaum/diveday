@@ -197,7 +197,12 @@ describe("course preparation follow-up ownership", () => {
     const { tripAssignments } = await import("@/db/schema");
     await db
       .insert(tripAssignments)
-      .values({ tripId: course.id, personId: instructor.person.id, tripRole: "instructor" })
+      .values({
+        shopId: shop.id,
+        tripId: course.id,
+        personId: instructor.person.id,
+        tripRole: "instructor",
+      })
       .onConflictDoNothing();
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });
     expect(

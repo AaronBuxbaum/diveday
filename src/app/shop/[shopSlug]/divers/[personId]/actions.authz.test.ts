@@ -24,6 +24,7 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
+import { diverSignatureFields } from "@/test/waiver-signature";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -340,6 +341,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
         templateVersion: 1,
         templateBody: "Body",
         status: "completed",
+        ...diverSignatureFields(new Date("2026-07-18T12:00:00.000Z")),
         guardianName: "Jonas Fischer",
         guardianRelationship: "parent",
         guardianSignatureMethod: "typed_consent",

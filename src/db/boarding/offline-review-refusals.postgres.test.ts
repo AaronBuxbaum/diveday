@@ -39,7 +39,7 @@ describePostgres("offline review refusal receipt", () => {
       if (first === "ordinary_crew_first")
         await pg.db
           .insert(tripAssignments)
-          .values({ tripId: trip.id, personId: owner.person.id })
+          .values({ shopId: shop.id, tripId: trip.id, personId: owner.person.id })
           .onConflictDoNothing();
       const old = (await buildOfflineManifestCopies(pg.db, shop, owner.person.id, [trip.id]))
         .payloads[0];

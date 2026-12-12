@@ -230,7 +230,7 @@ export function RentalFitForm({
     // check), while the checklist rows above it carry things that actually gate
     // a diver. Raised, this panel read as their peer, which put a green "sizes
     // recorded" light at the same volume as a medical referral one row up.
-    <div className="text-left">
+    <div className="text-start">
       {/* The gear status. Lit once the sizes are in; until then it is the
           live region alone, read to a screen reader and drawn as nothing:
           a banner over the form would say what the form itself asks. */}

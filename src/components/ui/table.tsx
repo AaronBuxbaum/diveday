@@ -182,7 +182,7 @@ export function THead({
 }) {
   return (
     <thead className={className || undefined}>
-      <tr className={`border-b border-border text-left ${groupLabelClass()}`}>{children}</tr>
+      <tr className={`border-b border-border ${groupLabelClass()}`}>{children}</tr>
     </thead>
   );
 }
@@ -219,7 +219,7 @@ export function Th({
   return (
     <th
       scope={scope}
-      className={`overflow-hidden bg-clip-padding ${CELL_PAD} font-semibold ${numeric ? "text-right" : ""} ${
+      className={`overflow-hidden bg-clip-padding ${CELL_PAD} font-semibold ${numeric ? "text-end" : "text-start"} ${
         hideBelow ? HIDE_BELOW[hideBelow] : ""
       } ${width ? COLUMN_WIDTH[width] : ""} ${className}`.trim()}
     >
@@ -386,7 +386,7 @@ export function Td({
     <td
       data-label={label}
       className={`${clip ? "overflow-hidden has-[>[data-row-link]]:relative" : ""} bg-clip-padding ${CELL_ALIGN[align]} ${pad ? CELL_PAD : ""} ${
-        numeric ? "text-right whitespace-nowrap tabular-nums" : ""
+        numeric ? "text-end whitespace-nowrap tabular-nums" : ""
       } ${muted ? "text-muted" : ""} ${hideBelow ? HIDE_BELOW[hideBelow] : ""} ${className}`
         .replace(/\s+/g, " ")
         .trim()}

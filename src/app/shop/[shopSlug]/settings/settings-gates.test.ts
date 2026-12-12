@@ -19,6 +19,8 @@ function pages(dir: string): string[] {
   });
 }
 
+const STAFF_PAGE_DECLARATION = "src/app/shop/[shopSlug]/_components/declare-staff-page.ts";
+
 type ReadSource = (file: string) => string | undefined;
 type Binding = { file: string; name: string };
 
@@ -166,6 +168,15 @@ function settingsPageHasGate(page: string, root: string, read: ReadSource): bool
     const t = tokens(file);
     const bound = imports(file);
     for (let i = 0; i < t.length; i++) {
+      const declared = bound.get(t[i]);
+      if (
+        declared?.name === "staffPage" &&
+        declared.file === join(root, STAFF_PAGE_DECLARATION) &&
+        t[i + 1] === "("
+      ) {
+        const args = parts(t, i + 2, close(t, i + 1));
+        if (args[1] && optionAllows(file, args[1])) return true;
+      }
       if (t[i] !== "await" || t[i + 2] !== "(") continue;
       const binding = bound.get(t[i + 1]);
       if (
@@ -244,6 +255,18 @@ describe("the permission contract passed to the surface gate", () => {
           "export const OWNER_GATE = {}; const unused = { allow: canManage };",
       }),
     ).toBe(false);
+  });
+  it("reads the gate of a staffPage declaration, and refuses one declared without a gate", () => {
+    const declaration = {
+      "/repo/src/app/shop/[shopSlug]/_components/declare-staff-page.ts":
+        "export function staffPage() {}",
+    };
+    const declare =
+      'import { staffPage } from "@/app/shop/[shopSlug]/_components/declare-staff-page";';
+    expect(
+      guarded(`${declare} ${importedGate} export default staffPage(Body, policy);`, declaration),
+    ).toBe(true);
+    expect(guarded(`${declare} export default staffPage(Body);`, declaration)).toBe(false);
   });
   it("rejects an ungated call even when a valid gate was imported", () => {
     expect(guarded(`${surface} ${importedGate} await requireShopSurface(slug);`)).toBe(false);

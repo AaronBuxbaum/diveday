@@ -7,7 +7,7 @@ import {
   cards,
   includingDeleted,
   peopleWithRemoved,
-  rollCallEventsBothSubjects,
+  seatMarks,
   tripDives,
   tripRequirements,
   tripsWithDeleted,
@@ -36,12 +36,11 @@ export async function seedDawnPayments(
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
     .innerJoin(
-      rollCallEventsBothSubjects,
+      seatMarks,
       and(
-        eq(rollCallEventsBothSubjects.bookingId, bookings.id),
-        eq(rollCallEventsBothSubjects.subjectKind, "seat"),
-        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
-        eq(rollCallEventsBothSubjects.status, "boarded"),
+        eq(seatMarks.bookingId, bookings.id),
+        eq(seatMarks.checkpoint, "departure"),
+        eq(seatMarks.status, "boarded"),
       ),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id)))

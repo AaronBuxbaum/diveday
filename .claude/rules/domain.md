@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/lib/` and `src/features/`
 
-Framework-free domain logic and the feature modules. Each rule names what enforces it; the
+Framework-free domain logic and the feature modules. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#domain) is generated; the
 reasoning and the longer form of every row are in
 [docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
 
@@ -35,9 +35,9 @@ Today, notifications, offline manifests, auth). What they do not say:
 - **Optional features**: `src/lib/shop-setup/shop-features.ts` (the switches) and
   `src/lib/shop-setup/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
   `core` reason). A new feature a shop could run without gets a switch, default on.
-- **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook).
+- **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook) (held: staffDestination).
 - **Staff notices**: `noticeUrl`, `noticeFromParam`, `shopPath` in `src/lib/platform/staff-notices.ts`;
-  never hand-build the string (notice-code guard).
+  never hand-build the string (held: notice-codes, noticeParam).
 - **Feature areas**: `src/features/<area>/` with a README (owns, does not own, invariants); a
   concept is `<area>/<concept>.ts` or a folder whose `index.ts` is its door, and
   `@/features/<area>/<concept>` is the only importable form (ADR 20261121-feature-areas); a `../` that leaves its concept folder is
@@ -49,13 +49,6 @@ Today, notifications, offline manifests, auth). What they do not say:
 
 - **`app → features → lib/db`, one way**, and `src/lib` takes only *types* from `src/db`; a
   loader that reads is a `src/db` function or a feature module: `pnpm check:architecture`.
-- **Time is read through the clock** (`nowDate()`/`nowMs()` from `src/lib/time/clock.ts`), never
-  `new Date()` or `Date.now()`: Biome rule `clock` (`pnpm lint`). Freeze the clock at the harness, never mask
-  moving text.
-- **The one-hour departure buffer is asked through `hasSailed()`/`hasReturned()`**, never a second
-  constant or a hand comparison: Biome rule `departureOffset`. Those and the push window and recap delay
-  are rungs on one ladder, `src/lib/trips/departure-clock.ts`; a new window measured from a departure is
-  a rung there, not an offset of its own.
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
   keys: `pnpm check:copy` (ADR 20260731-domain-layer-copy-leaks).
   A renderer (the page, `src/lib/messages/notifications/**`, the file) is the only module that imports a
@@ -68,9 +61,6 @@ Today, notifications, offline manifests, auth). What they do not say:
   with U+00A0 inside; a test matches it with a string query or a regex that spells `\s`.
 - **A rule stated as an invariant gets a property test** beside its module
   (`<module>.properties.test.ts`, `property()` from `src/test/property.ts`; docs/engineering/testing.md#property-tests).
-- **Safety-critical logic** (manifests, roll call, cert gating, medical flags) gets boring code,
-  failure-path and adversarial tests, and a `dive-domain-expert` review; auth, tokens and personal
-  or medical data get a `security-reviewer` review.
 
 ## Area invariants
 
@@ -119,7 +109,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   Idempotency-Key from a `payment_operation_intents` row written first; paid state comes only from
   Stripe (a webhook or an authenticated read), never a return URL (Biome rule `stripeWordWriter`); a payment status only moves
   forward (`paymentTransitionRefusal` in `src/lib/money/payment-transition.ts`, carried out by
-  `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid; a zero-decimal
+  `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid, except that a failed refund puts `paid` back because the shop still holds the money; a zero-decimal
   currency is never divided by 100 (Biome rule `minorUnits`) and a settled order keeps its currency; a refund automates only
   inside the stated window for a real Stripe payment, and anything else routes to staff; a
   replayed webhook repairs a partial write but never regresses a refund; a full refund records

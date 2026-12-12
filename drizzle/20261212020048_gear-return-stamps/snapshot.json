@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "71cb1046-ae08-4e1f-ba7d-ed0364ffa9c7",
+  "prevIds": [
+    "3bd7e217-3b9b-4c23-85bf-41102d1a7ca2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_reservations"
+      ],
+      "writes": [
+        "s|ck|public.gear_reservations.gear_reservations_outcome_on_return",
+        "n|ck|public.gear_reservations.gear_reservations_outcome_on_return",
+        "e|ck|public.gear_reservations.gear_reservations_outcome_on_return",
+        "n|con|public.gear_reservations.gear_reservations_outcome_on_return"
+      ],
+      "reads": [
+        "n|tbl|public.gear_reservations",
+        "n|sch|public",
+        "n|col|public.gear_reservations.return_outcome",
+        "n|col|public.gear_reservations.returned_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_reservations"
+      ],
+      "writes": [
+        "s|ck|public.gear_reservations.gear_reservations_released_by_on_release",
+        "n|ck|public.gear_reservations.gear_reservations_released_by_on_release",
+        "e|ck|public.gear_reservations.gear_reservations_released_by_on_release",
+        "n|con|public.gear_reservations.gear_reservations_released_by_on_release"
+      ],
+      "reads": [
+        "n|tbl|public.gear_reservations",
+        "n|sch|public",
+        "n|col|public.gear_reservations.released_by_person_id",
+        "n|col|public.gear_reservations.released_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_reservations",
+        "name": "gear_reservations_outcome_on_return",
+        "value": "\"return_outcome\" is null or \"returned_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_reservations",
+        "name": "gear_reservations_released_by_on_release",
+        "value": "\"released_by_person_id\" is null or \"released_at\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

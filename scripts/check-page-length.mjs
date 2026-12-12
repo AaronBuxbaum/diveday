@@ -5,6 +5,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { LARGE_FILE_LINES } from "./guard-read.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
+import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
 
 /**
  * A route stays thin: no `page.tsx` under `src/app` grows past {@link PAGE_LINE_LIMIT} lines, and
@@ -90,6 +91,13 @@ const ROOT = process.cwd();
 const GUARD = "page-length";
 export const PAGE_LINE_LIMIT = 400;
 const GUARDED_ROOT = "src/app";
+const PAGE_FILES = new Set(["page.tsx", "page-body.tsx"]);
+
+const DECLARATION_GUARD = "staff-page-declarations";
+const STAFF_ROOT = "src/app/shop";
+const DECLARATION_ADVICE = {
+  over: 'A staff page is a declaration: `export default staffPage(Body, { allow, refusal, uuids })` with `Body` imported from "./page-body" (src/app/shop/[shopSlug]/_components/declare-staff-page.ts).',
+};
 
 const FUNCTION_GUARD = "function-length";
 /** Code lines: blank and comment lines are not counted ({@link countCodeLines}). */
@@ -367,9 +375,38 @@ async function walk(relativeDirectory, wanted = (name) => name === "page.tsx") {
 
 const posix = (file) => file.split(path.sep).join("/");
 
+export function compareDeclarations(counts, baseline) {
+  const violations = [];
+  for (const [root, undeclared] of counts) {
+    const allowed = baseline[root] ?? 0;
+    if (undeclared > allowed) {
+      violations.push(
+        `${root}: ${undeclared} staff pages are not declarations, ${allowed} allowed. ${DECLARATION_ADVICE.over}`,
+      );
+    } else if (undeclared < allowed) {
+      violations.push(
+        `${root}: down to ${undeclared} undeclared staff pages from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
+      );
+    }
+  }
+  return violations;
+}
+
+export function isStaffPageDeclaration(source) {
+  return declaredBody(source) !== null && bodySpecifier(source) === "./page-body";
+}
+
+async function measureDeclarations() {
+  let undeclared = 0;
+  for (const file of await walk(STAFF_ROOT)) {
+    if (!isStaffPageDeclaration(await readFile(path.join(ROOT, file), "utf8"))) undeclared++;
+  }
+  return new Map([[STAFF_ROOT, undeclared]]);
+}
+
 async function measurePages() {
   const counts = new Map();
-  for (const file of await walk(GUARDED_ROOT)) {
+  for (const file of await walk(GUARDED_ROOT, (name) => PAGE_FILES.has(name))) {
     counts.set(posix(file), countLines(await readFile(path.join(ROOT, file), "utf8")));
   }
   return counts;
@@ -443,6 +480,15 @@ const HALVES = {
       'A file only gets shorter — move code into a sibling file (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
     noun: "files",
   },
+  declarations: {
+    guard: DECLARATION_GUARD,
+    limit: 0,
+    measure: measureDeclarations,
+    compare: compareDeclarations,
+    note: "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
+    refusal: "A staff page is a staffPage declaration",
+    noun: "staff page groups",
+  },
   surfaces: {
     guard: SURFACE_GUARD,
     limit: 0,
@@ -506,7 +552,7 @@ async function runHalf(half) {
 }
 
 /** Runs the named halves in order and exits non-zero when any of them failed. */
-export async function main(halves = ["pages", "functions", "files", "surfaces"]) {
+export async function main(halves = ["pages", "declarations", "functions", "files", "surfaces"]) {
   let code = 0;
   for (const name of halves) code = Math.max(code, await runHalf(HALVES[name]));
   process.exit(code);

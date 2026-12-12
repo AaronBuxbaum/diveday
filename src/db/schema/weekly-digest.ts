@@ -1,5 +1,5 @@
 import { date, index, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { notificationDeliveryStatus } from "./notifications";
 
@@ -44,5 +44,6 @@ export const weeklyDigestSends = pgTable(
     uniqueIndex("weekly_digest_sends_person_week_unique").on(table.personId, table.weekOf),
     // Retention prunes by age, across shops.
     index("weekly_digest_sends_created_at_idx").on(table.createdAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );

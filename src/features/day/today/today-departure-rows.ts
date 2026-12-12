@@ -18,13 +18,12 @@ import {
   missingFitNamedDetailText,
   missingSizeGroupDetailText,
   offerSeatActionText,
-  openOrdersActionText,
-  openPrepListActionText,
   openTripActionText,
   seatWantedDetailText,
   ungatedNitroxGroupDetailText,
   ungatedNitroxNamedDetailText,
 } from "@/i18n/today-labels";
+import { openOrdersActionText, openPrepListActionText } from "@/i18n/today-office-labels";
 import { lastMinuteEntryMatchesTripDate } from "@/lib/bookings/interests";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { publicTripPath } from "@/lib/public-site/public-routes";

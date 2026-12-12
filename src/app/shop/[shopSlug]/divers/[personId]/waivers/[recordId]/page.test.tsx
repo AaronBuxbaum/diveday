@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -194,10 +194,12 @@ async function renderAs(
       .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop insert failed");
+    await db.execute(sql`set session_replication_role = replica`);
     await db
       .update(waiverRecords)
       .set({ shopId: otherShop.id })
       .where(eq(waiverRecords.id, record.id));
+    await db.execute(sql`set session_replication_role = origin`);
   }
   vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(auth).mockResolvedValue({

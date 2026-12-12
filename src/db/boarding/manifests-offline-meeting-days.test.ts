@@ -66,7 +66,7 @@ async function twoDayCourse() {
   ]);
   await db
     .insert(tripAssignments)
-    .values({ tripId: reef.id, personId: staff.id })
+    .values({ shopId: ctx.shop.id, tripId: reef.id, personId: staff.id })
     .onConflictDoNothing();
   return { ...ctx, now };
 }

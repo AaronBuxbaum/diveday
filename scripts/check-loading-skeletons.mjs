@@ -3,6 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { blankComments } from "./line-preserving-source.mjs";
 import { appFiles, pageRoutes, withoutComments } from "./source-tree.mjs";
+import { renderedPageSource } from "./staff-page-declaration.mjs";
 
 /**
  * Every route paints instantly as a picture of itself: each `page.tsx` claims `instant = true`
@@ -230,7 +231,7 @@ export async function staffWidthProblems(root = ROOT) {
     .filter((file) => file.startsWith(SHOP + path.sep))
     .map((file) => posix(path.relative(SHOP, file)));
   const sources = new Map();
-  for (const where of staff.filter((file) => /(^|\/)(page|loading)\.tsx$/.test(file))) {
+  for (const where of staff.filter((file) => /(^|\/)(page|page-body|loading)\.tsx$/.test(file))) {
     sources.set(where, await readFile(path.join(root, SHOP, where), "utf8"));
   }
   const components = staff.filter(
@@ -272,7 +273,7 @@ async function skeletonProblems(root = ROOT) {
       continue;
     }
     if (exemptReason !== null) staleExemptions.push(route);
-    const pageSource = await readFile(path.join(root, page), "utf8");
+    const pageSource = await renderedPageSource(root, page);
     const loadingSource = await readFile(path.join(root, directory, "loading.tsx"), "utf8");
     mismatched.push(...pairProblems(posix(page), pageSource, loadingSource));
     const pageWidth = containerWidth(pageSource);

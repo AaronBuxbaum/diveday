@@ -16,7 +16,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
-import { nowMs } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 
@@ -58,7 +58,9 @@ async function courseSession(db: AppDb, shopId: string, templateSlug: string, st
     entry.roles.includes("instructor"),
   );
   if (!instructor) throw new Error("seeded instructor missing");
-  await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
   return session;
 }
 
@@ -126,6 +128,8 @@ describe("a fun dive after the course that certifies for it", () => {
 
     // The card the instructor issues is what clears it, as for anyone else.
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: student.personId,
       kind: "level",
       shopId: shop.id,
       personId: student.personId,
@@ -160,6 +164,8 @@ describe("a fun dive after the course that certifies for it", () => {
       });
       if (!seat.ok) throw new Error(`seed booking refused: ${seat.reason}`);
       await db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: seat.personId,
         kind: "level",
         shopId: shop.id,
         personId: seat.personId,
@@ -228,7 +234,9 @@ describe("listCourseSeatsInTraining reads the course's own level (issue #2059)",
       entry.roles.includes("instructor"),
     );
     if (!instructor) throw new Error("seeded instructor missing");
-    await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
     return session;
   }
 

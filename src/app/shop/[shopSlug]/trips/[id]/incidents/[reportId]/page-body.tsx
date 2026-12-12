@@ -1,0 +1,199 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { Badge } from "@/components/ui/badge";
+import { buttonClass } from "@/components/ui/button";
+import { FormStatus } from "@/components/ui/form";
+import { getIncidentReportPage } from "@/db/safety/incident-reports";
+import { requestLocale } from "@/i18n/request";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
+import { incidentFilingGaps } from "@/lib/safety/incident-reports";
+import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/time/format";
+import type { StaffPageBodyProps } from "../../../../_components/declare-staff-page";
+import {
+  addIncidentAddendumAction,
+  addIncidentPersonAction,
+  discardIncidentDraftAction,
+  fileIncidentReportAction,
+  markMissingDiverFoundAction,
+  removeIncidentPersonAction,
+  saveIncidentDraftAction,
+  setIncidentLegalHoldAction,
+} from "../actions";
+import { IncidentDiscard, IncidentLegalHold } from "./_components/IncidentDecisions";
+import { IncidentDraftForm } from "./_components/IncidentDraftForm";
+import { IncidentPeople } from "./_components/IncidentPeople";
+import { IncidentAddenda, IncidentFiling, IncidentRecord } from "./_components/IncidentRecord";
+import { MissingDiverAlert } from "./_components/MissingDiverAlert";
+import { manifestReturnHref } from "./_components/manifest-return";
+import { INCIDENT_NOTICES } from "./_components/notices";
+
+/**
+ * **One incident report** (ADR 20261012-incident-reports). Its writer edits
+ * the draft here and files it; after filing it reads as a record and takes
+ * dated notes. Owners and managers read every report; anyone else reaches
+ * only the ones they started, and a report they may not read is a 404, the
+ * same as one that does not exist.
+ *
+ * Nothing on this page is diver-facing, and nothing here is read by
+ * readiness, roll call or booking: a report is a record, never a gate.
+ */
+export async function IncidentReportPageBody({
+  surface: { session, db, shop },
+  params: { shopSlug, id: tripId, reportId },
+  searchParams: search,
+}: StaffPageBodyProps<
+  { shopSlug: string; id: string; reportId: string },
+  { notice?: string; from?: string; checkpoint?: string }
+>) {
+  const page = await getIncidentReportPage(db, shop.id, tripId, reportId, session.user.personId);
+  if (!page) notFound();
+  const {
+    report,
+    editing,
+    choices: { diveSites, seats, crew, shopStaff },
+  } = page;
+
+  const locale = await requestLocale(shop.defaultLocale);
+  const t = staffTranslator(locale);
+  const tz = shop.timezone;
+  const { notice: noticeParam } = search;
+  const backToManifest = manifestReturnHref(shopSlug, tripId, search);
+  const definition = noticeFromParam(noticeParam, INCIDENT_NOTICES);
+  const notice = definition
+    ? { form: definition.form, tone: definition.tone, text: t(definition.key) }
+    : undefined;
+
+  const pageNotice = noticeForForm(notice, "page");
+
+  // Readable is writable (`mayWriteIncidentReport`): whoever reaches a draft
+  // here may edit it.
+  const description =
+    report.status === "filed"
+      ? t("incidents.page.filedNote", {
+          name: report.filedByName ?? "",
+          date: report.filedAt ? formatDateTimeTz(report.filedAt, locale, tz) : "",
+        })
+      : t("incidents.page.draftNote");
+
+  return (
+    <div className="space-y-10">
+      <ShopPageHeader
+        eyebrow={t("trips.surfaces.trip")}
+        title={t("incidents.page.title")}
+        meta={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Badge size="sm" tone={report.status === "filed" ? "neutral" : "warning"}>
+              {t(report.status === "filed" ? "incidents.status.filed" : "incidents.status.draft")}
+            </Badge>
+            <span className="text-muted">
+              {t("incidents.page.tripLine", {
+                trip: report.tripTitle,
+                date: formatShortDate(report.tripStartsAt, locale, tz),
+              })}
+            </span>
+          </div>
+        }
+        description={description}
+      />
+      {/* Opened from the manifest's "Start a missing diver report": the roll
+          call is still running, so the way back to it is the first thing
+          under the title. */}
+      {backToManifest ? (
+        <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
+          {t("incidents.missingDiver.backToManifest")}
+        </Link>
+      ) : null}
+      {/* Filing turns the form into a record, so its answer has no form left
+          to stand in: it is the page's. */}
+      <FormStatus tone={pageNotice?.tone}>{pageNotice?.text}</FormStatus>
+      {report.ownersAlert ? (
+        <MissingDiverAlert
+          alert={report.ownersAlert}
+          mayWrite={report.mayWrite}
+          action={markMissingDiverFoundAction.bind(null, { tripId, reportId })}
+          locale={locale}
+          timeZone={tz}
+          t={t}
+        />
+      ) : null}
+
+      {editing ? (
+        <IncidentDraftForm
+          fields={report.fields}
+          diveSites={diveSites.map((site) => ({ id: site.id, name: site.name }))}
+          timeZone={tz}
+          zoneName={formatTimeZoneName(locale, tz)}
+          action={saveIncidentDraftAction.bind(null, { tripId, reportId })}
+          notice={noticeForForm(notice, "draft")}
+          t={t}
+        />
+      ) : (
+        <IncidentRecord report={report} locale={locale} timeZone={tz} t={t} />
+      )}
+
+      <IncidentPeople
+        people={report.people}
+        editing={
+          editing
+            ? {
+                seats,
+                crew,
+                shopStaff,
+                addAction: addIncidentPersonAction.bind(null, { tripId, reportId }),
+                removeAction: (rowId) =>
+                  removeIncidentPersonAction.bind(null, { tripId, reportId, rowId }),
+              }
+            : null
+        }
+        notice={noticeForForm(notice, "people")}
+        t={t}
+      />
+
+      {editing ? (
+        <IncidentFiling
+          gaps={incidentFilingGaps(report.fields)}
+          missingDiver={report.fields.kind === "missing_diver"}
+          action={fileIncidentReportAction.bind(null, { tripId, reportId })}
+          notice={noticeForForm(notice, "file")}
+          t={t}
+        />
+      ) : null}
+
+      {report.mayDecide && report.status === "draft" ? (
+        <IncidentDiscard
+          action={discardIncidentDraftAction.bind(null, { tripId, reportId })}
+          notice={noticeForForm(notice, "discard")}
+          t={t}
+        />
+      ) : null}
+
+      {report.status === "filed" ? (
+        <IncidentAddenda
+          addenda={report.addenda}
+          locale={locale}
+          timeZone={tz}
+          action={
+            report.mayWrite ? addIncidentAddendumAction.bind(null, { tripId, reportId }) : null
+          }
+          notice={noticeForForm(notice, "addenda")}
+          t={t}
+        />
+      ) : null}
+
+      {report.mayDecide && report.status === "filed" ? (
+        <IncidentLegalHold
+          held={report.legalHold}
+          action={setIncidentLegalHoldAction.bind(null, {
+            tripId,
+            reportId,
+            held: !report.legalHold,
+          })}
+          notice={noticeForForm(notice, "hold")}
+          t={t}
+        />
+      ) : null}
+    </div>
+  );
+}

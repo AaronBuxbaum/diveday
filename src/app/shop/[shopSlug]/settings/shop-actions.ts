@@ -10,7 +10,6 @@ import {
   markShopUnitsConfirmed,
   setShopAddress,
   setShopContact,
-  setShopCurrency,
   setShopDepthUnit,
   setShopJuniorBuddyPolicy,
   setShopReopensOn,
@@ -23,6 +22,7 @@ import { confirmContactLinkPath } from "@/features/people/contact-email-confirma
 import { formValue, trimmedText } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
+import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import { reopensOnTooFar } from "@/features/trips/off-season";
 import { toDiverLocale } from "@/i18n/settings";
 import { publicAppUrl } from "@/lib/messages/notifications";
@@ -102,10 +102,9 @@ const seasonStartForm = z.object({ seasonStartMonth: formValue(), seasonStartDay
  * Caribbean operator serving American divers publishes feet and Celsius.
  *
  * Currency is the odd one out on both counts, and the card's own copy says so.
- * It is not lossless: stored amounts are integer minor units of whatever
- * currency was set when they were typed, nothing is converted here, and
- * already-settled rows keep their own currency, so this only changes what a
- * *future* charge and the shop's price list mean. And it is owner/manager work
+ * It is not lossless: stored amounts are integer minor units and nothing is
+ * converted, so `setShopCurrency` refuses a switch once the shop holds money,
+ * and the whole submission lands as "units-currency-fixed". And it is owner/manager work
  * (H-20260724-staff-role-reach) rather than anything a divemaster may do, because it decides what a
  * diver's card is charged in.
  *
@@ -141,6 +140,9 @@ export const saveUnitsAction = defineAction({
       }
       currency = submittedCurrency;
     }
+    if (currency !== null && (await setShopCurrency(db, shopId, currency)) === "money-exists") {
+      return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
+    }
 
     // One transaction: the unit and the prose it carries land together or not
     // at all, so a failed conversion leaves the shop on its old unit and a retry
@@ -153,9 +155,6 @@ export const saveUnitsAction = defineAction({
       return { ...result, from };
     });
     await setShopTemperatureUnit(db, shopId, temperatureUnit.data);
-    if (currency !== null) {
-      await setShopCurrency(db, shopId, currency);
-    }
     // Saving this form *is* the confirmation the setup checklist asks for, even
     // when nothing changed — the step is "look at these", and a shop that opened
     // the row and agreed with the derived values has looked.

@@ -26,6 +26,7 @@ it("does not carry a student's instructor plan when the seat moves to another de
     .values({ shopId: f.shop.id, tripId: target.id, requiresWaiver: false });
   await f.db.insert(tripAssignments).values(
     [f.charter.id, target.id, f.course.tripId].map((tripId) => ({
+      shopId: f.shop.id,
       tripId,
       personId: f.instructor,
       tripRole: "instructor" as const,

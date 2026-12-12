@@ -249,7 +249,7 @@ async function openTheBoat(boardedFirst: readonly Subject[]) {
     .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * 60 * MINUTE) })
     .where(eq(tripsWithDeleted.id, trip.id));
   const crewId = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: crewId });
+  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: crewId });
   const world: World = {
     shopId: shop.id,
     tripId: trip.id,

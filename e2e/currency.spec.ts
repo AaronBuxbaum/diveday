@@ -1,6 +1,10 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openSettingsRow } from "./helpers";
+import { seedFacts } from "./shop-facts";
+
+const t = staffTranslator("en-US");
 
 /**
  * ADR 20260731-shop-currency: `shops.currency` is the one source of truth for
@@ -20,20 +24,33 @@ import { openSettingsRow } from "./helpers";
  * a cookie-less context gets the staff board — which shows no price at all.
  */
 
-/**
- * Pick a currency in settings and wait for the save to land. Leaves the page
- * on the settings route, so a caller asserting there needs no further
- * navigation.
- */
-async function setCurrency(page: Page, shopSlug: string, code: string) {
+async function chooseCurrency(page: Page, shopSlug: string, code: string) {
   await page.goto(`/shop/${shopSlug}/settings`);
   await openSettingsRow(page, "Units");
   await page.getByLabel("Charge and display in", { exact: true }).selectOption(code);
-  // Currency shares the "Units" card and its one save button with the depth and
-  // water-temperature units — the two selects beside it post their rendered
-  // values unchanged.
   await page.getByRole("button", { name: "Save units" }).click();
+}
+
+async function setCurrency(page: Page, shopSlug: string, code: string) {
+  await chooseCurrency(page, shopSlug, code);
   await expect(page.getByText(/Units saved/)).toBeVisible();
+}
+
+async function onboardShopWithNoMoney(page: Page, onboardForm: string, slug: string) {
+  await page.goto(onboardForm);
+  await page.locator('input[name="shopName"]').filter({ visible: true }).fill("First Currency E2E");
+  await page.locator('input[name="shopSlug"]').filter({ visible: true }).fill(slug);
+  await page.locator('input[name="ownerName"]').filter({ visible: true }).fill("Nour Haddad");
+  await page
+    .locator('input[name="ownerEmail"]')
+    .filter({ visible: true })
+    .fill(`${slug}@example.com`);
+  await page
+    .locator('input[name="ownerPassword"]')
+    .filter({ visible: true })
+    .fill("owner-pass-123");
+  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.waitForURL(new RegExp(`/shop/${slug}$`));
 }
 
 /** The digits of the reports revenue headline, with symbol and separators stripped. */
@@ -80,14 +97,25 @@ test.describe("shop currency", () => {
     await expect(page.getByText(/does not convert your prices/)).toBeVisible();
   });
 
-  test("money follows the shop's currency instead of assuming dollars", async ({
+  test("a shop that has taken money keeps its currency and is told why", async ({
     page,
     privateShop,
   }) => {
-    await setCurrency(page, privateShop.slug, "eur");
-    // Staff price entry first, on the Rentals page. An empty
-    // box shows the shop's own symbol as its placeholder (a filled one
-    // settles to "€45"), never a literal `$`.
+    await chooseCurrency(page, privateShop.slug, "eur");
+    await expect(page.getByText(t("settings.main.notice.unitsCurrencyFixed"))).toBeVisible();
+    await page.goto(`/shop/${privateShop.slug}/reports`);
+    await expect(page.getByText(/\$[\d,]+/).first()).toBeVisible();
+    await expect(page.getByText(/€\d/)).toHaveCount(0);
+  });
+
+  test("money follows the shop's currency instead of assuming dollars", async ({
+    page,
+    request,
+    privateShop,
+  }) => {
+    await seedFacts(request, [{ name: "takeMoneyIn", currency: "eur" }], {
+      slug: privateShop.slug,
+    });
     await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
     await expect(page.getByPlaceholder("€", { exact: true }).first()).toBeVisible();
     await expect(page.getByPlaceholder("$", { exact: true })).toHaveCount(0);
@@ -99,59 +127,47 @@ test.describe("shop currency", () => {
   });
 
   /**
-   * The regression this whole change exists to prevent. JPY has no minor unit,
-   * so a stored 13000 is ¥13,000 while the same 13000 is €130.00 — a literal
-   * `/ 100` renders the yen figure as ¥130 and understates it by two orders of
-   * magnitude.
-   *
-   * Comparing the two renderings of the *same stored revenue* is the honest
-   * assertion: the yen number must be exactly 100x the euro one, and that
-   * holds no matter what the seed's amounts are.
+   * JPY has no minor unit, so a stored 13000 is ¥13,000 while the same 13000
+   * is €130.00: the yen rendering of the same stored revenue is exactly 100x
+   * the euro one, whatever the seed's amounts are.
    */
-  test("a zero-decimal currency is never divided by 100", async ({ page, privateShop }) => {
-    await setCurrency(page, privateShop.slug, "eur");
+  test("a zero-decimal currency is never divided by 100", async ({
+    page,
+    request,
+    privateShop,
+  }) => {
+    await seedFacts(request, [{ name: "takeMoneyIn", currency: "eur" }], {
+      slug: privateShop.slug,
+    });
     const euros = await reportedRevenueDigits(page, privateShop.slug, "€");
     expect(euros).toBeGreaterThan(0);
 
-    await setCurrency(page, privateShop.slug, "jpy");
-    // Whole-number entry: a ¥1,234.56 price does not exist, so the price box
-    // must not invite one. The box is on the Rentals page.
+    await seedFacts(request, [{ name: "takeMoneyIn", currency: "jpy" }], {
+      slug: privateShop.slug,
+    });
     await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
-    // The box reads what it holds back in the shop's own figure (ADR
-    // 20260906-before-you-ask, decision 3); in yen that is a whole number
-    // with no decimals to invite.
     await expect(page.getByLabel(/Full set/).first()).toHaveValue(/^¥[\d,]+$/);
 
     expect(await reportedRevenueDigits(page, privateShop.slug, "¥")).toBe(euros * 100);
   });
 
   /**
-   * A price typed under one currency keeps its *number*, not its value — the
-   * settings copy promises exactly this, and a shop that read "converted"
-   * would mis-price its whole catalog. Worth an assertion because it's the
-   * surprising half of the behaviour.
+   * A price typed under one currency keeps its number, not its value, while
+   * the shop has taken no money and may still choose its currency.
    */
   test("switching currency re-denominates a price rather than converting it", async ({
     page,
-    privateShop,
+    onboardForm,
   }) => {
-    // Reads the seeded price rather than writing one — the claim is about what
-    // a currency switch does to a number already on file, not about typing one.
-    await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
-    const seeded = await page
-      .getByLabel(/Full set/)
-      .first()
-      .inputValue();
-    // The box shows the figure in the shop's currency ("$45"); the number is
-    // what must survive the switch, so it is compared without its symbol.
-    const digits = seeded.replace(/[^\d.]/g, "");
-    expect(digits).not.toBe("");
+    const slug = "first-currency";
+    await onboardShopWithNoMoney(page, onboardForm, slug);
+    await page.goto(`/shop/${slug}/settings/rentals`);
+    await page.getByLabel("Full set", { exact: true }).fill("45");
+    await page.getByRole("button", { name: "Save rentals" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Rentals saved" })).toBeVisible();
 
-    await setCurrency(page, privateShop.slug, "eur");
-    await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
-    // The euro figure in the reader's locale carries no space after its
-    // symbol, so the expectation is the exact string rather than a pattern
-    // built from the digits.
-    await expect(page.getByLabel(/Full set/).first()).toHaveValue(`€${digits}`);
+    await setCurrency(page, slug, "eur");
+    await page.goto(`/shop/${slug}/settings/rentals`);
+    await expect(page.getByLabel("Full set", { exact: true })).toHaveValue("€45");
   });
 });

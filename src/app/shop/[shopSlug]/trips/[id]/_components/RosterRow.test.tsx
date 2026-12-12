@@ -142,6 +142,7 @@ describe("RosterRow", () => {
           paymentCurrency: "usd",
           onlineHeldCents: 0,
           balanceOwedCents: null,
+          depositUnrecorded: false,
           seatPriceCents: null,
           mark: { amountCents: 7_000, currency: "usd", method: "cash", recordedByName: null },
         },
@@ -158,6 +159,38 @@ describe("RosterRow", () => {
     ).toBe(true);
     fireEvent.change(select, { target: { value: "paid" } });
     expect(screen.getByLabelText(t("trips.roster.paymentAmountLabel"))).toHaveValue("");
+  });
+
+  it("tells staff a deposit's amount was never recorded instead of naming the whole price", () => {
+    const context = contextFor("ready");
+    context.trip.requiresPayment = true;
+    context.rows.readinessByBooking = new Map([
+      ["b-1", { ...context.rows.readinessByBooking.get("b-1"), paymentStatus: "deposit_paid" }],
+    ]) as ReadinessByBooking;
+    context.rows.paymentMarksByBooking = new Map([
+      [
+        "b-1",
+        {
+          shopCurrency: "usd",
+          balanceOwedCents: null,
+          depositUnrecorded: true,
+          seatPriceCents: 12_000,
+          mark: null,
+        },
+      ],
+    ]);
+    render(
+      <ul>
+        <RosterRow entry={seat} settled={false} context={context} />
+      </ul>,
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: /payment status/i }), {
+      target: { value: "paid" },
+    });
+    expect(screen.getByTestId("payment-mark")).toHaveTextContent(
+      t("trips.roster.paymentDepositUnrecorded"),
+    );
+    expect(screen.getByTestId("payment-mark")).not.toHaveTextContent("$120.00");
   });
 
   it("draws one seat as a deep-linkable list item under its diver's name", () => {
@@ -363,6 +396,7 @@ describe("RosterRow party payment", () => {
     const marks = (owed: number | null) => ({
       shopCurrency: "usd",
       balanceOwedCents: owed,
+      depositUnrecorded: false,
       seatPriceCents: owed,
       mark: null,
     });

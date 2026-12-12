@@ -153,7 +153,6 @@ export const bookSpot = defineTokenAnswer({
       };
     }
     const partyTypes = parsedTypes.types;
-    // The page asks the same `payAtBookingFor`, so the boxes it draws are the boxes read here.
     const { payAtBooking } = await payAtBookingFor(dbi, { shop: shopNow, trip: tripForGear });
     const gear = gearPlan({
       shop: shopNow,
@@ -304,16 +303,14 @@ export const bookSpot = defineTokenAnswer({
         }),
       )) ?? false;
     const ownLocale =
-      (await afterCommit("locale", () => recordLeadBookerLocale(dbi, primaryBookingId))) ?? null;
-    // The lead's release is opened before the response, so the page she lands on has its Sign
-    // step; the email that carries it can wait.
+      (await afterCommit("locale", () =>
+        recordLeadBookerLocale(dbi, { shopId: shopNow.id, bookingId: primaryBookingId }),
+      )) ?? null;
     const leadSignStep = confirmedBooking?.person.email
       ? ((await afterCommit("join_sign_step", () =>
           openJoinSignStep(dbi, shopNow.id, primaryBookingId),
         )) ?? null)
       : null;
-    // Sent after the response so the Book tap never waits on the email provider. The frame alone
-    // waits: its confirmation says whether the mail went.
     const joinMail = () =>
       afterCommit("join_mail", () =>
         sendJoinMail(dbi, {

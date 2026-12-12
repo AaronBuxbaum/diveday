@@ -201,11 +201,11 @@ export async function AddDiverPanel({
 
       {potentialMatches.length > 0 ? (
         <ShopNotice tone="warning">
-          <div className="flex flex-col gap-2 text-left">
+          <div className="flex flex-col gap-2 text-start">
             <h3 className="font-semibold text-base">
               {t("divers.page.confirmMatchesTitle", { name: confirmName ?? "" })}
             </h3>
-            <ul className="list-disc pl-5 space-y-1 text-sm text-muted">
+            <ul className="list-disc ps-5 space-y-1 text-sm text-muted">
               {potentialMatches.map((match) => (
                 <li key={match.id}>
                   {surface && tripId ? (
@@ -246,7 +246,7 @@ export async function AddDiverPanel({
                       )}
                       <SubmitButton
                         pendingLabel={match.fullName}
-                        className="underline font-medium text-left"
+                        className="underline font-medium text-start"
                       >
                         {match.fullName}
                       </SubmitButton>

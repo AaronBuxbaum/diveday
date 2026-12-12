@@ -16,12 +16,15 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";
 import { DAY_MS } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
+
+export const COLLECTION_BILLING_CURRENCY = "jpy";
 
 /** Historical rows could have been produced at their stated times; close uses the product writer. */
 export async function seedCollectionBilling(
@@ -30,6 +33,7 @@ export async function seedCollectionBilling(
   actorId: string,
   now: Date,
 ) {
+  await reseedShopMoneyInCurrency(db, shop.id, COLLECTION_BILLING_CURRENCY);
   await db
     .update(shops)
     .set({ isDemo: false, createdAt: new Date(now.getTime() - 365 * DAY_MS) })
@@ -63,11 +67,10 @@ export async function seedCollectionBilling(
   const first = addMonths(current, -2);
   const at = (month: typeof current) =>
     new Date(shopMonthBounds(month, shop.timezone).from.getTime() + 14 * DAY_MS);
-  const historical: Array<{ gross: number; held: number; currency: string; at: Date }> = [
-    { gross: 10_000, held: 5_000, currency: "usd", at: at(first) },
-    { gross: 10_000, held: 10_000, currency: "usd", at: at(previous) },
-    { gross: 7_000, held: 7_000, currency: "usd", at: now },
-    { gross: 5_000, held: 5_000, currency: "jpy", at: now },
+  const historical: Array<{ gross: number; held: number; at: Date }> = [
+    { gross: 10_000, held: 5_000, at: at(first) },
+    { gross: 10_000, held: 10_000, at: at(previous) },
+    { gross: 7_000, held: 7_000, at: now },
   ];
   for (const item of historical) {
     const [order] = await db
@@ -85,7 +88,7 @@ export async function seedCollectionBilling(
             }
           : {}),
         status: item.held < item.gross ? "partly_refunded" : "paid",
-        currency: item.currency,
+        currency: COLLECTION_BILLING_CURRENCY,
         totalCents: item.gross,
         amountPaidCents: item.held,
         refundedCents: item.gross - item.held,
@@ -108,7 +111,7 @@ export async function seedCollectionBilling(
         shopId: shop.id,
         sourceType: "order",
         sourceId: order.id,
-        currency: item.currency,
+        currency: COLLECTION_BILLING_CURRENCY,
         method: order.collection,
         amountCents: item.gross,
         evidence: { originalTaxCents: 0, originalPassThroughCents: 0 },
@@ -122,7 +125,7 @@ export async function seedCollectionBilling(
         shopId: shop.id,
         sourceType: "order",
         sourceId: order.id,
-        currency: item.currency,
+        currency: COLLECTION_BILLING_CURRENCY,
         method: "cash",
         amountCents: item.held - item.gross,
         reversesEntryId: lot.id,
@@ -135,7 +138,7 @@ export async function seedCollectionBilling(
   await closePricingMonth(db, {
     shopId: shop.id,
     month: first,
-    currency: "usd",
+    currency: COLLECTION_BILLING_CURRENCY,
     timeZone: shop.timezone,
     freeUntil: null,
     terms,
@@ -144,15 +147,15 @@ export async function seedCollectionBilling(
   await closePricingMonth(db, {
     shopId: shop.id,
     month: previous,
-    currency: "usd",
+    currency: COLLECTION_BILLING_CURRENCY,
     timeZone: shop.timezone,
     freeUntil: null,
     terms,
     now,
   });
   return {
-    currentUsdCents: 7_000,
-    currentJpyCents: 5_000,
+    currency: COLLECTION_BILLING_CURRENCY,
+    currentCents: 7_000,
     priorFeeCents: 150,
     priorCreditCents: 150,
   };

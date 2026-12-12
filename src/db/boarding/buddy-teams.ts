@@ -643,7 +643,7 @@ export async function planPartyTeams(
             isNull(peopleWithRemoved.anonymizedAt),
           ),
         )
-        // diveday:allow-time-id-order: the order seats are grouped into parties; no reader sees it.
+        // biome-ignore lint/plugin/timeIdOrder: the order seats are grouped into parties; no reader sees it.
         .orderBy(asc(bookings.createdAt), asc(bookings.id)),
     () =>
       db

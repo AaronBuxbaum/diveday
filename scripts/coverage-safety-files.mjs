@@ -129,3 +129,4 @@ export function safetyFilesOnDisk(root) {
 
 /** The safety-critical files measured and enforced by the branch coverage floor. */
 export const SAFETY_FILES = safetyFilesOnDisk(path.join(import.meta.dirname, ".."));
+export const SAFETY_FILES_AS_ONE_GLOB = `{${SAFETY_FILES.join(",")}}`;

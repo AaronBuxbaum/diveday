@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { orders, peopleWithRemoved } from "@/db/schema";
 import type { PaymentSource, PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { paymentSourceAhead } from "./stripe-payment-targets";
 
@@ -43,6 +44,7 @@ describe("paymentSourceAhead", () => {
       personId: person.id,
       createdByPersonId: person.id,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 10_000,
       amountPaidCents: 10_000,

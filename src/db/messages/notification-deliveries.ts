@@ -25,6 +25,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { recordWaiverProviderStatus } from "@/db/waivers/waiver-records";
 import {
   ACTIONABLE_PROVIDER_STATUSES,
   type ProviderEmailStatus,
@@ -149,30 +150,14 @@ export async function applyProviderEmailEvent(
   // a confirmation that carried the waiver link shares its id with
   // the record, so a bounce must reach `getDiverWaiverRequestStatus` as well as
   // the per-channel row and the notification.
-  const [updatedIndependent] = await db
-    .update(waiverRecords)
-    .set({
-      deliveryProviderStatus: input.status,
-      deliveryProviderStatusAt: input.occurredAt,
-      deliveryError: input.detail,
-    })
-    .where(
-      and(
-        eq(waiverRecords.deliveryProviderMessageId, input.providerMessageId),
-        ...(input.shopId ? [eq(waiverRecords.shopId, input.shopId)] : []),
-        or(
-          isNull(waiverRecords.deliveryProviderStatusAt),
-          lte(waiverRecords.deliveryProviderStatusAt, input.occurredAt),
-        ),
-        isSofterVerdict
-          ? or(
-              isNull(waiverRecords.deliveryProviderStatus),
-              notInArray(waiverRecords.deliveryProviderStatus, [...ACTIONABLE_PROVIDER_STATUSES]),
-            )
-          : undefined,
-      ),
-    )
-    .returning({ id: waiverRecords.id });
+  const updatedIndependent = await recordWaiverProviderStatus(db, {
+    providerMessageId: input.providerMessageId,
+    shopId: input.shopId,
+    status: input.status,
+    occurredAt: input.occurredAt,
+    detail: input.detail,
+    softerVerdictKeeps: isSofterVerdict ? ACTIONABLE_PROVIDER_STATUSES : undefined,
+  });
   if (updated || updatedChannel || updatedIndependent) return "applied";
 
   // The condition filtered zero rows either because no delivery row carries

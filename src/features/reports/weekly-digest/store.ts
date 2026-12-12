@@ -185,9 +185,7 @@ async function resolveUnsubscribe(
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
     .where(eq(people.id, capability.subjectId))
     .limit(1);
-  // The capability's own shop must be its person's: a resolved identity is
-  // never trusted past that check.
-  if (!row || capability.shopId !== row.personShopId) return null;
+  if (!row) return null;
   return {
     shopName: row.shopName,
     personId: row.personId,

@@ -335,7 +335,13 @@ async function ensureDemoSailsTodayInTransaction(
         offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
       })
       .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, current.id)));
-    await rebindDepartureBoatSafetyTime(tx, shopId, current.id, current.startsAt, startsAt, now);
+    await rebindDepartureBoatSafetyTime(tx, {
+      shopId,
+      tripId: current.id,
+      before: current,
+      after: { startsAt },
+      now,
+    });
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId: current.id });
     return "moved";
   });

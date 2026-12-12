@@ -1,0 +1,27 @@
+stateDiagram-v2
+  s171548101: cleared
+  s2849618906: cleared, refusal stands
+  s201343818: declined, refusal stands
+  s9851839: none
+  s1208958420: none, refusal stands
+  s2927150000: pending
+  s2300423109: pending, refusal stands
+  s3805119652: referral
+  s3722052793: referral, refusal stands
+  s1015090659: signed
+  [*] --> s9851839
+  s1208958420 --> s1015090659: desk
+  s1208958420 --> s2300423109: send
+  s201343818 --> s1208958420: retireRefusal
+  s2300423109 --> s1015090659: desk
+  s2300423109 --> s1015090659: sign clear
+  s2300423109 --> s3722052793: sign referral
+  s2927150000 --> s1015090659: desk
+  s2927150000 --> s1015090659: sign clear
+  s2927150000 --> s3805119652: sign referral
+  s3722052793 --> s201343818: decline
+  s3722052793 --> s2849618906: clear
+  s3805119652 --> s171548101: clear
+  s3805119652 --> s201343818: decline
+  s9851839 --> s1015090659: desk
+  s9851839 --> s2927150000: send

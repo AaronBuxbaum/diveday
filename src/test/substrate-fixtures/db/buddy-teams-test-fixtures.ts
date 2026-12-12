@@ -26,6 +26,7 @@ export async function loadBuddyContext(ctx: ReturnType<typeof fileScopedShopCont
 /** Put a named fixture staff member on the same trip's crew list. */
 export async function assignCrew(
   db: Awaited<ReturnType<typeof loadBuddyContext>>["db"],
+  shopId: string,
   tripId: string,
   personId: string,
 ) {
@@ -35,7 +36,7 @@ export async function assignCrew(
     .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, personId)))
     .limit(1);
   if (existing.length === 0) {
-    await db.insert(tripAssignments).values({ tripId, personId });
+    await db.insert(tripAssignments).values({ shopId, tripId, personId });
   }
 }
 

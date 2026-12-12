@@ -31,7 +31,7 @@ export async function sealedSecretSamples(db: DbExecutor): Promise<SealedSecretS
     .from(shopIntegrations)
     .innerJoin(shops, eq(shops.id, shopIntegrations.shopId))
     .where(and(isNull(shopIntegrations.deletedAt), eq(shops.isDemo, false)))
-    // diveday:allow-time-id-order: one row picked for a trial open, never shown
+    // biome-ignore lint/plugin/timeIdOrder: one row picked for a trial open, never shown
     .orderBy(asc(shopIntegrations.connectedAt), asc(shopIntegrations.id))
     .limit(1);
   const [backup] = await db

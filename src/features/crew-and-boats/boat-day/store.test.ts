@@ -44,8 +44,8 @@ describe("getBoatDay (in-memory PGlite)", () => {
     if (!ana) throw new Error("crew fixture missing");
     // Direct inserts: `setTripCrew` would refuse the overlap, which is what this reader reports.
     await db.insert(tripAssignments).values([
-      { tripId: morning.id, personId: ana.id },
-      { tripId: late.id, personId: ana.id },
+      { shopId: shop.id, tripId: morning.id, personId: ana.id },
+      { shopId: shop.id, tripId: late.id, personId: ana.id },
     ]);
 
     const day = await getBoatDay(db, { shopId: shop.id, date: "2026-11-21", timeZone: "UTC" });

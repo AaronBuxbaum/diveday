@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow, findTripOnBoard } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const promosNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.promosNotAuthorized");
+const stripeHintCopy = diverTranslator("en-US")("booking.stripeHint");
 
 /**
  * The seven-field composer is a panel the header's "New code" opens (`?add=1`,
@@ -53,7 +58,7 @@ test.describe("as captain", () => {
     // a live-region role too and matches the moment FlashParams'
     // `history.replaceState` above makes the router treat this as a navigation.
     const flash = page.getByRole("status").filter({ hasText: "Promo codes are limited" });
-    await expect(flash).toContainText("Promo codes are limited to owners and managers.");
+    await expect(flash).toContainText(promosNotAuthorizedCopy);
     // Still the promo-specific reason, never a message about a surface this
     // captain never asked for — the whole point of the separate notice code.
     await expect(flash).not.toContainText(
@@ -343,7 +348,7 @@ test.describe("as owner", () => {
       .getByRole("definition");
     await expect(dueNow.getByText("$120", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Book and pay/ })).toBeVisible();
-    await expect(page.getByText("You’ll finish paying on a secure Stripe page.")).toBeVisible();
+    await expect(page.getByText(stripeHintCopy)).toBeVisible();
 
     // The hard assertion this spec exists for.
     const promoField = page.getByLabel("Promo code");
@@ -465,6 +470,6 @@ test.describe("as owner", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Promo code")).toHaveCount(0);
     await expect(page.getByText("(if you have one)")).toHaveCount(0);
-    await expect(page.getByText("You’ll finish paying on a secure Stripe page.")).toHaveCount(0);
+    await expect(page.getByText(stripeHintCopy)).toHaveCount(0);
   });
 });

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * What the write itself does — one live row per booking, withdrawal, the
  * cancelled-booking refusal — is pinned against a real database in
  * `src/features/after-the-dive/recap/recap-pulses.store.test.ts`. What can only be seen here is the *order*: an
- * IP limit that runs after `openRecapLink` throttles abuse of a link
+ * IP limit that runs after `openRecapSeat` throttles abuse of a link
  * somebody already has and does nothing at all about somebody spraying guesses
  * at the signature (CR-013), and no database test can tell the two apart.
  */
@@ -65,7 +65,7 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapLink: vi.fn(async () => null) }));
+vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapSeat: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -77,7 +77,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 });
 
 const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
-const { openRecapLink } = await import("@/db/after-the-dive/recap-links");
+const { openRecapSeat } = await import("@/db/after-the-dive/recap-links");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { startTipCheckout } = await import("@/db/money/tips");
 const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
@@ -97,6 +97,7 @@ const {
 
 const TOKEN = "signed-recap-token";
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
+const SHOP_ID = "0f2a9c1e-5555-4666-8777-888888888888";
 
 function form(entries: [string, string][]): FormData {
   const data = new FormData();
@@ -118,7 +119,7 @@ async function redirectedTo(data: FormData): Promise<string> {
 
 beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
-  vi.mocked(openRecapLink).mockResolvedValue(BOOKING_ID);
+  vi.mocked(openRecapSeat).mockResolvedValue({ shopId: SHOP_ID, bookingId: BOOKING_ID });
   vi.mocked(submitRecapPulse).mockResolvedValue({ ok: true, withdrawn: false });
   vi.mocked(isRecapOpen).mockResolvedValue(true);
 });
@@ -133,7 +134,7 @@ describe("submitRecapPulseAction", () => {
     expect(await redirectedTo(form([["category", "gear"]]))).toBe(`/recap/${TOKEN}?pulse=error`);
     // The point of the ordering: a refused IP costs nothing and reveals nothing
     // about whether the token was real.
-    expect(openRecapLink).not.toHaveBeenCalled();
+    expect(openRecapSeat).not.toHaveBeenCalled();
     expect(submitRecapPulse).not.toHaveBeenCalled();
   });
 
@@ -146,7 +147,7 @@ describe("submitRecapPulseAction", () => {
   });
 
   it("refuses a token that verifies to nothing", async () => {
-    vi.mocked(openRecapLink).mockResolvedValue(null);
+    vi.mocked(openRecapSeat).mockResolvedValue(null);
     expect(await redirectedTo(form([["category", "gear"]]))).toBe(`/recap/${TOKEN}?pulse=error`);
     expect(submitRecapPulse).not.toHaveBeenCalled();
   });
@@ -380,7 +381,7 @@ describe("unshareRecapPhotoAction", () => {
     expect(await unshareRedirect(form([["photoId", PHOTO_ID]]))).toBe(
       `/recap/${TOKEN}?photo=error`,
     );
-    expect(openRecapLink).not.toHaveBeenCalled();
+    expect(openRecapSeat).not.toHaveBeenCalled();
     expect(unshareRecapPhoto).not.toHaveBeenCalled();
   });
 
@@ -395,7 +396,7 @@ describe("unshareRecapPhotoAction", () => {
   });
 
   it("refuses a token that verifies to nothing", async () => {
-    vi.mocked(openRecapLink).mockResolvedValue(null);
+    vi.mocked(openRecapSeat).mockResolvedValue(null);
     expect(await unshareRedirect(form([["photoId", PHOTO_ID]]))).toBe(
       `/recap/${TOKEN}?photo=error`,
     );

@@ -27,7 +27,7 @@ describePostgres("crew boarding credential observation", () => {
     if (!staff || !trip) throw new Error("staff or trip missing");
     await pg.db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: staff.person.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
       .onConflictDoNothing();
     const card = await createStaffCredential(pg.db, {
       shopId: shop.id,
@@ -104,7 +104,9 @@ describePostgres("crew boarding credential observation", () => {
       .returning();
     if (!person) throw new Error("person missing");
     await pg.db.insert(personRoles).values({ personId: person.id, role: "captain" });
-    await pg.db.insert(tripAssignments).values({ tripId: trip.id, personId: person.id });
+    await pg.db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
     await createStaffCredential(pg.db, {
       shopId: shop.id,
       personId: person.id,

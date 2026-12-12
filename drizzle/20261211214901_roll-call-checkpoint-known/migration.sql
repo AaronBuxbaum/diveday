@@ -1,0 +1,2 @@
+ALTER TABLE "roll_call_deck_counts" ADD CONSTRAINT "roll_call_deck_counts_checkpoint_known" CHECK ("checkpoint" ~ '^(departure|after_dive_[1-5])$');--> statement-breakpoint
+ALTER TABLE "roll_call_events" ADD CONSTRAINT "roll_call_events_checkpoint_known" CHECK ("checkpoint" ~ '^(departure|after_dive_[1-5])$');

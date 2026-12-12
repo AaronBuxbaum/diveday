@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDeckDetails, openTripTab } from "./helpers";
+
+const offlineLabelCopy = staffTranslator("en-US")("manifest.seen.offlineLabel");
 
 /**
  * **The living reef, end to end**: a crew taps a species chip at the rail after
@@ -83,9 +86,7 @@ test("the crew taps what they saw and the tally counts it", async ({ page }) => 
   // costs no navigation and this manifest is already open — a second test would
   // spend four round trips to reach the same section.
   await page.context().setOffline(true);
-  await expect(seen.getByRole("status")).toContainText(
-    "Offline: a tap will not save until the boat has bars",
-  );
+  await expect(seen.getByRole("status")).toContainText(offlineLabelCopy);
   // The chips stay tappable under it: the browser's flag is not reachability,
   // and a dead chip on a wet deck reads as a broken app rather than a missing
   // bar.

@@ -5,6 +5,7 @@ import {
   boats,
   courses,
   diveSites,
+  includingDeleted,
   shops,
   tripDives,
   tripRequirements,
@@ -124,9 +125,15 @@ export async function validateDiveSites(
 
 export async function replaceTripDives(
   db: DbExecutor,
+  shopId: string,
   tripId: string,
   drafts: ReturnType<typeof normalizedDiveDrafts>,
 ) {
+  const [owned] = await db
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
+  if (!owned) return;
   const existing = await db
     .select({ diveNumber: tripDives.diveNumber, diveSiteId: tripDives.diveSiteId })
     .from(tripDives)

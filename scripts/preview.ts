@@ -197,7 +197,6 @@ async function list(): Promise<number> {
   const rows = await db
     .select()
     .from(demoPreviews)
-    // diveday:allow-time-id-order: the founder's reading list, newest first; the id makes it total.
     .orderBy(desc(demoPreviews.createdAt), desc(demoPreviews.id))
     .limit(200);
   if (rows.length === 0) {

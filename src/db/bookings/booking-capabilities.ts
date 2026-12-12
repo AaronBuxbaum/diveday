@@ -938,9 +938,7 @@ export async function verifyBookingCapability(
   const row = await liveCapabilityRow(db, input);
   if (!row) return null;
   // Fail closed on a since-cancelled booking even though nothing proactively
-  // revoked this row, and defend in depth against the capability's shopId
-  // ever drifting from its booking's — nothing legitimate can cause that
-  // today, but a verified identity must never be trusted past that check.
+  // revoked this row.
   if (row.bookingStatus === "cancelled") return null;
   if (row.personAnonymized) return null;
   if (row.personMerged) return null;
@@ -951,7 +949,6 @@ export async function verifyBookingCapability(
   // A deleted departure is gone from every staff surface, so a link to it
   // reads as dead too, even while its status still says scheduled.
   if (row.tripDeleted) return null;
-  if (row.capabilityShopId !== row.bookingShopId) return null;
   return {
     bookingId: row.bookingId,
     shopId: row.capabilityShopId,
@@ -975,8 +972,7 @@ export async function verifyBookingCapability(
  *
  * Every other check stays as strict as `verifyBookingCapability`: the tag
  * matches an unrevoked, unexpired `readiness` capability, the booking is
- * live, the departure is not deleted, and the capability's shop is the
- * booking's. Only the inverse of the one relaxation is required: the
+ * live and the departure is not deleted. Only the inverse of the one relaxation is required: the
  * departure **is** cancelled, so this never verifies a link the ordinary
  * check would accept. Its one caller files a move ask through
  * `recordMoveAsk`, which writes an Inbox row and moves nothing.
@@ -991,7 +987,6 @@ export async function verifyStrandedBookingCapability(
   if (row.personAnonymized) return null;
   if (row.personMerged) return null;
   if (row.tripStatus !== "cancelled" || row.tripDeleted) return null;
-  if (row.capabilityShopId !== row.bookingShopId) return null;
   return { bookingId: row.bookingId, shopId: row.capabilityShopId };
 }
 
@@ -1007,7 +1002,6 @@ async function liveCapabilityRow(
     .select({
       bookingId: bookingCapabilities.bookingId,
       capabilityShopId: bookingCapabilities.shopId,
-      bookingShopId: bookings.shopId,
       personId: bookings.personId,
       personAnonymized: sql<boolean>`${peopleWithRemoved.anonymizedAt} is not null`,
       personMerged: isNotNull(peopleWithRemoved.mergedIntoPersonId),

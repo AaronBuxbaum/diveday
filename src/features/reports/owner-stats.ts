@@ -219,8 +219,7 @@ async function readMedical(
     .where(
       and(
         eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.status, "completed"),
-        eq(waiverRecords.medicalReviewRequired, true),
+        eq(waiverRecords.status, "medical_review"),
         isNull(waiverRecords.medicalClearedAt),
         isNull(waiverRecords.medicalClearanceDeclinedAt),
         isNull(waiverRecords.supersededAt),

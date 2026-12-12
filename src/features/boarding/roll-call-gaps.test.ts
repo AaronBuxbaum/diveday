@@ -146,7 +146,9 @@ describe("listRollCallGaps", () => {
 describe("a dive recorded not made", () => {
   async function notMadeBoat() {
     const made = await boat({ endedHoursAgo: 3 });
-    await ctx.db.insert(tripAssignments).values({ tripId: made.trip.id, personId: made.staffId });
+    await ctx.db
+      .insert(tripAssignments)
+      .values({ shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId });
     const word = { shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId };
     const notMade = async (diveNumber: number) => {
       advanceClock(1000);

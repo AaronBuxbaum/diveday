@@ -30,7 +30,7 @@ async function following() {
   if (!trip || !staffer) throw new Error("expected a seeded trip and staffer");
   await db
     .insert(tripAssignments)
-    .values({ tripId: trip.id, personId: staffer.personId })
+    .values({ shopId: shop.id, tripId: trip.id, personId: staffer.personId })
     .onConflictDoNothing();
   await recordPushDevice(db, {
     shopId: shop.id,

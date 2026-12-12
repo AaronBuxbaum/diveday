@@ -68,7 +68,10 @@ describe("thanks to the crew (loop 5, row 6)", () => {
       )
       .limit(1);
     if (!person) throw new Error("seeded crew missing");
-    await db.insert(tripAssignments).values({ tripId, personId: person.id }).onConflictDoNothing();
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId, personId: person.id })
+      .onConflictDoNothing();
     return person.id;
   }
 
@@ -294,7 +297,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
       .returning({ id: peopleWithRemoved.id });
     if (!crew) throw new Error("crew insert failed");
     await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
-    await db.insert(tripAssignments).values({ tripId, personId: crew.id });
+    await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: crew.id });
     await submitTripReview(db, {
       bookingId: bookingIds[0],
       rating: 5,

@@ -122,7 +122,7 @@ export function LegalTermList({ items }: { items: ReadonlyArray<{ term: string; 
 /** A plain bulleted list, for the retention windows — facts with no term to name. */
 export function LegalList({ items }: { items: ReadonlyArray<string> }) {
   return (
-    <ul className="flex list-disc flex-col gap-2 pl-5 text-muted">
+    <ul className="flex list-disc flex-col gap-2 ps-5 text-muted">
       {items.map((item) => (
         <li key={item}>{item}</li>
       ))}

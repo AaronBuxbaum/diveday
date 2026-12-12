@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, peopleWithRemoved, tripsWithDeleted as tripRows } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { tellCourseCertified } from "./course-certified";
+import { nextCourseAfter, tellCourseCertified } from "./course-certified";
 
 /**
  * **Becoming certified is told to the student**:
@@ -43,18 +43,6 @@ describe("tellCourseCertified", () => {
       .update(peopleWithRemoved)
       .set({ email: "student@example.com" })
       .where(eq(peopleWithRemoved.id, seat.personId));
-    const [next] = await db
-      .select({ slug: courses.slug })
-      .from(courses)
-      .where(
-        and(
-          eq(courses.shopId, shop.id),
-          eq(courses.isActive, true),
-          eq(courses.isIntroCourse, false),
-          eq(courses.minimumCertificationLevel, "advanced_open_water"),
-        ),
-      )
-      .limit(1);
     const email = fakeEmail();
     expect(
       await tellCourseCertified(db, input(seat), {
@@ -75,12 +63,13 @@ describe("tellCourseCertified", () => {
     expect(sent.agency).toBeTruthy();
     // And its title: the card is the course the shop ran, not DiveDay's rung.
     const [issuing] = await db
-      .select({ title: courses.title })
+      .select({ title: courses.title, agency: courses.agency })
       .from(courses)
       .innerJoin(tripRows, eq(tripRows.courseId, courses.id))
       .where(eq(tripRows.id, seat.tripId));
     expect(sent.courseTitle).toBe(issuing?.title);
     expect(sent.junior).toBeUndefined();
+    const next = await nextCourseAfter(db, shop.id, "advanced_open_water", issuing?.agency ?? null);
     if (next) {
       expect(sent.nextCourse?.url).toBe(`https://diveday.test/s/${shop.slug}/courses/${next.slug}`);
     } else {

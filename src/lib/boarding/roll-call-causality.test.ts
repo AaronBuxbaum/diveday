@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { foldRollCallEvidence, type RollCallEvidence } from "./roll-call-causality";
+import {
+  foldRollCallEvidence,
+  inStatementOrder,
+  type RollCallEvidence,
+} from "./roll-call-causality";
 
 const aboard = (id: string, observed?: string[]): RollCallEvidence => ({
   id,
@@ -172,5 +176,24 @@ describe("causal roll-call evidence", () => {
       status: "boarded",
       conflict: true,
     });
+  });
+});
+
+describe("statement order", () => {
+  const at = (id: string, iso: string) => ({ event: { id, occurredAt: new Date(iso) } });
+  const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
+  it("puts the earlier statement first, then breaks a tie by evidence id", () => {
+    const late = at(ID(1), "2026-10-08T10:05:00Z");
+    const early = at(ID(3), "2026-10-08T10:00:00Z");
+    const tieLow = at(ID(2), "2026-10-08T10:02:00Z");
+    const tieHigh = at(ID(4), "2026-10-08T10:02:00Z");
+
+    expect([late, tieHigh, early, tieLow].toSorted(inStatementOrder)).toEqual([
+      early,
+      tieLow,
+      tieHigh,
+      late,
+    ]);
   });
 });

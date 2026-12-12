@@ -4,6 +4,10 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, peopleWithRemoved, personRoles, userAccounts, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
+import {
+  computeWaiverIntegrityHash,
+  WAIVER_INTEGRITY_VERSION_SIGNED,
+} from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -51,7 +55,9 @@ describe("staff records a paper / in-person signature", () => {
       recordedByPersonId: staff.id,
       personId: booking.personId,
       medicalReviewRequired: false,
+      integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     });
+    expect(record?.integrityHash).toBe(record && computeWaiverIntegrityHash(record));
 
     const after = await getBookingReadiness(db, shop.id, booking.id);
     expect(after?.blockers ?? []).not.toContainEqual(

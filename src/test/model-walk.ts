@@ -1,3 +1,5 @@
+import { expect } from "vitest";
+
 import type { AppDb } from "@/db/client";
 
 export type ModelStepOutcome<State, Real> = { accepted: boolean; state: State; real: Real };
@@ -55,4 +57,57 @@ export async function walkEveryState<State, Step, Real>(
   shallowest.set(JSON.stringify(world.start), 0);
   await explore(world.db, world.start, world.startReal, 0);
   return { states: shallowest.size, steps: tally.steps, refused: tally.refused };
+}
+
+export type ChartLabels<State, Step> = {
+  name: string;
+  state: (state: State) => string;
+  step: (step: Step) => string;
+};
+
+export type ChartEdge = { from: string; step: string; to: string; refused: boolean };
+
+const chartId = (label: string) =>
+  `s${[...label].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 7)}`;
+
+export function mermaidChart(start: string, edges: readonly ChartEdge[]): string {
+  const states = [...new Set([start, ...edges.flatMap((edge) => [edge.from, edge.to])])].sort();
+  const lines = new Set(
+    edges
+      .filter((edge) => !edge.refused && edge.from !== edge.to)
+      .map((edge) => `  ${chartId(edge.from)} --> ${chartId(edge.to)}: ${edge.step}`),
+  );
+  return [
+    "stateDiagram-v2",
+    ...states.map((state) => `  ${chartId(state)}: ${state}`),
+    `  [*] --> ${chartId(start)}`,
+    ...[...lines].sort(),
+    "",
+  ].join("\n");
+}
+
+export const CHARTS_DIR = "docs/engineering/model-charts";
+
+export async function walkAndChart<State, Step, Real>(
+  world: ModelWorld<State, Step, Real>,
+  labels: ChartLabels<State, Step>,
+): Promise<ModelWalk & { chart: string }> {
+  const edges: ChartEdge[] = [];
+  const walk = await walkEveryState({
+    ...world,
+    take: async (inside, from, step) => {
+      const outcome = await world.take(inside, from, step);
+      edges.push({
+        from: labels.state(from.state),
+        step: labels.step(step),
+        to: labels.state(outcome.state),
+        refused: !outcome.accepted,
+      });
+      return outcome;
+    },
+  });
+  const chart = mermaidChart(labels.state(world.start), edges);
+  const { resolve } = await import("node:path");
+  await expect(chart).toMatchFileSnapshot(resolve(CHARTS_DIR, `${labels.name}.mmd`));
+  return { ...walk, chart };
 }

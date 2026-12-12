@@ -88,6 +88,7 @@ describe("the seal's verdict, written when the release is sealed", () => {
         status: "completed",
         signatureMethod: "imported",
         signedAt: now,
+        consentedAt: now,
         completedAt: now,
       })
       .where(eq(waiverRecords.id, issued.recordId));
@@ -238,7 +239,7 @@ describe("recheckWaiverSeals", () => {
     const { db, shop, recordId } = await signedRelease();
     await db
       .update(waiverRecords)
-      .set({ integrityHash: null })
+      .set({ integrityHash: null, integrityVersion: null })
       .where(eq(waiverRecords.id, recordId));
     const pass = await recheckWaiverSeals(db, { now: later });
     expect(await verdictOf(db, recordId)).toMatchObject({ valid: false, checkedAt: later });
@@ -365,6 +366,9 @@ describe("recheckWaiverSeals", () => {
         templateBody: template.body,
         status: "completed",
         signedAt: now,
+        consentedAt: now,
+        signatureMethod: "typed_consent",
+        completedAt: now,
         // A seal that never matched these contents.
         integrityHash: "0".repeat(64),
         integrityVersion: 1,

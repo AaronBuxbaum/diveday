@@ -157,7 +157,6 @@ export async function verifyCalendarFeed(
   if (!feed) return null;
   const [row] = await db
     .select({
-      personShopId: people.shopId,
       personName: people.fullName,
       shopSlug: shops.slug,
       shopTimezone: shops.timezone,
@@ -171,13 +170,10 @@ export async function verifyCalendarFeed(
     .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
     // A person deleted from their diver record keeps their roles (a soft delete), so the roles
     // check below is not enough: the delete is a door of its own.
-    .where(eq(people.id, feed.subjectId))
+    .where(and(eq(people.id, feed.subjectId), eq(people.shopId, feed.shopId)))
     .limit(1);
   if (!row) return null;
   const scope = SCOPE_OF[feed.purpose];
-  // Defence in depth: nothing legitimate moves a person between shops, but a
-  // verified identity must never be trusted past that check.
-  if (row.personShopId !== feed.shopId) return null;
   // Disabling an account revokes sign-in but deliberately keeps the person's
   // roles (`setStaffAccountStatus` in src/features/accounts/staff-accounts.ts), so a
   // roles-only check would leave a suspended staff member's calendar quietly

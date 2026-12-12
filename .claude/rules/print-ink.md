@@ -41,11 +41,9 @@ line.
 
 ## What to draw instead
 
-- A pill or chip becomes **plain text**, or at most a **1px outline**. "Boarded", "Checked in" and
-  "Depth advisory" are words; they need no container on paper.
-- A row's state is its word. Drop the left bar and the tint.
-- A band is **ruled** (a 1px bottom border), not filled; a mark is outlined, not reversed.
-- Separate with a 1px rule or space, never a panel.
+- A pill or chip becomes **plain text** or a **1px outline**; a row's state is its word, with no left
+  bar or tint; a band is **ruled**, a mark outlined, never reversed; a 1px rule or space separates,
+  never a panel (held: e2e/print-ink.ts).
 
 ## What counts as critical
 
@@ -61,7 +59,7 @@ it is not.
   shadow or thick edge bar, `print-color-adjust: economy`, and achromatic `--sheet-*` tokens.
   `src/app/paper-face.test.ts` pins the CSS.
 - `e2e/print-ink.ts` `assertPrintInk` reads the computed style of every drawn element in print media
-  and fails on each violation above. `capturePrint` (`e2e/visual-harness.ts`) runs it, so every
+  and fails on each violation above (held: e2e/print-ink.ts). `capturePrint` (`e2e/visual-harness.ts`) runs it, so every
   `e2e/visual-print*.spec.ts` capture is audited, and it refuses a page with no sheet. A new
   printed surface needs a capture.
 - A fix is never to widen the audit: change the style so the element prints as ink on white.

@@ -337,6 +337,7 @@ async function readyPageReads(db: AppDb, token: string) {
       shopId: data.shop.id,
       personId: data.person.id,
       bookingId: capability.bookingId,
+      timeZone: data.detail.shop.timezone,
     }),
   ]);
 }

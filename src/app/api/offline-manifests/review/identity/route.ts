@@ -13,7 +13,7 @@ const requestBody = z.object({
   tripId: z.string().uuid(),
   bookingId: z.string().uuid(),
   snapshotId: z.string().uuid(),
-  checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]),
+  checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-5]$/)]),
   meetingDay: z.number().int().min(0),
   witness: z.string().max(16000),
 });

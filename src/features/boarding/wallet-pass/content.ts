@@ -69,7 +69,7 @@ export async function readPassContent(
     () => tripPublicCrew(db, shopId, trip.id),
     () => listTripDives(db as Parameters<typeof listTripDives>[0], shopId, trip.id),
     () => latestTripStage(db, shopId, trip.id),
-    () => meetingWindowsByTrip(db, [trip]),
+    () => meetingWindowsByTrip(db, shopId, [trip.id]),
   ]);
   const point = meetingPointOf({
     shopName: shop.name,

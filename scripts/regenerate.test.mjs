@@ -39,6 +39,7 @@ describe("steps", () => {
     expect(steps({ root, snapshot: false }).map((step) => step.label)).toEqual([
       "human decision index",
       "glossary index",
+      "rule tables",
       "ratchet voice",
     ]);
   });

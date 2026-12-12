@@ -265,6 +265,8 @@ describe("moveBooking", () => {
     // A diver with no card on file is admitted blind (H-20260724-certification-levels-agency-rules); one with an Open
     // Water card is measured against it.
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: seat.personId,
       kind: "level",
       shopId: shop.id,
       personId: seat.personId,

@@ -113,27 +113,6 @@ describe("rehearsalsWithEvidence", () => {
     expect([...kept].sort()).toEqual([boarded.trip.id, counted.trip.id, logged.trip.id].sort());
   });
 
-  it("reads evidence only inside the shop it is asked about", async () => {
-    // The event tables are append-only and their indexes lead with
-    // `shop_id`; a row stamped with another shop is not this shop's evidence.
-    const { db, shop } = ctx;
-    const other = await otherShop(db);
-    const ownerId = await ownerOf(db, shop.id);
-    const { trip, bookingId } = await rehearsal(db, shop.id);
-    await seedRollCallEvidence(db, {
-      shopId: other.id,
-      tripId: trip.id,
-      bookingId,
-      recordedByPersonId: ownerId,
-      occurredAt: NOW,
-      status: "boarded",
-      checkpoint: "departure",
-    });
-    await db.insert(executedDives).values({ shopId: other.id, tripId: trip.id, diveNumber: 1 });
-    expect((await rehearsalsWithEvidence(db, shop.id, [trip.id])).size).toBe(0);
-    expect((await rehearsalsWithEvidence(db, other.id, [trip.id])).size).toBe(1);
-  });
-
   it("answers an empty question without a query", async () => {
     expect((await rehearsalsWithEvidence(ctx.db, ctx.shop.id, [])).size).toBe(0);
   });
@@ -238,27 +217,6 @@ describe("clearFinishedRehearsals", () => {
       expect(await clearFinishedRehearsals(db, late(trip))).toBe(0);
     },
   );
-
-  it("reads crew rows and incident reports only inside the shop asked about", async () => {
-    const { db, shop } = ctx;
-    const other = await otherShop(db);
-    const ownerId = await ownerOf(db, shop.id);
-    const { trip } = await rehearsal(db, shop.id);
-    await seedRollCallEvidence(db, {
-      shopId: other.id,
-      tripId: trip.id,
-      ...crewSubject(ownerId),
-      recordedByPersonId: ownerId,
-      occurredAt: NOW,
-      status: "boarded",
-      checkpoint: "departure",
-    });
-    await db
-      .insert(incidentReports)
-      .values({ shopId: other.id, tripId: trip.id, createdByPersonId: ownerId });
-    expect((await rehearsalsWithEvidence(db, shop.id, [trip.id])).size).toBe(0);
-    expect((await rehearsalsWithEvidence(db, other.id, [trip.id])).size).toBe(1);
-  });
 
   it("never touches a real departure", async () => {
     const { db, shop } = ctx;

@@ -384,21 +384,19 @@ export function registerRemainingExpandedAuditCaptures(
       await capture(page, "thread-add-seat-editor", "light");
     });
 
-    test("the party link disclosure shows the complete claim URL", async ({ page }) => {
-      test.skip(
-        process.env.VISUAL_EXHAUSTIVE_AUDIT !== "1",
-        "A raw claim URL is a random bearer credential, so this state is audited without a reusable baseline.",
-      );
-      await openPublicTrip(page, REEF);
-      await choosePartySize(page, 2);
-      await page.getByLabel("Diver 2 name", { exact: true }).fill("Maya Chen");
-      await page.getByLabel("Use main contact’s email").check();
-      await bookASeatAndOpenThread(page, "Lena Ortiz", "lena.party.review@example.com");
-      const seat = page.locator("#party-seats li").filter({ hasText: "Maya Chen" });
-      await openIfClosed(seat.locator("details").first());
-      await seat.locator("p.font-mono").waitFor();
-      await captureAudit(page, "party-seat-claim-link-open", "light");
-    });
+    if (process.env.VISUAL_EXHAUSTIVE_AUDIT === "1") {
+      test("the party link disclosure shows the complete claim URL", async ({ page }) => {
+        await openPublicTrip(page, REEF);
+        await choosePartySize(page, 2);
+        await page.getByLabel("Diver 2 name", { exact: true }).fill("Maya Chen");
+        await page.getByLabel("Use main contact’s email").check();
+        await bookASeatAndOpenThread(page, "Lena Ortiz", "lena.party.review@example.com");
+        const seat = page.locator("#party-seats li").filter({ hasText: "Maya Chen" });
+        await openIfClosed(seat.locator("details").first());
+        await seat.locator("p.font-mono").waitFor();
+        await captureAudit(page, "party-seat-claim-link-open", "light");
+      });
+    }
   });
 
   test.describe("light mode — offline manifest expanded controls", () => {

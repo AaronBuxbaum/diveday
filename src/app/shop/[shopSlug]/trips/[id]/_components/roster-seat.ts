@@ -45,11 +45,15 @@ function paymentMarkForSeat(
     // On a deposit, the field opens on the balance; the hint says that is
     // what it is, so a staffer taking a different figure knows what is left.
     balanceHint:
-      paymentStatus === "deposit_paid" && markFacts?.balanceOwedCents
-        ? t("trips.roster.paymentBalanceOwed", {
-            amount: formatMoneyCents(markFacts.balanceOwedCents, markCurrency, locale),
-          })
-        : null,
+      paymentStatus !== "deposit_paid"
+        ? null
+        : markFacts?.depositUnrecorded
+          ? t("trips.roster.paymentDepositUnrecorded")
+          : markFacts?.balanceOwedCents
+            ? t("trips.roster.paymentBalanceOwed", {
+                amount: formatMoneyCents(markFacts.balanceOwedCents, markCurrency, locale),
+              })
+            : null,
     handMarkRefused:
       paymentSourceCode === "package" ||
       paymentSourceCode === "credit" ||

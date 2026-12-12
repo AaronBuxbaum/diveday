@@ -1,4 +1,5 @@
 import { owedCancellationRefundDetailText } from "@/i18n/owed-cancellation-labels";
+import { openTripActionText } from "@/i18n/today-labels";
 import {
   failedPhotoDeletionDetailText,
   incidentDraftStartedWhen,
@@ -12,7 +13,6 @@ import {
   openOrdersActionText,
   openPaymentSettingsActionText,
   openReviewsActionText,
-  openTripActionText,
   paymentDisputeDetailText,
   paymentDisputeSubjectText,
   paymentsRestrictedDetailText,
@@ -21,7 +21,7 @@ import {
   stuckOperationKindText,
   stuckPaymentOperationDetailText,
   unansweredMessagesSubjectText,
-} from "@/i18n/today-labels";
+} from "@/i18n/today-office-labels";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { collapseOwedRefunds, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";

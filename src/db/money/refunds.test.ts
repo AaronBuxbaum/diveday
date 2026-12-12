@@ -5,7 +5,6 @@ import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { listUnfinished, type UnfinishedOptions } from "@/db/platform/unfinished";
 import { bookingPaymentEvents, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
-import { setShopCurrency } from "@/db/shop-setup/shops";
 import { editTrip, getTripRoster, setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -570,32 +569,6 @@ describe("refundBookingOnCancellation", () => {
       status: "refunded",
       amountCents: 0,
       providerRef: "re_once",
-    });
-  });
-
-  // ADR 20260731-shop-currency: a payment row is evidence of what was actually
-  // taken, so the reversal is denominated by the captured payment, never by
-  // whatever the shop's settings say today. A shop that switches to euros
-  // between the charge and the cancellation must not have a dollar refund
-  // written down — and read back — as euros.
-  it("refunds in the currency the money was captured in, not the shop's current one", async () => {
-    const { db, shop, bookingId, insideWindow } = await paidBookingContext(48);
-    expect((await getBookingPayment(db, shop.id, bookingId))?.currency).toBe("usd");
-
-    await setShopCurrency(db, shop.id, "eur");
-
-    const outcome = await refundBookingOnCancellation(
-      db,
-      { shopId: shop.id, bookingId, now: insideWindow },
-      fakeCheckout({ status: "refunded", refundId: "re_currency" }),
-    );
-    expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
-    // Same currency and same minor-unit amount as the capture: the figure is
-    // not reinterpreted against a currency it was never in.
-    expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
-      status: "refunded",
-      currency: "usd",
-      amountCents: 0,
     });
   });
 

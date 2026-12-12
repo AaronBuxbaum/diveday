@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDiverFileGroup, openSettingsRow } from "./helpers";
+
+const outdated11Copy = staffTranslator("en-US")("settings.main.certCheck.outdated", {
+  version: "1.4.0",
+  minimum: "1.8.0",
+});
 
 signedInAsOwner();
 
@@ -128,9 +134,7 @@ test("a copy of the extension older than DiveDay needs is told to update, and ch
   const row = page
     .locator("details")
     .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
-  await expect(
-    row.getByText("Update the extension: this browser has 1.4.0, DiveDay needs 1.8.0."),
-  ).toBeVisible();
+  await expect(row.getByText(outdated11Copy)).toBeVisible();
 
   const group = await diverWithPendingCard(page, "ssi", false);
   await expect(group.getByRole("link", { name: "Check with SSI" })).toHaveAttribute(

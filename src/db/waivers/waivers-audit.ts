@@ -168,7 +168,7 @@ export async function listWaiverIntegrityAudit(
   const scope = and(
     eq(waiverRecords.shopId, shopId),
     inArray(waiverRecords.status, ["completed", "medical_review"]),
-    personSearchMatch(peopleWithRemoved, query),
+    personSearchMatch(peopleWithRemoved, { shopId, query }),
     signedRecordViewWhere(options.view),
   );
 

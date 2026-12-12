@@ -1,6 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
+import { getShopTaxEnabled } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
 import {
   bookings,
@@ -21,7 +21,6 @@ type CurrentCharge = {
   amountPerDiverCents: number;
   totalCents: number;
   isDeposit: boolean;
-  currency: string;
   taxEnabled: boolean;
   passThroughCents: number;
   /** The percent this attempt would hand Stripe, or null for no percent discount. */
@@ -51,8 +50,6 @@ type CurrentCharge = {
  *   out loud.
  * - `totalCents` — party size and this diver's priced gear, which the trip fee
  *   alone cannot see.
- * - `currency` — 18000 of one currency's minor unit is not 18000 of another's
- *   (docs ADR 20260731-shop-currency).
  *
  * **The promotion comparison is deliberately one-directional.** A caller that
  * resolved a code (`promotionCode` present) is compared strictly: a session
@@ -72,7 +69,6 @@ export function stillQuotesCurrentCharge(
   current: CurrentCharge,
 ): boolean {
   if (!quotesCurrentTripCharge(existing, current)) return false;
-  if (existing.passThroughCents !== current.passThroughCents) return false;
   if (existing.totalCents !== current.totalCents) return false;
   if (!current.promoResolved) return true;
   return (
@@ -91,13 +87,12 @@ function quotesCurrentTripCharge(
   existing: BookingCheckout,
   current: Pick<
     CurrentCharge,
-    "amountPerDiverCents" | "isDeposit" | "currency" | "taxEnabled" | "passThroughCents"
+    "amountPerDiverCents" | "isDeposit" | "taxEnabled" | "passThroughCents"
   >,
 ): boolean {
   return (
     existing.amountPerDiverCents === current.amountPerDiverCents &&
     existing.isDeposit === current.isDeposit &&
-    existing.currency === current.currency &&
     existing.taxEnabled === current.taxEnabled &&
     existing.passThroughCents === current.passThroughCents
   );
@@ -111,8 +106,8 @@ function quotesCurrentTripCharge(
  * only the reuse branch above would leave the most-travelled path still handing
  * over the old figure.
  *
- * Compares only what a lone row can be compared on — the trip's own charge and
- * the shop's currency. The party is whatever this row already covers, the gear
+ * Compares only what a lone row can be compared on — the trip's own charge, the
+ * shop's tax setting and its pass-through fee. The party is whatever this row already covers, the gear
  * is this diver's own recorded selection, and the panel resolves no promotion
  * code, so none of those three is a change anyone made.
  *
@@ -172,7 +167,6 @@ export async function retirePendingCheckoutIfRepriced(
   const charge = checkoutCharge(tripRow.trip, tripRow.course);
   if (charge === null) return existing;
 
-  const currency = await getShopCurrency(db, shopId);
   const taxEnabled = await getShopTaxEnabled(db, shopId);
   const [{ diverCount }] = await db
     .select({ diverCount: sql<number>`count(*)` })
@@ -182,7 +176,6 @@ export async function retirePendingCheckoutIfRepriced(
     quotesCurrentTripCharge(existing, {
       amountPerDiverCents: charge.amountCents,
       isDeposit: charge.isDeposit,
-      currency,
       taxEnabled,
       passThroughCents: passThroughTotalCents(
         parsePassThroughFee((await getShopById(db, shopId))?.passThroughFee),

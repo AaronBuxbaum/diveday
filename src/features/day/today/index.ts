@@ -8,6 +8,7 @@
  * enforces that. See ./README.md for the contract.
  */
 
+export { ACTION_KIND_META } from "./action-kind-meta";
 export {
   assembleEveningClose,
   CLOSEOUT_STATUS_TONES,
@@ -23,6 +24,22 @@ export {
 } from "./closeout-reader";
 export type { CrewReading } from "./day-money";
 export { getDayPrintPage } from "./day-print-page";
+export {
+  assembleDaySpine,
+  type DaySpine,
+  type DayStation,
+  type FactOfScale,
+  factOfScaleFor,
+  groupByDeparture,
+  type NeedsYouReading,
+  readNeedsYou,
+  rowTone,
+  type SpineDeparture,
+  sortStationRows,
+  spineIsQuiet,
+  spineJobCount,
+  weekCrewAway,
+} from "./day-spine";
 export { pastDayStationNotes } from "./past-day-notes";
 export { readQuietDaySuggestions } from "./quiet-day-suggestions";
 export {
@@ -30,26 +47,7 @@ export {
   daySummaryBlocked,
   getShopHome,
 } from "./shop-home";
-export {
-  ACTION_KIND_META,
-  assembleDaySpine,
-  type DaySpine,
-  type DayStation,
-  diverBlockerAction,
-  type FactOfScale,
-  factOfScaleFor,
-  groupByDeparture,
-  type NeedsYouReading,
-  readNeedsYou,
-  roleLensFor,
-  rowTone,
-  type SpineDeparture,
-  sortStationRows,
-  spineIsQuiet,
-  spineJobCount,
-  type TodayAction,
-  weekCrewAway,
-} from "./today";
+export { diverBlockerAction, roleLensFor, type TodayAction } from "./today";
 export {
   countBlockedDiversNextBoatDay,
   getShopDayDepartures,

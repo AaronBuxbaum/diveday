@@ -570,7 +570,10 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     // The card is pulled (archived) after the request was already accepted.
     await db
       .update(cards)
-      .set({ deletedAt: nowDate() })
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: nowDate(),
+      })
       .where(
         and(
           eq(cards.shopId, shop.id),

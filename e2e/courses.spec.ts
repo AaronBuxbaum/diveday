@@ -4,6 +4,8 @@ import { expect, READ_ONLY, test } from "./fixtures";
 import { acceptAgeAttestation, openIfClosed, openThreadStep } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const contactRequiredCopy = diverTranslator("en-US")("inquiry.errors.contactRequired");
+
 /**
  * **"More details" on the date-request composer** (2026-09-17). An alternative
  * date, where the diver is up to and anything else sit behind one disclosure —
@@ -310,9 +312,7 @@ test("a blank inquiry is rejected, not defaulted — a way to reply is required"
   // Nothing filled in: both refusals land at once rather than one after the
   // other, so a diver fixes the form in one pass instead of two.
   await inquiry.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(
-    inquiry.getByText("Leave an email or a phone number so we can reply."),
-  ).toBeVisible();
+  await expect(inquiry.getByText(contactRequiredCopy)).toBeVisible();
   await expect(inquiry.getByText("Sent", { exact: true })).toHaveCount(0);
 
   // Experience is useful context, but a request with no address and no number is
@@ -320,9 +320,7 @@ test("a blank inquiry is rejected, not defaulted — a way to reply is required"
   await openMoreDetails(page);
   await page.getByLabel("Your diving experience").selectOption("never");
   await inquiry.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(
-    inquiry.getByText("Leave an email or a phone number so we can reply."),
-  ).toBeVisible();
+  await expect(inquiry.getByText(contactRequiredCopy)).toBeVisible();
   await expect(inquiry.getByText("Sent", { exact: true })).toHaveCount(0);
 
   // A phone number on its own clears it: either one, never both.

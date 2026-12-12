@@ -316,7 +316,9 @@ describe("today's work queue (in-memory PGlite)", () => {
     expect(pair).toHaveLength(2);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
     for (const member of pair) {
-      await db.insert(tripAssignments).values({ tripId: reef.id, personId: member.person.id });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: reef.id, personId: member.person.id });
     }
 
     const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);

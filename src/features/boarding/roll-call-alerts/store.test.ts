@@ -189,7 +189,9 @@ describe("sendStaleRollCallAlerts", () => {
       checkpoint: "departure",
       occurredAt: boardedAt,
     });
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: crewMember.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: crewMember.person.id });
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: trip.id,

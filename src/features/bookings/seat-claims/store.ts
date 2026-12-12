@@ -47,9 +47,9 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
-
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import { seatIsHeld } from "@/lib/boarding/no-show";
@@ -396,18 +396,13 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   // is exactly what a fresh booking of this seat by this person would face.
   // An unknown claimant is admitted (absence of
   // evidence is never a refusal) and readiness still holds the boarding line.
-  const admission = await tripAdmissionFor(
-    tx,
-    capability.shopId,
-    trip.id,
-    existing ? { id: existing.id } : undefined,
-    false,
-    Boolean(trip.courseId),
-    undefined,
-    // The seat's own type: a rider or a snorkeler is asked for no card, here
-    // exactly as at booking (ADR 20261007-participant-types).
-    booking.participantType,
-  );
+  const admission = await tripAdmissionFor(tx, {
+    shopId: capability.shopId,
+    trip,
+    person: existing ? { id: existing.id } : undefined,
+    identityUnconfirmed: false,
+    participantType: booking.participantType,
+  });
   if (!admission.admitted) {
     return {
       ok: false,
@@ -471,17 +466,11 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
 
   // Supersede any current waiver record on this booking that isn't the
   // claimant's — see the function comment for why this is load-bearing.
-  await tx
-    .update(waiverRecords)
-    .set({ supersededAt: now })
-    .where(
-      and(
-        eq(waiverRecords.shopId, capability.shopId),
-        eq(waiverRecords.bookingId, booking.id),
-        ne(waiverRecords.personId, person.id),
-        isNull(waiverRecords.supersededAt),
-      ),
-    );
+  await supersedeLiveWaivers(
+    tx,
+    { shopId: capability.shopId, bookingIds: [booking.id], exceptPersonId: person.id },
+    now,
+  );
 
   await tx
     .update(bookings)

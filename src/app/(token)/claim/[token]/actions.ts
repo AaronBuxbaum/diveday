@@ -62,6 +62,7 @@ export const claimSeatAction = defineTokenAction({
     // is exactly right here too. After the response.
     after(async () => {
       await recordDiverOwnLocaleForBooking(db, {
+        shopId: outcome.shopId,
         bookingId: outcome.bookingId,
         locale: ownLocale,
       });

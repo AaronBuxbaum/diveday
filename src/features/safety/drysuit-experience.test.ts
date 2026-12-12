@@ -167,7 +167,10 @@ describe("drysuit experience seen (issue #2136)", () => {
     // A deleted card is not a card on file: recording is open again.
     await db
       .update(cards)
-      .set({ deletedAt: nowDate() })
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: nowDate(),
+      })
       .where(and(eq(cards.kind, "specialty"), eq(cards.personId, carded.id)));
     expect(await record(carded.id, by)).toEqual({ ok: true });
 

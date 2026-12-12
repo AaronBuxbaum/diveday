@@ -22,6 +22,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { moveUnsignedWaiverLinks, supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
@@ -419,39 +420,15 @@ async function repointInTransaction(
       flySafeCorrectionLeaseUntil: null,
     })
     .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
-  await tx
-    .update(waiverRecords)
-    .set({ supersededAt: now })
-    .where(
-      and(
-        eq(waiverRecords.shopId, input.shopId),
-        inArray(waiverRecords.bookingId, seatIds),
-        isNull(waiverRecords.supersededAt),
-      ),
-    );
-  const movedLinks = await tx
-    .update(waiverRecords)
-    .set({
-      personId: input.toPersonId,
-      deliveryError: null,
-      deliveryProviderMessageId: null,
-      deliveryProviderStatus: null,
-      deliveryProviderStatusAt: null,
-      movedFromPersonId: booking.personId,
-      movedAt: now,
-      movedByPersonId: input.actorPersonId,
-    })
-    .where(
-      and(
-        eq(waiverRecords.shopId, input.shopId),
-        inArray(waiverRecords.bookingId, seatIds),
-        eq(waiverRecords.personId, booking.personId),
-        isNull(waiverRecords.signedAt),
-        isNull(waiverRecords.integrityHash),
-        isNull(waiverRecords.anonymizedAt),
-      ),
-    )
-    .returning({ id: waiverRecords.id });
+  await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
+  const movedLinks = await moveUnsignedWaiverLinks(tx, {
+    shopId: input.shopId,
+    bookingIds: seatIds,
+    fromPersonId: booking.personId,
+    toPersonId: input.toPersonId,
+    actorPersonId: input.actorPersonId,
+    now,
+  });
   // A draft belongs to whoever typed it (security review M1): every door's
   // draft of a moved link goes.
   await clearWaiverDrafts(

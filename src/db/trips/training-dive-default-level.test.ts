@@ -81,6 +81,7 @@ async function defaultLevelCharter(
       .delete(tripAssignments)
       .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, ctx.instructor)));
     await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
       tripId,
       personId: ctx.instructor,
       tripRole: "instructor",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordGearService } from "@/db/gear/gear-service";
 import { cards, gearReservations, shops } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
 import {
   heldBy,
   insertShop,
@@ -27,6 +28,8 @@ import { correctCounterTankFill, getCounterRentalTicket } from "./gear-counter-r
 async function nitroxDiver(db: AppDb, shopId: string, name = "Nitrox Nia") {
   const diver = await person(db, shopId, name);
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: diver.id,
     kind: "nitrox",
     shopId,
     personId: diver.id,

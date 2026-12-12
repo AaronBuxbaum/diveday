@@ -8,6 +8,8 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const TABLET_WIDTH = 768;
+
 for (const width of [390, 1280]) {
   test.describe(`consistent controls at ${width}px`, () => {
     signedInAsOwner();
@@ -52,27 +54,28 @@ for (const width of [390, 1280]) {
       expect(geometry.topDifference).toBe(0);
     });
 
-    test("the card-check disclosure has a complete touch target", async ({ page }) => {
-      test.skip(width < 768, "A phone never has the extension, so the row is not drawn there.");
-      await page.goto("/shop/blue-mantis/settings#certCheck");
-      await expect(page.locator('[data-settings-section="certCheck"] > details')).toHaveAttribute(
-        "open",
-        "",
-      );
-      const summary = page
-        .locator('[data-settings-section="certCheck"] summary')
-        .filter({ hasText: /^Details$/ });
-      await expect(summary).toBeVisible();
-      const box = await summary.boundingBox();
-      if (!box) throw new Error("Card-check disclosure is missing");
-      // Bounding-box subtraction returned 43.99998474121094px for a 44px
-      // control. Restore Chromium's 1/64px layout precision, preserving real
-      // subpixel shortfalls rather than rounding to a whole CSS pixel.
-      expect(Math.round(box.height * 64) / 64).toBeGreaterThanOrEqual(44);
-      await summary.focus();
-      await page.keyboard.press("Enter");
-      await expect(page.getByRole("button", { name: "Run the checks" })).toBeVisible();
-    });
+    if (width >= TABLET_WIDTH) {
+      test("the card-check disclosure has a complete touch target", async ({ page }) => {
+        await page.goto("/shop/blue-mantis/settings#certCheck");
+        await expect(page.locator('[data-settings-section="certCheck"] > details')).toHaveAttribute(
+          "open",
+          "",
+        );
+        const summary = page
+          .locator('[data-settings-section="certCheck"] summary')
+          .filter({ hasText: /^Details$/ });
+        await expect(summary).toBeVisible();
+        const box = await summary.boundingBox();
+        if (!box) throw new Error("Card-check disclosure is missing");
+        // Bounding-box subtraction returned 43.99998474121094px for a 44px
+        // control. Restore Chromium's 1/64px layout precision, preserving real
+        // subpixel shortfalls rather than rounding to a whole CSS pixel.
+        expect(Math.round(box.height * 64) / 64).toBeGreaterThanOrEqual(44);
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("button", { name: "Run the checks" })).toBeVisible();
+      });
+    }
 
     test("the catch-up dismiss action keeps a complete target on its inset", async ({
       page,

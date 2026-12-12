@@ -1,0 +1,2 @@
+ALTER TABLE "gear_reservations" ADD CONSTRAINT "gear_reservations_outcome_on_return" CHECK ("return_outcome" is null or "returned_at" is not null);--> statement-breakpoint
+ALTER TABLE "gear_reservations" ADD CONSTRAINT "gear_reservations_released_by_on_release" CHECK ("released_by_person_id" is null or "released_at" is not null);

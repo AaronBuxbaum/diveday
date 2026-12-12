@@ -89,7 +89,9 @@ describe("copyWeekFromYearBefore", () => {
       .values({ shopId, fullName: "Sal Captain" })
       .returning();
     if (!captain) throw new Error("person insert failed");
-    await db.insert(tripAssignments).values({ tripId: tuesday, personId: captain.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shopId, tripId: tuesday, personId: captain.id });
 
     expect(await departuresWeekBefore(db, shopId, WEEK, TZ)).toHaveLength(2);
     const outcome = await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING);

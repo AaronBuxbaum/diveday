@@ -11,6 +11,7 @@ import { createNitroxCertification } from "@/db/gear/nitrox";
 import { type CertificationAgency, cards, certificationAgency } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -162,6 +163,7 @@ describe("certification agencies (DOM-L1)", () => {
     ).toContainEqual(expect.objectContaining({ code: "certification_pending" }));
 
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
       status: "verified",
@@ -196,6 +198,7 @@ describe("certification agencies (DOM-L1)", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

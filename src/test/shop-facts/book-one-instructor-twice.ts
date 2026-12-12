@@ -43,8 +43,8 @@ export async function bookOneInstructorTwice(db: AppDb, shop: { id: string }, no
   const b = await make(entry.id, "Open Water session");
   if (!a || !b) throw new Error("mixed training fixture sessions missing");
   await db.insert(tripAssignments).values([
-    { tripId: a.id, personId: instructor.person.id },
-    { tripId: b.id, personId: instructor.person.id },
+    { shopId: shop.id, tripId: a.id, personId: instructor.person.id },
+    { shopId: shop.id, tripId: b.id, personId: instructor.person.id },
   ]);
   const booking = await createBooking(db, {
     actor: "staff",

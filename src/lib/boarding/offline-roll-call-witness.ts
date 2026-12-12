@@ -34,7 +34,7 @@ function validScope(scope: Scope): boolean {
   return (
     [scope.shopId, scope.tripId, scope.snapshotId, scope.subjectId].every((id) => uuid.test(id)) &&
     (scope.subjectKind === "seat" || scope.subjectKind === "crew") &&
-    /^(?:departure|after_dive_[1-6])$/.test(scope.checkpoint) &&
+    /^(?:departure|after_dive_[1-5])$/.test(scope.checkpoint) &&
     Number.isSafeInteger(scope.meetingDay) &&
     scope.meetingDay >= 0
   );

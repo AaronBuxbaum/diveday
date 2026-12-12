@@ -29,7 +29,7 @@ Almost every page in `src/app/` is an `async function Page()` reading the databa
 is the shape Next's own docs say Vitest does not support
 (`node_modules/next/dist/docs/01-app/02-guides/testing/vitest.md`). Its mutations live in sibling
 `*-actions.ts` modules, which a test imports and calls against a real database; the page's own
-flow belongs in `e2e/`. MSW is for the rare client component that fetches one of our own routes.
+flow belongs in `e2e/` ([ADR 20260720](../architecture/decisions/20260720-vitest-plugin-rsc-evaluation.md)). MSW is for the rare client component that fetches one of our own routes.
 
 **Mock the framework edge, never `@/db/*`.** A unit test may replace `next/*` (headers,
 navigation, cache), the session, and provider HTTP (Stripe, email, SMS: `src/test/fakes.ts`). The
@@ -247,7 +247,8 @@ coverage report. A behavior change edits its story in the same PR.
 **Canceling a run stops its jobs.** Postgres, CI verdicts and the infra comment and deploy jobs use
 `!cancelled()` at job level so failed or skipped dependencies do not suppress needed work, while
 canceling a superseded or closed PR run releases its runners. Artifact and cleanup steps can still
-use `always()` inside a job. `scripts/ci-cancellation-workflow.test.mjs` covers cancellation,
+use `always()` inside a job; skipping is transitive, so every downstream job carries its own
+clause ([ADR 20260812](../architecture/decisions/20260812-skip-propagation-is-transitive.md)). `scripts/ci-cancellation-workflow.test.mjs` covers cancellation,
 nightly execution, skipped dependencies and the infra deploy prerequisites.
 
 **A scheduled run that goes red files itself.** `simulate-day.yml`, `durations-refresh.yml`,
@@ -743,7 +744,7 @@ PGlite is the right default for everything above, but it is **single-connection*
 engine production runs. Two claims are therefore unprovable on it, and both were live gaps:
 
 - **The migrations had never met a real server before the production deploy did.** PGlite satisfies
-  `CREATE EXTENSION pg_trgm` out-of-band, with a wasm extension loaded in JavaScript before any
+  `CREATE EXTENSION pg_trgm` ([ADR 20260724](../architecture/decisions/20260724-trigram-search-indexes.md)) out-of-band, with a wasm extension loaded in JavaScript before any
   migration runs — so `drizzle/` could contain Postgres-invalid SQL and the whole suite stays green.
 - **No `FOR UPDATE` in `src/db/` had ever been contended.** Two transactions cannot sit in the same
   critical section on one connection, so the oversell guard in `createBookingRecord` and the
@@ -948,7 +949,8 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   the live form; tests that must start signed out simply don't opt in.
 - **E2E runs parallel against a precompiled server fleet.** `pnpm e2e` builds once (`next build`)
   and Playwright starts one `next start` server per worker, each with its own in-memory PGlite
-  database (`e2e/servers.ts`, `playwright.config.ts`). Precompiled routes avoid the dev-mode
+  database (`e2e/servers.ts`, `playwright.config.ts`), each supervised as a process group
+  ([ADR 20260816](../architecture/decisions/20260816-e2e-server-process-groups.md)). Precompiled routes avoid the dev-mode
   first-hit compile; the isolated per-worker databases let specs run `fullyParallel`. Every spec
   imports `test`/`expect` from `e2e/fixtures.ts`, not `@playwright/test` directly — the fixtures
   point each worker at its own server and reset the demo shop's schedule (`POST /api/test/reset`)

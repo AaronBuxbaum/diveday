@@ -28,7 +28,7 @@ import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from
 import { seatHeld } from "@/db/trips/trips-queries";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
-import { MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
@@ -373,9 +373,6 @@ describe("markBookingNoShow", () => {
    */
   it("refuses a diver roll call already recorded aboard", async () => {
     const { db, shop, trip, staffId, bookingId, personName, now } = await context();
-    // Roll call only takes a diver readiness clears, so the seat's waiver is
-    // signed first — the same setup `check-in.test.ts` uses for its own
-    // boarded-diver cases.
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId });
     if (!issued.ok) throw new Error("waiver request refused");
     await completeWaiver(db, issued.key, {
@@ -459,9 +456,6 @@ describe("markBookingNoShow", () => {
       }),
     ).toMatchObject({ ok: true });
 
-    // Its **own** code, not the boarded one. The desk's next act differs — a
-    // diver counted aboard is fine and this one is who the day is looking for —
-    // so the counter says a different sentence for each
     expect(
       await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
     ).toEqual({ ok: false, reason: "already_missing_after_dive" });
@@ -995,6 +989,8 @@ describe("noShowSalvage", () => {
     if (!rebooked.ok) throw new Error(`booking failed: ${rebooked.reason}`);
     // …and another asks a card they do not hold.
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "level",
       shopId: shop.id,
       personId: personId,
@@ -1072,6 +1068,8 @@ describe("noShowSalvage", () => {
     });
     if (!seat.ok) throw new Error(`booking failed: ${seat.reason}`);
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "level",
       shopId: shop.id,
       personId,

@@ -252,6 +252,7 @@ const FACT_SAMPLES: Record<string, Record<string, unknown>> = {
   visualLink: { family: "digest" },
   waiverRequestLink: { bookingId: "00000000-0000-4000-8000-000000000001" },
   claudeAssists: { review: true },
+  takeMoneyIn: { currency: "eur" },
 };
 
 function factRequest(name: string) {

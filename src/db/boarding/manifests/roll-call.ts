@@ -449,7 +449,7 @@ async function writeRollCall(
   if (
     input.meetingDay !== undefined &&
     (input.meetingDay < 0 ||
-      (await causalMeetingDay(tx, input.tripId, input.meetingDay)) !== input.meetingDay)
+      (await causalMeetingDay(tx, input, input.meetingDay)) !== input.meetingDay)
   ) {
     return refuse("invalid_checkpoint");
   }

@@ -19,7 +19,6 @@ export type TripMoneySeat = {
   paymentStatus: string | null;
   /** What the shop holds for it now, in the payment's currency. */
   amountCents: number | null;
-  paymentCurrency: string | null;
   /** What it still owes (`seatBalanceOwedCents`), or null for nothing or no price. */
   owedCents: number | null;
   /**
@@ -36,8 +35,6 @@ export type TripMoney = {
   /** Live seats whose guest paid for rental gear. */
   rentalGuests: number;
   owedCents: number;
-  /** Seats whose money is in another currency, left out of the sums. */
-  otherCurrencySeats: number;
 };
 
 export function tallyTripMoney(seats: readonly TripMoneySeat[], currency: string): TripMoney {
@@ -47,14 +44,8 @@ export function tallyTripMoney(seats: readonly TripMoneySeat[], currency: string
     rentalCents: 0,
     rentalGuests: 0,
     owedCents: 0,
-    otherCurrencySeats: 0,
   };
-  const ours = currency.toLowerCase();
   for (const seat of seats) {
-    if (seat.paymentCurrency && seat.paymentCurrency.toLowerCase() !== ours) {
-      money.otherCurrencySeats += 1;
-      continue;
-    }
     if (seat.paymentStatus && COLLECTED_STATUSES.has(seat.paymentStatus)) {
       money.collectedCents += Math.max(0, seat.amountCents ?? 0);
     }

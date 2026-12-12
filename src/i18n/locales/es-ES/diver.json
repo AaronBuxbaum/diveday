@@ -5497,5 +5497,24 @@
       "w": "O",
       "nw": "NO"
     }
+  },
+  "linkCards": {
+    "trip": {
+      "alt": "Una salida de buceo en DiveDay.",
+      "title": "Una salida de buceo"
+    },
+    "recap": {
+      "alt": "Un resumen de buceo de DiveDay.",
+      "title": "Un resumen de buceo",
+      "footer": "{when} · Resumen de buceo"
+    },
+    "water": {
+      "alt": "El agua hoy en DiveDay: viento, oleaje y temperatura del agua de una zona de buceo.",
+      "wind": "Viento {direction} {speed} nudos",
+      "windCalm": "Viento {speed} nudos",
+      "seas": "Oleaje {feet} ft",
+      "water": "Agua {degrees}°F",
+      "footer": "Cifras, no un veredicto"
+    }
   }
 }

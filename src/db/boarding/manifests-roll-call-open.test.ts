@@ -37,7 +37,7 @@ async function reefDeparture() {
   await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
   await db
     .insert(tripAssignments)
-    .values({ tripId: reef.id, personId: staff.person.id })
+    .values({ shopId: shop.id, tripId: reef.id, personId: staff.person.id })
     .onConflictDoNothing();
   return { db, shop, reef, bookingId: booking.booking.id, staffId: staff.person.id };
 }
@@ -143,7 +143,7 @@ describe("rollCallOpenOnTrip", () => {
     if (!other) throw new Error("a second demo trip is missing");
     await db
       .insert(tripAssignments)
-      .values({ tripId: other.id, personId: staffId })
+      .values({ shopId: shop.id, tripId: other.id, personId: staffId })
       .onConflictDoNothing();
     const counted = await recordCrewRollCall(db, {
       shopId: shop.id,

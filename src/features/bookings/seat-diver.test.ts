@@ -793,6 +793,8 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
   /** Put one verified card on file, so the shop has actually adjudicated this diver. */
   async function card(db: AppDb, shopId: string, personId: string, level: CertificationLevel) {
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "level",
       shopId,
       personId,
@@ -831,10 +833,6 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
       refusals: "specific",
     });
 
-    // The structured detail rides along, because the staff surface's sentence
-    // depends on it: "they are not a Divemaster" and "their Deep card isn't on
-    // file" call for opposite advice, and only one of them is fixed by adding a
-    // card (src/i18n/readiness-labels.ts `tripAdmissionRefusalText`).
     expect(result).toEqual({
       ok: false,
       reason: "trip_prerequisite",

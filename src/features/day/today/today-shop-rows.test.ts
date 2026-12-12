@@ -25,7 +25,7 @@ import { submitTripReview } from "@/features/after-the-dive/reviews/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { unansweredMessagesSubjectText } from "@/i18n/today-labels";
+import { unansweredMessagesSubjectText } from "@/i18n/today-office-labels";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
@@ -366,6 +366,7 @@ describe("ops alerts on the queue (task 157)", () => {
         personId: customer.id,
         createdByPersonId: customer.id,
         status: "paid",
+        paidAt: nowDate(),
         currency: "usd",
         totalCents: 24_000,
         amountPaidCents: 24_000,
@@ -707,7 +708,7 @@ describe("unfiled incident reports on Today (safety sheet 2026-10-15, item 3)", 
     await db.delete(incidentReports).where(eq(incidentReports.shopId, shop.id));
     await db
       .insert(tripAssignments)
-      .values({ tripId: trip.id, personId: crew.id })
+      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id })
       .onConflictDoNothing();
     const started = await startIncidentReport(db, {
       shopId: shop.id,

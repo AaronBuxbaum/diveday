@@ -351,6 +351,8 @@ describe("seatParty", () => {
       .returning({ id: peopleWithRemoved.id });
     if (!regular) throw new Error("fixture insert failed");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: regular.id,
       kind: "level",
       shopId: shop.id,
       personId: regular.id,

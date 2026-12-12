@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { sqlStateOf } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -64,14 +63,16 @@ async function refusal(write: Promise<unknown>): Promise<{ code?: string; constr
     await write;
   } catch (error) {
     let constraint: string | undefined;
+    let code: string | undefined;
     for (let link: unknown = error; link; link = (link as { cause?: unknown }).cause) {
-      const named = (link as { constraint?: unknown }).constraint;
-      if (typeof named === "string") {
-        constraint = named;
+      const fields = link as { constraint?: unknown; code?: unknown };
+      if (code === undefined && typeof fields.code === "string") code = fields.code;
+      if (typeof fields.constraint === "string") {
+        constraint = fields.constraint;
         break;
       }
     }
-    return { code: sqlStateOf(error), constraint };
+    return { code, constraint };
   }
   throw new Error("expected the write to be refused, and it succeeded");
 }

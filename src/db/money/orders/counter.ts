@@ -6,11 +6,13 @@ import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { recordActivityRow } from "@/db/platform/operations";
 import type { Order, OrderCollection } from "@/db/schema";
-import { activityEventsAllAudiences, orderLineItems, orders, people, shops } from "@/db/schema";
+import { orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { ancillaryTotals } from "@/lib/money/purchase-lines";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -100,8 +102,8 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
  * Nothing is sent anywhere: no Stripe call, no email. The row is written
  * `paid` with `amount_paid_cents = total_cents`, the sum of the lines, so it
  * reads as Paid on the Orders ledger and counts in Reports exactly like a
- * settled invoice. `tax_cents` is 0 because the figure is what was collected,
- * tax included; DiveDay computed none of it.
+ * settled invoice. The lines are what was collected, tax included; `tax_cents`
+ * holds the tax the staffer typed, 0 when nobody said, and DiveDay computes none.
  *
  * **Any active staff member may record one.** Taking cash for a rental is day
  * work, like renting the gear out (H-20260724-initial-gear-policy-sizing); billing a diver by invoice stays
@@ -268,13 +270,12 @@ export async function recordCounterOrder(
       .select({ name: people.fullName })
       .from(people)
       .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)));
-    await tx.insert(activityEventsAllAudiences).values({
+    await recordActivityRow(tx, {
       shopId: input.shopId,
       orderId: created.id,
       actorPersonId: input.createdByPersonId,
       subjectPersonId: input.personId,
       code: "purchase_recorded",
-      audience: "staff",
       params: {
         actor: actor?.name ?? "",
         amountCents: String(totalCents),
@@ -617,6 +618,7 @@ export async function settleCounterClaim(
   collection: OrderCollection,
   paidAt?: Date,
 ): Promise<Order | null> {
+  if (!orderTransitionAllowed(current.status, "paid", "counter")) return null;
   const now = nowDate();
   const [updated] = await tx
     .update(orders)
@@ -729,7 +731,11 @@ export async function voidPaidCounterOrder(
       .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
       .for("update");
     if (!current) return { ok: false, reason: "not_found" };
-    if (!isVoidableCounterOrder(current)) return { ok: false, reason: "not_voidable" };
+    if (
+      !isVoidableCounterOrder(current) ||
+      !orderTransitionAllowed(current.status, "void", "counter")
+    )
+      return { ok: false, reason: "not_voidable" };
     const now = nowDate();
     const [updated] = await tx
       .update(orders)

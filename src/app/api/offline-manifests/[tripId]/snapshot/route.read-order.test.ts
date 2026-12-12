@@ -90,7 +90,7 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     const r1 = await readOfflineManifestRoster(db, shop.id, trip.id);
     if (!r1) throw new Error("roster missing");
     expect(r1.snapshotRevision).toBe(9);
-    const days = (await meetingWindowsByTrip(db, [trip])).get(trip.id) ?? [];
+    const days = (await meetingWindowsByTrip(db, shop.id, [trip.id])).get(trip.id) ?? [];
     const pagePayload: OfflineManifestPayload = {
       ...serializeManifests(r1.manifests, identity, () => ""),
       rollCallMeetingDays: days.map((day) => ({

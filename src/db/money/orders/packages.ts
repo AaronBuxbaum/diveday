@@ -150,7 +150,7 @@ export async function createDiverPackageOrder(
   // A shop that switched dive packages off (the Features page) sells none,
   // whatever a hand-built post names.
   const [row] = await db
-    .select({ pkg: divePackages })
+    .select({ pkg: divePackages, timezone: shops.timezone })
     .from(divePackages)
     .innerJoin(shops, and(eq(shops.id, divePackages.shopId), eq(shops.divePackagesEnabled, true)))
     .where(
@@ -162,7 +162,7 @@ export async function createDiverPackageOrder(
     )
     .limit(1);
   const pkg = row?.pkg;
-  if (!pkg || !packageOnSale(pkg)) return { ok: false, reason: "not_on_sale" };
+  if (!pkg || !packageOnSale(pkg, row.timezone)) return { ok: false, reason: "not_on_sale" };
 
   // Before a person row exists: a shop that cannot take money must not collect
   // a stranger's details for an order it will never raise.

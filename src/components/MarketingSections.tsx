@@ -79,7 +79,7 @@ export function MarketingMockup({
     <div
       role="img"
       aria-label={label}
-      className={`overflow-hidden ${MOCKUP_FRAME[frame]} bg-surface text-left ${className}`}
+      className={`overflow-hidden ${MOCKUP_FRAME[frame]} bg-surface text-start ${className}`}
     >
       {children}
     </div>

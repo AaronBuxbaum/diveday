@@ -767,26 +767,6 @@ export function activityParams(raw: unknown): Record<string, string> {
 }
 
 /**
- * **Who may read a line**, stored
- * in `activity_events.audience`. `staff` lines are read by staff surfaces only;
- * a diver-facing surface reads `diver` lines and nothing else.
- */
-export type ActivityAudience = "staff" | "diver";
-
-/**
- * The codes a diver may read. **Empty on purpose**: every line this table
- * holds today is the shop's own account or the desk's handoff. A code joins
- * this list only with the diver-facing reader that prints it and a security
- * review.
- */
-export const DIVER_AUDIENCE_CODES: readonly ActivityCode[] = [];
-
-/** The audience a recorder stores for a code: `staff` unless the code is listed above. */
-export function activityAudience(code: string): ActivityAudience {
-  return (DIVER_AUDIENCE_CODES as readonly string[]).includes(code) ? "diver" : "staff";
-}
-
-/**
  * **Desk-only lines**: what the desk did that a crew member
  * coming back to a departure needs to know and the shop's trail does not
  * record, each named for the catch-up sentence it feeds. They live in

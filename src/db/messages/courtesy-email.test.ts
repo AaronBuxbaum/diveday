@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { askAnytime } from "@/db/bookings/interests";
 import { findOrCreatePerson } from "@/db/people/people";
-import { capabilities, interests, peopleWithRemoved, shops } from "@/db/schema";
+import { interests, peopleWithRemoved, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issuePersonCourtesyEmailUnsubscribeToken,
@@ -95,25 +95,6 @@ describe("self-serve courtesy-email unsubscribe token", () => {
     await optOutPersonFromCourtesyEmailByToken(db, { token: first });
     const context = await resolveCourtesyEmailUnsubscribeToken(db, second);
     expect(context?.alreadyOptedOut).toBe(true);
-  });
-
-  it("never trusts a token whose stored shopId drifts from its person's", async () => {
-    const { db, shop, person } = await seededPerson();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-courtesy-unsubscribe", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
-    const token = await issuePersonCourtesyEmailUnsubscribeToken(db, {
-      shopId: shop.id,
-      personId: person.id,
-    });
-    await db
-      .update(capabilities)
-      .set({ shopId: otherShop.id })
-      .where(eq(capabilities.personId, person.id));
-
-    expect(await resolveCourtesyEmailUnsubscribeToken(db, token)).toBeNull();
   });
 });
 

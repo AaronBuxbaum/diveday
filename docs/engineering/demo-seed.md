@@ -32,3 +32,5 @@ on a server restart: the in-app demo reset rebuilds the reset-owned schedule usi
 seed. This replaces demo schedule data, so it is not a migration for real shops. The local
 `pnpm db:reset` command clears the local database and should be used only when its other data can be
 lost.
+
+How the demo cast's portraits and shifts survive a reset: [seeded staff scheduling](../design/seeded-staff-scheduling.md).

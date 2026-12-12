@@ -307,7 +307,7 @@ async function dayTrips(
     // station the return buffer still calls "still out". One batched query for
     // the whole day, never one per boat.
     latestTripStagesByTrip(db, shopId, tripIds),
-    meetingWindowsByTrip(db, rows),
+    meetingWindowsByTrip(db, shopId, tripIds),
   ]);
   // **The roster, and the subset of it the boat carried**. One
   // walk, one rule per seat, so the two numbers can never be derived by

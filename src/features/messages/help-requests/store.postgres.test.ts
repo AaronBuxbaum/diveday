@@ -44,7 +44,9 @@ async function requestedHelp(db: AppDb) {
     })
     .returning();
   if (!trip) throw new Error("trip insert failed");
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: helper.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: helper.id });
   const booking = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

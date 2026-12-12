@@ -414,7 +414,7 @@ export const setParticipantTypeAction = defineAction({
     }
     // A paid seat that now costs more: saved, and the difference is said out
     // loud rather than left for someone to notice at close-out.
-    const saved = outcome.owedCents > 0 ? "participant-type-owed" : "participant-type-set";
+    const saved = outcome.owedCents ? "participant-type-owed" : "participant-type-set";
     return land(back, saved, { extra: { bid: bookingId } });
   },
 });
@@ -488,10 +488,10 @@ export const moveSeatAction = defineAction({
     const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
     const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
     const notice = flySafeUnreached
-      ? moved.owedCents > 0
+      ? moved.owedCents
         ? "seat-moved-owed-fly-safe-unreached"
         : "seat-moved-fly-safe-unreached"
-      : moved.owedCents > 0
+      : moved.owedCents
         ? "seat-moved-owed"
         : moved.notice === "failed"
           ? "seat-moved-untold"

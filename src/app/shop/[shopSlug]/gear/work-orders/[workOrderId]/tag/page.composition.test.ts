@@ -5,7 +5,7 @@ import { routeSource } from "@/test/route-source";
  * The claim tag is a Server Component over one read, so this reads its source;
  * the tag itself is rendered in `_components/ClaimTag.test.tsx`.
  */
-const CODE = routeSource(import.meta.dirname, "page.tsx")
+const CODE = routeSource(import.meta.dirname, "page-body.tsx")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\/\/.*$/gm, "");
 

@@ -72,7 +72,9 @@ async function boat() {
 
 /** Puts the boat's staff member on its crew list, so crew marks count. */
 async function crewOn(made: { trip: { id: string }; staffId: string }) {
-  await ctx.db.insert(tripAssignments).values({ tripId: made.trip.id, personId: made.staffId });
+  await ctx.db
+    .insert(tripAssignments)
+    .values({ shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId });
 }
 
 describe("readDepartureStage: an after-dive count still open", () => {
@@ -329,7 +331,9 @@ describe("readDepartureStage: crew counted back at a later dive", () => {
   it("finishes when a divemaster missing after dive 1 is counted aboard after dive 2 (dock S2)", async () => {
     const { db, shop } = ctx;
     const { trip, staffId, bookingIds, say, reading } = await boat();
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: staffId });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: staffId });
     let minute = 30;
     const crew = async (checkpoint: string, status: "boarded" | "not_boarded") => {
       minute += 1;

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bookings, cards, gearItems } from "@/db/schema";
 import { proposalKey } from "@/features/gear/gear-proposals";
 import { getTripPrep, screenGearPicks } from "@/features/trips/trip-prep/store";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -62,6 +63,8 @@ describe("regulator proposals read the approved nitrox, not the request", () => 
   it("proposes the designated regulator once the card is verified", async () => {
     const { db, shop, tripId, bookingId, personId, designatedId } = await setUp();
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "nitrox",
       shopId: shop.id,
       personId,

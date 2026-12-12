@@ -30,18 +30,21 @@ it("keeps plans unresolved when a not-aboard instructor later returns", async ()
   await f.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
   await f.db.insert(tripAssignments).values([
     {
+      shopId: f.shop.id,
       tripId: f.charter.id,
       personId: f.instructor,
       tripRole: "instructor",
       assignedByPersonId: f.owner,
     },
     {
+      shopId: f.shop.id,
       tripId: f.charter.id,
       personId: helper.id,
       tripRole: "divemaster",
       assignedByPersonId: f.owner,
     },
     {
+      shopId: f.shop.id,
       tripId: f.course.tripId,
       personId: f.instructor,
       tripRole: "instructor",

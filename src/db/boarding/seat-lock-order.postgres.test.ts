@@ -113,7 +113,7 @@ async function crewMemberWithASeat(db: AppDb) {
   if (!crew) throw new Error("every demo staffer already holds a seat on the reef trip");
   await db
     .insert(tripAssignments)
-    .values({ tripId: reef.id, personId: crew.person.id })
+    .values({ shopId: shop.id, tripId: reef.id, personId: crew.person.id })
     .onConflictDoNothing();
   const [seat] = await db
     .insert(bookings)

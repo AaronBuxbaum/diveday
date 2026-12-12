@@ -71,7 +71,9 @@ async function fixture() {
     .values({ shopId: shop.id, label: "Oxygen aboard" })
     .returning();
   if (!checklistItem) throw new Error("checklist item insert returned no row");
-  await pg.db.insert(tripAssignments).values({ tripId: trip.id, personId: owner.id });
+  await pg.db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: owner.id });
   const [booking] = await pg.db
     .insert(bookings)
     .values({

@@ -32,6 +32,7 @@ import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, DEMO_DAWN_BOAT, nextCreatedAt } from "./clock";
+import { shopCrew } from "./crew-rows";
 import { paperRelease, signingNames } from "./paper-release";
 
 /** The returned demo departure that gives Close-Out a finished local-day dive. */
@@ -538,23 +539,6 @@ export async function seedMoreTrips(
     }),
   );
 
-  // One `trip_dives` row per planned dive, the way `trips.ts` and
-  // `cert-gates.ts` already mint theirs.
-  //
-  // These thirty departures used to have none at all while every one of them
-  // claimed `planned_dives = 2` (the column's default) — a shop whose schedule
-  // says "two-tank" over a trip with zero dives on file. Nothing looked broken,
-  // because "where does this trip go" used to fall back to a site on the trip
-  // row, which could not say a two-site day named two, nor how many tanks were
-  // still to be decided.
-  //
-  // Dive one carries the trip's site; dive two carries the second site when the
-  // title names two moorings, and otherwise the same one — a two-tank day at a
-  // single reef genuinely dives it twice, and `summarizeTripDiveSites`
-  // de-duplicates, so the card still reads "Dive site · Molasses Reef". Course
-  // sessions and the night charters carry no site at all, so their dives carry
-  // none either: the honest state, and the one the "Site to be confirmed" line
-  // was written for.
   await db.insert(tripDives).values(
     insertedTrips.flatMap((trip, index) => {
       const def = tripDefs[index];
@@ -609,7 +593,7 @@ export async function seedMoreTrips(
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
     .limit(1);
   let scenarioCharterIndex = 0;
-  await db.insert(tripAssignments).values(
+  await shopCrew(db, shopId).values(
     insertedTrips.flatMap((trip, i): ScenarioCrewRow[] => {
       const def = tripDefs[i];
       if (def.courseTitle) {

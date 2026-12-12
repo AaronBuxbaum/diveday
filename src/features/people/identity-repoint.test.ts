@@ -24,6 +24,7 @@ import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -434,7 +435,7 @@ describe("repointHeldBooking", () => {
       .where(eq(bookings.id, bookingId));
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", medicalReviewRequired: true })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.bookingId, bookingId));
 
     expect(

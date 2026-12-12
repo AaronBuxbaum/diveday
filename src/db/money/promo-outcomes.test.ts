@@ -11,6 +11,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { lastMinuteDealOutcomes, tripIdsSuitedToADeal } from "@/features/money/trip-promos";
+import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { shopPromoOutcomes } from "./shop-promos";
@@ -58,6 +59,7 @@ async function checkout(
       shopId,
       tripId,
       status: "completed",
+      completedAt: (rest.status ?? "completed") === "completed" ? nowDate() : null,
       stripeAccountId: "acct_promo",
       stripeSessionId: `cs_promo_${session}`,
       currency: "usd",

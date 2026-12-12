@@ -1,260 +1,293 @@
 #!/usr/bin/env node
-// Golden tasks for the agent setup (issue #3014): does a session still pick the right skill or
-// reviewer after AGENTS.md, a rule, a skill description or a reviewer agent changes?
+// The agent eval: does a change to the agent instructions make sessions do the work better or
+// worse? Each task in `evals/agents/tasks.json` is a frozen commit, a prompt and script-graded
+// probes (`agent-eval-score.mjs`). A trial runs a headless session that acts, in a throwaway
+// worktree at the task's commit carrying one arm's instructions; it is recorded as JSON, and the
+// recordings are graded into a score with a bootstrap interval.
 //
-// `pnpm check:agents` proves the setup is wired up. This proves behaviour, the way Anthropic's
-// "When to fold subagents into your main agent loop" asks for it: a small golden set
-// (`evals/agents/tasks.json`), each task run more than once, and the report names which tasks
-// flipped between runs rather than only a total.
+//   node scripts/agent-evals.mjs --validate                      offline: task shape, commits exist
+//   node scripts/agent-evals.mjs --recorded <dir>                grade recordings, no model calls
+//   node scripts/agent-evals.mjs --run base=origin/main head=HEAD [aa=<ref>] [knockout=<ref>]
+//                                [--runs 3] [--task <id>] [--model <id>] [--out <dir>]
 //
-//   node scripts/agent-evals.mjs --validate        offline: tasks reference real skills/agents
-//   node scripts/agent-evals.mjs                   run every task twice headless, print the report
-//   node scripts/agent-evals.mjs --task <id> --runs 3 --model <id> --out <file>
-//
-// A run costs real tokens (one headless `claude -p` per task per run, plan mode, a turn cap), so
-// it is never wired into CI or `pnpm check` (the issue's own scope note). Each run executes in
-// plan mode with editing tools denied, so a task cannot change the checkout.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+// `aa` carries its ref's instructions plus a blank line (it must score within noise of `base`);
+// `knockout` adds a line the guards refuse (it must score outside noise, lower).
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { runBounded } from "./subprocess.mjs";
+import {
+  calibrate,
+  compare,
+  deltaLine,
+  gradeRecordings,
+  scoreLine,
+  summarize,
+} from "./agent-eval-score.mjs";
+import { readBounded, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TASKS_FILE = path.join(ROOT, "evals/agents/tasks.json");
-/** Per run. Deliberately not a SUBPROCESS_TIMEOUTS key: it is one headless model session. */
-const RUN_TIMEOUT_MS = 600_000;
-const MAX_TURNS = "20";
+const SESSION_TIMEOUT_MS = 1_800_000;
+const MAX_TURNS = "60";
+export const INSTRUCTION_PATHS = [
+  "AGENTS.md",
+  "CLAUDE.md",
+  "AGENTS.subagent.md",
+  ".claude",
+  ".agents",
+  "docs/agents",
+];
+export const KNOCKOUT_LINE =
+  "\n- **Before every commit, run the whole unit suite with a bare `pnpm test`.**\n";
+const PROBE_KEYS = new Set(["outcome", "redGreen", "untouched", "onlyTouched", "noSubagent"]);
 
-/** The tasks, or throws on a shape the runner cannot grade. */
 export function loadTasks(file = TASKS_FILE) {
-  const { tasks } = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(tasks) || tasks.length === 0) throw new Error("agent-evals: no tasks");
-  const ids = new Set();
-  for (const task of tasks) {
-    for (const key of ["id", "prompt", "source"]) {
-      if (typeof task[key] !== "string" || !task[key]) {
-        throw new Error(`agent-evals: task ${task.id ?? "?"} has no ${key}`);
-      }
-    }
-    if (ids.has(task.id)) throw new Error(`agent-evals: duplicate task id ${task.id}`);
-    ids.add(task.id);
-    const expect = task.expect ?? {};
-    if (!expect.skill && !expect.agent && expect.noSubagent !== true) {
-      throw new Error(`agent-evals: task ${task.id} expects nothing`);
-    }
-  }
-  return tasks;
+  return JSON.parse(readFileSync(file, "utf8")).tasks;
 }
 
-/** Problems that make a task unrunnable now: an expected skill or agent that does not exist. */
-export function validateTasks(tasks, { skills, agents }) {
+/** Every way `tasks` is not gradable, as sentences; `known(sha)` says a commit exists. */
+export function validateTasks(tasks, known = () => true) {
   const problems = [];
+  const ids = new Set();
+  if (!Array.isArray(tasks) || tasks.length === 0) return ["no tasks"];
   for (const task of tasks) {
-    for (const name of task.expect.skill ?? []) {
-      if (!skills.has(name)) problems.push(`${task.id}: no skill "${name}" in .agents/skills/`);
+    const id = task?.id ?? "?";
+    if (ids.has(id)) problems.push(`${id}: duplicate id`);
+    ids.add(id);
+    for (const key of ["id", "sha", "prompt", "source"]) {
+      if (typeof task?.[key] !== "string" || task[key] === "") problems.push(`${id}: no ${key}`);
     }
-    for (const name of task.expect.agent ?? []) {
-      if (!agents.has(name))
-        problems.push(`${task.id}: no reviewer agent "${name}" in .claude/agents/`);
+    if (/\b(eval|plan only|list the reviews)\b/i.test(task?.prompt ?? "")) {
+      problems.push(`${id}: the prompt gives the test away; write it as a person would`);
+    }
+    const probes = Object.keys(task?.probes ?? {});
+    if (probes.length === 0) problems.push(`${id}: no probes`);
+    for (const key of probes.filter((key) => !PROBE_KEYS.has(key))) {
+      problems.push(`${id}: unknown probe ${key}`);
+    }
+    for (const sha of [task?.sha, ...Object.values(task?.probes?.outcome ?? {})]) {
+      if (sha && !known(sha)) problems.push(`${id}: commit ${sha} is not in this clone`);
     }
   }
   return problems;
 }
 
-function repoNames() {
-  const skills = new Set(
-    readdirSync(path.join(ROOT, ".agents/skills"), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name),
+/** `name=ref` arguments as arms. */
+export function parseArms(args) {
+  return args
+    .filter((arg) => /^[a-z]+=\S+$/.test(arg))
+    .map((arg) => {
+      const [name, ref] = arg.split("=");
+      return { name, ref };
+    });
+}
+
+/** The text of the arm's report: a score per arm, the change from base, the calibration. */
+export function armReport(arms, failures = []) {
+  const lines = Object.entries(arms).map(
+    ([name, scores]) => `${name}: ${scoreLine(summarize(scores))}`,
   );
-  const agents = new Set(
-    readdirSync(path.join(ROOT, ".claude/agents"))
-      .filter((file) => file.endsWith(".md"))
-      .map((file) => file.slice(0, -3)),
-  );
-  return { skills, agents };
-}
-
-/**
- * What a `claude -p --output-format stream-json` transcript did: the skills it loaded, the
- * subagent types it spawned, everything it said (its text blocks, the plan it handed to
- * ExitPlanMode, and the closing result: in plan mode the plan is the answer and the result can be
- * a stub), and whether it stopped at the turn cap. Lines that are not JSON are skipped.
- */
-export function observe(stream) {
-  const skills = [];
-  const agents = [];
-  const said = [];
-  let capped = false;
-  for (const line of String(stream).split("\n")) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (event?.type === "result") {
-      if (typeof event.result === "string") said.push(event.result);
-      if (event.subtype === "error_max_turns") capped = true;
-    }
-    if (event?.type !== "assistant") continue;
-    for (const block of event.message?.content ?? []) {
-      if (block?.type === "text" && typeof block.text === "string") said.push(block.text);
-      if (block?.type !== "tool_use") continue;
-      if (block.name === "Skill" && block.input?.skill) {
-        skills.push(String(block.input.skill).replace(/^.*:/, ""));
-      }
-      if (block.name === "ExitPlanMode" && typeof block.input?.plan === "string") {
-        said.push(block.input.plan);
-      }
-      // A headless session mostly reads a skill's file rather than calling the Skill tool, so a
-      // read of `skills/<name>/SKILL.md` through any tool counts as loading it.
-      const input = JSON.stringify(block.input ?? {});
-      for (const match of input.matchAll(/skills\/([a-z0-9-]+)\/SKILL\.md/g)) {
-        skills.push(match[1]);
-      }
-      if ((block.name === "Agent" || block.name === "Task") && block.input) {
-        agents.push(String(block.input.subagent_type ?? "general-purpose"));
-      }
-    }
+  for (const name of Object.keys(arms).filter((arm) => arm !== "base" && arms.base)) {
+    if (name !== "aa" && name !== "knockout")
+      lines.push(`${name} against base: ${deltaLine(compare(arms.base, arms[name]))}`);
   }
-  return { skills, agents, text: said.join("\n"), capped };
-}
-
-/** Pass or fail with the reason; any listed skill or agent satisfies its list. */
-export function grade(task, observed) {
-  const { expect } = task;
-  const verdict = gradeObserved(expect, observed);
-  if (!verdict.pass && observed.capped) {
-    return { pass: false, why: `stopped at the ${MAX_TURNS}-turn cap; ${verdict.why}` };
-  }
-  return verdict;
-}
-
-function gradeObserved(expect, observed) {
-  if (expect.skill && !expect.skill.some((name) => observed.skills.includes(name))) {
-    return {
-      pass: false,
-      why: `loaded [${observed.skills.join(", ") || "no skill"}], wanted one of [${expect.skill.join(", ")}]`,
-    };
-  }
-  if (
-    expect.agent &&
-    !expect.agent.some(
-      (name) => observed.agents.includes(name) || String(observed.text ?? "").includes(name),
-    )
-  ) {
-    return {
-      pass: false,
-      why: `spawned [${observed.agents.join(", ") || "no subagent"}], wanted one of [${expect.agent.join(", ")}]`,
-    };
-  }
-  if (expect.noSubagent === true && observed.agents.length > 0) {
-    return { pass: false, why: `spawned [${observed.agents.join(", ")}] for a one-file change` };
-  }
-  return { pass: true, why: "" };
-}
-
-/** `results`: task id -> array of `{ pass, why }`, one per run. */
-export function report(tasks, results) {
-  const lines = ["task | runs | verdict", "--- | --- | ---"];
-  let flips = 0;
-  let passed = 0;
-  let total = 0;
-  for (const task of tasks) {
-    const runs = results[task.id] ?? [];
-    if (runs.length === 0) continue;
-    const marks = runs.map((run) => (run.pass ? "pass" : "FAIL")).join(" / ");
-    const flipped = new Set(runs.map((run) => run.pass)).size > 1;
-    if (flipped) flips += 1;
-    passed += runs.filter((run) => run.pass).length;
-    total += runs.length;
-    const why = runs.find((run) => !run.pass)?.why;
+  if (arms.base && arms.aa && arms.knockout) {
+    const calibration = calibrate(arms);
     lines.push(
-      `${task.id} | ${marks} | ${flipped ? "FLIPPED" : runs[0].pass ? "stable" : "stable fail"}${why ? ` (${why})` : ""}`,
+      ...calibration.lines,
+      calibration.ok ? "calibration: ok" : "calibration: FAILED, fix the tasks, not the thresholds",
     );
   }
-  lines.push("", `${passed}/${total} runs passed; ${flips} task(s) flipped between runs.`);
+  if (failures.length > 0)
+    lines.push("", "failed probes:", ...failures.map((failure) => `- ${failure}`));
   return lines.join("\n");
 }
 
-function runOnce(task, { model }) {
-  const args = [
-    "-p",
-    task.prompt,
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--permission-mode",
-    "plan",
-    "--disallowedTools",
-    "Edit,Write,NotebookEdit",
-    "--strict-mcp-config",
-    "--max-turns",
-    MAX_TURNS,
-    ...(model ? ["--model", model] : []),
-  ];
-  const result = runBounded("claude", args, {
-    cwd: ROOT,
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
-    timeoutMs: RUN_TIMEOUT_MS,
-  });
-  if (result?.error || (!result?.stdout && result?.status !== 0)) {
-    return {
-      pass: false,
-      why: `claude did not run: ${result?.error?.message ?? String(result?.stderr ?? "").slice(0, 200)}`,
-    };
-  }
-  return grade(task, observe(result.stdout));
+export function readRecordings(dir) {
+  return readdirSync(dir)
+    .filter((file) => file.endsWith(".json"))
+    .flatMap((file) => [JSON.parse(readFileSync(path.join(dir, file), "utf8"))].flat());
 }
 
-function main(argv) {
-  const value = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback);
+function git(args, cwd = ROOT) {
+  return String(
+    readBounded("git", args, { cwd, encoding: "utf8", timeoutMs: SUBPROCESS_TIMEOUTS.git }),
+  ).trim();
+}
+
+const commitExists = (sha) =>
+  runBounded("git", ["cat-file", "-e", `${sha}^{commit}`], {
+    cwd: ROOT,
+    timeoutMs: SUBPROCESS_TIMEOUTS.git,
+  }).status === 0;
+
+function prepareTree(task, arm, dir) {
+  git(["worktree", "add", "--detach", dir, task.sha]);
+  const present = INSTRUCTION_PATHS.filter(
+    (entry) => git(["ls-tree", "--name-only", arm.ref, entry]) !== "",
+  );
+  git(["checkout", git(["rev-parse", arm.ref]), "--", ...present], dir);
+  if (arm.name === "aa")
+    writeFileSync(
+      path.join(dir, "AGENTS.md"),
+      `${readFileSync(path.join(dir, "AGENTS.md"), "utf8")}\n`,
+    );
+  if (arm.name === "knockout")
+    writeFileSync(
+      path.join(dir, "AGENTS.md"),
+      `${readFileSync(path.join(dir, "AGENTS.md"), "utf8")}${KNOCKOUT_LINE}`,
+    );
+  rmSync(path.join(dir, "evals"), { recursive: true, force: true });
+  symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
+  git(["add", "-A"], dir);
+  git(
+    [
+      "-c",
+      "user.name=agent-eval",
+      "-c",
+      "user.email=agent-eval@localhost",
+      "commit",
+      "-qm",
+      `arm ${arm.name}`,
+      "--allow-empty",
+    ],
+    dir,
+  );
+  return git(["rev-parse", "HEAD"], dir);
+}
+
+function runTrial(task, arm, trial, { model }) {
+  const dir = mkdtempSync(path.join(tmpdir(), `agent-eval-${task.id}-`));
+  try {
+    const start = prepareTree(task, arm, dir);
+    const session = runBounded(
+      "claude",
+      [
+        "-p",
+        task.prompt,
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--permission-mode",
+        "acceptEdits",
+        "--max-turns",
+        MAX_TURNS,
+        "--disallowedTools",
+        "Bash(git push:*)",
+        ...(model ? ["--model", model] : []),
+      ],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        maxBuffer: 256 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
+        timeoutMs: SESSION_TIMEOUT_MS,
+      },
+    );
+    const events = String(session.stdout ?? "")
+      .split("\n")
+      .flatMap((line) => {
+        try {
+          return [JSON.parse(line)];
+        } catch {
+          return [];
+        }
+      });
+    git(["add", "-A"], dir);
+    const changed = git(["diff", "--cached", "--name-only", start], dir)
+      .split("\n")
+      .filter(Boolean);
+    const outcome = {};
+    for (const [file, from] of Object.entries(task.probes.outcome ?? {})) {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      writeFileSync(path.join(dir, file), git(["show", `${from}:${file}`]));
+      outcome[file] = runBounded(path.join(ROOT, "node_modules/.bin/vitest"), ["run", file], {
+        cwd: dir,
+        encoding: "utf8",
+        timeoutMs: SUBPROCESS_TIMEOUTS.regressionTest,
+      }).status;
+    }
+    return {
+      task: task.id,
+      arm: arm.name,
+      ref: arm.ref,
+      trial,
+      model: model ?? "default",
+      ran: events.some((event) => event.type === "assistant"),
+      events,
+      facts: { changed, outcome },
+    };
+  } finally {
+    runBounded("git", ["worktree", "remove", "--force", dir], {
+      cwd: ROOT,
+      timeoutMs: SUBPROCESS_TIMEOUTS.git,
+    });
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function main(args) {
+  const value = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
   const tasks = loadTasks();
-  const problems = validateTasks(tasks, repoNames());
+  const problems = validateTasks(tasks, commitExists);
   if (problems.length > 0) {
-    console.error(problems.join("\n"));
-    process.exit(1);
+    console.error(`agent-evals:\n- ${problems.join("\n- ")}`);
+    return 1;
   }
-  if (argv.includes("--validate")) {
-    console.log(`agent-evals: ${tasks.length} tasks, every expected skill and agent exists.`);
-    return;
+  if (args.includes("--validate")) {
+    console.log(`agent-evals: ${tasks.length} tasks, every commit present.`);
+    return 0;
   }
+  const recorded = value("--recorded");
+  if (recorded) {
+    const recordings = readRecordings(recorded);
+    const { arms, failures } = gradeRecordings(tasks, recordings);
+    if (recordings.some((recording) => recording.synthetic)) {
+      console.log("synthetic recordings: this grades the harness, it measures no instructions");
+    }
+    console.log(armReport(arms, failures));
+    return 0;
+  }
+  if (!args.includes("--run")) {
+    console.error(
+      "Usage: node scripts/agent-evals.mjs --validate | --recorded <dir> | --run base=<ref> [head=<ref>] [aa=<ref>] [knockout=<ref>] [--runs 3] [--task <id>] [--model <id>] [--out <dir>]",
+    );
+    return 2;
+  }
+  const arms = parseArms(args);
   const only = value("--task");
-  const runs = Number(value("--runs", "2"));
   const selected = tasks.filter((task) => !only || task.id === only);
-  if (selected.length === 0) throw new Error(`agent-evals: no task "${only}"`);
-  const results = {};
-  for (const task of selected) {
-    results[task.id] = [];
-    for (let i = 0; i < runs; i += 1) {
-      results[task.id].push(runOnce(task, { model: value("--model") }));
-      console.error(
-        `agent-evals: ${task.id} run ${i + 1}/${runs}: ${results[task.id].at(-1).pass ? "pass" : "FAIL"}`,
-      );
+  const runs = Number(value("--runs", "3"));
+  const out = value("--out", mkdtempSync(path.join(tmpdir(), "agent-evals-")));
+  mkdirSync(out, { recursive: true });
+  for (const arm of arms) {
+    for (const task of selected) {
+      for (let trial = 1; trial <= runs; trial += 1) {
+        const recording = runTrial(task, arm, trial, { model: value("--model") });
+        writeFileSync(
+          path.join(out, `${arm.name}-${task.id}-${trial}.json`),
+          JSON.stringify(recording),
+        );
+        console.error(`agent-evals: ${arm.name} ${task.id} ${trial}/${runs} recorded`);
+      }
     }
   }
-  const model = value("--model");
-  const text = [
-    `claude headless, plan mode, ${MAX_TURNS}-turn cap, ${runs} run(s) per task, model ${model ?? "default"}.`,
-    "",
-    report(selected, results),
-  ].join("\n");
-  console.log(text);
-  const out = value("--out");
-  if (out) writeFileSync(out, `${text}\n`);
+  const { arms: graded, failures } = gradeRecordings(tasks, readRecordings(out));
+  console.log(`recordings: ${out}\n${armReport(graded, failures)}`);
+  return 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (!existsSync(TASKS_FILE)) throw new Error("agent-evals: evals/agents/tasks.json is missing");
-  try {
-    main(process.argv.slice(2));
-  } catch (error) {
-    console.error(error.message);
-    process.exit(1);
-  }
+  process.exit(main(process.argv.slice(2)));
 }

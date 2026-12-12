@@ -75,7 +75,7 @@ async function departure() {
   const epoch = row?.epoch ?? 0;
   const [counter] = await revisions(trip.id);
   // What the page read its rows at.
-  const days = (await meetingWindowsByTrip(db, [trip])).get(trip.id) ?? [];
+  const days = (await meetingWindowsByTrip(db, shop.id, [trip.id])).get(trip.id) ?? [];
   const readAt = {
     erasureEpoch: epoch,
     snapshotRevision: counter?.revision ?? 0,

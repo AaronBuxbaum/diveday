@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
@@ -20,6 +20,7 @@ import {
   workOrderBills,
   workOrders,
 } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
 import { getMonthMoneyDetail } from "./store";
 
@@ -116,6 +117,7 @@ async function paidOrder(
       createdByPersonId: shop.personId,
       bookingId: options.bookingId ?? null,
       status: refundedCents > 0 ? "partly_refunded" : "paid",
+      refundedAt: refundedCents > 0 ? (options.paidAt ?? MID_JUNE) : null,
       currency: "usd",
       totalCents,
       taxCents,
@@ -173,6 +175,7 @@ describe("the month's money by line", () => {
       .update(orders)
       .set({
         status: "partly_refunded",
+        refundedAt: nowDate(),
         amountPaidCents: 5500,
         refundedCents: 5500,
         taxCents: 350,
@@ -636,7 +639,12 @@ describe("package dives the shop still owes", () => {
     const { order } = await soldPackage(db, shop);
     await db
       .update(orders)
-      .set({ status: "refunded", amountPaidCents: 0 })
+      .set({
+        status: "refunded",
+        refundedAt: nowDate(),
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+      })
       .where(eqOrder(order.id));
     const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
     expect(detail.packageDivesOwed).toEqual({ dives: 0, valueCents: 0 });

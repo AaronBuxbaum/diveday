@@ -129,7 +129,7 @@ async function session(
   // Straight to the rows: the crew editor's overlap and instructor refusals
   // are not what these tests are about.
   for (const personId of crew) {
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId });
+    await db.insert(tripAssignments).values({ shopId: shopId, tripId: trip.id, personId });
   }
   return trip;
 }
@@ -197,7 +197,9 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
     expect(staffing.gapTrips).toEqual([
       expect.objectContaining({ tripId: trip.id, ratingUnverified: true }),
     ]);
-    expect(await tripCourseCrewCounts(db, trip.id)).toMatchObject({ instructorCount: 1 });
+    expect(await tripCourseCrewCounts(db, { shopId: trip.shopId, tripId: trip.id })).toMatchObject({
+      instructorCount: 1,
+    });
     await expect(
       createBooking(db, {
         actor: "staff",
@@ -618,7 +620,7 @@ describe("selling and seating keep the roster's claim (H-20260825-staff-credenti
 
     // …and the booking gate, deliberately, has not heard: no
     // `course_unstaffed`, and the seat cap is the roster's.
-    expect(await tripCourseCrewCounts(db, trip.id)).toEqual({
+    expect(await tripCourseCrewCounts(db, { shopId: trip.shopId, tripId: trip.id })).toEqual({
       instructorCount: 1,
       assistantCount: 0,
     });

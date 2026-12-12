@@ -103,6 +103,7 @@ export async function seedHistoryCrew(
         .limit(1);
       if (away) continue;
       await db.insert(tripAssignments).values({
+        shopId,
         tripId: boat.tripId,
         personId: visitor.personId,
         tripRole: visitor.tripRole,

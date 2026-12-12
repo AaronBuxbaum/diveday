@@ -3,6 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openAddAGuest, openTripFromBoard } from "./helpers";
 
+const replyCopy = staffTranslator("en-US")("calls.notice.reply");
+
 /**
  * **"Took a call"** (N-22): the desk phone's answer for a caller with no seat
  * to book, kept at the foot of the shop home's Add a booking panel
@@ -127,9 +129,7 @@ test.describe("took a call", () => {
     // answer the staffer is waiting for.
     const refused = page.locator("details#call");
     await expect(refused).toHaveJSProperty("open", true);
-    await expect(
-      refused.getByText("Take an email or a phone number, or nobody can ring them back."),
-    ).toBeVisible();
+    await expect(refused.getByText(replyCopy)).toBeVisible();
     // The branch the staffer chose survives the refusal: they are not asked to
     // re-read the options with somebody on the line.
     await expect(refused.getByLabel("What they asked about")).toBeVisible();

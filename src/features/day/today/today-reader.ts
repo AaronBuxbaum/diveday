@@ -36,6 +36,7 @@ import { listAgencyCheckableCards } from "@/features/certifications/agency-check
 import { openSnagsForShop } from "@/features/crew-and-boats/boat-snags";
 import { readBoatWork } from "@/features/crew-and-boats/boat-work";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/features/crew-and-boats/divemaster-ratio";
 import { countOpenLostItems } from "@/features/day/lost-items";
 import type { ShopClock } from "@/features/day/shop-clock";
 import { listWorkOrdersNeedingAttention } from "@/features/gear/work-order-follow-up";
@@ -47,10 +48,9 @@ import {
   openUnitsActionText,
   unitsUnconfirmedDetailText,
   unitsUnconfirmedSubjectText,
-} from "@/i18n/today-labels";
+} from "@/i18n/today-office-labels";
 import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { raisedOnTodayBefore } from "@/lib/platform/attempts";

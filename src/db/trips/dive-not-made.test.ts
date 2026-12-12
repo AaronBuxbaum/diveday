@@ -42,7 +42,9 @@ async function departure() {
   const [crew, other] = await listStaff(db, shop.id);
   if (!crew || !other) throw new Error("seeded staff missing");
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: crew.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shop.id, tripId: trip.id, personId: crew.person.id });
   const seat = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,
@@ -109,7 +111,7 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
       .values({ shopId, fullName: "Not Staff" })
       .returning();
     if (!diver) throw new Error("test person insert failed");
-    await db.insert(tripAssignments).values({ tripId, personId: diver.id });
+    await db.insert(tripAssignments).values({ shopId: shopId, tripId, personId: diver.id });
     expect(
       await recordDiveNotMade(db, { shopId, tripId, diveNumber: 2, personId: diver.id }),
     ).toEqual({ ok: false, reason: "not_crew" });

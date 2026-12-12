@@ -37,7 +37,6 @@ export async function getTripMoney(
           live: sql<boolean>`(${seatNotCancelled})`,
           paymentStatus: bookingPayments.status,
           amountCents: bookingPayments.amountCents,
-          paymentCurrency: bookingPayments.currency,
         })
         .from(bookings)
         .leftJoin(
@@ -101,7 +100,6 @@ export async function getTripMoney(
       live: Boolean(seat.live),
       paymentStatus: seat.paymentStatus,
       amountCents: seat.amountCents,
-      paymentCurrency: seat.paymentCurrency,
       owedCents: facts.get(seat.bookingId)?.balanceOwedCents ?? null,
       rentalCents: rental.get(seat.bookingId) ?? 0,
     })),

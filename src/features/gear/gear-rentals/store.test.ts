@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countGearRentalHolders, listGearRentals } from "./store";
@@ -331,6 +332,7 @@ describe("listGearRentals", () => {
         personId: ordered.personId,
         createdByPersonId: ordered.personId,
         status: "paid",
+        paidAt: nowDate(),
         currency: "usd",
         totalCents: 4500,
         stripeAccountId: "acct_rental",
@@ -426,6 +428,7 @@ describe("listGearRentals, counter rentals", () => {
         personId: ana.id,
         createdByPersonId: ana.id,
         status: "paid",
+        paidAt: nowDate(),
         currency: "usd",
         totalCents: 6000,
         stripeAccountId: "acct_counter",

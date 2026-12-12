@@ -25,7 +25,7 @@ import { noticeCode } from "@/lib/platform/staff-notices";
  * for the same reason.
  */
 
-const PAGE = readFileSync(join(__dirname, "page.tsx"), "utf8");
+const PAGE = readFileSync(join(__dirname, "_components", "today", "TodayBody.tsx"), "utf8");
 const ACTIONS = readFileSync(join(__dirname, "actions.ts"), "utf8");
 
 const LOCALES = ["en-US", "es-ES"] as const;

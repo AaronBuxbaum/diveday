@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { type TripRows, tripScheduleDays } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import type { MeetingWindow } from "@/lib/trips/trip-phase";
+import { tripOwnedBy } from "./trip-of-shop";
 
 /**
  * **The real meeting windows of the multi-day runs among these departures**
@@ -17,10 +18,11 @@ import type { MeetingWindow } from "@/lib/trips/trip-phase";
  */
 export async function meetingWindowsByTrip(
   db: DbExecutor,
-  trips: readonly { id: string }[],
+  shopId: string,
+  tripIds: readonly string[],
 ): Promise<Map<string, MeetingWindow[]>> {
   const byTrip = new Map<string, MeetingWindow[]>();
-  if (trips.length === 0) return byTrip;
+  if (tripIds.length === 0) return byTrip;
   const rows = await db
     .select({
       tripId: tripScheduleDays.tripId,
@@ -29,10 +31,7 @@ export async function meetingWindowsByTrip(
     })
     .from(tripScheduleDays)
     .where(
-      inArray(
-        tripScheduleDays.tripId,
-        trips.map((trip) => trip.id),
-      ),
+      and(inArray(tripScheduleDays.tripId, tripIds), tripOwnedBy(tripScheduleDays.tripId, shopId)),
     );
   for (const row of rows) {
     const windows = byTrip.get(row.tripId) ?? [];

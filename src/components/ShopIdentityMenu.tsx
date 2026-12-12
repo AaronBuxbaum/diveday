@@ -197,7 +197,7 @@ export function ShopIdentityMenu({
         // their words on. The rows are not `buttonClass`, whose `rounded-lg`
         // would beat the nested corner in the stylesheet.
         <div
-          className={`absolute top-full left-0 z-10 mt-2 min-w-44 ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+          className={`absolute top-full start-0 z-10 mt-2 min-w-44 ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         >
           <div>
             <GroupLabel className={MENU_TICK_GUTTER}>{copy.language}</GroupLabel>

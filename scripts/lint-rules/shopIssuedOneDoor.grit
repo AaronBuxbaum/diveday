@@ -1,0 +1,6 @@
+language js
+
+`$name` where {
+  $name <: r"^issueShop(?:Specialty|Nitrox)?Certification$",
+  register_diagnostic(span=$name, message="shopIssuedOneDoor: a shop-issued card is written only by a staffer's tap on that student's row of the course session's roster (src/app/shop/[shopSlug]/trips/[id]/course-actions.ts). A trip status change, a roll call closing or any other lifecycle event must never issue a card.", severity="error")
+}

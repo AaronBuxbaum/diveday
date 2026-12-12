@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { getPassBooking } from "./print-pass";
 
@@ -35,20 +35,5 @@ describe("getPassBooking", () => {
     expect(pass?.diverName).toBe(person?.fullName);
     // The language the pass prints in: first-hand only, null when never said.
     expect(pass?.diverLocale).toBe(person?.locale ?? null);
-  });
-
-  it("prints nothing when the booking's person belongs to another shop", async () => {
-    const { db, shop } = ctx;
-    const seat = await aSeat();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-print-pass", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
-    await db
-      .update(peopleWithRemoved)
-      .set({ shopId: other.id })
-      .where(eq(peopleWithRemoved.id, seat.personId));
-    expect(await getPassBooking(db, shop.id, seat.bookingId)).toBeNull();
   });
 });

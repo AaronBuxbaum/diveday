@@ -198,14 +198,13 @@ export async function seedWeeklyRun(
         .filter((member) => !busy.has(member.personId) && onShift.has(member.personId))
         .map((c) => c.personId);
       if (seated.length) {
-        await db.insert(tripAssignments).values(
-          crew
-            .filter((member) => seated.includes(member.personId))
-            .map((member) => ({
-              tripId: trip.id,
-              ...member,
-            })),
-        );
+        await db
+          .insert(tripAssignments)
+          .values(
+            crew
+              .filter((member) => seated.includes(member.personId))
+              .map((member) => ({ shopId: shopId, tripId: trip.id, ...member })),
+          );
       }
       // A Saturday a standing member is out on a longer boat keeps its crew
       // by a relief, the way a shop fills it, rather than sailing short or
@@ -229,6 +228,7 @@ export async function seedWeeklyRun(
             (await crewWithScheduledShifts(db, shopId, days, [relief])).has(relief);
           if (!reliefBusy.has(relief) && reliefOnShift) {
             await db.insert(tripAssignments).values({
+              shopId,
               tripId: trip.id,
               personId: relief,
               tripRole: member.tripRole,

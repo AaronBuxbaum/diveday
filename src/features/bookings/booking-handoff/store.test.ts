@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
@@ -215,7 +215,11 @@ describe("lastGearFor", () => {
     if (!card) throw new Error("card not created");
     await db
       .update(cards)
-      .set({ status: "verified" })
+      .set({
+        reviewedAt: sql`coalesce(reviewed_at, now())`,
+        reviewedByPersonId: sql`coalesce(reviewed_by_person_id, person_id)`,
+        status: "verified",
+      })
       .where(and(eq(cards.kind, "nitrox"), eq(cards.id, card.id)));
     expect(await read()).toEqual({ nitrox: true, rentedKinds: ["bcd", "regulator"] });
   });

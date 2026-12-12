@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
@@ -38,11 +37,11 @@ import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { listTripReadiness } from "./readiness";
 
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /**
@@ -99,7 +98,6 @@ async function seat(
 describe("two limits on one boat", () => {
   it("counts everyone against the boat and only divers against the diver seats", async () => {
     const { db, shop, trip } = await benwood();
-    // Three divers aboard; room for six bodies, four of them diving.
     await limits(db, trip.id, 6, 4);
 
     expect(await seat(db, shop.id, trip.id, "diver")).toMatchObject({ ok: true });
@@ -109,7 +107,6 @@ describe("two limits on one boat", () => {
     });
     expect(await seat(db, shop.id, trip.id, "snorkeler")).toMatchObject({ ok: true });
     expect(await seat(db, shop.id, trip.id, "rider")).toMatchObject({ ok: true });
-    // Six aboard: the boat is full for everybody, and says so as the boat.
     expect(await seat(db, shop.id, trip.id, "rider")).toMatchObject({
       ok: false,
       reason: "trip_full",
@@ -300,6 +297,7 @@ describe("the gates a non-diver is not asked to clear", () => {
         status: "completed",
         signedName: "Guest",
         signedAt: earlier,
+        signatureMethod: "typed_consent",
         completedAt: earlier,
         consentedAt: earlier,
       })
@@ -326,8 +324,6 @@ describe("the gates a non-diver is not asked to clear", () => {
       (candidate) => candidate.booking.id === rider.bookingId,
     );
     expect(row?.readiness.status).toBe("blocked");
-    // Named as a release that lapsed, not one nobody sent, and the fresh link
-    // it asks for is one the shop can actually issue.
     expect(row?.readiness.blockers.map((b) => b.code)).toContain("waiver_lapsed");
     const fresh = await issueWaiverRequest(db, { shopId: shop.id, bookingId: rider.bookingId });
     expect(fresh).toMatchObject({ ok: true });
@@ -388,6 +384,7 @@ describe("the gates a non-diver is not asked to clear", () => {
         status: "completed",
         signedName: "Guest",
         signedAt: now,
+        signatureMethod: "typed_consent",
         completedAt: now,
         consentedAt: now,
       })
@@ -482,6 +479,7 @@ async function heldRelease(
       medicalReviewRequired: true,
       signedName: "Guest",
       signedAt: at,
+      signatureMethod: "typed_consent",
       completedAt: at,
       consentedAt: at,
       ...(hold === "refusal"
@@ -516,6 +514,8 @@ async function openWaterCard(db: AppDb, shopId: string, bookingId: string) {
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,
@@ -663,7 +663,7 @@ describe("setBookingParticipantType", () => {
     await issueWaiverRequest(db, { shopId: shop.id, bookingId: diver.bookingId });
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", medicalReviewRequired: true })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.bookingId, diver.bookingId));
 
     expect(await change(db, ids, diver.bookingId, "snorkeler")).toMatchObject({ ok: true });
@@ -674,9 +674,6 @@ describe("setBookingParticipantType", () => {
   });
 
   it("boards a diver switched to riding past a referral, and the record still says so (H-20261009-rider-snorkeler-medical)", async () => {
-    // A rider is never held on a medical. The change is not silent: the
-    // governing record still reads as held, which is what the roster shows,
-    // and switching back into the water holds the seat again.
     const { db, shop, trip, staff } = await benwood();
     const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: staff.id };
     await limits(db, trip.id, 8, null);
@@ -825,6 +822,8 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,
@@ -980,7 +979,7 @@ describe("what a type change leaves behind", () => {
     await cardOnlyGate(db, shop.id, trip.id);
     await db
       .update(tripsWithDeleted)
-      .set({ priceCents: 12_000, riderPriceCents: 2_500 })
+      .set({ priceCents: 12_000, riderPriceCents: 2_500, snorkelerPriceCents: 4_500 })
       .where(eq(tripsWithDeleted.id, trip.id));
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!rider.ok) throw new Error("rider not seated");

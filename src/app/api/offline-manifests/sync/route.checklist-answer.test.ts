@@ -94,7 +94,9 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
       })
       .returning();
     if (!trip) throw new Error("trip insert failed");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: staffPersonId });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: staffPersonId });
     const [oxygen, flares, radio] = await db
       .insert(preDepartureChecklistItems)
       .values(
@@ -195,7 +197,9 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
       })
       .returning();
     if (!trip) throw new Error("trip insert failed");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: staffPersonId });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: staffPersonId });
     const [item] = await db
       .insert(preDepartureChecklistItems)
       .values({ shopId: shop.id, label: "Erasure checklist oxygen" })

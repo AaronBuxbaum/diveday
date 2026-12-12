@@ -22,7 +22,7 @@ async function reefWithCrew(db: AppDb, shopId: string) {
   if (!reef || !seat || !staff) throw new Error("demo reef trip, seat or staff missing");
   await db
     .insert(tripAssignments)
-    .values({ tripId: reef.id, personId: staff.person.id })
+    .values({ shopId: shopId, tripId: reef.id, personId: staff.person.id })
     .onConflictDoNothing();
   return { tripId: reef.id, bookingId: seat.booking.id, staffId: staff.person.id };
 }

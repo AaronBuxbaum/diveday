@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupByDeparture, sortStationRows, type TodayAction } from "./today";
+import { groupByDeparture, sortStationRows } from "./day-spine";
+import type { TodayAction } from "./today";
 
 const NOW = new Date("2026-07-20T14:00:00Z");
 const boat = (tripId: string, label = "Reef") => ({ tripId, label });

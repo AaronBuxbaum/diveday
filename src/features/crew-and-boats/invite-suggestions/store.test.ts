@@ -17,6 +17,7 @@ import {
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCards } from "@/test/whole-card";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {
   admittedToTrip,
@@ -144,6 +145,8 @@ async function fixture() {
     });
   const card = (personId: string, level: "open_water" | "advanced_open_water") =>
     db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "level",
       shopId: shop.id,
       personId,
@@ -177,6 +180,7 @@ async function fixture() {
       signatureMethod: "typed",
       consentedAt: now,
       signedAt: now,
+      completedAt: now,
       medicalAnswers: { questionnaireId: "rstc", questionnaireVersion: 1, responses: { q1: true } },
       ...extra,
     });
@@ -299,7 +303,6 @@ describe("listInviteSuggestions", () => {
       medicalClearancePhysicianName: "Dr. Imani Hale",
     });
     await referral(cleared.id, {
-      status: "completed",
       completedAt: now,
       medicalClearedAt: now,
       medicalClearedByPersonId: owner.id,
@@ -401,6 +404,8 @@ describe("listInviteSuggestions", () => {
     await card(underLevel.id, "open_water");
     for (const p of [advanced, noDeep, deep]) await card(p.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: deep.id,
       kind: "specialty",
       shopId: shop.id,
       personId: deep.id,
@@ -463,6 +468,9 @@ describe("admittedToTrip", () => {
     await card(underLevel.id, "open_water");
     await card(advanced.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: deletedCard.id,
+      deletionKind: "system" as const,
       kind: "level",
       shopId: shop.id,
       personId: deletedCard.id,
@@ -503,6 +511,8 @@ describe("admittedToTrip", () => {
       requiredSpecialties: ["deep"],
     });
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: advanced.id,
       kind: "specialty",
       shopId: shop.id,
       personId: advanced.id,
@@ -517,6 +527,8 @@ describe("admittedToTrip", () => {
     const referred = await diver("Gate Advanced Referred");
     await card(referred.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: referred.id,
       kind: "specialty",
       shopId: shop.id,
       personId: referred.id,
@@ -531,7 +543,14 @@ describe("admittedToTrip", () => {
       (p) => ({ personId: p.id }),
     );
     const one = async (personId: string) =>
-      (await tripAdmissionFor(db, shop.id, target.id, { id: personId }, false, false)).admitted;
+      (
+        await tripAdmissionFor(db, {
+          shopId: shop.id,
+          trip: { id: target.id, courseId: null },
+          person: { id: personId },
+          identityUnconfirmed: false,
+        })
+      ).admitted;
     const expected = [];
     for (const c of candidates) if (await one(c.personId)) expected.push(c);
     expect(expected.map((c) => c.personId)).toContain(referred.id);
@@ -555,7 +574,16 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const candidates = people.map((p) => ({ personId: p.id }));
     const expected = [];
     for (const c of candidates) {
-      if ((await tripAdmissionFor(db, shopId, tripId, { id: c.personId }, false, false)).admitted) {
+      if (
+        (
+          await tripAdmissionFor(db, {
+            shopId,
+            trip: { id: tripId, courseId: null },
+            person: { id: c.personId },
+            identityUnconfirmed: false,
+          })
+        ).admitted
+      ) {
         expected.push(c);
       }
     }
@@ -569,24 +597,26 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const verified = await diver("Nitrox Verified");
     const pending = await diver("Nitrox Pending");
     const none = await diver("Nitrox None");
-    await db.insert(cards).values([
-      {
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: verified.id,
-        agency: "padi",
-        status: "verified",
-        identifier: "EAN-V",
-      },
-      {
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: pending.id,
-        agency: "padi",
-        status: "pending",
-        identifier: "EAN-P",
-      },
-    ]);
+    await db.insert(cards).values(
+      wholeCards([
+        {
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: verified.id,
+          agency: "padi",
+          status: "verified",
+          identifier: "EAN-V",
+        },
+        {
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: pending.id,
+          agency: "padi",
+          status: "pending",
+          identifier: "EAN-P",
+        },
+      ]),
+    );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
       tripId: target.id,

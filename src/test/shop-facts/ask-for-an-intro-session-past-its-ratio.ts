@@ -82,8 +82,8 @@ export async function askForAnIntroSessionPastItsRatio(
 
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, session.id));
   await db.insert(tripAssignments).values([
-    { tripId: session.id, personId: kept.id },
-    { tripId: session.id, personId: relief.id },
+    { shopId: shopId, tripId: session.id, personId: kept.id },
+    { shopId: shopId, tripId: session.id, personId: relief.id },
   ]);
 
   // One past what a single instructor may take on an intro dive.

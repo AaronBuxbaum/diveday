@@ -44,7 +44,7 @@ Before every push:
    and a clean tree, lint, typecheck, `check:repo`, the `guards` project, `vitest related` over the
    diff, and a replay of what this branch's last red CI run named. **`pnpm verify --push`** (no
    flag) adds the whole unit suite and every Playwright spec the diff reaches. Either ends with
-   what it did not run: say "verify --push --quick green", never "all tests pass locally". A red
+   what it did not run: say "verify --push --quick green". A red
    **Visual capture** shard is a functional failure, not a pixel diff. Background:
    [verifying.md](../../../docs/agents/verifying.md#the-pre-push-gate).
 7. **One push per round.** Commit as often as you like; push once per round, because each push

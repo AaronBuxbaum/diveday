@@ -1,43 +1,31 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/EmptyState";
-import { JsonLd } from "@/components/JsonLd";
 import { ShopReviews } from "@/components/ShopReviews";
-import { PAGE_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { type AppDb, getDb } from "@/db/client";
-import { listRunningPublicSeries, type pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
-import { listPublishedShopReviews } from "@/features/after-the-dive/reviews";
+import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
+import { getDb } from "@/db/client";
+import { listRunningPublicSeries } from "@/db/trips/trips";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { listPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
-import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
-import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
-import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
-import {
-  publicAvailabilityPath,
-  publicCoursesPath,
-  publicSchedulePath,
-} from "@/lib/public-site/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
-import { absoluteUrl, scheduleJsonLd } from "@/lib/public-site/structured-data";
+import { publicCoursesPath } from "@/lib/public-site/public-routes";
 import { monthKey, monthLabel, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
-import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { ClassroomRequest } from "./_components/ClassroomRequest";
 import { identityBand, monthRailSides } from "./_components/identity-band";
 import { MonthControls } from "./_components/MonthControls";
-import { MoreWaysRows } from "./_components/MoreWaysRows";
+import { MoreWaysSection } from "./_components/MoreWaysSection";
 import { NextBoatCard } from "./_components/NextBoatCard";
 import { OffSeasonPanel } from "./_components/OffSeasonPanel";
 import { PromotedDateAsk, seriesHorizonLines, viewsBoardsEnd } from "./_components/PromotedDateAsk";
 import { ScheduleFilterBar } from "./_components/ScheduleFilterBar";
 import { SchedulePagerRow } from "./_components/SchedulePagerRow";
 import { SchedulePaperSheet, scheduleSheetEmpty } from "./_components/SchedulePaperSheet";
+import { ScheduleReviewsSection } from "./_components/ScheduleReviewsSection";
 import { ScheduleShelves } from "./_components/ScheduleShelves";
 import { ShopfrontCounts } from "./_components/ShopfrontCounts";
 import { ShopPick } from "./_components/ShopPick";
@@ -61,43 +49,12 @@ import {
   scheduleViewLinks,
   scheduleZoneLine,
 } from "./_components/schedule-view";
-import { SHOP_MAIN_CLASS } from "./_components/shop-main";
+import { SECTION_GAP, SHOP_MAIN_CLASS } from "./_components/shop-main";
 import { WeekLedger } from "./_components/WeekLedger";
 // Request reads stream inside the loading boundary (ADR 20260804-instant-navigation).
 export const instant = true;
 
-/** One gap between the storefront's sections; `loading.tsx` opens its week at the same 48px. */
-const SECTION_GAP = "mt-12";
-
-/**
- * Per-shop title, description, and canonical URL. The embed surface points its
- * canonical at the standalone page: the same departures rendered at two URLs is
- * exactly the duplication a canonical exists to resolve (docs ADR
- * 20260729-booking-page-structured-data).
- */
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ shopSlug: string }>;
-}): Promise<Metadata> {
-  const { shopSlug } = await params;
-  const shop = await shopBySlugCached(shopSlug);
-  if (!shop) return { title: "Schedule — DiveDay" };
-  const { t } = await requestTranslator(shop.defaultLocale);
-  const description = shop.description ?? shop.tagline ?? t("schedule.diverDescription");
-  return {
-    title: `Dive schedule — ${shop.name}`,
-    description,
-    alternates: { canonical: publicSchedulePath(shop.slug) },
-    robots: shopSearchListingRobots(shop),
-    openGraph: {
-      ...openGraphSite,
-      title: `Dive schedule — ${shop.name}`,
-      description,
-      url: publicSchedulePath(shop.slug),
-    },
-  };
-}
+export { scheduleMetadata as generateMetadata } from "./_components/schedule-metadata";
 
 /**
  * The public, embeddable dive schedule and root of a shop's diver namespace.
@@ -224,14 +181,6 @@ export default async function SchedulePage({
     ? seriesHorizonLines(t, locale, await listRunningPublicSeries(db, shop.id, now))
     : [];
 
-  // Structured data describes the canonical standalone page only — see
-  // generateMetadata above. The graph's `aggregateRating` and `review` items
-  // both need the review fetch, which streams in with the reviews section
-  // below (<ScheduleReviewsSection>) rather than blocking here — it renders
-  // the JsonLd script tag alongside the reviews it describes. Reviews only
-  // ever come from that page's own top-level call: they're the same rows
-  // `<ShopReviews>` renders directly beneath it, never threaded into a
-  // per-trip Event's organizer.
   const { dayKeyOf, whenWord } = scheduleDayWords(now, locale, tz);
 
   const weekRows = weekLedgerRows({
@@ -376,14 +325,6 @@ export default async function SchedulePage({
             t={t}
           />
 
-          {/* **The terminal state, now only inside the frame.** On the page
-              itself an empty board is the off-season card above plus the
-              composer below it (N-45) — a heading, a dashed box and a "check
-              back soon" underneath that card would be the same news three times,
-              and the middle one is the sentence that reads as a shop which has
-              stopped. The widget keeps it: `embed/calendar` renders neither of those
-              two, and a blank iframe on a shop's own website says nothing at
-              all. The list renders on `showsWeekLedger`, which the pager's margin reads. */}
           {showsWeekLedger ? (
             <WeekLedger
               rows={weekRows}
@@ -398,15 +339,6 @@ export default async function SchedulePage({
           )}
         </div>
       ) : null}
-      {/* No pager in the frame either. "Show later departures" is the same
-          nested navigation the fixed height caused — a second page loaded
-          inside somebody else's site — and the widget already offers the way
-          out to the real schedule below. Under the week's list
-          the row takes `WEEK_LEDGER_FOLLOWER_CLASS`: the list hands its last
-          row's 16px (20px) of hover room back below itself, and this row
-          takes it into its margin, so it still sits 20px under that row's
-          box. Under an empty state (a month or a filter with nothing in it)
-          no room is handed back. */}
       {cursors.nextCursor || after || before || explicitMonth ? (
         <SchedulePagerRow
           pager={pager}
@@ -426,13 +358,6 @@ export default async function SchedulePage({
         className={SECTION_GAP}
       />
       <ScheduleShelves {...shelfProps} only={leadsCourses ? "rest" : undefined} />
-      {/* Reviews are a full-page, diver-facing signal: the embed stays a compact booking widget
-          (docs ADR 20260726-schedule-embed), and staff moderate from /shop/[shopSlug]/reviews
-          rather than reading them here. The published-review list streams in behind the shell and
-          trip list instead of gating them; the
-          section also carries the page's structured-data script tag, since its `review` items
-          come from the same fetch. The aggregate is already in hand — it belongs to the hero now,
-          and is handed down here rather than read a second time. */}
       <Suspense fallback={<ShopReviews pending className={SECTION_GAP} />}>
         <ScheduleReviewsSection
           db={db}
@@ -445,139 +370,18 @@ export default async function SchedulePage({
           t={t}
         />
       </Suspense>
-      {/* **The three asks under the board, as one object.**
-
-          Everything here answers the same question — "the schedule above did
-          not have what I need" — so they are one group of rows rather than
-          three cards stacked down the page. They had drifted into three: three
-          top margins, three heading sizes (one of them as loud as this page's
-          `h1`, one not a heading element at all), and no chevron on any of
-          them, since `display: flex` on a `<summary>` suppresses the UA's own
-          triangle. A reader arriving at the bottom of the schedule saw three
-          unrelated boxes of empty space and no sign that any of them opened.
-
-          Ordered by how close each one is to the schedule the reader has just
-          read past: ask for a date that is not on the board, then be told when
-          a seat goes cheap, then — a different errand entirely — recover the
-          link to a booking already made.
-
-          The Client Components on this page that read copy sit under one
-          provider, so the diver bundle crosses to the browser once, for the
-          namespaces those components need and no more. */}
-      {/* The group stands down entirely when nothing is left in it: a shop
-          that has never run a departure offers neither the deal list nor the
-          find-my-link door, and on a quiet board the date request has moved
-          above — which between them can empty the list under the heading. */}
-      {everHadDeparture || (!quiet.quiet && shop.dateRequestsEnabled) ? (
-        <section aria-labelledby="more-ways-heading" className={SECTION_GAP}>
-          <h2 id="more-ways-heading" className={`font-brand-display ${SECTION_TITLE_CLASS}`}>
-            {t("schedule.moreWaysHeading")}
-          </h2>
-          <DiverIntlProvider
-            locale={locale}
-            timeZone={tz}
-            // `course` is where the diver-facing certification-level words live
-            // (`DIVER_CERTIFICATION_LEVEL_KEYS`), shared with the public course
-            // pages — `DiveDeclarationFields` inside the deal-list form reads them.
-            namespaces={["lastMinute", "findMyBooking", "inquiry", "common", "course"]}
-          >
-            <MoreWaysRows
-              shopSlug={shopSlug}
-              quiet={quiet.quiet}
-              promotedAsk={runningLines.length > 0}
-              switches={shop}
-              everHadDeparture={everHadDeparture}
-              t={t}
-            />
-          </DiverIntlProvider>
-        </section>
-      ) : null}
+      <MoreWaysSection
+        shop={shop}
+        shopSlug={shopSlug}
+        quiet={quiet.quiet}
+        promotedAsk={runningLines.length > 0}
+        everHadDeparture={everHadDeparture}
+        locale={locale}
+        tz={tz}
+        t={t}
+      />
       {/* "Our year" and the safety record: the shop's own counts, last, each only with its yes. */}
       <ShopfrontCounts shop={shop} locale={locale} t={t} className={SECTION_GAP} />
     </main>
-  );
-}
-
-/**
- * The review aggregate and published-review list, isolated behind its
- * `<Suspense>` boundary above — the slowest of the page's independent reads,
- * now free to stream in behind the shell and trip list rather than gate them.
- * Also carries the page's structured-data script tag: its `aggregateRating`
- * and `review` items both come from this same fetch, so one read serves all
- * three rather than three.
- */
-async function ScheduleReviewsSection({
-  db,
-  shop,
-  aggregate,
-  upcoming,
-  origin,
-  locale,
-  tz,
-  t,
-}: {
-  db: AppDb;
-  shop: NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
-  /** Read once, at the top of the page, for the hero's rating line. */
-  aggregate: ReviewAggregate;
-  upcoming: Awaited<ReturnType<typeof pagedUpcomingTripsWithCounts>>["trips"];
-  origin: string | null;
-  locale: string;
-  tz: string;
-  t: DiverTranslator;
-}) {
-  // Off, no review is listed and none rides in the structured data; the
-  // schedule's own events still do.
-  const reviews = shop.reviewsEnabled ? await listPublishedShopReviews(db, shop.id) : [];
-  const structuredData = scheduleJsonLd(
-    shop,
-    upcoming.map((trip) => ({
-      id: trip.id,
-      title: trip.title,
-      description: trip.description,
-      startsAt: trip.startsAt,
-      endsAt: trip.endsAt,
-      capacity: trip.capacity,
-      booked: trip.booked,
-      priceCents: perDiverBookingPriceCents(trip, trip.course),
-      diveSiteName: trip.diveSite?.name ?? null,
-      conditionsHold: trip.conditionsHold,
-    })),
-    origin,
-    aggregate,
-    reviews.flatMap((review) =>
-      review.comment
-        ? [
-            {
-              reviewer: review.reviewer,
-              rating: review.rating,
-              comment: review.comment,
-              divedAt: review.divedAt,
-            },
-          ]
-        : [],
-    ),
-    {
-      // The agent-facing availability document — named only
-      // while the shop is listed; an opted-out shop's document is a 404, and
-      // a graph that pointed at one would be publishing a broken link.
-      availabilityUrl: shop.searchListingOptOutAt
-        ? null
-        : absoluteUrl(origin, publicAvailabilityPath(shop.slug)),
-    },
-  );
-  return (
-    <>
-      <JsonLd data={structuredData} />
-      <ShopReviews
-        className={SECTION_GAP}
-        aggregate={aggregate}
-        reviews={reviews}
-        shopSlug={shop.slug}
-        locale={locale}
-        timezone={tz}
-        t={t}
-      />
-    </>
   );
 }

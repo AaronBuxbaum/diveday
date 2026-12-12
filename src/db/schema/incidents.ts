@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -19,7 +20,7 @@ import {
   INCIDENT_SEVERITIES,
 } from "@/lib/safety/incident-reports";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey, type TableExtras } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { tripsWithDeleted } from "./trips";
@@ -221,7 +222,7 @@ export const incidentReports = pgTable(
     /** Who discarded the draft, named beside it on the departure log. */
     deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
   },
-  (table) => [
+  (table): TableExtras => [
     index("incident_reports_shop_trip_idx")
       .on(table.shopId, table.tripId, table.createdAt)
       .where(sql`${table.deletedAt} is null`),
@@ -297,6 +298,15 @@ export const incidentReports = pgTable(
           or (${table.emergencyServicesCalled} is false and ${table.oxygenGiven} is false))
       )`,
     ),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.filedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.missingAlertRaisedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.missingFoundByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.diveSiteId, diveSites),
+    sameShopKey(table.shopId, table.missingSubjectRowId, incidentReportPeople),
+    uniqueIndex("incident_reports_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -322,7 +332,7 @@ export const incidentReportPeople = pgTable(
     involvement: incidentInvolvement("involvement").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
-  (table) => [
+  (table): TableExtras => [
     index("incident_report_people_report_idx").on(table.reportId, table.createdAt),
     index("incident_report_people_booking_idx").on(table.bookingId),
     // The people FK, which erasure and a merge check against every row.
@@ -337,6 +347,10 @@ export const incidentReportPeople = pgTable(
       "incident_report_people_outsider_name_length",
       sql`${table.outsiderName} is null or length(${table.outsiderName}) <= 200`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.reportId, incidentReports),
+    uniqueIndex("incident_report_people_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
 
@@ -361,5 +375,7 @@ export const incidentReportAddenda = pgTable(
     index("incident_report_addenda_report_idx").on(table.reportId, table.createdAt),
     check("incident_report_addenda_body_not_blank", sql`length(trim(${table.body})) > 0`),
     check("incident_report_addenda_body_length", sql`length(${table.body}) <= 5000`),
+    sameShopKey(table.shopId, table.authorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.reportId, incidentReports),
   ],
 );

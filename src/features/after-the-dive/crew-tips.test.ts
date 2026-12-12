@@ -107,11 +107,11 @@ describe("crewTipShare", () => {
       deletedAt: new Date("2026-10-07T00:00:00Z"),
     });
     await db.insert(tripAssignments).values([
-      { tripId: monday.id, personId: ana.id },
-      { tripId: friday.id, personId: ana.id },
-      { tripId: lastWeek.id, personId: ana.id },
-      { tripId: deleted.id, personId: ana.id },
-      { tripId: friday.id, personId: ben.id },
+      { shopId: shop.id, tripId: monday.id, personId: ana.id },
+      { shopId: shop.id, tripId: friday.id, personId: ana.id },
+      { shopId: shop.id, tripId: lastWeek.id, personId: ana.id },
+      { shopId: shop.id, tripId: deleted.id, personId: ana.id },
+      { shopId: shop.id, tripId: friday.id, personId: ben.id },
     ]);
     await tipOn(db, shop.id, monday.id, 8_000);
     await tipOn(db, shop.id, friday.id, 6_000);
@@ -142,10 +142,10 @@ describe("crewTipShare", () => {
       startsAt: "2026-10-07T13:00:00Z",
     });
     await db.insert(tripAssignments).values([
-      { tripId: shared.id, personId: ana.id },
-      { tripId: shared.id, personId: ben.id },
-      { tripId: shared.id, personId: cai.id },
-      { tripId: others.id, personId: ben.id },
+      { shopId: shop.id, tripId: shared.id, personId: ana.id },
+      { shopId: shop.id, tripId: shared.id, personId: ben.id },
+      { shopId: shop.id, tripId: shared.id, personId: cai.id },
+      { shopId: shop.id, tripId: others.id, personId: ben.id },
     ]);
     await tipOn(db, shop.id, shared.id, 10_000);
     await tipOn(db, shop.id, others.id, 7_700);
@@ -236,9 +236,13 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
       startsAt: "2026-10-06T13:00:00Z",
     });
     for (const trip of [logged, planned, september, stillOut, deleted]) {
-      await db.insert(tripAssignments).values({ tripId: trip.id, personId: keiko.id });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: trip.id, personId: keiko.id });
     }
-    await db.insert(tripAssignments).values({ tripId: notHers.id, personId: other.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: notHers.id, personId: other.id });
     await db.insert(tripDives).values([
       { tripId: logged.id, diveNumber: 1 },
       { tripId: logged.id, diveNumber: 2 },
@@ -285,7 +289,9 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
         .update(tripsWithDeleted)
         .set(calledOffColumns())
         .where(eq(tripsWithDeleted.id, trip.id));
-      await db.insert(tripAssignments).values({ tripId: trip.id, personId: keiko.id });
+      await db
+        .insert(tripAssignments)
+        .values({ shopId: shop.id, tripId: trip.id, personId: keiko.id });
       await db.insert(tripDives).values([
         { tripId: trip.id, diveNumber: 1 },
         { tripId: trip.id, diveNumber: 2 },
@@ -313,7 +319,9 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
     const shop = await bareShop(db);
     const keiko = await person(db, shop.id, "Keiko Tanaka");
     const reef = await departure(db, shop.id, { title: "Reef", startsAt: "2026-10-03T13:00:00Z" });
-    await db.insert(tripAssignments).values({ tripId: reef.id, personId: keiko.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: reef.id, personId: keiko.id });
     await db.insert(tripDives).values([
       { tripId: reef.id, diveNumber: 1 },
       { tripId: reef.id, diveNumber: 2 },
@@ -343,7 +351,9 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
       })
       .returning();
     if (!trip) throw new Error("trip insert failed");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: keiko.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: keiko.id });
     await db.insert(tripScheduleDays).values(
       [7, 8, 9].map((day, index) => ({
         tripId: trip.id,

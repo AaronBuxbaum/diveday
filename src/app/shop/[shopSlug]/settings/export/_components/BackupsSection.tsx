@@ -272,7 +272,7 @@ export function BackupsSection({
         </SectionCard>
 
         <SectionCard padding="lg" titleAs="h3" title={t("backup.how.heading")}>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+          <ul className="list-disc space-y-1 ps-5 text-sm text-muted">
             <li>{t("backup.how.weekly")}</li>
             <li>{t("backup.how.contents")}</li>
             <li>{t("backup.how.failures")}</li>

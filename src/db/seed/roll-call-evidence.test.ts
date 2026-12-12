@@ -101,7 +101,9 @@ describe("fixture evidence authorship", () => {
       origin: "waitlist",
       roles: ["captain"],
     });
-    await counted.db.insert(tripAssignments).values({ tripId: trip.id, personId: captain.id });
+    await counted.db
+      .insert(tripAssignments)
+      .values({ shopId: counted.shop.id, tripId: trip.id, personId: captain.id });
     counted.reset();
     const rows = await seedRollCallEvidence(counted.db, [
       {
@@ -143,7 +145,9 @@ describe("fixture evidence authorship", () => {
       origin: "waitlist",
       roles: ["captain"],
     });
-    await counted.db.insert(tripAssignments).values({ tripId: trip.id, personId: recorder.id });
+    await counted.db
+      .insert(tripAssignments)
+      .values({ shopId: counted.shop.id, tripId: trip.id, personId: recorder.id });
     const events: SeedRollCallEvidenceInput[] = [];
     for (let index = 0; index < 25; index++) {
       const person = await createPerson(counted.db, {
@@ -202,7 +206,9 @@ describe("fixture evidence authorship", () => {
         });
         let subject: Pick<SeedRollCallEvidenceInput, "bookingId" | "crewPersonId" | "subjectKind">;
         if (role === "crew") {
-          await db.insert(tripAssignments).values({ tripId: reef.id, personId: person.id });
+          await db
+            .insert(tripAssignments)
+            .values({ shopId: shop.id, tripId: reef.id, personId: person.id });
           subject = { bookingId: null, crewPersonId: person.id, subjectKind: "crew" };
         } else {
           const [seat] = await db
@@ -354,7 +360,9 @@ describe("fixture evidence authorship", () => {
               roles: role === "crew" ? ["captain"] : ["diver"],
             });
             if (role === "crew") {
-              await db.insert(tripAssignments).values({ tripId: reef.id, personId: person.id });
+              await db
+                .insert(tripAssignments)
+                .values({ shopId: base.shopId, tripId: reef.id, personId: person.id });
               Object.assign(common, { crewPersonId: person.id });
             } else {
               const [seat] = await db

@@ -19,6 +19,7 @@
 - **Conservation note** — a shop's own prose about its conservation practice at one dive site.
   The shop's words, in the shop's language, alongside the rest of the briefing — not a code and
   not a claim DiveDay renders on the shop's behalf.
+  ADRs [20260826-conservation-notes-and-commitments](../../architecture/decisions/20260826-conservation-notes-and-commitments.md), [20260826-shop-stated-conservation](../../architecture/decisions/20260826-shop-stated-conservation.md).
 - **Lens** — the shop's own word for a kind of day ("Easygoing reef", "After dark", "First time
   back in a while"), called a **trip tag** on every screen (the Trip tags register, beside dive sites), written once in `trip_lenses` and hung on a departure by `trips.lens_id`. It
   is **shop prose**, like a site briefing and unlike the marine-life catalog: DiveDay never translates it, and the whole value is that the schedule sounds like the

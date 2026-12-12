@@ -158,7 +158,9 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       .returning({ id: tripsWithDeleted.id });
     if (!shopTrip || !otherTrip) throw new Error("fixture insert failed");
     const occurredAt = new Date("2026-10-20T12:00:00.000Z");
-    await db.insert(tripAssignments).values({ tripId: shopTrip.id, personId: owner.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: shopTrip.id, personId: owner.id });
     for (const note of [
       "Last saw Bob with Rose Chen at the stern.",
       "Adaeze checked the oxygen bank before departure.",

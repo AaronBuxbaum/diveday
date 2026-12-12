@@ -9,11 +9,12 @@ import {
   gearReservations,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { wholeCard } from "@/test/whole-card";
 import { createCounterRental } from "./gear-counter-rentals";
 
 /** A setup reservation: a hand pick whose staffer already said "Assign anyway". */
@@ -39,15 +40,7 @@ const TODAY = "2099-08-31";
 
 async function counterShop(db: AppDb, people_: number) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `Counter Race Divers ${suffix}`,
-      slug: `counter-race-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, `counter-race-${suffix}`);
   const item = await createGearItem(db, { shopId: shop.id, kind: "bcd", label: "BCD #1" });
   if (!item.ok) throw new Error(`gear item refused: ${item.reason}`);
   const personIds: string[] = [];
@@ -60,15 +53,17 @@ async function counterShop(db: AppDb, people_: number) {
     await db.insert(personRoles).values({ personId: row.id, role: "diver" });
     // A BCD is life support: each walk-in carries a verified card, so the race
     // is about the unit and never about the card rule.
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: row.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: `OW-${suffix}-${i}`,
-      status: "verified",
-    });
+    await db.insert(cards).values(
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: row.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `OW-${suffix}-${i}`,
+        status: "verified",
+      }),
+    );
     personIds.push(row.id);
   }
   return { shopId: shop.id, gearItemId: item.item.id, personIds };

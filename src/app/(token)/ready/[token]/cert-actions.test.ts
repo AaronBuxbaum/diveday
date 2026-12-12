@@ -7,6 +7,7 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
@@ -72,7 +73,10 @@ async function seat() {
   for (const kind of ["level", "nitrox", "specialty"] as const) {
     await db
       .update(cards)
-      .set({ deletedAt: at })
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: at,
+      })
       .where(
         and(eq(cards.kind, kind), eq(cards.shopId, shop.id), eq(cards.personId, row.personId)),
       );
@@ -204,6 +208,7 @@ describe("showCertificationAtCheckInFromReady", () => {
     expect(data?.detail.readiness.status).not.toBe("ready");
     expect(
       await reviewCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: live[0].id,
         status: "verified",

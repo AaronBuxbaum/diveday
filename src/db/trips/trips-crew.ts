@@ -643,14 +643,6 @@ export async function setTripCrew(
       // `null` clears it.
       return specified === undefined ? (existingRoles.get(personId) ?? null) : specified;
     };
-    // Nobody with roll-call history on this trip can be dropped from it. The
-    // divers' analogue has always been there (`deleteTrip` refuses
-    // `already_sailed` when roll-call events exist); crew had none, so one
-    // whole-crew edit that omitted a person who had been recorded as *not back
-    // aboard* deleted their assignment, dropped them off the manifest, and
-    // flipped the checkpoint to complete while their event rows sat unread
-    // . They stay on the crew list, and their count stays
-    // open, until a human resolves it.
     const dropped = [...existingRoles.keys()].filter((personId) => !valid.includes(personId));
     if (
       dropped.length > 0 &&
@@ -763,6 +755,7 @@ export async function setTripCrew(
           const preservePlan =
             kept && prior && !changedPeople.includes(prior.trainingPlanInstructorPersonId ?? "");
           return {
+            shopId,
             tripId,
             personId,
             ...(prior ? { offlineIncarnation: prior.offlineIncarnation } : {}),
@@ -902,6 +895,7 @@ export async function seatStandingCrew(
   }
   await tx.insert(tripAssignments).values(
     seated.map((member) => ({
+      shopId: input.shopId,
       tripId: input.tripId,
       personId: member.personId,
       tripRole: member.tripRole,
@@ -1220,6 +1214,7 @@ export async function changeTripCrewOutcome(
         );
       }
       const insert = tx.insert(tripAssignments).values({
+        shopId,
         tripId,
         personId: change.personId,
         tripRole: change.tripRole ?? null,
@@ -1459,6 +1454,7 @@ export async function moveTripCrewMember(
     // Onto the second, in the same job.
     await invalidateTrainingPlansForCrewChange(tx, shopId, to.id, [personId]);
     await tx.insert(tripAssignments).values({
+      shopId,
       tripId: to.id,
       personId,
       tripRole: moving.tripRole,

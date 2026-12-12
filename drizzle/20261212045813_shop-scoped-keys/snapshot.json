@@ -1,0 +1,5644 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b2662443-dece-49f6-b7a1-7fbcb0130ce6",
+  "prevIds": [
+    "71cb1046-ae08-4e1f-ba7d-ed0364ffa9c7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "account_sessions",
+        "account_sessions_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.account_sessions_shop_id_id_unique",
+        "n|idx|public.account_sessions_shop_id_id_unique",
+        "e|idx|public.account_sessions_shop_id_id_unique",
+        "n|rel|public.account_sessions_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.account_sessions",
+        "n|sch|public",
+        "n|col|public.account_sessions.shop_id",
+        "n|col|public.account_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "claude_usage",
+        "claude_usage_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.claude_usage_shop_id_id_unique",
+        "n|idx|public.claude_usage_shop_id_id_unique",
+        "e|idx|public.claude_usage_shop_id_id_unique",
+        "n|rel|public.claude_usage_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.claude_usage",
+        "n|sch|public",
+        "n|col|public.claude_usage.shop_id",
+        "n|col|public.claude_usage.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cards",
+        "cards_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.cards_shop_id_id_unique",
+        "n|idx|public.cards_shop_id_id_unique",
+        "e|idx|public.cards_shop_id_id_unique",
+        "n|rel|public.cards_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.shop_id",
+        "n|col|public.cards.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "computer_dives",
+        "computer_dives_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.computer_dives_shop_id_id_unique",
+        "n|idx|public.computer_dives_shop_id_id_unique",
+        "e|idx|public.computer_dives_shop_id_id_unique",
+        "n|rel|public.computer_dives_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.computer_dives",
+        "n|sch|public",
+        "n|col|public.computer_dives.shop_id",
+        "n|col|public.computer_dives.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "computer_import_batches",
+        "computer_import_batches_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.computer_import_batches_shop_id_id_unique",
+        "n|idx|public.computer_import_batches_shop_id_id_unique",
+        "e|idx|public.computer_import_batches_shop_id_id_unique",
+        "n|rel|public.computer_import_batches_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.computer_import_batches",
+        "n|sch|public",
+        "n|col|public.computer_import_batches.shop_id",
+        "n|col|public.computer_import_batches.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_form_versions",
+        "course_form_versions_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.course_form_versions_shop_id_id_unique",
+        "n|idx|public.course_form_versions_shop_id_id_unique",
+        "e|idx|public.course_form_versions_shop_id_id_unique",
+        "n|rel|public.course_form_versions_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_versions",
+        "n|sch|public",
+        "n|col|public.course_form_versions.shop_id",
+        "n|col|public.course_form_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_forms",
+        "course_forms_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.course_forms_shop_id_id_unique",
+        "n|idx|public.course_forms_shop_id_id_unique",
+        "e|idx|public.course_forms_shop_id_id_unique",
+        "n|rel|public.course_forms_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.course_forms",
+        "n|sch|public",
+        "n|col|public.course_forms.shop_id",
+        "n|col|public.course_forms.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "courses",
+        "courses_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.courses_shop_id_id_unique",
+        "n|idx|public.courses_shop_id_id_unique",
+        "e|idx|public.courses_shop_id_id_unique",
+        "n|rel|public.courses_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "staff_credentials",
+        "staff_credentials_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.staff_credentials_shop_id_id_unique",
+        "n|idx|public.staff_credentials_shop_id_id_unique",
+        "e|idx|public.staff_credentials_shop_id_id_unique",
+        "n|rel|public.staff_credentials_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.staff_credentials",
+        "n|sch|public",
+        "n|col|public.staff_credentials.shop_id",
+        "n|col|public.staff_credentials.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "pre_departure_checklist_items",
+        "pre_departure_checklist_items_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.pre_departure_checklist_items_shop_id_id_unique",
+        "n|idx|public.pre_departure_checklist_items_shop_id_id_unique",
+        "e|idx|public.pre_departure_checklist_items_shop_id_id_unique",
+        "n|rel|public.pre_departure_checklist_items_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.pre_departure_checklist_items",
+        "n|sch|public",
+        "n|col|public.pre_departure_checklist_items.shop_id",
+        "n|col|public.pre_departure_checklist_items.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "roll_call_events",
+        "roll_call_events_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.roll_call_events_shop_id_id_unique",
+        "n|idx|public.roll_call_events_shop_id_id_unique",
+        "e|idx|public.roll_call_events_shop_id_id_unique",
+        "n|rel|public.roll_call_events_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.roll_call_events",
+        "n|sch|public",
+        "n|col|public.roll_call_events.shop_id",
+        "n|col|public.roll_call_events.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dive_sites",
+        "dive_sites_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.dive_sites_shop_id_id_unique",
+        "n|idx|public.dive_sites_shop_id_id_unique",
+        "e|idx|public.dive_sites_shop_id_id_unique",
+        "n|rel|public.dive_sites_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "gear_items",
+        "gear_items_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.gear_items_shop_id_id_unique",
+        "n|idx|public.gear_items_shop_id_id_unique",
+        "e|idx|public.gear_items_shop_id_id_unique",
+        "n|rel|public.gear_items_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incident_report_people",
+        "incident_report_people_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.incident_report_people_shop_id_id_unique",
+        "n|idx|public.incident_report_people_shop_id_id_unique",
+        "e|idx|public.incident_report_people_shop_id_id_unique",
+        "n|rel|public.incident_report_people_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.incident_report_people",
+        "n|sch|public",
+        "n|col|public.incident_report_people.shop_id",
+        "n|col|public.incident_report_people.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incident_reports",
+        "incident_reports_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.incident_reports_shop_id_id_unique",
+        "n|idx|public.incident_reports_shop_id_id_unique",
+        "e|idx|public.incident_reports_shop_id_id_unique",
+        "n|rel|public.incident_reports_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "integration_events",
+        "integration_events_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.integration_events_shop_id_id_unique",
+        "n|idx|public.integration_events_shop_id_id_unique",
+        "e|idx|public.integration_events_shop_id_id_unique",
+        "n|rel|public.integration_events_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.integration_events",
+        "n|sch|public",
+        "n|col|public.integration_events.shop_id",
+        "n|col|public.integration_events.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shop_integrations",
+        "shop_integrations_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.shop_integrations_shop_id_id_unique",
+        "n|idx|public.shop_integrations_shop_id_id_unique",
+        "e|idx|public.shop_integrations_shop_id_id_unique",
+        "n|rel|public.shop_integrations_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.shop_integrations",
+        "n|sch|public",
+        "n|col|public.shop_integrations.shop_id",
+        "n|col|public.shop_integrations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "inbound_messages",
+        "inbound_messages_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.inbound_messages_shop_id_id_unique",
+        "n|idx|public.inbound_messages_shop_id_id_unique",
+        "e|idx|public.inbound_messages_shop_id_id_unique",
+        "n|rel|public.inbound_messages_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.inbound_messages",
+        "n|sch|public",
+        "n|col|public.inbound_messages.shop_id",
+        "n|col|public.inbound_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "notification_deliveries",
+        "notification_deliveries_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.notification_deliveries_shop_id_id_unique",
+        "n|idx|public.notification_deliveries_shop_id_id_unique",
+        "e|idx|public.notification_deliveries_shop_id_id_unique",
+        "n|rel|public.notification_deliveries_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.notification_deliveries",
+        "n|sch|public",
+        "n|col|public.notification_deliveries.shop_id",
+        "n|col|public.notification_deliveries.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "booking_checkouts",
+        "booking_checkouts_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.booking_checkouts_shop_id_id_unique",
+        "n|idx|public.booking_checkouts_shop_id_id_unique",
+        "e|idx|public.booking_checkouts_shop_id_id_unique",
+        "n|rel|public.booking_checkouts_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deals",
+        "deals_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.deals_shop_id_id_unique",
+        "n|idx|public.deals_shop_id_id_unique",
+        "e|idx|public.deals_shop_id_id_unique",
+        "n|rel|public.deals_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.deals",
+        "n|sch|public",
+        "n|col|public.deals.shop_id",
+        "n|col|public.deals.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dive_packages",
+        "dive_packages_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.dive_packages_shop_id_id_unique",
+        "n|idx|public.dive_packages_shop_id_id_unique",
+        "e|idx|public.dive_packages_shop_id_id_unique",
+        "n|rel|public.dive_packages_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.dive_packages",
+        "n|sch|public",
+        "n|col|public.dive_packages.shop_id",
+        "n|col|public.dive_packages.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.orders_shop_id_id_unique",
+        "n|idx|public.orders_shop_id_id_unique",
+        "e|idx|public.orders_shop_id_id_unique",
+        "n|rel|public.orders_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_reviews",
+        "trip_reviews_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.trip_reviews_shop_id_id_unique",
+        "n|idx|public.trip_reviews_shop_id_id_unique",
+        "e|idx|public.trip_reviews_shop_id_id_unique",
+        "n|rel|public.trip_reviews_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.trip_reviews",
+        "n|sch|public",
+        "n|col|public.trip_reviews.shop_id",
+        "n|col|public.trip_reviews.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "safety_drills",
+        "safety_drills_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.safety_drills_shop_id_id_unique",
+        "n|idx|public.safety_drills_shop_id_id_unique",
+        "e|idx|public.safety_drills_shop_id_id_unique",
+        "n|rel|public.safety_drills_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.safety_drills",
+        "n|sch|public",
+        "n|col|public.safety_drills.shop_id",
+        "n|col|public.safety_drills.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "boats",
+        "boats_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.boats_shop_id_id_unique",
+        "n|idx|public.boats_shop_id_id_unique",
+        "e|idx|public.boats_shop_id_id_unique",
+        "n|rel|public.boats_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.boats",
+        "n|sch|public",
+        "n|col|public.boats.shop_id",
+        "n|col|public.boats.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_lenses",
+        "trip_lenses_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.trip_lenses_shop_id_id_unique",
+        "n|idx|public.trip_lenses_shop_id_id_unique",
+        "e|idx|public.trip_lenses_shop_id_id_unique",
+        "n|rel|public.trip_lenses_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.trip_lenses",
+        "n|sch|public",
+        "n|col|public.trip_lenses.shop_id",
+        "n|col|public.trip_lenses.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_series",
+        "trip_series_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.trip_series_shop_id_id_unique",
+        "n|idx|public.trip_series_shop_id_id_unique",
+        "e|idx|public.trip_series_shop_id_id_unique",
+        "n|rel|public.trip_series_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.trip_series",
+        "n|sch|public",
+        "n|col|public.trip_series.shop_id",
+        "n|col|public.trip_series.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waiver_records",
+        "waiver_records_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.waiver_records_shop_id_id_unique",
+        "n|idx|public.waiver_records_shop_id_id_unique",
+        "e|idx|public.waiver_records_shop_id_id_unique",
+        "n|rel|public.waiver_records_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "waiver_templates",
+        "waiver_templates_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.waiver_templates_shop_id_id_unique",
+        "n|idx|public.waiver_templates_shop_id_id_unique",
+        "e|idx|public.waiver_templates_shop_id_id_unique",
+        "n|rel|public.waiver_templates_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_templates",
+        "n|sch|public",
+        "n|col|public.waiver_templates.shop_id",
+        "n|col|public.waiver_templates.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_gear_items",
+        "customer_gear_items_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.customer_gear_items_shop_id_id_unique",
+        "n|idx|public.customer_gear_items_shop_id_id_unique",
+        "e|idx|public.customer_gear_items_shop_id_id_unique",
+        "n|rel|public.customer_gear_items_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.customer_gear_items",
+        "n|sch|public",
+        "n|col|public.customer_gear_items.shop_id",
+        "n|col|public.customer_gear_items.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "work_order_events",
+        "work_order_events_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.work_order_events_shop_id_id_unique",
+        "n|idx|public.work_order_events_shop_id_id_unique",
+        "e|idx|public.work_order_events_shop_id_id_unique",
+        "n|rel|public.work_order_events_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_events",
+        "n|sch|public",
+        "n|col|public.work_order_events.shop_id",
+        "n|col|public.work_order_events.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "work_orders",
+        "work_orders_shop_id_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.work_orders_shop_id_id_unique",
+        "n|idx|public.work_orders_shop_id_id_unique",
+        "e|idx|public.work_orders_shop_id_id_unique",
+        "n|rel|public.work_orders_shop_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity_events"
+      ],
+      "writes": [
+        "s|fk|public.activity_events.activity_events_order_id_fk",
+        "n|fk|public.activity_events.activity_events_order_id_fk",
+        "e|fk|public.activity_events.activity_events_order_id_fk",
+        "n|con|public.activity_events.activity_events_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.activity_events",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.activity_events.shop_id",
+        "n|col|public.activity_events.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_stage_events"
+      ],
+      "writes": [
+        "s|fk|public.trip_stage_events.trip_stage_events_dive_site_id_fk",
+        "n|fk|public.trip_stage_events.trip_stage_events_dive_site_id_fk",
+        "e|fk|public.trip_stage_events.trip_stage_events_dive_site_id_fk",
+        "n|con|public.trip_stage_events.trip_stage_events_dive_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_stage_events",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.trip_stage_events.shop_id",
+        "n|col|public.trip_stage_events.dive_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "claude_call_content"
+      ],
+      "writes": [
+        "s|fk|public.claude_call_content.claude_call_content_usage_id_fk",
+        "n|fk|public.claude_call_content.claude_call_content_usage_id_fk",
+        "e|fk|public.claude_call_content.claude_call_content_usage_id_fk",
+        "n|con|public.claude_call_content.claude_call_content_usage_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.claude_call_content",
+        "n|sch|public",
+        "n|tbl|public.claude_usage",
+        "n|sch|public",
+        "n|col|public.claude_call_content.shop_id",
+        "n|col|public.claude_call_content.usage_id",
+        "n|col|public.claude_usage.shop_id",
+        "n|col|public.claude_usage.id",
+        "e|uniqueness|public.claude_usage.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "departure_boat_safety_snapshots"
+      ],
+      "writes": [
+        "s|fk|public.departure_boat_safety_snapshots.departure_boat_safety_snapshots_boat_id_fk",
+        "n|fk|public.departure_boat_safety_snapshots.departure_boat_safety_snapshots_boat_id_fk",
+        "e|fk|public.departure_boat_safety_snapshots.departure_boat_safety_snapshots_boat_id_fk",
+        "n|con|public.departure_boat_safety_snapshots.departure_boat_safety_snapshots_boat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.departure_boat_safety_snapshots",
+        "n|sch|public",
+        "n|tbl|public.boats",
+        "n|sch|public",
+        "n|col|public.departure_boat_safety_snapshots.shop_id",
+        "n|col|public.departure_boat_safety_snapshots.boat_id",
+        "n|col|public.boats.shop_id",
+        "n|col|public.boats.id",
+        "e|uniqueness|public.boats.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|fk|public.capabilities.capabilities_waiver_record_id_fk",
+        "n|fk|public.capabilities.capabilities_waiver_record_id_fk",
+        "e|fk|public.capabilities.capabilities_waiver_record_id_fk",
+        "n|con|public.capabilities.capabilities_waiver_record_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.capabilities.shop_id",
+        "n|col|public.capabilities.waiver_record_id",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.id",
+        "e|uniqueness|public.waiver_records.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|fk|public.cards.cards_listed_from_certification_id_fk",
+        "n|fk|public.cards.cards_listed_from_certification_id_fk",
+        "e|fk|public.cards.cards_listed_from_certification_id_fk",
+        "n|con|public.cards.cards_listed_from_certification_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.shop_id",
+        "n|col|public.cards.listed_from_certification_id",
+        "n|col|public.cards.shop_id",
+        "n|col|public.cards.id",
+        "e|uniqueness|public.cards.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "certification_junior_reviews"
+      ],
+      "writes": [
+        "s|fk|public.certification_junior_reviews.certification_junior_reviews_certification_id_fk",
+        "n|fk|public.certification_junior_reviews.certification_junior_reviews_certification_id_fk",
+        "e|fk|public.certification_junior_reviews.certification_junior_reviews_certification_id_fk",
+        "n|con|public.certification_junior_reviews.certification_junior_reviews_certification_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.certification_junior_reviews",
+        "n|sch|public",
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.certification_junior_reviews.shop_id",
+        "n|col|public.certification_junior_reviews.certification_id",
+        "n|col|public.cards.shop_id",
+        "n|col|public.cards.id",
+        "e|uniqueness|public.cards.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "computer_dive_profiles"
+      ],
+      "writes": [
+        "s|fk|public.computer_dive_profiles.computer_dive_profiles_dive_id_fk",
+        "n|fk|public.computer_dive_profiles.computer_dive_profiles_dive_id_fk",
+        "e|fk|public.computer_dive_profiles.computer_dive_profiles_dive_id_fk",
+        "n|con|public.computer_dive_profiles.computer_dive_profiles_dive_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.computer_dive_profiles",
+        "n|sch|public",
+        "n|tbl|public.computer_dives",
+        "n|sch|public",
+        "n|col|public.computer_dive_profiles.shop_id",
+        "n|col|public.computer_dive_profiles.dive_id",
+        "n|col|public.computer_dives.shop_id",
+        "n|col|public.computer_dives.id",
+        "e|uniqueness|public.computer_dives.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "computer_dives"
+      ],
+      "writes": [
+        "s|fk|public.computer_dives.computer_dives_batch_id_fk",
+        "n|fk|public.computer_dives.computer_dives_batch_id_fk",
+        "e|fk|public.computer_dives.computer_dives_batch_id_fk",
+        "n|con|public.computer_dives.computer_dives_batch_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.computer_dives",
+        "n|sch|public",
+        "n|tbl|public.computer_import_batches",
+        "n|sch|public",
+        "n|col|public.computer_dives.shop_id",
+        "n|col|public.computer_dives.batch_id",
+        "n|col|public.computer_import_batches.shop_id",
+        "n|col|public.computer_import_batches.id",
+        "e|uniqueness|public.computer_import_batches.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_form_records"
+      ],
+      "writes": [
+        "s|fk|public.course_form_records.course_form_records_form_id_fk",
+        "n|fk|public.course_form_records.course_form_records_form_id_fk",
+        "e|fk|public.course_form_records.course_form_records_form_id_fk",
+        "n|con|public.course_form_records.course_form_records_form_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_records",
+        "n|sch|public",
+        "n|tbl|public.course_forms",
+        "n|sch|public",
+        "n|col|public.course_form_records.shop_id",
+        "n|col|public.course_form_records.form_id",
+        "n|col|public.course_forms.shop_id",
+        "n|col|public.course_forms.id",
+        "e|uniqueness|public.course_forms.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_form_records"
+      ],
+      "writes": [
+        "s|fk|public.course_form_records.course_form_records_form_version_id_fk",
+        "n|fk|public.course_form_records.course_form_records_form_version_id_fk",
+        "e|fk|public.course_form_records.course_form_records_form_version_id_fk",
+        "n|con|public.course_form_records.course_form_records_form_version_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_records",
+        "n|sch|public",
+        "n|tbl|public.course_form_versions",
+        "n|sch|public",
+        "n|col|public.course_form_records.shop_id",
+        "n|col|public.course_form_records.form_version_id",
+        "n|col|public.course_form_versions.shop_id",
+        "n|col|public.course_form_versions.id",
+        "e|uniqueness|public.course_form_versions.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_form_requirements"
+      ],
+      "writes": [
+        "s|fk|public.course_form_requirements.course_form_requirements_course_id_fk",
+        "n|fk|public.course_form_requirements.course_form_requirements_course_id_fk",
+        "e|fk|public.course_form_requirements.course_form_requirements_course_id_fk",
+        "n|con|public.course_form_requirements.course_form_requirements_course_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_requirements",
+        "n|sch|public",
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.course_form_requirements.shop_id",
+        "n|col|public.course_form_requirements.course_id",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id",
+        "e|uniqueness|public.courses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_form_requirements"
+      ],
+      "writes": [
+        "s|fk|public.course_form_requirements.course_form_requirements_form_id_fk",
+        "n|fk|public.course_form_requirements.course_form_requirements_form_id_fk",
+        "e|fk|public.course_form_requirements.course_form_requirements_form_id_fk",
+        "n|con|public.course_form_requirements.course_form_requirements_form_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_requirements",
+        "n|sch|public",
+        "n|tbl|public.course_forms",
+        "n|sch|public",
+        "n|col|public.course_form_requirements.shop_id",
+        "n|col|public.course_form_requirements.form_id",
+        "n|col|public.course_forms.shop_id",
+        "n|col|public.course_forms.id",
+        "e|uniqueness|public.course_forms.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_form_versions"
+      ],
+      "writes": [
+        "s|fk|public.course_form_versions.course_form_versions_form_id_fk",
+        "n|fk|public.course_form_versions.course_form_versions_form_id_fk",
+        "e|fk|public.course_form_versions.course_form_versions_form_id_fk",
+        "n|con|public.course_form_versions.course_form_versions_form_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_form_versions",
+        "n|sch|public",
+        "n|tbl|public.course_forms",
+        "n|sch|public",
+        "n|col|public.course_form_versions.shop_id",
+        "n|col|public.course_form_versions.form_id",
+        "n|col|public.course_forms.shop_id",
+        "n|col|public.course_forms.id",
+        "e|uniqueness|public.course_forms.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_elearning_codes"
+      ],
+      "writes": [
+        "s|fk|public.course_elearning_codes.course_elearning_codes_course_id_fk",
+        "n|fk|public.course_elearning_codes.course_elearning_codes_course_id_fk",
+        "e|fk|public.course_elearning_codes.course_elearning_codes_course_id_fk",
+        "n|con|public.course_elearning_codes.course_elearning_codes_course_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_elearning_codes",
+        "n|sch|public",
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.course_elearning_codes.shop_id",
+        "n|col|public.course_elearning_codes.course_id",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id",
+        "e|uniqueness|public.courses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_session_progress"
+      ],
+      "writes": [
+        "s|fk|public.course_session_progress.course_session_progress_course_id_fk",
+        "n|fk|public.course_session_progress.course_session_progress_course_id_fk",
+        "e|fk|public.course_session_progress.course_session_progress_course_id_fk",
+        "n|con|public.course_session_progress.course_session_progress_course_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.course_session_progress",
+        "n|sch|public",
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.course_session_progress.shop_id",
+        "n|col|public.course_session_progress.course_id",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id",
+        "e|uniqueness|public.courses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_credential_history"
+      ],
+      "writes": [
+        "s|fk|public.staff_credential_history.staff_credential_history_credential_id_fk",
+        "n|fk|public.staff_credential_history.staff_credential_history_credential_id_fk",
+        "e|fk|public.staff_credential_history.staff_credential_history_credential_id_fk",
+        "n|con|public.staff_credential_history.staff_credential_history_credential_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.staff_credential_history",
+        "n|sch|public",
+        "n|tbl|public.staff_credentials",
+        "n|sch|public",
+        "n|col|public.staff_credential_history.shop_id",
+        "n|col|public.staff_credential_history.credential_id",
+        "n|col|public.staff_credentials.shop_id",
+        "n|col|public.staff_credentials.id",
+        "e|uniqueness|public.staff_credentials.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_series_crew"
+      ],
+      "writes": [
+        "s|fk|public.trip_series_crew.trip_series_crew_series_id_fk",
+        "n|fk|public.trip_series_crew.trip_series_crew_series_id_fk",
+        "e|fk|public.trip_series_crew.trip_series_crew_series_id_fk",
+        "n|con|public.trip_series_crew.trip_series_crew_series_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_series_crew",
+        "n|sch|public",
+        "n|tbl|public.trip_series",
+        "n|sch|public",
+        "n|col|public.trip_series_crew.shop_id",
+        "n|col|public.trip_series_crew.series_id",
+        "n|col|public.trip_series.shop_id",
+        "n|col|public.trip_series.id",
+        "e|uniqueness|public.trip_series.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boat_snags"
+      ],
+      "writes": [
+        "s|fk|public.boat_snags.boat_snags_boat_id_fk",
+        "n|fk|public.boat_snags.boat_snags_boat_id_fk",
+        "e|fk|public.boat_snags.boat_snags_boat_id_fk",
+        "n|con|public.boat_snags.boat_snags_boat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boat_snags",
+        "n|sch|public",
+        "n|tbl|public.boats",
+        "n|sch|public",
+        "n|col|public.boat_snags.shop_id",
+        "n|col|public.boat_snags.boat_id",
+        "n|col|public.boats.shop_id",
+        "n|col|public.boats.id",
+        "e|uniqueness|public.boats.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "boat_snags"
+      ],
+      "writes": [
+        "s|fk|public.boat_snags.boat_snags_checklist_item_id_fk",
+        "n|fk|public.boat_snags.boat_snags_checklist_item_id_fk",
+        "e|fk|public.boat_snags.boat_snags_checklist_item_id_fk",
+        "n|con|public.boat_snags.boat_snags_checklist_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.boat_snags",
+        "n|sch|public",
+        "n|tbl|public.pre_departure_checklist_items",
+        "n|sch|public",
+        "n|col|public.boat_snags.shop_id",
+        "n|col|public.boat_snags.checklist_item_id",
+        "n|col|public.pre_departure_checklist_items.shop_id",
+        "n|col|public.pre_departure_checklist_items.id",
+        "e|uniqueness|public.pre_departure_checklist_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pre_departure_check_events"
+      ],
+      "writes": [
+        "s|fk|public.pre_departure_check_events.pre_departure_check_events_checklist_item_id_fk",
+        "n|fk|public.pre_departure_check_events.pre_departure_check_events_checklist_item_id_fk",
+        "e|fk|public.pre_departure_check_events.pre_departure_check_events_checklist_item_id_fk",
+        "n|con|public.pre_departure_check_events.pre_departure_check_events_checklist_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pre_departure_check_events",
+        "n|sch|public",
+        "n|tbl|public.pre_departure_checklist_items",
+        "n|sch|public",
+        "n|col|public.pre_departure_check_events.shop_id",
+        "n|col|public.pre_departure_check_events.checklist_item_id",
+        "n|col|public.pre_departure_checklist_items.shop_id",
+        "n|col|public.pre_departure_checklist_items.id",
+        "e|uniqueness|public.pre_departure_checklist_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "roll_call_events"
+      ],
+      "writes": [
+        "s|fk|public.roll_call_events.roll_call_events_retracts_event_id_fk",
+        "n|fk|public.roll_call_events.roll_call_events_retracts_event_id_fk",
+        "e|fk|public.roll_call_events.roll_call_events_retracts_event_id_fk",
+        "n|con|public.roll_call_events.roll_call_events_retracts_event_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.roll_call_events",
+        "n|sch|public",
+        "n|tbl|public.roll_call_events",
+        "n|sch|public",
+        "n|col|public.roll_call_events.shop_id",
+        "n|col|public.roll_call_events.retracts_event_id",
+        "n|col|public.roll_call_events.shop_id",
+        "n|col|public.roll_call_events.id",
+        "e|uniqueness|public.roll_call_events.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_blowout_divers"
+      ],
+      "writes": [
+        "s|fk|public.trip_blowout_divers.trip_blowout_divers_blowout_id_fk",
+        "n|fk|public.trip_blowout_divers.trip_blowout_divers_blowout_id_fk",
+        "e|fk|public.trip_blowout_divers.trip_blowout_divers_blowout_id_fk",
+        "n|con|public.trip_blowout_divers.trip_blowout_divers_blowout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_blowout_divers",
+        "n|sch|public",
+        "n|tbl|public.trip_blowouts",
+        "n|sch|public",
+        "n|col|public.trip_blowout_divers.shop_id",
+        "n|col|public.trip_blowout_divers.blowout_id",
+        "n|col|public.trip_blowouts.shop_id",
+        "n|col|public.trip_blowouts.id",
+        "e|uniqueness|public.trip_blowouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dive_site_creatures"
+      ],
+      "writes": [
+        "s|fk|public.dive_site_creatures.dive_site_creatures_dive_site_id_fk",
+        "n|fk|public.dive_site_creatures.dive_site_creatures_dive_site_id_fk",
+        "e|fk|public.dive_site_creatures.dive_site_creatures_dive_site_id_fk",
+        "n|con|public.dive_site_creatures.dive_site_creatures_dive_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.dive_site_creatures",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.dive_site_creatures.shop_id",
+        "n|col|public.dive_site_creatures.dive_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marine_life_requests"
+      ],
+      "writes": [
+        "s|fk|public.marine_life_requests.marine_life_requests_dive_site_id_fk",
+        "n|fk|public.marine_life_requests.marine_life_requests_dive_site_id_fk",
+        "e|fk|public.marine_life_requests.marine_life_requests_dive_site_id_fk",
+        "n|con|public.marine_life_requests.marine_life_requests_dive_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.marine_life_requests",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.marine_life_requests.shop_id",
+        "n|col|public.marine_life_requests.dive_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_items"
+      ],
+      "writes": [
+        "s|fk|public.gear_items.gear_items_aboard_boat_id_fk",
+        "n|fk|public.gear_items.gear_items_aboard_boat_id_fk",
+        "e|fk|public.gear_items.gear_items_aboard_boat_id_fk",
+        "n|con|public.gear_items.gear_items_aboard_boat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|tbl|public.boats",
+        "n|sch|public",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.aboard_boat_id",
+        "n|col|public.boats.shop_id",
+        "n|col|public.boats.id",
+        "e|uniqueness|public.boats.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_reservations"
+      ],
+      "writes": [
+        "s|fk|public.gear_reservations.gear_reservations_gear_item_id_fk",
+        "n|fk|public.gear_reservations.gear_reservations_gear_item_id_fk",
+        "e|fk|public.gear_reservations.gear_reservations_gear_item_id_fk",
+        "n|con|public.gear_reservations.gear_reservations_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.gear_reservations",
+        "n|sch|public",
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|col|public.gear_reservations.shop_id",
+        "n|col|public.gear_reservations.gear_item_id",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.id",
+        "e|uniqueness|public.gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_reservations"
+      ],
+      "writes": [
+        "s|fk|public.gear_reservations.gear_reservations_order_id_fk",
+        "n|fk|public.gear_reservations.gear_reservations_order_id_fk",
+        "e|fk|public.gear_reservations.gear_reservations_order_id_fk",
+        "n|con|public.gear_reservations.gear_reservations_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.gear_reservations",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.gear_reservations.shop_id",
+        "n|col|public.gear_reservations.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "gear_service_events"
+      ],
+      "writes": [
+        "s|fk|public.gear_service_events.gear_service_events_gear_item_id_fk",
+        "n|fk|public.gear_service_events.gear_service_events_gear_item_id_fk",
+        "e|fk|public.gear_service_events.gear_service_events_gear_item_id_fk",
+        "n|con|public.gear_service_events.gear_service_events_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.gear_service_events",
+        "n|sch|public",
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|col|public.gear_service_events.shop_id",
+        "n|col|public.gear_service_events.gear_item_id",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.id",
+        "e|uniqueness|public.gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prior_gear_assignments"
+      ],
+      "writes": [
+        "s|fk|public.prior_gear_assignments.prior_gear_assignments_gear_item_id_fk",
+        "n|fk|public.prior_gear_assignments.prior_gear_assignments_gear_item_id_fk",
+        "e|fk|public.prior_gear_assignments.prior_gear_assignments_gear_item_id_fk",
+        "n|con|public.prior_gear_assignments.prior_gear_assignments_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.prior_gear_assignments",
+        "n|sch|public",
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|col|public.prior_gear_assignments.shop_id",
+        "n|col|public.prior_gear_assignments.gear_item_id",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.id",
+        "e|uniqueness|public.gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_report_addenda"
+      ],
+      "writes": [
+        "s|fk|public.incident_report_addenda.incident_report_addenda_report_id_fk",
+        "n|fk|public.incident_report_addenda.incident_report_addenda_report_id_fk",
+        "e|fk|public.incident_report_addenda.incident_report_addenda_report_id_fk",
+        "n|con|public.incident_report_addenda.incident_report_addenda_report_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_report_addenda",
+        "n|sch|public",
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|col|public.incident_report_addenda.shop_id",
+        "n|col|public.incident_report_addenda.report_id",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.id",
+        "e|uniqueness|public.incident_reports.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_report_people"
+      ],
+      "writes": [
+        "s|fk|public.incident_report_people.incident_report_people_report_id_fk",
+        "n|fk|public.incident_report_people.incident_report_people_report_id_fk",
+        "e|fk|public.incident_report_people.incident_report_people_report_id_fk",
+        "n|con|public.incident_report_people.incident_report_people_report_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_report_people",
+        "n|sch|public",
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|col|public.incident_report_people.shop_id",
+        "n|col|public.incident_report_people.report_id",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.id",
+        "e|uniqueness|public.incident_reports.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_reports"
+      ],
+      "writes": [
+        "s|fk|public.incident_reports.incident_reports_dive_site_id_fk",
+        "n|fk|public.incident_reports.incident_reports_dive_site_id_fk",
+        "e|fk|public.incident_reports.incident_reports_dive_site_id_fk",
+        "n|con|public.incident_reports.incident_reports_dive_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.dive_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_reports"
+      ],
+      "writes": [
+        "s|fk|public.incident_reports.incident_reports_missing_subject_row_id_fk",
+        "n|fk|public.incident_reports.incident_reports_missing_subject_row_id_fk",
+        "e|fk|public.incident_reports.incident_reports_missing_subject_row_id_fk",
+        "n|con|public.incident_reports.incident_reports_missing_subject_row_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|tbl|public.incident_report_people",
+        "n|sch|public",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.missing_subject_row_id",
+        "n|col|public.incident_report_people.shop_id",
+        "n|col|public.incident_report_people.id",
+        "e|uniqueness|public.incident_report_people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "integration_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.integration_deliveries.integration_deliveries_event_id_fk",
+        "n|fk|public.integration_deliveries.integration_deliveries_event_id_fk",
+        "e|fk|public.integration_deliveries.integration_deliveries_event_id_fk",
+        "n|con|public.integration_deliveries.integration_deliveries_event_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.integration_deliveries",
+        "n|sch|public",
+        "n|tbl|public.integration_events",
+        "n|sch|public",
+        "n|col|public.integration_deliveries.shop_id",
+        "n|col|public.integration_deliveries.event_id",
+        "n|col|public.integration_events.shop_id",
+        "n|col|public.integration_events.id",
+        "e|uniqueness|public.integration_events.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "integration_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.integration_deliveries.integration_deliveries_integration_id_fk",
+        "n|fk|public.integration_deliveries.integration_deliveries_integration_id_fk",
+        "e|fk|public.integration_deliveries.integration_deliveries_integration_id_fk",
+        "n|con|public.integration_deliveries.integration_deliveries_integration_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.integration_deliveries",
+        "n|sch|public",
+        "n|tbl|public.shop_integrations",
+        "n|sch|public",
+        "n|col|public.integration_deliveries.shop_id",
+        "n|col|public.integration_deliveries.integration_id",
+        "n|col|public.shop_integrations.shop_id",
+        "n|col|public.shop_integrations.id",
+        "e|uniqueness|public.shop_integrations.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|fk|public.interests.interests_course_id_fk",
+        "n|fk|public.interests.interests_course_id_fk",
+        "e|fk|public.interests.interests_course_id_fk",
+        "n|con|public.interests.interests_course_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.interests.shop_id",
+        "n|col|public.interests.course_id",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id",
+        "e|uniqueness|public.courses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|fk|public.interests.interests_parent_interest_id_fk",
+        "n|fk|public.interests.interests_parent_interest_id_fk",
+        "e|fk|public.interests.interests_parent_interest_id_fk",
+        "n|con|public.interests.interests_parent_interest_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|col|public.interests.shop_id",
+        "n|col|public.interests.parent_interest_id",
+        "n|col|public.interests.shop_id",
+        "n|col|public.interests.id",
+        "e|uniqueness|public.interests.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|fk|public.interests.interests_promo_id_fk",
+        "n|fk|public.interests.interests_promo_id_fk",
+        "e|fk|public.interests.interests_promo_id_fk",
+        "n|con|public.interests.interests_promo_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|tbl|public.deals",
+        "n|sch|public",
+        "n|col|public.interests.shop_id",
+        "n|col|public.interests.promo_id",
+        "n|col|public.deals.shop_id",
+        "n|col|public.deals.id",
+        "e|uniqueness|public.deals.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "inbound_messages"
+      ],
+      "writes": [
+        "s|fk|public.inbound_messages.inbound_messages_in_reply_to_delivery_id_fk",
+        "n|fk|public.inbound_messages.inbound_messages_in_reply_to_delivery_id_fk",
+        "e|fk|public.inbound_messages.inbound_messages_in_reply_to_delivery_id_fk",
+        "n|con|public.inbound_messages.inbound_messages_in_reply_to_delivery_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.inbound_messages",
+        "n|sch|public",
+        "n|tbl|public.notification_deliveries",
+        "n|sch|public",
+        "n|col|public.inbound_messages.shop_id",
+        "n|col|public.inbound_messages.in_reply_to_delivery_id",
+        "n|col|public.notification_deliveries.shop_id",
+        "n|col|public.notification_deliveries.id",
+        "e|uniqueness|public.notification_deliveries.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_replies"
+      ],
+      "writes": [
+        "s|fk|public.staff_replies.staff_replies_inbound_message_id_fk",
+        "n|fk|public.staff_replies.staff_replies_inbound_message_id_fk",
+        "e|fk|public.staff_replies.staff_replies_inbound_message_id_fk",
+        "n|con|public.staff_replies.staff_replies_inbound_message_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.staff_replies",
+        "n|sch|public",
+        "n|tbl|public.inbound_messages",
+        "n|sch|public",
+        "n|col|public.staff_replies.shop_id",
+        "n|col|public.staff_replies.inbound_message_id",
+        "n|col|public.inbound_messages.shop_id",
+        "n|col|public.inbound_messages.id",
+        "e|uniqueness|public.inbound_messages.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "account_passkey_challenges"
+      ],
+      "writes": [
+        "s|fk|public.account_passkey_challenges.account_passkey_challenges_account_session_id_fk",
+        "n|fk|public.account_passkey_challenges.account_passkey_challenges_account_session_id_fk",
+        "e|fk|public.account_passkey_challenges.account_passkey_challenges_account_session_id_fk",
+        "n|con|public.account_passkey_challenges.account_passkey_challenges_account_session_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.account_passkey_challenges",
+        "n|sch|public",
+        "n|tbl|public.account_sessions",
+        "n|sch|public",
+        "n|col|public.account_passkey_challenges.shop_id",
+        "n|col|public.account_passkey_challenges.account_session_id",
+        "n|col|public.account_sessions.shop_id",
+        "n|col|public.account_sessions.id",
+        "e|uniqueness|public.account_sessions.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkout_bookings"
+      ],
+      "writes": [
+        "s|fk|public.booking_checkout_bookings.booking_checkout_bookings_checkout_id_fk",
+        "n|fk|public.booking_checkout_bookings.booking_checkout_bookings_checkout_id_fk",
+        "e|fk|public.booking_checkout_bookings.booking_checkout_bookings_checkout_id_fk",
+        "n|con|public.booking_checkout_bookings.booking_checkout_bookings_checkout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkout_bookings",
+        "n|sch|public",
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_checkout_bookings.shop_id",
+        "n|col|public.booking_checkout_bookings.checkout_id",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id",
+        "e|uniqueness|public.booking_checkouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkouts"
+      ],
+      "writes": [
+        "s|fk|public.booking_checkouts.booking_checkouts_deal_id_fk",
+        "n|fk|public.booking_checkouts.booking_checkouts_deal_id_fk",
+        "e|fk|public.booking_checkouts.booking_checkouts_deal_id_fk",
+        "n|con|public.booking_checkouts.booking_checkouts_deal_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|tbl|public.deals",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.deal_id",
+        "n|col|public.deals.shop_id",
+        "n|col|public.deals.id",
+        "e|uniqueness|public.deals.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dive_package_entitlements"
+      ],
+      "writes": [
+        "s|fk|public.dive_package_entitlements.dive_package_entitlements_order_id_fk",
+        "n|fk|public.dive_package_entitlements.dive_package_entitlements_order_id_fk",
+        "e|fk|public.dive_package_entitlements.dive_package_entitlements_order_id_fk",
+        "n|con|public.dive_package_entitlements.dive_package_entitlements_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.dive_package_entitlements",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.dive_package_entitlements.shop_id",
+        "n|col|public.dive_package_entitlements.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dive_package_entitlements"
+      ],
+      "writes": [
+        "s|fk|public.dive_package_entitlements.dive_package_entitlements_package_id_fk",
+        "n|fk|public.dive_package_entitlements.dive_package_entitlements_package_id_fk",
+        "e|fk|public.dive_package_entitlements.dive_package_entitlements_package_id_fk",
+        "n|con|public.dive_package_entitlements.dive_package_entitlements_package_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.dive_package_entitlements",
+        "n|sch|public",
+        "n|tbl|public.dive_packages",
+        "n|sch|public",
+        "n|col|public.dive_package_entitlements.shop_id",
+        "n|col|public.dive_package_entitlements.package_id",
+        "n|col|public.dive_packages.shop_id",
+        "n|col|public.dive_packages.id",
+        "e|uniqueness|public.dive_packages.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_line_items"
+      ],
+      "writes": [
+        "s|fk|public.order_line_items.order_line_items_order_id_fk",
+        "n|fk|public.order_line_items.order_line_items_order_id_fk",
+        "e|fk|public.order_line_items.order_line_items_order_id_fk",
+        "n|con|public.order_line_items.order_line_items_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.order_line_items",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.order_line_items.shop_id",
+        "n|col|public.order_line_items.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_line_items"
+      ],
+      "writes": [
+        "s|fk|public.order_line_items.order_line_items_package_id_fk",
+        "n|fk|public.order_line_items.order_line_items_package_id_fk",
+        "e|fk|public.order_line_items.order_line_items_package_id_fk",
+        "n|con|public.order_line_items.order_line_items_package_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.order_line_items",
+        "n|sch|public",
+        "n|tbl|public.dive_packages",
+        "n|sch|public",
+        "n|col|public.order_line_items.shop_id",
+        "n|col|public.order_line_items.package_id",
+        "n|col|public.dive_packages.shop_id",
+        "n|col|public.dive_packages.id",
+        "e|uniqueness|public.dive_packages.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "package_gifts"
+      ],
+      "writes": [
+        "s|fk|public.package_gifts.package_gifts_order_id_fk",
+        "n|fk|public.package_gifts.package_gifts_order_id_fk",
+        "e|fk|public.package_gifts.package_gifts_order_id_fk",
+        "n|con|public.package_gifts.package_gifts_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.package_gifts",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.package_gifts.shop_id",
+        "n|col|public.package_gifts.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_disputes"
+      ],
+      "writes": [
+        "s|fk|public.payment_disputes.payment_disputes_checkout_id_fk",
+        "n|fk|public.payment_disputes.payment_disputes_checkout_id_fk",
+        "e|fk|public.payment_disputes.payment_disputes_checkout_id_fk",
+        "n|con|public.payment_disputes.payment_disputes_checkout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_disputes",
+        "n|sch|public",
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.payment_disputes.shop_id",
+        "n|col|public.payment_disputes.checkout_id",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id",
+        "e|uniqueness|public.booking_checkouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_disputes"
+      ],
+      "writes": [
+        "s|fk|public.payment_disputes.payment_disputes_order_id_fk",
+        "n|fk|public.payment_disputes.payment_disputes_order_id_fk",
+        "e|fk|public.payment_disputes.payment_disputes_order_id_fk",
+        "n|con|public.payment_disputes.payment_disputes_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_disputes",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.payment_disputes.shop_id",
+        "n|col|public.payment_disputes.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_operation_intents"
+      ],
+      "writes": [
+        "s|fk|public.payment_operation_intents.payment_operation_intents_checkout_id_fk",
+        "n|fk|public.payment_operation_intents.payment_operation_intents_checkout_id_fk",
+        "e|fk|public.payment_operation_intents.payment_operation_intents_checkout_id_fk",
+        "n|con|public.payment_operation_intents.payment_operation_intents_checkout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_operation_intents",
+        "n|sch|public",
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.payment_operation_intents.shop_id",
+        "n|col|public.payment_operation_intents.checkout_id",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id",
+        "e|uniqueness|public.booking_checkouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_operation_intents"
+      ],
+      "writes": [
+        "s|fk|public.payment_operation_intents.payment_operation_intents_deal_id_fk",
+        "n|fk|public.payment_operation_intents.payment_operation_intents_deal_id_fk",
+        "e|fk|public.payment_operation_intents.payment_operation_intents_deal_id_fk",
+        "n|con|public.payment_operation_intents.payment_operation_intents_deal_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_operation_intents",
+        "n|sch|public",
+        "n|tbl|public.deals",
+        "n|sch|public",
+        "n|col|public.payment_operation_intents.shop_id",
+        "n|col|public.payment_operation_intents.deal_id",
+        "n|col|public.deals.shop_id",
+        "n|col|public.deals.id",
+        "e|uniqueness|public.deals.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_operation_intents"
+      ],
+      "writes": [
+        "s|fk|public.payment_operation_intents.payment_operation_intents_order_id_fk",
+        "n|fk|public.payment_operation_intents.payment_operation_intents_order_id_fk",
+        "e|fk|public.payment_operation_intents.payment_operation_intents_order_id_fk",
+        "n|con|public.payment_operation_intents.payment_operation_intents_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_operation_intents",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.payment_operation_intents.shop_id",
+        "n|col|public.payment_operation_intents.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stripe_refund_failures"
+      ],
+      "writes": [
+        "s|fk|public.stripe_refund_failures.stripe_refund_failures_checkout_id_fk",
+        "n|fk|public.stripe_refund_failures.stripe_refund_failures_checkout_id_fk",
+        "e|fk|public.stripe_refund_failures.stripe_refund_failures_checkout_id_fk",
+        "n|con|public.stripe_refund_failures.stripe_refund_failures_checkout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stripe_refund_failures",
+        "n|sch|public",
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.stripe_refund_failures.shop_id",
+        "n|col|public.stripe_refund_failures.checkout_id",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id",
+        "e|uniqueness|public.booking_checkouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stripe_refund_failures"
+      ],
+      "writes": [
+        "s|fk|public.stripe_refund_failures.stripe_refund_failures_order_id_fk",
+        "n|fk|public.stripe_refund_failures.stripe_refund_failures_order_id_fk",
+        "e|fk|public.stripe_refund_failures.stripe_refund_failures_order_id_fk",
+        "n|con|public.stripe_refund_failures.stripe_refund_failures_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.stripe_refund_failures",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.stripe_refund_failures.shop_id",
+        "n|col|public.stripe_refund_failures.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_moderation_events"
+      ],
+      "writes": [
+        "s|fk|public.review_moderation_events.review_moderation_events_review_id_fk",
+        "n|fk|public.review_moderation_events.review_moderation_events_review_id_fk",
+        "e|fk|public.review_moderation_events.review_moderation_events_review_id_fk",
+        "n|con|public.review_moderation_events.review_moderation_events_review_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.review_moderation_events",
+        "n|sch|public",
+        "n|tbl|public.trip_reviews",
+        "n|sch|public",
+        "n|col|public.review_moderation_events.shop_id",
+        "n|col|public.review_moderation_events.review_id",
+        "n|col|public.trip_reviews.shop_id",
+        "n|col|public.trip_reviews.id",
+        "e|uniqueness|public.trip_reviews.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_replies"
+      ],
+      "writes": [
+        "s|fk|public.review_replies.review_replies_review_id_fk",
+        "n|fk|public.review_replies.review_replies_review_id_fk",
+        "e|fk|public.review_replies.review_replies_review_id_fk",
+        "n|con|public.review_replies.review_replies_review_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.review_replies",
+        "n|sch|public",
+        "n|tbl|public.trip_reviews",
+        "n|sch|public",
+        "n|col|public.review_replies.shop_id",
+        "n|col|public.review_replies.review_id",
+        "n|col|public.trip_reviews.shop_id",
+        "n|col|public.trip_reviews.id",
+        "e|uniqueness|public.trip_reviews.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "safety_drill_participants"
+      ],
+      "writes": [
+        "s|fk|public.safety_drill_participants.safety_drill_participants_drill_id_fk",
+        "n|fk|public.safety_drill_participants.safety_drill_participants_drill_id_fk",
+        "e|fk|public.safety_drill_participants.safety_drill_participants_drill_id_fk",
+        "n|con|public.safety_drill_participants.safety_drill_participants_drill_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.safety_drill_participants",
+        "n|sch|public",
+        "n|tbl|public.safety_drills",
+        "n|sch|public",
+        "n|col|public.safety_drill_participants.shop_id",
+        "n|col|public.safety_drill_participants.drill_id",
+        "n|col|public.safety_drills.shop_id",
+        "n|col|public.safety_drills.id",
+        "e|uniqueness|public.safety_drills.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_sightings"
+      ],
+      "writes": [
+        "s|fk|public.trip_sightings.trip_sightings_dive_site_id_fk",
+        "n|fk|public.trip_sightings.trip_sightings_dive_site_id_fk",
+        "e|fk|public.trip_sightings.trip_sightings_dive_site_id_fk",
+        "n|con|public.trip_sightings.trip_sightings_dive_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_sightings",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.trip_sightings.shop_id",
+        "n|col|public.trip_sightings.dive_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "executed_dives"
+      ],
+      "writes": [
+        "s|fk|public.executed_dives.executed_dives_actual_site_id_fk",
+        "n|fk|public.executed_dives.executed_dives_actual_site_id_fk",
+        "e|fk|public.executed_dives.executed_dives_actual_site_id_fk",
+        "n|con|public.executed_dives.executed_dives_actual_site_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.executed_dives",
+        "n|sch|public",
+        "n|tbl|public.dive_sites",
+        "n|sch|public",
+        "n|col|public.executed_dives.shop_id",
+        "n|col|public.executed_dives.actual_site_id",
+        "n|col|public.dive_sites.shop_id",
+        "n|col|public.dive_sites.id",
+        "e|uniqueness|public.dive_sites.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_series_skips"
+      ],
+      "writes": [
+        "s|fk|public.trip_series_skips.trip_series_skips_series_id_fk",
+        "n|fk|public.trip_series_skips.trip_series_skips_series_id_fk",
+        "e|fk|public.trip_series_skips.trip_series_skips_series_id_fk",
+        "n|con|public.trip_series_skips.trip_series_skips_series_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_series_skips",
+        "n|sch|public",
+        "n|tbl|public.trip_series",
+        "n|sch|public",
+        "n|col|public.trip_series_skips.shop_id",
+        "n|col|public.trip_series_skips.series_id",
+        "n|col|public.trip_series.shop_id",
+        "n|col|public.trip_series.id",
+        "e|uniqueness|public.trip_series.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|fk|public.trips.trips_boat_id_fk",
+        "n|fk|public.trips.trips_boat_id_fk",
+        "e|fk|public.trips.trips_boat_id_fk",
+        "n|con|public.trips.trips_boat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|tbl|public.boats",
+        "n|sch|public",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.boat_id",
+        "n|col|public.boats.shop_id",
+        "n|col|public.boats.id",
+        "e|uniqueness|public.boats.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|fk|public.trips.trips_course_id_fk",
+        "n|fk|public.trips.trips_course_id_fk",
+        "e|fk|public.trips.trips_course_id_fk",
+        "n|con|public.trips.trips_course_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|tbl|public.courses",
+        "n|sch|public",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.course_id",
+        "n|col|public.courses.shop_id",
+        "n|col|public.courses.id",
+        "e|uniqueness|public.courses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|fk|public.trips.trips_lens_id_fk",
+        "n|fk|public.trips.trips_lens_id_fk",
+        "e|fk|public.trips.trips_lens_id_fk",
+        "n|con|public.trips.trips_lens_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|tbl|public.trip_lenses",
+        "n|sch|public",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.lens_id",
+        "n|col|public.trip_lenses.shop_id",
+        "n|col|public.trip_lenses.id",
+        "e|uniqueness|public.trip_lenses.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|fk|public.trips.trips_series_id_fk",
+        "n|fk|public.trips.trips_series_id_fk",
+        "e|fk|public.trips.trips_series_id_fk",
+        "n|con|public.trips.trips_series_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|tbl|public.trip_series",
+        "n|sch|public",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.series_id",
+        "n|col|public.trip_series.shop_id",
+        "n|col|public.trip_series.id",
+        "e|uniqueness|public.trip_series.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.waiver_deliveries.waiver_deliveries_waiver_record_id_fk",
+        "n|fk|public.waiver_deliveries.waiver_deliveries_waiver_record_id_fk",
+        "e|fk|public.waiver_deliveries.waiver_deliveries_waiver_record_id_fk",
+        "n|con|public.waiver_deliveries.waiver_deliveries_waiver_record_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_deliveries",
+        "n|sch|public",
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_deliveries.shop_id",
+        "n|col|public.waiver_deliveries.waiver_record_id",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.id",
+        "e|uniqueness|public.waiver_records.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_drafts"
+      ],
+      "writes": [
+        "s|fk|public.waiver_drafts.waiver_drafts_waiver_record_id_fk",
+        "n|fk|public.waiver_drafts.waiver_drafts_waiver_record_id_fk",
+        "e|fk|public.waiver_drafts.waiver_drafts_waiver_record_id_fk",
+        "n|con|public.waiver_drafts.waiver_drafts_waiver_record_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_drafts",
+        "n|sch|public",
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_drafts.shop_id",
+        "n|col|public.waiver_drafts.waiver_record_id",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.id",
+        "e|uniqueness|public.waiver_records.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_materiality_decisions"
+      ],
+      "writes": [
+        "s|fk|public.waiver_materiality_decisions.waiver_materiality_decisions_template_id_fk",
+        "n|fk|public.waiver_materiality_decisions.waiver_materiality_decisions_template_id_fk",
+        "e|fk|public.waiver_materiality_decisions.waiver_materiality_decisions_template_id_fk",
+        "n|con|public.waiver_materiality_decisions.waiver_materiality_decisions_template_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_materiality_decisions",
+        "n|sch|public",
+        "n|tbl|public.waiver_templates",
+        "n|sch|public",
+        "n|col|public.waiver_materiality_decisions.shop_id",
+        "n|col|public.waiver_materiality_decisions.template_id",
+        "n|col|public.waiver_templates.shop_id",
+        "n|col|public.waiver_templates.id",
+        "e|uniqueness|public.waiver_templates.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_records"
+      ],
+      "writes": [
+        "s|fk|public.waiver_records.waiver_records_template_id_fk",
+        "n|fk|public.waiver_records.waiver_records_template_id_fk",
+        "e|fk|public.waiver_records.waiver_records_template_id_fk",
+        "n|con|public.waiver_records.waiver_records_template_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|tbl|public.waiver_templates",
+        "n|sch|public",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.template_id",
+        "n|col|public.waiver_templates.shop_id",
+        "n|col|public.waiver_templates.id",
+        "e|uniqueness|public.waiver_templates.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_seal_acknowledgements"
+      ],
+      "writes": [
+        "s|fk|public.waiver_seal_acknowledgements.waiver_seal_acknowledgements_waiver_record_id_fk",
+        "n|fk|public.waiver_seal_acknowledgements.waiver_seal_acknowledgements_waiver_record_id_fk",
+        "e|fk|public.waiver_seal_acknowledgements.waiver_seal_acknowledgements_waiver_record_id_fk",
+        "n|con|public.waiver_seal_acknowledgements.waiver_seal_acknowledgements_waiver_record_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_seal_acknowledgements",
+        "n|sch|public",
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_seal_acknowledgements.shop_id",
+        "n|col|public.waiver_seal_acknowledgements.waiver_record_id",
+        "n|col|public.waiver_records.shop_id",
+        "n|col|public.waiver_records.id",
+        "e|uniqueness|public.waiver_records.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_gear_notices"
+      ],
+      "writes": [
+        "s|fk|public.customer_gear_notices.customer_gear_notices_customer_gear_item_id_fk",
+        "n|fk|public.customer_gear_notices.customer_gear_notices_customer_gear_item_id_fk",
+        "e|fk|public.customer_gear_notices.customer_gear_notices_customer_gear_item_id_fk",
+        "n|con|public.customer_gear_notices.customer_gear_notices_customer_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.customer_gear_notices",
+        "n|sch|public",
+        "n|tbl|public.customer_gear_items",
+        "n|sch|public",
+        "n|col|public.customer_gear_notices.shop_id",
+        "n|col|public.customer_gear_notices.customer_gear_item_id",
+        "n|col|public.customer_gear_items.shop_id",
+        "n|col|public.customer_gear_items.id",
+        "e|uniqueness|public.customer_gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_gear_notices"
+      ],
+      "writes": [
+        "s|fk|public.customer_gear_notices.customer_gear_notices_work_order_event_id_fk",
+        "n|fk|public.customer_gear_notices.customer_gear_notices_work_order_event_id_fk",
+        "e|fk|public.customer_gear_notices.customer_gear_notices_work_order_event_id_fk",
+        "n|con|public.customer_gear_notices.customer_gear_notices_work_order_event_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.customer_gear_notices",
+        "n|sch|public",
+        "n|tbl|public.work_order_events",
+        "n|sch|public",
+        "n|col|public.customer_gear_notices.shop_id",
+        "n|col|public.customer_gear_notices.work_order_event_id",
+        "n|col|public.work_order_events.shop_id",
+        "n|col|public.work_order_events.id",
+        "e|uniqueness|public.work_order_events.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_gear_notices"
+      ],
+      "writes": [
+        "s|fk|public.customer_gear_notices.customer_gear_notices_work_order_id_fk",
+        "n|fk|public.customer_gear_notices.customer_gear_notices_work_order_id_fk",
+        "e|fk|public.customer_gear_notices.customer_gear_notices_work_order_id_fk",
+        "n|con|public.customer_gear_notices.customer_gear_notices_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.customer_gear_notices",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.customer_gear_notices.shop_id",
+        "n|col|public.customer_gear_notices.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_gear_reminder_settings"
+      ],
+      "writes": [
+        "s|fk|public.customer_gear_reminder_settings.customer_gear_reminder_settings_customer_gear_item_id_fk",
+        "n|fk|public.customer_gear_reminder_settings.customer_gear_reminder_settings_customer_gear_item_id_fk",
+        "e|fk|public.customer_gear_reminder_settings.customer_gear_reminder_settings_customer_gear_item_id_fk",
+        "n|con|public.customer_gear_reminder_settings.customer_gear_reminder_settings_customer_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.customer_gear_reminder_settings",
+        "n|sch|public",
+        "n|tbl|public.customer_gear_items",
+        "n|sch|public",
+        "n|col|public.customer_gear_reminder_settings.shop_id",
+        "n|col|public.customer_gear_reminder_settings.customer_gear_item_id",
+        "n|col|public.customer_gear_items.shop_id",
+        "n|col|public.customer_gear_items.id",
+        "e|uniqueness|public.customer_gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_bills"
+      ],
+      "writes": [
+        "s|fk|public.work_order_bills.work_order_bills_order_id_fk",
+        "n|fk|public.work_order_bills.work_order_bills_order_id_fk",
+        "e|fk|public.work_order_bills.work_order_bills_order_id_fk",
+        "n|con|public.work_order_bills.work_order_bills_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_bills",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.work_order_bills.shop_id",
+        "n|col|public.work_order_bills.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_bills"
+      ],
+      "writes": [
+        "s|fk|public.work_order_bills.work_order_bills_work_order_id_fk",
+        "n|fk|public.work_order_bills.work_order_bills_work_order_id_fk",
+        "e|fk|public.work_order_bills.work_order_bills_work_order_id_fk",
+        "n|con|public.work_order_bills.work_order_bills_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_bills",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_order_bills.shop_id",
+        "n|col|public.work_order_bills.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_care"
+      ],
+      "writes": [
+        "s|fk|public.work_order_care.work_order_care_customer_gear_item_id_fk",
+        "n|fk|public.work_order_care.work_order_care_customer_gear_item_id_fk",
+        "e|fk|public.work_order_care.work_order_care_customer_gear_item_id_fk",
+        "n|con|public.work_order_care.work_order_care_customer_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_care",
+        "n|sch|public",
+        "n|tbl|public.customer_gear_items",
+        "n|sch|public",
+        "n|col|public.work_order_care.shop_id",
+        "n|col|public.work_order_care.customer_gear_item_id",
+        "n|col|public.customer_gear_items.shop_id",
+        "n|col|public.customer_gear_items.id",
+        "e|uniqueness|public.customer_gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_care"
+      ],
+      "writes": [
+        "s|fk|public.work_order_care.work_order_care_work_order_id_fk",
+        "n|fk|public.work_order_care.work_order_care_work_order_id_fk",
+        "e|fk|public.work_order_care.work_order_care_work_order_id_fk",
+        "n|con|public.work_order_care.work_order_care_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_care",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_order_care.shop_id",
+        "n|col|public.work_order_care.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_events"
+      ],
+      "writes": [
+        "s|fk|public.work_order_events.work_order_events_work_order_id_fk",
+        "n|fk|public.work_order_events.work_order_events_work_order_id_fk",
+        "e|fk|public.work_order_events.work_order_events_work_order_id_fk",
+        "n|con|public.work_order_events.work_order_events_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_events",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_order_events.shop_id",
+        "n|col|public.work_order_events.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_items"
+      ],
+      "writes": [
+        "s|fk|public.work_order_items.work_order_items_customer_gear_item_id_fk",
+        "n|fk|public.work_order_items.work_order_items_customer_gear_item_id_fk",
+        "e|fk|public.work_order_items.work_order_items_customer_gear_item_id_fk",
+        "n|con|public.work_order_items.work_order_items_customer_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_items",
+        "n|sch|public",
+        "n|tbl|public.customer_gear_items",
+        "n|sch|public",
+        "n|col|public.work_order_items.shop_id",
+        "n|col|public.work_order_items.customer_gear_item_id",
+        "n|col|public.customer_gear_items.shop_id",
+        "n|col|public.customer_gear_items.id",
+        "e|uniqueness|public.customer_gear_items.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_items"
+      ],
+      "writes": [
+        "s|fk|public.work_order_items.work_order_items_work_order_id_fk",
+        "n|fk|public.work_order_items.work_order_items_work_order_id_fk",
+        "e|fk|public.work_order_items.work_order_items_work_order_id_fk",
+        "n|con|public.work_order_items.work_order_items_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_items",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_order_items.shop_id",
+        "n|col|public.work_order_items.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_order_lines"
+      ],
+      "writes": [
+        "s|fk|public.work_order_lines.work_order_lines_work_order_id_fk",
+        "n|fk|public.work_order_lines.work_order_lines_work_order_id_fk",
+        "e|fk|public.work_order_lines.work_order_lines_work_order_id_fk",
+        "n|con|public.work_order_lines.work_order_lines_work_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_order_lines",
+        "n|sch|public",
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|col|public.work_order_lines.shop_id",
+        "n|col|public.work_order_lines.work_order_id",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.id",
+        "e|uniqueness|public.work_orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "work_orders"
+      ],
+      "writes": [
+        "s|fk|public.work_orders.work_orders_gear_item_id_fk",
+        "n|fk|public.work_orders.work_orders_gear_item_id_fk",
+        "e|fk|public.work_orders.work_orders_gear_item_id_fk",
+        "n|con|public.work_orders.work_orders_gear_item_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.work_orders",
+        "n|sch|public",
+        "n|tbl|public.gear_items",
+        "n|sch|public",
+        "n|col|public.work_orders.shop_id",
+        "n|col|public.work_orders.gear_item_id",
+        "n|col|public.gear_items.shop_id",
+        "n|col|public.gear_items.id",
+        "e|uniqueness|public.gear_items.id.shop_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_sessions",
+        "name": "account_sessions_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "claude_usage",
+        "name": "claude_usage_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "computer_dives",
+        "name": "computer_dives_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "computer_import_batches",
+        "name": "computer_import_batches_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_versions",
+        "name": "course_form_versions_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_forms",
+        "name": "course_forms_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "courses",
+        "name": "courses_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_credentials",
+        "name": "staff_credentials_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pre_departure_checklist_items",
+        "name": "pre_departure_checklist_items_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roll_call_events",
+        "name": "roll_call_events_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_sites",
+        "name": "dive_sites_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_items",
+        "name": "gear_items_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_report_people",
+        "name": "incident_report_people_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "incident_reports_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integration_events",
+        "name": "integration_events_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shop_integrations",
+        "name": "shop_integrations_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inbound_messages",
+        "name": "inbound_messages_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_deliveries",
+        "name": "notification_deliveries_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "booking_checkouts_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deals",
+        "name": "deals_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_packages",
+        "name": "dive_packages_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_reviews",
+        "name": "trip_reviews_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "safety_drills",
+        "name": "safety_drills_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boats",
+        "name": "boats_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_lenses",
+        "name": "trip_lenses_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_series",
+        "name": "trip_series_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_templates",
+        "name": "waiver_templates_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_gear_items",
+        "name": "customer_gear_items_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_events",
+        "name": "work_order_events_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_orders",
+        "name": "work_orders_shop_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_events",
+        "name": "activity_events_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_stage_events",
+        "name": "trip_stage_events_dive_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "claude_call_content",
+        "name": "claude_call_content_usage_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "usage_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "claude_usage",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departure_boat_safety_snapshots",
+        "name": "departure_boat_safety_snapshots_boat_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "boat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boats",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_waiver_record_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "waiver_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_records",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_listed_from_certification_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "listed_from_certification_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "cards",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "certification_junior_reviews",
+        "name": "certification_junior_reviews_certification_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "certification_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "cards",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "computer_dive_profiles",
+        "name": "computer_dive_profiles_dive_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "computer_dives",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "computer_dives",
+        "name": "computer_dives_batch_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "batch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "computer_import_batches",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_records",
+        "name": "course_form_records_form_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "form_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_forms",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_records",
+        "name": "course_form_records_form_version_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "form_version_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_form_versions",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_requirements",
+        "name": "course_form_requirements_course_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "course_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "courses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_requirements",
+        "name": "course_form_requirements_form_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "form_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_forms",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_form_versions",
+        "name": "course_form_versions_form_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "form_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_forms",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_elearning_codes",
+        "name": "course_elearning_codes_course_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "course_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "courses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_session_progress",
+        "name": "course_session_progress_course_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "course_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "courses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_credential_history",
+        "name": "staff_credential_history_credential_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "credential_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_credentials",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_series_crew",
+        "name": "trip_series_crew_series_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "series_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_series",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boat_snags",
+        "name": "boat_snags_boat_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "boat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boats",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "boat_snags",
+        "name": "boat_snags_checklist_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checklist_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pre_departure_checklist_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pre_departure_check_events",
+        "name": "pre_departure_check_events_checklist_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checklist_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pre_departure_checklist_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roll_call_events",
+        "name": "roll_call_events_retracts_event_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "retracts_event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "roll_call_events",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_blowout_divers",
+        "name": "trip_blowout_divers_blowout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "blowout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_blowouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_site_creatures",
+        "name": "dive_site_creatures_dive_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marine_life_requests",
+        "name": "marine_life_requests_dive_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_items",
+        "name": "gear_items_aboard_boat_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "aboard_boat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boats",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_reservations",
+        "name": "gear_reservations_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_reservations",
+        "name": "gear_reservations_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "gear_service_events",
+        "name": "gear_service_events_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "prior_gear_assignments",
+        "name": "prior_gear_assignments_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_report_addenda",
+        "name": "incident_report_addenda_report_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "report_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "incident_reports",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_report_people",
+        "name": "incident_report_people_report_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "report_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "incident_reports",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "incident_reports_dive_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "incident_reports_missing_subject_row_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "missing_subject_row_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "incident_report_people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integration_deliveries",
+        "name": "integration_deliveries_event_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "integration_events",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integration_deliveries",
+        "name": "integration_deliveries_integration_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "integration_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shop_integrations",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "interests_course_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "course_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "courses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "interests_parent_interest_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "parent_interest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "interests",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "interests_promo_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "promo_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deals",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inbound_messages",
+        "name": "inbound_messages_in_reply_to_delivery_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "in_reply_to_delivery_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "notification_deliveries",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_replies",
+        "name": "staff_replies_inbound_message_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "inbound_message_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "inbound_messages",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_passkey_challenges",
+        "name": "account_passkey_challenges_account_session_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "account_session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "account_sessions",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkout_bookings",
+        "name": "booking_checkout_bookings_checkout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checkout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "booking_checkouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "booking_checkouts_deal_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deals",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_package_entitlements",
+        "name": "dive_package_entitlements_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dive_package_entitlements",
+        "name": "dive_package_entitlements_package_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "package_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_packages",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_line_items",
+        "name": "order_line_items_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_line_items",
+        "name": "order_line_items_package_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "package_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_packages",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "package_gifts",
+        "name": "package_gifts_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_disputes",
+        "name": "payment_disputes_checkout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checkout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "booking_checkouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_disputes",
+        "name": "payment_disputes_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_operation_intents",
+        "name": "payment_operation_intents_checkout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checkout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "booking_checkouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_operation_intents",
+        "name": "payment_operation_intents_deal_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deals",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_operation_intents",
+        "name": "payment_operation_intents_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stripe_refund_failures",
+        "name": "stripe_refund_failures_checkout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checkout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "booking_checkouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stripe_refund_failures",
+        "name": "stripe_refund_failures_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_moderation_events",
+        "name": "review_moderation_events_review_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "review_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_reviews",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_replies",
+        "name": "review_replies_review_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "review_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_reviews",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "safety_drill_participants",
+        "name": "safety_drill_participants_drill_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "drill_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "safety_drills",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_sightings",
+        "name": "trip_sightings_dive_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "dive_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "executed_dives",
+        "name": "executed_dives_actual_site_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "actual_site_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dive_sites",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_series_skips",
+        "name": "trip_series_skips_series_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "series_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_series",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_boat_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "boat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "boats",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_course_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "course_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "courses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_lens_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "lens_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_lenses",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_series_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "series_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_series",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_deliveries",
+        "name": "waiver_deliveries_waiver_record_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "waiver_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_records",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_drafts",
+        "name": "waiver_drafts_waiver_record_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "waiver_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_records",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_materiality_decisions",
+        "name": "waiver_materiality_decisions_template_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_templates",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_template_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_templates",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_seal_acknowledgements",
+        "name": "waiver_seal_acknowledgements_waiver_record_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "waiver_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "waiver_records",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_gear_notices",
+        "name": "customer_gear_notices_customer_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "customer_gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_gear_notices",
+        "name": "customer_gear_notices_work_order_event_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_order_events",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_gear_notices",
+        "name": "customer_gear_notices_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_gear_reminder_settings",
+        "name": "customer_gear_reminder_settings_customer_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "customer_gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_bills",
+        "name": "work_order_bills_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_bills",
+        "name": "work_order_bills_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_care",
+        "name": "work_order_care_customer_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "customer_gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_care",
+        "name": "work_order_care_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_events",
+        "name": "work_order_events_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_items",
+        "name": "work_order_items_customer_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "customer_gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_items",
+        "name": "work_order_items_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_order_lines",
+        "name": "work_order_lines_work_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "work_order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "work_orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "work_orders",
+        "name": "work_orders_gear_item_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "gear_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gear_items",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

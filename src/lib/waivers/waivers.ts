@@ -320,14 +320,11 @@ function isSignatureCurrent(
   if (
     record.signatureMethod !== "imported" &&
     currentTemplateGeneration !== null &&
-    // `templateGeneration` is present on every new record; the fallback keeps
-    // pre-generation rows (and imported fixtures) readable during the
-    // expand/contract migration, where version 1 was generation 1.
-    (record.templateGeneration ?? record.templateVersion) !== currentTemplateGeneration
+    record.templateGeneration !== currentTemplateGeneration
   ) {
     return false;
   }
-  const signedAt = record.signedAt ?? record.completedAt;
+  const { signedAt } = record;
   if (!signedAt) return false;
   // A date the shop has not reached is not a signature yet, whoever wrote it
   //. The year runs from {@link signatureTime}, which a claimed

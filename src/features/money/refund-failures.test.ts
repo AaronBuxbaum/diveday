@@ -305,9 +305,11 @@ describe("recordStripeRefundFailure on a checkout", () => {
     });
     await refundPaidAfterCloseCheckout(
       db,
-      shop.id,
-      start.checkout.id,
-      "00000000-0000-4000-8000-0000000000aa",
+      {
+        shopId: shop.id,
+        checkoutId: start.checkout.id,
+        actorPersonId: "00000000-0000-4000-8000-0000000000aa",
+      },
       fakeCheckout({
         async refundCheckoutSession() {
           return { status: "refunded", refundId: "re_late" };

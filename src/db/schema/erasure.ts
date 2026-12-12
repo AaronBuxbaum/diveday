@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /**
@@ -85,6 +85,7 @@ export const privatePersonPhotoUploads = pgTable(
       sql`${table.state} in ('staged', 'active', 'retired')`,
     ),
     index("private_person_photo_uploads_cleanup_idx").on(table.state, table.lastCleanupAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -124,6 +125,7 @@ export const mediaDeletionAttempts = pgTable(
     index("media_deletion_attempts_unfinished_idx")
       .on(table.createdAt)
       .where(sql`${table.status} <> 'succeeded'`),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -244,6 +246,8 @@ export const processorErasureObligations = pgTable(
       "processor_erasure_obligations_discharged_consistent",
       sql`(${table.status} = 'discharged') = (${table.dischargedAt} is not null)`,
     ),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.dischargedByPersonId, peopleWithRemoved),
   ],
 );
 

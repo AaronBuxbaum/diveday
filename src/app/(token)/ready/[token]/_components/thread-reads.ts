@@ -18,11 +18,6 @@ type ReadyData = NonNullable<Awaited<ReturnType<typeof getReadyPageData>>>;
  * read together because each needs only the verified booking, shop and person.
  * The page awaits this and the render-cost test replays it, so the budget
  * measures what the page sends.
- *
- * The trip reads are scoped by `shop.id`, which the capability already
- * resolved, so none waits on the shop row `PackingSection` needs. The party
- * claims are the durable readiness link's answer to "who still hasn't claimed?";
- * the query walks only seats this booking leads.
  */
 export async function readReadyThread(
   db: AppDb,
@@ -51,10 +46,7 @@ export async function readReadyThread(
       getTripWithBookedOnce(db, shop.id, data.trip.id),
       listTripDives(db, shop.id, data.trip.id),
       listTripChangeEvents(db, shop.id, data.trip.id, data.bookingCreatedAt),
-      // The crew who agreed to be named, each marked away on this departure's days.
       diverCrewWithAway(db, shop.id, detail.trip, detail.shop.timezone),
-      // Read whatever its age; `liveStageOf` decides whether it still speaks
-      // (ADR 20260904-reef-all-the-way-down).
       latestTripStage(db, shop.id, data.trip.id),
     ]),
     resolvePaymentReceipt(
@@ -65,9 +57,13 @@ export async function readReadyThread(
       data.trip.seatPriceCents,
       input.delivered && !data.identityHeld,
     ),
-    // Asked whatever `COURSE_FORMS_BLOCK_BOARDING` says: warn-only raises no blocker.
     data.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
-    packageDivesForBooking(db, { shopId: shop.id, personId: data.person.id, bookingId }),
+    packageDivesForBooking(db, {
+      shopId: shop.id,
+      personId: data.person.id,
+      bookingId,
+      timeZone: detail.shop.timezone,
+    }),
     readPlannedFlySafe(db, data),
   ]);
   return {

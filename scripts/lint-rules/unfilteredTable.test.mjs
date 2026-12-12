@@ -6,7 +6,6 @@ const TABLES = [
   "checkoutsOfEitherPurpose",
   "checkoutBookingsOfEitherPurpose",
   "rollCallEventsBothSubjects",
-  "activityEventsAllAudiences",
 ];
 
 const namedRead = (table) =>
@@ -35,7 +34,7 @@ describe("unfilteredTable", () => {
     ],
     [
       "the schema file itself",
-      'import { activityEventsAllAudiences } from "@/db/schema/activity";\nexport const t = activityEventsAllAudiences;\n',
+      'import { checkoutsOfEitherPurpose } from "@/db/schema/payments";\nexport const t = checkoutsOfEitherPurpose;\n',
     ],
     [
       "the whole schema imported",
@@ -54,10 +53,10 @@ describe("unfilteredTable", () => {
       refusals(
         {
           "src/features/x/y.ts":
-            'import { crewMarks, diverActivityEvents, fareCheckouts, seatMarks, tipCheckouts } from "@/db/schema";\nexport const t = [crewMarks, diverActivityEvents, fareCheckouts, seatMarks, tipCheckouts];\n',
+            'import { crewMarks, fareCheckouts, seatMarks, tipCheckouts } from "@/db/schema";\nexport const t = [crewMarks, fareCheckouts, seatMarks, tipCheckouts];\n',
           "src/db/schema/payments.ts": namedRead("checkoutsOfEitherPurpose"),
           "src/db/boarding/roll-call-subject.ts": namedRead("rollCallEventsBothSubjects"),
-          "src/features/x/y.test.ts": namedRead("activityEventsAllAudiences"),
+          "src/features/x/y.test.ts": namedRead("checkoutsOfEitherPurpose"),
         },
         "unfilteredTable",
       ),

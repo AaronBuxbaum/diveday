@@ -219,7 +219,7 @@ export function LanguagePicker({
                 }
               : undefined
           }
-          className={`absolute top-full right-0 z-10 mt-1 min-w-40 overflow-y-auto ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+          className={`absolute top-full end-0 z-10 mt-1 min-w-40 overflow-y-auto ${MENU_PANEL} ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         >
           <GroupLabel className={MENU_TICK_GUTTER}>{copy.heading}</GroupLabel>
           <div className="mt-1">

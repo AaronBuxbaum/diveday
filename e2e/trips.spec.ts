@@ -18,6 +18,11 @@ import {
   seededTripId,
 } from "./helpers";
 
+const bookingRemovedCopy = staffTranslator("en-US")("trips.notices.bookingRemoved");
+const bookingRestoreCancelledCopy = staffTranslator("en-US")(
+  "trips.notices.bookingRestoreCancelled",
+);
+
 const staffCopy = staffTranslator("en-US");
 
 test("the public schedule lists seeded trips with capacity states, a month rail, and per-dive briefings", async ({
@@ -413,7 +418,7 @@ test.describe("undoing a removal after the trip is canceled", () => {
     await expect(row.getByRole("button", { name: "Yes, cancel booking" })).toBeVisible();
     await row.getByRole("button", { name: "Yes, cancel booking" }).click();
     const removedNotice = page.getByRole("status").filter({ hasText: "Booking canceled" });
-    await expect(removedNotice).toContainText("Booking canceled. The seat is open again.");
+    await expect(removedNotice).toContainText(bookingRemovedCopy);
     const undo = removedNotice.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
 
@@ -438,7 +443,7 @@ test.describe("undoing a removal after the trip is canceled", () => {
 
     await undo.click();
     await expect(page.getByRole("alert").filter({ hasText: "Couldn’t undo" })).toContainText(
-      "Couldn’t undo. This trip has been canceled. Reinstate the trip first, then add them back.",
+      bookingRestoreCancelledCopy,
     );
     // Refused, not partially applied: the diver is still off the roster.
     await expect(page.getByRole("button", { name: diver, exact: true })).toHaveCount(0);

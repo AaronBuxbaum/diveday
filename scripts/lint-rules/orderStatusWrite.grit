@@ -1,0 +1,33 @@
+language js
+
+pattern orders_table() {
+  or {
+    `orders`,
+    `$_.orders`
+  }
+}
+
+pattern writes_status() {
+  or {
+    JsPropertyObjectMember(name=$key) where { $key <: r"status" },
+    JsShorthandPropertyObjectMember(name=$key) where { $key <: r"status" }
+  }
+}
+
+or {
+  `$_.update($table).set($values)` as $hit where {
+    $table <: orders_table(),
+    or {
+      not $values <: JsObjectExpression(),
+      $values <: contains JsSpread(),
+      $values <: contains writes_status()
+    },
+    not $hit <: within JsFunctionBody() as $body where {
+      $body <: contains `orderTransitionAllowed($...)`
+    }
+  },
+  `orders as $_` as $hit where { $hit <: within JsImport() },
+  `const $_ = orders` as $hit
+} as $hit where {
+  register_diagnostic(span=$hit, message="orderStatusWrite: an order's status moves only in a function that asks orderTransitionAllowed(from, to, door) from @/lib/money/order-transition before it writes, and the update names its columns in an object literal with no spread. Import orders under its own name. A status written without asking can move a paid order back to open or void a refunded one, and Reports, refunds and the seat's payment row all read it.", severity="error")
+}

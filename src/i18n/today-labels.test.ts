@@ -8,10 +8,9 @@ import {
   helpRequestActionText,
   helpRequestDetailText,
   helpRequestMeetingText,
-  reviewsPendingSubjectText,
   rollCallGapDetailText,
-  unansweredMessagesSubjectText,
 } from "./today-labels";
+import { reviewsPendingSubjectText, unansweredMessagesSubjectText } from "./today-office-labels";
 
 /**
  * **The two sentences the shop home is required to say, word for word.**

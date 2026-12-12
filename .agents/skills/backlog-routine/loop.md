@@ -18,9 +18,6 @@ Part of the **backlog-routine** skill ([SKILL.md](SKILL.md)). The SKILL.md loop 
    gh api "$R/commits/<sha>/check-runs" --jq '.check_runs[] | {name, conclusion}'
    ```
 
-   REST throughout: `gh pr list`, `gh pr checks` and `gh pr view` go through GraphQL, which cloud
-   sessions are refused ([issue-tracker.md](../../../docs/agents/issue-tracker.md)).
-
    CI takes about ten minutes and you opened that pull request before you started the last ticket,
    so **its answer arrives while you are not looking.** A red check on your own branch is your work
    — the same rule as any failing test — and it does not become someone else's by being one ticket

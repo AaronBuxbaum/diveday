@@ -5,6 +5,7 @@ import type { AppDb } from "@/db/client";
 import { cards, peopleWithRemoved, shops } from "@/db/schema/index";
 import { isJudgedAgency } from "@/lib/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard } from "@/test/whole-card";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
@@ -31,16 +32,18 @@ async function card(
 ) {
   const [row] = await db
     .insert(cards)
-    .values({
-      kind: "level",
-      shopId,
-      personId,
-      agency: "ssi",
-      level: "open_water",
-      identifier: `SSI-${personId.slice(0, 8)}`,
-      status: "pending",
-      ...values,
-    })
+    .values(
+      wholeCard({
+        kind: "level",
+        shopId,
+        personId,
+        agency: "ssi",
+        level: "open_water",
+        identifier: `SSI-${personId.slice(0, 8)}`,
+        status: "pending",
+        ...values,
+      }),
+    )
     .returning();
   if (!row) throw new Error("failed to insert a card");
   return row;

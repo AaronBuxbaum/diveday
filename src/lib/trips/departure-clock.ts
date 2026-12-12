@@ -253,14 +253,3 @@ export function arrivalsWindow(now: Date): DepartureWindow {
     to: new Date(now.getTime() - rungOffsetMs("desk_opens")),
   };
 }
-
-/**
- * Whether this departure is on the arrivals desk at `now`: the window's own
- * question. Not "has it sailed": the desk keeps a boat for six hours after it
- * left. A gate asks `hasSailed`.
- */
-export function onArrivalsDesk(startsAt: Date, now: Date): boolean {
-  return (
-    hasCrossed("desk_opens", { startsAt }, now) && !hasCrossed("desk_closes", { startsAt }, now)
-  );
-}

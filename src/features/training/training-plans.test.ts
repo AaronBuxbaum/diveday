@@ -21,12 +21,14 @@ describe("training planning assignments", () => {
     await ctx.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
     await ctx.db.insert(tripAssignments).values([
       {
+        shopId: ctx.shop.id,
         tripId: ctx.charter.id,
         personId: ctx.instructor,
         tripRole: "instructor",
         assignedByPersonId: ctx.owner,
       },
       {
+        shopId: ctx.shop.id,
         tripId: ctx.charter.id,
         personId: helper.id,
         tripRole: "divemaster",
@@ -87,6 +89,7 @@ describe("training planning assignments", () => {
   it("assigns a marked student only to a rostered session instructor and clears the plan with the mark", async () => {
     const ctx = await charterContext(fileCtx);
     await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
       tripId: ctx.charter.id,
       personId: ctx.instructor,
       tripRole: "instructor",
@@ -102,6 +105,7 @@ describe("training planning assignments", () => {
     };
     expect(await setTrainingPlanAssignment(ctx.db, input)).toEqual({ ok: false });
     await ctx.db.insert(tripAssignments).values({
+      shopId: ctx.shop.id,
       tripId: ctx.course.tripId,
       personId: ctx.instructor,
       tripRole: "instructor",
@@ -167,12 +171,14 @@ describe("training planning assignments", () => {
     await ctx.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
     await ctx.db.insert(tripAssignments).values([
       {
+        shopId: ctx.shop.id,
         tripId: ctx.charter.id,
         personId: ctx.instructor,
         tripRole: "instructor",
         assignedByPersonId: ctx.owner,
       },
       {
+        shopId: ctx.shop.id,
         tripId: ctx.charter.id,
         personId: helper.id,
         tripRole: "divemaster",

@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, divePackageEntitlements, orders, peopleWithRemoved } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   consumeEntitlementsForBooking,
@@ -42,6 +43,7 @@ async function packageContext() {
       createdByPersonId: person.id,
       description: "Five fun dives",
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 20_000,
       amountPaidCents: 20_000,
       currency: "usd",
@@ -87,6 +89,7 @@ describe("the package dives /ready lists", () => {
         createdByPersonId: person.id,
         description: "Three dives",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 30_000,
         amountPaidCents: 30_000,
         currency: "usd",
@@ -120,7 +123,12 @@ describe("the package dives /ready lists", () => {
       bookingId: booking.id,
       trip: { courseId: null, plannedDives: 2 },
     });
-    const input = { shopId: shop.id, personId: person.id, bookingId: booking.id };
+    const input = {
+      shopId: shop.id,
+      personId: person.id,
+      bookingId: booking.id,
+      timeZone: shop.timezone,
+    };
     expect(await packageDivesForBooking(db, input)).toEqual({
       left: 6,
       usedHere: 2,
@@ -131,7 +139,15 @@ describe("the package dives /ready lists", () => {
     });
 
     // A refunded order takes its dives out of the balance and the breakdown alike.
-    await db.update(orders).set({ status: "refunded" }).where(eq(orders.id, secondOrder.id));
+    await db
+      .update(orders)
+      .set({
+        status: "refunded",
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+        refundedAt: nowDate(),
+      })
+      .where(eq(orders.id, secondOrder.id));
     expect(await packageDivesForBooking(db, input)).toEqual({
       left: 3,
       usedHere: 2,

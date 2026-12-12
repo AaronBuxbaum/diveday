@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
+
+const exportNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.exportNotAuthorized");
 
 /**
  * The Backups page of Your data (docs ADR 20260806-one-data-out-surface, tabs
@@ -206,7 +209,7 @@ test.describe("backup settings authorization", () => {
     // (`export_not_authorized`). `backup_not_authorized` is still what the
     // three backup server actions redirect with — hiding is not a gate, and
     // those are reachable without the page (settings/export/actions.ts).
-    await expect(page.getByText("Data export is limited to owners and managers.")).toBeVisible();
+    await expect(page.getByText(exportNotAuthorizedCopy)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Delivery history" })).toHaveCount(0);
   });
 

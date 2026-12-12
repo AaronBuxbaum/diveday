@@ -53,7 +53,7 @@ async function secondFactorAttemptAllowed(accountId: string): Promise<boolean> {
 }
 
 async function securityContext(ctx: ActionContext) {
-  const accountId = await getAccountIdForPerson(ctx.db, ctx.personId);
+  const accountId = await getAccountIdForPerson(ctx.db, ctx);
   if (!accountId) arrive(land(ctx.path("me", "security"), "security-invalid"));
   return { db: ctx.db, session: ctx.session, accountId };
 }

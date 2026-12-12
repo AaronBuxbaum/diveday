@@ -5,14 +5,8 @@ import type {
   JuniorVerificationReason,
 } from "@/lib/certifications/depth-ceiling";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
-import type { DivemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import type {
-  CourseCrewGap,
-  CourseCrewRemedy,
-  CourseRatioKind,
-} from "@/lib/training/course-ratios";
-import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
+import type { CourseCrewRemedy, CourseRatioKind } from "@/lib/training/course-ratios";
 import type { ReadinessBlockerCode, ReadinessStatus } from "./readiness";
 
 /**
@@ -251,46 +245,6 @@ export function depthFinding(check: DepthCeilingCheck | null | undefined): Depth
       ...(check.verificationReasons ? { verificationReasons: check.verificationReasons } : {}),
     },
   };
-}
-
-export function courseCrewFinding(gap: CourseCrewGap): CourseCrewAdvisory | null {
-  if (gap.code === "no_instructor") return { code: "course_no_instructor" };
-  if (gap.code !== "over_ratio") return null;
-  return {
-    code: "course_over_ratio",
-    params: { booked: gap.booked, capacity: gap.capacity, ratio: gap.ratio, remedy: gap.remedy },
-  };
-}
-
-export function divemasterFinding(gap: DivemasterRatioGap): DivemasterAdvisory | null {
-  if (gap.code !== "under_target") return null;
-  return {
-    code: "divemaster_under_target",
-    params: {
-      divers: gap.divers,
-      divemasterCount: gap.divemasterCount,
-      needed: gap.needed,
-      shortBy: gap.shortBy,
-    },
-  };
-}
-
-export function minimumSeatsFinding(state: MinimumSeatsState): MinimumSeatsAdvisory | null {
-  if (state.kind !== "short" && state.kind !== "due") return null;
-  return {
-    code: state.kind === "due" ? "minimum_seats_due" : "minimum_seats_short",
-    params: { minimum: state.minimum, shortfall: state.shortfall, decidesAt: state.decidesAt },
-  };
-}
-
-/** A checklist with items left to tick. An empty checklist has nothing to say. */
-export function preDepartureFinding(check: {
-  checked: number;
-  total: number;
-}): PreDepartureAdvisory | null {
-  const unchecked = check.total - check.checked;
-  if (check.total <= 0 || unchecked <= 0) return null;
-  return { code: "pre_departure_unchecked", params: { unchecked, total: check.total } };
 }
 
 /** The depth advisory among a seat's advisories, for the surfaces that render only depth. */

@@ -27,6 +27,12 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import {
+  markWaiverStarted,
+  recordKeyOf,
+  sealWaiverRecord,
+  signPendingWaiver,
+} from "@/db/waivers/waiver-records";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/messages/contact";
 import {
@@ -43,7 +49,6 @@ import { localTypedConsentProvider } from "@/lib/waivers/signatures";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-  waiverIntegrityVerdict,
 } from "@/lib/waivers/waiver-integrity";
 import { buildShopAnswers, draftShopAnswersFrom } from "@/lib/waivers/waiver-questions";
 import { isUnresolvedMedicalHold, needsMedicalReview } from "@/lib/waivers/waivers";
@@ -192,7 +197,7 @@ export async function threadWaiverKey(
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    // diveday:allow-time-id-order: picks the seat's one current release; nobody is shown this order.
+    // biome-ignore lint/plugin/timeIdOrder: picks the seat's one current release; nobody is shown this order.
     .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
     .limit(1);
   if (!row) return null;
@@ -629,14 +634,7 @@ async function saveWaiverDraftLocked(
   // at the write even though its row stayed locked throughout.
   if ((await getWaiverForToken(db, token, input.now ?? nowDate())).state !== "available")
     return false;
-  const [saved] = await db
-    .update(waiverRecords)
-    .set({ startedAt: state.record.startedAt ?? now })
-    .where(and(eq(waiverRecords.id, state.record.id), eq(waiverRecords.status, "pending")))
-    .returning({ id: waiverRecords.id });
-  // Each door keeps its own draft: a link gets back only what
-  // was saved through it, and a save
-  // here never touches what another door typed.
+  const saved = await markWaiverStarted(db, recordKeyOf(state.record), now);
   if (saved)
     await recordDoorDraft(db, draftDoorOf(token), {
       signerName: input.signerName?.trim() || null,
@@ -1201,63 +1199,45 @@ async function completeWaiverLocked(
     });
     if (!spent) return { ok: false, reason: "unavailable" };
   }
-  const [saved] = await db
-    .update(waiverRecords)
-    .set({
-      status,
-      signedName: evidence.signerName,
-      signatureMethod: evidence.method,
-      consentedAt: evidence.consentedAt,
-      signedAt: evidence.signedAt,
-      medicalAnswers: input.medicalAnswers,
-      medicalReviewRequired,
-      // In the same pending-guarded update as the signature, so the seal
-      // below covers it. Null exactly when the version asked nothing.
-      shopAnswers: shopAnswers.snapshot,
-      // Sealed with the signature only when there is one (`signedMetadata`).
-      medicalAlert: medicalAlert.value,
-      // Which kind of door signed, sealed with the signature.
-      signedVia: signedViaFor(token),
-      completedAt: now,
-      // The guardian's half, on a minor's release only.
-      ...(guardian?.ok
-        ? {
-            guardianName: guardian.name,
-            guardianRelationship: guardian.relationship,
-            guardianEmail: guardian.email,
-            guardianSignatureMethod: guardian.method,
-            guardianConsentedAt: guardian.consentedAt,
-            guardianSignedAt: guardian.signedAt,
-          }
-        : {}),
-    })
-    .where(and(eq(waiverRecords.id, state.record.id), eq(waiverRecords.status, "pending")))
-    .returning({ id: waiverRecords.id, status: waiverRecords.status });
+  const saved = await signPendingWaiver(db, recordKeyOf(state.record), {
+    status,
+    signedName: evidence.signerName,
+    signatureMethod: evidence.method,
+    consentedAt: evidence.consentedAt,
+    signedAt: evidence.signedAt,
+    medicalAnswers: input.medicalAnswers,
+    medicalReviewRequired,
+    // In the same pending-guarded update as the signature, so the seal
+    // below covers it. Null exactly when the version asked nothing.
+    shopAnswers: shopAnswers.snapshot,
+    // Sealed with the signature only when there is one (`signedMetadata`).
+    medicalAlert: medicalAlert.value,
+    // Which kind of door signed, sealed with the signature.
+    signedVia: signedViaFor(token),
+    completedAt: now,
+    // The guardian's half, on a minor's release only.
+    ...(guardian?.ok
+      ? {
+          guardianName: guardian.name,
+          guardianRelationship: guardian.relationship,
+          guardianEmail: guardian.email,
+          guardianSignatureMethod: guardian.method,
+          guardianConsentedAt: guardian.consentedAt,
+          guardianSignedAt: guardian.signedAt,
+        }
+      : {}),
+  });
   if (saved) {
     // Every door's draft goes with the signature: what was typed
     // is now what was signed, and a draft of a signed release is a second copy
     // of personal and medical data with no reader.
     await clearWaiverDrafts(db, state.record.shopId, [saved.id]);
-    const [signedRecord] = await db
-      .select()
-      .from(waiverRecords)
-      .where(eq(waiverRecords.id, saved.id))
-      .limit(1);
-    if (signedRecord) {
-      const sealed = {
-        ...signedRecord,
-        integrityHash: computeWaiverIntegrityHash(signedRecord),
-        integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
-      };
-      await db
-        .update(waiverRecords)
-        .set({
-          integrityHash: sealed.integrityHash,
-          integrityVersion: sealed.integrityVersion,
-          ...waiverIntegrityVerdict(sealed, now),
-        })
-        .where(eq(waiverRecords.id, signedRecord.id));
-    }
+    const sealed = {
+      ...saved,
+      integrityHash: computeWaiverIntegrityHash(saved),
+      integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
+    };
+    await sealWaiverRecord(db, recordKeyOf(saved), sealed, now);
     if (input.emergencyContact) {
       if (state.record.bookingId) {
         await saveEmergencyContact(db, state.record.bookingId, input.emergencyContact);

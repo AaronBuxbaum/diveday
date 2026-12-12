@@ -134,7 +134,9 @@ describe("private course preparation", () => {
     };
     expect(await getCoursePulse(db, shop.id, course.id, instructor.id)).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "forbidden" });
-    await db.insert(tripAssignments).values({ tripId: course.id, personId: instructor.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: course.id, personId: instructor.id });
     expect((await recordCourseTeachingNote(db, input)).ok).toBe(true);
     expect((await getCoursePulse(db, shop.id, course.id, instructor.id))?.note).toBe(
       "Navigation focus",

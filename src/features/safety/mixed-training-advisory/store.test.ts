@@ -46,8 +46,8 @@ async function fixture() {
   const b = await make(entry.id, "Entry advisory fixture");
   if (!a || !b) throw new Error("sessions not created");
   await db.insert(tripAssignments).values([
-    { tripId: a.id, personId: instructor.person.id },
-    { tripId: b.id, personId: instructor.person.id },
+    { shopId: shop.id, tripId: a.id, personId: instructor.person.id },
+    { shopId: shop.id, tripId: b.id, personId: instructor.person.id },
   ]);
   const booking = await createBooking(db, {
     actor: "staff",

@@ -1,0 +1,305 @@
+import { after } from "next/server";
+import { createDiverFromSearchAction } from "@/app/actions/divers";
+import { OfferedUndo } from "@/app/shop/[shopSlug]/_components/OfferedUndo";
+import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
+import { AddPanel } from "@/components/AddPanel";
+import { FlashParams } from "@/components/FlashParams";
+import { Pager, staffPagerWords } from "@/components/Pager";
+import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { ShopNotice } from "@/components/ui/outcome";
+import type { NoticeTone } from "@/components/ui/tone";
+import { getDiversPage } from "@/features/people/divers-page";
+import { readUndoOffer, UNDO_PARAMS } from "@/features/platform/undo";
+import { requestLocale } from "@/i18n/request";
+import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import type { AboardBlockerKind } from "@/lib/boarding/readiness";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
+import { rosterLetter, rosterRowFact } from "@/lib/people/roster-rows";
+import { addPanelOpen } from "@/lib/platform/add-panel";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
+import type { StaffPageBodyProps } from "../_components/declare-staff-page";
+import { AddDiverPanel, type AddDiverSearch, addDiverCloseHref } from "./_components/AddDiverPanel";
+import { DiverList, type RosterBadge, type RosterRow } from "./_components/DiverList";
+import { RosterOrderLine, rosterHref } from "./_components/RosterOrderLine";
+
+/**
+ * One entry per notice, carrying its own tone and message key — the shape the
+ * diver record's own banner already uses. This was a seven-deep ternary with a
+ * separate hand-maintained `noticeIsError` disjunction beside it: adding a
+ * refusal to one and not the other rendered a failure in success green, and
+ * both lists had to be read end-to-end to answer "what can this page say?".
+ */
+const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
+  duplicate: { tone: "danger", key: "divers.page.noticeDuplicate" },
+  deleted: { tone: "success", key: "divers.page.noticeDeleted" },
+  restored: { tone: "success", key: "divers.page.noticeRestored" },
+  // `restoreDiver` refused: an active diver has since claimed this one's email
+  // (CR-008), or the record was erased and has no way back. Distinct from
+  // `invalid`, which is about the add-a-diver form's three fields.
+  "restore-refused": { tone: "danger", key: "divers.page.noticeRestoreRefused" },
+  erased: { tone: "success", key: "divers.page.noticeErased" },
+  // The erasure landed locally and deleted what it could at Stripe, but
+  // something there is still owed — a failed customer delete, or the invoice
+  // snapshot only a data-deletion request clears. Saying plain "erased" here
+  // would overstate what happened (ADR 20260803-processor-erasure-obligations).
+  "erased-processor-owed": { tone: "success", key: "divers.page.noticeErasedProcessorOwed" },
+  "not-authorized": { tone: "danger", key: "divers.page.noticeNotAuthorized" },
+  invalid: { tone: "danger", key: "divers.page.noticeInvalid" },
+};
+
+export async function DiversPageBody({
+  surface,
+  params: { shopSlug },
+  searchParams: flash,
+}: StaffPageBodyProps<
+  { shopSlug: string },
+  AddDiverSearch & {
+    /** `1`: the add-diver panel is open (`AddDiverPanel`). */
+    add?: string;
+    notice?: string;
+    /** The removal's Undo offer (`src/features/platform/undo.ts`). */
+    undo?: string;
+    undoPerson?: string;
+    undoFrom?: string;
+    q?: string;
+    page?: string;
+    filter?: string;
+    sort?: string;
+  }
+>) {
+  const { notice, q, page, filter: filterParam, sort: sortParam } = flash;
+  const { session, db, shop } = surface;
+  // "Add a diver" is the roster's own panel (`?add=1`); what it says about its
+  // form, it says beside the form, so the page banner stands down.
+  const adding = addPanelOpen(flash.add);
+  reportRenderQueries("/shop/[shopSlug]/divers", after);
+  const locale = await requestLocale(shop.defaultLocale);
+  const t = staffTranslator(locale);
+  const query = q?.trim() ?? "";
+  // Both gates in one round trip, and *before* the roster query, because the
+  // view the query runs depends on one of them:
+  //
+  // - **Restore** is the inverse of the owner/manager-only removal (H-20260724-staff-role-reach, ADR
+  //   20260724-role-authorization), so the view whose whole purpose is
+  //   restoring takes the same gate — and takes it here, not just on the chip:
+  //   a hand-typed `?filter=removed` must not list removed people to a
+  //   deckhand either.
+  // - **Import** is the same gate the import page itself enforces, so the
+  //   roster's empty state only shows a door its reader may walk through (ADR
+  //   20260724-role-gated-surfaces-hide-not-explain).
+  //
+  // Together, not in series: the page already waits on the list query, and a
+  // roster read is not the place to add a second sequential hop.
+  // Both permissions come from the same live staff-role read. The old route
+  // asked each helper to independently load the person, account, and roles;
+  // that was six sequential database round trips on a cold Vercel request,
+  // making the otherwise bounded roster occasionally cross the five-second
+  // runtime limit.
+  const {
+    can: { delete: canDelete, import: canImport },
+    sort,
+    filter,
+    diverPage,
+    duplicateIds,
+    facts,
+  } = await getDiversPage(db, shop, session.user.personId, {
+    query,
+    // A non-numeric or missing `?page=` reads as page 1; the query clamps it into
+    // range, so a search that narrows the roster never strands the reader on a
+    // page the new result set does not have.
+    page: Number.parseInt(page ?? "", 10),
+    filter: filterParam,
+    sort: sortParam,
+    now: nowDate(),
+  });
+  /** The roster's URL with the search, view and order kept and only `page` swapped. */
+  const roster = shopPath(shopSlug, "divers");
+  const pageHref = (target: number) => rosterHref(roster, { query, filter, sort, page: target });
+
+  /** What a diver is blocked on, as a badge word — one key per kind. */
+  const BLOCKED_LABELS: Record<AboardBlockerKind, StaffMessageKey> = {
+    medical: "divers.list.blocked.medical",
+    unknown: "divers.list.blocked.unknown",
+    certification: "divers.list.blocked.certification",
+    payment: "divers.list.blocked.payment",
+  };
+
+  /**
+   * **The row's badges, and there are only ever three kinds** (ADR
+   * 20260827-people-not-lists, decision 2: "only exceptional badges").
+   *
+   * Worst first, and every one of them is a thing a staffer has to do
+   * something about: this diver cannot board a departure they are on, an
+   * invoice against them is standing open, or two records look like one
+   * person. A clear diver's row carries none — the silence is what makes the
+   * three readable in a scan of a hundred names, and it is what
+   * `DiverList.test.tsx` pins.
+   *
+   * The certification counts the row used to carry are deliberately not here.
+   * A card awaiting a look is real work, but it is the *whole* content of the
+   * "Needs attention" view, whose chip already says so; badging it on every
+   * row of that view is the same fact at two volumes.
+   */
+  const badgesFor = (personId: string): RosterBadge[] => {
+    const row = facts.get(personId);
+    const badges: RosterBadge[] = [];
+    if (row?.blocker) {
+      badges.push({ tone: "danger", label: t(BLOCKED_LABELS[row.blocker]) });
+    }
+    if (row?.openBalance) {
+      badges.push({ tone: "warning", label: t("divers.list.openBalanceLabel") });
+    }
+    if (duplicateIds.has(personId)) {
+      badges.push({ tone: "warning", label: t("divers.list.possibleDuplicateLabel") });
+    }
+    return badges;
+  };
+
+  /**
+   * The row's one quiet fact, worded here because this is the only layer that
+   * knows both the reader's language and the shop's zone. Which fact a row
+   * gets is `rosterRowFact`'s call (`src/lib/people/roster-rows.ts`); this only
+   * spells it.
+   */
+  const factFor = (personId: string, lastDivedAt: Date | null): string | null => {
+    // Ordered or narrowed by the last dive, the row says when it was (item 27).
+    if (sort === "last_dived" || filter === "not_back" || filter === "lapsed_regulars") {
+      return lastDivedAt
+        ? t("divers.list.lastDived", { date: formatShortDate(lastDivedAt, locale, shop.timezone) })
+        : t("divers.list.neverDived");
+    }
+    const row = facts.get(personId);
+    if (!row) return null;
+    const fact = rosterRowFact(row);
+    if (!fact) return null;
+    if (fact.kind === "imported") return t("divers.list.importedOnly");
+    // Where the record came from, dated: "signed up at the counter" this
+    // morning is the person standing there, and in March is a returning diver
+    // the shop has still never seated.
+    if (fact.kind === "selfRegistered") {
+      return t("divers.list.selfRegistered", {
+        date: formatShortDate(fact.at, locale, shop.timezone),
+      });
+    }
+    if (fact.kind === "lastAboard") {
+      return t("divers.list.lastAboard", {
+        date: formatShortDate(fact.at, locale, shop.timezone),
+      });
+    }
+    return t("divers.list.bookedOn", {
+      date: formatShortDate(fact.at, locale, shop.timezone),
+      time: formatTime(fact.at, locale, shop.timezone),
+    });
+  };
+
+  const rows: RosterRow[] = diverPage.divers.map((diver) => ({
+    personId: diver.id,
+    fullName: diver.fullName,
+    photoPath: diverPhotoDisplayPath(diver),
+    href: shopPath(shopSlug, "divers", diver.id),
+    letter: rosterLetter(diver.fullName),
+    badges: badgesFor(diver.id),
+    fact: factFor(diver.id, diver.lastDivedAt),
+  }));
+
+  const banner = adding ? null : noticeFromParam(notice, NOTICES);
+  const noticeText = banner ? t(banner.key) : null;
+  const noticeIsError = banner?.tone === "danger";
+  /**
+   * Removal is a land-then-undo action like every other reversible one in the
+   * app, so it wears the app's undo affordance rather than a banner. The banner
+   * below is still the fallback for a `?notice=deleted` that arrives with no
+   * offer to act on (a hand-typed or truncated URL).
+   */
+  const offered = readUndoOffer(flash);
+  const undoRemoval = notice === "deleted" && offered?.undo === "diver-removal" ? offered : null;
+
+  return (
+    <StaffPage width="full">
+      {/* The offer goes with `notice`: it carries the id the undo toast acts on,
+          and a person id left sitting in the address bar after the toast has
+          been read is nobody's business and nothing's input. */}
+      <FlashParams params={["notice", ...UNDO_PARAMS]} />
+      <ShopPageHeader title={t("divers.page.title")} />
+
+      <AddPanel
+        open={adding}
+        title={t("divers.page.newDiverTitle")}
+        closeHref={addDiverCloseHref(shopSlug, flash)}
+        closeLabel={t("shared.addPanel.close")}
+      >
+        <AddDiverPanel surface={surface} shopSlug={shopSlug} search={flash} t={t} locale={locale} />
+      </AddPanel>
+
+      {undoRemoval ? (
+        <OfferedUndo offer={undoRemoval} t={t} />
+      ) : noticeText ? (
+        <ShopNotice tone={noticeIsError ? "danger" : "success"} className="mt-6">
+          <p role="status">{noticeText}</p>
+        </ShopNotice>
+      ) : null}
+
+      <DiverList
+        rows={rows}
+        total={diverPage.total}
+        shopSlug={shopSlug}
+        query={query}
+        filter={filter}
+        sort={sort}
+        orderLine={
+          rows.length > 0 ? (
+            <RosterOrderLine roster={roster} query={query} filter={filter} sort={sort} t={t} />
+          ) : null
+        }
+        importHref={canImport ? `/shop/${shopSlug}/settings/import` : null}
+        canRestore={canDelete}
+        // The open panel is the add; the toolbar draws no second door to it.
+        quickAddAction={adding ? null : createDiverFromSearchAction}
+        pager={
+          <div>
+            <Pager
+              page={diverPage.page}
+              pageCount={diverPage.pageCount}
+              href={pageHref}
+              total={t("divers.list.pagination.total", { count: diverPage.total })}
+              words={staffPagerWords(t)}
+            />
+          </div>
+        }
+        copy={{
+          addDiverLabel: t("divers.list.addDiverAction"),
+          viewAllDivers: t("divers.list.viewAllDivers"),
+          viewDivingToday: t("divers.list.viewDivingToday"),
+          viewNeedsAttention: t("divers.list.viewNeedsAttention"),
+          viewMissingContact: t("divers.list.viewMissingContact"),
+          viewNotBack: t("divers.list.viewNotBack"),
+          viewLapsedRegulars: t("divers.list.viewLapsedRegulars"),
+          lastDivedGroup: t("divers.list.lastDivedGroup"),
+          viewRemoved: t("divers.list.viewRemoved"),
+          viewsAriaLabel: t("divers.list.viewsAriaLabel"),
+          removedNote: t("divers.list.removedNote"),
+          // How many people the list below holds, under whichever view is on —
+          // and while a search is on, how many of them matched it. Quiet text
+          // beside the box rather than a badge on a "People" heading: the count
+          // is a fact about the list, not a status, and the heading it hung off
+          // named the thing the page is already called.
+          countLabel: query
+            ? t("divers.page.matchingCount", { count: diverPage.total })
+            : t("divers.list.pagination.total", { count: diverPage.total }),
+          searchDiversLabel: t("divers.list.searchDiversLabel"),
+          searchPlaceholder: t("divers.list.searchPlaceholder"),
+          noDiversMatchView: t("divers.list.noDiversMatchView"),
+          noDiversOnFile: t("divers.list.noDiversOnFile"),
+          addOneHere: t("divers.list.addOneHere"),
+          emptyShowAll: t("divers.list.emptyShowAll"),
+          emptyImportBody: t("divers.list.emptyImportBody"),
+          emptyImportAction: t("divers.list.emptyImportAction"),
+          letterOther: t("divers.list.letterOther"),
+        }}
+      />
+    </StaffPage>
+  );
+}

@@ -373,7 +373,6 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
           ne(bookings.tripId, tripId),
         ),
       )
-      // diveday:allow-time-id-order: a capped list of ids to republish to, never shown to anyone.
       .orderBy(asc(bookings.tripId))
       .limit(MAX_MARKED_CHARTERS_PER_CHANGE);
     return rows.map((row) => row.id);
@@ -457,7 +456,7 @@ export async function publishManifestEventsForPerson(
           gte(trips.startsAt, new Date(now.getTime() - DAY_MS)),
         ),
       )
-      // diveday:allow-time-id-order: a capped list of ids to republish to, never shown to anyone.
+      // biome-ignore lint/plugin/timeIdOrder: a capped list of ids to republish to, never shown to anyone.
       .orderBy(asc(trips.startsAt), asc(trips.id))
       .limit(MAX_DEPARTURES_PER_PERSON_CHANGE);
     departures = rows.filter((row) => !hasSailed(row.startsAt, now)).map((row) => row.id);

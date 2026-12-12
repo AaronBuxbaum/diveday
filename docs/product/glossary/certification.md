@@ -38,6 +38,7 @@
   checks keep a kind's columns to that kind. Every gate reads one kind and names it in its query;
   erasure, merge and the export read all of them, and the export writes one `cards.csv`. The staff
   credentials a crew member holds are not on it.
+  ADR [20261103-one-card-ledger](../../architecture/decisions/20261103-one-card-ledger.md).
 - **Verified certification** — a card is evidence, not clearance. `validVerifiedCertification` is one
   predicate, `status === "verified"`, read identically by every gate — but there is more than one
   path to it: a staffer looks a card number up with the issuing agency (in the agency's own portal,
@@ -52,6 +53,7 @@
   sign-in and its link says so. Only a certified card at or above a trip's required level can
   satisfy readiness. (The staff surface says "certified"; the stored status value is `verified`, which
   is what readiness reads.)
+  ADR [20261027-boarding-certification-evidence](../../architecture/decisions/20261027-boarding-certification-evidence.md).
 - **Agency check** — the DiveDay browser extension doing an agency lookup from the
   staffer's own browser (H-20261008-cert-check-extension, ADR 20261008-cert-check-extension). The extension types the diver
   into the agency's own lookup page and hands back the page's text; the server certifies the card
@@ -799,7 +801,7 @@
   in-water ratios** are sourced safety caps that refuse a seat; this is a preference, and a shop
   cannot loosen a published cap by typing a bigger number here. It replaced "Divers per departure"
   (`shops.shore_group_size`), which only a shop with no boat was asked for.
-  See `src/lib/crew-and-boats/divemaster-ratio.ts` and
+  See `src/features/crew-and-boats/divemaster-ratio.ts` and
   [20260820-shop-divemaster-ratio](../../architecture/decisions/20260820-shop-divemaster-ratio.md).
 - **Refresher / ReActivate** — short course for certified divers returning after inactivity.
 - **Certifications issued here** — the certification cards the shop's own instructors issued in a

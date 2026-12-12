@@ -4,6 +4,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { orders, priorVisits, tripsWithDeleted } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { rosterFacts } from "./roster-facts";
 
@@ -150,7 +151,10 @@ describe("rosterFacts", () => {
       (await rosterFacts(db, shop.id, [person.id], { now: NOW })).get(person.id)?.openBalance,
     ).toBe(true);
 
-    await db.update(orders).set({ status: "paid" }).where(eq(orders.id, order.id));
+    await db
+      .update(orders)
+      .set({ status: "paid", paidAt: nowDate() })
+      .where(eq(orders.id, order.id));
     expect(
       (await rosterFacts(db, shop.id, [person.id], { now: NOW })).get(person.id)?.openBalance,
     ).toBe(false);

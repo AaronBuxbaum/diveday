@@ -170,6 +170,7 @@ describe("double-submitted actions settle exactly once", () => {
     if (!booked.ok) throw new Error("setup booking failed");
     const { requests, provider } = recordingCheckout();
     const tipInput = {
+      shopId: shop.id,
       bookingId: booked.bookingId,
       amountCents: 2_000,
       successUrl: "https://diveday.example/recap/tok?tip=paid",

@@ -157,10 +157,16 @@ export type PaidAfterCloseRefundOutcome =
  */
 export async function refundPaidAfterCloseCheckout(
   db: AppDb,
-  shopId: string,
-  checkoutId: string,
-  /** The staffer sending it back, named on the departure's activity log. */
-  actorPersonId: string,
+  {
+    shopId,
+    checkoutId,
+    actorPersonId,
+  }: {
+    shopId: string;
+    checkoutId: string;
+    /** The staffer sending it back, named on the departure's activity log. */
+    actorPersonId: string;
+  },
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
   options: { staleBefore?: Date } = {},
 ): Promise<PaidAfterCloseRefundOutcome> {

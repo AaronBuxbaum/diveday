@@ -158,10 +158,9 @@ jobs:
       - name: Source-text guards
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run --project guards --reporter=dot --reporter=./src/test/failed-files-reporter.ts
-      # The body names the reviewer agents a safety-critical or security-sensitive diff needs
-      # (scripts/check-pr-body.mjs; docs/agents/repo-checks/pr-body.md). The body is read live
-      # so an edit counts on a re-run; without `pull-requests: read` that read fails and the
-      # event's copy is used. Passed through env and a file, never interpolated into the script.
+      # The body names the reviews a diff needs, each launch with its receipt, and each confirmed
+      # finding's test failed before the fix (check-pr-body.mjs, review-proof.mjs). The body is read
+      # live, else the event's copy; passed through env and a file, never interpolated.
       - name: Pull request body names its reviews
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -174,7 +173,8 @@ jobs:
           STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
         run: |
           gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "${STACK_BASE_SHA:-origin/$BASE_REF}"
+          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "${STACK_BASE_SHA:-origin/$BASE_REF}" --pr "$PR_NUMBER"
+          node scripts/review-proof.mjs --pr "$PR_NUMBER"
       # A pull request that loosens a rule (deletes or weakens a test, changes a test's expected
       # answer, lowers a floor, raises a ratchet, edits a check or the CI workflow) says so in plain
       # words under `## Rules changed` and names a `referee-reviewer` run

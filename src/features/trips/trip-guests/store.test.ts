@@ -7,6 +7,7 @@ import {
   tripRequirements,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripGuests } from "./store";
 
@@ -115,6 +116,8 @@ describe("getTripGuests", () => {
           .returning();
         if (!person) throw new Error("setup: person missing");
         await db.insert(cards).values({
+          reviewedAt: nowDate(),
+          reviewedByPersonId: person.id,
           kind: "level",
           shopId: shop.id,
           personId: person.id,
@@ -125,6 +128,8 @@ describe("getTripGuests", () => {
         });
         if (night) {
           await db.insert(cards).values({
+            reviewedAt: nowDate(),
+            reviewedByPersonId: person.id,
             kind: "specialty",
             shopId: shop.id,
             personId: person.id,

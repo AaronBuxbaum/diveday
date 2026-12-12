@@ -27,8 +27,7 @@ push for the layer below.
 
 ## Commands
 
-Always non-interactive: pass `-m` and `--auto` and read stdin from `/dev/null`, or `gh stack` opens
-an editor.
+Read stdin from `/dev/null`; `scripts/guard-bash.mjs` refuses the forms that open a prompt.
 
 ```sh
 git fetch origin main
@@ -45,8 +44,6 @@ gh stack push                                # force-with-lease; plain `git push
 - **A conflict** stops the rebase mid-way and names the files: `git add`, then
   `gh stack rebase --continue` (`--abort` backs out).
 - **After merging a layer up** run **`pnpm regen`** and commit what it changed before you push.
-- **Never `gh pr edit --base`** on a stacked PR (GitHub refuses), and never close a layer with
-  `--delete-branch`: it closes the layer above and leaves a stray stack record.
 - **`gh stack submit` leaves empty PR bodies.** Right after it, `gh pr edit` each body with its
   position line ([position.md](position.md)) and the repository's PR body rows.
 - Merging is `gh stack merge <pr> --yes`, or the Merge button on the top PR. It checks only that

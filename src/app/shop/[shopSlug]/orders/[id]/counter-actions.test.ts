@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -238,6 +239,7 @@ describe("countdown reconciliation after a hold is gone", () => {
       .update(orders)
       .set({
         status: "paid",
+        paidAt: nowDate(),
         collection: "card_machine",
         stripeAccountId: null,
         stripeCustomerId: null,
@@ -268,6 +270,7 @@ describe("countdown reconciliation after a hold is gone", () => {
       .update(orders)
       .set({
         status: "paid",
+        paidAt: nowDate(),
         collection: "card_machine",
         stripeAccountId: null,
         stripeCustomerId: null,
@@ -291,7 +294,7 @@ describe("countdown reconciliation after a hold is gone", () => {
       .returning();
     await ctx.db
       .update(orders)
-      .set({ shopId: other.id, personId: guest.id })
+      .set({ shopId: other.id, personId: guest.id, createdByPersonId: guest.id })
       .where(eq(orders.id, orderId));
     expect(await settledCounterPaymentHrefAction(orderId, "card_machine")).toBeNull();
   });

@@ -2,10 +2,8 @@ import { getTableName, getViewName, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
   checkoutsOfEitherPurpose,
   crewMarks,
-  diverActivityEvents,
   fareCheckouts,
   rollCallEventsBothSubjects,
   seatMarks,
@@ -18,7 +16,6 @@ const HALF_VIEWS = [
   [tipCheckouts, checkoutsOfEitherPurpose],
   [seatMarks, rollCallEventsBothSubjects],
   [crewMarks, rollCallEventsBothSubjects],
-  [diverActivityEvents, activityEventsAllAudiences],
 ] as const;
 
 async function columnsOf(db: AppDb, relation: string): Promise<string[]> {

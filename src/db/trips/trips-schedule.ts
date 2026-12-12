@@ -130,12 +130,6 @@ export type MoveTripOutcome =
  * guards that turn on that fact (`moveTrip`, `deleteTrip`) have to ask the
  * whole question.
  *
- * Counting only `rollCallEventsBothSubjects` was the hole: a bookingless charter that
- * carried crew — a boat with a divemaster and no paying divers, or one whose
- * only head count was of its crew — walked past the guard, and `deleteTrip`
- * then deleted it straight into a foreign-key violation instead of refusing
- * cleanly.
- *
  * Exported so the schedule builder's move preview asks the *same* question the
  * guard does (`src/features/bookings/move-preflight/store.ts`). A preview with its own
  * copy of this rule would drift, and the drift would show up as a panel
@@ -272,7 +266,7 @@ export async function moveTrip(
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
 
-    await rebindDepartureBoatSafetyTime(tx, shopId, tripId, existing.startsAt, trip.startsAt, now);
+    await rebindDepartureBoatSafetyTime(tx, { shopId, tripId, before: existing, after: trip, now });
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: trip.endsAt, now });
 
     // A boat moved to another day is a new morning at the desk: nobody it saw

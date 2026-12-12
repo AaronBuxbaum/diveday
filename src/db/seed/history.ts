@@ -60,16 +60,6 @@ export function salesTaxCents(netCents: number): number {
   return Math.round(netCents * DEMO_SALES_TAX_RATE);
 }
 
-// Reviews from divers who actually sailed. Deterministic by index (never the
-// clock or randomness) so the frozen-clock e2e fleet renders an identical
-// rating every run. Most carry words and are published; one carries words
-// and is still waiting on staff, so the moderation queue is demonstrable; the
-// rest are bare ratings, which publish on arrival.
-//
-// **A believable spread, not a wall of fives and fours**: a few four-star
-// days with a short reason and one
-// three-star, the way a trading shop's archive reads. A distribution with
-// nothing under four stars reads as fabricated.
 const DEMO_REVIEWS: { rating: number; comment: string }[] = [
   { rating: 5, comment: "Vis was unreal and the crew found us a turtle on the second tank." },
   {
@@ -1043,7 +1033,9 @@ async function equipHistoryBoats(
   await db
     .insert(tripAssignments)
     .values(
-      histTrips.flatMap((trip) => historyCrew.map((member) => ({ tripId: trip.id, ...member }))),
+      histTrips.flatMap((trip) =>
+        historyCrew.map((member) => ({ shopId: shopId, tripId: trip.id, ...member })),
+      ),
     );
 }
 

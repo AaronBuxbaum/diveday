@@ -181,7 +181,7 @@ export function RouteEditor({
 
           {/* Keep each control pair together and align wrapped rows (K-268). */}
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            <p className="mr-auto text-sm text-muted" aria-live="polite">
+            <p className="me-auto text-sm text-muted" aria-live="polite">
               {status}
             </p>
             <span className="flex items-center gap-2">

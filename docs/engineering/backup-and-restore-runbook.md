@@ -211,7 +211,8 @@ AWS_PROFILE=diveday-admin aws secretsmanager get-secret-value \
 [ADR 20260812-platform-backup-runner](../architecture/decisions/20260812-platform-backup-runner.md).
 For every non-demo shop it builds the bundle above and PUTs it to `exports/<YYYY-MM-DD>/<slug>.zip`.
 Implementation is `src/features/records/backup-export/platform-backup.ts`; the bundle itself is assembled by
-that module's `bundle.ts`, shared byte for byte with the shop-owned pass in §2b.
+that module's `bundle.ts`, shared byte for byte with the shop-owned pass in §2b. Per-shop progress
+keeps the bounded run fair ([ADR 20261027](../architecture/decisions/20261027-fair-platform-backup-scheduling.md)).
 
 | Property | Reality |
 | --- | --- |

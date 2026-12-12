@@ -44,6 +44,7 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
+import { onShopTrip, type ShopTrip } from "./trip-of-shop";
 import { notRehearsal } from "./trips";
 import { seatHeld } from "./trips-queries";
 
@@ -110,11 +111,11 @@ async function departureNotesHeld(db: DbExecutor, shopId: string, tripId: string
  * row (its start is the trip's own). A multi-day course takes notes until this
  * day sails, not its first.
  */
-export async function lastDayStartsAt(db: DbExecutor, tripId: string): Promise<Date | null> {
+export async function lastDayStartsAt(db: DbExecutor, trip: ShopTrip): Promise<Date | null> {
   const [day] = await db
     .select({ startsAt: tripScheduleDays.startsAt })
     .from(tripScheduleDays)
-    .where(eq(tripScheduleDays.tripId, tripId))
+    .where(onShopTrip(tripScheduleDays.tripId, trip))
     .orderBy(desc(tripScheduleDays.startsAt))
     .limit(1);
   return day?.startsAt ?? null;
@@ -163,7 +164,10 @@ export async function checkDepartureNote(
     (await departureNotesSent(db, input.shopId, input.tripId)) +
     (input.countHeld ? await departureNotesHeld(db, input.shopId, input.tripId) : 0);
   const block = departureNoteBlock(
-    { ...trip, lastDayStartsAt: await lastDayStartsAt(db, trip.id) },
+    {
+      ...trip,
+      lastDayStartsAt: await lastDayStartsAt(db, { shopId: trip.shopId, tripId: trip.id }),
+    },
     sent,
     input.now ?? nowDate(),
   );
@@ -212,7 +216,10 @@ async function claimDepartureNote(
     if (!trip) return { ok: false as const, reason: "not_found" as const };
     const now = nowDate();
     const block = departureNoteBlock(
-      { ...trip, lastDayStartsAt: await lastDayStartsAt(tx, trip.id) },
+      {
+        ...trip,
+        lastDayStartsAt: await lastDayStartsAt(tx, { shopId: trip.shopId, tripId: trip.id }),
+      },
       await departureNotesSent(tx, input.shopId, trip.id),
       now,
     );

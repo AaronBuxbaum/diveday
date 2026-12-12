@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { orders, paymentDisputes, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   type DisputeEvent,
@@ -51,6 +52,7 @@ async function paidOrder(
       personId,
       createdByPersonId: personId,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 12_000,
       amountPaidCents: 12_000,

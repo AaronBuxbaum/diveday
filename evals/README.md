@@ -5,39 +5,27 @@ page is the agent setup's.
 
 ## Agent setup evaluations
 
-`agents/tasks.json` is live input to [the runner](../scripts/agent-evals.mjs), not application data
-or a discarded experiment. Its golden tasks check whether a headless Claude planning session
-finds the skills and reviewers required by the repository's current rules. The runner's
-[unit tests](../scripts/agent-evals.test.mjs) load the same file.
-
-## Run
-
-From the repository root:
+[The runner](../scripts/agent-evals.mjs) scores whether a change to the agent instructions makes
+sessions do the work better. Each task in `agents/tasks.json` pins a commit before a real fix, a
+prompt a person would type, and probes [graded by script](../scripts/agent-eval-score.mjs): the
+fix's own test passes on the session's tree, a focused test went red before green, no forbidden
+path changed, no guard refused, every reviewer the changed paths owe was launched. The score is the
+probe pass rate over tasks and k trials with a 95% bootstrap interval; a change is read against it.
 
 ```sh
 node scripts/agent-evals.mjs --validate
-node scripts/agent-evals.mjs --task manifest-count --runs 2 --out /tmp/agent-evals.txt
+node scripts/agent-evals.mjs --recorded evals/agents/recordings
+node scripts/agent-evals.mjs --run base=origin/main head=HEAD --runs 3 --model sonnet
 ```
 
-`--validate` checks task shape and that named skills/reviewers exist, offline and without model
-calls. Without it, the runner invokes the installed, signed-in Claude CLI in plan mode with
-editing tools denied. Each task/run costs tokens; an unfiltered invocation runs every task
-twice. These model evaluations are deliberately manual, outside CI and `pnpm check`. Ordinary
-unit tests exercise the runner without invoking Claude. See the
-[working rules](../docs/agents/working-rules.md#commands) for when to rerun them.
+The first two cost nothing and run in CI. The third is the real measurement: one signed-in
+headless session per task, arm and trial, each in a throwaway worktree at the task's commit
+carrying that arm's instructions, with `evals/` removed so the session never sees a probe.
+`aa=<ref>` and `knockout=<ref>` arms calibrate it: a blank line added to `AGENTS.md` must score
+within noise, a line the guards refuse must score lower, outside it. If either fails, fix the
+tasks, not the thresholds. `.github/workflows/agent-evals.yml` grades recordings on a pull request
+that changes the instructions, runs base against head on dispatch (and comments the score change),
+and calibrates against main monthly.
 
-Maintain each task with the rule named by its `source`; update changed expectations and retire
-tasks whose underlying requirement has gone away. A source description is not itself a rule.
-
-A run is graded on everything the session said: its text, the plan it hands to ExitPlanMode
-(in plan mode that plan is the answer) and the closing result. A run that stopped at the turn cap
-says so in its verdict, so a harness stop is not read as a finding about the setup.
-
-`.github/workflows/agent-evals.yml` runs every task twice on the first of each month, and on
-dispatch, once the `ANTHROPIC_API_KEY` repository secret exists; its dated summary is the job
-summary and an artifact.
-
-`agents/baseline-2026-11-02.txt` is the first dated observation, including stable failures and a
-flipped result. Keep it as historical evidence, not a current pass/fail gate. New transcripts
-and ad hoc reports belong outside the checkout; commit a new dated summary only when it is a
-useful comparison with a stated model, mode, turn cap and run count.
+`agents/recordings/` holds synthetic trials that exercise the grading and calibration; they
+measure no instructions. Commit a real recording set only with its model, turn cap and run count.

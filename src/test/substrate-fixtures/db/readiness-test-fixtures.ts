@@ -7,6 +7,7 @@ import {
 import { type DiveSpecialty, diveSites } from "@/db/schema/index";
 import { getTripRoster, listStaff, listTripDives } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { cardReviewerId } from "@/test/card-reviewer";
 import type { fileScopedShopContext } from "@/test/db";
 
 /**
@@ -84,7 +85,12 @@ export function readinessFixturesFor(ctx: ReturnType<typeof fileScopedShopContex
       identifier: `PADI-SITE-GATE-${personId.slice(0, 8)}`,
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, { shopId, certificationId: card.id, status: "verified" });
+    await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
+      shopId,
+      certificationId: card.id,
+      status: "verified",
+    });
   }
 
   return { readinessContext, withSecondSiteRequirement, verifiedOpenWaterCard };

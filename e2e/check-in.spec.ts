@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
@@ -9,6 +10,10 @@ import {
   seededTripId,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const noneNotCopy = staffTranslator("en-US")("shopHome.arrivals.none", {
+  query: "not-a-real-diver",
+});
 
 test.describe.configure({ timeout: 45_000 });
 
@@ -79,7 +84,7 @@ test("counter check-in finds a diver's boat, confirms live readiness, and keeps 
 
   // A lookup that finds nobody says so, naming what was typed.
   await page.goto("/shop/blue-mantis?q=not-a-real-diver");
-  await expect(page.getByText("Nobody arriving matches “not-a-real-diver”.")).toBeVisible();
+  await expect(page.getByText(noneNotCopy)).toBeVisible();
 });
 
 /**

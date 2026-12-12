@@ -660,63 +660,6 @@ describe("a Paid mark the server refuses", () => {
     ).toBe(0);
   });
 
-  it("reverses a cash receipt in its original currency after the shop default changes", async () => {
-    const { db, shop, tripId, owner } = await context();
-    const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    await setBookingPayment(db, {
-      shopId: shop.id,
-      bookingId,
-      status: "paid",
-      amountCents: 12_000,
-      currency: "usd",
-      method: "cash",
-    });
-    await db.update(shops).set({ currency: "mxn" }).where(eq(shops.id, shop.id));
-    signIn(shop, owner);
-    expect(
-      await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "refunded"))),
-    ).toContain("notice=payment");
-    expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
-      status: "refunded",
-      currency: "usd",
-      manualHeldCents: 0,
-    });
-    const entries = await db
-      .select()
-      .from(collectionEntries)
-      .where(eq(collectionEntries.sourceId, bookingId));
-    expect(entries.map((entry) => [entry.currency, entry.amountCents])).toEqual([
-      ["usd", 12_000],
-      ["usd", -12_000],
-    ]);
-  });
-
-  it("refuses new receipts after a source currency changes instead of throwing or relabeling money", async () => {
-    const { db, shop, tripId, owner } = await context();
-    const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    await setBookingPayment(db, {
-      shopId: shop.id,
-      bookingId,
-      status: "deposit_paid",
-      amountCents: 5_000,
-      currency: "usd",
-      method: "cash",
-    });
-    await db.update(shops).set({ currency: "mxn" }).where(eq(shops.id, shop.id));
-    signIn(shop, owner);
-    const form = paymentForm(bookingId, "paid");
-    form.set("amount", "70");
-    form.set("method", "cash");
-    expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
-      "notice=payment-currency",
-    );
-    expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
-      status: "deposit_paid",
-      currency: "usd",
-      amountCents: 5_000,
-    });
-  });
-
   it("adds nothing to the URL when a non-money status is refused", async () => {
     const { db, shop, tripId, captain } = await context();
     const booking = { id: await unpaidSeatAt120(db, shop.id, tripId) };

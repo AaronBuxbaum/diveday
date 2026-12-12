@@ -43,6 +43,28 @@ describe("Table", () => {
     expect(screen.getByRole("cell", { name: "Ana Reyes" })).toBeInTheDocument();
   });
 
+  it("starts a header cell's text at the leading edge on the cell itself, where a browser would center it", () => {
+    render(
+      <Table>
+        <THead>
+          <Th>Diver</Th>
+          <Th numeric>Owed</Th>
+        </THead>
+        <TBody>
+          <Tr>
+            <Td>Ari Vale</Td>
+            <Td numeric>$40</Td>
+          </Tr>
+        </TBody>
+      </Table>,
+    );
+    expect(screen.getByRole("columnheader", { name: "Diver" }).className).toContain("text-start");
+    expect(screen.getByRole("columnheader", { name: "Owed" }).className).toContain("text-end");
+    expect(screen.getByRole("columnheader", { name: "Owed" }).className).not.toContain(
+      "text-start",
+    );
+  });
+
   it("drops the card chrome — but never the scroll shell — when flush", () => {
     render(
       <Table flush>

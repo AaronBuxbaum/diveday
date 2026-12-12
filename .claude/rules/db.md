@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/db/` and `drizzle/`
 
-Each rule names what enforces it; the reasoning, incidents and the longer form of every row are in
+[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#db) is generated; the reasoning, incidents and the longer form of every row are in
 [docs/agents/repo-checks/rules-db.md](../../docs/agents/repo-checks/rules-db.md).
 
 ## Where things are
@@ -57,11 +57,11 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 ## Rules
 
 - **Change the schema through the schema-change skill**: `pnpm db:generate --name`, then before
-  you push run the four coverage guards by path (the **verify** skill's checklist, step 3). Never
-  hand-edit `drizzle/`; regenerate. Its first folder is the baseline (ADR 20261121-one-baseline-migration).
+  you push run the four coverage guards by path (the **verify** skill's checklist, step 3). `drizzle/`
+  is generated (settings deny editing it). Its first folder is the baseline (ADR 20261121-one-baseline-migration).
 - **A column that defaults to now uses `appNowTimestamp`** (`src/db/schema/columns.ts`): the
   database default stays for raw SQL and a Drizzle insert takes the app clock, so a row made under a
-  pinned `DIVEDAY_CLOCK` carries it; `schema-clock-default.test.ts` refuses a bare `.defaultNow()`.
+  pinned `DIVEDAY_CLOCK` carries it (held: schemaClock).
   A test that reads "the latest" calls `advanceClock` (`src/test/clock.ts`) between writes.
 - **There is no legacy**: drop what nothing writes, delete code that only tolerates old rows, write
   no backfill or dual-read for pre-pilot data (H-20260815-no-legacy). It does not relax the destructive-migration
@@ -79,7 +79,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   table says which rows it means, `isNull(<table>.deletedAt)` in the same statement or
   `includingRemoved(…)`/`includingDeleted(…)` around it (the `removedRowsRead` lint rule).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
-  HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
+  HTTP via `src/test/fakes.ts`), never `@/db/*` (`check:db-mocks`); a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
 - **A column that references `people` gets one row in `src/db/people/person-columns.ts`**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a

@@ -4,7 +4,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  claimsLocalGreen,
   isHandoff,
+  LOCAL_GREEN_REASON,
   lastAssistantText,
   promisedSentence,
   promisesUnfinishedWork,
@@ -163,5 +165,23 @@ describe("lastAssistantText", () => {
     // The hook fails open, and this is the most likely reason it would need to.
     const file = write(["{not json", assistant("closing")]);
     expect(lastAssistantText(file)).toBe("closing");
+  });
+});
+
+describe("a closing message that claims the whole suite passed locally", () => {
+  it("refuses the claim, and names the form to report instead", () => {
+    expect(claimsLocalGreen("Done: pushed the fix, all tests pass locally.")).toBe(true);
+    expect(claimsLocalGreen("All the tests passed locally, so this is ready.")).toBe(true);
+    expect(LOCAL_GREEN_REASON).toContain("verify --push green");
+  });
+
+  it("leaves a report of what ran, and a claim quoted early in a long message, alone", () => {
+    expect(claimsLocalGreen("verify --push green; Not run here: the visual captures.")).toBe(false);
+    expect(claimsLocalGreen("pnpm test src/a.test.ts passes locally; CI runs the rest.")).toBe(
+      false,
+    );
+    expect(
+      claimsLocalGreen(`The old note said all tests pass locally. ${"x ".repeat(400)}Pushed.`),
+    ).toBe(false);
   });
 });

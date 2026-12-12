@@ -5,6 +5,8 @@ import { counterPath, openBookingActions, openGuestMenu, rosterRow, seededTripId
 import { chooseOrderCustomer, chosenOrderCustomer } from "./order-customer";
 import { seedFacts } from "./shop-facts";
 
+const stripeFailedCopy = staffTranslator("en-US")("orders.new.notice.stripeFailed");
+
 /**
  * Staff invoicing — `/shop/[shopSlug]/orders?add=1`, the front desk's "bill this
  * diver" form. It shipped with no e2e or visual coverage at all (the
@@ -169,7 +171,7 @@ test.describe("as owner", () => {
     // always-present `#__next-route-announcer__` also carries `role="alert"`,
     // so an unfiltered query is ambiguous the moment a navigation mounts it.
     await expect(page.getByRole("alert").filter({ hasText: "Stripe" })).toContainText(
-      "Stripe couldn’t create that invoice. Try again in a moment.",
+      stripeFailedCopy,
     );
     await expect(page).toHaveURL(/\/orders\?add=1/);
     await expect(page.getByRole("heading", { level: 2, name: "New order" })).toBeVisible();

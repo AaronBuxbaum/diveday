@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paperWaiverAttestation } from "./paper-waiver-fields";
+import { paperWaiverAttestation, paperWaiverRefused } from "./paper-waiver-fields";
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData();
@@ -30,6 +30,16 @@ describe("paperWaiverAttestation", () => {
       name: " Ana Ruiz ",
       relationship: "parent",
       namesakeAttested: true,
+    });
+  });
+});
+
+describe("paperWaiverRefused", () => {
+  it("names a physician's standing refusal as its own refusal, not a generic error", () => {
+    expect(paperWaiverRefused("refusal_stands", form({ medicalAttested: "on" }))).toEqual({
+      status: "refused",
+      refusal: "refusal_stands",
+      typed: { medicalAttested: true, guardianName: "", guardianRelationship: "" },
     });
   });
 });

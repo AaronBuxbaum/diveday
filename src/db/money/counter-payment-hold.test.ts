@@ -9,6 +9,7 @@ import {
 } from "@/db/messages/held-sends";
 import { activityEventsAllAudiences, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -198,7 +199,10 @@ describe("a counter payment held with Undo", () => {
 
   it("holds nothing for an order that is not open, or not this shop's", async () => {
     const { db, shopId, staff, order } = await fixture();
-    await db.update(orders).set({ status: "void" }).where(eq(orders.id, order.id));
+    await db
+      .update(orders)
+      .set({ status: "void", voidedAt: nowDate() })
+      .where(eq(orders.id, order.id));
     expect(
       await holdCounterPayment(db, {
         shopId,

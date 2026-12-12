@@ -1,0 +1,1 @@
+DROP VIEW "diver_activity_events";

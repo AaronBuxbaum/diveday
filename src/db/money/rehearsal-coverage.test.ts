@@ -24,7 +24,7 @@ import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips/t
 import { tripExistsForShop } from "@/db/trips/trips-record";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
-import { HOUR_MS } from "@/lib/time/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { countSpendableDives, createDivePackage, grantPackageEntitlements } from "./dive-packages";
 import { upsertShopStripeAccount } from "./stripe-accounts";
@@ -697,6 +697,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
         createdByPersonId: holder.id,
         description: "Five dives",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 45_000,
         amountPaidCents: 45_000,
         currency: "usd",

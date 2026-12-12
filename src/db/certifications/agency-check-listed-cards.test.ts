@@ -13,8 +13,10 @@ import {
   listedCardForAgencyCheck,
   undoAgencyCheck,
 } from "@/features/certifications/agency-check";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { wholeCard } from "@/test/whole-card";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
@@ -43,7 +45,16 @@ async function nitrox(
 ) {
   const [row] = await db
     .insert(cards)
-    .values({ kind: "nitrox", shopId, personId, agency: "ssi", identifier: "N-4471", ...values })
+    .values(
+      wholeCard({
+        kind: "nitrox",
+        shopId,
+        personId,
+        agency: "ssi",
+        identifier: "N-4471",
+        ...values,
+      }),
+    )
     .returning();
   if (!row) throw new Error("failed to insert a nitrox card");
   return row;
@@ -57,15 +68,17 @@ async function specialty(
 ) {
   const [row] = await db
     .insert(cards)
-    .values({
-      kind: "specialty",
-      shopId,
-      personId,
-      agency: "ssi",
-      specialty: "deep",
-      identifier: "N-4471",
-      ...values,
-    })
+    .values(
+      wholeCard({
+        kind: "specialty",
+        shopId,
+        personId,
+        agency: "ssi",
+        specialty: "deep",
+        identifier: "N-4471",
+        ...values,
+      }),
+    )
     .returning();
   if (!row) throw new Error("failed to insert a specialty card");
   return row;
@@ -126,6 +139,7 @@ describe("listAgencyCheckableCards with the other card kinds", () => {
     const [level] = await db
       .insert(cards)
       .values({
+        reviewedByPersonId: personId,
         kind: "level",
         shopId: shop.id,
         personId,
@@ -326,6 +340,7 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     });
     expect(
       await reviewNitroxCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         ...agencyReview,
         shopId: shop.id,
         certificationId: claim.id,
@@ -333,6 +348,7 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     ).toEqual({ ok: false, reason: "card_sighting_required" });
     expect(
       await reviewSpecialtyCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         ...agencyReview,
         shopId: shop.id,
         certificationId: issued.id,
@@ -351,11 +367,13 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const gas = await nitrox(db, shop.id, personId);
     const deep = await specialty(db, shop.id, personId);
     const gasReview = await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
     });
     const deepReview = await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: deep.id,
@@ -392,12 +410,14 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const gas = await nitrox(db, shop.id, personId);
     const oneTap = await specialty(db, shop.id, personId);
     await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
     });
     // A one-tap review: no agency stamp, so the check's Undo has nothing of its own to take back.
     await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: oneTap.id,
       status: "verified",
@@ -448,11 +468,13 @@ describe("an agency check's review of a nitrox or specialty card", () => {
       listedFromCertificationId: level?.id,
     });
     await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: imported.id,
     });
     await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       reviewNote: "Lena Ortiz · Wreck Diving 2021",
       shopId: shop.id,
@@ -497,6 +519,7 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const personId = await diver(db, shop.id, "Lena Ortiz");
     const gas = await nitrox(db, shop.id, personId);
     await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
@@ -523,6 +546,7 @@ describe("an id names a card of one kind (issue #2722)", () => {
     const [level] = await db
       .insert(cards)
       .values({
+        reviewedByPersonId: personId,
         kind: "level",
         shopId: shop.id,
         personId,

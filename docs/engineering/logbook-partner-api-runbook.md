@@ -4,7 +4,8 @@ The `logbook-connections` feature contains server-only, mock-tested beta protoco
 It is not a connected-account product flow. There are no callback routes, persistent grants,
 background synchronization or API workout imports in this layer. The working product path remains
 file import with preview, selection and confirmation. `requireLogbookDataContract` refuses API
-import. Do not remove that gate just because credentials have been obtained.
+import. Do not remove that gate just because credentials have been obtained
+([ADR 20261115](../architecture/decisions/20261115-logbook-partner-protocol-adapters.md)).
 
 ## Credentials and approvals
 

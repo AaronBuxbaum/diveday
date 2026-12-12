@@ -1,4 +1,13 @@
-import { timestamp } from "drizzle-orm/pg-core";
+import { getColumnTable, getTableName, sql } from "drizzle-orm";
+import {
+  type CheckBuilder,
+  check,
+  type ForeignKeyBuilder,
+  foreignKey,
+  type IndexBuilder,
+  type PgColumn,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -10,9 +19,44 @@ import { nowDate } from "@/lib/time/clock";
  * `.notNull()` where the column is required. Unpinned, `nowDate()` is
  * `new Date()`, so nothing changes in a real deployment.
  *
- * Use this for every `DEFAULT now()` column; `src/db/platform/schema-clock-default.test.ts`
+ * Use this for every `DEFAULT now()` column; the `schemaClock` lint rule
  * refuses a bare `.defaultNow()` anywhere in the schema.
  */
 export function appNowTimestamp<TName extends string>(name: TName) {
   return timestamp(name, { withTimezone: true }).defaultNow().$defaultFn(nowDate);
+}
+
+export function checkpointKnown(name: string, checkpoint: PgColumn) {
+  return check(name, sql`${checkpoint} ~ '^(departure|after_dive_[1-5])$'`);
+}
+
+const POSTGRES_NAME_LIMIT = 63;
+
+export type TableExtras = (IndexBuilder | CheckBuilder | ForeignKeyBuilder)[];
+
+export function sameShopKey(
+  shopId: PgColumn,
+  column: PgColumn,
+  parent: { shopId: PgColumn; id: PgColumn },
+) {
+  const name = `${getTableName(getColumnTable(column))}_${column.name}_fk`;
+  if (name.length > POSTGRES_NAME_LIMIT) throw new Error(`sameShopKey: ${name} is too long`);
+  return foreignKey({
+    name,
+    columns: [shopId, column],
+    foreignColumns: [parent.shopId, parent.id],
+  });
+}
+
+export function seatOnItsTrip(
+  shopId: PgColumn,
+  tripId: PgColumn,
+  bookingId: PgColumn,
+  seat: { shopId: PgColumn; tripId: PgColumn; id: PgColumn },
+) {
+  return foreignKey({
+    name: `${getTableName(getColumnTable(bookingId))}_booking_on_trip_fk`,
+    columns: [shopId, tripId, bookingId],
+    foreignColumns: [seat.shopId, seat.tripId, seat.id],
+  });
 }

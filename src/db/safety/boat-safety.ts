@@ -535,13 +535,16 @@ export async function departureChecklistAnswer(
  */
 export async function rebindDepartureBoatSafetyTime(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  previousStartsAt: Date,
-  nextStartsAt: Date,
-  asOf: Date = nowDate(),
+  move: {
+    shopId: string;
+    tripId: string;
+    before: { startsAt: Date };
+    after: { startsAt: Date };
+    now?: Date;
+  },
 ): Promise<void> {
-  if (hasSailed(previousStartsAt, asOf)) return;
+  const { shopId, tripId, before, after, now: asOf = nowDate() } = move;
+  if (hasSailed(before.startsAt, asOf)) return;
   const [kept] = await db
     .select({ departureStartsAt: departureBoatSafetySnapshots.departureStartsAt })
     .from(departureBoatSafetySnapshots)
@@ -555,7 +558,7 @@ export async function rebindDepartureBoatSafetyTime(
   if (!kept?.departureStartsAt || hasSailed(kept.departureStartsAt, asOf)) return;
   await db
     .update(departureBoatSafetySnapshots)
-    .set({ departureStartsAt: nextStartsAt })
+    .set({ departureStartsAt: after.startsAt })
     .where(
       and(
         eq(departureBoatSafetySnapshots.shopId, shopId),

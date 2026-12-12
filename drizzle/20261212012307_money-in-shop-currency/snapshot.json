@@ -1,0 +1,299 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3bd7e217-3b9b-4c23-85bf-41102d1a7ca2",
+  "prevIds": [
+    "5a73f0c0-68ae-4ee6-b521-80a88efc011a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shops",
+        "shops_id_currency_unique"
+      ],
+      "writes": [
+        "s|idx|public.shops_id_currency_unique",
+        "n|idx|public.shops_id_currency_unique",
+        "e|idx|public.shops_id_currency_unique",
+        "n|rel|public.shops_id_currency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_entries"
+      ],
+      "writes": [
+        "s|fk|public.collection_entries.collection_entries_shop_currency_fk",
+        "n|fk|public.collection_entries.collection_entries_shop_currency_fk",
+        "e|fk|public.collection_entries.collection_entries_shop_currency_fk",
+        "n|con|public.collection_entries.collection_entries_shop_currency_fk"
+      ],
+      "reads": [
+        "n|tbl|public.collection_entries",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.collection_entries.shop_id",
+        "n|col|public.collection_entries.currency",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency",
+        "e|uniqueness|public.shops.currency.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|fk|public.booking_payment_events.booking_payment_events_shop_currency_fk",
+        "n|fk|public.booking_payment_events.booking_payment_events_shop_currency_fk",
+        "e|fk|public.booking_payment_events.booking_payment_events_shop_currency_fk",
+        "n|con|public.booking_payment_events.booking_payment_events_shop_currency_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.shop_id",
+        "n|col|public.booking_payment_events.currency",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency",
+        "e|uniqueness|public.shops.currency.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkouts"
+      ],
+      "writes": [
+        "s|fk|public.booking_checkouts.booking_checkouts_shop_currency_fk",
+        "n|fk|public.booking_checkouts.booking_checkouts_shop_currency_fk",
+        "e|fk|public.booking_checkouts.booking_checkouts_shop_currency_fk",
+        "n|con|public.booking_checkouts.booking_checkouts_shop_currency_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.currency",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency",
+        "e|uniqueness|public.shops.currency.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_shop_currency_fk",
+        "n|fk|public.orders.orders_shop_currency_fk",
+        "e|fk|public.orders.orders_shop_currency_fk",
+        "n|con|public.orders.orders_shop_currency_fk"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.currency",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency",
+        "e|uniqueness|public.shops.currency.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_credit_entries"
+      ],
+      "writes": [
+        "s|fk|public.trip_credit_entries.trip_credit_entries_shop_currency_fk",
+        "n|fk|public.trip_credit_entries.trip_credit_entries_shop_currency_fk",
+        "e|fk|public.trip_credit_entries.trip_credit_entries_shop_currency_fk",
+        "n|con|public.trip_credit_entries.trip_credit_entries_shop_currency_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_credit_entries",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.trip_credit_entries.shop_id",
+        "n|col|public.trip_credit_entries.currency",
+        "n|col|public.shops.id",
+        "n|col|public.shops.currency",
+        "e|uniqueness|public.shops.currency.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shops",
+        "name": "shops_id_currency_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "currency",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_entries",
+        "name": "collection_entries_shop_currency_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id",
+          "currency"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_shop_currency_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id",
+          "currency"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "booking_checkouts_shop_currency_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id",
+          "currency"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_shop_currency_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id",
+          "currency"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_credit_entries",
+        "name": "trip_credit_entries_shop_currency_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id",
+          "currency"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

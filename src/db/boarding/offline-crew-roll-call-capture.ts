@@ -35,14 +35,13 @@ export async function liveCrewCaptureValid(
     input.tripId,
     `crew:${input.personId}`,
   );
-  const requires = recountApplies(
-    recount,
-    input.shopId,
-    input.tripId,
-    `crew:${input.personId}`,
-    input.checkpoint,
-    causal.meetingDay,
-  );
+  const requires = recountApplies(recount, {
+    shopId: input.shopId,
+    tripId: input.tripId,
+    subjectId: `crew:${input.personId}`,
+    checkpoint: input.checkpoint,
+    day: causal.meetingDay,
+  });
   if (!requires && !unknownDay && !proof) return true;
   if (!proof || proof.meetingDay !== causal.meetingDay || meetingDay !== proof.meetingDay)
     return false;
@@ -98,14 +97,13 @@ export async function offlineCrewFrontierValid(
   const { causal, recount } = await manifestRollCallReads(db, input.shopId, input.tripId);
   if (
     causal.meetingDay !== input.meetingDay ||
-    recountApplies(
-      recount,
-      input.shopId,
-      input.tripId,
-      `crew:${input.personId}`,
-      input.checkpoint,
-      input.meetingDay,
-    )
+    recountApplies(recount, {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      subjectId: `crew:${input.personId}`,
+      checkpoint: input.checkpoint,
+      day: input.meetingDay,
+    })
   )
     return false;
   const current =

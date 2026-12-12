@@ -1,0 +1,194 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8304df4d-58ad-44be-8e48-4da221255317",
+  "prevIds": [
+    "db38c08c-c1ad-4e28-85c9-d51a71401867"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkouts"
+      ],
+      "writes": [
+        "s|ck|public.booking_checkouts.booking_checkouts_completed_stamped",
+        "n|ck|public.booking_checkouts.booking_checkouts_completed_stamped",
+        "e|ck|public.booking_checkouts.booking_checkouts_completed_stamped",
+        "n|con|public.booking_checkouts.booking_checkouts_completed_stamped"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.status",
+        "n|col|public.booking_checkouts.completed_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_void_stamped",
+        "n|ck|public.orders.orders_void_stamped",
+        "e|ck|public.orders.orders_void_stamped",
+        "n|con|public.orders.orders_void_stamped"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.voided_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_paid_stamped",
+        "n|ck|public.orders.orders_paid_stamped",
+        "e|ck|public.orders.orders_paid_stamped",
+        "n|con|public.orders.orders_paid_stamped"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.paid_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_refunded_stamped",
+        "n|ck|public.orders.orders_refunded_stamped",
+        "e|ck|public.orders.orders_refunded_stamped",
+        "n|con|public.orders.orders_refunded_stamped"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.refunded_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_refunded_holds_nothing",
+        "n|ck|public.orders.orders_refunded_holds_nothing",
+        "e|ck|public.orders.orders_refunded_holds_nothing",
+        "n|con|public.orders.orders_refunded_holds_nothing"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.amount_paid_cents"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_partly_refunded_holds_money",
+        "n|ck|public.orders.orders_partly_refunded_holds_money",
+        "e|ck|public.orders.orders_partly_refunded_holds_money",
+        "n|con|public.orders.orders_partly_refunded_holds_money"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.amount_paid_cents",
+        "n|col|public.orders.refunded_cents"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "booking_checkouts_completed_stamped",
+        "value": "(\"status\"::text = 'completed') = (\"completed_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_void_stamped",
+        "value": "(\"status\"::text = 'void') = (\"voided_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_paid_stamped",
+        "value": "\"status\"::text not in ('paid', 'partly_refunded', 'refunded') or \"paid_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_refunded_stamped",
+        "value": "\"status\"::text not in ('partly_refunded', 'refunded') or \"refunded_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_refunded_holds_nothing",
+        "value": "\"status\"::text <> 'refunded' or \"amount_paid_cents\" = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_partly_refunded_holds_money",
+        "value": "\"status\"::text <> 'partly_refunded' or (\"amount_paid_cents\" > 0 and \"refunded_cents\" > 0)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

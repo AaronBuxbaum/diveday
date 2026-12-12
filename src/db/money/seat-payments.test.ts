@@ -239,4 +239,18 @@ describe("seats that sailed owing money", () => {
       cents: 9_500 + 7_500,
     });
   });
+
+  it("keeps a seat whose deposit has no recorded amount on the list, adding no figure", async () => {
+    const db = await unseededTestDb();
+    const shopId = await freshShop(db);
+    const sailed = await trip(db, shopId, new Date("2031-07-20T13:00:00Z"));
+    const deposit = await book(db, shopId, sailed, await person(db, shopId, "June Park"));
+    await db
+      .insert(bookingPaymentEvents)
+      .values(
+        paymentEntries([{ shopId, bookingId: deposit, status: "deposit_paid", currency: "usd" }]),
+      );
+
+    expect(await owedSeatsAfterSailing(db, shopId, NOW)).toEqual({ count: 1, cents: 0 });
+  });
 });

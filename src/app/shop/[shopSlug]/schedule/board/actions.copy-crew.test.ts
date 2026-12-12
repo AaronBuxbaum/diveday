@@ -154,7 +154,9 @@ describe("copying a departure with its crew", () => {
     const { db, shop, owner, captain } = await context();
     const trip = await emptyFutureTrip(db, shop.id);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: captain });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: captain });
     signIn(shop, owner);
 
     const kept = await copyAWeekOn(shop, db, trip, true);
@@ -174,7 +176,9 @@ describe("copying a departure with its crew", () => {
     const { db, shop, owner, captain } = await context();
     const trip = await emptyFutureTrip(db, shop.id);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: captain });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: captain });
     // The captain already crews a boat at the copy's very hour.
     const weekOn = new Date(trip.startsAt.getTime() + LATER_MS);
     const [busy] = await db
@@ -188,7 +192,9 @@ describe("copying a departure with its crew", () => {
       })
       .returning({ id: tripsWithDeleted.id });
     if (!busy) throw new Error("trip insert failed");
-    await db.insert(tripAssignments).values({ tripId: busy.id, personId: captain });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: busy.id, personId: captain });
     signIn(shop, owner);
 
     const { to, copyId } = await copyAWeekOn(shop, db, trip, true);
@@ -201,7 +207,7 @@ it("keeps the new departure but warns instead of copying off-shift crew", async 
   const { db, shop, owner, captain } = await context();
   const trip = await emptyFutureTrip(db, shop.id);
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-  await db.insert(tripAssignments).values({ tripId: trip.id, personId: captain });
+  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: captain });
   signIn(shop, owner);
   const copied = await copyAWeekOn(shop, db, trip, true, false);
   expect(copied.to).toContain("copied-no-crew");

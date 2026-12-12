@@ -1,13 +1,13 @@
 "use server";
 import { z } from "zod";
 import { setShopDiversPerDivemaster } from "@/db/shop-setup/shops";
-import { checkbox, formValue } from "@/features/platform/form-parse";
-import { defineAction, land } from "@/features/platform/server-action";
 import {
   DEFAULT_DIVERS_PER_DIVEMASTER,
   MAX_DIVERS_PER_DIVEMASTER,
   MIN_DIVERS_PER_DIVEMASTER,
-} from "@/lib/crew-and-boats/divemaster-ratio";
+} from "@/features/crew-and-boats/divemaster-ratio";
+import { checkbox, formValue } from "@/features/platform/form-parse";
+import { defineAction, land } from "@/features/platform/server-action";
 import { SETTINGS_GATE } from "./action-gates";
 
 const crewScheduleForm = z.object({

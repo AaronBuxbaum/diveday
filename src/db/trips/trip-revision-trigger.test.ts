@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripsWithDeleted } from "@/db/schema";
+import { tripDives, tripsWithDeleted } from "@/db/schema";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import { basePatch, revisionOf } from "./trip-revision.test-support";
 import { createTrip, editTrip } from "./trips";
 import { normalizedDiveDrafts, replaceTripDives } from "./trips-create";
@@ -79,11 +80,25 @@ describe("trips_revision_follows_the_clock", () => {
     if (!first || !second) throw new Error("seeded shop needs two dive sites");
     const plan = (siteId: string) => normalizedDiveDrafts(1, [{ diveSiteId: siteId }]);
 
-    await replaceTripDives(db, trip.id, plan(first.id));
+    await replaceTripDives(db, shop.id, trip.id, plan(first.id));
     const before = (await revisionOf(db, shop.id, trip.id)) ?? 0;
-    await replaceTripDives(db, trip.id, plan(first.id));
+    await replaceTripDives(db, shop.id, trip.id, plan(first.id));
     expect(await revisionOf(db, shop.id, trip.id)).toBe(before);
-    await replaceTripDives(db, trip.id, plan(second.id));
+    await replaceTripDives(db, shop.id, trip.id, plan(second.id));
     expect(await revisionOf(db, shop.id, trip.id)).toBe(before + 1);
+  });
+
+  it("leaves a departure's dives alone when asked as another shop", async () => {
+    const { db, shop, trip } = await departure();
+    const [first, second] = await listDiveSites(db, shop.id);
+    if (!first || !second) throw new Error("seeded shop needs two dive sites");
+    const plan = (siteId: string) => normalizedDiveDrafts(1, [{ diveSiteId: siteId }]);
+    await replaceTripDives(db, shop.id, trip.id, plan(first.id));
+    const before = await revisionOf(db, shop.id, trip.id);
+    const elsewhere = await otherShop(db);
+    await replaceTripDives(db, elsewhere.shop.id, trip.id, plan(second.id));
+    expect(await revisionOf(db, shop.id, trip.id)).toBe(before);
+    const dives = await db.select().from(tripDives).where(eq(tripDives.tripId, trip.id));
+    expect(dives.map((dive) => dive.diveSiteId)).toEqual([first.id]);
   });
 });

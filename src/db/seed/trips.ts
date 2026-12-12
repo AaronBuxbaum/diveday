@@ -9,7 +9,6 @@ import {
   personRoles,
   shops,
   type TripAssignmentRole,
-  tripAssignments,
   tripDives,
   tripRequirements,
   tripScheduleDays,
@@ -19,6 +18,7 @@ import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_TODAY_DEPARTURE_MS, demoTodayDepartureStart } from "./clock";
+import { shopCrew } from "./crew-rows";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";
 
 /** Today's departure's name, which the other seed modules look it up by. */
@@ -556,7 +556,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
   const reliefAssistedCourseId = courseIdByTitle.get("Nitrox Diver");
   let charterIndex = 0;
   const DOM_M3_CHARTER = 3;
-  await db.insert(tripAssignments).values(
+  await shopCrew(db, shopId).values(
     tripRows.flatMap((trip): CrewRow[] => {
       if (trip.courseId) {
         return [

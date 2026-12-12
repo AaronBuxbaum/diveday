@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, peopleWithRemoved } from "@/db/schema";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import { personSearchMatch } from "./person-search";
 
 const ctx = fileScopedShopContext();
@@ -32,9 +32,21 @@ describe("personSearchMatch", () => {
     const rows = await db
       .select({ id: people.id })
       .from(people)
-      .where(and(eq(people.shopId, shopId), personSearchMatch(people, query)));
+      .where(personSearchMatch(people, { shopId, query }));
     return rows.map((row) => row.id);
   }
+
+  it("finds nobody of another shop, however exactly the query names them", async () => {
+    const { db, shop } = ctx;
+    const theirs = await otherShop(db);
+    const mine = await seatedDiver(db, shop.id, "Shared Namesake", "+13055550111");
+    const elsewhere = await seatedDiver(db, theirs.shop.id, "Shared Namesake", "+13055550111");
+
+    const found = await matches(db, shop.id, "Shared Namesake");
+    expect(found).toContain(mine.id);
+    expect(found).not.toContain(elsewhere.id);
+    expect(await matches(db, shop.id, "3055550111")).not.toContain(elsewhere.id);
+  });
 
   it("finds an E.164 row from the grouped number printed on the screen", async () => {
     const { db, shop } = ctx;
@@ -94,7 +106,7 @@ describe("personSearchMatch", () => {
     expect(await matches(db, shop.id, "NAMESAKE@example")).toContain(person.id);
     // Undefined, not a predicate that matches everything: the callers compose
     // this into an `and(...)`, where a blank query must add no clause at all.
-    expect(personSearchMatch(people, "   ")).toBeUndefined();
+    expect(personSearchMatch(people, { shopId: shop.id, query: "   " })).toBeUndefined();
   });
 
   /**

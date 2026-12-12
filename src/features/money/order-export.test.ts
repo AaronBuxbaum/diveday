@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderLineItems, orders, peopleWithRemoved, shops } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listOrderLinesForExport } from "./order-export";
 
@@ -25,6 +26,7 @@ async function orderFor(
       currency: "usd",
       totalCents: total,
       amountPaidCents: status === "paid" ? total : 0,
+      paidAt: status === "paid" ? nowDate() : null,
       stripeAccountId: "acct_export",
       stripeCustomerId: `cus_${fullName}`,
       stripeInvoiceId: `in_${fullName}`,

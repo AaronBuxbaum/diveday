@@ -7,13 +7,7 @@ import {
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import {
-  bookings,
-  includingRemoved,
-  peopleWithRemoved,
-  type rollCallEventsBothSubjects,
-  seatMarks,
-} from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, seatMarks } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/boarding/manifests";
@@ -304,7 +298,7 @@ export type AfterDiveRow = {
   tripId: string;
   bookingId: string;
   checkpoint: string;
-  status: (typeof rollCallEventsBothSubjects.$inferSelect)["status"];
+  status: (typeof seatMarks.$inferSelect)["status"];
   /** The meeting day the mark belongs to. */
   day: number;
   id: string;
@@ -345,14 +339,13 @@ async function seatRollCallProjection(db: DbExecutor, shopId: string, tripIds: r
   for (const { event, currentDay } of rows) {
     if (
       !event.bookingId ||
-      !recountApplies(
-        projection.recount,
+      !recountApplies(projection.recount, {
         shopId,
-        event.tripId,
-        event.bookingId,
-        "after_dive_6",
-        currentDay,
-      )
+        tripId: event.tripId,
+        subjectId: event.bookingId,
+        checkpoint: "after_dive_6",
+        day: currentDay,
+      })
     )
       continue;
     const subjects = uncertain.get(event.tripId) ?? new Set<string>();

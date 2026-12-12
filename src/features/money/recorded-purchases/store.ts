@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { canManageOrders, isStaff } from "@/lib/accounts/authz";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { remainingCounterReceipt } from "./rules";
@@ -111,8 +112,10 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
         replay.params.reason === input.reason.trim()
         ? ({ ok: true, order } as const)
         : invalid;
+    const amountPaidCents = order.amountPaidCents - input.amountCents;
+    const next = amountPaidCents === 0 ? "refunded" : "partly_refunded";
     if (
-      !["paid", "partly_refunded"].includes(order.status) ||
+      !orderTransitionAllowed(order.status, next, "counter") ||
       order.refundedCents !== input.expectedRefundedCents ||
       input.amountCents > order.amountPaidCents
     )
@@ -144,7 +147,6 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
       .returning({ id: activityEventsAllAudiences.id });
     // Another receipt used this request UUID. No money write has happened.
     if (!event) return invalid;
-    const amountPaidCents = order.amountPaidCents - input.amountCents;
     const remaining = remainingCounterReceipt(
       order.counterReceipt,
       order.totalCents,
@@ -154,7 +156,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
     const [updated] = await tx
       .update(orders)
       .set({
-        status: amountPaidCents === 0 ? "refunded" : "partly_refunded",
+        status: next,
         amountPaidCents,
         refundedCents: order.refundedCents + input.amountCents,
         taxCents: remaining.taxCents,

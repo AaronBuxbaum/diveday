@@ -33,6 +33,8 @@ async function verifiedOpenWaterDiver(db: AppDb, shopId: string) {
     .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("person insert failed");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: person.id,
     kind: "level",
     shopId,
     personId: person.id,
@@ -66,7 +68,9 @@ async function advancedSession(db: AppDb, shopId: string, startsAt: number) {
     entry.roles.includes("instructor"),
   );
   if (!instructor) throw new Error("seeded instructor missing");
-  await db.insert(tripAssignments).values({ tripId: session.id, personId: instructor.person.id });
+  await db
+    .insert(tripAssignments)
+    .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
   return session;
 }
 

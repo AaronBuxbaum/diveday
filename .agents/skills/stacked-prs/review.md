@@ -16,8 +16,7 @@ gh api $R/issues/<n>/comments    # the conversation
 gh api $R/pulls/<n>/comments     # the inline review threads
 ```
 
-REST, never `gh pr list` / `gh pr view`: those go through GraphQL, which cloud sessions are refused
-([docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md)). The GitHub MCP server's
+The GitHub MCP server's
 `search_pull_requests` and `pull_request_read` (method `get_review_comments`, which reports
 `is_resolved` per thread) answer too — see AGENTS.md's rule about answering review threads for the
 reply and resolve calls.

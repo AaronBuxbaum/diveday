@@ -1,11 +1,12 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, trips, tripsWithDeleted } from "@/db/schema";
+import { boats, shops, trips } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { refusedBy } from "@/test/other-shop";
 import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward } from "./trips";
 
 /**
@@ -236,29 +237,19 @@ describe("rollSeriesForward on the days a departure holds the hull", () => {
   });
 });
 
-/**
- * **A hull the shop does not own is never clear** (attacker review). `trips.boat_id` can point at
- * any shop's boat, so a template that
- * carried one would read no window and roll on; the roll leaves it off.
- */
-describe("rollSeriesForward on a template holding another shop's hull", () => {
-  it("rolls nothing onto it", async () => {
-    const { db, roll, template } = await wednesdayMornings();
+describe("a template on another shop's hull", () => {
+  it("is refused by the database, so the roll never reads one", async () => {
+    const { db, template } = await wednesdayMornings();
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Reef", slug: "other-reef-yard-edges", timezone: TZ })
       .returning();
     if (!other) throw new Error("other shop insert failed");
     const foreign = await createBoat(db, other.id, "Their hull", 12);
-    await db
-      .update(tripsWithDeleted)
-      .set({ boatId: foreign.id })
-      .where(eq(tripsWithDeleted.id, await template()));
-    await roll();
-    const onForeign = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.boatId, foreign.id));
-    expect(onForeign).toHaveLength(1);
+    await refusedBy(
+      db,
+      "trips_boat_id_fk",
+      sql`update trips set boat_id = ${foreign.id} where id = ${await template()}`,
+    );
   });
 });

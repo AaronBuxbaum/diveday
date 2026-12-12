@@ -57,7 +57,7 @@ const eventSchema = z
     bookingId: z.string().uuid().optional(),
     crewPersonId: z.string().uuid().optional(),
     tripId: z.string().uuid(),
-    checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-6]$/)]),
+    checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-5]$/)]),
     /**
      * `cleared` is the retraction — "take that mark off, nobody said it" —
      * and the offline vocabulary carries it (ADR

@@ -45,7 +45,7 @@ export function requestAdviceLines(
   }
   // The half of the recommendation that survives having no boat: who needs to
   // be in the water with these people, at the shop's own target
-  // (src/lib/crew-and-boats/divemaster-ratio.ts). A day nobody asked for wants nobody.
+  // (src/features/crew-and-boats/divemaster-ratio.ts). A day nobody asked for wants nobody.
   if (advice.suggestedDivemasters > 0) {
     lines.push({
       text: t("boats.requestCrewSuggestion", {

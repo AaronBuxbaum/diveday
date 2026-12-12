@@ -6,6 +6,8 @@ does not have to, what they do not check, and the risk that is left, in plain wo
 for Aaron first and for the next agent second; an agent that changes a guardrail edits this page in
 the same change.
 
+The decision behind it: [ADR 20261122](../architecture/decisions/20261122-guardrails-instead-of-code-review.md).
+
 ## The deal
 
 - **Agents write the code and the tests.** Nobody reads either line by line.
@@ -96,9 +98,9 @@ These are the holes. Each is something a person would otherwise have to catch.
    is swept), and a function whose type cannot be read is called with arguments written by hand
    (`src/test/cross-shop/hand-filled.ts`, the notification senders). After a write as the second
    shop it also counts that shop's rows whose foreign key points at the first shop's (a leak by
-   insert); a writer that ties a row to whatever id it is handed is named, with the reason its
-   callers cannot pass another shop's, in `src/test/cross-shop/caller-checked-links.ts`. That check
-   reads single-column foreign keys only. It cannot see a count or a yes/no worked out over another
+   insert). Between two tables that carry `shop_id` the database refuses such a row outright: every
+   foreign key between them names the shop (`src/db/schema/tenant-keys.test.ts` reads the catalog and
+   fails on one that does not). That check reads single-column foreign keys only. It cannot see a count or a yes/no worked out over another
    shop's rows, a leak through a route, a server action or a link that skips `src/db`, or a foreign
    value it neither marked nor knows the id of. Those rely on the staff-page scan, the
    end-to-end tenant test and the risk card's "mentions the shop in fewer places" signal. There is
@@ -109,7 +111,7 @@ These are the holes. Each is something a person would otherwise have to catch.
    remains, and the reason this page says "closely watched" rather than "impossible". Two
    things narrow it: the referee and the risk card run from the base branch's copy of their
    scripts, so a pull request cannot edit the rule that reads it, and an edit to the card, the CI
-   verdict, the drill block-or-warn setting or the sweep's skip list, its list of caller-checked writers or its hand-written calls always asks a person. A line
+   verdict, the drill block-or-warn setting, the sweep's skip list or its hand-written calls (`src/test/cross-shop/hand-filled*.ts`) always asks a person. A line
    only added to the workflow, the verdict or the drills is shown as something to watch and never
    as protection, because `continue-on-error` is an added line. The CI workflow file itself runs from the
    pull request, so one that deletes a guard's step silences that guard for its own run, and

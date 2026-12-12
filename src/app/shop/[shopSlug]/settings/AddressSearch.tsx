@@ -380,7 +380,7 @@ export function AddressSearch({
                           commit(suggestion.address, "picking");
                         }}
                         onMouseEnter={() => setActive(index)}
-                        className={`block w-full px-3 py-2 text-left text-sm ${
+                        className={`block w-full px-3 py-2 text-start text-sm ${
                           index === active ? "bg-surface-sunken" : ""
                         }`}
                       >

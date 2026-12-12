@@ -1,4 +1,9 @@
 import {
+  type DivemasterRatioGap,
+  divemasterRatioGap,
+  inWaterDivemasterCount,
+} from "@/features/crew-and-boats/divemaster-ratio";
+import {
   type AvailabilityBlock,
   blockCoversDay,
   type CrewAssignmentRequest,
@@ -6,11 +11,6 @@ import {
   overlappingBlocks,
 } from "@/lib/crew-and-boats/crew-requests";
 import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
-import {
-  type DivemasterRatioGap,
-  divemasterRatioGap,
-  inWaterDivemasterCount,
-} from "@/lib/crew-and-boats/divemaster-ratio";
 import { weekDates } from "@/lib/crew-and-boats/week-board";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
@@ -58,7 +58,7 @@ import { hasReturned } from "@/lib/trips/trips";
  * Why a departure in this week is short-handed, in the vocabulary of the two
  * surfaces that can *fix* it: `courseCrewGap` (src/lib/training/course-ratios.ts) for
  * the agency training ratio, and `divemasterRatioGap`
- * (src/lib/crew-and-boats/divemaster-ratio.ts) for the shop's own target, whose two cases
+ * (src/features/crew-and-boats/divemaster-ratio.ts) for the shop's own target, whose two cases
  * Today already words as `uncrewed_departure` and `crew_below_target`.
  *
  * There is deliberately no code for "this departure has no `trip_assignments`
@@ -99,7 +99,7 @@ export type StaffGapCode =
  * departure.
  *
  * `crew_below_target` is deliberately quiet: the shop's target "binds
- * nothing" (src/lib/crew-and-boats/divemaster-ratio.ts), so it is advice rather than a
+ * nothing" (src/features/crew-and-boats/divemaster-ratio.ts), so it is advice rather than a
  * problem, and paying for it in the warning ink this surface reserves for a
  * boat with nobody in the water is how a warning channel stops meaning
  * anything. A code, never copy — the words come from the message bundle.

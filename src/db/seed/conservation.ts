@@ -79,7 +79,7 @@ export async function seedConservation(db: DbExecutor, shopId: string, recorderI
         notRehearsal(trips),
       ),
     )
-    // diveday:allow-time-id-order: seed picks the latest returned departures; no ordered list is shown.
+    // biome-ignore lint/plugin/timeIdOrder: seed picks the latest returned departures; no ordered list is shown.
     .orderBy(desc(trips.endsAt), desc(trips.id))
     .limit(HISTORY.length);
   if (past.length === 0) return;

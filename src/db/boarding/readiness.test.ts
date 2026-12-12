@@ -9,6 +9,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {
@@ -176,6 +177,7 @@ describe("trip readiness (in-memory PGlite)", () => {
       expect.objectContaining({ code: "certification_pending" }),
     );
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
       status: "verified",
@@ -187,11 +189,6 @@ describe("trip readiness (in-memory PGlite)", () => {
   });
 
   it("takes a diver's own specialty and nitrox cards without letting either clear a gate", async () => {
-    // The readiness page now offers an entry form for *every* card the trip is
-    // still waiting on, not only the level card. This is the property that lets
-    // it: what a diver types lands `pending`, and `pending` blocks — so a
-    // bearer link can put a number on the record and can never put a diver on a
-    // boat. The equivalent for level cards is pinned by the test above.
     const { db, shop, reef } = await readinessContext();
     await upsertTripRequirements(db, {
       shopId: shop.id,
@@ -264,6 +261,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     // The bare tap a staff-captured card gets is refused here.
     expect(
       await reviewSpecialtyCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: typed.id,
         status: "verified",
@@ -273,6 +271,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     // With the card in the staffer's hand, it goes through — and the number
     // they read off the plastic replaces what the diver typed.
     const sighted = await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: typed.id,
       status: "verified",
@@ -351,6 +350,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     // (ADR 20260814-one-tap-imported-card-confirm) — what still holds the gate
     // is that a staffer has to make it, per card.
     const confirmed = await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: imported.id,
       status: "verified",
@@ -398,6 +398,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     // A card this shop captured itself needs no attestation — "Mark certified"
     // already means a staffer looked the number up with the agency (H-20260725-two-findings-dive-domain).
     const reviewed = await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
       status: "verified",
@@ -449,6 +450,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     );
 
     await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
       status: "verified",
@@ -509,6 +511,7 @@ describe("trip readiness (in-memory PGlite)", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -657,6 +660,7 @@ describe("depth advisory (H-20260724-certification-levels-agency-rules — a war
     });
     if (!card) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -792,15 +796,6 @@ describe("site cert gate across the whole itinerary (DOM-C1)", () => {
   });
 
   it("stops reading a deleted departure's site requirement", async () => {
-    // The site-requirement join in `listTripsReadiness` had no the `trips` view,
-    // and passed `scripts/check-live-trips.mjs` only because the course/age
-    // read twelve lines below it filtered (the checker looks 60
-    // lines from the anchor, so a neighbouring query can cover for it).
-    //
-    // **Latent, not live.** Every production caller reaches this with ids that
-    // came from an already-filtered source, so nothing a user could do surfaced
-    // it — which is exactly why it has to be called directly here rather than
-    // through a surface, and why this fixes no user-visible behaviour.
     const { db, shop, reef, rosterEntry } = await withSecondSiteRequirement({
       minimumCertificationLevel: "advanced_open_water",
     });
@@ -949,7 +944,9 @@ describe("issueShopCertification (issue #717)", () => {
     if (!trip) throw new Error("failed to create course trip");
     // The booking gate refuses course_unstaffed with no instructor rostered —
     // orthogonal to what this describe block is testing, so roster one first.
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,
@@ -1169,7 +1166,9 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
       plannedDives: 2,
     });
     if (!trip) throw new Error("failed to create course trip");
-    await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,

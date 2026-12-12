@@ -13,7 +13,29 @@ import { recordCheckoutCollection } from "../collection-ledger";
 import { getBookingPayment, setBookingPayment } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
-async function fixture() {
+async function coverReleasedSeat(
+  db: Awaited<ReturnType<typeof unseededTestDb>>,
+  at: { shop: { id: string }; trip: { id: string }; checkout: { id: string } },
+) {
+  const [companion] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId: at.shop.id, fullName: "Companion" })
+    .returning();
+  if (!companion) throw new Error("companion missing");
+  const [released] = await db
+    .insert(bookings)
+    .values({ shopId: at.shop.id, tripId: at.trip.id, personId: companion.id, bookedAs: "diver" })
+    .returning();
+  if (!released) throw new Error("released seat missing");
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
+    shopId: at.shop.id,
+    checkoutId: at.checkout.id,
+    bookingId: released.id,
+    tripCents: 0,
+  });
+}
+
+async function fixture(seatsCovered: 1 | 2 = 1) {
   const db = await unseededTestDb();
   const [shop] = await db
     .insert(shops)
@@ -64,6 +86,7 @@ async function fixture() {
   await db
     .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id, tripCents: 10_000 });
+  if (seatsCovered === 2) await coverReleasedSeat(db, { shop, trip, checkout });
   await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
   await setBookingPayment(db, {
     shopId: shop.id,
@@ -137,6 +160,17 @@ describe("a dashboard refund of a single-seat checkout", () => {
     });
     // A refund after a full one, even a nonsensical one, moves nothing.
     expect(await f.refund(12_000, "2026-07-21T16:00:00Z")).toEqual({ status: "already_recorded" });
+  });
+
+  it("lands on the one seat still holding money when the checkout covered two", async () => {
+    const f = await fixture(2);
+    expect(await f.refund(4_000, "2026-07-21T14:00:00Z")).toMatchObject({
+      status: "checkout_refunded",
+    });
+    expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
+      status: "partly_refunded",
+      amountCents: 6_000,
+    });
   });
 
   it("answers not_found for a charge DiveDay never raised", async () => {

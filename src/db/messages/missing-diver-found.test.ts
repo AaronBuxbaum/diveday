@@ -166,7 +166,9 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       await markMissingSubjectFound(db, { ...input, actorPersonId: f.ashore.id, provider }),
     ).toEqual({ ok: false, reason: "not_found" });
     // Rostered on it, they may, though the report is the divemaster's.
-    await db.insert(tripAssignments).values({ tripId: f.trip.id, personId: f.ashore.id });
+    await db
+      .insert(tripAssignments)
+      .values({ shopId: ctx.shop.id, tripId: f.trip.id, personId: f.ashore.id });
     expect(
       await markMissingSubjectFound(db, { ...input, actorPersonId: f.ashore.id, provider }),
     ).toEqual({ ok: true, changed: true, allClear: "sent" });

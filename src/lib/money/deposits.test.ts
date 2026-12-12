@@ -3,11 +3,13 @@ import {
   cancellationDeadline,
   checkoutCharge,
   checkoutSeatTerms,
+  depositAmountUnrecorded,
   partyMoneyTerms,
   refundOnCancellation,
   seatBalanceOwedCents,
   seatListPriceCents,
   seatMoneyTerms,
+  seatPriceRiseCents,
   withinCancellationWindow,
 } from "./deposits";
 
@@ -141,6 +143,20 @@ describe("seatListPriceCents", () => {
   });
 });
 
+describe("seatPriceRiseCents", () => {
+  it("says the rise between two stated prices, and nothing for a fall or no change", () => {
+    expect(seatPriceRiseCents(2_500, 12_000)).toBe(9_500);
+    expect(seatPriceRiseCents(12_000, 2_500)).toBe(0);
+    expect(seatPriceRiseCents(4_500, 4_500)).toBe(0);
+    expect(seatPriceRiseCents(0, 1)).toBe(1);
+  });
+
+  it("knows no rise when either price is unstated, rather than reading it as free", () => {
+    expect(seatPriceRiseCents(null, 12_000)).toBeNull();
+    expect(seatPriceRiseCents(2_500, null)).toBeNull();
+  });
+});
+
 describe("checkoutSeatTerms", () => {
   const trip = {
     priceCents: 12_000,
@@ -240,6 +256,19 @@ describe("seatBalanceOwedCents", () => {
     expect(seatBalanceOwedCents(null, null)).toBeNull();
     expect(seatBalanceOwedCents(0, null)).toBeNull();
     expect(seatBalanceOwedCents(5_000, { status: "deposit_paid", amountCents: 5_000 })).toBeNull();
+  });
+
+  it("does not read a deposit with no recorded amount as owing the whole seat", () => {
+    expect(seatBalanceOwedCents(9_500, { status: "deposit_paid", amountCents: null })).toBeNull();
+  });
+});
+
+describe("depositAmountUnrecorded", () => {
+  it("is true only for a paid deposit whose amount was never recorded", () => {
+    expect(depositAmountUnrecorded({ status: "deposit_paid", amountCents: null })).toBe(true);
+    expect(depositAmountUnrecorded({ status: "deposit_paid", amountCents: 5_400 })).toBe(false);
+    expect(depositAmountUnrecorded({ status: "unpaid", amountCents: null })).toBe(false);
+    expect(depositAmountUnrecorded(null)).toBe(false);
   });
 });
 

@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsImport() as $hit,
+  JsExportFromClause() as $hit,
+  JsExportNamedFromClause() as $hit,
+  `require($_)` as $hit,
+  `import($_)` as $hit
+} where {
+  register_diagnostic(span=$hit, message="selfContained: this module imports nothing, not even a type. src/lib/boarding/roll-call.ts is compiled into the offline service worker, where one import reaching node:crypto breaks the build with no test turning red; src/db/seed/identifiers.ts is read by browser specs, which must not load the seed graph for a constant. Write the value here, or move the need out of this module.", severity="error")
+}

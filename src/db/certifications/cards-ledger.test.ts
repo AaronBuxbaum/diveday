@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard, wholeCards } from "@/test/whole-card";
 import { readCertificationEvidence } from "./certification-evidence";
 
 /**
@@ -58,12 +59,14 @@ describe("what the database refuses", () => {
     );
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          ...base,
-          kind: "level",
-          level: "open_water",
-          specialty: "deep",
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            ...base,
+            kind: "level",
+            level: "open_water",
+            specialty: "deep",
+          }),
+        ),
       ),
     ).toBe("23514");
     // A nitrox card that names a rung would read as a ladder card to a reader
@@ -78,12 +81,14 @@ describe("what the database refuses", () => {
     );
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          ...base,
-          kind: "specialty",
-          specialty: "deep",
-          level: "open_water",
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            ...base,
+            kind: "specialty",
+            specialty: "deep",
+            level: "open_water",
+          }),
+        ),
       ),
     ).toBe("23514");
   });
@@ -102,12 +107,14 @@ describe("what the database refuses", () => {
     ).toBe("23514");
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          ...base,
-          juniorStatus: "junior",
-          juniorStatusVerifiedAt: nowDate(),
-          juniorStatusVerifiedByPersonId: personId,
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            ...base,
+            juniorStatus: "junior",
+            juniorStatusVerifiedAt: nowDate(),
+            juniorStatusVerifiedByPersonId: personId,
+          }),
+        ),
       ),
     ).toBe("23514");
   });
@@ -150,13 +157,15 @@ describe("what the database refuses", () => {
     ]) {
       expect(
         await refusal(() =>
-          ctx.db.insert(cards).values({
-            shopId: ctx.shop.id,
-            personId,
-            agency: "padi",
-            ...card,
-            ...issued,
-          }),
+          ctx.db.insert(cards).values(
+            wholeCard({
+              shopId: ctx.shop.id,
+              personId,
+              agency: "padi",
+              ...card,
+              ...issued,
+            }),
+          ),
         ),
       ).toBe("23514");
     }
@@ -164,14 +173,16 @@ describe("what the database refuses", () => {
     // number is the agency's processing lag.
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          shopId: ctx.shop.id,
-          personId,
-          kind: "level",
-          agency: "padi",
-          level: "open_water",
-          ...issued,
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            shopId: ctx.shop.id,
+            personId,
+            kind: "level",
+            agency: "padi",
+            level: "open_water",
+            ...issued,
+          }),
+        ),
       ),
     ).toBeNull();
   });
@@ -185,14 +196,16 @@ describe("what the database refuses", () => {
     ]) {
       expect(
         await refusal(() =>
-          ctx.db.insert(cards).values({
-            shopId: ctx.shop.id,
-            personId,
-            agency: "other",
-            ...card,
-            selfDeclaredAt: nowDate(),
-            status: "verified",
-          }),
+          ctx.db.insert(cards).values(
+            wholeCard({
+              shopId: ctx.shop.id,
+              personId,
+              agency: "other",
+              ...card,
+              selfDeclaredAt: nowDate(),
+              status: "verified",
+            }),
+          ),
         ),
       ).toBe("23514");
     }
@@ -230,12 +243,14 @@ describe("one card number, more than one kind", () => {
     ).toBeNull();
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          ...base,
-          kind: "specialty",
-          specialty: "deep",
-          identifier: "p-55",
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            ...base,
+            kind: "specialty",
+            specialty: "deep",
+            identifier: "p-55",
+          }),
+        ),
       ),
     ).toBe("23505");
   });
@@ -251,12 +266,14 @@ describe("one card number, more than one kind", () => {
     await ctx.db.insert(cards).values({ ...base, kind: "level", level: "open_water" });
     expect(
       await refusal(() =>
-        ctx.db.insert(cards).values({
-          ...base,
-          kind: "level",
-          level: "rescue",
-          identifier: "s-12",
-        }),
+        ctx.db.insert(cards).values(
+          wholeCard({
+            ...base,
+            kind: "level",
+            level: "rescue",
+            identifier: "s-12",
+          }),
+        ),
       ),
     ).toBe("23505");
     await ctx.db.insert(cards).values({ ...base, kind: "nitrox" });
@@ -274,16 +291,18 @@ describe("the evidence a gate reads", () => {
       personId,
       status: "verified" as const,
     };
-    await ctx.db.insert(cards).values([
-      { ...verified, kind: "nitrox", agency: "padi", identifier: "N-1" },
-      {
-        ...verified,
-        kind: "specialty",
-        agency: "padi",
-        specialty: "deep",
-        identifier: "D-1",
-      },
-    ]);
+    await ctx.db.insert(cards).values(
+      wholeCards([
+        { ...verified, kind: "nitrox", agency: "padi", identifier: "N-1" },
+        {
+          ...verified,
+          kind: "specialty",
+          agency: "padi",
+          specialty: "deep",
+          identifier: "D-1",
+        },
+      ]),
+    );
     const evidence = await readCertificationEvidence(ctx.db, ctx.shop.id, personId);
     // A verified nitrox card and a verified Deep card say nothing about the
     // diver's rung: the ladder sees no card at all.

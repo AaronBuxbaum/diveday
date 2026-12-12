@@ -1,0 +1,5 @@
+language js
+
+`activityEventsAllAudiences` as $name where {
+  register_diagnostic(span=$name, message="deskTableReader: activity_events holds the shop's own account and the desk's handoff, staff lines only. A module reads it through a staff reader (listTripActivity, trip-read-marks, today-catch-up, day/shop-activity); a new direct reader belongs in a file biome.json already lists for this rule, and adding a file to that list is a rule change the pull request must name. A diver-facing module never reads it (deskLinesStayStaff).", severity="error")
+}

@@ -7,7 +7,7 @@ import { InsetGroup } from "@/components/ui/ledger";
 import {
   MAX_DIVERS_PER_DIVEMASTER,
   MIN_DIVERS_PER_DIVEMASTER,
-} from "@/lib/crew-and-boats/divemaster-ratio";
+} from "@/features/crew-and-boats/divemaster-ratio";
 import { saveCrewScheduleAction } from "../../team-actions";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, TEAM_GROUP } from "./kit";

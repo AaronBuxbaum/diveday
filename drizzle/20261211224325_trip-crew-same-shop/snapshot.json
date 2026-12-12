@@ -1,0 +1,354 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c0a43f8-752e-484d-b7ad-a6aa57c089b6",
+  "prevIds": [
+    "8fe68544-d99b-40bf-b66f-d946c32918df"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trip_assignments",
+        "shop_id"
+      ],
+      "writes": [
+        "s|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.shop_id",
+        "e|col|public.trip_assignments.shop_id"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_shop_id_shops_id_fkey",
+        "n|fk|public.trip_assignments.trip_assignments_shop_id_shops_id_fkey",
+        "e|fk|public.trip_assignments.trip_assignments_shop_id_shops_id_fkey",
+        "n|con|public.trip_assignments.trip_assignments_shop_id_shops_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.shops.id",
+        "e|uniqueness|public.shops.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_trip_id_fk",
+        "n|fk|public.trip_assignments.trip_assignments_trip_id_fk",
+        "e|fk|public.trip_assignments.trip_assignments_trip_id_fk",
+        "n|con|public.trip_assignments.trip_assignments_trip_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.trip_id",
+        "n|col|public.trips.shop_id",
+        "n|col|public.trips.id",
+        "e|uniqueness|public.trips.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_person_id_fk",
+        "n|fk|public.trip_assignments.trip_assignments_person_id_fk",
+        "e|fk|public.trip_assignments.trip_assignments_person_id_fk",
+        "n|con|public.trip_assignments.trip_assignments_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_assigned_by_person_id_fk",
+        "n|fk|public.trip_assignments.trip_assignments_assigned_by_person_id_fk",
+        "e|fk|public.trip_assignments.trip_assignments_assigned_by_person_id_fk",
+        "n|con|public.trip_assignments.trip_assignments_assigned_by_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.assigned_by_person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_training_plan_instructor_person_id_fk",
+        "n|fk|public.trip_assignments.trip_assignments_training_plan_instructor_person_id_fk",
+        "e|fk|public.trip_assignments.trip_assignments_training_plan_instructor_person_id_fk",
+        "n|con|public.trip_assignments.trip_assignments_training_plan_instructor_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.training_plan_instructor_person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.trip_assignments.trip_assignments_training_plan_by_person_id_fk",
+        "n|fk|public.trip_assignments.trip_assignments_training_plan_by_person_id_fk",
+        "e|fk|public.trip_assignments.trip_assignments_training_plan_by_person_id_fk",
+        "n|con|public.trip_assignments.trip_assignments_training_plan_by_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id",
+        "n|col|public.trip_assignments.training_plan_by_person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_assignments"
+      ],
+      "writes": [
+        "s|ck|public.trip_assignments.trip_assignments_shop_present",
+        "n|ck|public.trip_assignments.trip_assignments_shop_present",
+        "e|ck|public.trip_assignments.trip_assignments_shop_present",
+        "n|con|public.trip_assignments.trip_assignments_shop_present"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public",
+        "n|col|public.trip_assignments.shop_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "shop_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_shop_id_shops_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "shop_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_trip_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "trip_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trips",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_assigned_by_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "assigned_by_person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_training_plan_instructor_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "training_plan_instructor_person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_training_plan_by_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "training_plan_by_person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "trip_assignments_shop_present",
+        "value": "\"shop_id\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

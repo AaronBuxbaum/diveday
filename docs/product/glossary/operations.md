@@ -721,6 +721,7 @@
   depth) change only by an owner or manager (`canEditDiveSiteAdmission`, issue #3706): every other
   staff role sees them read-only and edits the rest of the briefing, a save that would change one
   is refused whole, and a template pull or its undo, which rewrite them, is refused too.
+  ADR [20260718-dive-site-library](../../architecture/decisions/20260718-dive-site-library.md).
 - **Snorkel-suitable** — the shop's yes, no or not-said about whether a **dive site** is any good
   for a snorkeler (`dive_sites.snorkel_suitable`, issue #2214), set beside difficulty and copied
   from a common-site template where the template knows; an import sets it only from an explicit
@@ -1573,6 +1574,7 @@
   saved trip on the device (soonest departure first) when opened with no specific trip chosen, and
   the root path (`dive.day`/`/`) falls back to that list — instead of the browser's own offline
   error — the same way the live manifest route already falls back to its own trip's copy.
+  Loss notices: ADR [20261028-offline-erasure-loss-notices](../../architecture/decisions/20261028-offline-erasure-loss-notices.md).
 - **Reconciliation** — applying a device roll-call event to the live append-only history after
   reconnecting. The server rechecks staff, tenant, booking, checkpoint, and current readiness;
   duplicate events are idempotent and an older device event cannot replace newer live history. An

@@ -1,0 +1,6 @@
+ALTER TABLE "booking_checkouts" ADD CONSTRAINT "booking_checkouts_completed_stamped" CHECK (("status"::text = 'completed') = ("completed_at" is not null));--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_void_stamped" CHECK (("status"::text = 'void') = ("voided_at" is not null));--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_paid_stamped" CHECK ("status"::text not in ('paid', 'partly_refunded', 'refunded') or "paid_at" is not null);--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_refunded_stamped" CHECK ("status"::text not in ('partly_refunded', 'refunded') or "refunded_at" is not null);--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_refunded_holds_nothing" CHECK ("status"::text <> 'refunded' or "amount_paid_cents" = 0);--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_partly_refunded_holds_money" CHECK ("status"::text <> 'partly_refunded' or ("amount_paid_cents" > 0 and "refunded_cents" > 0));

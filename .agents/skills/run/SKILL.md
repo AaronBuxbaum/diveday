@@ -34,9 +34,6 @@ that is about to refuse announces success first. A session that trusts that line
 request hang, concludes the server is wedged, kills it, and buys another cold start. That is the
 single most expensive mistake available here.
 
-Never write a wait whose only exit is the success marker — give it a timeout and a failure branch
-(AGENTS.md's hard rules). The server can legitimately fail to come up.
-
 ## Look at a change
 
 ```bash

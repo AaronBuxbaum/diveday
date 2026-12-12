@@ -6,6 +6,7 @@ import { createPerson } from "@/db/people/people";
 import { cards, peopleWithRemoved, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers/waivers";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
+import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
@@ -401,6 +402,8 @@ describe("self-registration", () => {
       const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
       // The card a staffer sighted, off the physical plastic.
       await db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
         kind: "level",
         shopId: shop.id,
         personId,

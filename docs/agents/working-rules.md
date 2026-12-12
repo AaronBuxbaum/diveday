@@ -14,6 +14,11 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 - Read `foo.test.ts` before `foo.ts`: tests are the contract.
 - Iterate with one focused test and quiet output; the whole suite belongs to CI.
 - Redirect a long run to a scratchpad file, not beside the checkouts, and read the failing part.
+- Grep generated files (`pnpm-lock.yaml`, `drizzle/`, `.next/`) and read big files by range, never
+  whole. Never pipe a long run through `tail` or `head`.
+- Pass args to a `pnpm` script directly, never after a literal `--` (that runs the whole suite).
+- No bare `git stash`: other sessions share the checkout.
+- Under Claude Code, hooks refuse each of these; another provider follows them as written.
 
 ## Commands
 
@@ -24,7 +29,7 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 | `pnpm lint:fix` | Biome autofix |
 | `pnpm agent:doctor` | environment problems, each with its fix |
 | `node scripts/stack-map.mjs` | the stack HEAD is in (`--json` for a machine) |
-| `node scripts/agent-evals.mjs` | the agent setup's golden tasks. Costs real tokens: run by hand after changing `AGENTS.md`, a rule, a skill description or a reviewer agent, never in CI; `--validate` is free |
+| `node scripts/agent-evals.mjs` | the agent eval's outcome score ([evals/README.md](../../evals/README.md)); `--recorded` is free, `--run base=… head=…` costs real sessions: run it after changing agent instructions |
 | `pnpm check:env` / `pnpm env:manual` | configuration; see `.claude/rules/infra.md` |
 | `pnpm check:repo` | every static guard; write-ups in [repo-checks.md](repo-checks.md). `--list` (on `node scripts/check-repo.mjs`) prints the index; `pnpm guards:stale` lists guards idle 90 days |
 | `pnpm check:follow-ups` | open `needs-triage` issues still actionable ([issue-tracker.md](issue-tracker.md)) |
@@ -101,10 +106,9 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
 
 ## Hard rules
 
-- **A background job you start is yours to end, and `TaskList` is not how you check**: `node
-  scripts/stray-processes.mjs --list` reads the process table. Never write a wait whose only exit
-  is a success marker; when you kill a producer, stop its watcher too. Never watch CI with `curl`
-  against `api.github.com`: an empty response reads as green ([verifying.md](verifying.md)).
+- **A background job you start is yours to end**: `node scripts/stray-processes.mjs --list` reads
+  the process table, which Claude Code's task tools do not. When you kill a producer, stop its
+  watcher too.
 - **Verify before commit; CI runs anything whole.** The checklist is the **verify** skill; the
   split is [verifying.md](verifying.md). Nothing gates a push: CI is the gate, and a red run is
   fixed forward. Push once per round. Open the PR before green when that is the fastest way to
@@ -145,8 +149,7 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
   the waiver state they are read from, nitrox fill authorization and the prep list's air/nitrox
   split, erasure) get boring code, failure-path tests, and **one `dive-domain-expert` run framed
   as a dock operator**: the boat is leaving, the count is called, the diver is at the rail, what
-  does this code let happen? It cites the rule, ADR or glossary line violated and a failing input
-  or test, labelled confirmed or possible; a finding is acted on once its test runs and fails.
+  does this code let happen? Its report is a receipt ([review-rubric.md](review-rubric.md)).
   Waiver tests and fixtures need the review too. Whether a change "only moves layout" is the
   author's judgment. No adversarial second run; a defense-in-depth finding is closed with a
   one-line reason (`.claude/rules/ux-over-hardening.md`).
@@ -171,4 +174,5 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
   (`.claude/rules/docs.md`).
 - **A turn ends done, filed as `needs-triage`, handed over in as many words, or on a question** —
   never on an intention. More than one item in flight goes in the task list, never in prose.
-- **Secrets never enter the repo.**
+- **Secrets never enter the repo.** `check-source-text.mjs` refuses the common live-key shapes;
+  anything else is your judgment.

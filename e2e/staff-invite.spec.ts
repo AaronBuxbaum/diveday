@@ -1,8 +1,11 @@
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, test } from "./fixtures";
 import { signInAsOwner, signOut } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const teamNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.teamNotAuthorized");
 
 // Real invite links only ever exist inside a real email — there is no
 // staff-facing screen that displays them (same reasoning as
@@ -260,8 +263,6 @@ test.describe("as captain", () => {
     // reason. FlashParams strips the query, so assert the banner text rather
     // than the URL param.
     await expect(page).toHaveURL(new RegExp(`/shop/${SHOP}(\\?.*)?$`));
-    await expect(
-      page.getByText("Team management is limited to owners and managers."),
-    ).toBeVisible();
+    await expect(page.getByText(teamNotAuthorizedCopy)).toBeVisible();
   });
 });

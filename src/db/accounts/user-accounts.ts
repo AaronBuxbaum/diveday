@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   accountSessions,
@@ -184,11 +184,11 @@ export async function claimStaffInvite(
  * defensive) counts as not dismissed — the card fails open to visible rather
  * than silently never showing.
  */
-export async function isOrientationDismissed(db: DbExecutor, personId: string): Promise<boolean> {
+export async function isOrientationDismissed(db: DbExecutor, staffer: Staffer): Promise<boolean> {
   const [account] = await db
     .select({ orientationDismissedAt: userAccounts.orientationDismissedAt })
     .from(userAccounts)
-    .where(eq(userAccounts.personId, personId))
+    .where(accountOfStaffer(db, staffer))
     .limit(1);
   return account?.orientationDismissedAt != null;
 }
@@ -196,18 +196,16 @@ export async function isOrientationDismissed(db: DbExecutor, personId: string): 
 /**
  * The id of the login account a person signs in with, or null when they have
  * none. `person_id` is unique in `user_accounts`, so a staff session's person
- * resolves to at most one account. The argument is the session's own
- * `personId` and nothing else: there is no shop predicate here, so a person id
- * read from a form would resolve another tenant's account.
+ * resolves to at most one account.
  */
 export async function getAccountIdForPerson(
   db: DbExecutor,
-  personId: string,
+  staffer: Staffer,
 ): Promise<string | null> {
   const [account] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .where(eq(userAccounts.personId, personId))
+    .where(accountOfStaffer(db, staffer))
     .limit(1);
   return account?.id ?? null;
 }
@@ -215,11 +213,31 @@ export async function getAccountIdForPerson(
 /** Records the dismissal so the orientation card never shows this account again. */
 export async function dismissOrientation(
   db: DbExecutor,
-  personId: string,
+  staffer: Staffer,
   now: Date = nowDate(),
 ): Promise<void> {
   await db
     .update(userAccounts)
     .set({ orientationDismissedAt: now })
-    .where(eq(userAccounts.personId, personId));
+    .where(accountOfStaffer(db, staffer));
+}
+
+type Staffer = { shopId: string; personId: string };
+
+function accountOfStaffer(db: DbExecutor, staffer: Staffer) {
+  return and(
+    eq(userAccounts.personId, staffer.personId),
+    inArray(
+      userAccounts.personId,
+      db
+        .select({ id: peopleWithRemoved.id })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.id, staffer.personId),
+            eq(peopleWithRemoved.shopId, staffer.shopId),
+          ),
+        ),
+    ),
+  );
 }

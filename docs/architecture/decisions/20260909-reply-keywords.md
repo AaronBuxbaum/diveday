@@ -144,11 +144,9 @@ that: it moves money, frees a place on a boat, and nobody looks at it before it 
 - **Put the offer line on SMS too.** Rejected: SNS cannot receive a text, so the reply would reach
   nobody. The line is a promise, and it goes only where it is true.
 
-## Follow-ups
+## Still open
 
-- Two-way SMS is still `waiting-on-external` (20260907 decision 7). The day it lands, the keyword
-  path needs only the channel to start writing `sms` rows — the parse, the code and the copy are
-  channel-agnostic already.
+Two-way SMS (20260907 decision 7): issue #5295.
 
 ## Amendment 2026-10-09 — LATE (J3)
 

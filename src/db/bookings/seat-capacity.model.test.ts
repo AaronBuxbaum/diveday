@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { walkEveryState } from "@/test/model-walk";
+import { type ModelWorld, walkAndChart, walkEveryState } from "@/test/model-walk";
 import {
   cancelBooking,
   createBooking,
@@ -204,7 +204,7 @@ async function realState(db: AppDb, world: World, ids: BookingIds): Promise<Stat
   });
 }
 
-async function walkSeats(doors: Doors) {
+async function walkSeats(doors: Doors, chart?: string) {
   const { db, shop } = ctx;
   const tripIds = {} as Record<TripKey, string>;
   for (const key of TRIP_KEYS) {
@@ -226,7 +226,7 @@ async function walkSeats(doors: Doors) {
   if (!staff) throw new Error("the seeded shop has no staff");
   const world: World = { shopId: shop.id, staffPersonId: staff.person.id, tripIds };
   const empty: State = GUESTS.map(() => null);
-  return walkEveryState<State, Step, BookingIds>({
+  const seats: ModelWorld<State, Step, BookingIds> = {
     db,
     start: empty,
     startReal: empty.map(() => null),
@@ -240,12 +240,30 @@ async function walkSeats(doors: Doors) {
       expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
       return { accepted: expected.accepted, state: expected.state, real: real.ids };
     },
+  };
+  if (!chart) return walkEveryState(seats);
+  const { chart: _drawn, ...walk } = await walkAndChart(seats, {
+    name: chart,
+    state: seatsByTrip,
+    step: (step) => (step.kind === "book" ? `book on ${step.trip}` : step.kind),
   });
+  return walk;
+}
+
+function seatsByTrip(state: State): string {
+  const onTrip = TRIP_KEYS.map(
+    (trip) => `${trip} ${heldOn(state, trip).aboard}/${LIMITS[trip].capacity}`,
+  );
+  const released = state.some((seat) => seat && !seat.held);
+  return `${onTrip.join(", ")}${released ? ", a seat cancelled" : ""}`;
 }
 
 describe("seat capacity, checked against a model in every reachable state", () => {
   it("never seats past either limit across two departures, and agrees with the model on every step", async () => {
-    const walked = await walkSeats({ trips: TRIP_KEYS, move: true, retype: false });
+    const walked = await walkSeats(
+      { trips: TRIP_KEYS, move: true, retype: false },
+      "seat-capacity",
+    );
 
     expect(walked).toMatchInlineSnapshot(`
       {

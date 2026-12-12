@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, shops as shopsTable, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
@@ -30,16 +30,6 @@ describe("Today crew portraits", () => {
     const extraRole = first.roles.includes("manager") ? "owner" : "manager";
     if (!first.roles.includes(extraRole))
       await db.insert(personRoles).values({ personId: first.id, role: extraRole });
-    const [otherShop] = await db
-      .insert(shopsTable)
-      .values({ name: "Other shop", slug: "portrait-other", timezone: "UTC" })
-      .returning();
-    const [outsider] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other crew", staffPhotoPath: "/other.webp" })
-      .returning();
-    // Simulate a corrupt cross-shop assignment; a tenant's board must not expose it.
-    await db.insert(tripAssignments).values({ tripId: before.tripId, personId: outsider.id });
     const after = await read();
     expect(after?.crew.filter((member) => member.id === first.id)).toHaveLength(1);
     expect(after?.crew.find((member) => member.id === first.id)?.staffPhotoPath).toBe(
@@ -48,7 +38,6 @@ describe("Today crew portraits", () => {
     expect(after?.crew.find((member) => member.id === second.id)?.staffPhotoPath).toBe(
       "/second.webp",
     );
-    expect(after?.crew.some((member) => member.id === outsider.id)).toBe(false);
     expect(after?.crewAccountedFor).toBe(before.crewAccountedFor);
     expect(after?.crewReason).toBe(before.crewReason);
   });

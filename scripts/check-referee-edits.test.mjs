@@ -316,18 +316,16 @@ describe("the referee's report", () => {
       changes: [change("src/test/cross-shop/not-shop-scoped.ts", "M", 0, 3)],
     });
     expect(shorter.loosens).toBe(0);
-    // The writers the sweep excuses for linking are the same kind of list.
-    const excused = report({
-      changes: [change("src/test/cross-shop/caller-checked-links.ts", "M", 7, 0)],
-    });
-    expect(excused.loosens).toBe(1);
-    expect(excused.needsEyes).toHaveLength(1);
     // So are the calls written by hand: a function named there counts as swept.
     const byHand = report({
       changes: [change("src/test/cross-shop/hand-filled.ts", "M", 1, 0)],
     });
     expect(byHand.loosens).toBe(1);
     expect(byHand.needsEyes).toHaveLength(1);
+    const byHandBeside = report({
+      changes: [change("src/test/cross-shop/hand-filled-waivers.ts", "A", 40, 0)],
+    });
+    expect(byHandBeside.loosens).toBe(1);
   });
 
   it("escapes what an author wrote so a stray tag cannot hide the lines after it", () => {
@@ -461,10 +459,12 @@ describe("what a pull request must say", () => {
     expect(refereeProblems({ loosens: 2 }, `${said}\n${reviewed}`)).toEqual([]);
   });
 
-  it("accepts a reasoned skip of the reviewer but not a bare one", () => {
+  it("refuses a skip of the reviewer, reasoned or bare, once anything loosened", () => {
     const skip =
       "## Reviews launched\n\n- `referee-reviewer`: not needed because the edit only reorders two lines of the workflow\n";
-    expect(refereeProblems({ loosens: 1 }, `${said}\n${skip}`)).toEqual([]);
+    expect(refereeProblems({ loosens: 1 }, `${said}\n${skip}`)).toEqual([
+      expect.stringMatching(/does not record a `referee-reviewer` run/),
+    ]);
     expect(
       refereeProblems(
         { loosens: 1 },

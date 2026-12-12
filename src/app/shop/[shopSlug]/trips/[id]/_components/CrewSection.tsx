@@ -24,7 +24,7 @@ export type CrewSectionCopy = {
   /**
    * The shop's own diver-to-divemaster target, pre-rendered with the numbers
    * in it, or null when this departure already meets it
-   * (`src/lib/crew-and-boats/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
+   * (`src/features/crew-and-boats/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
    * it reads in the section's ordinary ink rather than the warning block the
    * two agency gates above it use.
    */

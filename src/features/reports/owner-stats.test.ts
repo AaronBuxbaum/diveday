@@ -83,21 +83,23 @@ async function waiver(
     templateTitle: template.title,
     templateVersion: template.version,
     templateBody: template.body,
-    status: "completed",
+    status: extra.medicalReviewRequired ? "medical_review" : "completed",
     signedAt,
+    consentedAt: signedAt,
+    signatureMethod: "typed_consent",
     completedAt: signedAt,
     ...extra,
   });
 }
 
 describe("readOwnerStats", () => {
-  it("reads zeros and nulls for a shop with nothing in the window", async () => {
+  it("reads zeros and nulls for a shop with nothing in the window, past the seed's one diver waiting on a physician", async () => {
     const { db, shop } = ctx;
     const stats = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(stats).toEqual({
       repeat: { divers: 0, repeat: 0 },
       courses: [],
-      medical: { cleared: 0, medianHours: null, waiting: 0 },
+      medical: { cleared: 0, medianHours: null, waiting: 1 },
       waivers: { seats: 0, signedByDeparture: 0 },
       departures: { counted: 0, ready: 0 },
     });
@@ -180,6 +182,7 @@ describe("readOwnerStats", () => {
       ["Ana", "Ben", "Cy", "Dee"].map((name) => person(db, shop.id, name)),
     );
     if (!ana || !ben || !cy || !dee) throw new Error("people");
+    const before = (await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ })).medical.waiting;
     const signed = new Date("2020-07-01T10:00:00Z");
     // Dee stands in for the staffer who cleared them; the constraint wants a name on the clearing.
     const cleared = (hours: number) => ({
@@ -196,7 +199,7 @@ describe("readOwnerStats", () => {
     await waiver(db, shop.id, dee, signed);
 
     const { medical } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
-    expect(medical).toEqual({ cleared: 2, medianHours: 16, waiting: 1 });
+    expect(medical).toEqual({ cleared: 2, medianHours: 16, waiting: before + 1 });
   });
 
   it("follows each course from the ask to the card its departure issued", async () => {
@@ -224,6 +227,7 @@ describe("readOwnerStats", () => {
       },
     ] as (typeof interests.$inferInsert)[]);
     await db.insert(cards).values({
+      issuedByPersonId: ana,
       kind: "level",
       shopId: shop.id,
       personId: ana,

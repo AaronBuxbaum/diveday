@@ -1,0 +1,5 @@
+language js
+
+`getShopBySlug($...)` as $read where {
+  register_diagnostic(span=$read, message="shopReadMemo: the storefront reads its shop once per render pass, through shopBySlugCached (src/features/platform/shops-cached.ts); the unmemoized getShopBySlug pays for the row again. Only actions, routes and opengraph images, each its own request, call getShopBySlug.", severity="error")
+}
