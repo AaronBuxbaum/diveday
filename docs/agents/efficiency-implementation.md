@@ -15,6 +15,7 @@ is unknown rather than zero.
 | Retrieve a composition | `docs/design/recipes/index.json`, then `node scripts/visual-recipes.mjs row-actions --plan` |
 | Exercise the production recipe | `node scripts/visual-recipes.mjs row-actions` |
 | Save or inspect durable state | `pnpm task:state <prepared-state.json>` / `pnpm task:state` |
+| Log a decision an unattended run made alone | `pnpm task:log "<what>" "<why>" "<evidence>" <yes\|no>` (`.agent-out/decisions/<branch>.tsv`) |
 | Plan changed UI evidence | `pnpm visual:review --grep <capture-title> --plan` |
 | Generate changed UI evidence | `pnpm visual:review --grep <capture-title> --route <route> --role <role> --fixture <seed> --state <state> --expect <selector>` |
 | Verify before push | `pnpm verify --push --quick`; JSON result in Git worktree metadata |

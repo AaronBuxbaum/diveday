@@ -20,7 +20,9 @@ changed a decision in the pull request's `## How`.
    the same check, write the assumption down and test it directly before writing a third.
 5. **Build the tool.** Work done more than a few times by hand becomes a codemod, script or
    generator, committed so a reviewer can rerun it.
-6. **Prove it on the real thing.** Run the feature and read the actual value. A passing compile, a
+6. **Pin behaviour before moving structure.** A refactor starts with a test that passes before the
+   move and after it, through the interface callers use (**codebase-design**'s seam).
+7. **Prove it on the real thing.** Run the feature and read the actual value. A passing compile, a
    proxy or a subagent's report is not proof.
 
 ## Encoding a lesson

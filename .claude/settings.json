@@ -77,7 +77,9 @@
       "Read(.pglite/**)",
       "Read(**/*.pem)",
       "Read(~/.aws/**)",
-      "Read(~/.ssh/**)"
+      "Read(~/.ssh/**)",
+      "Edit(/drizzle/**)",
+      "mcp__github__cancel_workflow_run"
     ]
   },
   "env": {

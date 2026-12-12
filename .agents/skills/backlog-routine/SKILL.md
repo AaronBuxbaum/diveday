@@ -32,8 +32,7 @@ either build it or say why you are not.
 Each step in full, with its commands and incidents: [loop.md](loop.md).
 
 1. **Fetch.** `git fetch origin main` before every ticket, not once per session.
-2. **Read what GitHub says about the pull requests you already opened** (REST: `gh api`, never
-   `gh pr`): checks and review threads. A red check on your own branch is fixed now, on the branch
+2. **Read what GitHub says about the pull requests you already opened** (REST: `gh api`): checks and review threads. A red check on your own branch is fixed now, on the branch
    that owns the defect (`reg` excepted: explain each diff image). Answer every open review thread:
    fixed, declined with a reason, or filed. An open `automation/durations-refresh` pull request gets
    an empty commit and push to start CI. Once green, name it as ready and stop for the human to
@@ -50,9 +49,12 @@ Each step in full, with its commands and incidents: [loop.md](loop.md).
 8. **Verify**: `pnpm check:repo`, `pnpm lint`, `pnpm typecheck`, the specs `pnpm verify --plan`
    names, then push (CI is the gate); look at every surface you changed; read each visual
    diff against its image (`pnpm visual:report --commit <sha>`).
-9. **Finish the PR** (body, position line, diff explanation, one `## How` line per decision you
-   made alone: what, why, and the commit or capture that proves it, `Closes #n` under "## Follow-ups
-   filed"), `gh pr ready` it, and **go back to step 1** without summarising or asking.
+9. **Finish the PR** (body, position line, diff explanation, a `## How` line per row of this
+   branch's decision log, `Closes #n` under "## Follow-ups filed"), `gh pr ready` it, and **go back to step 1** without summarising or asking.
+
+**Log each decision you make alone, when you make it** (a ticket skipped, a premise rejected, a
+scope cut, a reviewer finding declined): `pnpm task:log "<what>" "<why>" "<evidence: path, command
+or URL>" <yes|no: reversible>` appends a row to `.agent-out/decisions/<branch>.tsv`.
 
 ## Reference
 

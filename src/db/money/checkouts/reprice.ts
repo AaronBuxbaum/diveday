@@ -69,7 +69,6 @@ export function stillQuotesCurrentCharge(
   current: CurrentCharge,
 ): boolean {
   if (!quotesCurrentTripCharge(existing, current)) return false;
-  if (existing.passThroughCents !== current.passThroughCents) return false;
   if (existing.totalCents !== current.totalCents) return false;
   if (!current.promoResolved) return true;
   return (
@@ -107,8 +106,8 @@ function quotesCurrentTripCharge(
  * only the reuse branch above would leave the most-travelled path still handing
  * over the old figure.
  *
- * Compares only what a lone row can be compared on — the trip's own charge and
- * the shop's currency. The party is whatever this row already covers, the gear
+ * Compares only what a lone row can be compared on — the trip's own charge, the
+ * shop's tax setting and its pass-through fee. The party is whatever this row already covers, the gear
  * is this diver's own recorded selection, and the panel resolves no promotion
  * code, so none of those three is a change anyone made.
  *

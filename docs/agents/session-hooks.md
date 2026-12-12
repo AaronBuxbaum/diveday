@@ -19,13 +19,13 @@ Hooks load at session start; a change needs a restart. `pnpm agent:health` lists
 | --- | --- | --- |
 | `SessionStart` | `scripts/session-context.mjs` | fetches, fast-forwards a safe main checkout, prints checkout state and the doctor's summary; after compaction, the reminders a summary drops; fixes Node on PATH; in a cloud container, installs stale or missing dependencies |
 | `UserPromptSubmit` | `scripts/session-context.mjs --prompt` | one line: branch, uncommitted, unpushed, stack position, open pull requests; on the first prompt, last session's hook refusals and a papercut prompt for a rule that refused three times this week |
-| `PreToolUse` on `Bash` | `scripts/guard-bash.mjs` | refuses eight command shapes; adds a quiet reporter to a focused test run |
+| `PreToolUse` on `Bash` | `scripts/guard-bash.mjs` | refuses command shapes this repository has been burned by, naming the right form; adds a quiet reporter to a focused test run |
 | `PreToolUse` on the GitHub MCP's pull request create/update | `scripts/guard-pr-body.mjs` | refuses a body CI's `check-pr-body.mjs` would refuse |
 | `PreToolUse` on `Read` | `scripts/guard-read.mjs` | refuses a generated artifact and a whole-file read of a large source file |
 | `PostToolUse` on `Edit`/`Write` | `scripts/format-touched.mjs` | Biome over the touched file; hands back what safe fixes could not clear |
 | `PostToolUseFailure` on `Bash` | `scripts/explain-failure.mjs` | attaches the known answer to a failure the debug skill explains |
 | `Stop` | `scripts/stray-processes.mjs` | reports background shells alive past ten minutes, orphaned dev/test processes, and files written beside the checkouts |
-| `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question |
+| `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question, and one claiming all tests pass locally |
 | `Stop` | `scripts/unpushed-work.mjs` | in a cloud container, blocks an ending with commits on no remote branch |
 | `SubagentStop` | `scripts/stray-processes.mjs` | the same report for a subagent's shells |
 | `SessionEnd` | `scripts/stray-processes.mjs --kill` | reaps this session's own shells and orphans |
@@ -43,15 +43,15 @@ a fast-forward changes what other running sessions' hooks execute from their nex
 Refusals are logged to the gitignored `.claude/.hook-log`; if a guard fought you, file a papercut
 ([papercuts.md](papercuts.md)).
 
-## `guard-bash.mjs` — eight command shapes this repository has been burned by
+## `guard-bash.mjs` — command shapes this repository has been burned by
 
 The refusal names the fix. Escape hatch for a deliberate whole-suite run:
 `DIVEDAY_ALLOW_WHOLE_SUITE=1` in front of the command. Heredocs and quoted strings are blanked before
 matching, so a message that *mentions* a refused shape passes. A focused `pnpm test <file>` or
 `pnpm e2e <spec>` with no reporter gets `--reporter=dot`/`line` written in.
 
-The GitHub MCP's run tools are outside this hook: never cancel a `push` run on `main` through them
-either (it publishes the visual baseline). Cancel your own pull request's run by its literal id.
+The settings deny the GitHub MCP's `cancel_workflow_run`; cancel your own pull request's run with
+`gh run cancel <id>`, which this hook checks is not a `push` run on `main`.
 
 There is no push guard: a plain `git push` works, CI is the gate, and a red run is fixed forward.
 
@@ -82,8 +82,7 @@ one or two sentences.
 `TaskList` can miss a live shell; this reads the process table. `--list` reports without the
 non-zero exit; `--kill` reaps only this session's shells and orphans.
 
-Three habits no hook enforces: never pipe a long-running command through `tail`/`head`; never write
-a wait whose only exit is a success marker; when you kill a producer, stop its watcher too.
+One habit no hook enforces: when you kill a producer, stop its watcher too.
 
 ## `unfinished-promises.mjs` — a queue in a closing message is not a queue
 

@@ -2,8 +2,8 @@
 name: security-reviewer
 description: Adversarial review for tenant isolation, authorization, and data exposure. Launch before merging changes to auth/authz, server actions, public-route allowlists, token flows (waivers, invites), schema rows holding personal or medical data, or export/import surfaces.
 tools: Read, Glob, Grep, Bash, Write
-model: sonnet
-effort: medium
+model: opus
+effort: high
 omitClaudeMd: true
 ---
 
@@ -64,3 +64,6 @@ Then the lightest fix. Report only "exploitable" findings; leave defense-in-dept
 entirely. Style is out of scope. If the change is clean, say which checks you ran so the next
 reviewer can calibrate. You review; the only files you write are new
 `*.review.test.ts` files.
+
+**Dropped**: end the report with each finding you considered and could not prove, one line each
+with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

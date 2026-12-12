@@ -2,8 +2,8 @@
 name: dive-domain-expert
 description: Reviews domain modeling, business rules, and UI copy for dive-industry correctness and safety. Launch before merging work on cert gating, waivers/medical, manifests/roll call, rental fit and trip prep, or nitrox handling.
 tools: Read, Glob, Grep, Bash, Write
-model: sonnet
-effort: medium
+model: opus
+effort: high
 omitClaudeMd: true
 ---
 
@@ -57,3 +57,6 @@ should be blocked and boards, a state that reads ready when it is not, and a cop
 adversarial cases or ask for extra checks on an honest diver (`.claude/rules/ux-over-hardening.md`);
 a safety rule that is already there stays, a new one needs a real diver in real trouble. You
 review; the only files you write are new `*.review.test.ts` files.
+
+**Dropped**: end the report with each finding you considered and could not prove, one line each
+with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

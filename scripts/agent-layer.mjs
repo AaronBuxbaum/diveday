@@ -229,3 +229,43 @@ export function providerSkillProblems(canonical, mirrors) {
     .filter((name) => mirrors[name] !== true)
     .map((name) => `.claude/skills/${name}: must resolve to .agents/skills/${name}`);
 }
+
+const RESTATED_AGENT_PIN =
+  /\b(?:model|effort):\s*`?(?:sonnet|opus|haiku|low|medium|high|xhigh|max)\b|\bstrongest model\b/i;
+
+export function restatedAgentPins(file, contents) {
+  return contents
+    .split("\n")
+    .flatMap((line, index) =>
+      RESTATED_AGENT_PIN.test(line)
+        ? [
+            `${file}:${index + 1}: names a reviewer's model or effort, which only the agent's frontmatter in .claude/agents/ pins; say "its frontmatter pins its model" instead`,
+          ]
+        : [],
+    );
+}
+
+function routeRowNeeds(markdown) {
+  return markdown
+    .split("\n")
+    .filter((line) => line.startsWith("| ") && !/^\|\s*-+/.test(line))
+    .map((line) => line.split("|")[1].trim())
+    .filter((need) => need && need !== "You need");
+}
+
+export function duplicatedRouteRows(agentsMd, routeMapMd) {
+  const core = new Set(routeRowNeeds(agentsMd));
+  return routeRowNeeds(routeMapMd)
+    .filter((need) => core.has(need))
+    .map(
+      (need) =>
+        `docs/agents/route-map.md: the row "${need}" is also in AGENTS.md's route map; keep it in one of the two`,
+    );
+}
+
+export function reviewerWithoutDroppedList(agentName, contents) {
+  if (agentName === "Explore" || /\*\*Dropped\*\*/.test(contents)) return [];
+  return [
+    `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,
+  ];
+}

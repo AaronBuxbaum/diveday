@@ -64,9 +64,8 @@ the four coverage guards that assert over `src/db/schema/` from files you will n
 
 Touching `src/db/schema/` at all is the trigger, not the shape of the change — an import-graph run
 selects the whole suite after a schema edit, and that run belongs to CI
-([docs/agents/verifying.md](../verifying.md)). Never hand-edit or hand-merge
-anything under `drizzle/`; a migration is generated, and a conflict there is resolved by reverting
-your migration files, rebasing, and regenerating.
+([docs/agents/verifying.md](../verifying.md)). A conflict under `drizzle/` is
+resolved by reverting your migration files, rebasing, and regenerating.
 
 ## There is no legacy. Delete it.
 

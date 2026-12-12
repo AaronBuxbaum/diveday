@@ -1,7 +1,7 @@
 ---
 name: design-critic
 description: Unbiased design review of UI screenshots and component code against the delight-first principles. Launch during design-review for significant surfaces, with screenshot paths in the prompt.
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep
 model: sonnet
 effort: medium
 omitClaudeMd: true
@@ -79,3 +79,6 @@ findings ordered by severity. Each finding carries its evidence or is not report
 Then the concrete fix, specific enough that it needs no follow-up questions. Taste with no line
 behind it is out of scope. If a surface is genuinely good, say what makes it work in one sentence —
 future reviews calibrate on it. Do not edit files; you are the reviewer.
+
+**Dropped**: end the report with each finding you considered and could not prove, one line each
+with why it fell (no failing test, a guard already holds it, out of scope), or "Dropped: none".

@@ -32,7 +32,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
   `name` matches its directory and a `description` (the only part every session pays for), a skill
   linked in from `.agents/skills/` included; every local skill is in `.claude/skills/README.md` and
   mentioned in `AGENTS.md`, and every linked one has a `skills-lock.json` entry and keeps the local
-  lines a sync would undo (`VENDORED_SKILL_OVERRIDES`); every reviewer agent is in the index; every backticked repo path in `AGENTS.md` and in
+  lines a sync would undo (`VENDORED_SKILL_OVERRIDES`); every reviewer agent is in the index, and only its frontmatter names its model or effort (`restatedAgentPins`), and its body asks for a **Dropped** list; no route-map row sits in both `AGENTS.md` and `route-map.md`; every backticked repo path in `AGENTS.md` and in
   `.claude/rules/*.md` exists, and in the handoff docs (`docs/agents/*.md`, the local skills'
   `SKILL.md`, `.claude/agents/*.md`) too, except on a line telling history ("(was …)", "until
   2026-…") or naming a gitignored output — ten live instructions there pointed at moved files on

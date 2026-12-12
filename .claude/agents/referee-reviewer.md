@@ -39,7 +39,8 @@ added; a threshold widened; a test excluded in a Vitest or Playwright config; a 
 or `.only`; an assertion replaced by a weaker one; a fixture changed so the old failing case no
 longer arises.
 
-Report at most fifteen lines: one line per change with its verdict and the reason, then a last line,
-`Answer: ok to merge` or `Answer: must fix: <what, in plain words>`. Plain words: Aaron reads this
+Report at most fifteen lines: one line per change with its verdict and the reason, then one
+**Dropped** line naming each concern you considered and could not tie to a change (or "Dropped:
+none"), then a last line, `Answer: ok to merge` or `Answer: must fix: <what, in plain words>`. Plain words: Aaron reads this
 and does not read code. Do not ask for new friction for honest users; this review is about the
 rules, not the product.

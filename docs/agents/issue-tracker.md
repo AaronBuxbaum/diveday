@@ -13,8 +13,6 @@ Issues and specs live as GitHub issues (`AaronBuxbaum/diveday`). Use the **REST*
 - **Apply / remove labels**: `gh api --method POST $R/issues/<number>/labels -f 'labels[]=...'` / `gh api --method DELETE $R/issues/<number>/labels/<label>`
 - **Close**: comment first, then `gh api --method PATCH $R/issues/<number> -f state=closed -f state_reason=completed` (`not_planned` for a decline).
 
-Scripts use `scripts/tracker.mjs`, never a spawned `gh issue`.
-
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

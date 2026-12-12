@@ -1,7 +1,7 @@
 // Every relative Markdown link in the docs resolves to a file, and every `#anchor` to a heading in it.
 // Every backticked `src/`, `scripts/` or `e2e/` path in a living doc names something in the tree:
 // a doc that describes deleted code answers "is X shipped?" with a wrong yes. Records of a past
-// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had.
+// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec never lives in docs/.
 
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -160,9 +160,26 @@ for (const file of files) {
   }
 }
 
+const SPEC_TEMPLATE = "docs/agents/spec-template.md";
+const SPEC_HEADINGS = ["## Files owned", "## Done when", "## Hand back"];
+for (const file of files) {
+  const posix = file.split(path.sep).join("/");
+  if (!posix.startsWith("docs/") || posix === SPEC_TEMPLATE) continue;
+  const lines = new Set(
+    contentsByFile
+      .get(file)
+      .split("\n")
+      .map((line) => line.trim()),
+  );
+  if (SPEC_HEADINGS.every((heading) => lines.has(heading)))
+    broken.push(
+      `${file}: a worker's build spec (${SPEC_TEMPLATE}); save it beside the run's notes, in the scratchpad, not in docs/`,
+    );
+}
+
 if (broken.length > 0) {
   console.error(
-    `Broken internal documentation links:\n${broken.map((item) => `- ${item}`).join("\n")}`,
+    `Broken internal documentation links or misplaced docs:\n${broken.map((item) => `- ${item}`).join("\n")}`,
   );
   process.exit(1);
 }

@@ -115,3 +115,19 @@ describe("backticked code paths", () => {
     ).toBe(0);
   });
 });
+
+describe("a worker's build spec saved in docs/", () => {
+  const spec =
+    "# Layer: goal\n\n## Goal\nx\n\n## Files owned\nx\n\n## Done when\nx\n\n## Hand back\nx\n";
+
+  it("refuses a docs file carrying the spec template's headings", () => {
+    const result = run({ "docs/product/features/layer-two.md": spec });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("docs/product/features/layer-two.md: a worker's build spec");
+  });
+
+  it("leaves the template itself and a doc with only one of the headings alone", () => {
+    expect(run({ "docs/agents/spec-template.md": spec }).status).toBe(0);
+    expect(run({ "docs/a.md": "# A\n\n## Done when\nx\n" }).status).toBe(0);
+  });
+});

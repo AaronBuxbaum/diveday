@@ -1,0 +1,10 @@
+// A script reaches issues and pull requests through scripts/tracker.mjs, which speaks REST: a
+// spawned gh issue or gh pr goes through GraphQL, which cloud sessions are refused.
+language js
+
+`$fn($cmd, $args, $...)` where {
+  $fn <: r"runBounded|readBounded|runBoundedAsync|captureBoundedAsync",
+  $cmd <: r"[\"']gh[\"']",
+  $args <: r"(?s)\[\s*[\"'](?:issue|pr)[\"'].*",
+  register_diagnostic(span=$args, message="trackerDoor: a script reaches issues and pull requests through scripts/tracker.mjs (createTracker), which speaks REST; a spawned gh issue or gh pr goes through GraphQL, which cloud sessions are refused.", severity="error")
+}

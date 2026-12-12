@@ -135,6 +135,15 @@ export function reasonFor({ promise, uncommitted }) {
   ].join("\n");
 }
 
+const LOCAL_GREEN_CLAIM = /\ball (?:the )?tests (?:pass|passed|are passing|green) locally\b/i;
+
+export const LOCAL_GREEN_REASON =
+  'This turn reports "all tests pass locally", which no local run here checks: the whole suite runs on CI. Say what you ran and what you left to CI, e.g. "verify --push green; Not run here: …", or name the focused tests that passed.';
+
+export function claimsLocalGreen(text) {
+  return LOCAL_GREEN_CLAIM.test((text ?? "").slice(-700));
+}
+
 export function lastAssistantText(transcriptPath) {
   const lines = readFileSync(transcriptPath, "utf8").split("\n").filter(Boolean);
   for (let index = lines.length - 1; index >= 0; index -= 1) {
@@ -185,6 +194,13 @@ function main() {
 
   const text = lastAssistantText(input.transcript_path);
   if (!text) return 0;
+  if (claimsLocalGreen(text)) {
+    recordRefusal("unfinished-promises", "closing message claimed all tests pass locally", {
+      session: input.session_id,
+    });
+    process.stderr.write(`${LOCAL_GREEN_REASON}\n`);
+    return 2;
+  }
   // The git call is last: it is the only expensive half, and most turns are
   // filtered out by the message alone.
   if (!promisesUnfinishedWork(text, true)) return 0;

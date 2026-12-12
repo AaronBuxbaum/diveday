@@ -4,10 +4,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  duplicatedRouteRows,
   gitignoredPaths,
   linkedSkillProblems,
   missingDocPaths,
   missingModulePaths,
+  restatedAgentPins,
+  reviewerWithoutDroppedList,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { findLaunchProblems, packageManagerIn } from "./mcp-launch-guard.mjs";
@@ -265,5 +268,64 @@ describe("canonical provider skills", () => {
   });
   it("accepts resolved canonical mirrors", () => {
     expect(providerSkillProblems(["verify"], { verify: true })).toEqual([]);
+  });
+});
+
+describe("a reviewer's model and effort live only in its frontmatter", () => {
+  it("refuses a document that names a model, an effort or the strongest model", () => {
+    expect(restatedAgentPins("README.md", "the reviewers run on `model: sonnet`")).toHaveLength(1);
+    expect(restatedAgentPins("README.md", "a scout at effort: low")).toHaveLength(1);
+    expect(
+      restatedAgentPins(
+        "README.md",
+        "line one\nthe two required reviewers name the strongest model",
+      ),
+    ).toEqual([expect.stringContaining("README.md:2:")]);
+  });
+
+  it("leaves a pointer at the frontmatter and an unrelated model alone", () => {
+    expect(
+      restatedAgentPins("README.md", "Each agent's frontmatter pins its model and effort."),
+    ).toEqual([]);
+    expect(restatedAgentPins("README.md", "the seat model walks the dock")).toEqual([]);
+  });
+
+  it("finds no restated pin in the repository's agent documents", () => {
+    const files = [".claude/skills/README.md", "AGENTS.md", "AGENTS.subagent.md"];
+    const problems = files.flatMap((file) =>
+      restatedAgentPins(file, readFileSync(path.join(ROOT, file), "utf8")),
+    );
+    expect(problems).toEqual([]);
+  });
+});
+
+describe("a route-map row lives in AGENTS.md or route-map.md, not both", () => {
+  const agents = "| You need | Go to |\n| --- | --- |\n| Staff surfaces | `src/app/shop/` |\n";
+
+  it("refuses a row whose need appears in both tables", () => {
+    const full = "| You need | Go to |\n| --- | --- |\n| Staff surfaces | elsewhere |\n";
+    expect(duplicatedRouteRows(agents, full)).toEqual([
+      expect.stringContaining('the row "Staff surfaces" is also in AGENTS.md'),
+    ]);
+  });
+
+  it("leaves the shared header row and distinct needs alone", () => {
+    const full = "| You need | Go to |\n| --- | --- |\n| DB client | `src/db/client.ts` |\n";
+    expect(duplicatedRouteRows(agents, full)).toEqual([]);
+  });
+});
+
+describe("a reviewer ends with what it dropped", () => {
+  it("refuses a reviewer definition with no Dropped list", () => {
+    expect(reviewerWithoutDroppedList("security-reviewer", "Report findings by severity.")).toEqual(
+      [expect.stringContaining(".claude/agents/security-reviewer.md: a reviewer ends its report")],
+    );
+  });
+
+  it("leaves a reviewer that carries one, and the Explore scout, alone", () => {
+    expect(
+      reviewerWithoutDroppedList("design-critic", "**Dropped**: end the report with…"),
+    ).toEqual([]);
+    expect(reviewerWithoutDroppedList("Explore", "Read-only scout.")).toEqual([]);
   });
 });
