@@ -101,6 +101,7 @@
   sits nowhere near the roll call's commit path or the manifest's head count — and it never
   promises: a site's summary counts *logged* dives in a trailing month, dates itself to the
   departure rather than to the tap, and says what was logged and when, never what a diver will see.
+  ADR [20261110-custom-sightings-are-crew-words](../../architecture/decisions/20261110-custom-sightings-are-crew-words.md).
 - **Earliest flight** — the instant DiveDay's fixed preflight wait ends, after the day's diving
   (`src/lib/safety/fly-safe.ts`, issue #1425). **Never a clearance, and since #1433 the copy does not
   read as one**: whether a diver may fly is between them, their profile and their physician, and a
@@ -238,6 +239,7 @@
   (`staff_credentials`). Distinct from a **certification**, which is always a diver's. Renewal is
   a calendar date, so it is good through the end of its own shop-local day. A renewal or correction
   appends a recorded state; a preexisting card's baseline cannot establish what was recorded earlier.
+  ADR [20261027-staff-credential-history](../../architecture/decisions/20261027-staff-credential-history.md).
 - **Supervision claim** — what Today, the staffing week and the trip page tell a staffer about who
   is supervising a departure in the water: the in-water crew count with each rostered
   professional's recorded ratings read (`courseCrewCountsByTrip`, `getTripOverview`). A rung is

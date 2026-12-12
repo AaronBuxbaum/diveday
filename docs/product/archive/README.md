@@ -49,7 +49,8 @@ production outcomes and larger residual work.
   [marketing.md](../marketing.md).
 - [Assessments](assessments/): buyer/competitor research, 2026-09 idea exploration, 2026-10 agent
   efficiency, performance/cost and UX reviews. Preserve their raw ideas and evidence, but check
-  current code, accepted ADRs and the tracker before turning any old prompt into work.
+  current code, accepted ADRs and the tracker before turning any old prompt into work. The
+  [2026-08-31 experience review](assessments/experience-review-20260831.md) is one of them.
 
 Older July/August archives in this directory retain their original closure notes. They likewise
 must not be treated as a list of missing features today.

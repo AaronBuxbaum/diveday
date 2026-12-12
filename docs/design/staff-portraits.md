@@ -76,3 +76,5 @@ Create a square editorial staff-directory portrait of an entirely fictional adul
 ```
 
 Original high-resolution first-five assets remain in the preceding source-control checkpoint. Delivery derivatives preserve composition without cropping.
+
+The demo divers' portraits are recorded in [diver-portraits.md](diver-portraits.md).
