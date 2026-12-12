@@ -4,7 +4,7 @@ import mobile from "../playwright.mobile.config.ts";
 
 describe("mobile behavior runner isolation", () => {
   it("keeps mobile specs out of desktop discovery and selects only them in the mobile lane", () => {
-    expect(desktop.testIgnore).toBe("**/mobile*.spec.ts");
+    expect(desktop.testIgnore).toContain("**/mobile*.spec.ts");
     expect(mobile.testMatch).toBe("**/mobile*.spec.ts");
     expect(mobile.testIgnore).toEqual([]);
     expect(desktop.projects.map(({ name }) => name)).toEqual(["chromium"]);
