@@ -801,7 +801,7 @@ export async function causalRetractionTarget(
   )
     return undefined;
   const observerDay = await causalMeetingDay(db, subject, input.meetingDay);
-  const targetDay = target.meetingDay ?? (await causalMeetingDay(db, subject));
+  const targetDay = target.meetingDay ?? fallbackDay;
   if (
     input.observedEvidenceIds !== undefined &&
     !causalScopeAllowsObservation(
