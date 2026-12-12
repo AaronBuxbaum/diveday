@@ -185,7 +185,6 @@ export async function enforceMintedDemoCap(db: DbExecutor): Promise<void> {
     .select({ id: shops.id })
     .from(shops)
     .where(and(eq(shops.isDemo, true), ne(shops.slug, DEMO_SHOP_SLUG)))
-    // diveday:allow-time-id-order: an eviction order, not a list; the id makes it total (above).
     .orderBy(asc(demoLastActiveAt()), asc(shops.id));
   let remaining = live.length - (cap - 1);
   let protectedShop: DemoSightingCleanupBlocked | undefined;

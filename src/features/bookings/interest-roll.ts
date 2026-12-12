@@ -277,7 +277,7 @@ export async function rollSailedSeriesInterests(
           notExists(db.select({ id: bookings.id }).from(bookings).where(seatedOn(next.id))),
         ),
       )
-      // diveday:allow-time-id-order: the order invites go out in, shown to nobody; the id only breaks a tie between two interests who asked in the same instant.
+      // biome-ignore lint/plugin/timeIdOrder: the order invites go out in, shown to nobody; the id only breaks a tie between two interests who asked in the same instant.
       .orderBy(asc(interests.askedAt), asc(interests.id));
     // A party is invited only when the whole party fits: two divers are never
     // split across dates. A party too big for

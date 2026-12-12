@@ -73,7 +73,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [voice](repo-checks/voice.md)
 - [image-sizes](repo-checks/image-sizes.md)
 - [action-pins](repo-checks/action-pins.md)
-- [time-id-order](repo-checks/time-id-order.md)
 - [action-race](repo-checks/action-race.md)
 - [quarantine and long literals (both in e2e-hygiene)](repo-checks/e2e-hygiene.md)
 - [critical-journeys](repo-checks/critical-journeys.md)

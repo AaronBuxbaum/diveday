@@ -108,7 +108,6 @@
         "scripts/check-source-text.test.mjs": 228,
         "scripts/check-stories.test.mjs": 66,
         "scripts/check-tenant-gates.test.mjs": 104,
-        "scripts/check-time-id-order.test.mjs": 72,
         "scripts/check-uuid-segments.test.mjs": 345,
         "scripts/check-vocabulary.en-US.test.mjs": 69,
         "scripts/check-vocabulary.es-ES.test.mjs": 83,

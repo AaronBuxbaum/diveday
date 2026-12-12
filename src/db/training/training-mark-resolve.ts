@@ -204,7 +204,6 @@ export async function trustedCrewOfTrips(
         })
         .from(crewMarks)
         .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, ids)))
-        // diveday:allow-time-id-order: the latest mark per person wins; nobody is shown this order.
         .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
   // The latest crew-count mark per (trip, person): "not boarded" keeps them off.
@@ -311,7 +310,7 @@ export async function trainingDiveRoom(
         isNotNull(bookings.trainingMarkedAt),
       ),
     )
-    // diveday:allow-time-id-order: the earliest marks are the ones the ratio seats first.
+    // biome-ignore lint/plugin/timeIdOrder: the earliest marks are the ones the ratio seats first.
     .orderBy(asc(bookings.trainingMarkedAt), asc(bookings.id));
   const crew = await trustedCrewOfTrips(db, shopId, [
     ...pairs.flatMap((pair) => [pair.departureTripId, pair.sessionTripId]),

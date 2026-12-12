@@ -619,7 +619,7 @@ export async function moveParty(
                   seatNotCancelled,
                 ),
               )
-              // diveday:allow-time-id-order: the order the seats land in; nobody is shown it.
+              // biome-ignore lint/plugin/timeIdOrder: the order the seats land in; nobody is shown it.
               .orderBy(asc(bookings.createdAt), asc(bookings.id)),
           )
         : [];

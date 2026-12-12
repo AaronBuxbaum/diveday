@@ -149,7 +149,7 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
           notExists(alreadyCredited),
         ),
       )
-      // diveday:allow-time-id-order: a sweep's drain order, never shown to anyone
+      // biome-ignore lint/plugin/timeIdOrder: a sweep's drain order, never shown to anyone
       .orderBy(asc(tripsWithDeleted.endsAt), asc(bookings.id))
       // A booking id is unique, so the recheck already returns at most one row.
       .limit(BUDDY_CREDIT_SWEEP_LIMIT)

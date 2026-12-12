@@ -201,11 +201,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "time-id-order": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-03",
-      "refusals": 7
-    },
     "uuid-segments": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",

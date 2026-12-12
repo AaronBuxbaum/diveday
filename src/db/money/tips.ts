@@ -317,7 +317,7 @@ export async function getLatestTipForBooking(
       ),
     )
     .where(eq(tipCheckouts.shopId, shopId))
-    // diveday:allow-time-id-order: picks the one newest tip; nobody is shown a list.
+    // biome-ignore lint/plugin/timeIdOrder: picks the one newest tip; nobody is shown a list.
     .orderBy(desc(tipCheckouts.createdAt), desc(tipCheckouts.id))
     .limit(1);
   return row?.tip ?? null;

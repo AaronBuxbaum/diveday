@@ -118,9 +118,9 @@ export async function recheckWaiverSeals(
         })
         .from(waiverRecords)
         .where(due)
-        // diveday:allow-time-id-order: a drain nobody is shown; the id only keeps a batch stable.
         .orderBy(
           sql`coalesce(${waiverRecords.integrityCheckedAt} > ${options.now}, false) desc`,
+          // biome-ignore lint/plugin/timeIdOrder: a drain nobody is shown; the id only keeps a batch stable.
           sql`${waiverRecords.integrityCheckedAt} asc nulls first`,
           waiverRecords.id,
         )

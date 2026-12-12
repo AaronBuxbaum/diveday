@@ -197,7 +197,7 @@ export async function threadWaiverKey(
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    // diveday:allow-time-id-order: picks the seat's one current release; nobody is shown this order.
+    // biome-ignore lint/plugin/timeIdOrder: picks the seat's one current release; nobody is shown this order.
     .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
     .limit(1);
   if (!row) return null;

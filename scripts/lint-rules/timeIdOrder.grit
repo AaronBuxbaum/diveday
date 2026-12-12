@@ -1,0 +1,13 @@
+language js
+
+or {
+  `$_.orderBy($timestamp, $id)`,
+  `$_.orderBy($_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $timestamp, $id)`
+} where {
+  $timestamp <: r"(?s).*\.\w+At\b.*",
+  $id <: r"^(?:(?:asc|desc)\(\s*)?[\w.]+\.id\s*\)?$",
+  register_diagnostic(span=$timestamp, message="timeIdOrder: this list is ordered by a timestamp and then a random id. Under the frozen test clock every row shares one instant, so the uuid decides the whole order and a visual baseline re-orders itself on an unrelated commit (H-20260916-tiebreaker-user-visible-list). Put a key a person could predict between the two (a name, a title, a code) and keep the id last. An order nobody is shown (a cursor, an outbox drain, a seed picking its only row) takes `// biome-ignore lint/plugin/timeIdOrder: <why>` on the line above the timestamp key.", severity="error")
+}

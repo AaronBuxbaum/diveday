@@ -146,7 +146,7 @@ async function themeInputs(db: AppDb, shopId: string, now: Date) {
         gte(tripReviews.publishedAt, new Date(now.getTime() - REVIEW_THEMES_WINDOW_DAYS * DAY_MS)),
       ),
     )
-    // diveday:allow-time-id-order: the order the themes prompt numbers reviews in (r1, r2…); nobody is shown it
+    // biome-ignore lint/plugin/timeIdOrder: the order the themes prompt numbers reviews in (r1, r2…); nobody is shown it
     .orderBy(desc(tripReviews.publishedAt), desc(tripReviews.id));
   return rows.flatMap((row) => (row.comment ? [{ id: row.id, comment: row.comment }] : []));
 }

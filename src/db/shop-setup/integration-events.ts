@@ -314,7 +314,7 @@ async function loadCheckoutIntegrationPayload(
         eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     )
-    // diveday:allow-time-id-order: the seats are summed into lines nobody sees per seat; order only picks a fallback lead.
+    // biome-ignore lint/plugin/timeIdOrder: the seats are summed into lines nobody sees per seat; order only picks a fallback lead.
     .orderBy(asc(bookings.createdAt), asc(bookings.id));
   // The party lead is the one seat that points at no lead; a checkout of one
   // seat is its own lead either way.

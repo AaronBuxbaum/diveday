@@ -725,6 +725,20 @@
       "plugins": ["./scripts/lint-rules/deskLinesStayStaff.grit"]
     },
     {
+      "includes": [
+        "src/db/**/*.ts",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/export/index.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/timeIdOrder.grit"]
+    },
+    {
       "includes": ["scripts/**/*.mjs", "scripts/**/*.ts", "!**/*.test.mjs", "!**/*.test.ts"],
       "plugins": ["./scripts/lint-rules/demoIdentity.grit"]
     },
