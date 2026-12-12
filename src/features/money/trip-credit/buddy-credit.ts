@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
-import { buddyCreditEntryId, validTripCreditAmount } from "@/lib/money/trip-credit";
+import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /** Referrals one tick may credit; the rest wait an hour. */
@@ -94,6 +94,8 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
         shopId: bookingReferrals.shopId,
         buddyBookingId: bookings.id,
         referrerPersonId: referrer.personId,
+        currency: shops.currency,
+        amountCents: shops.buddyCreditCents,
       })
       .from(bookingReferrals)
       .innerJoin(
@@ -169,13 +171,12 @@ async function grantOne(
   try {
     return await db.transaction(async (tx) => {
       await boundLockWaits(tx);
-      const [shop] = await tx
-        .select({ currency: shops.currency, amountCents: shops.buddyCreditCents })
+      await tx
+        .select({ id: shops.id })
         .from(shops)
         .where(eq(shops.id, candidate.shopId))
         // mutation-ok: lock contention cannot be provoked on PGlite's single connection; see the ADR
         .for("share", { noWait: true });
-      if (!shop || !validTripCreditAmount(shop.amountCents)) return "skipped";
       // mutation-ok: the eligibleReferrals recheck below refuses the same cases; this is defense in depth
       if (!(await lockTripCreditPerson(tx, candidate.shopId, candidate.referrerPersonId)))
         return "skipped";
@@ -185,9 +186,9 @@ async function grantOne(
         tx,
         candidate.shopId,
         candidate.referrerPersonId,
-        shop.currency,
+        still.currency,
       );
-      if (balance === null || !Number.isSafeInteger(balance + shop.amountCents)) return "skipped";
+      if (balance === null || !Number.isSafeInteger(balance + still.amountCents)) return "skipped";
       const [entry] = await tx
         .insert(tripCreditEntries)
         .values({
@@ -195,9 +196,9 @@ async function grantOne(
           shopId: candidate.shopId,
           personId: candidate.referrerPersonId,
           actorPersonId: null,
-          currency: shop.currency,
+          currency: still.currency,
           kind: "grant",
-          amountCents: shop.amountCents,
+          amountCents: still.amountCents,
           reason: "referral",
           bookingId: candidate.buddyBookingId,
         })
