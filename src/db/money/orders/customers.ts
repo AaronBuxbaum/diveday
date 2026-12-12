@@ -34,7 +34,7 @@ export async function searchOrderableCustomers(
   query: string,
   limit = ORDER_CUSTOMER_MATCHES,
 ): Promise<{ customers: OrderableCustomer[]; more: boolean }> {
-  const match = personSearchMatch(people, query);
+  const match = personSearchMatch(people, { shopId, query });
   if (!match) return { customers: [], more: false };
   const rows = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })

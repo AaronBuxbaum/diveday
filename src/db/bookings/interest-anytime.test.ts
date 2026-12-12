@@ -1,10 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { issueCapability } from "@/db/accounts/capabilities";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import { capabilities, interests, shops } from "@/db/schema";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   askAnytime,
   issueInterestUnsubscribeToken,
@@ -185,6 +187,20 @@ describe("self-serve unsubscribe token", () => {
       shopName: shop.name,
       interestId: joined.interestId,
       alreadyUnsubscribed: false,
+    });
+  });
+
+  it("cannot hold a token naming another shop than its interest's", async () => {
+    const { db, shop } = ctx;
+    const joined = await askAnytime(db, { shopId: shop.id, ...visitor });
+    const { shop: theirs } = await otherShop(db);
+    const minted = issueCapability(db, {
+      purpose: "interest_unsubscribe",
+      shopId: theirs.id,
+      subjectId: joined.interestId,
+    });
+    await expect(minted).rejects.toMatchObject({
+      cause: { constraint: "capabilities_shop_interest_fkey" },
     });
   });
 

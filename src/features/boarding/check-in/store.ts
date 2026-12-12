@@ -194,7 +194,7 @@ export async function listCheckInQueue(
   const query = options.query?.trim() ?? "";
   const queryFilter = query
     ? or(
-        personSearchMatch(peopleWithRemoved, query),
+        personSearchMatch(peopleWithRemoved, { shopId, query }),
         isUuid(query) ? eq(bookings.id, query) : undefined,
       )
     : undefined;

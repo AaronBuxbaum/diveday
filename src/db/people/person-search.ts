@@ -1,4 +1,4 @@
-import { ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import type { people, peopleWithRemoved } from "@/db/schema";
 import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { containsPattern } from "@/lib/platform/like-pattern";
@@ -16,17 +16,12 @@ import { containsPattern } from "@/lib/platform/like-pattern";
  * `src/db/platform/search-indexes.test.ts` enforces that coupling. Shorter phone needles
  * use only the raw match because they cannot use a trigram index and are too
  * broad to return useful phone results.
- *
- * This predicate adds no tenant, role or live-row scope. Every caller must
- * supply the scope appropriate to its surface. In particular, the command
- * palette scopes to the shop and live people but has no person-role filter, so
- * it can surface a colleague's stored phone within that tenant.
  */
 export function personSearchMatch(
   person: typeof people | typeof peopleWithRemoved,
-  rawQuery: string,
+  search: { shopId: string; query: string },
 ): SQL | undefined {
-  const query = rawQuery.trim();
+  const query = search.query.trim();
   if (!query) return undefined;
   const like = containsPattern(query);
   const digits = phoneDigits(query);
@@ -37,7 +32,10 @@ export function personSearchMatch(
           sql`regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
         )
       : ilike(person.phone, like);
-  return or(personNameLike(person, like), ilike(person.email, like), phoneMatch);
+  return and(
+    eq(person.shopId, search.shopId),
+    or(personNameLike(person, like), ilike(person.email, like), phoneMatch),
+  );
 }
 
 /**
