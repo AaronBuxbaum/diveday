@@ -48,8 +48,7 @@ test("Details only folds its action links when their actual widths do not fit", 
 });
 
 /** The seeded departure sent Home early from the Deck, then its Details page. */
-async function sendSeededTripHomeEarly(page: Page): Promise<void> {
-  const id = await seededTripId(page, "blue-mantis", title);
+async function sendSeededTripHomeEarly(page: Page, id: string): Promise<void> {
   const path = `/shop/blue-mantis/trips/${id}`;
   await page.goto(`${path}/manifest`);
   await offlineCopySaved(page);
@@ -67,7 +66,7 @@ test("early Home locks the plan but leaves conservation correction available", a
   const id = await seededTripId(page, "blue-mantis", title);
   await page.goto(`/shop/blue-mantis/trips/${id}?view=edit`);
   await expect(page.locator("#plan > summary")).toBeVisible();
-  await sendSeededTripHomeEarly(page);
+  await sendSeededTripHomeEarly(page, id);
   await expect(page.getByText(t("trips.notices.detailsFinished"), { exact: true })).toBeVisible();
   await expect(page.locator("#plan > summary")).toHaveCount(0);
   await expect(
@@ -83,7 +82,7 @@ test("early Home locks the plan but leaves conservation correction available", a
 });
 
 test("early Home leaves safety evidence correction available", async ({ page }) => {
-  await sendSeededTripHomeEarly(page);
+  await sendSeededTripHomeEarly(page, await seededTripId(page, "blue-mantis", title));
   const safety = page.locator("#safety-record");
   await expect(safety.locator(":scope > summary > div > :nth-child(2)")).toHaveCSS(
     "font-size",

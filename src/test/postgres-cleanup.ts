@@ -36,7 +36,11 @@ export type RunAdministrative = <T>(
  * so it also covers a connection this harness never handed out (a raw
  * `pg.Client` a test opened itself, say) instead of only the pools it tracks.
  */
-async function drainedBackends(admin: Pool, database: string, deadline: number): Promise<number> {
+export async function drainedBackends(
+  admin: Pool,
+  database: string,
+  deadline: number,
+): Promise<number> {
   let last: number | undefined;
   for (;;) {
     if (Date.now() >= deadline) {
@@ -77,9 +81,12 @@ export async function prepareScratchDatabase(
   idleErrors: Error[],
   runAdmin: RunAdministrative,
   registerCleanup: (cleanup: () => Promise<void>) => void,
+  template?: string,
 ) {
   registerCleanup(() => cleanupScratchDatabase(name, pools, idleErrors, runAdmin));
-  await runAdmin("scratch database CREATE", (admin) => admin.query(`CREATE DATABASE "${name}"`));
+  await runAdmin("scratch database CREATE", (admin) =>
+    admin.query(`CREATE DATABASE "${name}"${template ? ` TEMPLATE "${template}"` : ""}`),
+  );
 }
 
 async function cleanupScratchDatabase(
