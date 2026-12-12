@@ -12,6 +12,7 @@ const DIVER_FACING = [
   "src/lib/public-site/links.ts",
   "src/lib/after-the-dive/recap.ts",
   "src/features/after-the-dive/recap/recap-send.store.ts",
+  "src/features/after-the-dive/recap-after-state.ts",
   "src/features/money/checkout-recovery/send.ts",
   "src/features/gear/work-order-follow-up/send.ts",
 ];

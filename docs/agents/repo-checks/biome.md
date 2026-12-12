@@ -211,9 +211,13 @@ Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `r
 
 Refuses `issueShopCertification`, `issueShopSpecialtyCertification` and `issueShopNitroxCertification` in `src` outside the roster's `course-actions.ts`, the writer `src/db/boarding/readiness/shop-issued.ts`, its barrel, `src/test/**` and tests. A shop-issued card is written only by a staffer's tap on that student's row of the course session's roster; a trip status change, a roll call closing or any other lifecycle event must never issue one.
 
+## deskTableReader
+
+Refuses the activity table (`activityEventsAllAudiences`) anywhere in `src` outside tests, the schema, the seed, the export and the 21 staff readers `biome.json` names for this rule. Every line in that table is the shop's own account or the desk's handoff, so a new direct reader names itself in the pull request; everything else goes through a staff reader. It keeps the reach `unfilteredTable` had over this table before the diver audience was removed. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
+
 ## deskLinesStayStaff
 
-Refuses, in `src/app/s/**`, `src/app/(token)/**` and the modules that write to divers (`src/features/messages`, `src/lib/messages`, `src/db/messages`, `src/features/public-site`, `src/lib/public-site`, `src/lib/after-the-dive`, `src/features/after-the-dive/recap`, `src/features/money/checkout-recovery`, `src/features/gear/work-order-follow-up`) outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.
+Refuses, in `src/app/s/**`, `src/app/(token)/**` and the modules that write to divers (`src/features/messages`, `src/lib/messages`, `src/db/messages`, `src/features/public-site`, `src/lib/public-site`, `src/lib/after-the-dive`, `src/features/after-the-dive/recap` and `recap-after-state.ts`, `src/features/money/checkout-recovery`, `src/features/gear/work-order-follow-up`) outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.
 
 ## selfContained
 

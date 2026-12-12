@@ -106,6 +106,7 @@ export const RULE_FILES = {
     "buddyTeamWrite",
     "demoIdentity",
     "deskLinesStayStaff",
+    "deskTableReader",
     "digestBlindSession",
     "interestBoundary",
     "eventScope",
