@@ -20,6 +20,7 @@ import {
 import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
 import { RECEIPT_AGENTS } from "./review-receipt.mjs";
+import { ruleTableProblems } from "./rule-tables.mjs";
 import { registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
@@ -445,6 +446,9 @@ problems.push(
   }),
 );
 
+const ruleTables = ruleTableProblems(ROOT);
+problems.push(...ruleTables.problems);
+
 if (problems.length > 0) {
   console.error(`Agent-layer drift:\n${problems.map((item) => `- ${item}`).join("\n")}`);
   console.error(
@@ -454,5 +458,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `agents: ${skillDirs.length} skills (${linkedSkills.size} linked in from .agents/skills), ${agentFiles.length} reviewer agents, ${ruleFiles.length} path-scoped rules, ${hookCommands.length} hooks, ${routePathTokens.size} AGENTS.md and ${rulePathCount} rules paths in sync, ${handoffDocs.length} handoff docs' and ${featureReadmeCount} feature READMEs' paths resolve`,
+  `agents: ${skillDirs.length} skills (${linkedSkills.size} linked in from .agents/skills), ${agentFiles.length} reviewer agents, ${ruleFiles.length} path-scoped rules, ${hookCommands.length} hooks, ${routePathTokens.size} AGENTS.md and ${rulePathCount} rules paths in sync, ${handoffDocs.length} handoff docs' and ${featureReadmeCount} feature READMEs' paths resolve; ${ruleTables.proseOnly} of ${ruleTables.total} hand-written rules name no machine holder`,
 );
