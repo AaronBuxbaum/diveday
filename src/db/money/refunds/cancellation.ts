@@ -445,13 +445,13 @@ export async function refundBookingOnCancellation(
       // here; a counter/cash mark (provider not "stripe", commonly with no
       // recorded amount) is owed a refund too but staff must issue it — never
       // silently drop it as "unpaid" just because the amount wasn't recorded.
-      if (payment.provider !== "stripe" || !payment.providerRef) {
+      const decision =
+        payment.amountCents === null
+          ? null
+          : refundOnCancellation(row.trip, payment.amountCents, now);
+      if (payment.provider !== "stripe" || !payment.providerRef || !decision) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
-      if (payment.amountCents === null) {
-        throw new Error("A captured Stripe payment names no amount");
-      }
-      const decision = refundOnCancellation(row.trip, payment.amountCents, now);
       if (decision.refundCents <= 0) {
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
       }
