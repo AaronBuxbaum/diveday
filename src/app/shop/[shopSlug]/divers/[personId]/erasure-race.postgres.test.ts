@@ -7,6 +7,7 @@ import { cards, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { redirectedTo, staffSession } from "@/test/staff-session";
+import { wholeCard } from "@/test/whole-card";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -109,15 +110,18 @@ describePostgres("diver erasure racing a merge", () => {
     });
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: source.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `CARD-${suffix}`,
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: source.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: `CARD-${suffix}`,
+          status: "verified",
+          reviewedByPersonId: owner.id,
+        }),
+      )
       .returning({ id: cards.id });
     if (!card) throw new Error("card fixture missing");
 
@@ -195,15 +199,18 @@ describePostgres("diver erasure racing a merge", () => {
     });
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: source.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `CARD-${suffix}`,
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: source.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: `CARD-${suffix}`,
+          status: "verified",
+          reviewedByPersonId: owner.id,
+        }),
+      )
       .returning({ id: cards.id });
     if (!card) throw new Error("card fixture missing");
     const gate = pauseBeforeLock(pg.connect());
@@ -280,15 +287,18 @@ describePostgres("diver erasure racing a merge", () => {
     });
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: source.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `CARD-${suffix}`,
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: source.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: `CARD-${suffix}`,
+          status: "verified",
+          reviewedByPersonId: owner.id,
+        }),
+      )
       .returning({ id: cards.id });
     if (!card) throw new Error("card fixture missing");
     const gate = pauseBeforeLock(pg.connect());
@@ -355,15 +365,18 @@ describePostgres("diver erasure racing a merge", () => {
     });
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: source.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `CARD-${suffix}`,
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: source.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: `CARD-${suffix}`,
+          status: "verified",
+          reviewedByPersonId: owner.id,
+        }),
+      )
       .returning({ id: cards.id });
     if (!card) throw new Error("card fixture missing");
     const gate = pauseBeforeLock(pg.connect());

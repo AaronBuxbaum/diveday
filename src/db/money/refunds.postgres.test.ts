@@ -12,7 +12,7 @@ import {
 } from "@/db/schema";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
-import { nowMs } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { refundOrder } from "./orders";
 import { setBookingPayment } from "./payments";
@@ -100,6 +100,7 @@ async function paidOrder(db: AppDb) {
       personId: person.id,
       createdByPersonId: person.id,
       status: "paid",
+      paidAt: nowDate(),
       currency: "usd",
       totalCents: 22_000,
       amountPaidCents: 22_000,

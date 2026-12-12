@@ -14,6 +14,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { prepareContactImport } from "@/test/import-fixture";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { wholeCard } from "@/test/whole-card";
 import { commitContactImport } from "@/test/words-wiring";
 import {
   formBuddyTeam,
@@ -62,32 +63,38 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
     if (!first || !second) throw new Error("divers missing");
     const [card] = await pg.db
       .insert(cards)
-      .values({
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: first.id,
+          agency: "naui",
+          level: "open_water",
+          identifier: "ONE",
+          status: "verified",
+          reviewedByPersonId: staff.id,
+          juniorStatus: "full",
+          juniorStatusVerifiedAt: nowDate(),
+          juniorStatusVerifiedByPersonId: staff.id,
+        }),
+      )
+      .returning();
+    if (!card) throw new Error("card missing");
+    await pg.db.insert(cards).values(
+      wholeCard({
         kind: "level",
         shopId: shop.id,
-        personId: first.id,
-        agency: "naui",
+        personId: second.id,
+        agency: "padi",
         level: "open_water",
-        identifier: "ONE",
+        identifier: "TWO",
         status: "verified",
+        reviewedByPersonId: staff.id,
         juniorStatus: "full",
         juniorStatusVerifiedAt: nowDate(),
         juniorStatusVerifiedByPersonId: staff.id,
-      })
-      .returning();
-    if (!card) throw new Error("card missing");
-    await pg.db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: second.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "TWO",
-      status: "verified",
-      juniorStatus: "full",
-      juniorStatusVerifiedAt: nowDate(),
-      juniorStatusVerifiedByPersonId: staff.id,
-    });
+      }),
+    );
     const [lead] = await pg.db
       .insert(bookings)
       .values({
@@ -229,16 +236,19 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
         change === "restored card"
           ? await pg.db
               .insert(cards)
-              .values({
-                kind: "level",
-                shopId: shop.id,
-                personId: first.id,
-                agency: "sdi",
-                level: "open_water",
-                identifier: "RESTORED",
-                status: "verified",
-                deletedAt: nowDate(),
-              })
+              .values(
+                wholeCard({
+                  kind: "level",
+                  shopId: shop.id,
+                  personId: first.id,
+                  agency: "sdi",
+                  level: "open_water",
+                  identifier: "RESTORED",
+                  status: "verified",
+                  reviewedByPersonId: staff.id,
+                  deletedAt: nowDate(),
+                }),
+              )
               .returning()
           : [];
       let release!: () => void;
@@ -271,20 +281,23 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
             .from(peopleWithRemoved)
             .where(eq(peopleWithRemoved.id, first.id))
             .for("no key update");
-          await tx.insert(cards).values({
-            kind: "level",
-            shopId: shop.id,
-            personId: first.id,
-            agency: "sdi",
-            level: "open_water",
-            identifier: "NEW",
-            status: "verified",
-          });
+          await tx.insert(cards).values(
+            wholeCard({
+              kind: "level",
+              shopId: shop.id,
+              personId: first.id,
+              agency: "sdi",
+              level: "open_water",
+              identifier: "NEW",
+              status: "verified",
+              reviewedByPersonId: staff.id,
+            }),
+          );
         } else {
           if (!deleted) throw new Error("deleted card missing");
           await tx
             .update(cards)
-            .set({ deletedAt: null })
+            .set({ deletedAt: null, deletedByPersonId: null, deletionKind: null })
             .where(and(eq(cards.id, deleted.id), eq(cards.kind, "level")));
         }
         ready();
@@ -318,18 +331,21 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
     const { pg, shop, first, staff } = await fixture();
     const [deleted] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: first.id,
-        agency: "sdi",
-        level: "open_water",
-        identifier: "RESTORE",
-        status: "verified",
-        deletedAt: nowDate(),
-        deletedByPersonId: staff.id,
-        deletionKind: "staff",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: first.id,
+          agency: "sdi",
+          level: "open_water",
+          identifier: "RESTORE",
+          status: "verified",
+          reviewedByPersonId: staff.id,
+          deletedAt: nowDate(),
+          deletedByPersonId: staff.id,
+          deletionKind: "staff",
+        }),
+      )
       .returning();
     if (!deleted) throw new Error("deleted card missing");
     const gate = await holdRowLock(
@@ -452,15 +468,18 @@ describePostgres("one-tap planning against erasure", () => {
     });
     const [card] = await pg.db
       .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId: diver.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: "CARD",
-        status: "verified",
-      })
+      .values(
+        wholeCard({
+          kind: "level",
+          shopId: shop.id,
+          personId: diver.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: "CARD",
+          status: "verified",
+          reviewedByPersonId: staff.id,
+        }),
+      )
       .returning();
     if (!card) throw new Error("card missing");
     const gate = await holdRowLock(

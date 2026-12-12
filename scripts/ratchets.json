@@ -596,7 +596,7 @@
     "src/lib/trips/dive-prep.test.ts": 1933,
     "src/lib/trips/dive-prep.ts": 1170,
     "src/lib/waivers/waivers.test.ts": 1392,
-    "src/lib/waivers/waivers.ts": 1310,
+    "src/lib/waivers/waivers.ts": 1307,
     "src/proxy.test.ts": 1068
   },
   "function-length": {

@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { wholeCard } from "@/test/whole-card";
 import {
   addBuddyTeamMember,
   dissolveBuddyTeam,
@@ -69,15 +70,18 @@ async function fixture(operation: Operation) {
   const members = seats.map((seat) => ({ kind: "diver" as const, bookingId: seat.id }));
   const [card] = await pg.db
     .insert(cards)
-    .values({
-      kind: "level",
-      shopId: shop.id,
-      personId: first.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "CARD",
-      status: "verified",
-    })
+    .values(
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: first.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: "CARD",
+        status: "verified",
+        reviewedByPersonId: owner.id,
+      }),
+    )
     .returning();
   if (!card || !members[0] || !members[2]) throw new Error("fixture missing");
   const common = { shopId: shop.id, tripId: trip.id, recordedByPersonId: owner.id };
