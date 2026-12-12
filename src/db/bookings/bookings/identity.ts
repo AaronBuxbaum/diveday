@@ -28,6 +28,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { moveUnsignedWaiverLinks, supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import {
   type HeldContactChoice,
   heldContactCarry,
@@ -627,43 +628,17 @@ export async function splitBookingIdentity(
       // Any link or release on these seats may be the matched diver's: each
       // seat asks for its own. The token goes too, so a link already sent is
       // dead.
-      await tx
-        .update(waiverRecords)
-        .set({ supersededAt: now })
-        .where(
-          and(
-            eq(waiverRecords.shopId, input.shopId),
-            inArray(waiverRecords.bookingId, seatIds),
-            isNull(waiverRecords.supersededAt),
-          ),
-        );
+      await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
       // Unsigned links follow the seat; nothing on them is sealed. Only what is
       // filed under the matched diver: a placeholder's (`claimSeat`) stays put.
-      const movedLinks = await tx
-        .update(waiverRecords)
-        .set({
-          personId: person.id,
-          // How the link last reached the matched diver's inbox or phone: a
-          // bounce or a provider id about *their* address, not the new diver's.
-          deliveryError: null,
-          deliveryProviderMessageId: null,
-          deliveryProviderStatus: null,
-          deliveryProviderStatusAt: null,
-          movedFromPersonId: booking.personId,
-          movedAt: now,
-          movedByPersonId: input.actorPersonId,
-        })
-        .where(
-          and(
-            eq(waiverRecords.shopId, input.shopId),
-            inArray(waiverRecords.bookingId, seatIds),
-            eq(waiverRecords.personId, booking.personId),
-            isNull(waiverRecords.signedAt),
-            isNull(waiverRecords.integrityHash),
-            isNull(waiverRecords.anonymizedAt),
-          ),
-        )
-        .returning({ id: waiverRecords.id });
+      const movedLinks = await moveUnsignedWaiverLinks(tx, {
+        shopId: input.shopId,
+        bookingIds: seatIds,
+        fromPersonId: booking.personId,
+        toPersonId: person.id,
+        actorPersonId: input.actorPersonId,
+        now,
+      });
       // What was typed on them belongs to whoever typed it, never the matched
       // diver (security review M1): every door's draft goes.
       await clearWaiverDrafts(

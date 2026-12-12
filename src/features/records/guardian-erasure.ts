@@ -2,6 +2,7 @@ import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
+import { eraseWaiverGuardianEmail } from "@/db/waivers/waiver-records";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -10,7 +11,6 @@ import {
   WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
   WAIVER_INTEGRITY_VERSION_MOVED,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-  waiverIntegrityVerdict,
 } from "@/lib/waivers/waiver-integrity";
 
 export type GuardianEmailErasure =
@@ -126,19 +126,13 @@ export async function eraseGuardianEmail(
             integrityVersion: WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
           }
         : redacted;
-      await tx
-        .update(waiverRecords)
-        .set({
-          guardianEmail: null,
-          guardianEmailErasedAt: now,
-          guardianEmailErasedByPersonId: input.actorPersonId,
-          integrityHash: written.integrityHash,
-          integrityVersion: written.integrityVersion,
-          // The row as written, re-checked: a seal that failed before the
-          // redaction still fails, and says so in the cache.
-          ...waiverIntegrityVerdict(written, now),
-        })
-        .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
+      await eraseWaiverGuardianEmail(tx, {
+        shopId: input.shopId,
+        recordId: record.id,
+        actorPersonId: input.actorPersonId,
+        now,
+        written,
+      });
     }
 
     // A draft the guardian saved and never submitted holds the same address

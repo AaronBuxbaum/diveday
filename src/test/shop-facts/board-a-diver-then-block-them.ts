@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import {
@@ -7,10 +7,10 @@ import {
   includingRemoved,
   peopleWithRemoved,
   tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
+import { takeBackEveryLiveRelease } from "./take-back-releases";
 
 /**
  * **A blocked diver already on the boat**, which is the state the departure
@@ -80,16 +80,7 @@ export async function boardADiverThenBlockThem(
     // app refuses to board them. Try the next seat.
     if (!boarded.ok) continue;
     // Now take the release out from under them, the way an expiry would.
-    await db
-      .update(waiverRecords)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(waiverRecords.shopId, shopId),
-          eq(waiverRecords.personId, booking.personId),
-          isNull(waiverRecords.supersededAt),
-        ),
-      );
+    await takeBackEveryLiveRelease(db, shopId, booking.personId, now);
     return { tripId: booking.tripId };
   }
   return null;

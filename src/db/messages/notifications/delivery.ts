@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, notificationDeliveries, waiverRecords } from "@/db/schema";
+import { bookings, notificationDeliveries } from "@/db/schema";
+import { recordWaiverDeliveryAttempt } from "@/db/waivers/waiver-records";
 import type {
   CourtesyDelivery,
   Notification,
@@ -40,9 +41,14 @@ export async function recordIndependentWaiverDelivery(
   expectedPersonId?: string,
 ) {
   if (notification.kind !== "waiver_request" || notification.bookingId) return;
-  await db
-    .update(waiverRecords)
-    .set({
+  await recordWaiverDeliveryAttempt(
+    db,
+    {
+      recordId: notification.waiverRecordId,
+      shopId: notification.shopId,
+      personId: expectedPersonId,
+    },
+    {
       deliveryStatus:
         delivery.status === "sent"
           ? "sent"
@@ -53,14 +59,8 @@ export async function recordIndependentWaiverDelivery(
       deliveryProviderStatus: null,
       deliveryProviderStatusAt: null,
       deliveryError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
-    })
-    .where(
-      and(
-        eq(waiverRecords.id, notification.waiverRecordId),
-        eq(waiverRecords.shopId, notification.shopId),
-        ...(expectedPersonId ? [eq(waiverRecords.personId, expectedPersonId)] : []),
-      ),
-    );
+    },
+  );
 }
 
 /**

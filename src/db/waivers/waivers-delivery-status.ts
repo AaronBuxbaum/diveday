@@ -6,6 +6,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { latestDeliveryOnly } from "@/db/messages/latest-delivery";
 import { notificationDeliveries, waiverDeliveries, waiverRecords } from "@/db/schema";
+import { recordWaiverDeliveryAttempt } from "@/db/waivers/waiver-records";
 import { nowDate } from "@/lib/time/clock";
 import type { WaiverDeliveryChannel } from "./waivers-templates";
 
@@ -54,19 +55,17 @@ export async function recordWaiverDelivery(
         : ("failed" as const);
   const detail = input.delivery.status === "failed" ? (input.delivery.detail ?? null) : null;
   const attemptedAt = input.now ?? nowDate();
-  const [owned] = await db
-    .update(waiverRecords)
-    .set({
+  const owned = await recordWaiverDeliveryAttempt(
+    db,
+    { recordId: input.waiverRecordId, shopId: input.shopId },
+    {
       deliveryStatus,
       deliveryProviderMessageId: input.delivery.providerMessageId ?? null,
       deliveryProviderStatus: providerStatus,
       deliveryProviderStatusAt: null,
       deliveryError: detail,
-    })
-    // The shop is the caller's, not the record's: an id from another shop
-    // writes nothing here and gets no delivery row below.
-    .where(and(eq(waiverRecords.id, input.waiverRecordId), eq(waiverRecords.shopId, input.shopId)))
-    .returning({ id: waiverRecords.id });
+    },
+  );
   if (!owned) return;
   // Current state per channel, so a second send on the same channel replaces
   // its row rather than stacking one. Any provider verdict already on the row

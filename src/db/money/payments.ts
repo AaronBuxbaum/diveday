@@ -27,6 +27,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import { SETTLEMENT_AFTER_FINAL_STATE, SETTLEMENT_SOURCE_MISMATCH } from "./payment-operations";
+import { heldFromOtherCheckouts } from "./seat-checkouts";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -341,6 +342,21 @@ async function holdUnallocatedSettlement(
     });
 }
 
+async function withOtherCheckoutsHeld(
+  tx: AppTransaction,
+  receipt: SetPaymentInput,
+): Promise<SetPaymentInput> {
+  if (receipt.provider !== "stripe" || !receipt.receiptSource) return receipt;
+  if (!("checkoutId" in receipt.receiptSource)) return receipt;
+  const held = await heldFromOtherCheckouts(
+    tx,
+    receipt.shopId,
+    receipt.bookingId,
+    receipt.receiptSource.checkoutId,
+  );
+  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + held }; // mutation-ok: a checkout's settlement always names its amount
+}
+
 /**
  * Same contract as {@link setBookingPayment}, but refuses to write a lesser
  * status (e.g. "paid") over one already in `FINAL_PAYMENT_STATUSES`. Which
@@ -431,13 +447,14 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         });
       }
     }
+    const receipt = await withOtherCheckoutsHeld(tx, input);
     return setBookingPayment(
       tx,
       current?.status === "paid" &&
         input.status === "deposit_paid" &&
         current.providerRef === input.providerRef
-        ? { ...input, status: "paid" }
-        : input,
+        ? { ...receipt, status: "paid" }
+        : receipt,
     );
   });
 }

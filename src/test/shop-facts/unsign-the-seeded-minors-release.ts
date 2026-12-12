@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -6,9 +6,9 @@ import {
   includingRemoved,
   peopleWithRemoved,
   tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
+import { takeBackEveryLiveRelease } from "./take-back-releases";
 
 /**
  * **A minor at the counter with nothing signed** — the row a refused paper
@@ -65,15 +65,6 @@ export async function unsignTheSeededMinorsRelease(
   // effective for the diver across every trip they are on
   // (`effectiveWaiverForBooking`), so superseding one seat's row would leave
   // the other seats' rows clearing this one.
-  await db
-    .update(waiverRecords)
-    .set({ supersededAt: now })
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.personId, seat.personId),
-        isNull(waiverRecords.supersededAt),
-      ),
-    );
+  await takeBackEveryLiveRelease(db, shopId, seat.personId, now);
   return { bookingId: seat.id, tripId: seat.tripId };
 }

@@ -21,6 +21,13 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
+import {
+  answerMedicalReferral,
+  recordDiverMedicalForm,
+  releaseDiverMedicalFormFrom,
+  retireDeclinedMedicalReview,
+  withdrawDiverMedicalForm,
+} from "@/db/waivers/waiver-records";
 import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
@@ -446,25 +453,11 @@ export async function recordMedicalEvaluation(
       medicalClearancePhysicianName: physicianName,
       medicalClearanceDocumentFromDiver: usedForm !== null,
     };
-    const [written] = await tx
-      .update(waiverRecords)
-      .set({
-        ...answer,
-        medicalClearanceDocumentUrl: evidenceUrl,
-        diverMedicalFormUrl: null,
-      })
-      // Both stamps are in the guard, not just the one being written: two
-      // staffers answering opposite ways in the same breath must not both
-      // succeed, and narrowing on only the column this call sets would let the
-      // second overwrite the first's row from the other side.
-      .where(
-        and(
-          eq(waiverRecords.id, open.id),
-          isNull(waiverRecords.medicalClearanceDeclinedAt),
-          isNull(waiverRecords.medicalClearedAt),
-        ),
-      )
-      .returning({ id: waiverRecords.id });
+    const written = await answerMedicalReferral(tx, open.id, {
+      ...answer,
+      medicalClearanceDocumentUrl: evidenceUrl,
+      diverMedicalFormUrl: null,
+    });
     // Lost the race: somebody else answered in the same breath. Re-read rather
     // than assume it was the same answer — reporting a refusal as a recorded
     // clearance is the one mistake this whole path exists to prevent.
@@ -483,18 +476,11 @@ export async function recordMedicalEvaluation(
     // file. A form on this row the staffer did not use is not evidence of
     // anything now, so it is queued for deletion rather than kept.
     if (usedForm && usedForm.recordId !== open.id) {
-      const [moved] = await tx
-        .update(waiverRecords)
-        .set({ diverMedicalFormUrl: null })
-        .where(
-          and(
-            eq(waiverRecords.id, usedForm.recordId),
-            eq(waiverRecords.shopId, input.shopId),
-            eq(waiverRecords.diverMedicalFormUrl, usedForm.url),
-            isNull(waiverRecords.anonymizedAt),
-          ),
-        )
-        .returning({ id: waiverRecords.id });
+      const moved = await releaseDiverMedicalFormFrom(tx, {
+        recordId: usedForm.recordId,
+        shopId: input.shopId,
+        url: usedForm.url,
+      });
       // Erased or changed under us: fail closed and write nothing.
       if (!moved) throw new Error("recordMedicalEvaluation: the diver's form moved");
     }
@@ -621,20 +607,11 @@ export async function retireMedicalRefusal(
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
     if (!canRetireMedicalRefusal(roles ?? undefined))
       return { ok: false, reason: "not_authorized" };
-    const [retired] = await tx
-      .update(waiverRecords)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(waiverRecords.shopId, input.shopId),
-          eq(waiverRecords.bookingId, input.bookingId),
-          eq(waiverRecords.status, "medical_review"),
-          isNotNull(waiverRecords.medicalClearanceDeclinedAt),
-          isNull(waiverRecords.medicalClearedAt),
-          isNull(waiverRecords.supersededAt),
-        ),
-      )
-      .returning({ personId: waiverRecords.personId });
+    const [retired] = await retireDeclinedMedicalReview(tx, {
+      shopId: input.shopId,
+      bookingId: input.bookingId,
+      now,
+    });
     if (!retired) return { ok: false, reason: "no_refusal" };
     return { ok: true, personId: retired.personId };
   });
@@ -790,10 +767,7 @@ export async function rejectDiverMedicalForm(
       .for("update")
       .limit(1);
     if (!held?.url) return { ok: false, reason: "no_form" };
-    await tx
-      .update(waiverRecords)
-      .set({ diverMedicalFormUrl: null, diverMedicalFormSentAt: null })
-      .where(eq(waiverRecords.id, input.recordId));
+    await withdrawDiverMedicalForm(tx, input.recordId);
     await queueMediaDeletion(tx, {
       shopId: input.shopId,
       personId: input.personId,
@@ -1076,27 +1050,7 @@ export async function attachDiverMedicalForm(
   // S1): a correction while the file was being stored revoked that link and
   // reopened the slot, and the old address must not fill it.
   if (!readContact) return "closed";
-  const [written] = await db
-    .update(waiverRecords)
-    .set({ diverMedicalFormUrl: url, diverMedicalFormSentAt: now })
-    .where(
-      and(
-        eq(waiverRecords.id, record.id),
-        eq(waiverRecords.shopId, record.shopId),
-        eq(waiverRecords.status, "medical_review"),
-        isNull(waiverRecords.supersededAt),
-        isNull(waiverRecords.medicalClearedAt),
-        isNull(waiverRecords.medicalClearanceDeclinedAt),
-        isNull(waiverRecords.anonymizedAt),
-        isNull(waiverRecords.diverMedicalFormSentAt),
-        // Still the contact the caller read the record through, in the same
-        // statement (security review S1): a correction that commits while the
-        // file was stored revoked that link and reopened the slot, and the old
-        // address must not fill it.
-        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${waiverRecords.personId} and ${peopleWithRemoved.shopId} = ${waiverRecords.shopId} and ${peopleWithRemoved.email} is not distinct from ${readContact.email} and ${peopleWithRemoved.phone} is not distinct from ${readContact.phone})`,
-      ),
-    )
-    .returning({ id: waiverRecords.id });
+  const written = await recordDiverMedicalForm(db, record, { url, sentAt: now }, readContact);
   if (written) return "sent";
   if (!(await contactStillOnFile(db, record, readContact))) return "closed";
   const [current] = await db

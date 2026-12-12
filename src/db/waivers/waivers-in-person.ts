@@ -17,6 +17,11 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import {
+  recordSignedWaiver,
+  sealWaiverRecord,
+  supersedeLiveWaivers,
+} from "@/db/waivers/waiver-records";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
   type GuardianRelationship,
@@ -32,11 +37,11 @@ import { inPersonAttestationProvider, namesakeAttestationProvider } from "@/lib/
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-  waiverIntegrityVerdict,
 } from "@/lib/waivers/waiver-integrity";
 import {
   bookingRecordLapsed,
   isCompletedWaiverCurrent,
+  isStandingRefusal,
   isUnresolvedMedicalHold,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
@@ -53,6 +58,7 @@ export type InPersonWaiverOutcome =
         | "template_not_found"
         | "staff_not_found"
         | "medical_attestation_required"
+        | "refusal_stands"
         | "invalid_signature"
         /** The diver is a minor on the signing day and no guardian was named on the paper. */
         | "guardian_required"
@@ -469,6 +475,7 @@ export async function recordInPersonWaiver(
       now,
       seat: signer.seat,
     });
+    if (standing && isStandingRefusal(standing)) return { ok: false, reason: "refusal_stands" };
     if (standing) return { ok: true, recordId: standing.id, alreadySigned: true };
     const evidence = inPersonAttestationProvider.capture({
       signerName: signer.fullName,
@@ -486,62 +493,47 @@ export async function recordInPersonWaiver(
     // paperwork, and a diver part-way through signing one online should not
     // find it dead.
     if (signer.bookingId) {
-      await tx
-        .update(waiverRecords)
-        .set({ supersededAt: now })
-        .where(
-          and(eq(waiverRecords.bookingId, signer.bookingId), isNull(waiverRecords.supersededAt)),
-        );
+      await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: [signer.bookingId] }, now);
     }
 
-    const [record] = await tx
-      .insert(waiverRecords)
-      .values({
-        shopId: input.shopId,
-        bookingId: signer.bookingId,
-        personId: signer.personId,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateGeneration: template.materialGeneration,
-        templateBody: template.body,
-        status: "completed",
-        signedName: evidence.signerName,
-        signatureMethod: evidence.method,
-        recordedByPersonId: attestedBy,
-        consentedAt: evidence.consentedAt,
-        signedAt: evidence.signedAt,
-        // Sealed below with the rest.
-        signedVia: "desk",
-        completedAt: now,
-        ...(guardian && guardianRelationship
-          ? {
-              guardianName: guardian.signerName,
-              guardianRelationship,
-              // No address on a paper form: the staffer names who signed,
-              // and reaching them is the diver's own contact's job.
-              guardianEmail: null,
-              guardianSignatureMethod: guardian.method,
-              guardianConsentedAt: guardian.consentedAt,
-              guardianSignedAt: guardian.signedAt,
-            }
-          : {}),
-      })
-      .returning();
+    const record = await recordSignedWaiver(tx, {
+      shopId: input.shopId,
+      bookingId: signer.bookingId,
+      personId: signer.personId,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateGeneration: template.materialGeneration,
+      templateBody: template.body,
+      status: "completed",
+      signedName: evidence.signerName,
+      signatureMethod: evidence.method,
+      recordedByPersonId: attestedBy,
+      consentedAt: evidence.consentedAt,
+      signedAt: evidence.signedAt,
+      // Sealed below with the rest.
+      signedVia: "desk",
+      completedAt: now,
+      ...(guardian && guardianRelationship
+        ? {
+            guardianName: guardian.signerName,
+            guardianRelationship,
+            // No address on a paper form: the staffer names who signed,
+            // and reaching them is the diver's own contact's job.
+            guardianEmail: null,
+            guardianSignatureMethod: guardian.method,
+            guardianConsentedAt: guardian.consentedAt,
+            guardianSignedAt: guardian.signedAt,
+          }
+        : {}),
+    });
     if (!record) throw new Error("recordInPersonWaiver: insert returned no row");
     const sealed = {
       ...record,
       integrityHash: computeWaiverIntegrityHash(record),
       integrityVersion: WAIVER_INTEGRITY_VERSION_SIGNED,
     };
-    await tx
-      .update(waiverRecords)
-      .set({
-        integrityHash: sealed.integrityHash,
-        integrityVersion: sealed.integrityVersion,
-        ...waiverIntegrityVerdict(sealed, now),
-      })
-      .where(eq(waiverRecords.id, record.id));
+    await sealWaiverRecord(tx, record.id, sealed, now);
     signedPersonId = record.personId;
     return { ok: true, recordId: record.id, alreadySigned: false };
   });

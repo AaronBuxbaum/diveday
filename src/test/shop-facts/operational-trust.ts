@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
@@ -16,13 +16,13 @@ import {
   tripAssignments,
   tripRequirements,
   tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { takeBackEveryLiveRelease } from "./take-back-releases";
 
 const OPERATIONAL_STATES = ["capacity", "boat", "historic", "buddy", "intro", "ashore"] as const;
 export type OperationalState = (typeof OPERATIONAL_STATES)[number];
@@ -239,16 +239,7 @@ export async function seedOperationalTrust(
       .set({ dateOfBirth: `${Number(localDay.slice(0, 4)) - 11}${localDay.slice(4)}` })
       .where(and(eq(peopleWithRemoved.id, junior.personId), eq(peopleWithRemoved.shopId, shop.id)));
     // Signed first, then withdrawn: the panel must retain the shared blocked verdict.
-    await db
-      .update(waiverRecords)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(waiverRecords.shopId, shop.id),
-          eq(waiverRecords.personId, junior.personId),
-          isNull(waiverRecords.supersededAt),
-        ),
-      );
+    await takeBackEveryLiveRelease(db, shop.id, junior.personId, now);
   }
   if (state === "ashore" || state === "intro") {
     const team = await formBuddyTeam(db, {

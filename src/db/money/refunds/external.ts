@@ -1,13 +1,14 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
-import type { DbExecutor } from "@/db/client";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import { awaitingStripeReconciliation } from "@/db/money/payment-operations";
-import { setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { checkoutsThatPaidSeat, paidAlongsidePointer } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
-import type { Order } from "@/db/schema";
+import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
 import {
   bookingPayments,
   checkoutBookingsOfEitherPurpose,
@@ -16,7 +17,7 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema";
-import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import { capturedPaymentStatuses, isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
@@ -259,6 +260,19 @@ async function refundedTotalNetOfLaterFailures(
   return Math.max(0, input.amountRefundedCents - Number(failures?.failed ?? 0));
 }
 
+async function heldAlongsideAnotherCheckout(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  coveredIds: string[],
+): Promise<BookingPayment[]> {
+  const [bookingId, ...party] = coveredIds;
+  if (!bookingId || party.length > 0) return [];
+  const seat = await getBookingPayment(tx, checkout.shopId, bookingId);
+  if (!seat || !isCapturedPaymentStatus(seat.status)) return [];
+  const paidBy = await checkoutsThatPaidSeat(tx, checkout.shopId, bookingId);
+  return paidAlongsidePointer(paidBy, checkout.id, seat.providerRef) ? [seat] : [];
+}
+
 async function applyStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,
@@ -373,7 +387,8 @@ async function applyStripeChargeRefund(
                 inArray(bookingPayments.status, [...capturedPaymentStatuses]),
               ),
             );
-    const [seat, ...others] = holding;
+    const [seat, ...others] =
+      holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
     if (!seat) {
       // No seat of this checkout holds money from it any more: every seat was
       // already refunded or released. There is nothing for staff to match it
@@ -421,7 +436,7 @@ async function applyStripeChargeRefund(
       manualHeldCents,
       method: manualHeldCents > 0 ? seat.method : null,
       provider: manualHeldCents > 0 ? "mixed" : "stripe",
-      providerRef: current.stripeSessionId,
+      providerRef: seat.providerRef,
       operation: "stripe_dashboard_refund",
     });
     await recordCheckoutCollection(tx, current.shopId, current.id);

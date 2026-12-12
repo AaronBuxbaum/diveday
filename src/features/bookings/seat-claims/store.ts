@@ -47,9 +47,9 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
-
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import { seatIsHeld } from "@/lib/boarding/no-show";
@@ -471,17 +471,11 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
 
   // Supersede any current waiver record on this booking that isn't the
   // claimant's — see the function comment for why this is load-bearing.
-  await tx
-    .update(waiverRecords)
-    .set({ supersededAt: now })
-    .where(
-      and(
-        eq(waiverRecords.shopId, capability.shopId),
-        eq(waiverRecords.bookingId, booking.id),
-        ne(waiverRecords.personId, person.id),
-        isNull(waiverRecords.supersededAt),
-      ),
-    );
+  await supersedeLiveWaivers(
+    tx,
+    { shopId: capability.shopId, bookingIds: [booking.id], exceptPersonId: person.id },
+    now,
+  );
 
   await tx
     .update(bookings)

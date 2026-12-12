@@ -1,6 +1,7 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { waiverRecords } from "@/db/schema";
+import { refileWaiverRecord, supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { nowDate } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
@@ -9,7 +10,6 @@ import {
   WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
   WAIVER_INTEGRITY_VERSION_MOVED,
   WAIVER_INTEGRITY_VERSION_SIGNED,
-  waiverIntegrityVerdict,
 } from "@/lib/waivers/waiver-integrity";
 import { importedSignaturesOverHold } from "@/lib/waivers/waivers";
 import { listSignedWaiversByPerson } from "./waivers-audit";
@@ -91,23 +91,12 @@ export async function refileWaiverRecords(
           integrityVersion: signedIntegrityVersionFor(moved),
         }
       : moved;
-    await tx
-      .update(waiverRecords)
-      .set({
-        personId: moved.personId,
-        movedFromPersonId: moved.movedFromPersonId,
-        movedAt: moved.movedAt,
-        movedByPersonId: moved.movedByPersonId,
-        ...(record.status === "pending" && record.bookingId === null && !record.supersededAt
-          ? { supersededAt: now }
-          : {}),
-        integrityHash: written.integrityHash,
-        integrityVersion: written.integrityVersion,
-        // The row as written, re-checked: a refile never launders a failed
-        // seal, and the cache says so.
-        ...waiverIntegrityVerdict(written, now),
-      })
-      .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
+    await refileWaiverRecord(tx, {
+      shopId: input.shopId,
+      record,
+      moved: written,
+      now,
+    });
   }
   return records.map((record) => record.id);
 }
@@ -136,16 +125,10 @@ export async function setAsideImportedOverHold(
     (record) => record.id,
   );
   if (setAside.length === 0) return [];
-  await tx
-    .update(waiverRecords)
-    .set({ supersededAt: input.now })
-    .where(
-      and(
-        eq(waiverRecords.shopId, input.shopId),
-        eq(waiverRecords.personId, input.personId),
-        inArray(waiverRecords.id, setAside),
-        isNull(waiverRecords.supersededAt),
-      ),
-    );
+  await supersedeLiveWaivers(
+    tx,
+    { shopId: input.shopId, personId: input.personId, recordIds: setAside },
+    input.now,
+  );
   return setAside;
 }

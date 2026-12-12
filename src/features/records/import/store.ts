@@ -1,3 +1,4 @@
+import { recordSignedWaiver } from "@/db/waivers/waiver-records";
 /**
  * Applies a prepared contact import to one shop (ADR 20260723-contact-importer,
  * ADR 20260724-import-waiver-acceptance). The safety normalization already
@@ -942,7 +943,6 @@ async function writeEvidence(
         )
         .then((rows) => rows.map((joined) => joined.record));
       const liveRecords = existingRecords.filter((r) => !r.supersededAt);
-      // A cleared referral keeps its status but is not a hold (glossary "Medical hold").
       const hasActiveHold = existingRecords.some(isUnclearedReferral);
       const hasCurrentCompleted = liveRecords.some(
         (r) =>
@@ -954,7 +954,7 @@ async function writeEvidence(
         summary.waiversSkippedExisting += 1;
       } else {
         const signedAt = row.waiver.signedAt ? calendarDateToUtcMidnight(row.waiver.signedAt) : now;
-        await tx.insert(waiverRecords).values({
+        await recordSignedWaiver(tx, {
           shopId,
           bookingId: null,
           personId,

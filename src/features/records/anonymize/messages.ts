@@ -14,6 +14,7 @@ import {
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema/index";
+import { forgetWaiverMessageIds } from "@/db/waivers/waiver-records";
 import { BOOKKEEPER_CLEARED } from "@/features/money/bookkeeper";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
@@ -86,16 +87,7 @@ export async function forgetWhatsAppMessageIds(
         unforgotten(waiverDeliveries.providerMessageId),
       ),
     );
-  await tx
-    .update(waiverRecords)
-    .set({ deliveryProviderMessageId: forgotten(waiverRecords.deliveryProviderMessageId) })
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.personId, personId),
-        unforgotten(waiverRecords.deliveryProviderMessageId),
-      ),
-    );
+  await forgetWaiverMessageIds(tx, { shopId, personId, forgotten, unforgotten });
 
   const recordDigits = erasablePhoneDigits(ctx.phone);
   await tx
