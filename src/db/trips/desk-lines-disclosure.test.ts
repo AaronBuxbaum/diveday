@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
@@ -148,43 +146,5 @@ describe("desk lines never reach a diver-facing read", () => {
     expect(record.rows.map((row) => row.code).filter((code) => code.startsWith("desk_"))).toEqual(
       [],
     );
-  });
-});
-
-/**
- * **No diver-facing route reaches a staff reader of the shared table.** A
- * diver page (`src/app/s/**`) or a bearer-token page (`src/app/(token)/**`)
- * that imported the catch-up's readers, the staff trail's, or the table
- * itself would be one edit away from printing a desk line to a diver.
- */
-describe("diver-facing route modules", () => {
-  const STAFF_READERS = [
-    "@/db/trips/trip-read-marks",
-    "../features/day/today-catch-up.ts",
-    "@/db/day/shop-activity",
-    "listTripActivity",
-    "pagedDiverActivity",
-    "activityEventsAllAudiences",
-  ];
-
-  function filesUnder(dir: string): string[] {
-    return readdirSync(dir).flatMap((name) => {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) return filesUnder(path);
-      return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-    });
-  }
-
-  it("import no staff reader of activity_events", () => {
-    const root = join(process.cwd(), "src", "app");
-    const files = [...filesUnder(join(root, "s")), ...filesUnder(join(root, "(token)"))];
-    expect(files.length).toBeGreaterThan(0);
-    const offenders = files.flatMap((file) => {
-      const source = readFileSync(file, "utf8");
-      return STAFF_READERS.filter((reader) => source.includes(reader)).map(
-        (reader) => `${file}: ${reader}`,
-      );
-    });
-    expect(offenders).toEqual([]);
   });
 });

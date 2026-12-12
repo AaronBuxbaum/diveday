@@ -105,10 +105,14 @@ export const RULE_FILES = {
   ],
   db: [
     "buddyTeamWrite",
+    "deskLinesStayStaff",
+    "digestBlindSession",
+    "interestBoundary",
     "eventScope",
     "markOrder",
     "personInsert",
     "removedRowsRead",
+    "schemaClock",
     "seatLock",
     "seatStatus",
     "unfilteredTable",
@@ -120,6 +124,7 @@ export const RULE_FILES = {
     "migration-graph",
   ],
   domain: [
+    "adviceNeverGates",
     "clock",
     "cookieScope",
     "departureOffset",

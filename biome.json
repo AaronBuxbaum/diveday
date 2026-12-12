@@ -707,6 +707,53 @@
       "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/digestBlindSession.grit"]
+    },
+    {
+      "includes": [
+        "src/app/s/**/*.ts",
+        "src/app/s/**/*.tsx",
+        "src/app/(token)/**/*.ts",
+        "src/app/(token)/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/deskLinesStayStaff.grit"]
+    },
+    {
+      "includes": ["src/db/schema/**/*.ts", "!src/db/schema/columns.ts", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/schemaClock.grit"]
+    },
+    {
+      "includes": [
+        "src/db/bookings/bookings/**/*.ts",
+        "src/features/bookings/seat-diver.ts",
+        "src/db/bookings/seat-locks.ts",
+        "src/db/trips/trips-queries.ts",
+        "src/db/boarding/readiness/**/*.ts",
+        "src/lib/bookings/trip-admission.ts",
+        "src/lib/boarding/readiness/**/*.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/interestBoundary.grit"]
+    },
+    {
+      "includes": [
+        "src/lib/boarding/readiness/**/*.ts",
+        "src/lib/boarding/readiness-summary.ts",
+        "src/lib/boarding/roll-call-readiness.ts",
+        "src/lib/bookings/trip-admission.ts",
+        "src/lib/bookings/trip-admission-gate.ts",
+        "src/lib/waivers/medical.ts",
+        "src/lib/public-site/referrals.ts",
+        "src/db/boarding/readiness/**/*.ts",
+        "src/db/waivers/waivers-medical.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/adviceNeverGates.grit"]
+    },
+    {
       "includes": [
         "src/app/s/**/*.ts",
         "src/app/s/**/*.tsx",

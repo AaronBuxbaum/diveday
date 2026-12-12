@@ -1,6 +1,4 @@
 import { createHash, createHmac } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/db/accounts/auth";
@@ -190,30 +188,5 @@ describe("the session APIs that cannot work over digests", () => {
       );
       expect(response.status, path).toBe(404);
     }
-  });
-
-  it("are called from no source file", () => {
-    const names = DIGEST_BLIND_SESSION_PATHS.map((path) =>
-      path.slice(1).replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
-    );
-    expect(names).toEqual([
-      "listSessions",
-      "revokeSession",
-      "revokeSessions",
-      "revokeOtherSessions",
-    ]);
-    const pattern = new RegExp(`\\.(${names.join("|")})\\b`);
-    const files = (function walk(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) return walk(full);
-        return /\.(ts|tsx|mjs)$/.test(entry.name) ? [full] : [];
-      });
-    })(path.join(process.cwd(), "src"));
-    const callers = files.filter(
-      (file) =>
-        !file.endsWith("auth-session-token.test.ts") && pattern.test(readFileSync(file, "utf8")),
-    );
-    expect(callers).toEqual([]);
   });
 });

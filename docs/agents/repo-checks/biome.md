@@ -190,3 +190,23 @@ Biome's own `suspicious/noSkippedTests` as an error: `it.skip`, `describe.skip`,
 ## visualFilter
 
 Refuses a string or template chunk carrying `?filter=` or `&filter=` in `e2e/visual*.ts`. A capture narrowed by a filter is cheap and catches less; the orders index once had 323 seeded orders, no pager and no baseline. Bound the page instead. A view that is its own state (the deleted-divers roster) takes `// biome-ignore lint/plugin/visualFilter: <why>` on the line above. Tests: `scripts/lint-rules/visualFilter.test.mjs`.
+
+## adviceNeverGates
+
+Refuses, in the modules that decide readiness, admission, roll-call readiness and medical review (`src/lib/boarding/readiness/**`, `readiness-summary.ts`, `roll-call-readiness.ts`, `trip-admission*.ts`, `src/lib/waivers/medical.ts`, `src/lib/public-site/referrals.ts`, `src/db/boarding/readiness/**`, `src/db/waivers/waivers-medical.ts`; tests excluded), any identifier or string naming the crew's medical alert (`medicalAlert`, `medical_alert`, `medical-alert`) or the decompression card reminder (`exceedsNoDecoLimits`, `needsDecompressionCardReminder`, `decompression-reminder`). Both inform the crew and never gate (H-20261023-medical-alert-for-the, H-20261017-decompression-departure-reminds-crew). It replaces two tests that read those files as text, `medical-alert-never-gates.test.ts` and `decompression-reminder.composition.test.ts`. Tests: `scripts/lint-rules/adviceNeverGates.test.mjs`.
+
+## interestBoundary
+
+Refuses, on the seat's path (`src/db/bookings/bookings/**`, `src/features/bookings/seat-diver.ts`, `src/db/bookings/seat-locks.ts`, `src/db/trips/trips-queries.ts`, both readiness folders and `src/lib/bookings/trip-admission.ts`; tests excluded), an import of an interest module (`interests`, `interest-*`, static, type-only or dynamic) and the interest tables' names (`interests`, `Interest`, `interestScope`, `interestAskedBy`). An interest reserves nothing (ADR 20261017-one-interest-with-a-scope). It replaces `booking-interests-boundary.test.ts`, which read those files as text. Tests: `scripts/lint-rules/interestBoundary.test.mjs`.
+
+## schemaClock
+
+Refuses `.defaultNow()` in `src/db/schema/**` outside `columns.ts` and tests. A column that defaults to now is `appNowTimestamp`, which keeps the database default for raw SQL and stamps a Drizzle insert with the app clock, so a row made under a pinned `DIVEDAY_CLOCK` carries that time. It replaces the source-reading case of `schema-clock-default.test.ts`; the behaviour cases stay there. Tests: `scripts/lint-rules/schemaClock.test.mjs`.
+
+## digestBlindSession
+
+Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `revokeOtherSessions` in `src` outside tests. A session token is stored as its SHA-256, so those better-auth APIs can only hand back or match the digest; the handler refuses their paths (`DIGEST_BLIND_SESSION_PATHS`, proved in `auth-session-token.test.ts`). It replaces that file's walk of `src` for the names. Tests: `scripts/lint-rules/digestBlindSession.test.mjs`.
+
+## deskLinesStayStaff
+
+Refuses, in `src/app/s/**` and `src/app/(token)/**` outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.

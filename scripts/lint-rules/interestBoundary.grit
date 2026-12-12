@@ -1,0 +1,6 @@
+language js
+
+`$name` where {
+  $name <: r"^(?:interests|Interest|interestScope|interestAskedBy|[\"'`](?:[^\"'`\n]*/)?(?:interests|interest-[a-z-]+)(?:\.ts)?[\"'`])$",
+  register_diagnostic(span=$name, message="interestBoundary: the code that sells, moves and gates a seat never imports an interest module or names an interest table (ADR 20261017-one-interest-with-a-scope). An interest reserves nothing; a wait list or an offer that reached this path could start deciding who boards. Read the interest beside the booking, in the page's reader, not on the seat's path.", severity="error")
+}
