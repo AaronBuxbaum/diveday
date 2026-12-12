@@ -103,7 +103,7 @@ async function readTodayFirstWave({
     shop.isDemo ? null : shopStripeAccountForRender(db, shop.id),
     shop.isDemo ? null : shopFirstBooking(db, shop.id, now),
     seasonScale(db, shop.id, shop.timezone, seasonStartInstant(now, shop.timezone, season), now),
-    orientationRole === null ? true : isOrientationDismissed(db, personId),
+    orientationRole === null ? true : isOrientationDismissed(db, { shopId: shop.id, personId }),
     // The setup checklist's own reads, beside the rest rather than in a wave of their own: it
     // stands until every step is done or the owner hides it (desk-ops-01), so most new shops
     // ask it on every visit for a while. A demo shop and a shop that hid it never do.

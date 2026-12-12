@@ -103,7 +103,7 @@ export const startTipAction = defineTokenAction({
     { byIp: RATE_LIMITS.tipStart, byBooking: RATE_LIMITS.tipStart },
     "tip=error",
   ),
-  run: async ({ bookingId, back }, _input, { form }) => {
+  run: async ({ shopId, bookingId, back }, _input, { form }) => {
     // A typed "Other" amount wins over a preset radio when both are present —
     // the two fields are named separately (rather than sharing "amount") so a
     // custom value can never be shadowed by whichever preset happens to be
@@ -124,7 +124,7 @@ export const startTipAction = defineTokenAction({
     // 20260731-shop-currency). The currency comes from the booking, never from
     // the form. `startTipCheckout` re-derives and re-checks both, so a caller
     // that skipped this can't push an out-of-bounds amount through.
-    const currency = await getTipCurrencyForBooking(db, bookingId);
+    const currency = await getTipCurrencyForBooking(db, { shopId, bookingId });
     if (!currency) return go(`${back}?tip=error`);
     // "12,5" is twelve and a half in a Spanish-speaking diver's keyboard; the
     // forgiving reader takes either separator and refuses anything else.
@@ -140,6 +140,7 @@ export const startTipAction = defineTokenAction({
 
     const t = diverTranslator(await requestLocale());
     const outcome = await startTipCheckout(db, {
+      shopId,
       bookingId,
       amountCents,
       successUrl: `${origin}${back}?tip=paid`,
@@ -170,17 +171,15 @@ export const submitReviewAction = defineTokenAction({
     { byIp: RATE_LIMITS.reviewSubmitByIp, byBooking: RATE_LIMITS.reviewSubmitByToken },
     "review=error",
   ),
-  run: async ({ bookingId, back }, _input, { form }) => {
+  run: async ({ shopId, bookingId, back }, _input, { form }) => {
     const review = parseForm(reviewForm, form);
     if (!review.ok) return go(`${back}?review=error`);
     const rating = parseReviewRating(review.data.rating ?? null);
     if (rating === null) return go(`${back}?review=error`);
     if (!(await isRecapOpen(await getDb(), bookingId))) return go(`${back}?review=did_not_dive`);
 
-    // Same first-hand signal as the photo upload above (docs ADR
-    // 20260731-per-person-notification-locale) — the diver wrote this review
-    // themselves, on their own device, through their own link.
     await recordDiverOwnLocaleForBooking(await getDb(), {
+      shopId,
       bookingId,
       locale: await requestFirstHandLocale(),
     });
@@ -227,7 +226,7 @@ export const submitRecapPulseAction = defineTokenAction({
     { byIp: RATE_LIMITS.recapPulseByIp, byBooking: RATE_LIMITS.recapPulseByToken },
     "pulse=error",
   ),
-  run: async ({ bookingId, back }, _input, { form }) => {
+  run: async ({ shopId, bookingId, back }, _input, { form }) => {
     // Narrowed against the enum here and again in the writer; anything else the
     // form carries is dropped rather than refused, so a stale tab posting a
     // retired code still saves the codes it got right.
@@ -235,10 +234,8 @@ export const submitRecapPulseAction = defineTokenAction({
     const noteParse = parseForm(pulseNoteForm, form);
     if (!(await isRecapOpen(await getDb(), bookingId))) return go(`${back}?pulse=error`);
 
-    // Same first-hand signal the review and the photo upload record (docs ADR
-    // 20260731-per-person-notification-locale) — this diver, their own device,
-    // their own link.
     await recordDiverOwnLocaleForBooking(await getDb(), {
+      shopId,
       bookingId,
       locale: await requestFirstHandLocale(),
     });

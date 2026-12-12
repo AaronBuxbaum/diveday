@@ -137,7 +137,10 @@ export async function strandedMoveOffer(
     const capacity = await sellableCapacity(db, target);
     if (seatRefusal(seat.participantType, { ...target, capacity }, held)) continue;
     if (target.courseId && isDiver(seat.participantType)) {
-      const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, id);
+      const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, {
+        shopId,
+        tripId: id,
+      });
       if (instructorCount === 0) continue;
       const seatCap = courseSeatCapacity(
         courseSession(course, target.diveMode),

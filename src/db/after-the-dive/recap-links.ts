@@ -12,24 +12,34 @@ import { signRecapToken, verifyRecapToken } from "@/lib/after-the-dive/recap-lin
  * `verifyRecapToken` alone.
  */
 export async function openRecapLink(db: DbExecutor, token: string): Promise<string | null> {
+  return (await openRecapSeat(db, token))?.bookingId ?? null;
+}
+
+export async function openRecapSeat(
+  db: DbExecutor,
+  token: string,
+): Promise<{ shopId: string; bookingId: string } | null> {
   const claim = verifyRecapToken(token);
   if (!claim) return null;
   const [booking] = await db
-    .select({ id: bookings.id })
+    .select({ shopId: bookings.shopId, bookingId: bookings.id })
     .from(bookings)
     .where(and(eq(bookings.id, claim.bookingId), eq(bookings.recapLinkEpoch, claim.epoch)))
     .limit(1);
-  return booking?.id ?? null;
+  return booking ?? null;
 }
 
 /** A recap token for the booking at its current epoch, or null for no such booking. */
-export async function recapTokenFor(db: DbExecutor, bookingId: string): Promise<string | null> {
+export async function recapTokenFor(
+  db: DbExecutor,
+  seat: { shopId: string; bookingId: string },
+): Promise<string | null> {
   const [booking] = await db
     .select({ epoch: bookings.recapLinkEpoch })
     .from(bookings)
-    .where(eq(bookings.id, bookingId))
+    .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId)))
     .limit(1);
-  return booking ? signRecapToken(bookingId, booking.epoch) : null;
+  return booking ? signRecapToken(seat.bookingId, booking.epoch) : null;
 }
 
 /**

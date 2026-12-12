@@ -1,12 +1,16 @@
 import { z } from "zod";
-import { openRecapLink } from "@/db/after-the-dive/recap-links";
+import { openRecapSeat } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
 import { go, type TokenDoor } from "@/features/platform/token-action";
 import { checkRateLimit, type RateLimitConfig, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 
 /** What a recap action runs with: the booking the link names, and the recap page. */
-export type RecapOpened = { readonly bookingId: string; readonly back: string };
+export type RecapOpened = {
+  readonly shopId: string;
+  readonly bookingId: string;
+  readonly back: string;
+};
 
 /**
  * The recap link's door, one per act: the act's per-IP budget before the token
@@ -29,15 +33,16 @@ export function recapDoor(
       if (!(await checkRateLimit(rateLimitKey(`recap-${act}-ip`, ip), limits.byIp)).allowed) {
         return closed;
       }
-      const bookingId = await openRecapLink(await getDb(), token);
-      if (!bookingId) return closed;
+      const seat = await openRecapSeat(await getDb(), token);
+      if (!seat) return closed;
+      const { shopId, bookingId } = seat;
       if (
         !(await checkRateLimit(rateLimitKey(`recap-${act}-booking`, bookingId), limits.byBooking))
           .allowed
       ) {
         return closed;
       }
-      return { ok: true, opened: { bookingId, back } };
+      return { ok: true, opened: { shopId, bookingId, back } };
     },
   };
 }

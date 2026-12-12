@@ -10,6 +10,7 @@ import {
   trips,
 } from "@/db/schema";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { onShopTrip, type ShopTrip } from "@/db/trips/trip-of-shop";
 import {
   effectiveRollCallKey,
   foldEffectiveRollCallEvidence,
@@ -489,11 +490,11 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
 }
 
 /** Unknown historical meeting days are never reconstructed from a device clock. */
-export async function causalMeetingDay(db: DbExecutor, tripId: string, captured?: number) {
+export async function causalMeetingDay(db: DbExecutor, trip: ShopTrip, captured?: number) {
   const [days] = await db
     .select({ n: count() })
     .from(tripScheduleDays)
-    .where(eq(tripScheduleDays.tripId, tripId));
+    .where(onShopTrip(tripScheduleDays.tripId, trip));
   const total = Math.max(days?.n ?? 0, 1);
   return captured !== undefined && Number.isInteger(captured) && captured >= 0 && captured < total
     ? captured
@@ -522,7 +523,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
-  const fallbackDay = await causalMeetingDay(db, subject.tripId);
+  const fallbackDay = await causalMeetingDay(db, subject);
   const rows = (
     await effectiveCausalRowsForDb(
       db,
@@ -554,7 +555,6 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
     const latest = group.reduce((a, b) => (a.seq > b.seq ? a : b));
     const projection = projections.get(effectiveRollCallKey("current", subject.checkpoint, day));
     if (!projection) throw new Error("roll-call projection missing");
-    // Retain original intent before changing a previously uninitialized row.
     await db
       .update(rollCallEventsBothSubjects)
       .set({
@@ -787,7 +787,7 @@ export async function causalRetractionTarget(
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
-  const fallbackDay = await causalMeetingDay(db, subject.tripId);
+  const fallbackDay = await causalMeetingDay(db, subject);
   const rows = (
     await effectiveCausalRowsForDb(
       db,
@@ -805,8 +805,8 @@ export async function causalRetractionTarget(
       !input.observedEvidenceIds.includes(canonicalRollCallEvidenceId(target)))
   )
     return undefined;
-  const observerDay = await causalMeetingDay(db, subject.tripId, input.meetingDay);
-  const targetDay = target.meetingDay ?? (await causalMeetingDay(db, subject.tripId));
+  const observerDay = await causalMeetingDay(db, subject, input.meetingDay);
+  const targetDay = target.meetingDay ?? (await causalMeetingDay(db, subject));
   if (
     input.observedEvidenceIds !== undefined &&
     !causalScopeAllowsObservation(
@@ -889,8 +889,8 @@ export async function prepareCausalRollCall(
 ) {
   const id = input.eventId ?? crypto.randomUUID();
   const identity = canonicalRollCallEvidenceId({ id, clientEventId: input.clientEventId });
-  const day = await causalMeetingDay(db, subject.tripId, input.meetingDay);
-  const fallbackDay = await causalMeetingDay(db, subject.tripId);
+  const day = await causalMeetingDay(db, subject, input.meetingDay);
+  const fallbackDay = await causalMeetingDay(db, subject);
   const loaded = await db
     .select()
     .from(rollCallEventsBothSubjects)

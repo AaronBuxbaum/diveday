@@ -46,7 +46,7 @@ export async function seedRollCallEvidence(
       const kind = value.subjectKind ?? "seat";
       const checkpoint = value.checkpoint ?? "departure";
       const eventId = value.id ?? crypto.randomUUID();
-      const day = await causalMeetingDay(tx, value.tripId, value.meetingDay ?? undefined);
+      const day = await causalMeetingDay(tx, value, value.meetingDay ?? undefined);
       // The same lock order as real writers; bad fixture FKs still fail in SQL.
       await tx
         .select({ id: tripsWithDeleted.id })

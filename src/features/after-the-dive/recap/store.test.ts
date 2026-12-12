@@ -93,11 +93,6 @@ describe("getRecapPageData", () => {
   });
 
   it("returns null for a no-show — a no-show never dived, same as a canceled booking (Codex finding)", async () => {
-    // The narrower fix (hide canTip/reviewUrl only) still let the page show
-    // "here's what you dived" content and a diver-facing recap email to
-    // someone staff marked as not having shown up. Gating the whole loader
-    // the same way a cancelled booking is gated closes that — and takes
-    // canTip/reviewUrl down with it, since there's no data at all now.
     const { db, shop, bookingId } = await recapContext();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     await setShopStripeAccountStatus(db, "acct_test", {
@@ -344,6 +339,7 @@ async function pendingTipContext() {
   const started = await startTipCheckout(
     ctx.db,
     {
+      shopId: ctx.shop.id,
       bookingId: ctx.bookingId,
       amountCents: 1000,
       successUrl: "https://diveday.example/recap/tok?tip=paid",

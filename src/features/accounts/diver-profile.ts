@@ -139,7 +139,7 @@ export async function openOwnTrip(
     .limit(1);
   if (!own) return null;
   if (own.startsAt <= now) {
-    const recapToken = await recapTokenFor(db, input.bookingId);
+    const recapToken = await recapTokenFor(db, input);
     return recapToken ? `/recap/${recapToken}` : null;
   }
   const issued = await issueBookingCapability(db, {

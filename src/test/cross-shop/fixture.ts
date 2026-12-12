@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
@@ -294,6 +295,13 @@ async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unkn
     blowoutDiverId: await any("trip_blowout_divers"),
     reservationId: await any("gear_reservations"),
     waiverRecordId: await any("waiver_records"),
+    noteId: await any("internal_notes"),
+    promoId: await any("deals"),
+    checkoutId: await any("booking_checkouts"),
+    messageId: await any("inbound_messages"),
+    credentialId: await any("staff_credentials"),
+    itemId: await any("pre_departure_checklist_items"),
+    blockId: await any("crew_availability_blocks"),
     templateId: await any("waiver_templates"),
     toTripId: tripIds[1],
     toPersonId: personIds[1],
@@ -351,6 +359,10 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     createdByPersonId: owner.person_id,
     calledByPersonId: owner.person_id,
     sentByPersonId: owner.person_id,
+    reviewedByPersonId: owner.person_id,
+    issuedByPersonId: owner.person_id,
+    releasedByPersonId: owner.person_id,
+    byPersonId: owner.person_id,
     userAccountId: owner.account_id ?? undefined,
     now: nowDate(),
     asOf: nowDate(),
@@ -378,6 +390,11 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     sentAt: nowDate(),
     // A shop-scoped link's kind: the dock board display is the one a shop holds.
     purpose: "dock_board",
+    reviewedAt: nowDate(),
+    todayLocal: calendarDateInTimezone(nowDate(), shop.timezone),
+    locale: "es-ES",
+    startsAt: new Date(nowDate().getTime() + 30 * 86_400_000),
+    endsAt: new Date(nowDate().getTime() + 30 * 86_400_000 + 4 * 3_600_000),
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -545,4 +562,20 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "url",
   "sentAt",
   "purpose",
+  "noteId",
+  "promoId",
+  "checkoutId",
+  "reviewedAt",
+  "todayLocal",
+  "locale",
+  "startsAt",
+  "endsAt",
+  "messageId",
+  "credentialId",
+  "itemId",
+  "blockId",
+  "reviewedByPersonId",
+  "issuedByPersonId",
+  "releasedByPersonId",
+  "byPersonId",
 ]);

@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
+import { onShopTrip, type ShopTrip } from "@/db/trips/trip-of-shop";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
@@ -64,7 +65,7 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
  */
 export async function tripCourseCrewCounts(
   tx: DbExecutor,
-  tripId: string,
+  trip: ShopTrip,
 ): Promise<{ instructorCount: number; assistantCount: number }> {
   // Every assignment, not only those whose holder has an in-water role: the
   // per-trip role is read off the assignment row, so a `left join` keeps a
@@ -77,7 +78,7 @@ export async function tripCourseCrewCounts(
     })
     .from(tripAssignments)
     .leftJoin(personRoles, eq(personRoles.personId, tripAssignments.personId))
-    .where(eq(tripAssignments.tripId, tripId));
+    .where(onShopTrip(tripAssignments.tripId, trip));
   return countInWaterCrew(groupCrewAssignments(crew));
 }
 
@@ -142,7 +143,7 @@ export async function readCourseSession(
   if (!course) return NO_COURSE_SESSION;
   return {
     course: { ...course, poolSession: trip.diveMode === "pool" },
-    crew: await tripCourseCrewCounts(tx, trip.id),
+    crew: await tripCourseCrewCounts(tx, { shopId: trip.shopId, tripId: trip.id }),
   };
 }
 

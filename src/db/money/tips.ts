@@ -33,6 +33,7 @@ import { canAcceptPayments, getShopCurrency, getShopStripeAccount } from "./stri
 import { checkoutProviderFromEnvironment } from "./stripe-providers";
 
 export type StartTipInput = {
+  shopId: string;
   bookingId: string;
   /** An integer count of the shop currency's minor unit — see `tipBoundsCents`. */
   amountCents: number;
@@ -115,13 +116,13 @@ export function tipPresetsMajor(currency: string): number[] {
  */
 export async function getTipCurrencyForBooking(
   db: DbExecutor,
-  bookingId: string,
+  seat: { shopId: string; bookingId: string },
 ): Promise<ShopCurrency | null> {
   const [row] = await db
     .select({ currency: shops.currency })
     .from(bookings)
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(eq(bookings.id, bookingId))
+    .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId)))
     .limit(1);
   return row ? toShopCurrency(row.currency) : null;
 }
@@ -132,12 +133,6 @@ export async function getTipCurrencyForBooking(
  * 100% to the shop (no platform fee, no crew-level split; docs ADR
  * 20260726-post-trip-tipping). A separate table/flow from `startBookingCheckout`
  * on purpose: a tip never touches the booking-payment gate.
- *
- * `shopId` is deliberately not a caller-supplied input — the recap flow's
- * only credential is a signed token that resolves to a `bookingId`
- * (`openRecapLink`), so shop identity is derived from that booking here,
- * the same "never trust a client-supplied tenant id" rule the booking
- * capability system already follows.
  */
 export async function startTipCheckout(
   db: AppDb,
@@ -155,7 +150,7 @@ export async function startTipCheckout(
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(eq(bookings.id, input.bookingId))
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   // A no-show never dived — no tip is owed for a crew that didn't take them
   // out. Checked here too, not just at the recap page's canTip gate, so a

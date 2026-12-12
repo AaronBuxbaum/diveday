@@ -1182,7 +1182,7 @@ async function updateTripRecord(
         });
       }
     }
-    if (drafts) await replaceTripDives(tx, tripId, drafts);
+    if (drafts) await replaceTripDives(tx, shopId, tripId, drafts);
     // The diver's "What changed" says the day's sites moved, in
     // this transaction, so the ledger never disagrees with the dives it names.
     if (startMoved || sitesMoved) {
