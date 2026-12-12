@@ -9,19 +9,16 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
-import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
-import type { NoticeTone } from "@/components/ui/tone";
-import { type GearItemDetail, getGearItemDetail } from "@/db/gear/gear";
+import { getGearItemDetail } from "@/db/gear/gear";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   gearItemKindLabel,
   gearPhaseLabel,
   gearReturnOutcomeLabel,
-  gearServiceKindLabel,
   gearServiceStateText,
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
-import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { gearServiceState, reservationPhase } from "@/lib/gear/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
@@ -35,53 +32,11 @@ import {
 } from "../actions";
 import { GearItemNotes, NoteDoor } from "./_components/GearItemNotes";
 import { aboardText, gearUnitHull } from "./_components/KindFacts";
+import { ServiceCard } from "./_components/ServiceCard";
 import { ServiceLogDoor } from "./_components/ServiceLogDoor";
 import { DeleteUnitFoot } from "./_components/UnitStatus";
 import { UnitSummary } from "./_components/UnitSummary";
-
-const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
-  updated: { tone: "success", key: "gear.notice.updated" },
-  "service-logged": { tone: "success", key: "gear.notice.serviceLogged" },
-  released: { tone: "success", key: "gear.notice.released" },
-  returned: { tone: "success", key: "gear.notice.returned" },
-  "checked-out": { tone: "success", key: "gear.notice.checkedOut" },
-  "already-returned": { tone: "warning", key: "gear.notice.alreadyReturned" },
-  "already-checked-out": { tone: "warning", key: "gear.notice.alreadyCheckedOut" },
-  "not-found": { tone: "danger", key: "gear.notice.notFound" },
-  // The refused delete. It renders beside the Delete control naming the
-  // reservation that holds the unit; this banner is the fallback for the race
-  // where that reservation was closed between the refusal and this render.
-  "unit-held": { tone: "danger", key: "gear.notice.unitHeld" },
-  invalid: { tone: "danger", key: "gear.notice.invalid" },
-  "empty-label": { tone: "danger", key: "gear.notice.emptyLabel" },
-  "duplicate-label": { tone: "danger", key: "gear.notice.duplicateLabel" },
-  "invalid-date": { tone: "danger", key: "gear.notice.invalidDate" },
-  "due-not-after-service": { tone: "danger", key: "gear.notice.dueNotAfterService" },
-  "invalid-dives": { tone: "danger", key: "gear.notice.invalidDives" },
-  "dives-need-a-date": { tone: "danger", key: "gear.notice.divesNeedADate" },
-};
-
-/**
- * **Which door a `?notice=` re-opens.**
- *
- * The three forms on this page open on request now, and a save redirects, so the form that earned
- * an outcome has to come back standing — otherwise a refused date is a banner at the top of the
- * page over a shut box the staffer has to find again. The banner still carries the words in every
- * case; this only decides which form is on screen beneath it.
- *
- * `service-logged` opens both the service door and the notes door because one
- * action (`recordGearServiceAction`) writes both, and the notice cannot say
- * which — the alternative is a second success code that means the same thing.
- */
-const SERVICE_NOTICES = new Set([
-  "service-logged",
-  "invalid-date",
-  "due-not-after-service",
-  "invalid-dives",
-  "dives-need-a-date",
-]);
-/** A refused details save brings the form back standing, with the words. */
-const DETAILS_REFUSALS = new Set(["empty-label", "duplicate-label"]);
+import { DETAILS_REFUSALS, NOTICES, SERVICE_NOTICES } from "./_components/unit-notices";
 
 // See the register page's copy of this comment (ADR 20260804-instant-navigation).
 export const instant = true;
@@ -439,139 +394,5 @@ export default async function GearUnitPage({
         {deletedAt ? null : <DeleteUnitFoot item={item} held={held} t={t} />}
       </div>
     </StaffPage>
-  );
-}
-
-/**
- * The unit's clocks and the form that winds them. Logging the work is this
- * page's most frequent act, so its submit is the page's one primary control.
- */
-function ServiceCard({
-  item,
-  clocks,
-  history,
-  t,
-  locale,
-  todayLocal,
-  readOnly,
-  formOpen,
-}: {
-  item: GearItemDetail["item"];
-  clocks: GearItemDetail["clocks"];
-  history: GearItemDetail["history"];
-  t: StaffTranslator;
-  locale: string;
-  todayLocal: string;
-  /**
-   * The unit is deleted: the clocks and the paper trail stay — they are what
-   * the record is for — and the form that winds them goes. So does the urgency
-   * line, which is an instruction to act on a unit that is off the wall.
-   */
-  readOnly: boolean;
-  /** A save or a refusal from this form landed back here — bring it back standing. */
-  formOpen: boolean;
-}) {
-  return (
-    <SectionCard id="service" padding="lg" title={t("gear.unit.service.title")}>
-      {clocks.length > 0 ? (
-        <ul className="mb-6 flex flex-col gap-1.5">
-          {clocks.map((clock) => (
-            <li key={clock.kind} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-medium">{gearServiceKindLabel(t, clock.kind)}</span>
-              <span className="text-muted">
-                {clock.nextDueOn
-                  ? t("gear.unit.service.clock", {
-                      servicedOn: formatCalendarDate(clock.servicedOn, locale),
-                      dueOn: formatCalendarDate(clock.nextDueOn, locale),
-                    })
-                  : t("gear.unit.service.clockNoDue", {
-                      servicedOn: formatCalendarDate(clock.servicedOn, locale),
-                    })}
-              </span>
-              {/* The second interval, and the count it is being read against.
-                  "At least" is the whole claim: the count rides the rentals the
-                  shop wrote down, so a unit handed over on a handshake is not
-                  in it. */}
-              {clock.nextDueDives ? (
-                <span className="text-muted">
-                  {t("gear.unit.service.diveClock", {
-                    since: clock.divesSince ?? 0,
-                    due: clock.nextDueDives,
-                  })}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : readOnly ? null : (
-        <p className="mb-6 text-sm text-muted">{t("gear.unit.service.noClocks")}</p>
-      )}
-
-      {/* **The clocks are the card; the log form opens on request.** Five
-          fields standing open under the two facts a technician came to read
-          made the section a form with a heading rather than a record — and
-          logging bench work is a thing that happens the day the work is done,
-          not every time somebody looks the unit up. The submit inside stays
-          primary: it is still this page's most frequent act, and behind a door
-          it shouts at nobody at rest. */}
-      {readOnly ? null : (
-        <ServiceLogDoor item={item} t={t} todayLocal={todayLocal} formOpen={formOpen} />
-      )}
-
-      {/* The paper trail rides the card whose clocks it explains, folded —
-          the newest event of each kind is already the list above, so at rest
-          the history would only repeat it (principle 9). */}
-      {history.length > 0 ? (
-        // Open on a deleted unit: the history is the whole reason that record
-        // is reachable, so folding it would hide what the reader came for.
-        //
-        // Its door is drawn as the log door above it is, caret and all: a
-        // flex summary drops the browser's marker, and a bare label was the
-        // one disclosure on the card that did not say it opened (K-302).
-        <details open={readOnly} className="group mt-6 border-t border-border pt-4">
-          <summary
-            className={buttonClass({
-              variant: "link",
-              size: "sm",
-              flush: true,
-              className: "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-            })}
-          >
-            {t("gear.unit.history.title", { count: history.length })}
-            <DisclosureCaret direction="down" className="group-open:rotate-180" />
-          </summary>
-          {/* `first:pt-0 last:pb-0`: the rules go between entries, and the
-              card's padding is the room at its foot, so a lone entry is not
-              41px from the summary above and from the card's edge (K-432). */}
-          <ul className="mt-2 divide-y divide-border">
-            {history.map((event) => (
-              <li key={event.id} className="py-3 first:pt-0 last:pb-0">
-                <p className="text-sm">
-                  <span className="font-medium">{gearServiceKindLabel(t, event.kind)}</span>
-                  <span className="text-muted">
-                    {" · "}
-                    {formatCalendarDate(event.servicedOn, locale)}
-                  </span>
-                  {event.nextDueOn ? (
-                    <span className="text-muted">
-                      {" · "}
-                      {t("gear.unit.history.nextDue", {
-                        dueOn: formatCalendarDate(event.nextDueOn, locale),
-                      })}
-                    </span>
-                  ) : null}
-                </p>
-                {event.note ? <p className="mt-0.5 text-sm text-muted">{event.note}</p> : null}
-                {event.recordedByName ? (
-                  <p className="mt-0.5 text-xs text-muted">
-                    {t("gear.unit.history.recordedBy", { name: event.recordedByName })}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </SectionCard>
   );
 }
