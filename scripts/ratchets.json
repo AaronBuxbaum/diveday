@@ -652,6 +652,12 @@
         "files": {
           "src/app/shop/[shopSlug]/orders/page.tsx": "422 -> 426"
         }
+      },
+      {
+        "why": "staffPage declarations: a converted staff page's body moves from page.tsx to page-body.tsx, which the page half now measures; no code added",
+        "files": {
+          "src/app/shop/[shopSlug]/settings/team/page-body.tsx": "0 -> 487"
+        }
       }
     ],
     "src/app/(token)/ready/[token]/page.tsx": 513,
@@ -659,9 +665,11 @@
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
     "src/app/shop/[shopSlug]/orders/page.tsx": 426,
     "src/app/shop/[shopSlug]/page.tsx": 556,
-    "src/app/shop/[shopSlug]/promos/page.tsx": 403,
-    "src/app/shop/[shopSlug]/reports/page.tsx": 404,
-    "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
+    "src/app/shop/[shopSlug]/settings/team/page-body.tsx": 487
+  },
+  "staff-page-declarations": {
+    "//": "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
+    "src/app/shop": 24
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",

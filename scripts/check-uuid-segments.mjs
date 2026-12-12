@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { pageRoutes } from "./source-tree.mjs";
+import { declaredUuids } from "./staff-page-declaration.mjs";
 
 /**
  * Every dynamic route segment that names a database row -- `[id]`, `[tripId]`,
@@ -54,8 +55,10 @@ for (const { page: file, segments: routeSegments } of await pageRoutes(ROOT, APP
   if (segments.length === 0) continue;
 
   const contents = await readFile(path.join(ROOT, file), "utf8");
+  const declared = declaredUuids(contents);
   for (const segment of segments) {
     const param = segment.slice(1, -1);
+    if (declared.includes(param)) continue;
     const locals = [...localNamesFor(contents, param)];
     const guarded = locals.some((local) =>
       new RegExp(`uuidParam\\(\\s*${local}\\s*\\)`).test(contents),
@@ -71,7 +74,7 @@ for (const { page: file, segments: routeSegments } of await pageRoutes(ROOT, APP
 if (violations.length > 0) {
   console.error(`Unguarded uuid path segments:\n${violations.map((v) => `- ${v}`).join("\n")}`);
   console.error(
-    "Add `if (!uuidParam(<segment>)) notFound();` above the page's first database read. Comparing a non-uuid literal against a `uuid` column raises in Postgres, so without it a mistyped URL is a 500 where the page's own notFound() belongs.",
+    "Name the segment in the page's `staffPage(Body, { uuids: [...] })` declaration, or add `if (!uuidParam(<segment>)) notFound();` above the page's first database read. Comparing a non-uuid literal against a `uuid` column raises in Postgres, so without it a mistyped URL is a 500 where the page's own notFound() belongs.",
   );
   console.error(
     "A `generateMetadata` in the same file runs its own read and needs its own guard -- it cannot call notFound(), so it returns the fallback metadata instead.",

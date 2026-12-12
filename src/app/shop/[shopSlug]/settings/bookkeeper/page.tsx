@@ -1,28 +1,12 @@
 import { canPersonExportShopData } from "@/db/export";
-import { requireShopSurface } from "@/features/accounts/session";
-import { requestLocale } from "@/i18n/request";
-import { staffTranslator } from "@/i18n/staff-messages";
-import { MonthEndSection } from "../../reports/_components/MonthEndSection";
-import { SettingsEditorPage } from "../_components/SettingsEditorPage";
+import { staffPage } from "../../_components/declare-staff-page";
+import { BookkeeperSettingsPageBody } from "./page-body";
 
 export const instant = true;
+
 export const metadata = { title: "Bookkeeper’s email — DiveDay" };
 
-export default async function BookkeeperSettingsPage({
-  params,
-}: {
-  params: Promise<{ shopSlug: string }>;
-}) {
-  const { shopSlug } = await params;
-  const { shop } = await requireShopSurface(shopSlug, {
-    allow: canPersonExportShopData,
-    refusal: { notice: "settings-not-authorized" },
-  });
-  const locale = await requestLocale(shop.defaultLocale);
-  const t = staffTranslator(locale);
-  return (
-    <SettingsEditorPage t={t} title={t("reports.bookkeeper.label")} banner={undefined}>
-      <MonthEndSection locale={locale} timeZone={shop.timezone} t={t} />
-    </SettingsEditorPage>
-  );
-}
+export default staffPage(BookkeeperSettingsPageBody, {
+  allow: canPersonExportShopData,
+  refusal: { notice: "settings-not-authorized" },
+});

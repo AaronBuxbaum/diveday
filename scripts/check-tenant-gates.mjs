@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { declaredBody } from "./staff-page-declaration.mjs";
 
 /**
  * **Every staff page asks whether the slug in the URL is its reader's own shop**, by calling
@@ -23,7 +24,8 @@ export function stripComments(source) {
 }
 
 export function asksTheGate(source) {
-  return GATE.test(stripComments(source));
+  const code = stripComments(source);
+  return GATE.test(code) || declaredBody(code) !== null;
 }
 
 /**

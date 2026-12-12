@@ -21,8 +21,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   Biome rule `staffDestination`.
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
-- **A staff page opens with** `requireShopSurface` (`src/features/accounts/session.ts`); every refusal throws, a
-  cross-tenant miss is `notFound()` (`src/features/accounts/session.test.ts`).
+- **A staff page is a declaration**, `export default staffPage(Body, { allow, refusal, uuids })`,
+  its body in `./page-body.tsx` (`check:page-length`); `requireShopSurface` throws every refusal.
 - **A retired staff URL is deleted, not redirected** (H-20260815-no-legacy); the full rule is in
   [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
