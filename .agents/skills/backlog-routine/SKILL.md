@@ -66,6 +66,9 @@ or URL>" <yes|no: reversible>` appends a row to `.agent-out/decisions/<branch>.t
 Done, filed, or handed over — never an intention (AGENTS.md's rule about queues that live in a
 message).
 
+- **Open the closing message with "Waiting on Aaron"**: "nothing", or one bullet per call with
+  its Pick:, Evidence: and Risk:, in plain words (the Stop hook refuses a hash, a path or code
+  there).
 - **You cannot merge.** `gh pr merge` is blocked by the permission classifier. Name the PRs that are
   ready and stop; do not work around it.
 - **Ask GitHub what is open at the moment you write it down, never your own memory of opening it.**
