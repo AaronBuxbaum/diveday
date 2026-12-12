@@ -64,7 +64,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A text field says which it is**: native `required` (draws `*`) or `hint="(optional)"`, never
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
 - **A form's outcome** (`FormStatus`) is routed by
-  `noticeForForm`, brought on screen by `StatusInView` (held: scroll-preservation).
+  `noticeForForm`, brought on screen by `StatusInView`.
 - **A new page ships with `loading.tsx` and `export const instant = true`; no `await` above
   `{children}` in a layout** (held: loading-skeletons) and `next build`.
 - **Copy comes from a message bundle, in every locale at once**: `pnpm check:copy`,

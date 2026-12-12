@@ -45,8 +45,14 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/db/after-the-dive/recap-links", () => ({
-  recapTokenFor: vi.fn(async (_db: unknown, bookingId: string) => `recap-for-${bookingId}`),
-  openRecapLink: vi.fn(async (_db: unknown, token: string) => token.replace(/^recap-for-/, "")),
+  recapTokenFor: vi.fn(
+    async (_db: unknown, seat: { shopId: string; bookingId: string }) =>
+      `recap-for-${seat.bookingId}`,
+  ),
+  openRecapSeat: vi.fn(async (_db: unknown, token: string) => ({
+    shopId: "shop-1",
+    bookingId: token.replace(/^recap-for-/, ""),
+  })),
 }));
 const contextFor = vi.fn();
 vi.mock("./action-helpers", () => ({
@@ -66,7 +72,7 @@ function context(identityHeld: boolean, delivered = true) {
     ok: true,
     db: {},
     bookingId: BOOKING_ID,
-    data: { identityHeld } as unknown as ReadyPageData,
+    data: { identityHeld, shop: { id: "shop-1" } } as unknown as ReadyPageData,
     ownLocale: null,
     delivered,
   };
