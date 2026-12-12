@@ -38,6 +38,7 @@ import {
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
+import { depositAmountUnrecorded } from "@/lib/money/deposits";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { ShopOrderFilter } from "./orders";
 
@@ -348,9 +349,13 @@ export async function owedSeatsAfterSailing(
   let seats = 0;
   for (const row of rows) {
     const owed = seatBalanceOwedCentsFromJoinedRow(row);
-    if (owed === null) continue;
+    const depositOfUnknownSize = depositAmountUnrecorded({
+      status: row.paymentStatus,
+      amountCents: row.paymentAmountCents,
+    });
+    if (owed === null && !depositOfUnknownSize) continue;
     seats += 1;
-    cents += owed;
+    cents += owed ?? 0;
   }
   return { count: seats, cents };
 }
