@@ -1,5 +1,19 @@
 language js
 
+pattern reads_the_table() {
+  or {
+    `$_.from`,
+    `$_.innerJoin`,
+    `$_.leftJoin`,
+    `$_.rightJoin`,
+    `$_.fullJoin`,
+    `$_.join`,
+    `getTableColumns`,
+    `getTableName`,
+    `sameShopKey`
+  }
+}
+
 or {
   `$_.$write($table)` where {
     $write <: r"(?:insert|update|delete)",
@@ -8,8 +22,26 @@ or {
       `$_.waiverRecords`
     }
   },
+  JsCallExpression(callee=$callee, arguments=JsCallArguments(args=$args)) where {
+    $args <: some `waiverRecords`,
+    not $callee <: reads_the_table(),
+    not $callee <: `$_.$write` where { $write <: r"(?:insert|update|delete)" }
+  },
+  JsCallExpression(callee=$callee, arguments=JsCallArguments(args=$args)) where {
+    $args <: some JsObjectExpression() as $carrier where {
+      $carrier <: contains or {
+        JsPropertyObjectMember(value=`waiverRecords`),
+        JsShorthandPropertyObjectMember(name=$name) where { $name <: r"waiverRecords" }
+      }
+    },
+    not $callee <: or {
+      `$_.select`,
+      `$_.selectDistinct`,
+      `$_.for`
+    }
+  },
   `waiverRecords as $_`,
   `const $_ = waiverRecords`
 } as $hit where {
-  register_diagnostic(span=$hit, message="waiverWrite: write a waiver record through @/db/waivers/waiver-records, whose functions are named for the act (issue, sign, seal, supersede, answer a referral, erase), and import waiverRecords under its own name. A release written anywhere else can mark a referral complete or leave two live records on one seat, and the seat's boarding check reads that record.", severity="error")
+  register_diagnostic(span=$hit, message="waiverWrite: write a waiver record through @/db/waivers/waiver-records, whose functions are named for the act (issue, sign, seal, supersede, answer a referral, erase), and import waiverRecords under its own name. Hand the table only to a read (from, a join, a select, a lock, getTableColumns), never to a helper, bare or inside an object, where a write can no longer be seen. A release written anywhere else can mark a referral complete or leave two live records on one seat, and the seat's boarding check reads that record.", severity="error")
 }
