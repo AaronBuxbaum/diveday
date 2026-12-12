@@ -207,12 +207,19 @@ describe("the medical alert for the crew on the waiver", () => {
       now,
     });
     const record = await recordFor(db, token);
-    const withAlert = await tripAdmissionFor(db, shop.id, trip.id, person, false, false);
+    const withAlert = await tripAdmissionFor(db, {
+      shopId: shop.id,
+      trip,
+      person,
+      identityUnconfirmed: false,
+    });
     await db
       .update(waiverRecords)
       .set({ medicalAlert: null })
       .where(eq(waiverRecords.id, record.id));
-    expect(await tripAdmissionFor(db, shop.id, trip.id, person, false, false)).toEqual(withAlert);
+    expect(
+      await tripAdmissionFor(db, { shopId: shop.id, trip, person, identityUnconfirmed: false }),
+    ).toEqual(withAlert);
   });
 
   it("still refers a medical yes to review, alert or not", async () => {

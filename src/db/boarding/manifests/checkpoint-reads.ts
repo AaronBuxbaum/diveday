@@ -339,14 +339,13 @@ async function seatRollCallProjection(db: DbExecutor, shopId: string, tripIds: r
   for (const { event, currentDay } of rows) {
     if (
       !event.bookingId ||
-      !recountApplies(
-        projection.recount,
+      !recountApplies(projection.recount, {
         shopId,
-        event.tripId,
-        event.bookingId,
-        "after_dive_6",
-        currentDay,
-      )
+        tripId: event.tripId,
+        subjectId: event.bookingId,
+        checkpoint: "after_dive_6",
+        day: currentDay,
+      })
     )
       continue;
     const subjects = uncertain.get(event.tripId) ?? new Set<string>();

@@ -44,12 +44,11 @@ export const refundPaidAfterCloseAction = defineAction({
     const parsed = parseForm(refundForm, ctx.form);
     const checkoutId = (parsed.ok && uuidParam(parsed.data.checkoutId)) || "";
     const outcome = checkoutId
-      ? await refundPaidAfterCloseCheckout(
-          db,
-          session.user.shopId,
-          checkoutId,
-          session.user.personId,
-        )
+      ? await refundPaidAfterCloseCheckout(db, {
+          shopId: session.user.shopId,
+          checkoutId: checkoutId,
+          actorPersonId: session.user.personId,
+        })
       : ({ status: "failed" } as const);
     return land(back, NOTICE_FOR[outcome.status]);
   },

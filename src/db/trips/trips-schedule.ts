@@ -266,7 +266,7 @@ export async function moveTrip(
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
 
-    await rebindDepartureBoatSafetyTime(tx, shopId, tripId, existing.startsAt, trip.startsAt, now);
+    await rebindDepartureBoatSafetyTime(tx, { shopId, tripId, before: existing, after: trip, now });
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: trip.endsAt, now });
 
     // A boat moved to another day is a new morning at the desk: nobody it saw

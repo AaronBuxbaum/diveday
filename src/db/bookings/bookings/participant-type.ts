@@ -288,14 +288,12 @@ async function changeParticipantType(
     let certCheck: "none" | "cleared" | "overridden" = "none";
     let cleared: string[] = [];
     if (!isDiver(from) && isDiver(to)) {
-      const admission = await tripAdmissionFor(
-        tx,
+      const admission = await tripAdmissionFor(tx, {
         shopId,
-        trip.id,
-        { id: booking.personId },
-        booking.identityUnconfirmedAt !== null,
-        Boolean(trip.courseId),
-      );
+        trip,
+        person: { id: booking.personId },
+        identityUnconfirmed: booking.identityUnconfirmedAt !== null,
+      });
       if (!admission.admitted) {
         // At sea the person is already aboard, so no rail is left to catch a
         // card the override skipped: there is no

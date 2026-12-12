@@ -164,12 +164,9 @@ function currentUnknownKey(
 /** Unresolved earlier and unknown-day presence stays visible at later counts. */
 export function recountApplies(
   recount: ReadonlySet<string>,
-  shopId: string,
-  tripId: string,
-  subjectId: string,
-  checkpoint: string,
-  day: number,
+  ask: { shopId: string; tripId: string; subjectId: string; checkpoint: string; day: number },
 ): boolean {
+  const { shopId, tripId, subjectId, checkpoint, day } = ask;
   const current =
     checkpoint === "departure" ? 0 : Number(/^after_dive_(\d+)$/.exec(checkpoint)?.[1] ?? -1);
   if (current < 0) return false;
@@ -481,9 +478,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
   const kept = rows.filter(({ event, day }) => {
     const subjectId = event.bookingId ?? (event.crewPersonId ? `crew:${event.crewPersonId}` : null);
     return (
-      eligible(event) &&
-      (!subjectId ||
-        !recountApplies(recount, event.shopId, event.tripId, subjectId, event.checkpoint, day))
+      eligible(event) && (!subjectId || !recountApplies(recount, { ...event, subjectId, day }))
     );
   });
   return { rows: effectiveCausalRows(kept, () => true), recount };

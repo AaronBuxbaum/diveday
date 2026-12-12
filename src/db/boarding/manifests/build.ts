@@ -57,6 +57,7 @@ export async function getTripManifests(
   if (!trip) return null;
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
   const { causal, crewRollCalls, recount } = await manifestRollCallReads(db, shopId, tripId);
+  const onTrip = { shopId, tripId, day: causal.meetingDay };
   const [
     shop,
     roster,
@@ -413,14 +414,7 @@ export async function getTripManifests(
         ...member,
         historicalReviewRequired: historical(`crew:${member.id}`),
         ...manifestRecount(
-          recountApplies(
-            recount,
-            shopId,
-            tripId,
-            `crew:${member.id}`,
-            checkpoint,
-            causal.meetingDay,
-          ),
+          recountApplies(recount, { ...onTrip, subjectId: `crew:${member.id}`, checkpoint }),
           causalRecord(
             crewEffective.get(member.id)?.[index],
             causal.contexts.get(`crew:${member.id}/${checkpoint}`),
@@ -435,7 +429,7 @@ export async function getTripManifests(
         ...diver,
         historicalReviewRequired: historical(diver.bookingId),
         ...manifestRecount(
-          recountApplies(recount, shopId, tripId, diver.bookingId, checkpoint, causal.meetingDay),
+          recountApplies(recount, { ...onTrip, subjectId: diver.bookingId, checkpoint }),
           causalRecord(
             effectiveByBooking.get(diver.bookingId)?.[index],
             causal.contexts.get(`seat:${diver.bookingId}/${checkpoint}`),

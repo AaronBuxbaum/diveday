@@ -149,16 +149,13 @@ export async function strandedMoveOffer(
       );
       if (seatCap !== null && held.divers >= seatCap) continue;
     }
-    const admission = await tripAdmissionFor(
-      db,
+    const admission = await tripAdmissionFor(db, {
       shopId,
-      id,
-      { id: seat.personId },
-      false,
-      Boolean(target.courseId),
-      undefined,
-      seat.participantType,
-    );
+      trip: { id, courseId: target.courseId },
+      person: { id: seat.personId },
+      identityUnconfirmed: false,
+      participantType: seat.participantType,
+    });
     if (!admission.admitted) continue;
     return { tripId: id, title: target.title, startsAt: target.startsAt };
   }

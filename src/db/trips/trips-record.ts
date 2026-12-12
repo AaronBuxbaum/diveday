@@ -638,7 +638,7 @@ async function followScheduleEdit(
 ): Promise<void> {
   const { shopId, tripId, before, after, now } = input;
   if (after.startsAt.getTime() !== before.startsAt.getTime()) {
-    await rebindDepartureBoatSafetyTime(tx, shopId, tripId, before.startsAt, after.startsAt, now);
+    await rebindDepartureBoatSafetyTime(tx, input);
   }
   if (after.endsAt.getTime() !== before.endsAt.getTime()) {
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });

@@ -27,7 +27,12 @@ export async function expireGroupHoldsOnTrip(
     .orderBy(asc(bookings.id));
   let expired = 0;
   for (const seat of candidates) {
-    const outcome = await cancelBookingRow(tx, shopId, seat.id, now, undefined, true);
+    const outcome = await cancelBookingRow(tx, {
+      shopId,
+      bookingId: seat.id,
+      now,
+      expireHold: true,
+    });
     if (outcome.ok) expired++;
   }
   return expired;

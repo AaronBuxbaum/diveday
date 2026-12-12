@@ -1050,14 +1050,12 @@ export async function departureOpenToDiver(
     }
   }
 
-  const admission = await tripAdmissionFor(
-    db,
-    input.shopId,
-    trip.id,
-    { id: input.personId },
-    false,
-    Boolean(trip.courseId),
-  );
+  const admission = await tripAdmissionFor(db, {
+    shopId: input.shopId,
+    trip,
+    person: { id: input.personId },
+    identityUnconfirmed: false,
+  });
   return admission.admitted;
 }
 

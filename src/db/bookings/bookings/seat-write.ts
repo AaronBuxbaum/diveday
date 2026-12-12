@@ -362,17 +362,15 @@ export async function createBookingRecord(
   // who may get on the boat. The advisory is carried out so a caller can say
   // what the trip asks; `blowout.ts` and `seat-claims.ts` still read
   // `decideTripAdmission` as a predicate and are untouched.
-  const admission = await tripAdmissionFor(
-    tx,
-    req.shopId,
-    trip.id,
+  const admission = await tripAdmissionFor(tx, {
+    shopId: req.shopId,
+    trip,
     person,
     identityUnconfirmed,
-    Boolean(trip.courseId),
-    req.declared,
+    declared: req.declared,
     participantType,
-    gate?.tripRequirements,
-  );
+    tripRequirements: gate?.tripRequirements,
+  });
   if (!admission.admitted && !advisable(req, admission.refusal)) {
     return { ok: false, reason: "trip_prerequisite", refusal: admission.refusal };
   }

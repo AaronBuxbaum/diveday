@@ -170,7 +170,11 @@ describe("refundPaidAfterCloseCheckout", () => {
     });
 
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    const outcome = await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, owner, provider);
+    const outcome = await refundPaidAfterCloseCheckout(
+      db,
+      { shopId: shop.id, checkoutId: checkout.id, actorPersonId: owner },
+      provider,
+    );
 
     expect(outcome).toEqual({ status: "refunded", amountCents: 17_500 });
     expect(calls).toEqual([
@@ -207,7 +211,13 @@ describe("refundPaidAfterCloseCheckout", () => {
       expect.objectContaining({ actorPersonId: owner, tripId: checkout.tripId }),
     ]);
 
-    expect(await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, provider)).toEqual({
+    expect(
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        provider,
+      ),
+    ).toEqual({
       status: "not_owed",
     });
     expect(calls).toHaveLength(1);
@@ -218,9 +228,7 @@ describe("refundPaidAfterCloseCheckout", () => {
     await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
     const outcome = await refundPaidAfterCloseCheckout(
       db,
-      shop.id,
-      checkout.id,
-      ACTOR,
+      { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
       fakeCheckout({
         async refundCheckoutSession() {
           return { status: "failed" };
@@ -245,13 +253,22 @@ describe("refundPaidAfterCloseCheckout", () => {
       });
 
     expect(
-      await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, provider("unanswered")),
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        provider("unanswered"),
+      ),
     ).toEqual({ status: "needs_reconciliation" });
     // Past the stale horizon, from a staffer who read the first as a failure.
     expect(
-      await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, provider("refunded"), {
-        staleBefore: await dbNowPlus(db, 1_000),
-      }),
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        provider("refunded"),
+        {
+          staleBefore: await dbNowPlus(db, 1_000),
+        },
+      ),
     ).toEqual({ status: "needs_reconciliation" });
     expect(calls).toBe(1);
     expect((await row(db, checkout.id))?.refundedCents).toBe(0);
@@ -260,7 +277,11 @@ describe("refundPaidAfterCloseCheckout", () => {
   it("refuses a checkout that was never paid after closing", async () => {
     const { db, shop, checkout } = await closedCheckout();
     expect(
-      await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, fakeCheckout()),
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        fakeCheckout(),
+      ),
     ).toEqual({
       status: "not_owed",
     });
@@ -272,9 +293,11 @@ describe("refundPaidAfterCloseCheckout", () => {
     expect(
       await refundPaidAfterCloseCheckout(
         db,
-        "00000000-0000-4000-8000-000000000000",
-        checkout.id,
-        ACTOR,
+        {
+          shopId: "00000000-0000-4000-8000-000000000000",
+          checkoutId: checkout.id,
+          actorPersonId: ACTOR,
+        },
         fakeCheckout(),
       ),
     ).toEqual({ status: "not_owed" });
@@ -289,7 +312,11 @@ describe("refundPaidAfterCloseCheckout", () => {
       detailsSubmitted: true,
     });
     expect(
-      await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, fakeCheckout()),
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        fakeCheckout(),
+      ),
     ).toEqual({
       status: "not_connected",
     });
@@ -302,7 +329,11 @@ describe("refundPaidAfterCloseCheckout", () => {
       .insert(paymentOperationIntents)
       .values({ shopId: shop.id, kind: "refund", checkoutId: checkout.id });
     expect(
-      await refundPaidAfterCloseCheckout(db, shop.id, checkout.id, ACTOR, fakeCheckout()),
+      await refundPaidAfterCloseCheckout(
+        db,
+        { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
+        fakeCheckout(),
+      ),
     ).toEqual({
       status: "in_progress",
     });

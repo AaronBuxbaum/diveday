@@ -157,16 +157,13 @@ async function moveAdmissionRefusal(
   });
   if (courseRefusal) return { ok: false, reason: courseRefusal };
   const identityUnconfirmed = booking.identityUnconfirmedAt !== null;
-  const admission = await tripAdmissionFor(
-    tx,
+  const admission = await tripAdmissionFor(tx, {
     shopId,
-    target.id,
-    { id: booking.personId },
+    trip: target,
+    person: { id: booking.personId },
     identityUnconfirmed,
-    Boolean(target.courseId),
-    undefined,
-    booking.participantType,
-  );
+    participantType: booking.participantType,
+  });
   if (!admission.admitted) {
     return { ok: false, reason: "trip_prerequisite", refusal: admission.refusal };
   }
