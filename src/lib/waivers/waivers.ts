@@ -320,10 +320,7 @@ function isSignatureCurrent(
   if (
     record.signatureMethod !== "imported" &&
     currentTemplateGeneration !== null &&
-    // `templateGeneration` is present on every new record; the fallback keeps
-    // pre-generation rows (and imported fixtures) readable during the
-    // expand/contract migration, where version 1 was generation 1.
-    (record.templateGeneration ?? record.templateVersion) !== currentTemplateGeneration
+    record.templateGeneration !== currentTemplateGeneration
   ) {
     return false;
   }

@@ -14,6 +14,7 @@ import {
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { wholeCard } from "@/test/whole-card";
 import { createCounterRental } from "./gear-counter-rentals";
 
 /** A setup reservation: a hand pick whose staffer already said "Assign anyway". */
@@ -60,15 +61,17 @@ async function counterShop(db: AppDb, people_: number) {
     await db.insert(personRoles).values({ personId: row.id, role: "diver" });
     // A BCD is life support: each walk-in carries a verified card, so the race
     // is about the unit and never about the card rule.
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: row.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: `OW-${suffix}-${i}`,
-      status: "verified",
-    });
+    await db.insert(cards).values(
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: row.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `OW-${suffix}-${i}`,
+        status: "verified",
+      }),
+    );
     personIds.push(row.id);
   }
   return { shopId: shop.id, gearItemId: item.item.id, personIds };
