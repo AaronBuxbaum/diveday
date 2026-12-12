@@ -103,7 +103,7 @@ describe("received-money collection ledger", () => {
         status: "paid",
         paidAt: nowDate(),
         collection: "cash",
-        currency: "jpy",
+        currency: "usd",
         totalCents: 12_000,
         amountPaidCents: 12_000,
         taxCents: 1_000,
@@ -118,7 +118,7 @@ describe("received-money collection ledger", () => {
       await recordOrderCollection(tx, shop.id, order.id);
     });
     expect(await db.select().from(collectionEntries)).toEqual([
-      expect.objectContaining({ amountCents: 10_000, currency: "jpy", method: "cash" }),
+      expect.objectContaining({ amountCents: 10_000, currency: "usd", method: "cash" }),
     ]);
   });
 

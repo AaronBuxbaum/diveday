@@ -470,6 +470,7 @@ export const shops = pgTable(
   },
   (table) => [
     knownCurrency(table.currency),
+    uniqueIndex("shops_id_currency_unique").on(table.id, table.currency),
     uniqueIndex("shops_inbound_email_token_unique").on(table.inboundEmailToken),
     uniqueIndex("shops_bookkeeper_confirm_token_hash_unique").on(table.bookkeeperConfirmTokenHash),
     // The find-your-booking picker searches name and town with a leading wildcard (DATA-L6).

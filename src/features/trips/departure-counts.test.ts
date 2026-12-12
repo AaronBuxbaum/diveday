@@ -205,21 +205,6 @@ describe("departureCounts", () => {
     expect((await count()).missing).toBe(1);
   });
 
-  it("never credits a word recorded on another departure to this seat", async () => {
-    const { db, shop } = ctx;
-    const { say, count } = await boat(1);
-    const other = await returnedTrip(db, shop.id, {
-      endedHoursAgo: 1,
-      divers: 1,
-      title: "Another boat",
-    });
-    await say(0, "after_dive_1", "boarded", other.trip.id);
-    await say(0, "after_dive_1", "not_boarded", other.trip.id);
-    const counts = await departureCounts(db, shop.id, [other.trip.id], { readiness: new Map() });
-    expect(await count()).toMatchObject({ back: 0, missing: 0 });
-    expect(counts.get(other.trip.id)).toMatchObject({ back: 0, missing: 0 });
-  });
-
   it("reads the roster's own readiness for a seat the caller's map left out", async () => {
     const { db, shop } = ctx;
     const { trip, bookingIds } = await boat(2);

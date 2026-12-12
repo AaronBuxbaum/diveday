@@ -21,7 +21,7 @@ import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/mone
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { knownCurrency } from "./currency";
+import { inShopCurrency } from "./currency";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
 import { tripsWithDeleted } from "./trips";
 
@@ -444,7 +444,7 @@ export const bookingPaymentEvents = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
+    ...inShopCurrency(table.shopId, table.currency, shops),
     /**
      * Backs the `booking_payments` fold and `listBookingPaymentEvents`: one
      * booking's entries for one shop, newest first. Shop-scoped leading column
@@ -728,7 +728,7 @@ export const orders = pgTable(
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
+    ...inShopCurrency(table.shopId, table.currency, shops),
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
@@ -1042,7 +1042,7 @@ export const checkoutsOfEitherPurpose = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
+    ...inShopCurrency(table.shopId, table.currency, shops),
     uniqueIndex("booking_checkouts_stripe_session_unique").on(table.stripeSessionId),
     check(
       "booking_checkouts_paid_after_close_pair",

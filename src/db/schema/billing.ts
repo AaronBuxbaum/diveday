@@ -20,7 +20,7 @@ import { PRICING_PLAN_SOURCES, PRICING_PLANS } from "@/lib/money/billing/pricing
 import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
-import { knownCurrency } from "./currency";
+import { inShopCurrency, knownCurrency } from "./currency";
 
 /** Stripe's subscription statuses, mirrored as stored (src/lib/money/billing/standing.ts). */
 export const stripeSubscriptionStatus = pgEnum(
@@ -231,7 +231,7 @@ export const collectionEntries = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
+    ...inShopCurrency(table.shopId, table.currency, shops),
     uniqueIndex("collection_entries_shop_id_unique").on(table.shopId, table.id),
     index("collection_entries_source_idx").on(
       table.shopId,

@@ -2218,32 +2218,6 @@ describe("pagedOrdersByDay", () => {
     expect(ledger.groups[0]?.subtotals).toEqual([{ currency: "usd", cents: 25_000 }]);
   });
 
-  it("keeps a day's two currencies apart rather than summing them into one figure", async () => {
-    const { db, shop, invoice } = await ledgerFixture();
-    const day = "2026-08-27T14:00:00Z";
-    // A shop may change `shops.currency` after taking money — settled rows keep
-    // their own and nothing is converted (ADR 20260731-shop-currency, and the
-    // settings card's own copy). A day straddling that change therefore holds
-    // two, and one summed figure would re-price the older rows in a currency
-    // they were never charged in. DiveDay holds no exchange rates.
-    await invoice({ createdAt: new Date(day), totalCents: 40_000, currency: "usd" });
-    await invoice({ createdAt: new Date(day), totalCents: 9_000, currency: "eur" });
-    await invoice({ createdAt: new Date(day), totalCents: 2_000, currency: "eur" });
-
-    const ledger = await pagedOrdersByDay(db, shop.id, SHOP_TZ, AUGUST_ON, { pageSize: 20 });
-    expect(ledger.groups).toHaveLength(1);
-    // All three rows still belong to the one day, and the day still owns their
-    // count — it is only the money that splits.
-    expect(ledger.groups[0]?.count).toBe(3);
-    expect(ledger.groups[0]?.orders).toHaveLength(3);
-    // Largest first, so a shop that changed the setting still reads the
-    // currency it mostly trades in at the head of the line.
-    expect(ledger.groups[0]?.subtotals).toEqual([
-      { currency: "usd", cents: 40_000 },
-      { currency: "eur", cents: 11_000 },
-    ]);
-  });
-
   it("restates a split day on the next page, with the whole day's money either side", async () => {
     const { db, shop, invoice } = await ledgerFixture();
     await invoice({ createdAt: new Date("2026-08-27T16:00:00Z"), totalCents: 10_000 });

@@ -500,7 +500,7 @@
     "src/db/gear/rental-fit.test.ts": 1250,
     "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
-    "src/db/money/orders.test.ts": 3176,
+    "src/db/money/orders.test.ts": 3150,
     "src/db/money/refunds.test.ts": 1111,
     "src/db/people/diver-merge.test.ts": 1201,
     "src/db/people/diver-merge.ts": 1346,

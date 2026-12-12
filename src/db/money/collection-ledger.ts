@@ -61,8 +61,6 @@ export async function recordCollectionBalance(
       ),
     )
     .orderBy(asc(collectionEntries.id));
-  if (entries.some((entry) => entry.currency !== input.currency))
-    throw new Error("collection_ledger_currency_changed");
   if (input.restore && entries.length === 0) return;
   const previous = entries.reduce((sum, entry) => sum + entry.amountCents, 0);
   const delta = input.balanceCents - previous;
