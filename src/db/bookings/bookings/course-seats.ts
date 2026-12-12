@@ -196,7 +196,7 @@ export async function tripAdmissionFor(
   },
 ): Promise<TripAdmission> {
   const { shopId, person, identityUnconfirmed, declared, tripRequirements } = seat;
-  const participantType = seat.participantType ?? "diver";
+  const { participantType = "diver" } = seat;
   const tripId = seat.trip.id;
   if (!isDiver(participantType)) {
     return decideTripAdmission({

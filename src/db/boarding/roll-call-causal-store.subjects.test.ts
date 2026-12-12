@@ -81,6 +81,18 @@ async function fixture(kind: Kind) {
       offlineCrewAssignmentId: null,
       occurredAt: new Date(savedAt.getTime() + MINUTE_MS),
     }).then(([event]) => event);
+  const currentOffline = () =>
+    seedRollCallEvidence(db, {
+      ...base,
+      status: "boarded",
+      source: "offline",
+      clientEventId: crypto.randomUUID(),
+      offlineSnapshotSavedAt: kind === "seat" ? savedAt : null,
+      offlineMeetingGeneration: reef.meeting,
+      offlineAssignmentGeneration: kind === "seat" ? reef.seatGeneration : null,
+      offlineCrewAssignmentId: kind === "crew" ? reef.crewIncarnation : null,
+      occurredAt: new Date(savedAt.getTime() + MINUTE_MS),
+    }).then(([event]) => event);
   const live = () =>
     seedRollCallEvidence(db, { ...base, status: "boarded", occurredAt: nowDate() }).then(
       ([event]) => event,
@@ -100,7 +112,7 @@ async function fixture(kind: Kind) {
     checkpoint: "departure",
     ...(kind === "seat" ? { bookingId: reef.bookingId } : { personId: reef.staffId }),
   };
-  return { db, causalSubject, staleOffline, live, verifiedLive };
+  return { db, causalSubject, staleOffline, currentOffline, live, verifiedLive };
 }
 
 describe.each(["seat", "crew"] as const)("a %s's stale offline mark", (kind) => {
@@ -121,6 +133,14 @@ describe.each(["seat", "crew"] as const)("a %s's stale offline mark", (kind) => 
     if (!stale) throw new Error("stale mark missing");
     const projection = await rollCallProjectionForDb(db, [{ event: stale, day: 0 }]);
     expect(projection.recount.size).toBe(0);
+  });
+
+  it("keeps a current offline mark that no recount covers", async () => {
+    const { db, currentOffline } = await fixture(kind);
+    const mark = await currentOffline();
+    if (!mark) throw new Error("offline mark missing");
+    const projection = await rollCallProjectionForDb(db, [{ event: mark, day: 0 }]);
+    expect(projection.rows.map((row) => row.event.id)).toEqual([mark.id]);
   });
 });
 
