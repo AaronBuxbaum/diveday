@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A SubagentStop hook that saves a receipt agent's report as `.agent-out/reviews/<HEAD>/<agent>.md`,
+// A SubagentStop hook that saves a receipt agent's report as `.agent-out/reviews/<sha>/<agent>.md`,
 // and sends the agent back once when its report misses docs/agents/review-rubric.md. Fails open.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,6 +27,27 @@ export function handedBackReport(transcript, lastMessage) {
   return report ?? String(lastMessage ?? "");
 }
 
+const COMMIT = /\b[0-9a-f]{40}\b/;
+
+function promptOf(transcript) {
+  for (const line of String(transcript ?? "").split("\n")) {
+    try {
+      const entry = JSON.parse(line);
+      if (entry?.type !== "user") continue;
+      const content = entry.message?.content;
+      return Array.isArray(content)
+        ? content.map((part) => (part?.type === "text" ? part.text : "")).join("\n")
+        : String(content ?? "");
+    } catch {}
+  }
+  return "";
+}
+
+/** The commit the reviewer was told to review: the sha its prompt names, else its report's, else HEAD. */
+export function reviewedCommit(transcript, report, head) {
+  return promptOf(transcript).match(COMMIT)?.[0] ?? String(report).match(COMMIT)?.[0] ?? head;
+}
+
 /** What the hook does with a payload: `{ write: { file, text } }`, `{ refuse }` or `{}`. */
 export function decide(payload, { head, transcript }) {
   const agent = payload?.agent_type;
@@ -40,10 +61,11 @@ export function decide(payload, { head, transcript }) {
     };
   }
   const cwd = payload.cwd ?? process.cwd();
+  const reviewed = reviewedCommit(transcript, report, head);
   return {
     write: {
-      file: path.join(cwd, RECEIPTS_DIR, head, `${agent}.md`),
-      text: renderReceipt({ agent, head, report }),
+      file: path.join(cwd, RECEIPTS_DIR, reviewed, `${agent}.md`),
+      text: renderReceipt({ agent, head: reviewed, report }),
     },
   };
 }

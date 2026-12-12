@@ -15,7 +15,7 @@ const receipt = {
 
 describe("check-pr-body receipts", () => {
   it("accepts a launched line with a receipt for a commit in this history", () => {
-    expect(bodyProblems({ body, files, receipts: [receipt], isAncestor: () => true })).toEqual([]);
+    expect(bodyProblems({ body, files, receipts: [receipt], onBranch: () => true })).toEqual([]);
   });
 
   it("refuses a launched line with no receipt", () => {
@@ -24,7 +24,7 @@ describe("check-pr-body receipts", () => {
   });
 
   it("refuses a receipt for a commit outside this history", () => {
-    const [problem] = bodyProblems({ body, files, receipts: [receipt], isAncestor: () => false });
+    const [problem] = bodyProblems({ body, files, receipts: [receipt], onBranch: () => false });
     expect(problem).toMatch(/not in this branch's history/);
   });
 

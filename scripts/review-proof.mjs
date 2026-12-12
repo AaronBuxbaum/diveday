@@ -13,17 +13,16 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import {
-  isAncestorOfHead,
+  isOnThisBranch,
   localReceipts,
   parseReceipt,
   parseReport,
   postedReceipts,
   RECEIPT_AGENTS,
+  REVIEW_TEST,
   receiptProblems,
 } from "./review-receipt.mjs";
 import { readBounded, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
-
-const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
 /** The `*.review.test.*` files a receipt's blocking findings name as proof. */
 export function reviewTestsIn(receipt) {
@@ -128,7 +127,7 @@ function main(args) {
   const receipts = found
     .map((entry) => parseReceipt(entry.text))
     .filter((receipt) => receipt && receiptProblems(receipt).length === 0)
-    .filter((receipt) => isAncestorOfHead(receipt.head))
+    .filter((receipt) => isOnThisBranch(receipt.head))
     .filter((receipt) => {
       const key = `${receipt.agent} ${receipt.head}`;
       return seen.has(key) ? false : seen.add(key);

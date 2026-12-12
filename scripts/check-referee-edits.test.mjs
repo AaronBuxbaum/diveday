@@ -455,10 +455,12 @@ describe("what a pull request must say", () => {
     expect(refereeProblems({ loosens: 2 }, `${said}\n${reviewed}`)).toEqual([]);
   });
 
-  it("accepts a reasoned skip of the reviewer but not a bare one", () => {
+  it("refuses a skip of the reviewer, reasoned or bare, once anything loosened", () => {
     const skip =
       "## Reviews launched\n\n- `referee-reviewer`: not needed because the edit only reorders two lines of the workflow\n";
-    expect(refereeProblems({ loosens: 1 }, `${said}\n${skip}`)).toEqual([]);
+    expect(refereeProblems({ loosens: 1 }, `${said}\n${skip}`)).toEqual([
+      expect.stringMatching(/does not record a `referee-reviewer` run/),
+    ]);
     expect(
       refereeProblems(
         { loosens: 1 },

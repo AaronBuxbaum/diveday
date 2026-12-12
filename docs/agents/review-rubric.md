@@ -2,9 +2,17 @@
 
 The report shape for `dive-domain-expert`, `security-reviewer` and `referee-reviewer`. The report is
 the review's receipt: the `SubagentStop` hook (`scripts/save-review-receipt.mjs`) saves it as
-`.agent-out/reviews/<HEAD sha>/<agent>.md` and sends the reviewer back once when it misses this
-shape; `scripts/check-pr-body.mjs` accepts a "launched" line only with a receipt for a commit in the
-branch's history.
+`.agent-out/reviews/<sha>/<agent>.md`, `<sha>` being the commit the prompt (else the report) names,
+else HEAD, and sends the reviewer back once when it misses this shape. Where the hook does not run
+(a session whose project directory is elsewhere), save the report to a file and run
+`node scripts/review-receipt.mjs save --agent <name> --head <sha> --report <file>`, which applies
+the same check.
+
+`scripts/check-pr-body.mjs` accepts a "launched" line only with a receipt for a commit of this
+branch (in its history, not already on `origin/main`): a `PASS`; an `ISSUES` whose every confirmed
+or loosened finding names a `*.review.test.*` (held to failing before the fix below); or an
+`ISSUES` followed by a `PASS` for a later commit. A `BLOCKED` receipt never counts. A posted
+receipt counts only from an owner, member or collaborator of the repository.
 
 ```text
 Verdict: ISSUES

@@ -36,7 +36,8 @@ import { fileURLToPath } from "node:url";
 
 import { IN_PROGRESS_LABEL, latestClaimIn } from "./claims.mjs";
 import {
-  isAncestorOfHead,
+  isAncestor,
+  isOnThisBranch,
   localReceipts,
   postedReceipts,
   RECEIPT_AGENTS,
@@ -270,6 +271,10 @@ export function reviewAnswered(section, agent) {
   return reviewAnswers(section, agent).length > 0;
 }
 
+export function reviewLaunched(section, agent) {
+  return reviewAnswers(section, agent).some((answer) => answer.ran);
+}
+
 /** Drops HTML tags until none is left, so `<<b>b>` cannot leave a tag behind. */
 function stripTags(text) {
   let previous;
@@ -367,11 +372,11 @@ export function closesProblems({ body, claimed, head }) {
  * A sentence for each receipt agent the body says was launched with no receipt for a commit in
  * this history (docs/agents/review-rubric.md).
  */
-export function receiptLineProblems(section, receipts, isAncestor) {
+export function receiptLineProblems(section, receipts, onBranch, isOlder) {
   const problems = [];
   for (const agent of Object.keys(RECEIPT_AGENTS)) {
     if (!reviewAnswers(section, agent).some((answer) => answer.ran)) continue;
-    const { accepted, setAside } = receiptsFor(agent, receipts, isAncestor);
+    const { accepted, setAside } = receiptsFor(agent, receipts, onBranch, isOlder);
     if (accepted.length > 0) continue;
     const why = setAside.length > 0 ? ` Set aside: ${setAside.join(" | ")}.` : "";
     problems.push(
@@ -383,11 +388,13 @@ export function receiptLineProblems(section, receipts, isAncestor) {
 
 /**
  * Every problem with this body for this diff, as sentences. Empty means it passes. With
- * `receipts`, a "launched" line also needs a receipt whose reviewed commit `isAncestor` accepts.
+ * `receipts`, a "launched" line also needs a receipt `receiptsFor` accepts.
  */
-export function bodyProblems({ body, files, receipts, isAncestor = () => false }) {
+export function bodyProblems({ body, files, receipts, onBranch = () => false, isOlder }) {
   const problems = [];
-  if (receipts) problems.push(...receiptLineProblems(reviewsSection(body), receipts, isAncestor));
+  if (receipts) {
+    problems.push(...receiptLineProblems(reviewsSection(body), receipts, onBranch, isOlder));
+  }
   const screens = seenFilledScreens(files);
   if (screens.length > 0 && !seenFilledAnswered(seenFilledSection(body), screens)) {
     const shown = screens.slice(0, 5).join(", ");
@@ -499,7 +506,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ...(Number.isInteger(pr) && pr > 0 ? receiptsPostedOn(pr) : []),
   ];
   const problems = [
-    ...bodyProblems({ body, files, receipts, isAncestor: (sha) => isAncestorOfHead(sha) }),
+    ...bodyProblems({
+      body,
+      files,
+      receipts,
+      onBranch: (sha) => isOnThisBranch(sha),
+      isOlder: (older, newer) => isAncestor(older, newer),
+    }),
     ...closesProblems({ body, claimed: claimed ?? [], head }),
   ];
   if (problems.length > 0) {

@@ -6,9 +6,10 @@
 // so CI and the owner read the same file.
 //
 //   node scripts/review-receipt.mjs check <file>...
+//   node scripts/review-receipt.mjs save --agent <name> --head <sha> --report <file>
 //   node scripts/review-receipt.mjs post --pr <number>
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -28,6 +29,8 @@ export const RECEIPT_AGENTS = {
 };
 
 const SHA = /^[0-9a-f]{40}$/;
+const TRUSTED_AUTHORS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+export const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
 function sections(report) {
   const found = {};
@@ -152,14 +155,17 @@ export function localReceipts(dir = RECEIPTS_DIR) {
 export function postedReceipts(pr, read = tracker()) {
   return read
     .listComments(pr)
-    .filter((comment) => comment.body.startsWith(RECEIPT_MARKER))
+    .filter(
+      (comment) =>
+        comment.body.startsWith(RECEIPT_MARKER) && TRUSTED_AUTHORS.has(comment.authorAssociation),
+    )
     .map((comment, index) => ({ source: `comment ${index + 1} on #${pr}`, text: comment.body }));
 }
 
-/** Whether commit `sha` is HEAD or one of its ancestors. */
-export function isAncestorOfHead(sha, cwd = process.cwd()) {
-  if (!SHA.test(sha)) return false;
-  const result = runBounded("git", ["merge-base", "--is-ancestor", sha, "HEAD"], {
+/** Whether commit `older` is `newer` or one of its ancestors. */
+export function isAncestor(older, newer, cwd = process.cwd()) {
+  if (!SHA.test(older)) return false;
+  const result = runBounded("git", ["merge-base", "--is-ancestor", older, newer], {
     cwd,
     encoding: "utf8",
     timeoutMs: SUBPROCESS_TIMEOUTS.git,
@@ -167,25 +173,84 @@ export function isAncestorOfHead(sha, cwd = process.cwd()) {
   return result.status === 0;
 }
 
+/** Whether commit `sha` is in HEAD's history and not already on origin/main. */
+export function isOnThisBranch(sha, cwd = process.cwd()) {
+  return isAncestor(sha, "HEAD", cwd) && !isAncestor(sha, "origin/main", cwd);
+}
+
+/** The blocking findings of a receipt that name no `*.review.test.*` for review-proof to run. */
+function unprovenBlocking(receipt) {
+  const blocking = RECEIPT_AGENTS[receipt.agent].blocking;
+  return parseReport(receipt.report).findings.filter(
+    (finding) =>
+      blocking.includes(finding.label) && !finding.proofs.some((proof) => REVIEW_TEST.test(proof)),
+  );
+}
+
 /**
- * The valid receipts among `found` for `agent` whose reviewed commit is in this history, and the
- * reasons the others were set aside.
+ * The receipts among `found` that let `agent` count as launched, and why the others were set
+ * aside. A PASS counts; an ISSUES counts when every blocking finding names a review test that
+ * review-proof.mjs holds to failing before the fix, or once a PASS for a later commit follows it;
+ * a BLOCKED never counts. `onBranch(sha)` says whether the reviewed commit belongs to this
+ * branch, `isOlder(a, b)` whether commit `a` is an ancestor of `b`.
  */
-export function receiptsFor(agent, found, isAncestor) {
-  const accepted = [];
+export function receiptsFor(agent, found, onBranch, isOlder = () => false) {
+  const valid = [];
   const setAside = [];
   for (const { source, text } of found) {
     const receipt = parseReceipt(text);
     if (receipt?.agent !== agent) continue;
     const problems = receiptProblems(receipt);
     if (problems.length > 0) setAside.push(`${source}: ${problems.join("; ")}`);
-    else if (!isAncestor(receipt.head)) {
+    else if (!onBranch(receipt.head)) {
       setAside.push(
-        `${source}: reviewed ${receipt.head.slice(0, 12)}, which is not in this branch's history`,
+        `${source}: reviewed ${receipt.head.slice(0, 12)}, which is not in this branch's history or is already on origin/main`,
       );
-    } else accepted.push(receipt);
+    } else if (receipt.verdict === "BLOCKED") {
+      setAside.push(`${source}: BLOCKED, so the review did not happen`);
+    } else valid.push({ source, receipt });
   }
+  const open = valid.filter(
+    ({ receipt }) => receipt.verdict === "ISSUES" && unprovenBlocking(receipt).length > 0,
+  );
+  const clears = (pass) =>
+    open.every(({ receipt }) => pass.head !== receipt.head && !isOlder(pass.head, receipt.head));
+  const passes = valid.filter(({ receipt }) => receipt.verdict === "PASS" && clears(receipt));
+  const proven = valid.filter(
+    ({ receipt }) => receipt.verdict === "ISSUES" && unprovenBlocking(receipt).length === 0,
+  );
+  for (const { source, receipt } of open) {
+    const labels = [...new Set(unprovenBlocking(receipt).map((finding) => finding.label))];
+    setAside.push(
+      `${source}: ISSUES with a ${labels.join(" and ")} finding no review test proves; a later PASS receipt from ${agent} clears it`,
+    );
+  }
+  const accepted =
+    passes.length > 0 || (open.length === 0 && proven.length > 0)
+      ? [...passes, ...proven].map(({ receipt }) => receipt)
+      : [];
   return { accepted, setAside };
+}
+
+/** Writes a receipt for a report saved by hand, when it follows the rubric: `{ file, problems }`. */
+export function saveReceipt({ agent, head, report }, { dir = RECEIPTS_DIR, onBranch }) {
+  const receipt = parseReceipt(renderReceipt({ agent, head, report }));
+  const problems = receiptProblems(receipt);
+  if (problems.length === 0 && !onBranch(head)) {
+    problems.push(
+      `${head.slice(0, 12)} is not a commit of this branch, or is already on origin/main`,
+    );
+  }
+  if (problems.length > 0) return { file: null, problems };
+  const file = path.join(dir, head, `${agent}.md`);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, renderReceipt({ agent, head, report }));
+  return { file, problems };
+}
+
+function argValue(args, name) {
+  const at = args.indexOf(name);
+  return at >= 0 ? args[at + 1] : undefined;
 }
 
 function main(args) {
@@ -199,6 +264,21 @@ function main(args) {
     }
     return failed ? 1 : 0;
   }
+  if (command === "save") {
+    const reportFile = argValue(rest, "--report");
+    const saved = saveReceipt(
+      {
+        agent: argValue(rest, "--agent") ?? "",
+        head: argValue(rest, "--head") ?? "",
+        report: reportFile ? readFileSync(reportFile, "utf8") : "",
+      },
+      { onBranch: (sha) => isOnThisBranch(sha) },
+    );
+    console.log(
+      saved.file ? `review-receipt: saved ${saved.file}` : `- ${saved.problems.join("\n- ")}`,
+    );
+    return saved.file ? 0 : 1;
+  }
   const pr = rest[0] === "--pr" ? Number(rest[1]) : Number.NaN;
   if (command === "post" && Number.isInteger(pr) && pr > 0) {
     const posted = new Set(postedReceipts(pr).map((receipt) => receipt.text.trim()));
@@ -206,13 +286,15 @@ function main(args) {
       (receipt) =>
         !posted.has(receipt.text.trim()) &&
         receiptProblems(parseReceipt(receipt.text)).length === 0 &&
-        isAncestorOfHead(parseReceipt(receipt.text).head),
+        isOnThisBranch(parseReceipt(receipt.text).head),
     );
     for (const receipt of fresh) tracker().comment(pr, receipt.text);
     console.log(`review-receipt: posted ${fresh.length} receipt(s) to #${pr}`);
     return 0;
   }
-  console.error("Usage: node scripts/review-receipt.mjs check <file>... | post --pr <number>");
+  console.error(
+    "Usage: node scripts/review-receipt.mjs check <file>... | save --agent <name> --head <sha> --report <file> | post --pr <number>",
+  );
   return 2;
 }
 
