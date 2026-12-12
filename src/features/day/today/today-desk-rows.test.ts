@@ -14,7 +14,7 @@ import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { groupByDeparture } from "./today";
+import { groupByDeparture } from "./day-spine";
 import { getTodayWork } from "./today-reader";
 
 /** One database for the file, one rolled-back transaction per test. */

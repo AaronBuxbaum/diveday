@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  assembleDaySpine,
-  readNeedsYou,
-  type SpineDeparture,
-  sortStationRows,
-  type TodayAction,
-} from "./today";
+import { assembleDaySpine, readNeedsYou, type SpineDeparture, sortStationRows } from "./day-spine";
+import type { TodayAction } from "./today";
 
 const NOW = new Date("2026-07-20T14:00:00Z");
 const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 60 * 60 * 1000);

@@ -2,17 +2,9 @@ import { describe, expect, it } from "vitest";
 import { primaryBlocker } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
-import {
-  ACTION_KIND_META,
-  assembleDaySpine,
-  filterActionsForRoles,
-  roleLensFor,
-  rollCallGapUrgency,
-  sortStationRows,
-  spineIsQuiet,
-  spineJobCount,
-  type TodayAction,
-} from "./today";
+import { ACTION_KIND_META } from "./action-kind-meta";
+import { assembleDaySpine, sortStationRows, spineIsQuiet, spineJobCount } from "./day-spine";
+import { filterActionsForRoles, roleLensFor, rollCallGapUrgency, type TodayAction } from "./today";
 import { boat, departure, hoursFromNow } from "./today.test-support";
 
 function blocker(code: ReadinessBlocker["code"]): ReadinessBlocker {

@@ -1,4 +1,4 @@
-import type { SpineDeparture } from "./today";
+import type { SpineDeparture } from "./day-spine";
 
 export const NOW = new Date("2026-07-20T14:00:00Z");
 export const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 60 * 60 * 1000);

@@ -25,7 +25,7 @@ import { submitTripReview } from "@/features/after-the-dive/reviews/store";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { unansweredMessagesSubjectText } from "@/i18n/today-labels";
+import { unansweredMessagesSubjectText } from "@/i18n/today-office-labels";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";

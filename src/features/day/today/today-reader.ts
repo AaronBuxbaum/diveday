@@ -47,7 +47,7 @@ import {
   openUnitsActionText,
   unitsUnconfirmedDetailText,
   unitsUnconfirmedSubjectText,
-} from "@/i18n/today-labels";
+} from "@/i18n/today-office-labels";
 import type { Role } from "@/lib/accounts/authz";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
