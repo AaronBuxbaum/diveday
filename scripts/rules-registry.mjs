@@ -126,6 +126,7 @@ export const RULE_FILES = {
     "minorUnits",
     "personDelete",
     "shopCurrencyWrite",
+    "orderStatusWrite",
     "stripeWordWriter",
     "unknownCast",
     "architecture",
