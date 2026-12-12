@@ -15,7 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { deals } from "./payments";
@@ -261,6 +261,10 @@ export const interests = pgTable(
     index("interests_promo_idx").on(table.promoId),
     // The weekly digest and new-interest alerts.
     index("interests_shop_asked_idx").on(table.shopId, table.askedAt),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.charterQuotedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -369,6 +373,7 @@ export const interestReplies = pgTable(
     ),
     index("interest_replies_shop_interest_idx").on(table.shopId, table.interestId, table.sentAt),
     index("interest_replies_sent_by_person_idx").on(table.sentByPersonId),
+    sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
   ],
 );
 

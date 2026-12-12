@@ -323,39 +323,6 @@ describe("listCatchUpSince", () => {
     ).toBe(false);
   });
 
-  it("does not disclose a subject name belonging to another shop", async () => {
-    const { db, shop, reader, desk, trip, seat } = await catchUpFixture();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({
-        name: "Other shop",
-        slug: "other-desk-line-shop",
-        timezone: "UTC",
-      })
-      .returning();
-    if (!otherShop) throw new Error("missing other shop");
-    const [subject] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: otherShop.id,
-        fullName: "Other shop person",
-      })
-      .returning();
-    if (!subject) throw new Error("missing other subject");
-    await markTripCaughtUp(db, { shopId: shop.id, tripId: trip.id, personId: reader.id });
-    await recordLine(db, {
-      shopId: shop.id,
-      tripId: trip.id,
-      kind: "gear_changed",
-      bookingId: seat.id,
-      subjectPersonId: subject.id,
-      actorPersonId: desk.id,
-    });
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
-    expect(seen.events).toHaveLength(1);
-    expect(seen.events[0]?.subjectName).toBeNull();
-  });
-
   it("says nothing about a departure that has been taken off the board", async () => {
     const { db, shop, reader, desk, trip, seat } = await catchUpFixture();
     await markTripCaughtUp(db, { shopId: shop.id, tripId: trip.id, personId: reader.id });

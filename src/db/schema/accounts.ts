@@ -11,7 +11,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops, userAccounts } from "./core";
 
 /**
@@ -99,6 +99,7 @@ export const accountSessions = pgTable(
     index("account_sessions_person_idx").on(table.personId),
     // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts).
     index("account_sessions_expires_idx").on(table.expiresAt),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

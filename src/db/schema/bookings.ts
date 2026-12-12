@@ -19,7 +19,7 @@ import {
 import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
@@ -758,6 +758,18 @@ export const bookings = pgTable(
      * query that names it nothing.
      */
     index("bookings_shop_referral_idx").on(table.shopId, table.referralSource),
+    sameShopKey(table.shopId, table.flySafeAcknowledgedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.courseNextStepByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.courseFollowupByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.courseMaterialsDoneByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.referredInByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.referralFormByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.referralRecordByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingMarkedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanInstructorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingPlanByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.trainingClearedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -803,6 +815,10 @@ export const tripHelpRequests = pgTable(
     index("trip_help_requests_shop_status_idx").on(table.shopId, table.status, table.createdAt),
     index("trip_help_requests_trip_idx").on(table.tripId, table.createdAt),
     index("trip_help_requests_helper_person_idx").on(table.helperPersonId),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.helperPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.resolvedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -929,40 +945,8 @@ export const bookingCapabilities = pgTable(
     ),
     // The token spells the version as one digit.
     check("booking_capabilities_key_version_range", sql`${table.keyVersion} between 1 and 9`),
+    sameShopKey(table.shopId, table.bookingId, bookings),
   ],
 );
 
 export type Booking = typeof bookings.$inferSelect;
-
-/**
- * **Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,
- * lever W: the buddy seat).
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-bookings.md`, "bookingReferrals".
- */
-export const bookingReferrals = pgTable(
-  "booking_referrals",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    shopId: uuid("shop_id")
-      .notNull()
-      .references(() => shops.id),
-    /** The new seat. One row per booking: a seat arrives from one link. */
-    bookingId: uuid("booking_id")
-      .notNull()
-      .unique()
-      .references(() => bookings.id),
-    /** The booking whose recap carried the link. Always this shop's. */
-    referredByBookingId: uuid("referred_by_booking_id")
-      .notNull()
-      .references(() => bookings.id),
-    createdAt: appNowTimestamp("created_at").notNull(),
-  },
-  (table) => [
-    // The month's count on Reports.
-    index("booking_referrals_shop_idx").on(table.shopId),
-    index("booking_referrals_referrer_idx").on(table.referredByBookingId),
-  ],
-);
-
-export type BookingReferral = typeof bookingReferrals.$inferSelect;

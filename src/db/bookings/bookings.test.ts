@@ -3185,34 +3185,6 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
     });
   });
 
-  it("never reads another shop's cards as this shop's evidence", async () => {
-    const { db, shop, open } = await seededContext();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-trip-admission-test", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop setup failed");
-    const person = await diver(db, shop.id, "cass@example.com");
-    await card(db, shop.id, person.id, { level: "open_water" });
-    // An instructor card belonging to a different tenant must not clear this
-    // shop's gate (CR-007: prove ownership on the query).
-    await card(db, other.id, person.id, { level: "instructor" });
-    await demandOf(db, shop.id, open.id, "rescue");
-
-    expect(
-      await createBooking(db, {
-        actor: "staff",
-        shopId: shop.id,
-        tripId: open.id,
-        personId: person.id,
-      }),
-    ).toMatchObject({
-      ok: false,
-      reason: "trip_prerequisite",
-      refusal: [{ code: "certification_insufficient", params: { heldLevel: "open_water" } }],
-    });
-  });
-
   it("refuses a nitrox-gated trip for a carded diver holding no enriched-air card", async () => {
     const { db, shop, open } = await seededContext();
     const person = await diver(db, shop.id, "cass@example.com");

@@ -185,18 +185,6 @@ describe("counter tank fills", () => {
     rented(await lend(db, shop.id, diver.id, [tank.id], { tankFills: { [tank.id]: 36 } }));
   });
 
-  it("refuses another shop's nitrox card", async () => {
-    const { db, shop } = await rentalShop();
-    const other = await insertShop(db, "other-counter");
-    const diver = await person(db, shop.id, "Elsewhere Eli");
-    await nitroxCard(db, other.id, diver.id);
-    const tank = await unit(db, shop.id, "Tank #1", "tank");
-    expect(await lend(db, shop.id, diver.id, [tank.id], { tankFills: { [tank.id]: 32 } })).toEqual({
-      ok: false,
-      reason: "no_nitrox_card",
-    });
-  });
-
   it("refuses a fill on anything but a tank, and one for a unit not on the rental", async () => {
     const { db, shop } = await rentalShop();
     const diver = await person(db, shop.id, "Shape Sam");

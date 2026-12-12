@@ -454,11 +454,16 @@ describe("signing a course form from the link", () => {
       .values({ name: "Other Reef", slug: "other-reef-sign", timezone: "America/New_York" })
       .returning();
     if (!other) throw new Error("other shop insert failed");
+    const [theirStaff] = await ctx.db
+      .insert(peopleWithRemoved)
+      .values({ shopId: other.id, fullName: "Their Staff" })
+      .returning();
+    if (!theirStaff) throw new Error("other shop staff insert failed");
     await createCourseForm(ctx.db, {
       shopId: other.id,
       title: "Their form",
       body: BODY,
-      actorPersonId: ctx.staff.id,
+      actorPersonId: theirStaff.id,
     });
     const [foreign] = await listCourseForms(ctx.db, other.id);
 

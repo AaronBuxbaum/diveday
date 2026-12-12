@@ -19,7 +19,7 @@ import {
   INCIDENT_SEVERITIES,
 } from "@/lib/safety/incident-reports";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { tripsWithDeleted } from "./trips";
@@ -297,6 +297,12 @@ export const incidentReports = pgTable(
           or (${table.emergencyServicesCalled} is false and ${table.oxygenGiven} is false))
       )`,
     ),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.filedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.missingAlertRaisedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.missingFoundByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -337,6 +343,8 @@ export const incidentReportPeople = pgTable(
       "incident_report_people_outsider_name_length",
       sql`${table.outsiderName} is null or length(${table.outsiderName}) <= 200`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -361,5 +369,6 @@ export const incidentReportAddenda = pgTable(
     index("incident_report_addenda_report_idx").on(table.reportId, table.createdAt),
     check("incident_report_addenda_body_not_blank", sql`length(trim(${table.body})) > 0`),
     check("incident_report_addenda_body_length", sql`length(${table.body}) <= 5000`),
+    sameShopKey(table.shopId, table.authorPersonId, peopleWithRemoved),
   ],
 );

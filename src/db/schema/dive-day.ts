@@ -24,10 +24,9 @@ import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boardin
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/safety/boat-safety";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
-import { DRILL_KINDS } from "@/lib/safety/safety-drills";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
-import { appNowTimestamp, checkpointKnown } from "./columns";
+import { appNowTimestamp, checkpointKnown, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { boats, tripsWithDeleted } from "./trips";
 
@@ -241,6 +240,10 @@ export const rollCallEventsBothSubjects = pgTable(
       "roll_call_events_credential_snapshot_shape",
       sql`(${table.credentialSnapshot} is null and ${table.credentialSnapshotStartedAt} is null and ${table.credentialSnapshotCapturedAt} is null) or (${table.credentialSnapshot} is not null and ${table.credentialSnapshotStartedAt} is not null and ${table.credentialSnapshotCapturedAt} is not null and ${table.credentialSnapshotStartedAt} <= ${table.credentialSnapshotCapturedAt} and ${table.subjectKind} = 'crew' and coalesce(${table.statementStatus}, ${table.status}) = 'boarded' and ${table.checkpoint} = 'departure' and ${table.source} = 'live' and jsonb_typeof(${table.credentialSnapshot}) = 'array')`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.crewPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -256,73 +259,6 @@ export const crewMarks = pgView("crew_marks").as((qb) =>
     .select()
     .from(rollCallEventsBothSubjects)
     .where(eq(rollCallEventsBothSubjects.subjectKind, "crew")),
-);
-
-/** The four drills (`DRILL_KINDS`, src/lib/safety/safety-drills.ts). */
-export const safetyDrillKind = pgEnum("safety_drill_kind", DRILL_KINDS);
-
-/**
- * **The drill log** (roadmap E3, `src/lib/safety/safety-drills.ts`):
- * one dated safety drill the shop held (emergency oxygen, missing diver,
- * person overboard, fire) with a note. Read by the Safety tab ("Last oxygen
- * drill: 94 days ago") and printed with it for an insurer. A record, never a
- * gate. A wrong entry is deleted softly (`deleted_at`); every live read says
- * `deleted_at is null`.
- */
-export const safetyDrills = pgTable(
-  "safety_drills",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    shopId: uuid("shop_id")
-      .notNull()
-      .references(() => shops.id),
-    kind: safetyDrillKind("kind").notNull(),
-    /** The shop's calendar date the drill was held on. */
-    heldOn: date("held_on", { mode: "string" }).notNull(),
-    note: text("note"),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    recordedAt: appNowTimestamp("recorded_at").notNull(),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    /** Who deleted the drill: an insurer's record says who took a line out. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
-  },
-  (table) => [
-    check(
-      "safety_drills_deleted_by_whom",
-      sql`(${table.deletedAt} is null) = (${table.deletedByPersonId} is null)`,
-    ),
-    index("safety_drills_deleted_by_person_id_idx").on(table.deletedByPersonId),
-    index("safety_drills_shop_held_live_idx")
-      .on(table.shopId, table.heldOn)
-      .where(sql`${table.deletedAt} is null`),
-    index("safety_drills_recorded_by_person_id_idx").on(table.recordedByPersonId),
-  ],
-);
-
-/**
- * Who took part in one drill: staff of the shop, one row each. Goes with its
- * drill (cascade); a deleted drill keeps its rows and is read by nobody.
- */
-export const safetyDrillParticipants = pgTable(
-  "safety_drill_participants",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    shopId: uuid("shop_id")
-      .notNull()
-      .references(() => shops.id),
-    drillId: uuid("drill_id")
-      .notNull()
-      .references(() => safetyDrills.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-  },
-  (table) => [
-    uniqueIndex("safety_drill_participants_drill_person_unique").on(table.drillId, table.personId),
-    index("safety_drill_participants_person_id_idx").on(table.personId),
-  ],
 );
 
 /**
@@ -360,6 +296,7 @@ export const preDepartureChecklistItems = pgTable(
     uniqueIndex("pre_departure_checklist_items_shop_label_unique")
       .on(table.shopId, table.label)
       .where(sql`${table.deletedAt} is null`),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -421,6 +358,8 @@ export const preDepartureCheckEvents = pgTable(
       table.shopId,
       table.clientEventId,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -464,6 +403,8 @@ export const rollCallDeckCounts = pgTable(
     ),
     check("roll_call_deck_counts_counted_range", sql`${table.counted} between 0 and 999`),
     checkpointKnown("roll_call_deck_counts_checkpoint_known", table.checkpoint),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -519,6 +460,9 @@ export const diveParticipationNotes = pgTable(
     index("dive_participation_notes_booking_idx").on(table.bookingId),
     index("dive_participation_notes_recorded_by_person_id_idx").on(table.recordedByPersonId),
     check("dive_participation_notes_dive_number_positive", sql`${table.diveNumber} >= 1`),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -592,6 +536,12 @@ export const boatSnags = pgTable(
       "boat_snags_still_there_whole",
       sql`(${table.stillThereAt} is null) = (${table.stillThereByPersonId} is null)`,
     ),
+    sameShopKey(table.shopId, table.notedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.stillThereOnTripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.stillThereByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.fixedOnTripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.fixedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.notedOnTripId, tripsWithDeleted),
   ],
 );
 
@@ -665,6 +615,9 @@ export const bookingArrivalEvents = pgTable(
       table.shopId,
       table.clientEventId,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -716,6 +669,10 @@ export const buddyTeamMembers = pgTable(
       "buddy_team_members_one_subject",
       sql`(${table.bookingId} is not null) <> (${table.crewPersonId} is not null)`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.crewPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.pairedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -775,6 +732,8 @@ export const buddyTeamEvents = pgTable(
   (table) => [
     index("buddy_team_events_shop_trip_idx").on(table.shopId, table.tripId, table.occurredAt),
     index("buddy_team_events_pair_idx").on(table.pairId),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -850,6 +809,8 @@ export const tripBlowouts = pgTable(
       sql`cardinality(${table.preferredAlternativeTripIds}) <= 3`,
     ),
     index("trip_blowouts_shop_called_idx").on(table.shopId, table.calledAt),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.calledByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -893,6 +854,8 @@ export const tripBlowoutDivers = pgTable(
     // Merge and erasure scans find a person's rows by person.
     index("trip_blowout_divers_person_idx").on(table.personId),
     uniqueIndex("trip_blowout_divers_shop_id_id_unique").on(table.shopId, table.id),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -939,6 +902,7 @@ export const disruptionRecoveryEvents = pgTable(
       "disruption_recovery_events_link",
       sql`(${table.outcome} = 'rebooked') = (${table.replacementBookingId} is not null)`,
     ),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
   ],
 );
 
@@ -1002,5 +966,6 @@ export const departureBoatSafetySnapshots = pgTable(
   (table) => [
     uniqueIndex("departure_boat_safety_snapshots_trip_idx").on(table.tripId),
     index("departure_boat_safety_snapshots_shop_idx").on(table.shopId),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );

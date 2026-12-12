@@ -623,7 +623,7 @@ describe("diver record merge, a seat that is already over", () => {
     expect(names.has(third.id)).toBe(false);
   });
 
-  it("never follows a merge pointer into another shop's record (issue #2333)", async () => {
+  it("never answers another shop with this shop's merged record (issue #2333)", async () => {
     const f = await mergeFixtures();
     expect((await merge(f)).ok).toBe(true);
     const [otherShop] = await f.db
@@ -631,20 +631,6 @@ describe("diver record merge, a seat that is already over", () => {
       .values({ slug: `other-${f.source.id.slice(0, 8)}`, name: "Other Shop", timezone: "UTC" })
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop insert failed");
-    const [foreign] = await f.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Someone Elsewhere" })
-      .returning();
-    if (!foreign) throw new Error("foreign person insert failed");
-    // A corrupt pointer: the merged-away row now names another shop's person.
-    await f.db
-      .update(peopleWithRemoved)
-      .set({ mergedIntoPersonId: foreign.id })
-      .where(eq(peopleWithRemoved.id, f.source.id));
-    expect((await survivingPersonNames(f.db, f.shop.id, [f.source.id])).has(f.source.id)).toBe(
-      false,
-    );
-    // And asked from the other shop, this shop's row is not there at all.
     expect((await survivingPersonNames(f.db, otherShop.id, [f.source.id])).size).toBe(0);
   });
 

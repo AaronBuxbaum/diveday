@@ -13,7 +13,6 @@ import {
   executedDives,
   peopleWithRemoved,
   personRoles,
-  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripDives,
@@ -912,30 +911,6 @@ describe("peopleWhoDivedBefore", () => {
     }
   });
 
-  it("does not let another shop's dive record vouch for a blown-out departure", async () => {
-    // The `executed_dives` leftJoin is the one escape from the status filter,
-    // so it carries the shop scope too: a dive row belonging to another tenant
-    // must not be what says this departure ran.
-    const { db, shop, before, after, personId } = await twoDays();
-    const [other] = await otherShop(db);
-    await db
-      .update(tripsWithDeleted)
-      .set(calledOffColumns())
-      .where(eq(tripsWithDeleted.id, before.id));
-    await db
-      .update(executedDives)
-      .set({ shopId: other.id })
-      .where(eq(executedDives.tripId, before.id));
-    const found = await peopleWhoDivedBefore(
-      db,
-      shop.id,
-      [personId],
-      after.startsAt,
-      shop.timezone,
-    );
-    expect(found.size).toBe(0);
-  });
-
   /**
    * **The roll call outranks a status word written later at a desk**. Both cancel doors check
    * neither the clock nor the roll call, and
@@ -1066,18 +1041,6 @@ describe("peopleWhoDivedBefore", () => {
       const ctx = await twoDays(24, { logDive: false });
       await callRoll(ctx, "cleared", "after_dive_1", 95, await callRoll(ctx, "boarded"));
       await cancelDeparture(ctx);
-      expect((await ctx.ask()).size).toBe(0);
-    });
-
-    it("does not let another shop's roll call vouch for a cancelled seat", async () => {
-      const ctx = await twoDays(24, { logDive: false });
-      await callRoll(ctx, "boarded");
-      await cancelSeat(ctx);
-      const [other] = await otherShop(ctx.db);
-      await ctx.db
-        .update(rollCallEventsBothSubjects)
-        .set({ shopId: other.id })
-        .where(eq(rollCallEventsBothSubjects.bookingId, ctx.earlierBooking.bookingId));
       expect((await ctx.ask()).size).toBe(0);
     });
 

@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { DraftShopAnswers, ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { notificationDeliveryStatus, notificationProviderStatus } from "./notifications";
 
@@ -87,7 +87,10 @@ export const waiverMaterialityDecisions = pgTable(
     decidedAt: appNowTimestamp("decided_at").notNull(),
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
-  (table) => [index("waiver_materiality_decisions_shop_idx").on(table.shopId, table.templateId)],
+  (table) => [
+    index("waiver_materiality_decisions_shop_idx").on(table.shopId, table.templateId),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+  ],
 );
 
 /**
@@ -568,6 +571,15 @@ export const waiverRecords = pgTable(
         and (${table.guardianSignedAt} is null) = (${table.guardianSignatureMethod} is null)
         and (${table.guardianSignedAt} is null) = (${table.guardianRelationship} is null)`,
     ),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.medicalClearedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.medicalClearanceDeclinedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.guardianEmailErasedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.anonymizedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.movedFromPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.movedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -676,6 +688,7 @@ export const waiverSealAcknowledgements = pgTable(
       "waiver_seal_acknowledgements_note_length",
       sql`length(btrim(${table.note})) > 0 and length(${table.note}) <= ${sql.raw(String(MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE))}`,
     ),
+    sameShopKey(table.shopId, table.acknowledgedByPersonId, peopleWithRemoved),
   ],
 );
 

@@ -63,11 +63,6 @@ describe("listImportedPaymentHistory", () => {
     if (!otherShop) throw new Error("failed to insert other shop");
     const otherPerson = await makePerson(db, otherShop.id, "Rosa Other");
     await addHistory(db, { shopId: otherShop.id, personId: otherPerson, occurredOn: "2024-05-12" });
-    // A direct SQL row could satisfy each individual foreign key while joining
-    // this shop's source evidence to another shop's person. The reader must
-    // fail closed even though normal import writers never construct that row.
-    await addHistory(db, { shopId: shop.id, personId: otherPerson, occurredOn: "2024-05-13" });
-
     const page = await listImportedPaymentHistory(db, shop.id, { personId: firstPerson });
     expect(page.total).toBe(1);
     expect(page.rows[0]).toMatchObject({

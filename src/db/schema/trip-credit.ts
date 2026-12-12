@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { TripCreditKind, TripCreditReason } from "@/lib/money/trip-credit";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /** Economic entries never change. Audited identity merge may repoint only personId. */
@@ -76,5 +76,7 @@ export const tripCreditEntries = pgTable(
     or (${table.kind} = 'restore' and ${table.reason} is null and ${table.bookingId} is not null and ${table.restoresEntryId} is not null)
   )`,
     ),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );

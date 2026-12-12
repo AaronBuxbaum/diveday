@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear";
 
@@ -128,6 +128,8 @@ export const customerGearItems = pgTable(
     index("customer_gear_items_shop_due_idx")
       .on(table.shopId, table.serviceDueOn)
       .where(sql`${table.deletedAt} is null`),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -213,6 +215,10 @@ export const workOrders = pgTable(
       "work_orders_one_subject",
       sql`(${table.personId} is not null and ${table.gearItemId} is null) or (${table.personId} is null and ${table.gearItemId} is not null)`,
     ),
+    sameShopKey(table.shopId, table.technicianPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.outcomeRecordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -324,6 +330,8 @@ export const workOrderEvents = pgTable(
   (table) => [
     index("work_order_events_order_idx").on(table.workOrderId, table.seq),
     index("work_order_events_shop_idx").on(table.shopId),
+    sameShopKey(table.shopId, table.technicianPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
   ],
 );
 

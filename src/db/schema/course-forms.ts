@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { tripsWithDeleted } from "./trips";
@@ -88,6 +88,7 @@ export const courseFormVersions = pgTable(
   (table) => [
     uniqueIndex("course_form_versions_form_version_unique").on(table.formId, table.version),
     index("course_form_versions_shop_form_idx").on(table.shopId, table.formId),
+    sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -274,6 +275,12 @@ export const courseFormRecords = pgTable(
         and (${table.guardianSignedAt} is null) = (${table.guardianSignatureMethod} is null)
         and (${table.guardianSignedAt} is null) = (${table.guardianRelationship} is null)`,
     ),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.signedViaBookingId, bookings),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.anonymizedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 

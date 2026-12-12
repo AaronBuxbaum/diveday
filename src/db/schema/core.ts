@@ -11,7 +11,6 @@ import {
   pgEnum,
   pgTable,
   pgView,
-  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -28,7 +27,7 @@ import type { EmergencyReference } from "@/lib/safety/emergency-reference";
 import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import type { TripDefaults } from "@/lib/trips/trip-defaults";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 
 /**
  * The tenant and the person: `shops`, `people` and their roles, the login on
@@ -847,6 +846,9 @@ export const peopleWithRemoved = pgTable(
       "gin",
       sql`regexp_replace(coalesce(${table.phone}, ''), '[^0-9]', '', 'g') gin_trgm_ops`,
     ),
+    sameShopKey(table.shopId, table.anonymizedByPersonId, table),
+    sameShopKey(table.shopId, table.mergedIntoPersonId, table),
+    sameShopKey(table.shopId, table.mergedByPersonId, table),
   ],
 );
 
@@ -855,17 +857,6 @@ export const people = pgView("live_people").as((qb) =>
 );
 
 export const includingRemoved = (table: typeof peopleWithRemoved) => table;
-
-export const personRoles = pgTable(
-  "person_roles",
-  {
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    role: personRole("role").notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.personId, table.role] })],
-);
 
 /**
  * The agencies a diver's card can be recorded under.

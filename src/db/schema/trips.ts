@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { diveSites } from "./dive-sites";
@@ -751,6 +751,7 @@ export const tripsWithDeleted = pgTable(
       "trips_cancelled_at_iff_cancelled",
       sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null)`,
     ),
+    sameShopKey(table.shopId, table.courseTeachingNoteByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -925,6 +926,9 @@ export const executedDives = pgTable(
       "executed_dives_plan_change_note_needs_reason",
       sql`${table.planChangeNote} is null or ${table.planChangeReason} is not null`,
     ),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -965,6 +969,7 @@ export const tripRequirements = pgTable(
       "trip_requirements_default_level_is_open_water",
       sql`not ${table.minimumCertificationIsDefault} or ${table.minimumCertificationLevel} = 'open_water'`,
     ),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
   ],
 );
 
@@ -975,54 +980,3 @@ export type TripDive = typeof tripDives.$inferSelect;
 export type ExecutedDive = typeof executedDives.$inferSelect;
 
 export type TripRequirement = typeof tripRequirements.$inferSelect;
-
-/**
- * **What a crew actually saw at a site, tallied** — the living reef.
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "tripSightings".
- */
-export const tripSightings = pgTable(
-  "trip_sightings",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    shopId: uuid("shop_id")
-      .notNull()
-      .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    diveSiteId: uuid("dive_site_id")
-      .notNull()
-      .references(() => diveSites.id),
-    /** The site's name as it stood when the crew tapped, so a rename never rewrites the log. */
-    diveSiteName: text("dive_site_name").notNull(),
-    /** Catalog slug, or a namespaced identity for a custom sighting. */
-    speciesSlug: text("species_slug").notNull(),
-    /** Crew-written words, never added to the catalog or future preset chips. */
-    customName: text("custom_name"),
-    /** How many the crew tapped for. At least one — a row at zero is a delete. */
-    count: integer("count").notNull().default(1),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    /** When the first tap landed; `updated_at` moves with every later one. */
-    recordedAt: appNowTimestamp("recorded_at").notNull(),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
-    updatedAt: appNowTimestamp("updated_at").notNull(),
-  },
-  (table) => [
-    // The tally's identity: one live row per species per site per departure, so
-    // a second tap lands on the first one's row rather than beside it.
-    uniqueIndex("trip_sightings_trip_site_species_live_unique")
-      .on(table.tripId, table.diveSiteId, table.speciesSlug)
-      .where(sql`${table.deletedAt} is null`),
-    // The crew's own read: this departure's tally, at a checkpoint.
-    index("trip_sightings_shop_trip_idx").on(table.shopId, table.tripId),
-    // The public read: one site's last month, newest first.
-    index("trip_sightings_site_recorded_idx").on(table.diveSiteId, table.recordedAt),
-    check("trip_sightings_count_positive", sql`${table.count} >= 1`),
-  ],
-);
-
-export type TripSighting = typeof tripSightings.$inferSelect;

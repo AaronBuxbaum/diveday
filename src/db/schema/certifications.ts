@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { cardVerdictChecks } from "./card-verdict";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, sameShopKey } from "./columns";
 import {
   certificationAgency,
   certificationLevel,
@@ -357,6 +357,14 @@ export const cards = pgTable(
       "cards_identifier_present_unless_unsighted",
       sql`(${table.identifier} is not null and length(btrim(${table.identifier}, E' \\t\\n\\r\\f\\v')) > 0) or (${table.selfDeclaredAt} is not null and ${table.status} = 'pending') or (${table.issuedByShopAt} is not null and (${table.kind} = 'level' or ${table.status} = 'pending')) or (${table.listedFromCertificationId} is not null and ${table.kind} <> 'level' and ${table.status} = 'pending')`,
     ),
+    sameShopKey(table.shopId, table.reviewedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.agencyCheckVerdictByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.issuedFromTripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.issuedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.processedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.juniorStatusVerifiedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
@@ -392,6 +400,8 @@ export const certificationJuniorReviews = pgTable(
       "certification_junior_reviews_status_valid",
       sql`${table.juniorStatus} in ('junior', 'full')`,
     ),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
   ],
 );
 
@@ -470,6 +480,7 @@ export const priorVisits = pgTable(
       table.personId,
       table.dedupeKey,
     ),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );
 
