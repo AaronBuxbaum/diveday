@@ -118,14 +118,6 @@ container image asset, `lookup-role`/`image-publishing-role` would need the same
 `file-publishing-role` got here — worth revisiting this record's "not" list at that point rather than
 adding preemptively now.
 
-## Follow-up
+## Still open
 
-- The local-root-session variant of this failure (same "could not assume... proceeding anyway" +
-  "we dont have access to it" shape, but from `arn:aws:iam::417160702652:root`, which shouldn't need an
-  identity-based policy grant at all) is unexplained by this record's fix and is a separate question —
-  worth a `-v` CDK run to see the underlying error rather than guessing further.
-- Nothing in this repo's tests asserts `GitHubActionsCdkDiffRole`'s new `sts:AssumeRole` statement is
-  scoped to exactly `file-publishing-role`. A copy-paste from `GitHubActionsCdkDeployRole`'s four-role
-  `AssumeCdkBootstrapRoles` array onto this fork-reachable role — reintroducing `deploy-role` in
-  particular — would pass `cdk synth` silently. `infra/lib/manual-actions.test.ts` gets a new assertion
-  for this in the same change that adds the grant.
+The root-session variant and a test pinning the diff role to the file-publishing role: issue #5294.

@@ -33,7 +33,8 @@
         "useMathMinMax": "off"
       },
       "suspicious": {
-        "noFocusedTests": "error"
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
       },
       "performance": {
         "useDomNodeTextContent": "off"
@@ -727,6 +728,27 @@
         "!src/app/(token)/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
+    },
+    {
+      "includes": [
+        "src/app/s/**/*.ts",
+        "src/app/s/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/actions.ts",
+        "!**/route.ts",
+        "!**/route.tsx",
+        "!**/opengraph-image.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/shopReadMemo.grit"]
+    },
+    {
+      "includes": ["src/app/s/**/actions.ts"],
+      "plugins": ["./scripts/lint-rules/shopReadInAction.grit"]
+    },
+    {
+      "includes": ["e2e/visual*.ts"],
+      "plugins": ["./scripts/lint-rules/visualFilter.grit"]
     }
   ],
   "css": {

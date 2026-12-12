@@ -21,8 +21,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   Biome rule `staffDestination`.
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
-- **A staff page opens with** `requireShopSurface` (`src/features/accounts/session.ts`); every refusal throws, a
-  cross-tenant miss is `notFound()` (`src/features/accounts/session.test.ts`).
+- **A staff page is a declaration**, `export default staffPage(Body, { allow, refusal, uuids })`,
+  its body in `./page-body.tsx` (`check:page-length`); `requireShopSurface` throws every refusal.
 - **A retired staff URL is deleted, not redirected** (H-20260815-no-legacy); the full rule is in
   [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
@@ -55,7 +55,6 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 
 - **A surface draws its empty, loading, validation, error and success states**, not only the
   happy path.
-- **Semantic tokens only**, no raw hex or palette classes: `pnpm check:styles` (ADR-0004).
 - **Fields, buttons, controls and panels go through the wrappers**; never a `text-<colour>` into
   `buttonClass()` (`button.test.ts`); sections space with `space-y-10`.
 - **An error is a toast, never a component left on the page** (Aaron, 2026-11-13): `ErrorToast`
@@ -65,19 +64,15 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A text field says which it is**: native `required` (draws `*`) or `hint="(optional)"`, never
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
 - **A form's outcome** (`FormStatus`) is routed by
-  `noticeForForm`, brought on screen by `StatusInView`; scroll-preservation guard.
+  `noticeForForm`, brought on screen by `StatusInView`.
 - **A new page ships with `loading.tsx` and `export const instant = true`; no `await` above
-  `{children}` in a layout**: loading-skeleton guard and `next build`.
-- **No literal locale; every rendered date passes `shop.timezone`**: `pnpm check:locale`,
-  Biome rule `timezone`.
+  `{children}` in a layout** (held: loading-skeletons) and `next build`.
 - **Copy comes from a message bundle, in every locale at once**: `pnpm check:copy`,
   `pnpm check:locale`; a diver Client Component needs `DiverIntlProvider` above it
   (`scripts/check-intl-providers.mjs`). Waiver and medical wording stays English (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
 - **Every sentence earns its place, or it is deleted**: the **copy-restraint** skill; an
   accessibility trade goes in [docs/design/accessibility-tradeoffs.md](../../docs/design/accessibility-tradeoffs.md).
-- **Delete says Delete**: the `softDelete` lint rule (ADR 20260820-every-delete-is-soft).
-- **A trouble state is photographed through a fact on `/api/test/shop`**, never seeded into
-  the demo shop.
+- **Delete says Delete** (held: softDeleteKey, softDeleteEnUs, softDeleteEsEs), ADR 20260820-every-delete-is-soft.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
   entry saying why not**, in `src/lib/shop-setup/feature-coverage.ts`; off, its page redirects with no
   error and every door to it is gone: `feature-coverage.test.ts`, typecheck

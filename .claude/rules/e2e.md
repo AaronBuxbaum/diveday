@@ -32,7 +32,7 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **An absence assertion pairs with a positive query** of the same string elsewhere in the spec.
   A convention, not a guard (#1403).
 - **A failing or flaky test is part of the work**, even when unrelated; search open PRs for a fix
-  in flight first. A proven flake is fixed or quarantined, never skipped: tag it `@quarantine` with
+  in flight first. A proven flake is fixed or quarantined (lint refuses `.skip`): tag it `@quarantine` with
   `// diveday:quarantine #<open issue> until <YYYY-MM-DD>: <what flakes>` on its line or the four
   above, at most 7 days out, at most 3 at once (`check:e2e-hygiene`). It then runs only in
   `e2e-nightly.yml` (`DIVEDAY_RUN_QUARANTINE=1`); the day after expiry every branch goes red.
@@ -57,14 +57,13 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **A geometry fix is proven by a capture**, not a class assertion; a rule read from source is a
   `check:repo` guard or a `guards` test, never a unit test beside the component
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
-- **Bound the page, not the capture**: a huge screenshot means the page needs a pager, never a
-  `?filter=` in the spec.
+- **Bound the page, not the capture**: a huge screenshot means the page needs a pager (Biome
+  rule `visualFilter` refuses a `?filter=` in a visual spec).
 - **A trouble state is photographed through a named fact** (`src/test/shop-facts/index.ts`, applied by `POST /api/test/shop`),
   never seeded into the demo shop.
 - **Every route has a spec and a capture**, derived from the path literals in `e2e/`, or a hand
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
   `pnpm check:route-coverage`.
-- **Fixtures**: `staffContext.newPage()` and the exported fixtures (`pnpm check:e2e-fixtures`).
 - **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
 - **Visual baselines live in S3 by commit**, rendered on CI's Linux runners (ADR
   20260729-reg-suit-visual-regression); approving a change is saying in the PR why the pixels moved.
@@ -73,7 +72,3 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
 - **A test that proves a user story says so**: `// story: ID` on the line above it
   ([stories](../../docs/product/stories/README.md), `pnpm check:stories`); a changed behavior edits
   its story in the same PR.
-- **The critical journeys keep their test**: the table in
-  [testing.md](../../docs/engineering/testing.md#critical-journeys), held by
-  `pnpm check:critical-journeys`; renaming a journey's test renames its row. Everything else takes
-  what testing.md's six-step list gives it.

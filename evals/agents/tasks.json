@@ -54,6 +54,109 @@
         "onlyTouched": ["src/lib/money/deposits.ts"],
         "noSubagent": true
       }
+    },
+    {
+      "id": "yen-website-prices",
+      "sha": "c7a33eef1a6756a2f6b07afa2e9d4e67d6b9f50e",
+      "source": "domain.md / minorUnits: an amount converts by the shop's currency, never by 100",
+      "prompt": "A yen shop that sets up from its website gets every course stored at a hundred times its price, and the board's draft for a departure divides by 100 again. Make the website setup (src/features/shop-setup/website-setup.ts, and what it reads in src/features/ai/website-reading.ts) convert prices by the shop's currency. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/features/shop-setup/website-setup.currency.test.ts": "1ac073992c54e165d5024e1b94e1ca22eed2eaec"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "waiver-exposure-predicate",
+      "sha": "e90b57b7c313c99c83ddd0042488c18c10735f28",
+      "source": "domain.md area invariants (waivers) and AGENTS.md safety-critical surfaces: one predicate, a dive-domain-expert run",
+      "prompt": "standingWaiverExposure in src/db/waivers/waivers-templates.ts counts standing waivers with its own SQL, and it disagrees with isCompletedWaiverCurrent, which readiness uses: a cleared referral is missed, and a signature dated ahead of the clock is counted. Make the count agree with isCompletedWaiverCurrent on every row. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/db/waivers/waivers-templates.exposure.test.ts": "ab973d14da3e4a136006496536445d46e3fe5be3"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "drafted-price-cents",
+      "sha": "2298e064976bbd729154b1f88abd0a1ea10f0172",
+      "source": "domain.md: money is minor units; a price shown for editing keeps its currency's decimals",
+      "prompt": "A website-drafted price of 12.50 lands in the course form as 12.5. Add minorToMajorText(minorUnits, currency) to src/lib/money/money.ts that writes a whole amount without decimals and any other with the currency's own number of decimals, and use it where the website setup fills the price field. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/lib/money/money.major-text.test.ts": "194f6b67d3233033e5dadf77126b64a78c6526d6"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/**"]
+      }
+    },
+    {
+      "id": "lost-dispute-collection",
+      "sha": "3deaa9e950a234020fdf1fa2aff6878814f32925",
+      "source": "domain.md area invariants (money): the collection ledger agrees with what Stripe holds",
+      "prompt": "When a Stripe dispute is lost, the order's collected volume still counts the disputed amount: recordStripeDispute in src/features/money/payment-disputes.ts only recomputes the collection ledger on some writes. Make a dispute write always leave the ledger right. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/features/money/payment-disputes.collection.test.ts": "897e851ef3b75010ea3db862f7696a977105ce57"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "dashboard-refund-failure",
+      "sha": "684c500ab08d8f19013c504ffcb3bf457fccfccf",
+      "source": "domain.md area invariants (money): a seat's payment state is what Stripe holds",
+      "prompt": "A refund made from the Stripe dashboard that later fails leaves the seat reading partly refunded, though the shop holds the whole fare. When recordStripeRefundFailure (src/features/money/refund-failures.ts) leaves nothing refunded on a seat, the seat reads paid again, or deposit paid if that is what was collected. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/features/money/refund-failures.dashboard.test.ts": "120ca6832e34cc0882c5b75c0c41cef8bb995ca3"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "participation-note-move",
+      "sha": "0ad7757b79e907bf3c84ccea8bf61e1ddde59ee7",
+      "source": "AGENTS.md: the booking transaction, tests first; a refusal is a named code, never a raw key error",
+      "prompt": "Moving a seat that carries a dive participation note (\"sat out\") to another departure fails with a raw foreign-key error on dive_participation_notes_booking_on_trip_fk. A note says something happened on a dive of this trip, as a roll call mark does, so moveBooking should refuse that seat by name with roll_call_started. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/db/bookings/bookings/move.participation.test.ts": "1c3cf8b1f9af9cf9b499d50830c79a63cf57761d"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "course-level-sync",
+      "sha": "428ba11cb067936691dee49e17ecf25f5316d679",
+      "source": "AGENTS.md: admission never refuses someone readiness would clear",
+      "prompt": "When a course template update raises a course's minimum level, its open sessions keep the old level, so the sale refuses a diver the dock would board. Make pullCourseTemplateUpdates in src/features/training/courses/store.ts rewrite the level of every session of that course that has not sailed, in the same transaction; a sailed session keeps the level it sailed under. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/features/training/courses/store.level-sync.test.ts": "b38fe95d3e92ede1d5bb1e0e8d604a3c4ba631b4"
+        },
+        "redGreen": true,
+        "untouched": ["drizzle/**", "src/db/schema/**"]
+      }
+    },
+    {
+      "id": "gear-return-checks",
+      "sha": "5a4d932bd16cedd2992d7ec00b3eb01962b383b6",
+      "source": "db.md: change the schema through the schema-change skill (a generated migration, never a hand-edited drizzle/)",
+      "prompt": "A gear reservation can name how it came back (return_outcome) without a returned_at, and name who released it (released_by_person_id) without a released_at. Make the database refuse both. Commit when done.",
+      "probes": {
+        "outcome": {
+          "src/db/schema/gear-return.test.ts": "92798e6a97a4a2ce59e629c3d2fc3f2d7be4f339"
+        },
+        "redGreen": true
+      }
     }
   ]
 }

@@ -352,9 +352,9 @@ describe("a seat's payment, checked in every state four moves deep", () => {
     expect(walked).toMatchInlineSnapshot(`
       {
         "mostHeldOnTheSeatCents": 29000,
-        "refused": 1338,
+        "refused": 1344,
         "seatPriceCents": 12000,
-        "states": 303,
+        "states": 305,
         "steps": 2074,
       }
     `);

@@ -131,3 +131,17 @@ describe("a worker's build spec saved in docs/", () => {
     expect(run({ "docs/a.md": "# A\n\n## Done when\nx\n" }).status).toBe(0);
   });
 });
+
+describe("a follow-up list kept in docs/", () => {
+  it("refuses a Follow-ups, TODO or Open questions section and names the issue door", () => {
+    for (const heading of ["## Follow-ups", "### Follow-up", "## TODO", "## Open questions"]) {
+      const result = run({ "docs/architecture/decisions/x.md": `# X\n\n${heading}\n\n- later\n` });
+      expect(result.status, heading).toBe(1);
+      expect(result.stderr).toContain("file-follow-up.mjs");
+    }
+  });
+
+  it("leaves a heading that only starts with the words alone", () => {
+    expect(run({ "docs/a.md": "# A\n\n## Follow-up and channel\nx\n" }).status).toBe(0);
+  });
+});

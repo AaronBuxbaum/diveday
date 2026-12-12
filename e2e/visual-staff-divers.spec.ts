@@ -165,12 +165,12 @@ for (const scheme of ["light", "dark"] as const) {
         }
       });
 
-      // The roster's one view that leaves the active list behind: where a
-      // deleted diver can be found and restored, once the undo toast is long
-      // gone. The demo shop deletes nobody, so this photographs the view's own
-      // chrome — the chip row with "Deleted" on it, the line saying what the
-      // view holds, and the way back out.
+      // The roster's one view that leaves the active list behind. The demo
+      // shop deletes nobody, so this photographs the view's own chrome — the
+      // chip row with "Deleted" on it, the line saying what the view holds,
+      // and the way back out.
       test(`the deleted-divers view renders true to the design (${scheme})`, async ({ page }) => {
+        // biome-ignore lint/plugin/visualFilter: the deleted-divers view is its own state, reached only through this filter
         await page.goto("/shop/blue-mantis/divers?filter=removed");
         await page.getByRole("heading", { level: 1, name: "Divers" }).waitFor();
         await page.getByRole("link", { name: "Deleted", exact: true }).waitFor();

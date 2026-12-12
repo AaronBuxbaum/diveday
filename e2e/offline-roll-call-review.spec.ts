@@ -12,10 +12,6 @@ import {
 
 const staff = staffTranslator("en-US");
 signedInAsOwner();
-test.skip(
-  process.env.DIVEDAY_OFFLINE_ROLL_CALL_WITNESS !== "1",
-  "Runs in the isolated witness-enabled browser job.",
-);
 
 async function markAboard(page: Page, name: string) {
   await openDeckPerson(page, name);

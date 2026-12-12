@@ -178,3 +178,15 @@ Refuses `test.slow()` and `test.setTimeout()` inside the body of one `test(…)`
 ## noFocusedTests
 
 Biome's own `suspicious/noFocusedTests`, raised from a warning to an error: an `it.only`, `test.only` or `describe.only` left in a unit test, a script test or a spec makes the file run only that case, so every other test in it passes by not running. Tests: `scripts/lint-rules/noFocusedTests.test.mjs`.
+
+## shopReadMemo and shopReadInAction
+
+The public storefront (`src/app/s/**`) reads its shop once per render pass: the shell's brand, chrome and footer and the page each ask `shopBySlugCached`, because none can hand the row to the next and the pool holds five connections. `shopReadMemo` refuses a `getShopBySlug(…)` call there outside tests, `actions.ts`, `route.ts(x)` and `opengraph-image.tsx`, each its own request. `shopReadInAction` refuses `shopBySlugCached(…)` in a storefront `actions.ts`, which reads inside its own transaction and may re-read after a write. They replace the `shop-reads` guard; its count of three shell readers was dropped, since a reader removed is not a second read. Tests: `scripts/lint-rules/shopReadMemo.test.mjs`.
+
+## noSkippedTests
+
+Biome's own `suspicious/noSkippedTests` as an error: `it.skip`, `describe.skip`, `test.skip(…)` and Playwright's conditional `test.skip(condition, reason)`, in a test or at file level. A skipped test passes by not running; a flake is quarantined with a tag instead (`.claude/rules/e2e.md`). A spec that belongs to one job is chosen by `playwright.config.ts`'s `testIgnore` (the offline witness spec), and a state captured only in the exhaustive audit is registered only there. Tests: `scripts/lint-rules/noSkippedTests.test.mjs`.
+
+## visualFilter
+
+Refuses a string or template chunk carrying `?filter=` or `&filter=` in `e2e/visual*.ts`. A capture narrowed by a filter is cheap and catches less; the orders index once had 323 seeded orders, no pager and no baseline. Bound the page instead. A view that is its own state (the deleted-divers roster) takes `// biome-ignore lint/plugin/visualFilter: <why>` on the line above. Tests: `scripts/lint-rules/visualFilter.test.mjs`.

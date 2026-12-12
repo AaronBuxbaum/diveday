@@ -29,10 +29,6 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   2026-10-08).
 - **Buddy teams**: every act appends to `buddy_team_events` (Biome rule `buddyTeamWrite`); informs, never gates
   (ADR 20260804-buddy-teams).
-- **Waiver records** are written only through `src/db/waivers/waiver-records.ts`, each function named
-  for the act (Biome rule `waiverWrite`).
-- **An order's status** moves only in a function that asks `orderTransitionAllowed`
-  (`src/lib/money/order-transition.ts`) first (Biome rule `orderStatusWrite`).
 - **Templates are copied, then the shop's; the catalog is DiveDay's words**: a species without
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).
 - **Date interests** (`interests`, `scope = 'date'`): a row names a course or an interest
@@ -83,7 +79,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   table says which rows it means, `isNull(<table>.deletedAt)` in the same statement or
   `includingRemoved(…)`/`includingDeleted(…)` around it (the `removedRowsRead` lint rule).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
-  HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
+  HTTP via `src/test/fakes.ts`), never `@/db/*` (`check:db-mocks`); a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
 - **A column that references `people` gets one row in `src/db/people/person-columns.ts`**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a

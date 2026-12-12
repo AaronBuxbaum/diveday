@@ -1,0 +1,5 @@
+language js
+
+`shopBySlugCached($...)` as $read where {
+  register_diagnostic(span=$read, message="shopReadInAction: a storefront action reads the shop inside its own transaction and may re-read it after a write, so it calls getShopBySlug(dbi, slug), never the render's memo shopBySlugCached.", severity="error")
+}

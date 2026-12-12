@@ -231,7 +231,10 @@ describe("dismissOrientationAction", () => {
     } as never);
 
     await expect(dismissOrientationAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis");
-    expect(dismissOrientation).toHaveBeenCalledWith({ db: "handle" }, "person-7");
+    expect(dismissOrientation).toHaveBeenCalledWith(
+      { db: "handle" },
+      { personId: "person-7", shopId: "shop-1" },
+    );
     expect(revalidateAndRedirect).toHaveBeenCalledWith("/shop/blue-mantis", "/shop/blue-mantis");
   });
 

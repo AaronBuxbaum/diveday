@@ -30,6 +30,15 @@ describe("review-proof", () => {
     expect(reviewTestsIn(receipt)).toEqual(["scripts/gate.review.test.mjs"]);
   });
 
+  it("reads a path quoted for the shell without its quote", () => {
+    const receipt = {
+      agent: "dive-domain-expert",
+      report:
+        'Verdict: ISSUES\n## Findings\n- confirmed: a stale mock; proof: `pnpm test "src/app/(token)/a.review.test.ts"`\n## Dropped\n- none\n',
+    };
+    expect(reviewTestsIn(receipt)).toEqual(["src/app/(token)/a.review.test.ts"]);
+  });
+
   it("finds the renamed test beside the review test", () => {
     const changed = [
       "src/lib/lapsed.test.ts",

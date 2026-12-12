@@ -105,7 +105,6 @@
         "scripts/check-referee-edits.test.mjs": 212,
         "scripts/check-route-coverage.test.mjs": 221,
         "scripts/check-scroll-preservation.test.mjs": 56,
-        "scripts/check-shop-reads.test.mjs": 89,
         "scripts/check-source-text.test.mjs": 228,
         "scripts/check-stories.test.mjs": 66,
         "scripts/check-tenant-gates.test.mjs": 104,

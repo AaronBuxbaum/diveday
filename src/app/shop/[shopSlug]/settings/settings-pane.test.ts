@@ -41,8 +41,8 @@ describe("the settings pane", () => {
     for (const file of [
       "SettingsPage.tsx",
       "loading.tsx",
-      "team/page.tsx",
-      "embed/page.tsx",
+      "team/page-body.tsx",
+      "embed/page-body.tsx",
       "dock-day/loading.tsx",
     ]) {
       expect(files).toContain(file);

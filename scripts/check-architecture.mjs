@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
+import { declaredBodyFile } from "./staff-page-declaration.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
 
@@ -458,7 +459,14 @@ export async function collectViolations(root = ROOT) {
   // 6. A staff page reads through one reader.
   for (const file of await walk(root, STAFF_PAGES_ROOT)) {
     if (isTestFile(file) || path.basename(file) !== "page.tsx") continue;
-    const readers = await surfaceReaders(root, file, { importsOf, resolveSpecifier });
+    const pageSource = await readFile(path.join(root, file), "utf8");
+    const rendered = (await declaredBodyFile(root, file, pageSource)) ?? file;
+    const readers = new Set([
+      ...(await surfaceReaders(root, file, { importsOf, resolveSpecifier })),
+      ...(rendered === file
+        ? []
+        : await surfaceReaders(root, rendered, { importsOf, resolveSpecifier })),
+    ]);
     if (readers.size > 1) {
       const posix = file.replaceAll(path.sep, "/");
       for (const specifier of [...readers].sort().slice(1)) {
