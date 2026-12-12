@@ -388,14 +388,6 @@
           "src/db/boarding/buddy-teams.ts": "1295 -> 1300",
           "src/db/safety/fly-safe-correction.ts": "1160 -> 1162"
         }
-      },
-      {
-        "why": "Every foreign key between two shop-owned tables names the shop; each key is one line inside its table's declaration",
-        "files": {
-          "src/db/schema/dive-day.ts": "910 -> 917",
-          "src/db/schema/payments.ts": "1513 -> 1531",
-          "src/db/schema/trips.ts": "982 -> 991"
-        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
@@ -464,9 +456,8 @@
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.test.ts": 975,
     "src/db/safety/incident-reports.ts": 1614,
-    "src/db/schema/dive-day.ts": 917,
-    "src/db/schema/payments.ts": 1531,
-    "src/db/schema/trips.ts": 991,
+    "src/db/schema/payments.ts": 1509,
+    "src/db/schema/trips.ts": 983,
     "src/db/seed/booth.ts": 1030,
     "src/db/seed/history.ts": 1232,
     "src/db/seed/index.ts": 1101,
@@ -578,10 +569,17 @@
         "files": {
           "src/app/(token)": "21853 -> 21913"
         }
+      },
+      {
+        "why": "A currency is typed as the shop currency list where it was free text, which costs an import and a wrapped type",
+        "files": {
+          "src/app/(token)": "22033 -> 22034",
+          "src/app/s": "21650 -> 21656"
+        }
       }
     ],
-    "src/app/(token)": 22033,
-    "src/app/s": 21650
+    "src/app/(token)": 22034,
+    "src/app/s": 21656
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

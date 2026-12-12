@@ -18,7 +18,6 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import { editCourse } from "@/features/training/courses/store";
-import type { ShopCurrency } from "@/lib/money/money";
 import type {
   CreateInvoiceRequest,
   CreateInvoiceResult,
@@ -2126,7 +2125,7 @@ describe("pagedOrdersByDay", () => {
       totalCents?: number;
       status?: "open" | "paid" | "void" | "partly_refunded";
       refundedCents?: number;
-      currency?: ShopCurrency;
+      currency?: (typeof orders.$inferInsert)["currency"];
     }) {
       counter += 1;
       const status = patch.status ?? "paid";

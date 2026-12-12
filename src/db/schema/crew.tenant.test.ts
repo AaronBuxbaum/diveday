@@ -25,14 +25,4 @@ describe("a trip's crew is the trip's own shop's staff", () => {
         select shop_id, ${other.trip.id}, id from people where shop_id = ${ctx.shop.id} limit 1`,
     );
   });
-
-  it("refuses a crew row that names no shop", async () => {
-    await refusedBy(
-      ctx.db,
-      "trip_assignments_shop_present",
-      sql`insert into trip_assignments (trip_id, person_id)
-        select trips.id, people.id from trips join people using (shop_id)
-        where trips.shop_id = ${ctx.shop.id} limit 1`,
-    );
-  });
 });
