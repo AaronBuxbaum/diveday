@@ -586,7 +586,6 @@
         }
       }
     ],
-    "src/app/shop/[shopSlug]/orders/page.tsx#OrdersIndexPage": 316,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 301,
     "src/db/seed/dive-sites.ts#seedDiveSites": 440,
     "src/db/seed/history.ts#seedHistory": 631,
@@ -621,7 +620,6 @@
     "src/app/shop/[shopSlug]/divers/_components/AddDiverPanel.tsx": 3,
     "src/app/shop/[shopSlug]/settings/AddressSearch.tsx": 1,
     "src/app/shop/[shopSlug]/settings/export/_components/BackupsSection.tsx": 1,
-    "src/app/shop/[shopSlug]/settings/whatsapp/page.tsx": 1,
     "src/components/JumpNav.tsx": 1,
     "src/components/LanguagePicker.tsx": 1,
     "src/components/LegalDocument.tsx": 1,
@@ -644,12 +642,6 @@
         }
       },
       {
-        "why": "Feature-areas move: @/features imports gained an area segment and Biome wrapped two long import lines; no code added",
-        "files": {
-          "src/app/shop/[shopSlug]/orders/page.tsx": "422 -> 426"
-        }
-      },
-      {
         "why": "staffPage declarations: a converted staff page's body moves from page.tsx to page-body.tsx, which the page half now measures; no code added",
         "files": {
           "src/app/shop/[shopSlug]/settings/team/page-body.tsx": "0 -> 487"
@@ -659,13 +651,11 @@
     "src/app/(token)/ready/[token]/page.tsx": 513,
     "src/app/s/[shopSlug]/page.tsx": 583,
     "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
-    "src/app/shop/[shopSlug]/orders/page.tsx": 426,
-    "src/app/shop/[shopSlug]/page.tsx": 556,
     "src/app/shop/[shopSlug]/settings/team/page-body.tsx": 487
   },
   "staff-page-declarations": {
     "//": "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
-    "src/app/shop": 24
+    "src/app/shop": 9
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
