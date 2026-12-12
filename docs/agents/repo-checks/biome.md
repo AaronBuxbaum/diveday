@@ -210,3 +210,11 @@ Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `r
 ## deskLinesStayStaff
 
 Refuses, in `src/app/s/**` and `src/app/(token)/**` outside tests, the activity table (`activityEventsAllAudiences`), the staff readers `listTripActivity` and `pagedDiverActivity`, and any string naming `trip-read-marks`, `today-catch-up` or `day/shop-activity`. Every activity line is the shop's own account or the desk's handoff, so a diver-facing module that reached one would be an edit away from printing it. It replaces the source walk in `desk-lines-disclosure.test.ts`, whose behaviour cases stay. Tests: `scripts/lint-rules/deskLinesStayStaff.test.mjs`.
+
+## selfContained
+
+Refuses every import, re-export, `require` and dynamic `import()` in `src/lib/boarding/roll-call.ts` and `src/db/seed/identifiers.ts`. The first is compiled into the offline service worker, where one import that reaches `node:crypto` breaks the worker build while `tsc` stays green; the second is read by browser specs, which must not load the seed graph for a constant (the `e2e/**/*.spec.ts` override's `noRestrictedImports` refuses `../src/db/seed`, its `index` and `listed-shops`; tests: `scripts/lint-rules/seedImports.test.mjs`). It replaces the source-reading cases in `roll-call.test.ts` and `seed/identifiers.test.ts`. Tests: `scripts/lint-rules/selfContained.test.mjs`.
+
+## demoIdentity
+
+Refuses a string that is exactly the demo shop's slug (`"blue-mantis"`) or a dev login (`…@demo.invalid`) in `scripts/` outside tests. Each has one source, `src/db/demo/demo-shop.json` and `src/db/demo/dev-credentials.json`, which a script reads as JSON; a copy that fell behind once signed the contact sheet in as nobody. A route that contains the slug is not the slug. It replaces the source walk in `dev-credentials.test.ts`. Tests: `scripts/lint-rules/demoIdentity.test.mjs`.

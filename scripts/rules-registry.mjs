@@ -105,6 +105,7 @@ export const RULE_FILES = {
   ],
   db: [
     "buddyTeamWrite",
+    "demoIdentity",
     "deskLinesStayStaff",
     "digestBlindSession",
     "interestBoundary",
@@ -132,6 +133,7 @@ export const RULE_FILES = {
     "intlCache",
     "minorUnits",
     "personDelete",
+    "selfContained",
     "shopCurrencyWrite",
     "orderStatusWrite",
     "stripeWordWriter",

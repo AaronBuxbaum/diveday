@@ -578,7 +578,10 @@
                   "@playwright/test": {
                     "importNames": ["test", "expect"],
                     "message": "Import test and expect from \"./fixtures\" instead, so the Activity-safe page fixture applies."
-                  }
+                  },
+                  "../src/db/seed": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: the seed's index loads the whole seed graph into the browser spec.",
+                  "../src/db/seed/index": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: the seed's index loads the whole seed graph into the browser spec.",
+                  "../src/db/seed/listed-shops": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: listed-shops loads the seed graph into the browser spec."
                 }
               }
             }
@@ -720,6 +723,14 @@
         "!**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/deskLinesStayStaff.grit"]
+    },
+    {
+      "includes": ["scripts/**/*.mjs", "scripts/**/*.ts", "!**/*.test.mjs", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/demoIdentity.grit"]
+    },
+    {
+      "includes": ["src/lib/boarding/roll-call.ts", "src/db/seed/identifiers.ts"],
+      "plugins": ["./scripts/lint-rules/selfContained.grit"]
     },
     {
       "includes": ["src/db/schema/**/*.ts", "!src/db/schema/columns.ts", "!**/*.test.ts"],

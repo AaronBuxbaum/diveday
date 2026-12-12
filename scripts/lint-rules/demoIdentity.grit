@@ -1,0 +1,6 @@
+language js
+
+`$name` where {
+  $name <: r"^[\"'`](?:blue-mantis|[^\"'`\s]+@demo\.invalid)[\"'`]$",
+  register_diagnostic(span=$name, message="demoIdentity: the demo shop's slug and the dev logins have one source each, src/db/demo/demo-shop.json and src/db/demo/dev-credentials.json; a script reads them with JSON.parse(readFileSync(...)) instead of copying the value, because a copy that fell behind signs a contact sheet in as nobody.", severity="error")
+}
