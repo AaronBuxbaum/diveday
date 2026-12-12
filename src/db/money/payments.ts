@@ -347,17 +347,19 @@ async function paidWholeByAnotherSeatSource(
   input: SetPaymentInput,
   current: BookingPayment,
 ) {
-  if (current.status !== "paid" || !input.receiptSource) return false;
-  const paidBy = await sourcesThatPaidSeat(tx, input.shopId, input.bookingId);
-  return [...paidBy.checkouts.map((checkout) => checkout.stripeSessionId), ...paidBy.invoiceIds]
-    .filter((source) => source !== input.providerRef)
-    .includes(current.providerRef ?? "");
+  const paidBy =
+    current.status === "paid" && input.receiptSource
+      ? await sourcesThatPaidSeat(tx, input.shopId, input.bookingId)
+      : { checkouts: [], invoiceIds: [] };
+  return [
+    ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
+    ...paidBy.invoiceIds,
+  ].some((source) => source === current.providerRef && source !== input.providerRef);
 }
 
 async function withOtherSourcesHeld(
   tx: AppTransaction,
   receipt: SetPaymentInput,
-  current: BookingPayment | null,
 ): Promise<SetPaymentInput> {
   if (receipt.provider !== "stripe" || !receipt.receiptSource) return receipt;
   const { heldCents } = await heldOnOtherSources(
@@ -366,13 +368,7 @@ async function withOtherSourcesHeld(
     receipt.bookingId,
     receipt.receiptSource,
   );
-  const joinsAWholeSeat =
-    current?.status === "paid" && receipt.status === "deposit_paid" && heldCents > 0;
-  return {
-    ...receipt,
-    status: joinsAWholeSeat ? "paid" : receipt.status,
-    amountCents: (receipt.amountCents ?? 0) + heldCents, // mutation-ok: a checkout's settlement always names its amount
-  };
+  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + heldCents }; // mutation-ok: a checkout's settlement always names its amount
 }
 
 /**
@@ -466,14 +462,12 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         });
       }
     }
-    const receipt = await withOtherSourcesHeld(tx, input, current);
+    const receipt = await withOtherSourcesHeld(tx, input);
+    const aDepositLeavesAPaidSeatPaid =
+      current?.status === "paid" && input.status === "deposit_paid";
     return setBookingPayment(
       tx,
-      current?.status === "paid" &&
-        input.status === "deposit_paid" &&
-        current.providerRef === input.providerRef
-        ? { ...receipt, status: "paid" }
-        : receipt,
+      aDepositLeavesAPaidSeatPaid ? { ...receipt, status: "paid" } : receipt,
     );
   });
 }
