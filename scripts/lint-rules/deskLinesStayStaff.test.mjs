@@ -5,6 +5,12 @@ import { refusals } from "./lint-fixtures.mjs";
 const DIVER_FACING = [
   "src/app/s/[shopSlug]/trips/[id]/page.tsx",
   "src/app/(token)/ready/[token]/actions.ts",
+  "src/features/messages/reminders.ts",
+  "src/lib/messages/copy.ts",
+  "src/db/messages/outbox.ts",
+  "src/features/public-site/schedule.ts",
+  "src/lib/public-site/links.ts",
+  "src/lib/after-the-dive/recap.ts",
 ];
 
 describe("deskLinesStayStaff", () => {

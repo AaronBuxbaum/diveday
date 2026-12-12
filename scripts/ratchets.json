@@ -488,7 +488,7 @@
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.test.ts": 1100,
     "src/db/waivers/waiver-issue.ts": 1447,
-    "src/db/waivers/waivers-completion.ts": 1514,
+    "src/db/waivers/waivers-completion.ts": 1507,
     "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1109,
     "src/features/after-the-dive/reviews/store.test.ts": 1002,

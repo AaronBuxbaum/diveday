@@ -5,7 +5,15 @@ or {
   `$_.orderBy($_, $timestamp, $id)`,
   `$_.orderBy($_, $_, $timestamp, $id)`,
   `$_.orderBy($_, $_, $_, $timestamp, $id)`,
-  `$_.orderBy($_, $_, $_, $_, $timestamp, $id)`
+  `$_.orderBy($_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`,
+  `$_.orderBy($_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $_, $timestamp, $id)`
 } where {
   $timestamp <: r"(?s).*\.\w+At\b.*",
   $id <: r"^(?:(?:asc|desc)\(\s*)?[\w.]+\.id\s*\)?$",

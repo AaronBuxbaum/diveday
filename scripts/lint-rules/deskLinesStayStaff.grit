@@ -2,5 +2,5 @@ language js
 
 `$name` where {
   $name <: r"^(?:listTripActivity|pagedDiverActivity|activityEventsAllAudiences|[\"'`][^\"'`\n]*(?:trip-read-marks|today-catch-up|day/shop-activity)[^\"'`\n]*[\"'`])$",
-  register_diagnostic(span=$name, message="deskLinesStayStaff: a diver page (src/app/s) or a bearer-token page (src/app/(token)) never reaches activity_events or a staff reader of it (trip-read-marks, today-catch-up, day/shop-activity, listTripActivity, pagedDiverActivity). Every line in that table is the shop's own account or the desk's handoff; a diver-facing module one edit away from printing it is a disclosure.", severity="error")
+  register_diagnostic(span=$name, message="deskLinesStayStaff: a diver page (src/app/s), a bearer-token page (src/app/(token)) or a module that writes to divers (messages, public-site, lib/after-the-dive) never reaches activity_events or a staff reader of it (trip-read-marks, today-catch-up, day/shop-activity, listTripActivity, pagedDiverActivity). Every line in that table is the shop's own account or the desk's handoff; a diver-facing module one edit away from printing it is a disclosure.", severity="error")
 }

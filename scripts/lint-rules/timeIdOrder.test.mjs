@@ -16,6 +16,10 @@ describe("timeIdOrder", () => {
     ["an id of a joined table", ".orderBy(asc(trips.startsAt), asc(bookings.id))"],
     ["a raw SQL timestamp", ".orderBy(sql`${t.lastRolledAt} asc nulls first`, asc(t.id))"],
     ["bare columns", ".orderBy(t.name, t.startsAt, t.id)"],
+    [
+      "the pair after seven other keys",
+      ".orderBy(t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.startsAt, t.id)",
+    ],
   ])("refuses %s", (_name, order) => {
     expect(refused(order)).toEqual([`${FILE}:3`]);
   });
