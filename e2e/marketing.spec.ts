@@ -4,6 +4,7 @@ import { offerFigure } from "../src/app/(marketing)/pricing/faq";
 import { planCopyParams } from "../src/features/money/billing";
 import { pricingConfig } from "../src/features/money/pricing-flags";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { configuredPricing, termsFor } from "../src/lib/money/billing/pricing-plans";
 import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
@@ -12,6 +13,8 @@ import { MIGRATION_GUIDES } from "../src/lib/public-site/migration-guides";
 import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
+
+const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
 
 /** The offer the e2e build serves (`PRICING_*` in `e2eBuildEnv`). */
 const offerConfig = pricingConfig(e2eBuildEnv());
@@ -1172,11 +1175,7 @@ test("migration guides walk a shop from an incumbent export into the importer", 
   ).toBeVisible();
   await expect(page.getByText("Stays behind").first()).toBeVisible();
   // Specialty cards moved into the green column and say what waits on staff.
-  await expect(
-    page
-      .locator("#import-reference")
-      .getByText("Specialty certifications (deep, wreck, night, drysuit)"),
-  ).toBeVisible();
+  await expect(page.locator("#import-reference").getByText(whatCopy)).toBeVisible();
 
   // Nothing on a published page may cite how *we* talk about a decision. The
   // honesty table and the guides render verbatim, so a note written for the next

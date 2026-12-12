@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const notConfiguredCopy = staffTranslator("en-US")("inbox.notices.notConfigured");
 
 signedInAsOwner();
 
@@ -69,9 +72,7 @@ test("a staffer reads the inbox, opens the record, and answers the diver", async
   // no email provider at all — so the shop is told, in as many words, that the
   // diver did not get it.
   await expect(conversation.getByText(/you’re on the 1pm boat now/)).toBeVisible();
-  await expect(
-    page.getByText("Email is not switched on for this DiveDay setup, so nothing went out."),
-  ).toBeVisible();
+  await expect(page.getByText(notConfiguredCopy)).toBeVisible();
   await expect(conversation.getByText("This one did not reach them.")).toBeVisible();
 });
 

@@ -1,4 +1,11 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
+
+const demoCharterConfirmedMarcusCopy = staffTranslator("en-US")(
+  "activity.line.demo_charter_confirmed",
+  { actor: "Marcus Webb" },
+);
+const activityNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.activityNotAuthorized");
 
 /**
  * **The shop's activity log** (D5): who did what, to what, when, across the
@@ -39,9 +46,7 @@ test.describe("the shop's activity log", () => {
     // By kind: the charter is departure work, not money.
     await page.getByLabel("What").selectOption({ label: "Money" });
     await expect(page).toHaveURL(/kind=money/);
-    await expect(page.getByText("Marcus Webb confirmed the charter with the captain")).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(demoCharterConfirmedMarcusCopy)).toHaveCount(0);
     await page.getByLabel("What").selectOption({ label: "Departures" });
     await expect(page).toHaveURL(/kind=departures/);
     await expect(charter).toBeVisible();
@@ -64,11 +69,7 @@ test.describe("the activity log's gate", () => {
     // param is not a stable thing to assert on: the landing path and the
     // rendered banner are.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?|$)/);
-    await expect(
-      page.getByText("The activity log is limited to owners and managers."),
-    ).toBeVisible();
-    await expect(page.getByText("Marcus Webb confirmed the charter with the captain")).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(activityNotAuthorizedCopy)).toBeVisible();
+    await expect(page.getByText(demoCharterConfirmedMarcusCopy)).toHaveCount(0);
   });
 });

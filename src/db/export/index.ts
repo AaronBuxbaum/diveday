@@ -23,8 +23,8 @@
  * team's members' names), in both bundles. Every other file exists to carry the
  * shop's data somewhere else and be re-imported, so its order promises nothing
  * beyond being stable within one database — which is why its
- * `orderBy(createdAt, id)` clauses are exempt from the time-id-order guard
- * (`scripts/check-time-id-order.mjs`): the id is unique, so the
+ * `orderBy(createdAt, id)` clauses are exempt from the `timeIdOrder` lint
+ * rule (biome.json): the id is unique, so the
  * order is total, merely arbitrary across databases. A file that moves to the
  * "a person reads it" side gets its key here and a sentence at its clause.
  */

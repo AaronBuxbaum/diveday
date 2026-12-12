@@ -5,23 +5,16 @@ import {
   type DepthCeilingCheck,
   diverDepthLimit,
 } from "@/lib/certifications/depth-ceiling";
-import { divemasterRatioGap } from "@/lib/crew-and-boats/divemaster-ratio";
-import { courseCrewGap } from "@/lib/training/course-ratios";
-import { minimumSeatsState } from "@/lib/trips/minimum-seats";
 import {
   ADVISORY_CODES,
   type Advisory,
   type AdvisoryCode,
   type BookingAdvisory,
-  courseCrewFinding,
   depthAdvisoryIn,
   depthFinding,
-  divemasterFinding,
   FINDING_STRICTNESS,
   type FindingCode,
   findingsStatus,
-  minimumSeatsFinding,
-  preDepartureFinding,
 } from "./findings";
 import {
   BLOCKER_CATEGORY,
@@ -33,9 +26,8 @@ import {
 
 const BLOCKER_CODES = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
 
-/** One of every advisory a module can produce, built through its own adapter. */
+/** One of every advisory code, with the params its type requires. */
 function everyAdvisory(): Advisory[] {
-  const startsAt = new Date("2026-08-14T12:00:00.000Z");
   const findings = [
     depthFinding({
       status: "exceeds",
@@ -47,33 +39,24 @@ function everyAdvisory(): Advisory[] {
     }),
     depthFinding({ status: "verification_required", verificationReasons: ["junior_limits"] }),
     { code: "recency_notable", params: { band: "never" } } satisfies BookingAdvisory,
-    courseCrewFinding({ code: "no_instructor" }),
-    courseCrewFinding({
-      code: "over_ratio",
-      booked: 9,
-      capacity: 8,
-      ratio: "entry_level",
-      perInstructor: 12,
-      remedy: "assistant",
-    }),
-    divemasterFinding(
-      divemasterRatioGap({ divers: 12, divemasterCount: 1, diversPerDivemaster: 6 }),
-    ),
-    minimumSeatsFinding(
-      minimumSeatsState(
-        { minimumBookings: 4, minimumDecisionHours: 48, startsAt, capacity: 10 },
-        1,
-        new Date("2026-08-01T12:00:00.000Z"),
-      ),
-    ),
-    minimumSeatsFinding(
-      minimumSeatsState(
-        { minimumBookings: 4, minimumDecisionHours: 48, startsAt, capacity: 10 },
-        1,
-        new Date("2026-08-14T11:00:00.000Z"),
-      ),
-    ),
-    preDepartureFinding({ checked: 3, total: 5 }),
+    { code: "course_no_instructor" } satisfies Advisory,
+    {
+      code: "course_over_ratio",
+      params: { booked: 9, capacity: 8, ratio: "entry_level", remedy: "assistant" },
+    } satisfies Advisory,
+    {
+      code: "divemaster_under_target",
+      params: { divers: 12, divemasterCount: 1, needed: 2, shortBy: 1 },
+    } satisfies Advisory,
+    {
+      code: "minimum_seats_short",
+      params: { minimum: 4, shortfall: 3, decidesAt: new Date("2026-08-12T12:00:00.000Z") },
+    } satisfies Advisory,
+    {
+      code: "minimum_seats_due",
+      params: { minimum: 4, shortfall: 3, decidesAt: new Date("2026-08-12T12:00:00.000Z") },
+    } satisfies Advisory,
+    { code: "pre_departure_unchecked", params: { unchecked: 2, total: 5 } } satisfies Advisory,
   ];
   return findings.filter((finding): finding is NonNullable<typeof finding> => finding !== null);
 }
@@ -236,49 +219,6 @@ describe("the adapters", () => {
     });
     // The textbook Florida 60 ft reef under a 60 ft card says nothing.
     expect(depthFinding(checkDepthCeiling(18.288, limit, "feet"))).toBeNull();
-  });
-
-  it("say nothing when a course, a boat or a departure has no gap", () => {
-    expect(
-      courseCrewFinding(
-        courseCrewGap({ course: null, instructorCount: 0, assistantCount: 0, booked: 4 }),
-      ),
-    ).toBeNull();
-    expect(
-      divemasterFinding(
-        divemasterRatioGap({ divers: 6, divemasterCount: 1, diversPerDivemaster: 6 }),
-      ),
-    ).toBeNull();
-    expect(
-      divemasterFinding(
-        divemasterRatioGap({
-          divers: 30,
-          divemasterCount: 0,
-          diversPerDivemaster: 6,
-          selfGuided: true,
-        }),
-      ),
-    ).toBeNull();
-    const startsAt = new Date("2026-08-14T12:00:00.000Z");
-    expect(
-      minimumSeatsFinding(
-        minimumSeatsState(
-          { minimumBookings: 4, minimumDecisionHours: 48, startsAt, capacity: 10 },
-          4,
-        ),
-      ),
-    ).toBeNull();
-    expect(
-      minimumSeatsFinding(
-        minimumSeatsState(
-          { minimumBookings: null, minimumDecisionHours: null, startsAt, capacity: 10 },
-          0,
-        ),
-      ),
-    ).toBeNull();
-    expect(preDepartureFinding({ checked: 5, total: 5 })).toBeNull();
-    expect(preDepartureFinding({ checked: 0, total: 0 })).toBeNull();
-    expect(preDepartureFinding({ checked: 7, total: 5 })).toBeNull();
   });
 
   it("find the depth advisory among a seat's advisories", () => {

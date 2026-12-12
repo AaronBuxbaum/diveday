@@ -7,7 +7,6 @@ import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
-import { ShopNotice } from "@/components/ui/outcome";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   getOrdersIndex,
@@ -16,21 +15,14 @@ import {
 } from "@/features/money/orders-index";
 import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import { requestLocale } from "@/i18n/request";
-import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { formatShortDate } from "@/lib/time/format";
 import { StaffListPagination } from "../_components/StaffListPagination";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { ImportedHistoryTable } from "./_components/ImportedHistoryTable";
 import { newOrderDoorFor, OrdersAddPanel } from "./_components/NewOrderPanel";
-import {
-  FACT_SEPARATOR,
-  NOTICE_ROWS,
-  OPEN_TRIP_LINE,
-  OPEN_TRIP_LINK,
-} from "./_components/notice-rows";
 import { InvoiceDoor, OrdersHeader } from "./_components/OrdersHeader";
 import { OrdersLedger } from "./_components/OrdersLedger";
 import { OrdersSeatLines } from "./_components/OrdersSeatLines";
@@ -41,6 +33,7 @@ import { PaymentsSetupCard } from "./_components/PaymentsSetupCard";
 import { PayoutLines } from "./_components/PayoutLines";
 import { PurchasePanel } from "./_components/PurchasePanel";
 import { RecordedPurchaseDaySummary } from "./_components/RecordedPurchaseDaySummary";
+import { stuckPaymentOperationsPanel } from "./_components/stuck-payment-operations";
 import { orderLedgerDays } from "./_lib/order-ledger-days";
 import { ORDERS_INDEX_NOTICES as NOTICES } from "./_lib/orders-index-notices";
 import type { OrdersSearch } from "./_lib/orders-search";
@@ -49,18 +42,6 @@ import { type OrdersHrefOverrides, orderIndexFilter, ordersIndexHref } from "./o
 export const instant = true;
 
 export const metadata: Metadata = { title: "Orders — DiveDay" };
-
-/** Show the unfinished money operation in shop language; keep its Stripe id
- * available on demand for lookup. The fallback avoids exposing raw enum values. */
-const OPERATION_UNFINISHED_KEYS: Record<string, StaffMessageKey> = {
-  checkout_session: "orders.index.paymentOps.unfinished.checkout_session",
-  invoice: "orders.index.paymentOps.unfinished.invoice",
-  refund: "orders.index.paymentOps.unfinished.refund",
-};
-const OPERATION_UNFINISHED_FALLBACK: StaffMessageKey = "orders.index.paymentOps.unfinished.other";
-
-/** Keep refusals from creating an order on the order surface, where every staff
- * role can still read orders and find payment guidance. */
 
 /** The day ledger groups orders with the date, count and currency-specific
  * subtotal in each header; imported history remains a separate disclosure. */
@@ -217,60 +198,13 @@ export default async function OrdersIndexPage({
         />
       ) : null}
 
-      {/* Keep this operational queue above filters in a bordered, danger-toned
-          panel; an empty queue adds no panel. */}
-      {stuckPaymentOperations.length > 0 ? (
-        <section aria-label={t("orders.index.paymentOps.sectionLabel")} className="mb-6">
-          <ShopNotice tone="danger" role="status" persistent>
-            <p className="font-medium">
-              {t("orders.index.paymentOps.heading", { count: stuckPaymentOperations.length })}
-            </p>
-            {/* The heading already states the action, so omit a repeated explanation. */}
-            <ul className={NOTICE_ROWS}>
-              {stuckPaymentOperations.map(({ intent, tripId: opTripId, tripTitle, personName }) => (
-                <li key={intent.id} className="group/op">
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-medium">
-                      {t(OPERATION_UNFINISHED_KEYS[intent.kind] ?? OPERATION_UNFINISHED_FALLBACK, {
-                        date: formatShortDate(intent.startedAt, locale, shop.timezone),
-                      })}
-                    </span>
-                    {/* Keep the separator with the departure so phone wrapping
-                        never starts the next line with a bullet. */}
-                    {tripTitle || personName ? (
-                      <span>{[tripTitle, personName].filter(Boolean).join(FACT_SEPARATOR)}</span>
-                    ) : null}
-                    {opTripId ? (
-                      <span className={OPEN_TRIP_LINE}>
-                        <Link
-                          href={`/shop/${shopSlug}/trips/${opTripId}`}
-                          className={OPEN_TRIP_LINK}
-                        >
-                          {t("orders.index.paymentOps.openTrip")}
-                        </Link>
-                      </span>
-                    ) : null}
-                  </p>
-                  {/* Keep the Stripe lookup id one tap away and monospaced for
-                      accurate transcription. The 44px target uses the notice's
-                      bottom padding only on the final row; other rows keep their
-                      gap, and its focus ring clears the row above. */}
-                  {intent.stripeObjectId ? (
-                    <details className="mt-1">
-                      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-xs text-muted underline underline-offset-2 group-last/op:-mb-3.5 [&::-webkit-details-marker]:hidden">
-                        {t("orders.index.paymentOps.reference")}
-                      </summary>
-                      <code className="mt-1 block font-mono text-xs break-all text-muted group-last/op:mt-4.5">
-                        {intent.stripeObjectId}
-                      </code>
-                    </details>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </ShopNotice>
-        </section>
-      ) : null}
+      {stuckPaymentOperationsPanel({
+        operations: stuckPaymentOperations,
+        shopSlug,
+        locale,
+        timeZone: shop.timezone,
+        t,
+      })}
 
       <MoneyOwedQueues
         queues={queues}

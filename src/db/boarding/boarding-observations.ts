@@ -285,7 +285,7 @@ export async function settleBoardingObservations(
             inArray(boardingObservations.state, ["pending", "conflict"]),
           ),
         )
-        // diveday:allow-time-id-order: the allocation's own turn order, never shown; the earliest sighting gets the seat first.
+        // biome-ignore lint/plugin/timeIdOrder: the allocation's own turn order, never shown; the earliest sighting gets the seat first.
         .orderBy(asc(boardingObservations.observedAt), asc(boardingObservations.id))
         .for("update", { skipLocked: true });
       const settled: SettledObservation[] = [];

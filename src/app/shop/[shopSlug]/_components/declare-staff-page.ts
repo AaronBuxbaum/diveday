@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   requireShopSurface,
   type ShopSurface,
+  type ShopSurfaceGate,
   type ShopSurfaceOptions,
 } from "@/features/accounts/session";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -32,7 +33,22 @@ type RowSegments<P> = [UuidSegment<P>] extends [never]
   ? { uuids?: never }
   : { uuids: readonly UuidSegment<P>[] };
 
-export type StaffPageDeclaration<P> = ShopSurfaceOptions & RowSegments<P>;
+type Refusal = Extract<ShopSurfaceOptions, { allow: ShopSurfaceGate }>["refusal"];
+
+type RouteGate<P> =
+  | ShopSurfaceOptions
+  | { allow: ShopSurfaceGate; refusal: (params: P) => Refusal };
+
+type SegmentChecks<P> = {
+  segments?: { [K in Exclude<keyof P, "shopSlug">]?: (value: P[K]) => boolean };
+};
+
+export type StaffPageDeclaration<P> = RouteGate<P> & RowSegments<P> & SegmentChecks<P>;
+
+function gateFor<P>(gate: RouteGate<P>, route: P): ShopSurfaceOptions {
+  if (typeof gate.refusal !== "function") return gate as ShopSurfaceOptions;
+  return { allow: gate.allow as ShopSurfaceGate, refusal: gate.refusal(route) };
+}
 
 type DeclarationArgument<P> = [UuidSegment<P>] extends [never]
   ? [declaration?: StaffPageDeclaration<P>]
@@ -42,9 +58,14 @@ export function staffPage<P extends ShopRouteParams, S extends object = SearchPa
   Body: StaffPageBody<P, S>,
   ...[declaration]: DeclarationArgument<P>
 ) {
-  const { uuids = [], ...gate } = (declaration ?? {}) as StaffPageDeclaration<P> & {
+  const {
+    uuids = [],
+    segments = {},
+    ...gate
+  } = (declaration ?? {}) as StaffPageDeclaration<P> & {
     uuids?: readonly UuidSegment<P>[];
   };
+  const segmentChecks = Object.entries(segments) as [keyof P, (value: unknown) => boolean][];
   return async function StaffRoute({
     params,
     searchParams,
@@ -56,7 +77,10 @@ export function staffPage<P extends ShopRouteParams, S extends object = SearchPa
     for (const segment of uuids) {
       if (!uuidParam(route[segment] as string)) notFound();
     }
-    const surface = await requireShopSurface(route.shopSlug, gate as ShopSurfaceOptions);
+    for (const [segment, valid] of segmentChecks) {
+      if (!valid(route[segment])) notFound();
+    }
+    const surface = await requireShopSurface(route.shopSlug, gateFor(gate as RouteGate<P>, route));
     return Body({ surface, params: route, searchParams: (await searchParams) ?? ({} as S) });
   };
 }

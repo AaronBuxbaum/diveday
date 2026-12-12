@@ -17,6 +17,9 @@ import {
   seededTripId,
 } from "./helpers";
 
+const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
+const diverFullCopy = staffTranslator("en-US")("trips.notices.diverFull");
+
 test.describe.configure({ timeout: 45_000 });
 
 signedInAsOwner();
@@ -255,7 +258,7 @@ test("a pass for a booking the shop does not hold prints nothing", async ({ page
     await page.goto(`/shop/blue-mantis/trips/${tripId}?pass=${id}`);
     await expect(page.getByRole("heading", { name: "We couldn’t find that page" })).toBeVisible();
     await expect(page.locator(".paper-sheet")).toHaveCount(0);
-    await expect(page.getByText("Show this at the counter, or say your name.")).toHaveCount(0);
+    await expect(page.getByText(showCopy)).toHaveCount(0);
   }
 });
 
@@ -310,9 +313,7 @@ test("a full boat refuses another add with the wait-list nudge", async ({ page }
   // heard nothing. Danger notices announce as alerts (noticeRole); filtered
   // because Next's route announcer is also role="alert".
   await expect(page.getByRole("alert").filter({ hasText: "That trip is full" })).toBeVisible();
-  await expect(
-    page.getByText("That trip is full. Add them to the wait list instead."),
-  ).toBeVisible();
+  await expect(page.getByText(diverFullCopy)).toBeVisible();
 });
 
 /**

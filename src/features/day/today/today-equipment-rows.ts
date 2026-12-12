@@ -10,15 +10,17 @@ import {
   gearServiceDueDetailText,
   openBoatCheckActionText,
   openBoatsActionText,
-  openDiverActionText,
   openGearUnitActionText,
   openRentalsActionText,
-  openStaffingActionText,
   openWorkOrderActionText,
   rentalFitConfirmDetailText,
-  staffCredentialDueDetailText,
   workOrderLateDetailText,
   workOrderUncollectedDetailText,
+} from "@/i18n/today-gear-labels";
+import {
+  openDiverActionText,
+  openStaffingActionText,
+  staffCredentialDueDetailText,
 } from "@/i18n/today-labels";
 import {
   calendarDateToUtcMidnight,

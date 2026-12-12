@@ -1112,7 +1112,7 @@ export async function listAnytimeInterestsCovering(
         eq(interests.askedBy, "diver"),
       ),
     )
-    // diveday:allow-time-id-order: the send order of wait-listers only; nobody is shown it
+    // biome-ignore lint/plugin/timeIdOrder: the send order of wait-listers only; nobody is shown it
     .orderBy(asc(interests.askedAt), asc(interests.id));
 
   const reachableIds = reachable.map(({ person }) => person.id);

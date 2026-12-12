@@ -96,7 +96,7 @@ export function PartyClaimPanel({
   // above it on /ready, so the thread's card titles share one left edge.
   return (
     <SectionCard
-      className="text-left"
+      className="text-start"
       title={t("seatClaim.panelHeading")}
       description={readOnly ? undefined : t("seatClaim.panelBody")}
     >

@@ -744,7 +744,7 @@ export function CommandPalette({
                                 setActive(flat.findIndex((entry) => entry.key === item.key))
                               }
                               onClick={() => go(item)}
-                              className={`flex w-full items-center gap-3 px-5 py-2.5 text-left focus-visible:focus-ring-inset ${
+                              className={`flex w-full items-center gap-3 px-5 py-2.5 text-start focus-visible:focus-ring-inset ${
                                 isActive ? "bg-primary/10" : ""
                               }`}
                             >

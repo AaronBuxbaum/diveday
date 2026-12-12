@@ -105,7 +105,7 @@ export async function seedWaiverQuestions(db: DbExecutor, shopId: string): Promi
         isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
-    // diveday:allow-time-id-order: `createdAt` is unique per seeded row, so the id never decides.
+    // biome-ignore lint/plugin/timeIdOrder: `createdAt` is unique per seeded row, so the id never decides.
     .orderBy(asc(waiverRecords.createdAt), asc(waiverRecords.id))
     .limit(1);
   if (!standing) return;

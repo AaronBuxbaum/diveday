@@ -96,7 +96,7 @@ export function CourseHero({
             {totalCents === null ? null : (
               <p className={FIGURE_CLASS}>
                 {money.format(minorToMajor(totalCents, currency))}
-                <span className="ml-2 text-sm font-normal text-muted">{t("common.perDiver")}</span>
+                <span className="ms-2 text-sm font-normal text-muted">{t("common.perDiver")}</span>
               </p>
             )}
             {privateAvailable ? (

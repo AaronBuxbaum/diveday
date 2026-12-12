@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { countInWaterCrew } from "@/lib/crew-and-boats/crew-roles";
 import { courseCrewGap } from "@/lib/training/course-ratios";
-import { countInWaterCrew } from "./crew-roles";
 import {
   DEFAULT_DIVERS_PER_DIVEMASTER,
   divemasterRatioGap,

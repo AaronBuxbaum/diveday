@@ -6,22 +6,23 @@ import { routeSource } from "@/test/route-source";
  * this reads its source; the sheet itself is rendered in
  * `_components/DisputeSheetPaper.test.tsx`.
  */
-const CODE = routeSource(import.meta.dirname, "page.tsx")
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/\/\/.*$/gm, "");
+const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+const PAGE = strip(routeSource(import.meta.dirname, "page.tsx"));
+const CODE = strip(routeSource(import.meta.dirname, "page-body.tsx"));
 
 describe("the dispute sheet page", () => {
   /** Issue #2390: owner or manager only, and opening it writes the trail line. */
   it("gates on the export permission, then reads, then records the opening", () => {
-    expect(CODE).toContain(
-      'allow: canPersonExportDisputeSheet,\n    refusal: { notice: "dispute-not-authorized", landing: ["orders", orderId] },',
+    expect(PAGE).toContain(
+      'allow: canPersonExportDisputeSheet,\n  refusal: ({ id }) => ({ notice: "dispute-not-authorized", landing: ["orders", id] }),',
     );
+    expect(PAGE).toContain("export default staffPage(DisputeSheetPageBody, {");
     const reads = CODE.indexOf("await getDisputeSheet(");
     const missing = CODE.indexOf("if (!sheet) notFound();");
     const records = CODE.indexOf(
       "await recordDisputeSheetOpened(db, shop.id, orderId, session.user.personId);",
     );
-    expect(reads).toBeGreaterThan(CODE.indexOf("await requireShopSurface("));
+    expect(reads).toBeGreaterThan(-1);
     expect(missing).toBeGreaterThan(reads);
     expect(records).toBeGreaterThan(missing);
   });
@@ -31,6 +32,6 @@ describe("the dispute sheet page", () => {
     expect(CODE).toContain("<SheetDocument");
     expect(CODE).toContain("<DisputeSheetPaper sheet={sheet}");
     expect(CODE).toContain('backHref={shopPath(shopSlug, "orders", orderId)}');
-    expect(CODE).not.toMatch(/print:|StaffPage|EyebrowWayUp|PrintButton/);
+    expect(CODE).not.toMatch(/print:|StaffPage(?!BodyProps)|EyebrowWayUp|PrintButton/);
   });
 });

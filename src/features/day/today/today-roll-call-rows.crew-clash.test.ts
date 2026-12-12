@@ -14,7 +14,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { assembleDaySpine, sortStationRows } from "./today";
+import { assembleDaySpine, sortStationRows } from "./day-spine";
 import { getTodayWork } from "./today-reader";
 
 /** One database for the file, one transaction per test (`fileScopedShopContext`, src/test/db.ts). */

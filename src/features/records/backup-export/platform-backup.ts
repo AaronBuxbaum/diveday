@@ -181,7 +181,6 @@ export async function listShopsForPlatformBackup(db: DbExecutor): Promise<Platfo
       .leftJoin(platformBackupProgress, eq(platformBackupProgress.shopId, shops.id))
       .where(eq(shops.isDemo, false))
       // Null attempts first, then the least recently attempted shop.
-      // diveday:allow-time-id-order: a backup pass's visiting order; no one is shown it.
       .orderBy(
         sql`${platformBackupProgress.lastAttemptAt} asc nulls first`,
         sql`${shops.createdAt} asc`,

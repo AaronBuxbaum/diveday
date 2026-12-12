@@ -18,7 +18,7 @@ import { HOUR_MS } from "@/lib/time/clock";
  *
  * **With divers on it**, or the capture photographs nothing: an empty boat has
  * nobody to supervise and raises no gap anywhere (`divemasterRatioGap`,
- * src/lib/crew-and-boats/divemaster-ratio.ts) — the same reason the staffing week is silent
+ * src/features/crew-and-boats/divemaster-ratio.ts) — the same reason the staffing week is silent
  * about a departure that has not sold a seat yet.
  */
 export async function unstaffTomorrowsDeparture(

@@ -1,0 +1,6 @@
+language js
+
+`$name` where {
+  $name <: r"^(?:listSessions|revokeSession|revokeSessions|revokeOtherSessions)$",
+  register_diagnostic(span=$name, message="digestBlindSession: a session token is stored as its SHA-256, so better-auth's listSessions, revokeSession, revokeSessions and revokeOtherSessions can only hand back or match the digest, and the handler refuses them (DIGEST_BLIND_SESSION_PATHS in src/db/accounts/auth.ts). Sign a person out through the session row you already hold, never through these APIs.", severity="error")
+}

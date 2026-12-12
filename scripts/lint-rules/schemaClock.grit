@@ -1,0 +1,5 @@
+language js
+
+`$_.defaultNow()` as $call where {
+  register_diagnostic(span=$call, message="schemaClock: a column that defaults to now is appNowTimestamp from src/db/schema/columns.ts. It keeps the database default for raw SQL and stamps a Drizzle insert with the app clock, so a row made under a pinned DIVEDAY_CLOCK carries that time; a bare .defaultNow() takes the database's clock instead.", severity="error")
+}

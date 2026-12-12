@@ -12,6 +12,11 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const requestWontCloseCopy = staffTranslator("en-US")("staffing.week.requestWontClose");
+const requestApprovedRatioOpenCopy = staffTranslator("en-US")(
+  "staffing.notice.requestApprovedRatioOpen",
+);
+
 /**
  * The staffing week (`/shop/[shopSlug]/staffing`): people down the side, the
  * shop's seven days across the top, and the departures that still need crew in
@@ -465,11 +470,7 @@ test.describe("approving a divemaster onto an intro session over its ratio", () 
       await page.getByRole("heading", { level: 1, name: "Schedule" }).waitFor();
       const ownerCell = sessionCell(page, title, asked);
       await expect(ownerCell.getByText(asked, { exact: true })).toBeVisible();
-      await expect(
-        ownerCell.getByText(
-          "Approving this one adds no seats to this session. Only an instructor does.",
-        ),
-      ).toBeVisible();
+      await expect(ownerCell.getByText(requestWontCloseCopy)).toBeVisible();
       // A press on the server-rendered Approve while the page is still
       // hydrating is lost (React #418 in CI 2026-10-12 and -13); the `goto`
       // above returned only once React owned the page (`settleStaffHydration`
@@ -486,7 +487,7 @@ test.describe("approving a divemaster onto an intro session over its ratio", () 
       await ownerCell.getByRole("button", { name: "Approve" }).click();
       await answered;
       await expect(page.getByRole("status").filter({ hasText: "Approved" })).toContainText(
-        "Approved, and they’re on the crew. The session is still over its ratio: only an instructor adds seats.",
+        requestApprovedRatioOpenCopy,
       );
 
       // The asker again, now on the crew: the session is no less over its

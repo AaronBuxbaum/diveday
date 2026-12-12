@@ -12,13 +12,8 @@ import {
 } from "@/i18n/today-labels";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import { formatDateTimeTz } from "@/lib/time/format";
-import {
-  blockedDiverActions,
-  crewClashPhase,
-  departureClockOrder,
-  rollCallGapUrgency,
-  type TodayAction,
-} from "./today";
+import { departureClockOrder } from "./day-spine";
+import { blockedDiverActions, crewClashPhase, rollCallGapUrgency, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";
 

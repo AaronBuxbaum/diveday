@@ -939,8 +939,7 @@ export async function counterRentalTicketIdForOrder(
     .select({ id: gearReservations.id })
     .from(gearReservations)
     .where(and(eq(gearReservations.shopId, shopId), eq(gearReservations.orderId, orderId)))
-    // diveday:allow-time-id-order: nobody is shown this order; any row of the
-    // rental is its ticket id, and the first is just a stable pick.
+    // biome-ignore lint/plugin/timeIdOrder: nobody is shown this order; any row of the rental is its ticket id, and the first is just a stable pick.
     .orderBy(asc(gearReservations.createdAt), asc(gearReservations.id))
     .limit(1);
   return row?.id ?? null;

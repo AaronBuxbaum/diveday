@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openIfClosed, signInAsOwner } from "./helpers";
+
+const interestRequiredCopy = diverTranslator("en-US")("inquiry.errors.interestRequired");
 
 /**
  * **The three rarely-answered asks sit behind "More details"** (2026-09-17):
@@ -58,7 +61,7 @@ test("a diver asks for a date from the schedule page and staff read it grouped b
   await page.getByLabel("Your email").fill("wreck.fan.e2e@example.com");
   await page.getByLabel("Your diving experience").selectOption("certified");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("Tell us what you’d like to dive before sending.")).toBeVisible();
+  await expect(page.getByText(interestRequiredCopy)).toBeVisible();
 
   await page.getByLabel("What would you like to dive?").fill("Two dives on the Duane");
   await page.getByLabel("First-choice date").fill(PREFERRED);

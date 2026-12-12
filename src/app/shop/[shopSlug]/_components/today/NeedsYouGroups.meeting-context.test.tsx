@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 // This component only needs pure grouping; the feature barrel also exports DB readers.
-vi.mock("@/features/day/today", async () => import("@/features/day/today/today"));
+vi.mock("@/features/day/today", async () => import("@/features/day/today/day-spine"));
 
 import type { TodayAction } from "@/features/day/today";
 import { pushRollCallRows } from "@/features/day/today/today-roll-call-rows";

@@ -85,27 +85,6 @@ function* errorChain(error: unknown): Generator<Record<string, unknown>> {
 }
 
 /**
- * Postgres's own SQLSTATE for a failed query — `"23505"`, `"23503"`, and so on
- * — or `undefined` for a failure that never reached the database.
- *
- * Worth having as one function rather than an inline `(error as {code}).code`
- * at each call site, because that inline form reads the *wrapper*, where the
- * field is always absent. `/api/cron/demo-refresh` shipped exactly that and its
- * failure log carried `sqlState: undefined` for every real query error — the
- * one field added so an operator would not have to open Sentry to
- * learn the shape of a failure.
- *
- * A closed vocabulary of five characters: it cannot carry a row value, so it is
- * safe in a structured log line under the no-PII rule.
- */
-export function sqlStateOf(error: unknown): string | undefined {
-  for (const link of errorChain(error)) {
-    if (typeof link.code === "string") return link.code;
-  }
-  return undefined;
-}
-
-/**
  * True for a unique violation raised by one **named** index, so a caller can
  * turn that one collision into a worded refusal without also swallowing an
  * unrelated 23505 from another index the same write touched.

@@ -1,0 +1,6 @@
+language js
+
+`$name` where {
+  $name <: r"^(?:\w*(?:[mM]edicalAlert|medical_alert|exceedsNoDecoLimits|needsDecompressionCardReminder)\w*|[\"'][^\"'\n]*(?:medical-alert|medical_alert|decompression-reminder)[^\"'\n]*[\"'])$",
+  register_diagnostic(span=$name, message="adviceNeverGates: a module that decides readiness, admission, roll-call readiness or medical review never reads the crew's medical alert or the decompression card reminder; both inform the crew and never gate (H-20261023-medical-alert-for-the, H-20261017-decompression-departure-reminds-crew). Show the advice beside the decision, from the page or the manifest reader, not inside the gate.", severity="error")
+}

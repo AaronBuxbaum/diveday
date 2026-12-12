@@ -19,6 +19,21 @@ describe("dbMockCount", () => {
   });
 });
 
+describe("dbMockCount by a relative path", () => {
+  it("counts a relative mock that lands inside src/db", () => {
+    expect(
+      dbMockCount(
+        'vi.mock("./push-subscriptions");\nvi.mock("../money/stripe-providers", () => ({}));',
+        "src/db/messages/missing-diver-found.test.ts",
+      ),
+    ).toBe(2);
+  });
+
+  it("leaves a relative mock that climbs out of src/db alone", () => {
+    expect(dbMockCount('vi.mock("../../lib/platform/env");', "src/db/messages/x.test.ts")).toBe(0);
+  });
+});
+
 describe("compareDbMocks", () => {
   it("refuses a new mock and names the real-database fix", () => {
     const [refusal] = compareDbMocks(19, 18);

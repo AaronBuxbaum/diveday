@@ -1,7 +1,10 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { DEMO_EMAIL_DOMAIN } from "../src/lib/demo/demo-identity";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { signInAs } from "./helpers";
+
+const disabledCopy = staffTranslator("en-US")("settings.team.notice.disabled");
 
 /**
  * **Issue #701.** Sessions are stateless 30-day JWTs with no built-in
@@ -42,7 +45,7 @@ test.describe("a disabled staff account loses its live session", () => {
     // not a database shortcut.
     await page.goto(`/shop/${privateShop.slug}/settings/team`);
     await page.getByRole("button", { name: "Disable Sal Moretti" }).click();
-    await expect(page.getByText("Account disabled. They can no longer sign in.")).toBeVisible();
+    await expect(page.getByText(disabledCopy)).toBeVisible();
 
     // The captain's browser still holds its original, unchanged cookie — no
     // sign-out happened on that profile. Its very next request is what must
@@ -71,7 +74,7 @@ test.describe("a disabled staff account loses its live session", () => {
 
     await page.goto(`/shop/${privateShop.slug}/settings/team`);
     await page.getByRole("button", { name: "Disable Sal Moretti" }).click();
-    await expect(page.getByText("Account disabled. They can no longer sign in.")).toBeVisible();
+    await expect(page.getByText(disabledCopy)).toBeVisible();
 
     // Same still-stale cookie, visited directly at the sign-in page this time.
     // The edge gate (src/proxy.ts) still reads an `isStaff` session from its

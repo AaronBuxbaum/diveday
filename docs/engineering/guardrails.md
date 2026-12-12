@@ -6,6 +6,8 @@ does not have to, what they do not check, and the risk that is left, in plain wo
 for Aaron first and for the next agent second; an agent that changes a guardrail edits this page in
 the same change.
 
+The decision behind it: [ADR 20261122](../architecture/decisions/20261122-guardrails-instead-of-code-review.md).
+
 ## The deal
 
 - **Agents write the code and the tests.** Nobody reads either line by line.

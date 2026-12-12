@@ -262,11 +262,18 @@ export function refundOnCancellation(
   paidCents: number,
   now: Date,
 ): RefundDecision {
+  const outcome = cancellationWindowOutcome(trip, now);
+  if (outcome !== "refund") return { refundCents: 0, outcome };
+  return { refundCents: Math.max(0, Math.trunc(paidCents)), outcome };
+}
+
+export function cancellationWindowOutcome(
+  trip: CancellationTrip,
+  now: Date,
+): RefundDecision["outcome"] {
   const deadline = cancellationDeadline(trip);
-  if (deadline === null) return { refundCents: 0, outcome: "no_policy" };
-  if (now >= deadline) return { refundCents: 0, outcome: "forfeit" };
-  const refundCents = Math.max(0, Math.trunc(paidCents));
-  return { refundCents, outcome: "refund" };
+  if (deadline === null) return "no_policy";
+  return now >= deadline ? "forfeit" : "refund";
 }
 
 /**
@@ -277,16 +284,21 @@ export function refundOnCancellation(
  * Only two states owe anything: `unpaid` owes the whole seat, and
  * `deposit_paid` owes the seat less what was collected. `paid` and `waived`
  * are settled, and a refunded seat owes nothing back. Null when the seat names
- * no price or nothing is owed, so a caller never prints "$0.00 still owed".
+ * no price, owes nothing, or holds a deposit of unrecorded amount (`depositAmountUnrecorded`).
  */
 export function seatBalanceOwedCents(
   listPriceCents: number | null,
   payment: { status: string; amountCents: number | null } | null,
 ): number | null {
   if (listPriceCents === null || listPriceCents <= 0) return null;
-  const status = payment?.status ?? "unpaid";
-  if (status !== "unpaid" && status !== "deposit_paid") return null;
-  const collected = status === "deposit_paid" ? (payment?.amountCents ?? 0) : 0;
-  const owed = listPriceCents - collected;
+  if (payment === null || payment.status === "unpaid") return listPriceCents;
+  if (payment.status !== "deposit_paid" || payment.amountCents === null) return null;
+  const owed = listPriceCents - payment.amountCents;
   return owed > 0 ? owed : null;
+}
+
+export function depositAmountUnrecorded(
+  payment: { status: string | null; amountCents: number | null } | null,
+): boolean {
+  return payment?.status === "deposit_paid" && payment.amountCents === null;
 }

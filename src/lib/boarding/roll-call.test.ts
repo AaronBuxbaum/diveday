@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rollCallStatus } from "@/db/schema/dive-day";
 import {
@@ -127,24 +126,6 @@ describe("the shared constants", () => {
   it("spells the superseded-retraction refusal the way the database column stores reasons", () => {
     expect(RETRACTION_SUPERSEDED).toBe("retraction_superseded");
     expect(RETRACTION_SUPERSEDED).toMatch(/^[a-z_]+$/);
-  });
-});
-
-/**
- * The header of `roll-call.ts` says why it imports nothing: it is compiled into
- * the offline service worker, and one value import reaching `node:crypto`
- * breaks that build with no test on either side turning red. `tsc` cannot
- * see that constraint, so it is pinned here by reading the source.
- */
-describe("the bundling constraint", () => {
-  it("imports nothing at all", () => {
-    const source = readFileSync(new URL("./roll-call.ts", import.meta.url), "utf8");
-    const imports = source
-      .split("\n")
-      .filter((line) => /^\s*(import|export)\b.*\bfrom\s+["']/.test(line))
-      .filter((line) => !line.trimStart().startsWith("*"));
-    expect(imports).toEqual([]);
-    expect(source).not.toMatch(/\brequire\s*\(/);
   });
 });
 

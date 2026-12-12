@@ -61,7 +61,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   is generated (settings deny editing it). Its first folder is the baseline (ADR 20261121-one-baseline-migration).
 - **A column that defaults to now uses `appNowTimestamp`** (`src/db/schema/columns.ts`): the
   database default stays for raw SQL and a Drizzle insert takes the app clock, so a row made under a
-  pinned `DIVEDAY_CLOCK` carries it; `schema-clock-default.test.ts` refuses a bare `.defaultNow()`.
+  pinned `DIVEDAY_CLOCK` carries it (held: schemaClock).
   A test that reads "the latest" calls `advanceClock` (`src/test/clock.ts`) between writes.
 - **There is no legacy**: drop what nothing writes, delete code that only tolerates old rows, write
   no backfill or dual-read for pre-pilot data (H-20260815-no-legacy). It does not relax the destructive-migration

@@ -68,6 +68,39 @@ describe("staffPage", () => {
     );
   });
 
+  it("builds a refusal from the route's own segments", async () => {
+    const allow = async () => true;
+    const Page = staffPage(
+      ({ params }: { params: { shopSlug: string; personId: string } }) => params.personId,
+      {
+        allow,
+        refusal: ({ personId }) => ({
+          notice: "not-authorized-merge",
+          landing: ["divers", personId],
+        }),
+        uuids: ["personId"],
+      },
+    );
+    await Page({ params: Promise.resolve({ shopSlug: "reef", personId: ROW }) });
+    expect(calls.order).toEqual([
+      `gate:reef:{"refusal":{"notice":"not-authorized-merge","landing":["divers","${ROW}"]}}`,
+    ]);
+  });
+
+  it("answers a segment its check refuses with notFound before the gate runs", async () => {
+    const Page = staffPage(
+      ({ params }: { params: { shopSlug: string; date: string } }) => params.date,
+      { segments: { date: (date) => date.startsWith("2026-") } },
+    );
+    await expect(
+      Page({ params: Promise.resolve({ shopSlug: "reef", date: "yesterday" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(calls.order).toEqual(["notFound"]);
+    await expect(
+      Page({ params: Promise.resolve({ shopSlug: "reef", date: "2026-12-12" }) }),
+    ).resolves.toBe("2026-12-12");
+  });
+
   it("cannot be declared over a row segment without naming it", () => {
     const body = ({ params }: { params: { shopSlug: string; tripId: string } }) => params.tripId;
     // @ts-expect-error a page under a [tripId] segment must list it in `uuids`

@@ -4,18 +4,26 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`: the count of such mocks may only fall.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
 export const DB_ROOT = "src/db";
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
-const DB_MOCK = /\bvi\.(?:mock|doMock)\(\s*["'`]@\/db(?:\/[^"'`]*)?["'`]/g;
+const MOCK = /\bvi\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]/g;
 const FIX =
   "Seed the row on the test database (`fileScopedShopContext` in src/test/db.ts) or fake the provider at the edge (src/test/fakes.ts); a mock of @/db hides the query the test exists to run.";
 
-export function dbMockCount(source) {
-  return source.match(DB_MOCK)?.length ?? 0;
+export function dbMockCount(source, file = `${DB_ROOT}/test.test.ts`) {
+  let count = 0;
+  for (const [, specifier] of source.matchAll(MOCK)) {
+    const target = specifier.startsWith(".")
+      ? path.posix.join(path.posix.dirname(file), specifier)
+      : specifier;
+    if (target === "@/db" || target.startsWith("@/db/") || target.startsWith(`${DB_ROOT}/`))
+      count += 1;
+  }
+  return count;
 }
 
 export function compareDbMocks(total, allowed) {
@@ -36,7 +44,11 @@ async function countMocks() {
     (relative) => TEST_FILE.test(relative),
   );
   let total = 0;
-  for (const file of files) total += dbMockCount(await readFile(path.join(ROOT, file), "utf8"));
+  for (const file of files)
+    total += dbMockCount(
+      await readFile(path.join(ROOT, file), "utf8"),
+      file.split(path.sep).join("/"),
+    );
   return total;
 }
 

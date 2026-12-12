@@ -12,6 +12,9 @@ import {
   seededTripId,
 } from "./helpers";
 
+const cancelledNothingToPackCopy = staffTranslator("en-US")("tripPrep.cancelledNothingToPack");
+const emptyCopy = staffTranslator("en-US")("blowout.record.empty");
+
 /**
  * The weather blow-out cascade (docs ADR 20260804-blowout-cascade): staff tap
  * once on a departure, confirm, and every booked diver's message goes out with
@@ -135,7 +138,7 @@ test.describe("weather blow-out cascade", () => {
      */
     await openTripMenuLink(page, staff("trips.clock.gear"));
     await expect(page).toHaveURL(/\/prep$/);
-    await expect(page.getByText("The departure is canceled. Nothing to pack.")).toBeVisible();
+    await expect(page.getByText(cancelledNothingToPackCopy)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tanks", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Rental kit", exact: true })).toHaveCount(0);
 
@@ -179,9 +182,7 @@ test.describe("weather blow-out cascade", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Cancellation record" }),
     ).toBeVisible();
-    await expect(
-      page.getByText("No divers were booked when the blow-out was called"),
-    ).toBeVisible();
+    await expect(page.getByText(emptyCopy)).toBeVisible();
   });
 
   test("the stranded diver's own link says the trip was canceled, not 'welcome back'", async ({

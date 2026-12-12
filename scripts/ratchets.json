@@ -185,7 +185,15 @@
   },
   "db-mocks": {
     "//": "Mocks of an @/db module in the tests under src/db. Written by `node scripts/check-db-mocks.mjs --write`. The number may only go down — see scripts/check-db-mocks.mjs.",
-    "src/db": 18
+    "//absorbed": [
+      {
+        "why": "the count now includes 11 mocks of src/db modules written as relative paths, which it missed; nothing new was mocked",
+        "files": {
+          "src/db": "18 -> 29"
+        }
+      }
+    ],
+    "src/db": 29
   },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
@@ -203,87 +211,57 @@
     "//": "getByText/toContainText string literals of 40+ characters in e2e/, per file, written before the ratchet (testing review decision 8). A count may only fall. Written by `node scripts/check-e2e-hygiene.mjs --write`.",
     "//absorbed": [
       {
-        "why": "cert-check extension specs (#2625) merged to main before the long-literal ratchet landed",
-        "files": {
-          "e2e/agency-check.spec.ts": "0 -> 1"
-        }
-      },
-      {
         "why": "the five slowest specs split by journey; each moved literal is the same one its old file carried",
         "files": {
           "e2e/booking-shopfront.spec.ts": "0 -> 1",
-          "e2e/check-in-no-show.spec.ts": "0 -> 3",
-          "e2e/check-in-seating.spec.ts": "0 -> 3",
-          "e2e/courses-staff.spec.ts": "0 -> 3",
-          "e2e/waivers-medical.spec.ts": "0 -> 4",
-          "e2e/waivers-staff.spec.ts": "0 -> 3"
+          "e2e/courses-staff.spec.ts": "0 -> 3"
         }
       }
     ],
     "e2e/add-diver.spec.ts": 6,
-    "e2e/agency-check-extension.spec.ts": 7,
-    "e2e/agency-check-padi.spec.ts": 7,
-    "e2e/agency-check-roster.spec.ts": 3,
-    "e2e/agency-check.spec.ts": 1,
-    "e2e/backup.spec.ts": 5,
-    "e2e/blowout.spec.ts": 2,
+    "e2e/agency-check-extension.spec.ts": 1,
+    "e2e/agency-check-padi.spec.ts": 1,
+    "e2e/backup.spec.ts": 4,
     "e2e/booking-shopfront.spec.ts": 1,
-    "e2e/certifications.spec.ts": 4,
-    "e2e/check-in-no-show.spec.ts": 3,
-    "e2e/check-in-seating.spec.ts": 3,
-    "e2e/check-in.spec.ts": 1,
+    "e2e/certifications.spec.ts": 1,
+    "e2e/check-in-no-show.spec.ts": 1,
+    "e2e/check-in-seating.spec.ts": 1,
     "e2e/courses-staff.spec.ts": 3,
-    "e2e/courses.spec.ts": 2,
     "e2e/crew-clash.spec.ts": 1,
-    "e2e/date-requests.spec.ts": 2,
+    "e2e/date-requests.spec.ts": 1,
     "e2e/day-spine.spec.ts": 1,
-    "e2e/departure-desk.spec.ts": 2,
-    "e2e/desk-ping.spec.ts": 1,
+    "e2e/departure-desk.spec.ts": 1,
     "e2e/dive-sites.spec.ts": 3,
-    "e2e/export.spec.ts": 2,
-    "e2e/find-my-booking.spec.ts": 2,
+    "e2e/export.spec.ts": 1,
     "e2e/gear-fit-and-age.spec.ts": 2,
     "e2e/gear.spec.ts": 1,
-    "e2e/guardian-co-signature.spec.ts": 4,
+    "e2e/guardian-co-signature.spec.ts": 3,
     "e2e/helpers.ts": 1,
-    "e2e/import.spec.ts": 4,
-    "e2e/inbox.spec.ts": 1,
+    "e2e/import.spec.ts": 1,
     "e2e/incident-reports.spec.ts": 2,
     "e2e/integrations.spec.ts": 1,
-    "e2e/invoicing.spec.ts": 1,
     "e2e/manifest.spec.ts": 1,
-    "e2e/marketing.spec.ts": 6,
+    "e2e/marketing.spec.ts": 5,
     "e2e/nitrox.spec.ts": 1,
     "e2e/onboard.spec.ts": 1,
-    "e2e/package-purchase.spec.ts": 1,
-    "e2e/promo-codes.spec.ts": 4,
-    "e2e/readiness.spec.ts": 1,
-    "e2e/recap.spec.ts": 4,
+    "e2e/promo-codes.spec.ts": 1,
+    "e2e/recap.spec.ts": 2,
     "e2e/rehearsal.spec.ts": 1,
-    "e2e/reports.spec.ts": 1,
-    "e2e/review-replies.spec.ts": 1,
     "e2e/reviews.spec.ts": 1,
     "e2e/role-permissions.spec.ts": 1,
     "e2e/seat-move.spec.ts": 1,
-    "e2e/security-settings.spec.ts": 3,
-    "e2e/shop-activity.spec.ts": 3,
-    "e2e/shop-on-paper.spec.ts": 1,
-    "e2e/sightings.spec.ts": 2,
-    "e2e/staff-invite.spec.ts": 1,
-    "e2e/staff-session-revalidation.spec.ts": 3,
-    "e2e/staffing.spec.ts": 2,
-    "e2e/took-a-call.spec.ts": 2,
+    "e2e/security-settings.spec.ts": 1,
+    "e2e/sightings.spec.ts": 1,
+    "e2e/staff-session-revalidation.spec.ts": 1,
+    "e2e/took-a-call.spec.ts": 1,
     "e2e/trip-admission.spec.ts": 8,
-    "e2e/trips.spec.ts": 3,
-    "e2e/visual-print.spec.ts": 1,
+    "e2e/trips.spec.ts": 1,
     "e2e/visual-staff-divers.spec.ts": 1,
     "e2e/visual-staff-roll-call.spec.ts": 3,
     "e2e/visual-staff-trips.spec.ts": 1,
-    "e2e/waivers-medical.spec.ts": 4,
-    "e2e/waivers-staff.spec.ts": 3,
-    "e2e/waivers.spec.ts": 7,
-    "e2e/whatsapp-settings.spec.ts": 1,
-    "e2e/work-orders.spec.ts": 4
+    "e2e/waivers-staff.spec.ts": 1,
+    "e2e/waivers.spec.ts": 5,
+    "e2e/whatsapp-settings.spec.ts": 1
   },
   "file-length": {
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
@@ -334,7 +312,6 @@
           "src/db/waivers/waiver-issue.test.ts": "1083 -> 1096",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
           "src/db/waivers/waivers-medical.test.ts": "1001 -> 1008",
-          "src/features/after-the-dive/recap/store.test.ts": "2136 -> 2139",
           "src/features/after-the-dive/reviews/store.ts": "1151 -> 1161",
           "src/features/gear/work-order-follow-up/store.test.ts": "1170 -> 1176",
           "src/features/gear/work-order-follow-up/store.ts": "980 -> 995",
@@ -392,7 +369,6 @@
           "src/db/boarding/buddy-teams.ts": "1281 -> 1295",
           "src/db/export/index.ts": "1639 -> 1641",
           "src/db/people/diver-merge.ts": "1344 -> 1346",
-          "src/db/platform/operations.ts": "1144 -> 1167",
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
@@ -400,7 +376,6 @@
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
           "src/features/after-the-dive/reviews/store.ts": "1173 -> 1181",
           "src/features/boarding/check-in/store.ts": "950 -> 952",
-          "src/features/gear/gear-counter-rentals.ts": "1117 -> 1118",
           "src/features/gear/work-order-follow-up/store.ts": "995 -> 996",
           "src/features/messages/reminders.ts": "994 -> 996",
           "src/features/people/divers/store.ts": "1308 -> 1317",
@@ -428,7 +403,7 @@
     "e2e/dive-sites.spec.ts": 1205,
     "e2e/fixtures.ts": 1088,
     "e2e/helpers.ts": 1506,
-    "e2e/marketing.spec.ts": 2278,
+    "e2e/marketing.spec.ts": 2277,
     "e2e/schedule-builder.spec.ts": 906,
     "e2e/staff-nav.spec.ts": 1052,
     "e2e/visual-front-door.spec.ts": 1192,
@@ -450,8 +425,6 @@
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
-    "src/app/api/webhooks/stripe/route.replay.test.ts": 1252,
-    "src/app/api/webhooks/stripe/route.test.ts": 1697,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 921,
@@ -459,7 +432,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1130,
     "src/components/search/CommandPalette.tsx": 909,
     "src/components/ui/button.test.ts": 966,
-    "src/components/ui/form.test.tsx": 1436,
     "src/components/ui/form.tsx": 956,
     "src/db/after-the-dive/executed-dives.test.ts": 1066,
     "src/db/boarding/buddy-teams.test.ts": 992,
@@ -488,7 +460,7 @@
     "src/db/people/diver-merge.test.ts": 1201,
     "src/db/people/diver-merge.ts": 1346,
     "src/db/people/person-columns.ts": 1825,
-    "src/db/platform/operations.ts": 1167,
+    "src/db/platform/operations.ts": 1165,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.test.ts": 975,
     "src/db/safety/incident-reports.ts": 1614,
@@ -516,10 +488,9 @@
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.test.ts": 1100,
     "src/db/waivers/waiver-issue.ts": 1447,
-    "src/db/waivers/waivers-completion.ts": 1514,
+    "src/db/waivers/waivers-completion.ts": 1507,
     "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1109,
-    "src/features/after-the-dive/recap/store.test.ts": 2159,
     "src/features/after-the-dive/reviews/store.test.ts": 1002,
     "src/features/after-the-dive/reviews/store.ts": 1181,
     "src/features/boarding/check-in/store.test.ts": 1209,
@@ -528,16 +499,12 @@
     "src/features/boarding/offline/store.test.ts": 994,
     "src/features/boarding/ready.ts": 1046,
     "src/features/boarding/roll-call-gaps.ts": 1056,
-    "src/features/bookings/seat-claims/store.test.ts": 1527,
     "src/features/bookings/seat-claims/store.ts": 1182,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
     "src/features/crew-and-boats/staffing/store.test.ts": 936,
-    "src/features/day/today/today.test.ts": 1273,
-    "src/features/day/today/today.ts": 1402,
-    "src/features/gear/gear-counter-rentals.ts": 1118,
+    "src/features/gear/gear-counter-rentals.ts": 1117,
     "src/features/gear/work-order-follow-up/store.test.ts": 1176,
     "src/features/gear/work-order-follow-up/store.ts": 996,
-    "src/features/gear/work-orders.test.ts": 1396,
     "src/features/gear/work-orders.ts": 1464,
     "src/features/messages/reminders.test.ts": 913,
     "src/features/messages/reminders.ts": 996,
@@ -548,12 +515,10 @@
     "src/features/records/import/store.test.ts": 1088,
     "src/features/records/import/store.ts": 1059,
     "src/features/records/retention/store.test.ts": 1020,
-    "src/features/reports/reporting/store.test.ts": 1304,
     "src/features/reports/reporting/store.ts": 1545,
     "src/features/sites/dive-sites/dive-site-import.store.test.ts": 902,
     "src/features/training/courses/store.test.ts": 1666,
-    "src/i18n/label-maps.test.ts": 1217,
-    "src/i18n/today-labels.ts": 1353,
+    "src/i18n/label-maps.test.ts": 1216,
     "src/lib/boarding/manifests.test.ts": 1013,
     "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.test.ts": 2045,
@@ -586,7 +551,6 @@
         }
       }
     ],
-    "src/app/shop/[shopSlug]/orders/page.tsx#OrdersIndexPage": 316,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 301,
     "src/db/seed/dive-sites.ts#seedDiveSites": 440,
     "src/db/seed/history.ts#seedHistory": 631,
@@ -596,76 +560,15 @@
   },
   "logical-properties": {
     "//": "Physical directional utilities still in components, per file. Written by `node scripts/check-styles.mjs --write`. This number may only go down — see scripts/check-styles.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.",
-    "//absorbed": [
-      {
-        "why": "splits of the switching guide, the course sections and RentalFitForm: the same classes and comments moved file by file",
-        "files": {
-          "src/app/(marketing)/switching/_components/guide-phases.tsx": "0 -> 3",
-          "src/app/s/[shopSlug]/courses/[slug]/_components/CourseHero.tsx": "0 -> 1",
-          "src/app/s/[shopSlug]/trips/[id]/_components/RentalItemPrices.tsx": "0 -> 1"
-        }
-      }
-    ],
-    "src/app/(marketing)/switching/_components/guide-phases.tsx": 3,
-    "src/app/(token)/ready/[token]/_components/PartyClaimPanel.tsx": 1,
-    "src/app/(token)/waivers/[token]/MedicalQuestionnaireFields.tsx": 2,
-    "src/app/s/[shopSlug]/courses/[slug]/_components/CourseHero.tsx": 1,
-    "src/app/s/[shopSlug]/courses/[slug]/_components/CourseSections.tsx": 3,
-    "src/app/s/[shopSlug]/trips/[id]/_components/PackingSection.tsx": 6,
-    "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.tsx": 1,
-    "src/app/s/[shopSlug]/trips/[id]/_components/RentalItemPrices.tsx": 1,
-    "src/app/shop/[shopSlug]/_components/today/PaymentActionControl.tsx": 1,
-    "src/app/shop/[shopSlug]/_components/today/ResendConfirmationControl.tsx": 1,
-    "src/app/shop/[shopSlug]/_components/today/WaiverSendControl.tsx": 1,
-    "src/app/shop/[shopSlug]/dive-sites/_components/RouteEditor.tsx": 1,
-    "src/app/shop/[shopSlug]/divers/_components/AddDiverPanel.tsx": 3,
-    "src/app/shop/[shopSlug]/settings/AddressSearch.tsx": 1,
-    "src/app/shop/[shopSlug]/settings/export/_components/BackupsSection.tsx": 1,
-    "src/app/shop/[shopSlug]/settings/whatsapp/page.tsx": 1,
-    "src/components/JumpNav.tsx": 1,
-    "src/components/LanguagePicker.tsx": 1,
-    "src/components/LegalDocument.tsx": 1,
-    "src/components/MapEmbed.tsx": 1,
-    "src/components/MarketingSections.tsx": 1,
-    "src/components/search/CommandPalette.tsx": 1,
-    "src/components/ShopIdentityMenu.tsx": 1,
-    "src/components/SkipLink.tsx": 1,
-    "src/components/ui/form.tsx": 1,
-    "src/components/ui/InfoHint.tsx": 1,
-    "src/components/ui/table.tsx": 3
+    "src/app/(token)/waivers/[token]/MedicalQuestionnaireFields.tsx": 2
   },
   "page-length": {
     "//": "Line counts of the page.tsx files still over 400 lines. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
-    "//absorbed": [
-      {
-        "why": "NoticeTone and noticeRole import moves to ui/tone, one import line more",
-        "files": {
-          "src/app/shop/[shopSlug]/gear/[id]/page.tsx": "576 -> 577"
-        }
-      },
-      {
-        "why": "Feature-areas move: @/features imports gained an area segment and Biome wrapped two long import lines; no code added",
-        "files": {
-          "src/app/shop/[shopSlug]/orders/page.tsx": "422 -> 426"
-        }
-      },
-      {
-        "why": "staffPage declarations: a converted staff page's body moves from page.tsx to page-body.tsx, which the page half now measures; no code added",
-        "files": {
-          "src/app/shop/[shopSlug]/settings/team/page-body.tsx": "0 -> 487"
-        }
-      }
-    ],
-    "src/app/(token)/ready/[token]/page.tsx": 513,
-    "src/app/s/[shopSlug]/page.tsx": 583,
-    "src/app/shop/[shopSlug]/gear/[id]/page.tsx": 577,
-    "src/app/shop/[shopSlug]/orders/page.tsx": 426,
-    "src/app/shop/[shopSlug]/page.tsx": 556,
-    "src/app/shop/[shopSlug]/settings/team/page-body.tsx": 487
+    "src/app/(token)/ready/[token]/page.tsx": 513
   },
   "staff-page-declarations": {
     "//": "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
-    "src/app/shop": 24
+    "src/app/shop": 9
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
@@ -678,7 +581,7 @@
       }
     ],
     "src/app/(token)": 22033,
-    "src/app/s": 21659
+    "src/app/s": 21650
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

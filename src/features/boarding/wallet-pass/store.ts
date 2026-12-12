@@ -154,7 +154,7 @@ export async function pushChangedWalletPasses(
         ),
       ),
     )
-    // diveday:allow-time-id-order: scheduler fairness only; this list is never shown.
+    // biome-ignore lint/plugin/timeIdOrder: scheduler fairness only; this list is never shown.
     .orderBy(sql`${walletPasses.lastCheckedAt} asc nulls first`, asc(walletPasses.id))
     .limit(Math.max(1, Math.min(opts.limit ?? 100, 500)));
   const started = performance.now();

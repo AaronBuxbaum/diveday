@@ -5,7 +5,6 @@ import {
   isTransactionExecutor,
   queryAll,
   queryBatches,
-  sqlStateOf,
   violatesUniqueIndex,
 } from "./query-helpers";
 
@@ -15,22 +14,6 @@ function wrappedDriverError(fields: { code: string; constraint?: string }) {
 }
 
 describe("reading a failed query's SQLSTATE", () => {
-  /**
-   * The wrapper carries no `code` of its own, which is why
-   * `/api/cron/demo-refresh` logged `sqlState: undefined` for every real query
-   * failure until it read through this.
-   */
-  it("looks through drizzle's wrapper for the driver's own code", () => {
-    const error = wrappedDriverError({ code: "23503" });
-    expect((error as { code?: string }).code).toBeUndefined();
-    expect(sqlStateOf(error)).toBe("23503");
-  });
-
-  it("has nothing to say about a failure that never reached the database", () => {
-    expect(sqlStateOf(new Error("socket hang up"))).toBeUndefined();
-    expect(sqlStateOf(undefined)).toBeUndefined();
-  });
-
   /**
    * Naming the index is what lets a caller word one collision without also
    * swallowing an unrelated 23505 from another index the same write touched.

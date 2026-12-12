@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -11,6 +12,12 @@ import {
   threadStatus,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const fitKeptByCrewKeikoBCDMCopy = diverTranslator("en-US")("ready.fitKeptByCrew", {
+  name: "Keiko Tanaka",
+  item: "BCD",
+  size: "M",
+});
 
 test.describe("staff-prepared trip", () => {
   signedInAsOwner();
@@ -454,9 +461,7 @@ test("a returning diver is asked once, and answering one fact leaves the others 
   await expect(changes.getByText("Emergency contact")).toBeVisible();
   // The sizes the shop is actually holding, and who kept them (D14).
   await expect(changes.getByText(/BCD M/)).toBeVisible();
-  await expect(
-    changes.getByText("Keiko Tanaka kept your BCD at M after your last trip."),
-  ).toBeVisible();
+  await expect(changes.getByText(fitKeptByCrewKeikoBCDMCopy)).toBeVisible();
   await expect(changes.getByText(/Marisol Vega/)).toBeVisible();
 
   // The figure before the answer, so the move can be read off it rather than

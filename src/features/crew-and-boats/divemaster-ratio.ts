@@ -1,4 +1,4 @@
-import type { InWaterCrewCount } from "./crew-roles";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
 
 /**
  * The shop's own target for how many divers one divemaster takes into the

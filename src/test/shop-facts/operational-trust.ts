@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
@@ -114,6 +114,7 @@ export async function seedOperationalTrust(
           .select({ id: courses.id })
           .from(courses)
           .where(and(eq(courses.shopId, shop.id), eq(courses.isIntroCourse, true)))
+          .orderBy(asc(courses.title), asc(courses.id))
           .limit(1)
       : [];
   if (state === "intro" && !intro) throw new Error("operational fixture intro course missing");

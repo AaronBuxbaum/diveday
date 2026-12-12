@@ -895,7 +895,7 @@ export async function readTipRows(db: DbExecutor, scope: ExportScope) {
             : undefined,
         ),
       )
-      // diveday:allow-time-id-order: a file's row order, the same rule as every EXPORT_TABLES entry.
+      // biome-ignore lint/plugin/timeIdOrder: a file's row order, the same rule as every EXPORT_TABLES entry.
       .orderBy(asc(tipCheckouts.createdAt), asc(tipCheckouts.id))
   );
 }

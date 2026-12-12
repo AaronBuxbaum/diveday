@@ -99,7 +99,7 @@ export async function signPendingWaiver(
     .update(waiverRecords)
     .set(signature)
     .where(and(theRecord(record), eq(waiverRecords.status, "pending")))
-    .returning({ id: waiverRecords.id, status: waiverRecords.status });
+    .returning();
   return saved;
 }
 
@@ -393,12 +393,12 @@ export async function refileWaiverRecord(
     .where(theRecord(record));
 }
 
-export async function eraseWaiverRecord(
+export async function eraseWaiverRecordsOf(
   db: DbExecutor,
-  record: WaiverRecordKey,
+  diver: { shopId: string; personId: string },
   input: { now: Date; actorPersonId: string | null },
 ) {
-  const [stripped] = await db
+  return db
     .update(waiverRecords)
     .set({
       signedName: null,
@@ -418,9 +418,8 @@ export async function eraseWaiverRecord(
       anonymizedAt: input.now,
       anonymizedByPersonId: input.actorPersonId,
     })
-    .where(theRecord(record))
+    .where(and(eq(waiverRecords.shopId, diver.shopId), eq(waiverRecords.personId, diver.personId)))
     .returning();
-  return stripped;
 }
 
 export async function eraseWaiverGuardianEmail(

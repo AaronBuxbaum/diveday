@@ -26,7 +26,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
       .select({ id: tripReviews.id, rating: tripReviews.rating, createdAt: tripReviews.createdAt })
       .from(tripReviews)
       .where(and(eq(tripReviews.shopId, shopId), eq(tripReviews.isPublished, true)))
-      // diveday:allow-time-id-order: seed picks the two oldest published reviews to answer; no ordered list is shown.
+      // biome-ignore lint/plugin/timeIdOrder: seed picks the two oldest published reviews to answer; no ordered list is shown.
       .orderBy(asc(tripReviews.createdAt), asc(tripReviews.id))
       .limit(2);
     const answers = [
@@ -66,7 +66,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
         notRehearsal(trips),
       ),
     )
-    // diveday:allow-time-id-order: seed picks one returned departure; no ordered list is shown.
+    // biome-ignore lint/plugin/timeIdOrder: seed picks one returned departure; no ordered list is shown.
     .orderBy(desc(trips.endsAt), desc(trips.id))
     .limit(1);
   if (!trip) return;

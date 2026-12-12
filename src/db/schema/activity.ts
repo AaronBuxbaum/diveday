@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   bigserial,
@@ -9,7 +9,6 @@ import {
   jsonb,
   pgEnum,
   pgTable,
-  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -79,13 +78,6 @@ export const internalNotes = pgTable(
   ],
 );
 
-/**
- * **Who may read a line**: `staff`
- * is every staff-facing trail line and every desk line the crew's catch-up
- * strip reads; `diver` is a line a diver-facing surface may print. Set by the
- * recorder from the code (`activityAudience` in `src/lib/records/activity.ts`), and
- * `staff` by default, so a writer that forgets it fails closed.
- */
 export const activityAudience = pgEnum("activity_audience", ["staff", "diver"]);
 
 /**
@@ -196,13 +188,6 @@ export const activityEventsAllAudiences = pgTable(
      * sequence is the only thing here that records what actually came first.
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
-    /**
-     * **Who may read this line**. Every line written today is
-     * `staff`; a diver-facing reader reads `diverActivityEvents` and nothing else.
-     * A desk line is always `staff` (the check below), because what the desk
-     * did about one diver is exactly what the handoff boundary keeps from
-     * every other.
-     */
     audience: activityAudience("audience").notNull().default("staff"),
   },
   (table) => [
@@ -245,13 +230,6 @@ export const activityEventsAllAudiences = pgTable(
     sameShopKey(table.shopId, table.subjectPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.orderId, orders),
   ],
-);
-
-export const diverActivityEvents = pgView("diver_activity_events").as((qb) =>
-  qb
-    .select()
-    .from(activityEventsAllAudiences)
-    .where(eq(activityEventsAllAudiences.audience, "diver")),
 );
 
 /**

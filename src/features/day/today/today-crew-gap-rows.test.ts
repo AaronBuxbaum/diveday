@@ -189,7 +189,7 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
 });
 
 /**
- * `divemasterRatioGap` (src/lib/crew-and-boats/divemaster-ratio.ts) "applies to
+ * `divemasterRatioGap` (src/features/crew-and-boats/divemaster-ratio.ts) "applies to
  * every dive the shop runs, fun dives and course sessions alike", but before
  * this it reached Today nowhere — a fun dive with divers booked and nobody
  * rostered raised no row at all, while a missing rental size did. These

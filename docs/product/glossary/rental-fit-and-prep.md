@@ -371,6 +371,7 @@
 - **Diver profile** — the shop's person-first operational record. A diver profile gathers contact
   details, certification evidence, rental fit, and bookings; cards are not managed as an unrelated
   certification inbox.
+  ADR [20260719-diver-person-spine](../../architecture/decisions/20260719-diver-person-spine.md).
 - **Date of birth** — optional on a diver profile (`people.date_of_birth`, date-only). Its one job
   is checking a course's `minimum_age` on the day that course runs — not the day it's booked, so a
   diver whose birthday falls in between is admitted. **Fails open** by product decision (H-20260724-certification-levels-agency-rules,

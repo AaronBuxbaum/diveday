@@ -19,6 +19,8 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const under18HintCopy = diverTranslator("en-US")("party.under18Hint");
+
 const diverText = diverTranslator("en-US");
 
 /**
@@ -339,7 +341,7 @@ test("a seat booked as under 18 asks for a parent on its release", async ({ page
   await page.getByLabel("Name", { exact: true }).fill(diver);
   await page.getByLabel("Email", { exact: true }).fill(`teen-${stamp}@example.com`);
   await page.getByRole("checkbox", { name: /^Under 18/ }).check();
-  await expect(page.getByText("A parent or guardian signs the waiver too.")).toBeVisible();
+  await expect(page.getByText(under18HintCopy)).toBeVisible();
   await page.getByRole("button", { name: /^Book/ }).click();
   await expect(page).toHaveURL(/\/ready\//);
 

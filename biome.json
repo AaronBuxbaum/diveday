@@ -291,7 +291,6 @@
         "!**/*.test.tsx",
         "!src/db/boarding/aboard-at-sea.ts",
         "!src/db/boarding/boarding-certification-snapshot.ts",
-        "!src/db/boarding/manifest-trail.test-support.ts",
         "!src/db/boarding/manifests/crew-roll-call.ts",
         "!src/db/boarding/manifests/roll-call-gates.ts",
         "!src/db/boarding/manifests/roll-call.ts",
@@ -320,16 +319,10 @@
         "!src/db/money/stripe-payment-targets.ts",
         "!src/db/money/tip-reversals.ts",
         "!src/db/money/tips.ts",
-        "!src/db/platform/operations.ts",
         "!src/db/platform/unfinished.ts",
-        "!src/db/safety/medical-alerts.ts",
-        "!src/db/schema/activity.ts",
         "!src/db/schema/dive-day.ts",
         "!src/db/schema/payments.ts",
         "!src/db/seed/booking-collections.ts",
-        "!src/db/seed/desk-handoff.ts",
-        "!src/db/seed/desk-trail.ts",
-        "!src/db/seed/diver-trail.ts",
         "!src/db/seed/front-desk.ts",
         "!src/db/seed/preview-day.ts",
         "!src/db/seed/promos.ts",
@@ -338,40 +331,24 @@
         "!src/db/seed/roll-call-evidence.ts",
         "!src/db/shop-setup/integration-events.ts",
         "!src/db/trips/dive-not-made.ts",
-        "!src/db/trips/trip-read-marks.ts",
         "!src/db/trips/trips-record.ts",
-        "!src/db/waivers/waivers-completion.ts",
-        "!src/db/waivers/waivers-medical.ts",
         "!src/features/boarding/offline-manifest-snapshots/sync-instants.ts",
-        "!src/features/bookings/seat-sold-alerts.ts",
-        "!src/features/bookings/seats-given-up.ts",
         "!src/features/day/how-it-went/email.ts",
-        "!src/features/day/how-it-went/store.ts",
-        "!src/features/day/today-catch-up.ts",
         "!src/features/money/checkout-recovery/store.ts",
         "!src/features/money/checkouts-paid-after-close.ts",
-        "!src/features/money/dispute-sheet/store.ts",
-        "!src/features/money/local-orders.ts",
         "!src/features/money/party-payment-receipt.ts",
         "!src/features/money/payment-disputes.ts",
-        "!src/features/money/recorded-purchases/day-summary.ts",
-        "!src/features/money/recorded-purchases/store.ts",
         "!src/features/money/refund-failures.ts",
         "!src/features/money/trip-credit/sources.ts",
         "!src/features/money/trip-money/store.ts",
         "!src/features/money/trip-promos.ts",
         "!src/features/money/unattributed-refunds.ts",
-        "!src/features/records/anonymize/activity.ts",
         "!src/features/records/anonymize/bookings.ts",
         "!src/features/records/anonymize/money.ts",
-        "!src/features/records/anonymize/names.ts",
         "!src/features/records/anonymize/person.ts",
-        "!src/features/records/retention/store.ts",
         "!src/features/reports/report-lines/store.ts",
         "!src/features/reports/reporting/store.ts",
-        "!src/features/reports/weekly-digest/digest.ts",
         "!src/features/safety/incident-export.ts",
-        "!src/features/safety/safety-report/store.ts",
         "!src/features/shop-setup/integration-backfill.ts",
         "!src/test/shop-facts/collection-billing.ts",
         "!src/test/shop-facts/operational-trust.ts",
@@ -601,7 +578,10 @@
                   "@playwright/test": {
                     "importNames": ["test", "expect"],
                     "message": "Import test and expect from \"./fixtures\" instead, so the Activity-safe page fixture applies."
-                  }
+                  },
+                  "../src/db/seed": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: the seed's index loads the whole seed graph into the browser spec.",
+                  "../src/db/seed/index": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: the seed's index loads the whole seed graph into the browser spec.",
+                  "../src/db/seed/listed-shops": "Import the constant from \"../src/db/seed/identifiers\", which imports nothing: listed-shops loads the seed graph into the browser spec."
                 }
               }
             }
@@ -728,6 +708,138 @@
         "!src/app/(token)/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
+        "!src/db/boarding/readiness/shop-issued.ts",
+        "!src/db/boarding/readiness/index.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/shopIssuedOneDoor.grit"]
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/digestBlindSession.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/boarding/manifest-trail.test-support.ts",
+        "!src/db/schema/activity.ts",
+        "!src/db/seed/desk-handoff.ts",
+        "!src/db/seed/desk-trail.ts",
+        "!src/db/seed/diver-trail.ts",
+        "!src/db/export/index.ts",
+        "!src/db/export/tables.ts",
+        "!src/db/boarding/manifests/roll-call-gates.ts",
+        "!src/db/day/shop-activity.ts",
+        "!src/db/platform/operations.ts",
+        "!src/db/safety/medical-alerts.ts",
+        "!src/db/trips/trip-read-marks.ts",
+        "!src/db/waivers/waivers-completion.ts",
+        "!src/db/waivers/waivers-medical.ts",
+        "!src/features/bookings/seat-sold-alerts.ts",
+        "!src/features/bookings/seats-given-up.ts",
+        "!src/features/day/how-it-went/store.ts",
+        "!src/features/day/today-catch-up.ts",
+        "!src/features/money/dispute-sheet/store.ts",
+        "!src/features/money/local-orders.ts",
+        "!src/features/money/recorded-purchases/day-summary.ts",
+        "!src/features/money/recorded-purchases/store.ts",
+        "!src/features/records/anonymize/activity.ts",
+        "!src/features/records/anonymize/names.ts",
+        "!src/features/records/retention/store.ts",
+        "!src/features/reports/weekly-digest/digest.ts",
+        "!src/features/safety/incident-export.ts",
+        "!src/features/safety/safety-report/store.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/deskTableReader.grit"]
+    },
+    {
+      "includes": [
+        "src/app/s/**/*.ts",
+        "src/app/s/**/*.tsx",
+        "src/app/(token)/**/*.ts",
+        "src/app/(token)/**/*.tsx",
+        "src/features/messages/**/*.ts",
+        "src/features/messages/**/*.tsx",
+        "src/lib/messages/**/*.ts",
+        "src/db/messages/**/*.ts",
+        "src/features/public-site/**/*.ts",
+        "src/features/public-site/**/*.tsx",
+        "src/lib/public-site/**/*.ts",
+        "src/lib/after-the-dive/**/*.ts",
+        "src/features/after-the-dive/recap/**/*.ts",
+        "src/features/after-the-dive/recap/**/*.tsx",
+        "src/features/after-the-dive/recap-after-state.ts",
+        "src/features/money/checkout-recovery/**/*.ts",
+        "src/features/gear/work-order-follow-up/**/*.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/deskLinesStayStaff.grit"]
+    },
+    {
+      "includes": [
+        "src/db/**/*.ts",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/export/index.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/timeIdOrder.grit"]
+    },
+    {
+      "includes": ["scripts/**/*.mjs", "scripts/**/*.ts", "!**/*.test.mjs", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/demoIdentity.grit"]
+    },
+    {
+      "includes": ["src/lib/boarding/roll-call.ts", "src/db/seed/identifiers.ts"],
+      "plugins": ["./scripts/lint-rules/selfContained.grit"]
+    },
+    {
+      "includes": ["src/db/schema/**/*.ts", "!src/db/schema/columns.ts", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/schemaClock.grit"]
+    },
+    {
+      "includes": [
+        "src/db/bookings/bookings/**/*.ts",
+        "src/features/bookings/seat-diver.ts",
+        "src/db/bookings/seat-locks.ts",
+        "src/db/trips/trips-queries.ts",
+        "src/db/boarding/readiness/**/*.ts",
+        "src/lib/bookings/trip-admission.ts",
+        "src/lib/boarding/readiness/**/*.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/interestBoundary.grit"]
+    },
+    {
+      "includes": [
+        "src/lib/boarding/readiness/**/*.ts",
+        "src/lib/boarding/readiness-summary.ts",
+        "src/lib/boarding/roll-call-readiness.ts",
+        "src/lib/bookings/trip-admission.ts",
+        "src/lib/bookings/trip-admission-gate.ts",
+        "src/lib/waivers/medical.ts",
+        "src/lib/public-site/referrals.ts",
+        "src/db/boarding/readiness/**/*.ts",
+        "src/db/waivers/waivers-medical.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/adviceNeverGates.grit"]
     },
     {
       "includes": [

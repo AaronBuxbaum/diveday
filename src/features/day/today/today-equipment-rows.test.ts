@@ -36,7 +36,8 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { ACTION_KIND_META, type TodayAction } from "./today";
+import { ACTION_KIND_META } from "./action-kind-meta";
+import type { TodayAction } from "./today";
 import { pushEquipmentRows } from "./today-equipment-rows";
 import { getTodayWork } from "./today-reader";
 import { rowsContext } from "./today-rows-test-fixtures";
