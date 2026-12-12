@@ -488,7 +488,7 @@
         "!**/*.test.tsx",
         "!src/db/waivers/waiver-records.ts",
         "!src/db/seed/**",
-        "!src/test/**"
+        "!src/test/shop-facts/mark-mixed-waiver-delivery.ts"
       ],
       "plugins": ["./scripts/lint-rules/waiverWrite.grit"]
     },

@@ -1,14 +1,15 @@
-import { and, eq, gte, isNull, notInArray } from "drizzle-orm";
+import { and, eq, gte, notInArray } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { seatMarks } from "@/db/schema";
-import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
+import { bookings, people, trips } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
+import { takeBackEveryLiveRelease } from "./take-back-releases";
 
 /**
  * The boat facts of the shop's test fixture (`src/test/shop-facts/index.ts`). Each is opt-in for the route's own reason: it moves
@@ -69,16 +70,7 @@ export async function checkInADiverThenBlockThem(
     // `not_ready` is the gate refusing a blocked diver; a departure outside
     // its arrivals window refuses too. Either way, the next seat.
     if (!checkedIn.ok) continue;
-    await db
-      .update(waiverRecords)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(waiverRecords.shopId, shopId),
-          eq(waiverRecords.personId, booking.personId),
-          isNull(waiverRecords.supersededAt),
-        ),
-      );
+    await takeBackEveryLiveRelease(db, shopId, booking.personId, now);
     // The state only exists if the take-back blocked them; say so rather
     // than hand a spec a diver who still clears.
     const readiness = await getBookingReadiness(db, shopId, booking.id);

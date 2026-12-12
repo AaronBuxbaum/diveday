@@ -18,12 +18,37 @@ describe("waiverWrite", () => {
     expect(lint(body)).toEqual([`${FILE}:2`]);
   });
 
+  it.each([
+    [
+      "a renamed import",
+      `import { waiverRecords as releases } from "@/db/schema";\nexport const f = (tx) => tx.delete(releases);`,
+      `${FILE}:2`,
+    ],
+    [
+      "an alias of the table",
+      "const releases = waiverRecords;\nexport const f = (tx) => tx.delete(releases);",
+      `${FILE}:2`,
+    ],
+    [
+      "a write through the schema namespace",
+      `import * as schema from "@/db/schema";\nexport const f = (tx) => tx.delete(schema.waiverRecords);`,
+      `${FILE}:3`,
+    ],
+  ])("refuses %s", (_name, body, line) => {
+    expect(lint(body)).toEqual([line]);
+  });
+
   it("names the table module in its message", () => {
     const { diagnostics } = lintFixtures({
       [FILE]: `${IMPORTS}export const f = (tx) => tx.delete(waiverRecords);\n`,
     });
     const [refusal] = diagnostics.filter((diagnostic) => diagnostic.rule === "waiverWrite");
     expect(refusal?.message).toMatch(/@\/db\/waivers\/waiver-records/);
+  });
+
+  it("refuses a write in a test fixture that is not the one exempt file", () => {
+    const file = "src/test/shop-facts/boat-states.ts";
+    expect(lint("export const f = (tx) => tx.delete(waiverRecords);", file)).toEqual([`${file}:2`]);
   });
 
   it("leaves a read alone", () => {
@@ -34,7 +59,7 @@ describe("waiverWrite", () => {
     "src/db/waivers/waiver-records.ts",
     "src/db/seed/medical-review.ts",
     "src/db/waivers/waivers.test.ts",
-    "src/test/shop-facts/boat-states.ts",
+    "src/test/shop-facts/mark-mixed-waiver-delivery.ts",
   ])("leaves %s alone", (file) => {
     expect(
       lint("export const f = (tx, row) => tx.insert(waiverRecords).values(row);", file),

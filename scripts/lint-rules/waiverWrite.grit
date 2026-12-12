@@ -1,7 +1,15 @@
 language js
 
-`$_.$write($table)` where {
-  $write <: r"(?:insert|update|delete)",
-  $table <: `waiverRecords`,
-  register_diagnostic(span=$table, message="waiverWrite: write a waiver record through @/db/waivers/waiver-records, whose functions are named for the act (issue, sign, seal, supersede, answer a referral, erase). A release written anywhere else can mark a referral complete or leave two live records on one seat, and the seat's boarding check reads that record.", severity="error")
+or {
+  `$_.$write($table)` where {
+    $write <: r"(?:insert|update|delete)",
+    $table <: or {
+      `waiverRecords`,
+      `$_.waiverRecords`
+    }
+  },
+  `waiverRecords as $_`,
+  `const $_ = waiverRecords`
+} as $hit where {
+  register_diagnostic(span=$hit, message="waiverWrite: write a waiver record through @/db/waivers/waiver-records, whose functions are named for the act (issue, sign, seal, supersede, answer a referral, erase), and import waiverRecords under its own name. A release written anywhere else can mark a referral complete or leave two live records on one seat, and the seat's boarding check reads that record.", severity="error")
 }
