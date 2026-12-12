@@ -395,6 +395,9 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     locale: "es-ES",
     startsAt: new Date(nowDate().getTime() + 30 * 86_400_000),
     endsAt: new Date(nowDate().getTime() + 30 * 86_400_000 + 4 * 3_600_000),
+    diveNumber: 1,
+    capacity: 8,
+    seatName: "Swept",
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -578,4 +581,7 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "issuedByPersonId",
   "releasedByPersonId",
   "byPersonId",
+  "diveNumber",
+  "capacity",
+  "seatName",
 ]);
