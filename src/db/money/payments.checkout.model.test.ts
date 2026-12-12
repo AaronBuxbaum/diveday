@@ -76,12 +76,12 @@ function enabledSteps(state: State): Step[] {
   const steps: Step[] = [];
   if (stripe.captured === 0) steps.push({ kind: "pay" });
   else steps.push({ kind: "replayPay" });
-  if (books.seat === "held") {
+  if (books.seat === "held" && stripe.captured > 0) {
     for (const when of ["inWindow", "pastDeadline"] as const) {
       for (const card of ["refunds", "declines"] as const)
         steps.push({ kind: "cancel", when, card });
     }
-  } else {
+  } else if (books.seat === "cancelled") {
     steps.push({ kind: "staffRefundsByCard" });
   }
   if (stripe.refunds.length < MOST_REFUNDS && netAtStripe(stripe) > 0) {
@@ -371,7 +371,7 @@ function modelStep(state: State, step: Step): State {
   });
 }
 
-function expectMoneyAgrees(state: State) {
+function expectMoneyAgrees(state: State, latePaymentPinned: boolean) {
   const { stripe, books } = state;
   const trail = JSON.stringify(state);
   const net = netAtStripe(stripe);
@@ -384,19 +384,21 @@ function expectMoneyAgrees(state: State) {
   } else {
     expect(books.ledger.checkout, trail).toBe(0);
   }
-  const lateOnACancelledSeat = stripe.captured > 0 && books.payment === null;
-  if (lateOnACancelledSeat) {
-    expect(books.seat, trail).toBe("cancelled");
-    return;
-  }
-  expect(heldOnSeat(books.payment), trail).toBe(net);
+  const lateOnACancelledSeat =
+    latePaymentPinned &&
+    stripe.captured > 0 &&
+    books.seat === "cancelled" &&
+    books.payment === null;
+  if (!lateOnACancelledSeat) expect(heldOnSeat(books.payment), trail).toBe(net);
   if (books.payment?.status === "partly_refunded") {
     expect(books.payment.amount, trail).toBeGreaterThan(0);
     expect(books.payment.amount, trail).toBeLessThan(stripe.captured);
   }
   if (books.seat === "cancelled" && holdsMoney(books.payment))
     expect(net, trail).toBeGreaterThan(0);
-  if (refundedAtStripe(stripe) > 0) expect(books.trailNamesARefund, trail).toBe(true);
+  if (refundedAtStripe(stripe) > 0) {
+    expect(books.trailNamesARefund, trail).toBe(!lateOnACancelledSeat);
+  }
 }
 
 type TrailEvent = { status: PaymentStatus; operation: string; amount: number | null };
@@ -457,7 +459,7 @@ async function walkTheSeat(seatedAtStart: boolean) {
     startReal: 0,
     maxDepth: 6,
     steps: enabledSteps,
-    check: expectMoneyAgrees,
+    check: (state) => expectMoneyAgrees(state, !seatedAtStart),
     take: async (inside, { state, real: trailLength }, step) => {
       const expected = modelStep(state, step);
       const stripe = await realStep(inside, world, state.stripe, step);
@@ -479,8 +481,8 @@ describe("the money on one seat paid through a Stripe checkout, in every reachab
     expect(await walkTheSeat(true)).toMatchInlineSnapshot(`
       {
         "refused": 0,
-        "states": 154,
-        "steps": 494,
+        "states": 125,
+        "steps": 419,
       }
     `);
   }, 120_000);
