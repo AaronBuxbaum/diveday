@@ -83,7 +83,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   table says which rows it means, `isNull(<table>.deletedAt)` in the same statement or
   `includingRemoved(…)`/`includingDeleted(…)` around it (the `removedRowsRead` lint rule).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
-  HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
+  HTTP via `src/test/fakes.ts`), never `@/db/*` (`check:db-mocks`); a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
 - **A column that references `people` gets one row in `src/db/people/person-columns.ts`**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a

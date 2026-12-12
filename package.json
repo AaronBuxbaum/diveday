@@ -84,6 +84,7 @@
     "check:action-pins": "node scripts/check-action-pins.mjs",
     "env:manual": "node scripts/env-manual.mjs",
     "check:env": "node scripts/check-env.mjs",
+    "check:db-mocks": "node scripts/check-db-mocks.mjs",
     "check:repo": "node scripts/check-repo.mjs",
     "guards:refresh": "node scripts/guard-refusals.mjs --refresh",
     "guards:stale": "node scripts/guard-refusals.mjs",

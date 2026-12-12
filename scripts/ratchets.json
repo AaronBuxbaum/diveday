@@ -183,6 +183,10 @@
     ],
     "docLines": {}
   },
+  "db-mocks": {
+    "//": "Mocks of an @/db module in the tests under src/db. Written by `node scripts/check-db-mocks.mjs --write`. The number may only go down — see scripts/check-db-mocks.mjs.",
+    "src/db": 18
+  },
   "domain-strings": {
     "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
     "//absorbed": [
