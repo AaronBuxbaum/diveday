@@ -8,6 +8,8 @@ import {
   waiverLinkFromToast,
 } from "./helpers";
 
+const waiversNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.waiversNotAuthorized");
+
 signedInAsOwner();
 
 test.describe("signed out", () => {
@@ -41,9 +43,7 @@ test.describe("as captain", () => {
     // via history.replaceState shortly after mount — the rendered banner is
     // the stable signal.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
-    await expect(
-      page.getByText("Editing the waiver is limited to owners and managers."),
-    ).toBeVisible();
+    await expect(page.getByText(waiversNotAuthorizedCopy)).toBeVisible();
   });
 
   // story: WAIV-12
@@ -52,9 +52,7 @@ test.describe("as captain", () => {
   }) => {
     await page.goto("/shop/blue-mantis/divers/waivers");
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
-    await expect(
-      page.getByText("Editing the waiver is limited to owners and managers."),
-    ).toBeVisible();
+    await expect(page.getByText(waiversNotAuthorizedCopy)).toBeVisible();
     // No signed-record evidence ever reaches the page for a refused role.
     await expect(page.getByText("Waiting on physician")).toHaveCount(0);
   });

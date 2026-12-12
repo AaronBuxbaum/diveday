@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, test } from "./fixtures";
+
+const deskHoursInvalidCopy = staffTranslator("en-US")("settings.main.notice.deskHoursInvalid");
 
 /**
  * **The desk is pinged when divers write in after hours** (D4, Aaron
@@ -55,7 +58,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
 
     await page.getByLabel("Opens").fill("19:00");
     await page.getByRole("button", { name: "Save desk hours" }).click();
-    await expect(page.getByText("Pick an opening time before the closing time.")).toBeVisible();
+    await expect(page.getByText(deskHoursInvalidCopy)).toBeVisible();
 
     // The staffer's own Email settings read the shop's hours back.
     await page.goto(emailFor(privateShop.slug));

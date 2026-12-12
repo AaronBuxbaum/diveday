@@ -21,6 +21,9 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const moneyCopy = staffTranslator("en-US")("checkIn.noShow.money");
+const nothingCopy = staffTranslator("en-US")("checkIn.noShow.nothing");
+
 test.describe.configure({ timeout: 45_000 });
 
 signedInAsOwner();
@@ -214,9 +217,7 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
   // charge control and no refund control anywhere in this tree, which is the
   // ticket's own boundary and is asserted rather than trusted.
   await expect(released.getByText("1 diver is waiting for this seat")).toBeVisible();
-  await expect(
-    released.getByText("Marking someone not here does not charge or refund anything."),
-  ).toBeVisible();
+  await expect(released.getByText(moneyCopy)).toBeVisible();
   await expect(released.getByRole("button", { name: /refund|charge/i })).toHaveCount(0);
 
   // The door goes to the shipped control rather than growing a second sender
@@ -246,9 +247,7 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
   const offeredSeat = await deskRow(page, "Odile Marchand");
   await openRosterDetails(offeredSeat);
   await expect(offeredSeat.getByText("1 diver is waiting for this seat")).toHaveCount(0);
-  await expect(
-    offeredSeat.getByText("Nobody is waiting, and no similar departure has room for them."),
-  ).toBeVisible();
+  await expect(offeredSeat.getByText(nothingCopy)).toBeVisible();
 
   // **And the seat is genuinely sellable.** The add-diver search reads the boat as
   // having room again — `getTripWithBooked` counts on the same `seatHeld`

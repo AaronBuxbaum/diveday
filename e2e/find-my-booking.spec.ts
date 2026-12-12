@@ -2,6 +2,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openNewGuestForm, openTripFromBoard } from "./helpers";
 
+const sentBodyCopy = diverTranslator("en-US")("findMyBooking.sentBody");
+
 const ownerTest = test.extend({
   storageState: async ({ staffStorageState }, use) => {
     await use(await staffStorageState("owner"));
@@ -44,9 +46,7 @@ ownerTest(
       await findMyBooking.getByLabel("Email").fill(email);
       await findMyBooking.getByRole("button", { name: "Send my link" }).click();
       await expect(diverPage.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
-      const matchedBody = await diverPage
-        .getByText("If that email has a current booking with us, we’ve sent a fresh link to it.")
-        .textContent();
+      const matchedBody = await diverPage.getByText(sentBodyCopy).textContent();
 
       await diverPage.goto("/s/blue-mantis");
       const secondAttempt = diverPage.locator("#find-my-booking");
@@ -54,9 +54,7 @@ ownerTest(
       await secondAttempt.getByLabel("Email").fill(`nobody-fmb-${e2eNow().getTime()}@example.com`);
       await secondAttempt.getByRole("button", { name: "Send my link" }).click();
       await expect(diverPage.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
-      const unmatchedBody = await diverPage
-        .getByText("If that email has a current booking with us, we’ve sent a fresh link to it.")
-        .textContent();
+      const unmatchedBody = await diverPage.getByText(sentBodyCopy).textContent();
 
       expect(unmatchedBody).toBe(matchedBody);
     } finally {

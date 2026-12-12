@@ -4,6 +4,7 @@ import https from "node:https";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { chromiumExecutableOverride, DETERMINISTIC_RENDERING_ARGS } from "./browser";
 import { test as base, expect, makeActivitySafe } from "./fixtures";
 import {
@@ -25,6 +26,9 @@ import { E2E_FROZEN_CLOCK } from "./servers";
  * when the 8 seconds ran out (#4920).
  */
 const EXTENSION_REPLY_MS = 20_000;
+const staffCopy = staffTranslator("en-US");
+const signedOutCopy = staffCopy("divers.certifications.agencyCheck.signedOut");
+const matchedPADICopy = staffCopy("divers.certifications.agencyCheck.matched", { agency: "PADI" });
 
 /**
  * **The cert-check extension itself, installed in a real Chromium** (H-20261008-cert-check-extension, ADR
@@ -666,7 +670,7 @@ test("signed out of PADI, the check says to sign in first and types nothing into
   test.setTimeout(90_000);
   void extensionId;
   const { cards } = await diverWithPendingPadiCard(page);
-  const signInFirst = cards.getByText("Sign in to the PADI Pros’ Site first, then check again.");
+  const signInFirst = cards.getByText(signedOutCopy);
 
   // DiveChek's own address showing PADI's sign-in form.
   await cards.getByRole("button", { name: "Check with PADI" }).click();
@@ -675,7 +679,7 @@ test("signed out of PADI, the check says to sign in first and types nothing into
   expect(agencyPages.typedIntoSignIn).toEqual([]);
   expect(agencyPages.requests.filter((request) => request.startsWith("POST"))).toEqual([]);
   await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
-  await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
+  await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
 
   // DiveChek sending the tab to PADI's sign-in on a host the extension has no permission for.
   agencyPages.padi = "sign-in-redirect";
@@ -683,7 +687,7 @@ test("signed out of PADI, the check says to sign in first and types nothing into
   await page.reload();
   const reloaded = page.getByTestId("diver-file-group-certifications");
   await expect(reloaded).toHaveAttribute("open", "");
-  const signInAgain = reloaded.getByText("Sign in to the PADI Pros’ Site first, then check again.");
+  const signInAgain = reloaded.getByText(signedOutCopy);
   await expect(signInAgain).toHaveCount(0);
   await reloaded.getByRole("button", { name: "Check with PADI" }).click();
   await expect(signInAgain).toBeVisible({ timeout: EXTENSION_REPLY_MS });
@@ -711,9 +715,7 @@ test("signed in to PADI, DiveChek sent on to pros.padi.com is read, its Run Repo
     .filter({ hasText: "PADI shows this certification. Marked certified." });
   await expect(toast).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   await expect(cards.getByText(/^Checked with PADI by /)).toBeVisible();
-  await expect(
-    cards.getByText("Sign in to the PADI Pros’ Site first, then check again."),
-  ).toHaveCount(0);
+  await expect(cards.getByText(signedOutCopy)).toHaveCount(0);
   // The tab opened PADI's own host, was sent on to the other, and Run Report searched there.
   expect(agencyPages.requests).toContain("GET https://pro.padi.com/divechek");
   const [first, last] = name.split(" ");
@@ -745,13 +747,11 @@ test("signed out of PADI between the form and its answer, the check says to sign
 
   await cards.getByRole("button", { name: "Check with PADI" }).click();
 
-  await expect(
-    cards.getByText("Sign in to the PADI Pros’ Site first, then check again."),
-  ).toBeVisible({ timeout: EXTENSION_REPLY_MS });
+  await expect(cards.getByText(signedOutCopy)).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   // The search was sent, and answered with PADI's sign-in, which nothing was typed into.
   expect(agencyPages.requests.some((request) => request.includes("first_name="))).toBe(true);
   expect(agencyPages.typedIntoSignIn).toEqual([]);
-  await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
+  await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   await expect(cards.getByText(/^Checked with PADI by /)).toHaveCount(0);
 });
 

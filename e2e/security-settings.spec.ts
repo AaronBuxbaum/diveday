@@ -3,6 +3,10 @@ import { totpCode } from "../src/lib/accounts/totp";
 import { expect, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const enrollmentStartedCopy = staffTranslator("en-US")(
+  "settings.security.notice.enrollmentStarted",
+);
+
 /**
  * Two-factor enrolment, the recovery-code reveal, and session revocation.
  *
@@ -33,9 +37,7 @@ test.describe("account security settings", () => {
 
     await page.getByText("Set up two-factor", { exact: true }).click();
     await page.getByRole("button", { name: "Start setup" }).click();
-    await expect(
-      page.getByText("Enrollment started. Save the secret before enabling two-factor."),
-    ).toBeVisible();
+    await expect(page.getByText(enrollmentStartedCopy)).toBeVisible();
 
     // The secret is what an authenticator app would be given; the code below is
     // what it would then show. Computing it at the *frozen* instant is what
@@ -100,9 +102,7 @@ test.describe("account security settings", () => {
     await page.goto(`/shop/${privateShop.slug}/me/security`);
     await page.getByText("Set up two-factor", { exact: true }).click();
     await page.getByRole("button", { name: "Start setup" }).click();
-    await expect(
-      page.getByText("Enrollment started. Save the secret before enabling two-factor."),
-    ).toBeVisible();
+    await expect(page.getByText(enrollmentStartedCopy)).toBeVisible();
 
     await page.getByRole("textbox", { name: "Authenticator code" }).fill("000000");
     await page.getByRole("button", { name: "Enable", exact: true }).click();

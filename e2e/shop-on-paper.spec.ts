@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openCounterFor, openRosterDetails, rosterRow } from "./helpers";
+
+const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 
 /**
  * Every test here mints a shop of its own and signs in live, and that setup
@@ -44,7 +47,7 @@ test.describe("the shop on paper", () => {
     // Scoped to the sheet, not the page: the staff chrome around it carries a
     // nav badge, and what this asserts is what comes out of the printer.
     const sheet = page.locator(".paper-sheet");
-    await expect(sheet.getByText("Show this at the counter, or say your name.")).toBeVisible();
+    await expect(sheet.getByText(showCopy)).toBeVisible();
     // The diver's name, and nothing about their readiness or their waiver.
     await expect(sheet.getByText(diverName).first()).toBeVisible();
     await expect(sheet.getByText("Blocked")).toHaveCount(0);

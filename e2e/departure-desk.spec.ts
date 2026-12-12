@@ -13,6 +13,10 @@ import {
   seededTripId,
 } from "./helpers";
 
+const addedOwesReleaseSamCopy = staffTranslator("en-US")("desk.dockRider.addedOwesRelease", {
+  name: "Sam Rider",
+});
+
 const staff = staffTranslator("en-US");
 
 /**
@@ -43,12 +47,7 @@ test("a captain adds a rider at the dock, who counts at once and only once", asy
   await form.getByRole("button", { name: "Add rider" }).click();
   // A seat is not boarding: the demo shop asks for its release, so the notice
   // says the rider still owes it and hands the release over.
-  await expect(
-    page.getByText(
-      "Sam Rider is on the manifest and still needs to sign the release before boarding.",
-      { exact: false },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText(addedOwesReleaseSamCopy, { exact: false })).toBeVisible();
   // A seat's release has no link of its own to hand over: it lives on the
   // rider's thread (ADR 20261105-waiver-folds-into-the-thread).
   await expect(form.getByRole("link", { name: "open the release on this phone" })).toHaveCount(0);
