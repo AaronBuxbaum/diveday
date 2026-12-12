@@ -1,0 +1,370 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5a73f0c0-68ae-4ee6-b521-80a88efc011a",
+  "prevIds": [
+    "db43d152-5fa3-4dbe-a256-79340b788fdd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "currency_code"
+      ],
+      "writes": [
+        "s|enum|public.currency_code",
+        "n|enum|public.currency_code",
+        "e|enum|public.currency_code",
+        "n|type|public.currency_code"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|fk|public.bookings.bookings_party_lead_booking_id_fk",
+        "n|fk|public.bookings.bookings_party_lead_booking_id_fk",
+        "e|fk|public.bookings.bookings_party_lead_booking_id_fk",
+        "n|con|public.bookings.bookings_party_lead_booking_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.party_lead_booking_id",
+        "n|col|public.bookings.shop_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_entries"
+      ],
+      "writes": [
+        "s|ck|public.collection_entries.collection_entries_currency_known",
+        "n|ck|public.collection_entries.collection_entries_currency_known",
+        "e|ck|public.collection_entries.collection_entries_currency_known",
+        "n|con|public.collection_entries.collection_entries_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.collection_entries",
+        "n|sch|public",
+        "n|col|public.collection_entries.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "pricing_volume_statements"
+      ],
+      "writes": [
+        "s|ck|public.pricing_volume_statements.pricing_volume_statements_currency_known",
+        "n|ck|public.pricing_volume_statements.pricing_volume_statements_currency_known",
+        "e|ck|public.pricing_volume_statements.pricing_volume_statements_currency_known",
+        "n|con|public.pricing_volume_statements.pricing_volume_statements_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.pricing_volume_statements",
+        "n|sch|public",
+        "n|col|public.pricing_volume_statements.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|ck|public.bookings.bookings_party_lead_not_self",
+        "n|ck|public.bookings.bookings_party_lead_not_self",
+        "e|ck|public.bookings.bookings_party_lead_not_self",
+        "n|con|public.bookings.bookings_party_lead_not_self"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.party_lead_booking_id",
+        "n|col|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shops"
+      ],
+      "writes": [
+        "s|ck|public.shops.shops_currency_known",
+        "n|ck|public.shops.shops_currency_known",
+        "e|ck|public.shops.shops_currency_known",
+        "n|con|public.shops.shops_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.shops.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|ck|public.interests.interests_charter_quote_currency_known",
+        "n|ck|public.interests.interests_charter_quote_currency_known",
+        "e|ck|public.interests.interests_charter_quote_currency_known",
+        "n|con|public.interests.interests_charter_quote_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|col|public.interests.charter_quote_currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|ck|public.booking_payment_events.booking_payment_events_currency_known",
+        "n|ck|public.booking_payment_events.booking_payment_events_currency_known",
+        "e|ck|public.booking_payment_events.booking_payment_events_currency_known",
+        "n|con|public.booking_payment_events.booking_payment_events_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkouts"
+      ],
+      "writes": [
+        "s|ck|public.booking_checkouts.booking_checkouts_currency_known",
+        "n|ck|public.booking_checkouts.booking_checkouts_currency_known",
+        "e|ck|public.booking_checkouts.booking_checkouts_currency_known",
+        "n|con|public.booking_checkouts.booking_checkouts_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_currency_known",
+        "n|ck|public.orders.orders_currency_known",
+        "e|ck|public.orders.orders_currency_known",
+        "n|con|public.orders.orders_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.currency"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trip_credit_entries"
+      ],
+      "writes": [
+        "s|ck|public.trip_credit_entries.trip_credit_entries_currency_known",
+        "n|ck|public.trip_credit_entries.trip_credit_entries_currency_known",
+        "e|ck|public.trip_credit_entries.trip_credit_entries_currency_known",
+        "n|con|public.trip_credit_entries.trip_credit_entries_currency_known"
+      ],
+      "reads": [
+        "n|tbl|public.trip_credit_entries",
+        "n|sch|public",
+        "n|col|public.trip_credit_entries.currency"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "currency_code",
+        "values": [
+          "usd",
+          "eur",
+          "gbp",
+          "cad",
+          "aud",
+          "nzd",
+          "mxn",
+          "brl",
+          "thb",
+          "idr",
+          "php",
+          "myr",
+          "sgd",
+          "jpy",
+          "egp",
+          "zar",
+          "ils",
+          "chf",
+          "dkk",
+          "nok",
+          "sek"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_party_lead_booking_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "party_lead_booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "collection_entries",
+        "name": "collection_entries_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pricing_volume_statements",
+        "name": "pricing_volume_statements_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_party_lead_not_self",
+        "value": "\"party_lead_booking_id\" <> \"id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shops",
+        "name": "shops_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "interests_charter_quote_currency_known",
+        "value": "\"charter_quote_currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "booking_checkouts_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_credit_entries",
+        "name": "trip_credit_entries_currency_known",
+        "value": "\"currency\" = any(enum_range(null::currency_code)::text[])",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

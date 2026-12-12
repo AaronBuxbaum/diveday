@@ -175,8 +175,7 @@ async function grantOne(
         .where(eq(shops.id, candidate.shopId))
         // mutation-ok: lock contention cannot be provoked on PGlite's single connection; see the ADR
         .for("share", { noWait: true });
-      if (!shop || !/^[a-z]{3}$/.test(shop.currency) || !validTripCreditAmount(shop.amountCents))
-        return "skipped";
+      if (!shop || !validTripCreditAmount(shop.amountCents)) return "skipped";
       // mutation-ok: the eligibleReferrals recheck below refuses the same cases; this is defense in depth
       if (!(await lockTripCreditPerson(tx, candidate.shopId, candidate.referrerPersonId)))
         return "skipped";

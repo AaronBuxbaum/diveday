@@ -12,7 +12,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp, sameShopKey } from "./columns";
-import { peopleWithRemoved, shops, userAccounts } from "./core";
+import { peopleWithRemoved, shops } from "./core";
+import { userAccounts } from "./user-accounts";
 
 /**
  * Sign-in machinery around `user_accounts`: tokens, sessions, step-ups,

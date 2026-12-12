@@ -2,7 +2,8 @@ import { sql } from "drizzle-orm";
 import { bigint, check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { accountSessions } from "./accounts";
 import { appNowTimestamp } from "./columns";
-import { shops, userAccounts } from "./core";
+import { shops } from "./core";
+import { userAccounts } from "./user-accounts";
 
 /** Public credential material only. The authenticator never sends its private key. */
 export const accountPasskeys = pgTable(

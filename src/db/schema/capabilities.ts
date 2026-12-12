@@ -24,10 +24,11 @@ import {
   spentPurposes,
 } from "@/lib/accounts/capabilities";
 import { appNowTimestamp, sameShopKey } from "./columns";
-import { peopleWithRemoved, shops, userAccounts } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { setupRequests } from "./funnel";
 import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
+import { userAccounts } from "./user-accounts";
 import { waiverRecords } from "./waivers";
 
 /**

@@ -15,6 +15,7 @@ import type { TripCreditKind, TripCreditReason } from "@/lib/money/trip-credit";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { knownCurrency } from "./currency";
 
 /** Economic entries never change. Audited identity merge may repoint only personId. */
 export const tripCreditEntries = pgTable(
@@ -40,6 +41,7 @@ export const tripCreditEntries = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
+    knownCurrency(table.currency),
     uniqueIndex("trip_credit_entries_scoped_id_unique").on(table.shopId, table.id),
     uniqueIndex("trip_credit_entries_restore_once").on(table.restoresEntryId),
     // A buddy's seat earns its referrer one credit (ADR 20261125-buddy-referral-trip-credit).

@@ -633,6 +633,8 @@ export const bookings = pgTable(
     }),
     uniqueIndex("bookings_shop_id_id_unique").on(table.shopId, table.id),
     uniqueIndex("bookings_shop_trip_id_unique").on(table.shopId, table.tripId, table.id),
+    sameShopKey(table.shopId, table.partyLeadBookingId, table),
+    check("bookings_party_lead_not_self", sql`${table.partyLeadBookingId} <> ${table.id}`),
     index("bookings_training_plan_instructor_idx").on(table.trainingPlanInstructorPersonId),
     index("bookings_training_plan_by_idx").on(table.trainingPlanByPersonId),
     // The charter seats marked as training on one enrollment, and the foreign

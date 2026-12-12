@@ -21,6 +21,7 @@ import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/mone
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { knownCurrency } from "./currency";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
 import { tripsWithDeleted } from "./trips";
 
@@ -443,6 +444,7 @@ export const bookingPaymentEvents = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
+    knownCurrency(table.currency),
     /**
      * Backs the `booking_payments` fold and `listBookingPaymentEvents`: one
      * booking's entries for one shop, newest first. Shop-scoped leading column
@@ -726,6 +728,7 @@ export const orders = pgTable(
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
+    knownCurrency(table.currency),
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
@@ -851,41 +854,6 @@ export const packageGifts = pgTable(
 );
 
 export type PackageGift = typeof packageGifts.$inferSelect;
-
-/**
- * A ledger of every Stripe webhook event this app has ever accepted, keyed by
- * Stripe's own globally-unique event id. The row does **two separate jobs**,
- * and they are deliberately carried by two different columns:
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-payments.md`, "stripeWebhookEvents".
- */
-export const stripeWebhookEvents = pgTable(
-  "stripe_webhook_events",
-  {
-    id: text("id").primaryKey(),
-    type: text("type").notNull(),
-    /** The connected account the event happened on; null for platform-only events. */
-    account: text("account"),
-    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
-    receivedAt: appNowTimestamp("received_at").notNull(),
-    /**
-     * When this event's handling was claimed. Non-null means "claimed, and
-     * treat every redelivery as a duplicate"; null means the delivery was
-     * attempted, the handler failed, and the claim was given back so a
-     * redelivery re-runs it. The row itself survives either way — it is still
-     * the evidence that an event with this `occurred_at` was delivered.
-     *
-     * Defaulted rather than left bare so the column's arrival backfills every
-     * pre-existing row as claimed (Postgres applies an `ADD COLUMN` default to
-     * existing rows): those events were all handled successfully under the
-     * old model, and a migration must not silently re-open them to redelivery.
-     */
-    claimedAt: appNowTimestamp("claimed_at"),
-  },
-  (table) => [
-    index("stripe_webhook_events_account_type_idx").on(table.account, table.type, table.occurredAt),
-  ],
-);
 
 /**
  * A hosted Stripe Checkout attempt for a public booking (or party of
@@ -1074,6 +1042,7 @@ export const checkoutsOfEitherPurpose = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
+    knownCurrency(table.currency),
     uniqueIndex("booking_checkouts_stripe_session_unique").on(table.stripeSessionId),
     check(
       "booking_checkouts_paid_after_close_pair",
@@ -1530,8 +1499,6 @@ export type OrderStatus = (typeof orderStatus.enumValues)[number];
 export type OrderCollection = (typeof orderCollection.enumValues)[number];
 
 export type OrderLineItemKind = (typeof orderLineItemKind.enumValues)[number];
-
-export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
 
 export type BookingCheckout = typeof checkoutsOfEitherPurpose.$inferSelect;
 

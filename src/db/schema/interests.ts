@@ -18,6 +18,7 @@ import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
+import { knownCurrency } from "./currency";
 import { deals } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
@@ -161,6 +162,7 @@ export const interests = pgTable(
     closedAs: interestClosedAs("closed_as"),
   },
   (table) => [
+    knownCurrency(table.charterQuoteCurrency),
     check(
       "interests_scope_columns",
       sql`(

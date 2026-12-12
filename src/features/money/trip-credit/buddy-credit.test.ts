@@ -138,7 +138,16 @@ describe("buddy credit", () => {
   it("does not let a skipped referral mask a later shop's eligible referral", async () => {
     const first = await referral();
     const second = await referral();
-    await first.db.update(shops).set({ currency: "USD" }).where(eq(shops.id, first.shop.id));
+    await first.db.insert(tripCreditEntries).values({
+      id: randomUUID(),
+      shopId: first.shop.id,
+      personId: first.referrerId,
+      actorPersonId: first.actor.id,
+      currency: "usd",
+      kind: "redeem",
+      amountCents: 1,
+      bookingId: first.booking.id,
+    });
     await first.db
       .update(tripsWithDeleted)
       .set({ endsAt: new Date(first.past.endsAt.getTime() - 60_000) })
@@ -150,17 +159,6 @@ describe("buddy credit", () => {
     });
     expect(await referralEntries(first.shop.id)).toHaveLength(0);
     expect(await referralEntries(second.shop.id)).toHaveLength(1);
-  });
-
-  it("skips a referral when the shop currency cannot be written to the ledger", async () => {
-    const { db, shop } = await referral();
-    await db.update(shops).set({ currency: "USD" }).where(eq(shops.id, shop.id));
-    expect(await grantBuddyCredits(db, { now: nowDate() })).toEqual({
-      granted: 0,
-      busy: 0,
-      skipped: 1,
-    });
-    expect(await referralEntries(shop.id)).toHaveLength(0);
   });
 
   it("rechecks a credit amount changed after the candidate read", async () => {
