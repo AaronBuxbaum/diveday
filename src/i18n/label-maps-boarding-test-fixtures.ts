@@ -1,5 +1,3 @@
-import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
 import type { RollCallLabel } from "@/lib/boarding/manifests";
 import {
   BLOCKER_CATEGORY,
@@ -57,13 +55,6 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
   return Object.keys(map) as Code[];
 }
 
-const BOAT_WORK_CODES = everyCodeOf<BoatWorkCode>({
-  missing_sizes: true,
-  ungated_nitrox: true,
-  missing_contact: true,
-  open_orders: true,
-});
-
 const WAIVER_ROW_STATES = everyCodeOf<WaiverRowState>({
   none: true,
   signed: true,
@@ -100,13 +91,6 @@ const BLOCKER_PARAMS: Partial<Record<ReadinessBlockerCode, ReadinessBlockerParam
 };
 
 export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
-  {
-    module: "../features/crew-and-boats/boat-work/labels.ts",
-    map: "BOAT_WORK_KEYS",
-    rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
-      boatWorkText(staffTranslator(locale), { code, count: 2, tone: "work" }),
-    ),
-  },
   {
     module: "card-labels.ts",
     map: "CARD_STATUS_KEYS",

@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
+import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
+import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
 import {
   DIVER_DIVE_INTENT_KEYS,
   DIVER_RE_ENTRY_KEYS,
@@ -132,6 +134,13 @@ import {
  * the counted sentences below are rendered at one representative count.
  */
 
+const BOAT_WORK_CODES = everyCodeOf<BoatWorkCode>({
+  missing_sizes: true,
+  ungated_nitrox: true,
+  missing_contact: true,
+  open_orders: true,
+});
+
 const REVIEW_MODERATION_LINES = everyCodeOf<ReviewModerationLineCode>({
   published: true,
   hidden: true,
@@ -211,6 +220,13 @@ const CASES: readonly LabelMapCase[] = [
     map: "SHOP_ACTIVITY_KIND_KEYS",
     rows: codeRows(SHOP_ACTIVITY_KINDS, (locale, kind) =>
       staffTranslator(locale)(SHOP_ACTIVITY_KIND_KEYS[kind]),
+    ),
+  },
+  {
+    module: "../features/crew-and-boats/boat-work/labels.ts",
+    map: "BOAT_WORK_KEYS",
+    rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
+      boatWorkText(staffTranslator(locale), { code, count: 2, tone: "work" }),
     ),
   },
   ...BUDDY_LABEL_MAP_CASES,
