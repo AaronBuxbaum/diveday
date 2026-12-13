@@ -112,7 +112,7 @@ async function partyOfThree(
  * **Mark the party paid**. One payment across a lead's party,
  * each seat taking its balance owed first. The split is the server's, and no
  * seat is ever written off by it, so a captain may take it. Who may run each
- * action is filed in `actions.authz.test.ts`'s roster of intent.
+ * action is filed in `actions.authz.gates.test.ts`.
  */
 describe("marking a party paid", () => {
   it("lets a captain pay the whole party, one activity line per seat", async () => {
@@ -674,7 +674,7 @@ describe("a Paid mark the server refuses", () => {
 
 /**
  * Who may run each party action is filed in the trip page's roster of intent
- * (`actions.authz.test.ts`) for every other action file. These two refuse
+ * (`actions.authz.gates.test.ts`) for every other action file. These two refuse
  * nobody on role, and the reason is the point: the split never writes a seat
  * off, so the owner-or-manager right (H-20261014-paid-mark-amount-and) has nothing here to gate.
  */

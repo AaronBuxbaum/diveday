@@ -49,5 +49,7 @@ then wrote down *this sentence's* answer rather than the code's, and nothing
 could notice, because it compared action names and never read a gate. Confirmed with Aaron on
 2026-08-22 before correcting it: a captain
 swapping a divemaster at the dock does not wait for an owner, and Today's
-board offers the same one-tap assign. That roster reads each action's body
-now, so this docstring cannot drift away from the code in silence again.
+board offers the same one-tap assign. That roster is now
+`actions.authz.gates.test.ts`: it signs in as every seeded staffer, runs each
+action, and compares who got in with each action's written rule over their
+live roles, so this docstring cannot drift away from the code in silence again.
