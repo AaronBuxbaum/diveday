@@ -5,6 +5,7 @@ import {
   glossaryIndex,
   missingVocabularyTerms,
   readDomain,
+  secondGlossaries,
   vocabularyTable,
 } from "./check-glossary.mjs";
 
@@ -160,5 +161,26 @@ describe("the settled words", () => {
     expect(missingVocabularyTerms([ops], [{ ...row, term: "Spot" }])).toEqual([
       'config/vocabulary.mjs: row "seat" names the glossary term "Spot", which no domain file defines',
     ]);
+  });
+});
+
+describe("a second glossary", () => {
+  it("refuses the files an upstream domain-modeling skill would create, wherever they land", () => {
+    const problems = secondGlossaries([
+      "CONTEXT.md",
+      "GLOSSARY.md",
+      "src/features/billing/GLOSSARY.md",
+      "GLOSSARY-MAP.md",
+      "docs/product/glossary.md",
+      "docs/product/glossary/operations.md",
+      ".agents/skills/domain-modeling/GLOSSARY-FORMAT.md",
+    ]);
+    expect(problems.map((problem) => problem.split(":")[0])).toEqual([
+      "CONTEXT.md",
+      "GLOSSARY.md",
+      "src/features/billing/GLOSSARY.md",
+      "GLOSSARY-MAP.md",
+    ]);
+    expect(problems[0]).toContain("docs/product/glossary/");
   });
 });

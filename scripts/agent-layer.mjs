@@ -77,6 +77,11 @@ export const VENDORED_SKILL_OVERRIDES = [
     fix: 'set the description to: "Stacked PRs with the gh-stack CLI: create, view, edit, push, submit, sync, rebase, merge or check out a stack, or split work into reviewable branches."',
   },
   {
+    phrase: "If no `GLOSSARY.md` exists, create one when the first term is resolved.",
+    skills: ["domain-modeling"],
+    fix: "say that the glossary is `docs/product/glossary/`, one file per domain, and that `pnpm check:glossary` refuses a GLOSSARY.md, GLOSSARY-MAP.md or CONTEXT.md",
+  },
+  {
     phrase: "or recording or editing an ADR.",
     fix: "set the description to: Build and sharpen a project's domain model. Use when discussing codebase terminology or writing or editing a GLOSSARY.md. Recording an ADR: adr.",
   },

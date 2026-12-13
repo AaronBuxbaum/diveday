@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Every glossary entry still has its term, and the glossary's index matches its files.
+// Every glossary entry still has its term, the glossary's index matches its files, and there is no second glossary.
 //
 // The glossary is one file per domain under `docs/product/glossary/`, each opening `# <Domain>`
 // and holding entries that each start `- **Term** —`. It was one 40,626-word file, the most
@@ -29,6 +29,7 @@
 // refusal (`scripts/check-vocabulary.mjs` for most rows). A row that names a glossary `term` must
 // name one that exists, so the table and the entries cannot drift apart.
 
+import { execFileSync } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -39,6 +40,17 @@ import { VOCABULARY } from "../config/vocabulary.mjs";
 const ROOT = path.join(import.meta.dirname, "..");
 export const GLOSSARY_DIR = "docs/product/glossary";
 export const GLOSSARY_INDEX = "docs/product/glossary.md";
+
+const SECOND_GLOSSARY = /(?:^|\/)(?:GLOSSARY|GLOSSARY-MAP|CONTEXT)\.md$/;
+
+export function secondGlossaries(files) {
+  return files
+    .filter((file) => SECOND_GLOSSARY.test(file))
+    .map(
+      (file) =>
+        `${file}: the glossary is ${GLOSSARY_DIR}/, one file per domain. Move each term into its domain file there, run \`node scripts/check-glossary.mjs --write\`, and delete ${file}.`,
+    );
+}
 
 // The abbreviations this document actually ends a wrapped line with. A period here closes a
 // word, not a sentence, so a lowercase word on the next line is ordinary prose.
@@ -160,6 +172,21 @@ async function readDomains(root) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const repoFiles = execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard"],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  ).split("\n");
+  const seconds = secondGlossaries(repoFiles);
+  if (seconds.length > 0) {
+    console.error(seconds.join("\n"));
+    process.exit(1);
+  }
+
   const domains = await readDomains(ROOT);
   const problems = [];
   for (const { file, contents } of domains) {
