@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { addPartySeat } from "@/db/bookings/bookings";
@@ -83,6 +82,32 @@ async function activityLines(db: AppDb, bookingId: string, code: string) {
     .where(and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, code)));
 }
 
+function partyForm(leadBookingId: string, amount: string, method = "cash", owed = "36000") {
+  const data = new FormData();
+  data.set("bookingId", leadBookingId);
+  data.set("expectedOwed", owed);
+  data.set("amount", amount);
+  data.set("method", method);
+  return data;
+}
+
+/** A lead and two friends on the $120 departure, every seat unpaid. */
+async function partyOfThree(
+  db: AppDb,
+  shopId: string,
+  tripId: string,
+  lead?: Parameters<typeof unpaidSeatAt120>[3],
+) {
+  const leadBookingId = await unpaidSeatAt120(db, shopId, tripId, lead);
+  const friends: string[] = [];
+  for (const seatName of ["Ada Calloway", "Milo Calloway"]) {
+    const added = await addPartySeat(db, { shopId, leadBookingId, seatName });
+    if (!added.ok) throw new Error(`seat ${seatName} refused`);
+    friends.push(added.bookingId);
+  }
+  return { leadBookingId, friends };
+}
+
 /**
  * **Mark the party paid**. One payment across a lead's party,
  * each seat taking its balance owed first. The split is the server's, and no
@@ -90,27 +115,6 @@ async function activityLines(db: AppDb, bookingId: string, code: string) {
  * action is filed in `actions.authz.test.ts`'s roster of intent.
  */
 describe("marking a party paid", () => {
-  function partyForm(leadBookingId: string, amount: string, method = "cash", owed = "36000") {
-    const data = new FormData();
-    data.set("bookingId", leadBookingId);
-    data.set("expectedOwed", owed);
-    data.set("amount", amount);
-    data.set("method", method);
-    return data;
-  }
-
-  /** A lead and two friends on the $120 departure, every seat unpaid. */
-  async function partyOfThree(db: AppDb, shopId: string, tripId: string) {
-    const leadBookingId = await unpaidSeatAt120(db, shopId, tripId);
-    const friends: string[] = [];
-    for (const seatName of ["Ada Calloway", "Milo Calloway"]) {
-      const added = await addPartySeat(db, { shopId, leadBookingId, seatName });
-      if (!added.ok) throw new Error(`seat ${seatName} refused`);
-      friends.push(added.bookingId);
-    }
-    return { leadBookingId, friends };
-  }
-
   it("lets a captain pay the whole party, one activity line per seat", async () => {
     const { db, shop, tripId, captain } = await context();
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
@@ -675,17 +679,53 @@ describe("a Paid mark the server refuses", () => {
  * off, so the owner-or-manager right (H-20261014-paid-mark-amount-and) has nothing here to gate.
  */
 describe("the party payment actions' gate", () => {
-  it("refuses nobody on a role, because the split can never write a seat off", () => {
-    const source = readFileSync(
-      new URL("./party-payment-actions.ts", import.meta.url).pathname
-        .replace(/%5B/g, "[")
-        .replace(/%5D/g, "]"),
-      "utf8",
-    );
-    expect(source).not.toContain("not-authorized");
-    expect(source).not.toMatch(/canPerson/);
-    expect(source).not.toMatch(/\bwaived\b|\brefunded\b/);
-    expect(source.match(/^ {2}gate: "staff",$/gm)).toHaveLength(2);
+  it("refuses nobody on a role, because the split can never write a seat off", async () => {
+    const actions = await import("./party-payment-actions");
+    expect(Object.keys(actions).sort()).toEqual([
+      "markPartyPaidAction",
+      "previewPartyPaymentAction",
+    ]);
+    const { db, shop, tripId, owner, captain } = await context();
+    const attempts: Array<[keyof typeof actions, string, string?]> = [
+      ["previewPartyPaymentAction", "150"],
+      ["markPartyPaidAction", "360.01"],
+      ["markPartyPaidAction", ""],
+      ["markPartyPaidAction", "150", "1"],
+      ["markPartyPaidAction", "150"],
+      ["previewPartyPaymentAction", "210"],
+      ["markPartyPaidAction", "210", "21000"],
+      ["markPartyPaidAction", "50", "0"],
+    ];
+    const run = async (personId: string, lead: Parameters<typeof unpaidSeatAt120>[3]) => {
+      const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId, lead);
+      signIn(shop, personId);
+      const landings: string[] = [];
+      for (const [name, amount, owed] of attempts) {
+        const to = await redirectedTo(() =>
+          actions[name](tripId, partyForm(leadBookingId, amount, "cash", owed)),
+        );
+        landings.push(to.replaceAll(leadBookingId, "LEAD"));
+      }
+      const seats = [];
+      for (const id of [leadBookingId, ...friends]) {
+        const payment = await getBookingPayment(db, shop.id, id);
+        seats.push({ status: payment?.status, amountCents: payment?.amountCents });
+      }
+      return { landings, seats };
+    };
+    const byCaptain = await run(captain, {
+      fullName: "Ines Calloway",
+      email: "ines.calloway@example.com",
+    });
+    const byOwner = await run(owner, {
+      fullName: "Rosa Calloway",
+      email: "rosa.calloway@example.com",
+    });
+    expect(byCaptain.landings).toHaveLength(attempts.length);
+    expect(byCaptain.landings.filter((to) => to.includes("not-authorized"))).toEqual([]);
+    expect(byCaptain.landings.some((to) => to.includes("notice=party-paid"))).toBe(true);
+    expect(byCaptain).toEqual(byOwner);
+    expect(byCaptain.seats.map((seat) => seat.status)).toEqual(["paid", "paid", "paid"]);
   });
 });
 

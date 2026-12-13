@@ -88,6 +88,7 @@
     "env:manual": "node scripts/env-manual.mjs",
     "check:env": "node scripts/check-env.mjs",
     "check:db-mocks": "node scripts/check-db-mocks.mjs",
+    "check:source-reading-tests": "node scripts/check-source-reading-tests.mjs",
     "check:repo": "node scripts/check-repo.mjs",
     "guards:refresh": "node scripts/guard-refusals.mjs --refresh",
     "guards:stale": "node scripts/guard-refusals.mjs",

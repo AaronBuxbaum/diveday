@@ -1,41 +1,97 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { and, eq, isNull } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { trips } from "@/db/schema";
+import { staffDefs } from "@/db/seed/cast";
+import { canConfigureTrips } from "@/lib/accounts/authz";
+import { fileScopedShopContext } from "@/test/db";
+import { redirectedTo, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
-/**
- * **The training-mark actions' gate, read off their bodies**,
- * the rule `actions.authz.test.ts` holds for the rest of the trip page: each
- * export of `training-mark-actions.ts` refuses anyone who may not configure
- * trips through `tripConfigGate`, and nothing new lands in
- * the file without an answer here. Kept beside the file so the trip page's
- * own authz test does not grow.
- */
-const source = readFileSync(
-  new URL("./training-mark-actions.ts", import.meta.url).pathname
-    .replace(/%5B/g, "[")
-    .replace(/%5D/g, "]"),
-  "utf8",
-);
+const ctx = fileScopedShopContext();
 
-function actionBodies(): Map<string, string> {
-  const bodies = new Map<string, string>();
-  for (const match of source.matchAll(/^export (?:async function|const) (\w+)/gm)) {
-    const name = match[1];
-    if (!name || match.index === undefined) continue;
-    const end = source.indexOf("\n});\n", match.index);
-    bodies.set(name, source.slice(match.index, end === -1 ? undefined : end));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+  notFound: vi.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn() };
+});
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+
+const { getDb } = await import("@/db/client");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const trainingMarkActions = await import("./training-mark-actions");
+
+async function staffAndWhetherTheyMayConfigure() {
+  const { loadActiveStaffRoles } = await import("@/db/accounts/authz");
+  const staff = [];
+  for (const { local } of staffDefs) {
+    const email = `${local}@demo.invalid`;
+    const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
+    const roles = await loadActiveStaffRoles(ctx.db, ctx.shop.id, personId);
+    staff.push({ email, roles, mayConfigure: roles !== null && canConfigureTrips(roles) });
   }
-  return bodies;
+  return staff;
 }
 
+async function charterId(): Promise<string> {
+  const [trip] = await ctx.db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(and(eq(trips.shopId, ctx.shop.id), isNull(trips.courseId)))
+    .orderBy(trips.startsAt, trips.id)
+    .limit(1);
+  if (!trip) throw new Error("the seed has no charter");
+  return trip.id;
+}
+
+async function landingFor(email: string, run: (tripId: string) => Promise<unknown>) {
+  const { db, shop } = ctx;
+  vi.mocked(getDb).mockResolvedValue(db);
+  const personId = await seededStaffPersonId(db, shop.id, email);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
+  );
+  const tripId = await charterId();
+  return { tripId, to: await redirectedTo(() => run(tripId)) };
+}
+
+const ACTIONS = {
+  clearTrainingDiveAction: trainingMarkActions.clearTrainingDiveAction,
+  markTrainingDiveAction: trainingMarkActions.markTrainingDiveAction,
+};
+
 describe("who may mark or clear a training dive", () => {
-  it("files every export under the trip-configuration gate", () => {
-    const bodies = actionBodies();
-    expect([...bodies.keys()].sort()).toEqual([
-      "clearTrainingDiveAction",
-      "markTrainingDiveAction",
-    ]);
-    for (const [name, body] of bodies) {
-      expect([name, /^ {2}gate: tripConfigGate,$/m.test(body)]).toEqual([name, true]);
+  it("files every export under the trip-configuration gate", async () => {
+    expect(Object.keys(trainingMarkActions).sort()).toEqual(Object.keys(ACTIONS));
+    const STAFF = await staffAndWhetherTheyMayConfigure();
+    const refusedRoles = STAFF.filter((staffer) => !staffer.mayConfigure).flatMap(
+      (staffer) => staffer.roles ?? [],
+    );
+    expect(refusedRoles).toEqual(expect.arrayContaining(["divemaster", "captain"]));
+    expect(STAFF.filter((staffer) => staffer.mayConfigure).length).toBeGreaterThanOrEqual(2);
+    const refused = `?notice=not-authorized`;
+    for (const [name, action] of Object.entries(ACTIONS)) {
+      const run = (tripId: string) => action(tripId, new FormData());
+      const letIn: Array<[string, boolean]> = [];
+      for (const { email } of STAFF) {
+        const { tripId, to } = await landingFor(email, run);
+        expect([name, email, to.startsWith(`/shop/${ctx.shop.slug}/trips/${tripId}`)]).toEqual([
+          name,
+          email,
+          true,
+        ]);
+        letIn.push([email, !to.endsWith(refused)]);
+      }
+      expect([name, letIn]).toEqual([name, STAFF.map((s) => [s.email, s.mayConfigure])]);
     }
   });
 });

@@ -1,35 +1,89 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import type { ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { SubmitButton } from "@/components/SubmitButton";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { boats } from "@/db/schema";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getBoatsPage } from "@/features/crew-and-boats/boats-page";
+import { shopClock } from "@/features/day/shop-clock";
+import { fileScopedShopContext } from "@/test/db";
+import { nextHeadersStub } from "@/test/next-headers";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { deleteBoatAction, updateBoatAction } from "./actions";
+import { BoatsSettingsPageBody } from "./page-body";
 
-/**
- * A source read: these are Server Component pages that need a database to
- * render, so this pins the source that decides the geometry; nothing here
- * measures it.
- *
- * **A row's Delete sits in its edit form, beside Save** (pixel-craft class
- * 12). Each boat drew Delete in a form of its own after the edit form,
- * because `InlineConfirm` submits the form it sits in and forms cannot nest,
- * which put Delete on a line under Save. `InlineConfirm`'s `formAction` lets
- * the confirm post to the delete from inside the edit form.
- */
-const PAGES = [{ page: "boats", update: "updateBoatAction", remove: "deleteBoatAction" }] as const;
+const ctx = fileScopedShopContext();
 
-describe.each(PAGES)("the $page rows", ({ update, remove }) => {
-  const source = readFileSync(join(import.meta.dirname, "page-body.tsx"), "utf8");
-  const edit = source.slice(source.indexOf(`action={${update}}`), source.indexOf("createTitle"));
+vi.mock("next/headers", () => nextHeadersStub());
 
-  it("has no form of its own for Delete", () => {
-    expect(source).not.toContain(`action={${remove}}`);
+type Props = { children?: unknown; action?: unknown; formAction?: unknown };
+
+function elementsIn(node: unknown, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
+  if (node === null || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    for (const child of node) elementsIn(child, found);
+    return found;
+  }
+  if ("type" in node && "props" in node) {
+    const element = node as ReactElement<Props>;
+    found.push(element);
+    elementsIn(element.props?.children, found);
+  }
+  return found;
+}
+
+async function boatsPage() {
+  const { db } = ctx;
+  await db.insert(boats).values({ shopId: ctx.shop.id, name: "Never Sailed", capacity: 6 });
+  const shop = await getShopById(db, ctx.shop.id);
+  if (!shop?.hasBoatDiving) throw new Error("the demo shop dives from boats");
+  const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+  const tree = await BoatsSettingsPageBody({
+    surface: {
+      db,
+      shop,
+      clock: shopClock(shop),
+      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+    },
+    params: { shopSlug: shop.slug },
+    searchParams: {},
+  });
+  const fleet = await getBoatsPage(db, shop.id);
+  return { elements: elementsIn(tree), fleetSize: fleet.boats.length };
+}
+
+describe("the boats rows", () => {
+  it("has no form of its own for Delete", async () => {
+    const { elements } = await boatsPage();
+    const deletes = elements.filter(
+      (element) =>
+        element.props.action === deleteBoatAction || element.props.formAction === deleteBoatAction,
+    );
+    expect(deletes.length).toBeGreaterThan(0);
+    expect(deletes.map((element) => element.type)).toEqual(deletes.map(() => InlineConfirm));
   });
 
-  it("posts every Delete confirm to the delete from inside the edit form, after Save", () => {
-    const confirms = edit.split("<InlineConfirm").length - 1;
-    expect(confirms).toBeGreaterThan(0);
-    expect(edit.split(`formAction={${remove}}`).length - 1).toBe(confirms);
-    // Enter in a field presses the form's first submit button: that must be
-    // Save, never the delete.
-    expect(edit.indexOf("<SubmitButton")).toBeLessThan(edit.indexOf("<InlineConfirm"));
-    expect(edit, "Save's pending state is the edit's alone").toContain(`formAction={${update}}`);
+  it("posts every Delete confirm to the delete from inside the edit form, after Save", async () => {
+    const { elements, fleetSize } = await boatsPage();
+    const editForms = elements.filter(
+      (element) => element.type === "form" && element.props.action === updateBoatAction,
+    );
+    expect(editForms).toHaveLength(fleetSize);
+    let confirmsInEdits = 0;
+    for (const form of editForms) {
+      const controls = elementsIn(form.props.children).filter(
+        (element) => element.type === SubmitButton || element.type === InlineConfirm,
+      );
+      expect(controls.map((element) => element.type)).toEqual([SubmitButton, InlineConfirm]);
+      expect(controls.map((element) => element.props.formAction)).toEqual([
+        updateBoatAction,
+        deleteBoatAction,
+      ]);
+      confirmsInEdits += 1;
+    }
+    const everyConfirm = elements.filter((element) => element.type === InlineConfirm);
+    expect(everyConfirm).toHaveLength(confirmsInEdits);
+    const withHistory = everyConfirm.map((element) => "message" in element.props);
+    expect(new Set(withHistory)).toEqual(new Set([true, false]));
   });
 });

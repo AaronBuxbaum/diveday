@@ -1,9 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { sayWords } from "@/i18n/shared-sentences";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { LANDED_REFUSAL_NOTICES, TODAY_REFUSAL_NOTICES } from "@/lib/platform/staff-notices";
+import { NOTICE_KEYS as DIVER_NOTICE_KEYS } from "@/lib/people/diver-notices";
+import {
+  LANDED_REFUSAL_NOTICES,
+  type LandedRefusalNotice,
+  TODAY_REFUSAL_NOTICES,
+} from "@/lib/platform/staff-notices";
+import { NOTICES as ORDER_DETAIL_NOTICES } from "../orders/[id]/order-detail-keys";
+import { BLOWOUT_NOTICES } from "../trips/[id]/_components/blowout/BlowoutPageBody";
+import { TRIP_NOTICE_KEYS } from "../trips/[id]/_components/trip-notice-resolution";
 import { AUTH_NOTICES } from "./auth-notices";
 
 /**
@@ -30,25 +37,29 @@ describe("the refusals that land on Today", () => {
   }
 });
 
-/** Every `.ts`/`.tsx` source under `dir`. */
-function sourcesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const here = path.join(dir, entry.name);
-    if (entry.isDirectory()) return sourcesUnder(here);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [here] : [];
-  });
-}
+const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key?: StaffMessageKey }>> = {
+  "not-authorized": TRIP_NOTICE_KEYS,
+  "dispute-not-authorized": ORDER_DETAIL_NOTICES,
+  "refund-not-authorized": BLOWOUT_NOTICES,
+  "not-authorized-merge": DIVER_NOTICE_KEYS,
+};
 
 describe("the refusals that name a landing", () => {
-  // The surfaces' own maps, some of which live in `src/lib` (`diver-notices.ts`).
-  const sources = ["src/app/shop", "src/lib"]
-    .flatMap((dir) => sourcesUnder(path.join(process.cwd(), dir)))
-    .map((file) => readFileSync(file, "utf8"));
-
   it("are each worded as a key of some surface's own notice map (staff pages or src/lib)", () => {
-    for (const code of LANDED_REFUSAL_NOTICES) {
-      const worded = sources.some((source) => new RegExp(`"${code}"\\s*:`).test(source));
-      expect(worded, `${code} has no words on any staff surface`).toBe(true);
+    expect(Object.keys(LANDED_ON).sort()).toEqual([...LANDED_REFUSAL_NOTICES].sort());
+    for (const locale of ["en-US", "es-ES"] as const) {
+      const t = staffTranslator(locale);
+      for (const code of LANDED_REFUSAL_NOTICES) {
+        const entry = LANDED_ON[code][code];
+        expect([code, entry === undefined]).toEqual([code, false]);
+        const words = entry?.key ? t(entry.key) : "";
+        expect([code, locale, words.length > 10, words === entry?.key]).toEqual([
+          code,
+          locale,
+          true,
+          false,
+        ]);
+      }
     }
   });
 });
