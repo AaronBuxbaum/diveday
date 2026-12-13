@@ -698,7 +698,13 @@
       }
     },
     {
-      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/staff-notices.ts"
+      ],
       "plugins": ["./scripts/lint-rules/noticeParam.grit"]
     },
     {

@@ -161,7 +161,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 
 ## noticeParam
 
-`scripts/lint-rules/noticeParam.grit` refuses `$x.set("notice", …)` in `src` (tests excluded). Build the URL with `noticeUrl(path, code)` (`src/lib/platform/staff-notices.ts`): it encodes the value, and its `NoticeArg` parameter makes tsc refuse a literal code that is not lower-case kebab, which a hand-set param escapes. Tests: `scripts/lint-rules/noticeParam.test.mjs`.
+`scripts/lint-rules/noticeParam.grit` refuses, in `src` outside `src/lib/platform/staff-notices.ts` and tests, a hand-built notice param: `$x.set("notice", …)`, `$x.append("notice", …)`, a `notice` key in a `new URLSearchParams({ … })` object, and a string or template chunk holding `notice=` at the start of a query (`` `${path}?notice=saved` ``, `path + "?notice=" + code`). Build the URL with `noticeUrl(path, code)` (`src/lib/platform/staff-notices.ts`): it encodes the value, and its `NoticeArg` parameter makes tsc refuse a literal code that is not lower-case kebab, which a hand-set param escapes. Tests: `scripts/lint-rules/noticeParam.test.mjs`.
 
 ## tokenNotFound
 

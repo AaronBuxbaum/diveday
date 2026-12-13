@@ -1,9 +1,16 @@
 language js
 
-`$params.set($name, $_)` as $call where {
-  $name <: or {
-    `"notice"`,
-    `'notice'`
+or {
+  `$params.set($name, $_)` as $call where { $name <: or { `"notice"`, `'notice'` } },
+  `$params.append($name, $_)` as $call where { $name <: or { `"notice"`, `'notice'` } },
+  `new URLSearchParams($fields)` as $call where {
+    $fields <: r"(?s)\{(?:.*[{,])?\s*[\"']?notice[\"']?\s*[,:}].*"
   },
-  register_diagnostic(span=$call, message="noticeParam: build the URL with noticeUrl(path, code) from src/lib/platform/staff-notices.ts, which encodes the code and holds a literal one to lower-case kebab in tsc; a hand-set notice param escapes both, and a code the destination page does not spell renders no banner.", severity="error")
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateChunkElement()
+  } as $call where { $call <: r"(?s)(?:.*[?&\"'])?notice=.*" }
+} where {
+  register_diagnostic(span=$call, message="noticeParam: build the URL with noticeUrl(path, code) from src/lib/platform/staff-notices.ts, which encodes the code and holds a literal one to lower-case kebab in tsc; a hand-built notice param escapes both, and a code the destination page does not spell renders no banner.", severity="error")
 }
