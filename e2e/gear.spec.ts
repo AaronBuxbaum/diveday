@@ -3,6 +3,8 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow, seededTripId } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const MOUTHPIECE_NOTE = "Diver mentioned the mouthpiece tastes off";
+
 /**
  * The gear register (ADR 20260815-minimal-gear-register): the fleet on the
  * wall, the per-departure assignments, and the check-out/return loop. Every
@@ -535,10 +537,10 @@ test.describe("staff", () => {
     // The box opens on request too — the door carries the act's own words, so
     // the textarea inside wears them as its label.
     await notes.locator("summary").filter({ hasText: "Add a note" }).click();
-    await notes.getByLabel("Add a note").fill("Diver mentioned the mouthpiece tastes off");
+    await notes.getByLabel("Add a note").fill(MOUTHPIECE_NOTE);
     await notes.getByRole("button", { name: "Add note" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeVisible();
-    await expect(page.getByText("Diver mentioned the mouthpiece tastes off")).toBeVisible();
+    await expect(page.getByText(MOUTHPIECE_NOTE)).toBeVisible();
   });
 
   test("moved: gear history import lives under Settings, gated to owners and managers", async ({

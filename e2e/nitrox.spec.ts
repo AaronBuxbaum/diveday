@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -9,6 +10,8 @@ import {
   tripPathByTitle,
 } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
+
+const nitroxCountNoteCopy = staffTranslator("en-US")("tripPrep.nitroxCountNote");
 
 test.describe("staff", () => {
   signedInAsOwner();
@@ -65,7 +68,7 @@ test.describe("staff", () => {
     await expect(tanks).toContainText("Nitrox");
     await expect(page.getByText("one tank per diver per dive")).toBeVisible();
     // What the Nitrox tile counts stays beside it for the crew who fill from it.
-    await expect(page.getByText("analyzed and signed for at the fill station")).toBeVisible();
+    await expect(page.getByText(nitroxCountNoteCopy)).toBeVisible();
   });
 });
 

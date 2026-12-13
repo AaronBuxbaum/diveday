@@ -13,6 +13,12 @@ import {
   waiverRequestLinkAfterSend,
 } from "./helpers";
 
+const yesReassuranceCopy = diverTranslator("en-US")("waiver.yesReassurance");
+const errorMedicalCopy = diverTranslator("en-US")("waiver.errorMedical");
+const errorContactPairCopy = diverTranslator("en-US")("waiver.errorContactPair");
+const englishOnlyEsCopy = diverTranslator("es-ES")("waiver.englishOnlyNotice");
+const followUpsOpenCopy = diverTranslator("en-US")("waiver.outcomeFollowUpsOpen");
+
 const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
 
 /** The seeded charter every waiver flow in this file starts from. */
@@ -147,9 +153,7 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   // actually visible via CSS), so this is scoped to the one fieldset that
   // was just checked rather than matching all eight and hitting Playwright's
   // strict-mode ambiguity.
-  await expect(
-    referralFieldset.getByText("A yes means a doctor should confirm you’re fit to dive"),
-  ).toBeVisible();
+  await expect(referralFieldset.getByText(yesReassuranceCopy)).toBeVisible();
   const waiverUrl = page.url();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   // A referred signer lands on the release's receipt, not the checklist
@@ -296,9 +300,7 @@ test("the medical questionnaire refuses to complete with an unanswered question,
   await page.getByRole("button", { name: "Sign waiver" }).click();
   // The server redirects with an error notice — the completed state never
   // renders, and no default answer was silently accepted for the diver.
-  await expect(
-    page.getByText("Please answer every question in the medical questionnaire"),
-  ).toBeVisible();
+  await expect(page.getByText(errorMedicalCopy)).toBeVisible();
   // The notice also links back to the questionnaire it names as incomplete.
   await expect(page.getByRole("link", { name: "Jump to that field" })).toHaveAttribute(
     "href",
@@ -350,9 +352,7 @@ test("a contact with one box filled and the other cleared is refused, not splice
   // page banner. The sentence says nothing changed, because the boxes below it
   // are back to whatever the shop holds — the contact is not part of the draft
   // this page saves, so the refusal restores rather than re-shows.
-  await expect(
-    page.getByText("A contact needs both a name and a phone number, so nothing changed"),
-  ).toBeVisible();
+  await expect(page.getByText(errorContactPairCopy)).toBeVisible();
   await expect(contactPhone).toHaveAttribute("aria-invalid", "true");
   await expect(contactPhone).toBeFocused();
   await expect(page.getByRole("heading", { name: "Waiver received", level: 1 })).not.toBeVisible();
@@ -551,7 +551,7 @@ test("a non-English visitor sees a notice that the waiver text itself stays in E
   await visitorPage.goto(`${new URL(page.url()).origin}${waiverHref}`);
   await expect(
     visitorPage
-      .getByText("esta exención y el cuestionario médico solo están disponibles en inglés", {
+      .getByText(englishOnlyEsCopy, {
         exact: false,
       })
       .filter({ visible: true }),
@@ -756,9 +756,7 @@ test("a Box a diver's own yes opens keeps the rail's Medical step open", async (
   const over45 = page.getByRole("group", { name: /I am over 45 years of age/ });
   await over45.getByRole("radio", { name: "Yes" }).check();
   await expect(rail).toContainText("1 of 4 done");
-  await expect(
-    page.getByText("Your answers opened a few follow-up questions above", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText(followUpsOpenCopy, { exact: false })).toBeVisible();
   // The *counter* keeps the page-one denominator through all of it: one that
   // grows when you answer honestly punishes honesty, and it was the settle
   // mark, not the ratio, that owed the diver an answer here.

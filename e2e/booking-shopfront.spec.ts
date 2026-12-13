@@ -1,3 +1,4 @@
+import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
 import {
@@ -69,9 +70,7 @@ test.describe("the shopfront on a phone", () => {
     await page.goto("/s/blue-mantis");
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Schedule");
-    await expect(
-      page.getByText("Small-boat reef and wreck diving out of Key Largo."),
-    ).toBeVisible();
+    await expect(page.getByText(DEMO_SHOP_BRAND.tagline)).toBeVisible();
 
     const list = page.getByRole("list", { name: "Upcoming trips" });
     await expect(list.locator("summary").first()).toBeVisible();

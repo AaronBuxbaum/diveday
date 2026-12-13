@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -11,6 +13,9 @@ import {
   openTripAbout,
   publicTripUrl,
 } from "./helpers";
+
+const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
+const courseRatioFullCopy = diverTranslator("en-US")("booking.errors.courseRatioFull");
 
 /**
  * Open one of the course editor's closed sections (visual review 2026-10-24,
@@ -437,9 +442,7 @@ test.describe("staff", () => {
     // session title as a substring, so an unanchored pattern matches both.
     await (await findTripOnBoard(page, "blue-mantis", new RegExp(`^${sessionTitle}$`))).click();
     await openTripAbout(page);
-    await expect(
-      page.getByText("cannot take bookings until one assigned crew member has the instructor role"),
-    ).toBeVisible();
+    await expect(page.getByText(courseNeedsInstructorCopy)).toBeVisible();
     // Per-person assign, the same mutation Today's departure board uses
     // (Lens 17 task 139) — not a checkbox roster with a single submit.
     // The crew picker is controlled: a pick before hydration silently no-ops
@@ -448,9 +451,7 @@ test.describe("staff", () => {
     await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
     await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
     await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
-    await expect(
-      page.getByText("cannot take bookings until one assigned crew member has the instructor role"),
-    ).toBeHidden();
+    await expect(page.getByText(courseNeedsInstructorCopy)).toBeHidden();
 
     await page.context().clearCookies();
     await page.goto("/s/blue-mantis/courses/open-water-diver");
@@ -560,9 +561,7 @@ test.describe("staff", () => {
     await page
       .getByRole("button", { name: /^(Book (this seat|\d+ seats|the last seat)|Enroll)$/ })
       .click();
-    await expect(
-      page.getByText("This session is at its instructor-to-student ratio limit"),
-    ).toBeVisible();
+    await expect(page.getByText(courseRatioFullCopy)).toBeVisible();
   });
 
   test("a depth marker follows the shop's unit, and a broken one is refused rather than published", async ({

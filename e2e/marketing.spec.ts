@@ -14,6 +14,14 @@ import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
 
+const demoNoteCopy = diverTranslator("en-US")("marketing.common.demoNote");
+const lockNoteCopy = diverTranslator("en-US")("marketing.pricing.lockNote");
+const waiversDemoNoteCopy = diverTranslator("en-US")("marketing.featureChrome.demoNote", {
+  place: diverTranslator("en-US")("marketing.featurePages.waivers.demoPlace"),
+});
+const moveIntroCopy = diverTranslator("en-US")("switching.common.moveIntro");
+const privacyTitleCopy = diverTranslator("en-US")("marketing.privacy.title");
+
 const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
 
 /** The offer the e2e build serves (`PRICING_*` in `e2eBuildEnv`). */
@@ -61,11 +69,7 @@ test("the homepage hero offers one demo door without a price sentence", async ({
   await expect(page.getByRole("button", { name: "Try the live demo" }).first()).toBeVisible();
   // The click's cost is stated at the point of decision, scoped to the demo —
   // it must not promise "no sign-up" on behalf of the set-up link beside it.
-  await expect(
-    page
-      .getByText("The demo opens a working sample shop in one click. No sign-up and no card.")
-      .first(),
-  ).toBeVisible();
+  await expect(page.getByText(demoNoteCopy).first()).toBeVisible();
   // Exactly three demo buttons (nav, hero, closing) — the five-chip role
   // picker is gone from the hero (role switching is the in-demo switcher's
   // job), and the mid-page door retired on 2026-08-13 when the page's three
@@ -613,9 +617,7 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   // reachable only through the included list and a FAQ row. It names its
   // subject — the price, not the reader — because this is the fine-print slot
   // a burned buyer scans for the catch.
-  await expect(
-    page.getByText("Today’s price, locked for one year for founding shops."),
-  ).toBeVisible();
+  await expect(page.getByText(lockNoteCopy)).toBeVisible();
   // The price note, once, in the notes beside the price: try it on one trip,
   // with the fee taken from the configured offer, never a figure in the bundle
   // (ADR 20261124-free-shops-no-trial; docs/product/marketing.md). There is no
@@ -1435,9 +1437,7 @@ test("a feature page lists all of its feature and leads on to the next question"
 
   // The first door says where the demo opens; pricing stays with the checklist.
   const hero = page.getByRole("main").locator("section").first();
-  await expect(hero).toContainText(
-    "The demo opens on the release and every signed copy, as the owner.",
-  );
+  await expect(hero).toContainText(waiversDemoNoteCopy);
   await expect(hero).not.toContainText(offerHeroLine);
 
   // The checklist is the page's whole group from the capability index, not a
@@ -1547,7 +1547,7 @@ test("help arrives before the homework on a switching guide", async ({ page }) =
   await expect(moveTitle).toBeVisible();
   const moveIntro = eveMain.getByText(/rather hand it off/);
   await expect(moveIntro).toBeVisible();
-  await expect(moveIntro).toContainText("a person brings your divers in with you, free");
+  await expect(moveIntro).toContainText(moveIntroCopy);
 
   // …and it is *above* the full offer, not a replacement for it. The
   // `SwitchingConcierge` block stays on every switching page (marketing.md's
@@ -2055,9 +2055,7 @@ test("the legal pages are published, honest about what is unsettled, and reachab
   // signed waivers, medical answers and certification evidence belonging to
   // shops' divers, and had no page saying what happens to any of it.
   await page.goto("/privacy");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "What we hold, where it lives, and how it leaves",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(privacyTitleCopy);
 
   // The sub-processor list reads as exhaustive, so it has to be. A 2026-08-14
   // security review found three live ones missing from the first draft --

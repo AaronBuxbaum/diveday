@@ -4,7 +4,9 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
 import { AT_SEA_DAY_TITLE } from "../src/db/seed/identifiers";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addFoundGuest,
@@ -39,6 +41,20 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const levelRefusalCopy = staffTranslator("en-US")("shared.tripAdmission.level", {
+  level: "Advanced Open Water",
+  held: "Open Water",
+});
+const deepCardRefusalCopy = staffTranslator("en-US")("shared.tripAdmission.cards", {
+  count: 1,
+  list: "Deep",
+});
+
+const pickedHanaCopy = staffTranslator("en-US")("shared.identityCheck.reasonPickedName", {
+  bookedAs: "Hana Park",
+  name: "June Park",
+});
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
@@ -62,10 +78,7 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Trip");
         // The held seat leads the list, and opened says why.
         await rosterRow(page, "June Park");
-        await page
-          .getByText("Booked as Hana Park, then matched to June Park from the name list.")
-          .first()
-          .waitFor();
+        await page.getByText(pickedHanaCopy).first().waitFor();
         await capture(page, "trip-guests-identity", scheme);
       });
 
@@ -665,7 +678,7 @@ for (const scheme of ["light", "dark"] as const) {
         // above it, so the refusal can only be about the rung.
         await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Diego+Alvarez`);
         await addFoundGuest(page, "Diego Alvarez");
-        await page.getByText("This charter requires Advanced Open Water.").waitFor();
+        await page.getByText(levelRefusalCopy).waitFor();
         await capture(page, "trip-guests-refusal-level", scheme);
       });
 
@@ -678,7 +691,7 @@ for (const scheme of ["light", "dark"] as const) {
         // no specialty card at all, so nothing about her level can explain it.
         await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Odile+Marchand`);
         await addFoundGuest(page, "Odile Marchand");
-        await page.getByText("This charter requires a Deep certification.").waitFor();
+        await page.getByText(deepCardRefusalCopy).waitFor();
         await capture(page, "trip-guests-refusal-card", scheme);
       });
 

@@ -17,6 +17,8 @@ import {
   seededTripId,
 } from "./helpers";
 
+const medicalAttestationCopy = staffTranslator("en-US")("checkIn.notice.waiverMedicalAttestation");
+
 const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 const diverFullCopy = staffTranslator("en-US")("trips.notices.diverFull");
 
@@ -345,9 +347,7 @@ test("a paper waiver recorded on the roster row makes the diver checkable in pla
   });
   await row.getByRole("button", { name: "Record paper signature" }).click();
   // Under the button that was pressed, on the row it is about (issue #1674).
-  await expect(
-    row.getByText("Confirm you reviewed the medical questionnaire", { exact: false }),
-  ).toBeVisible();
+  await expect(row.getByText(medicalAttestationCopy, { exact: false })).toBeVisible();
 
   // **Neither outcome navigates.** The form is still open, still on this row:
   // the staffer's next act is the single box the refusal named.

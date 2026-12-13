@@ -1,6 +1,10 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 
+const whatsappLimitCopy = staffTranslator("en-US")("shared.limits.ownerOrManager", {
+  act: "whatsapp",
+});
+
 const WHATSAPP_SETTINGS = "/shop/blue-mantis/settings/whatsapp";
 
 /**
@@ -72,9 +76,7 @@ test.describe("WhatsApp settings authorization", () => {
     // Asserted on the notice rather than the URL: the settings page clears its
     // own `?notice=` param client-side once shown, so a URL assertion races that
     // cleanup. The words are what the captain actually gets either way.
-    await expect(
-      page.getByText("Only an owner or manager can change WhatsApp settings."),
-    ).toBeVisible();
+    await expect(page.getByText(whatsappLimitCopy)).toBeVisible();
     await expect(page.getByRole("heading", { name: "No WhatsApp number connected" })).toHaveCount(
       0,
     );

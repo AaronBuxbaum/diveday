@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -13,6 +14,10 @@ import {
   signInAsOwner,
   signOut,
 } from "./helpers";
+
+const waitlistCarriedTwoCopy = staffTranslator("en-US")("trips.notices.waitlistCarriedCount", {
+  count: 2,
+});
 
 /**
  * **The thread between departures** (third UX review, items 11 and 12).
@@ -85,9 +90,7 @@ test("staff carry a full boat's wait list to another departure, then move a seat
   await carry.selectOption((await laterOption.getAttribute("value")) ?? "");
   await page.getByRole("button", { name: "Carry who’s waiting" }).click();
   await page.waitForURL((url) => /\/trips\//.test(url.pathname) && !url.pathname.includes(fromId));
-  await expect(page.getByRole("status")).toContainText(
-    "2 divers from the wait list are here now. Invite them below.",
-  );
+  await expect(page.getByRole("status")).toContainText(waitlistCarriedTwoCopy);
   const laterUrl = page.url();
   await expect(page.getByText("Wren Waiting")).toBeVisible();
   await expect(page.getByText("Iris Waiting")).toBeVisible();

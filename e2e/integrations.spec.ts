@@ -1,4 +1,9 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, test } from "./fixtures";
+
+const integrationsLimitCopy = staffTranslator("en-US")("shared.limits.ownerOrManager", {
+  act: "integrations",
+});
 
 const INTEGRATIONS_SETTINGS = "/shop/blue-mantis/settings/integrations";
 
@@ -51,7 +56,7 @@ test.describe("shop integrations authorization", () => {
 
   test("a captain cannot reach provider credentials", { tag: READ_ONLY }, async ({ page }) => {
     await page.goto(INTEGRATIONS_SETTINGS);
-    await expect(page.getByText("Only an owner or manager can change integrations.")).toBeVisible();
+    await expect(page.getByText(integrationsLimitCopy)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toHaveCount(0);
   });
 });

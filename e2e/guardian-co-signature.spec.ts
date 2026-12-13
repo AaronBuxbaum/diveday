@@ -19,6 +19,9 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const guardianNameIsDiverCopy = diverTranslator("en-US")("waiver.errorGuardianNameIsDiver");
+const waiverGuardianNameCopy = staffTranslator("en-US")("divers.notices.waiverGuardianName");
+
 const under18HintCopy = diverTranslator("en-US")("party.under18Hint");
 
 const diverText = diverTranslator("en-US");
@@ -124,7 +127,7 @@ test("a minor's release asks for a parent, refuses without one, and names who co
   await page.getByLabel(`Relationship to ${diver}`).selectOption("parent");
   await page.getByLabel("I am this diver’s parent or legal guardian", { exact: false }).check();
   await page.getByRole("button", { name: "Sign waiver" }).click();
-  await expect(page.getByText("The guardian’s name can’t be the diver’s own.")).toBeVisible();
+  await expect(page.getByText(guardianNameIsDiverCopy)).toBeVisible();
 
   // Signed by both, and the page settles exactly as an adult's does. No
   // `/ready` hand-off here: this diver holds no seat, so the thread has no
@@ -303,7 +306,7 @@ test("the diver record refuses a namesake co-signer and offers no tick", async (
   // here. The form is still standing with what was typed in it (issue #1674) —
   // this door loses nothing either, it just has no way through.
   await expect(page.getByText("The co-signer’s name is the diver’s own")).toBeVisible();
-  await expect(page.getByText("record the release at the check-in counter")).toBeVisible();
+  await expect(page.getByText(waiverGuardianNameCopy)).toBeVisible();
   await expect(page.getByLabel("Parent or guardian who signed")).toHaveValue(diver);
   await expect(page.getByLabel("Relationship")).toHaveValue("parent");
   await expect(

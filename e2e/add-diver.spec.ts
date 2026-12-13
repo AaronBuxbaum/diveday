@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
 import {
   addGuestForm,
@@ -17,6 +18,20 @@ import {
   openTripTab,
   rosterRow,
 } from "./helpers";
+
+const diverAddedWaiverUndeliveredCopy = staffTranslator("en-US")(
+  "trips.notices.diverAddedWaiverUndelivered",
+);
+const bookedWaiverUndeliveredCopy = staffTranslator("en-US")(
+  "divers.notices.bookedWaiverUndelivered",
+);
+const pickedHanaCopy = staffTranslator("en-US")("shared.identityCheck.reasonPickedName", {
+  bookedAs: "Hana Park",
+  name: "June Park",
+});
+const identitySplitWaiverReadyCopy = staffTranslator("en-US")(
+  "trips.notices.identitySplitWaiverReady",
+);
 
 signedInAsOwner();
 
@@ -75,9 +90,7 @@ async function openNewTripWithWalkIn(page: Page, titlePrefix: string): Promise<s
   await page.getByRole("button", { name: "Add to trip" }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
-  await expect(page.getByRole("alert").first()).toContainText(
-    "Diver added to the trip, but their waiver wasn’t emailed.",
-  );
+  await expect(page.getByRole("alert").first()).toContainText(diverAddedWaiverUndeliveredCopy);
   // Seating opens the guest in place.
   await expect(
     page.getByRole("button", { name: "Walk-in Wanda", exact: true, expanded: true }),
@@ -225,9 +238,7 @@ test("staff adds a returning diver by picking them, no re-entry", async ({ page 
   await expect(candidate).toBeVisible();
   await candidate.click();
 
-  await expect(page.getByRole("alert").first()).toContainText(
-    "Diver added to the trip, but their waiver wasn’t emailed.",
-  );
+  await expect(page.getByRole("alert").first()).toContainText(diverAddedWaiverUndeliveredCopy);
   const roster = page.locator("#roster");
   await expect(roster.getByText("Priya Sharma").filter({ visible: true })).toBeVisible();
 
@@ -396,9 +407,7 @@ test("booking a diver from their record issues their waiver, like every other do
   // without depending on how an option label is formatted for the locale.
   await page.getByLabel("Departure", { exact: true }).selectOption(tripId);
   await page.getByRole("button", { name: "Book", exact: true }).click();
-  await expect(page.getByRole("alert").first()).toContainText(
-    "Booked, but their waiver wasn’t emailed.",
-  );
+  await expect(page.getByRole("alert").first()).toContainText(bookedWaiverUndeliveredCopy);
 
   await page.goto(`/shop/blue-mantis/trips/${tripId}`);
   // The waiver control is one of the row's fixes, behind its fold.
@@ -531,9 +540,7 @@ test("a held seat that is someone else gets its own diver record", async ({ page
   await openTripFromBoard(page, "Night Dive — City of Washington");
   await openTripTab(page, "Trip");
   const row = (await rosterRow(page, "June Park")).filter({ visible: true }).first();
-  await expect(row).toContainText(
-    "Booked as Hana Park, then matched to June Park from the name list.",
-  );
+  await expect(row).toContainText(pickedHanaCopy);
 
   await row.getByText("Different person").click();
   await expect(row.getByLabel("Name for their own record")).toHaveValue("Hana Park");
@@ -541,9 +548,7 @@ test("a held seat that is someone else gets its own diver record", async ({ page
   // would read as an adult, so the split is refused and the seat stays held.
   await row.getByRole("button", { name: "Give them their own record" }).click();
   await expect(page.getByRole("status")).toContainText("Add their date of birth.");
-  await expect(row).toContainText(
-    "Booked as Hana Park, then matched to June Park from the name list.",
-  );
+  await expect(row).toContainText(pickedHanaCopy);
   await row.getByText("Different person").click();
   await expect(row.getByLabel("They’re 18 or older")).not.toBeChecked();
   // Who she is, beyond a name (issue #2081): nothing of June's is offered,
@@ -555,9 +560,7 @@ test("a held seat that is someone else gets its own diver record", async ({ page
 
   // The notice names how her waiver gets signed, since she has none.
   await expect(page.getByRole("status")).toContainText("They have their own diver record now");
-  await expect(page.getByRole("status")).toContainText(
-    "Their waiver is ready: send it from their row",
-  );
+  await expect(page.getByRole("status")).toContainText(identitySplitWaiverReadyCopy);
   const hana = (await rosterRow(page, "Hana Park")).filter({ visible: true }).first();
   await expect(hana).toBeVisible();
   await expect(hana.getByRole("button", { name: /^Same person as / })).toHaveCount(0);

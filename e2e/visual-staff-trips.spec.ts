@@ -45,6 +45,11 @@ import {
   waitForHashLanding,
 } from "./visual-harness";
 
+const openWaterBelowMinimumCopy = staffTranslator("en-US")(
+  "shared.certificationSummary.belowRequirement",
+  { value: "Open Water" },
+);
+
 /** The "Guest list may be out of date" line is gone, read right before the screenshot. */
 async function rosterConfirmedOnScreen(page: Page) {
   await expect(
@@ -537,10 +542,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=filling#who-wants-in`);
         // Scoped to the wait list: the deal panel renders the identical phrase
         // for its own recipients, and this test is about the list.
-        await page
-          .locator("#who-wants-in")
-          .getByText("Open Water · below this departure’s minimum")
-          .waitFor();
+        await page.locator("#who-wants-in").getByText(openWaterBelowMinimumCopy).waitFor();
         await waitForHashLanding(page);
         await capture(page, "trip-guests-waitlist", scheme);
       });

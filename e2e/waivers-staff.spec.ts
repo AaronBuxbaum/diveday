@@ -8,6 +8,8 @@ import {
   waiverLinkFromToast,
 } from "./helpers";
 
+const medicalAttestationCopy = staffTranslator("en-US")("trips.notices.waiverMedicalAttestation");
+
 const waiversNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.waiversNotAuthorized");
 
 signedInAsOwner();
@@ -96,9 +98,7 @@ test("a paper release is recorded from the diver's own record, not just from a d
     }
   });
   await page.getByRole("button", { name: "Record paper signature" }).click();
-  await expect(
-    page.getByText("Confirm you reviewed the medical questionnaire", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText(medicalAttestationCopy, { exact: false })).toBeVisible();
   // Beside the form that earned it, never a banner at the top of a record this
   // long (docs/design/forms-and-controls.md). The standing is still "Not
   // signed", said once, on the group's door: the body below it holds only the

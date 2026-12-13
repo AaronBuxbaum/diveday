@@ -1,8 +1,11 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { DEMO_BYPASS_PASSWORD } from "../src/lib/demo/demo-bypass";
 import { DEMO_EMAIL_DOMAIN } from "../src/lib/demo/demo-identity";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { signInAs } from "./helpers";
+
+const sessionEndedCopy = diverTranslator("en-US")("account.signIn.sessionEnded");
 
 const disabledCopy = staffTranslator("en-US")("settings.team.notice.disabled");
 
@@ -52,9 +55,7 @@ test.describe("a disabled staff account loses its live session", () => {
     // now refuse, since nothing about the JWT itself changed.
     await captainPage.goto(`/shop/${privateShop.slug}/divers`);
     await expect(captainPage).toHaveURL(/\/sign-in\?session=ended$/);
-    await expect(
-      captainPage.getByText("You’ve been signed out because this account is no longer active."),
-    ).toBeVisible();
+    await expect(captainPage.getByText(sessionEndedCopy)).toBeVisible();
 
     await captainContext.close();
   });

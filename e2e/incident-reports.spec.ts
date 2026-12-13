@@ -1,6 +1,8 @@
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, openTripFromBoard, openTripPhase, reportTripIncident } from "./helpers";
 
+const FOLLOW_UP_NOTE = "Diver called at 18:00: discharged, feeling fine.";
+
 signedInAsOwner();
 
 /**
@@ -78,10 +80,10 @@ test("a report is written, filed, amended and found on the Safety tab", async ({
 
   // Anything learned later is a dated note, never an edit.
   const addenda = page.getByRole("region", { name: "Later notes" });
-  await addenda.getByLabel("Add a note").fill("Diver called at 18:00: discharged, feeling fine.");
+  await addenda.getByLabel("Add a note").fill(FOLLOW_UP_NOTE);
   await addenda.getByRole("button", { name: "Add note" }).click();
   await expect(page.getByText("Note added")).toBeVisible();
-  await expect(addenda.getByText("Diver called at 18:00: discharged, feeling fine.")).toBeVisible();
+  await expect(addenda.getByText(FOLLOW_UP_NOTE)).toBeVisible();
 
   // The month's Safety tab lists it, beside the money.
   await page.goto("/shop/blue-mantis/reports");
@@ -94,7 +96,7 @@ test("a report is written, filed, amended and found on the Safety tab", async ({
   await expect(listed).toContainText("Injury or illness");
   await expect(listed).toContainText("Moderate");
   await listed.click();
-  await expect(page.getByText("Diver called at 18:00: discharged, feeling fine.")).toBeVisible();
+  await expect(page.getByText(FOLLOW_UP_NOTE)).toBeVisible();
 
   // A draft started by mistake is deleted by the owner (ADR
   // 20261015-incident-draft-discard-and-hold): it leaves the departure's list,
