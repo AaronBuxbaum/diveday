@@ -727,6 +727,13 @@
     },
     {
       "includes": [
+        "src/app/shop/\\[shopSlug\\]/settings/**/*.tsx",
+        "!src/app/shop/\\[shopSlug\\]/settings/**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/settingsPane.grit"]
+    },
+    {
+      "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",
         "!src/app/(token)/**/*.test.tsx"

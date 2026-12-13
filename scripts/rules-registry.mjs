@@ -75,6 +75,7 @@ export const RULE_FILES = {
     "actionInTry",
     "errorToast",
     "fakeLink",
+    "settingsPane",
     "formEncType",
     "noticeLookup",
     "noticeParam",
