@@ -237,7 +237,13 @@ describe("canConfigureTrips (H-20260724-staff-role-reach — owner/manager/instr
   });
 
   it("rejects the operating crew — captain, crew, divemaster — and divers", () => {
-    for (const role of ["captain", "crew", "divemaster", "diver"] as const) {
+    for (const role of [
+      "captain",
+      "crew",
+      "divemaster",
+      "assistant_instructor",
+      "diver",
+    ] as const) {
       expect(canConfigureTrips([role])).toBe(false);
     }
   });
