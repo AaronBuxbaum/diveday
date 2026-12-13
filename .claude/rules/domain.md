@@ -100,7 +100,8 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   action; a diver who is already clear produces no action; an action is never a dead end.
 - **Bookings**: a cancelled or past trip accepts no booking; every staff door that seats a diver
   goes through `seatDiver`.
-- **Auth**: the edge proxy stays DB-free (cookie-cache reads only); actions and queries authorize
+- **Auth**: the edge proxy authorizes from the session cookie cache alone, and reads the database
+  only to ask whether a public path exists (ADR 20260912-the-public-namespace-refuses-at-the-edge); actions and queries authorize
   on their own, whatever the route gate did; dev credentials never become production behavior.
 - **Payments** (ADR 20260723-payment-operation-intents): every Stripe-mutating call carries an
   Idempotency-Key from a `payment_operation_intents` row written first; paid state comes only from
