@@ -695,6 +695,7 @@ export const buddyTeamEvents = pgTable(
     adultsConfirmed: boolean("adults_confirmed").notNull().default(false),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
+    seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
     index("buddy_team_events_shop_trip_idx").on(table.shopId, table.tripId, table.occurredAt),

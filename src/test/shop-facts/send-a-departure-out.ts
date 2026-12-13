@@ -42,8 +42,7 @@ export async function sendADepartureOut(
   const [trip] = await db
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-    .limit(1);
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
   if (!trip) throw new FactRefused("not_found", 404);
 
   const startsAt = new Date(now.getTime() - minutesAgo * MINUTE_MS);

@@ -7,6 +7,8 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const SEEDED_REVIEW = "Vis was unreal and the crew found us a turtle on the second tank.";
+
 // Sentences come from the bundles by key, so a rewording does not break the walk.
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
@@ -196,7 +198,7 @@ test.describe("as owner, reviews list", () => {
     // Target a *written* published review specifically: hiding a bare rating
     // would make the "gone from the public page" assertion below vacuous, since
     // bare ratings are never listed there in the first place.
-    const comment = "Vis was unreal and the crew found us a turtle on the second tank.";
+    const comment = SEEDED_REVIEW;
     const published = page.locator("li").filter({ hasText: comment }).filter({ visible: true });
     await expect(
       group(page, /^Published/)
@@ -255,7 +257,7 @@ test.describe("as owner, reviews list", () => {
   test("hiding a review can be undone from the toast", async ({ page }) => {
     await page.goto("/shop/blue-mantis/reviews");
 
-    const comment = "Vis was unreal and the crew found us a turtle on the second tank.";
+    const comment = SEEDED_REVIEW;
     const published = page.locator("li").filter({ hasText: comment }).filter({ visible: true });
     await published.getByRole("button", { name: /^More for/ }).click();
     await published.getByRole("button", { name: "Hide", exact: true }).click();
@@ -379,7 +381,7 @@ test.describe("as owner, the worklist leads", () => {
 
   test("a published review carries no state pill — its group says so", async ({ page }) => {
     await page.goto("/shop/blue-mantis/reviews");
-    const comment = "Vis was unreal and the crew found us a turtle on the second tank.";
+    const comment = SEEDED_REVIEW;
     const published = page.locator("li").filter({ hasText: comment }).filter({ visible: true });
     await expect(published.getByText("Published", { exact: true })).toHaveCount(0);
     await expect(
@@ -447,9 +449,7 @@ test("the public review count opens all reviews without trip names", async ({ pa
   await expect(page.getByText(/^\d+ ratings · \d+ reviews$/)).toHaveCount(1);
   await expect(page.getByText(diver("reviews.allDescription"))).toHaveCount(0);
   await expect(page.getByText("Two-Tank Reef — Molasses & French")).toHaveCount(0);
-  await expect(
-    page.getByText("Vis was unreal and the crew found us a turtle on the second tank."),
-  ).toBeVisible();
+  await expect(page.getByText(SEEDED_REVIEW)).toBeVisible();
 });
 
 test("the embed widget emits no structured data — the standalone page is canonical", async ({

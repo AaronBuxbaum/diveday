@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   peopleWithRemoved,
   shopBackupDeliveries,
   waiverRecords,
@@ -67,12 +67,12 @@ async function answeredDiver(email: string) {
 
 const reads = (personId: string) =>
   ctx.db
-    .select({ actor: activityEventsAllAudiences.actorPersonId })
-    .from(activityEventsAllAudiences)
+    .select({ actor: activityEvents.actorPersonId })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        eq(activityEventsAllAudiences.code, "medical_answers_read"),
+        eq(activityEvents.subjectPersonId, personId),
+        eq(activityEvents.code, "medical_answers_read"),
       ),
     );
 
@@ -139,17 +139,17 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
   const scheduledLines = (shopId: string) =>
     ctx.db
       .select({
-        code: activityEventsAllAudiences.code,
-        subject: activityEventsAllAudiences.subjectPersonId,
-        actor: activityEventsAllAudiences.actorPersonId,
-        reason: activityEventsAllAudiences.systemReason,
-        params: activityEventsAllAudiences.params,
+        code: activityEvents.code,
+        subject: activityEvents.subjectPersonId,
+        actor: activityEvents.actorPersonId,
+        reason: activityEvents.systemReason,
+        params: activityEvents.params,
       })
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, shopId),
-          inArray(activityEventsAllAudiences.code, [
+          eq(activityEvents.shopId, shopId),
+          inArray(activityEvents.code, [
             "scheduled_backup_medical_answers",
             "scheduled_backup_holds_medical_answers",
           ]),

@@ -85,7 +85,13 @@ test.describe("took a call", () => {
     // Lands where the interest now lives, saying so once.
     await page.waitForURL(/\/shop\/blue-mantis\/requests\?notice=call-logged/);
     await expect(page.getByText("Call logged")).toBeVisible();
-    await expect(page.getByText("Wants to dive: A night dive over the holidays")).toBeVisible();
+    await expect(
+      page.getByText(
+        staffTranslator("en-US")("requests.aboutDive", {
+          interest: "A night dive over the holidays",
+        }),
+      ),
+    ).toBeVisible();
     await expect(page.getByText("Marisol Cabrera E2E")).toBeVisible();
   });
 

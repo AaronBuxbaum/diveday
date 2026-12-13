@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   cards,
   peopleWithRemoved,
   personRoles,
@@ -67,11 +67,11 @@ async function trail(personId: string) {
   return (
     await ctx.db
       .select({
-        code: activityEventsAllAudiences.code,
-        actor: activityEventsAllAudiences.actorPersonId,
+        code: activityEvents.code,
+        actor: activityEvents.actorPersonId,
       })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.subjectPersonId, personId))
+      .from(activityEvents)
+      .where(eq(activityEvents.subjectPersonId, personId))
   ).map((row) => row.code);
 }
 

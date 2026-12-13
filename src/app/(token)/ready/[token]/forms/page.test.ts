@@ -98,6 +98,7 @@ async function enrolled(options: { forms?: number; dateOfBirth?: string } = {}) 
         gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
+    .orderBy(tripsWithDeleted.startsAt, peopleWithRemoved.fullName, bookings.id)
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   await db
@@ -240,6 +241,7 @@ describe("the course-form page", () => {
           gt(tripsWithDeleted.startsAt, nowDate()),
         ),
       )
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, bookings.id)
       .limit(1);
     if (!seat) throw new Error("seed has no upcoming boat seat");
     const issued = await issueBookingCapability(db, {

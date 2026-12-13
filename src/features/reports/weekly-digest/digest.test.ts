@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   courses,
   interests,
@@ -608,7 +608,7 @@ describe("the emergency reads in the Monday email", () => {
       code?: "medical_alert_emergency_read" | "medical_alert_read";
     },
   ) {
-    await db.insert(activityEventsAllAudiences).values({
+    await db.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -630,11 +630,13 @@ describe("the emergency reads in the Monday email", () => {
       })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id)
       .limit(1);
     const [diver] = await db
       .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
       .from(peopleWithRemoved)
       .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, owner.personId)))
+      .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
       .limit(1);
     if (!departure || !diver) throw new Error("expected a seeded departure and diver");
     const actor = { id: captain.personId, name: "Sal Captain" };
@@ -794,7 +796,7 @@ describe("the emergency reads in the Monday email", () => {
       .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!departure) throw new Error("expected a seeded departure");
-    await db.insert(activityEventsAllAudiences).values({
+    await db.insert(activityEvents).values({
       shopId: shop.id,
       actorPersonId: owner.personId,
       code: "medical_alert_emergency_read",

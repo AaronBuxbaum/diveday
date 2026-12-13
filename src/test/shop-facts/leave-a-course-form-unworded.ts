@@ -22,8 +22,7 @@ export async function leaveACourseFormUnworded(db: AppDb, shopId: string) {
   const [course] = await db
     .select({ id: courses.id })
     .from(courses)
-    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Open Water Diver")))
-    .limit(1);
+    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Open Water Diver")));
   if (!course) throw new FactRefused("no_course", 404);
   const [staff] = await listStaff(db, shopId);
   if (!staff) throw new FactRefused("no_staff", 404);

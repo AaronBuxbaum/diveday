@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { includingRemoved, peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
 import { purgeStoredImageTracked } from "@/lib/platform/storage";
@@ -33,7 +33,10 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
         ),
       ),
     )
-    .orderBy(sql`${privatePersonPhotoUploads.lastCleanupAt} asc nulls first`)
+    .orderBy(
+      sql`${privatePersonPhotoUploads.lastCleanupAt} asc nulls first`,
+      asc(privatePersonPhotoUploads.url),
+    )
     // Five provider calls at 20 seconds each leave room in the shared cron for
     // its other scans even during an outage. Never let a caller enlarge that bound.
     .limit(Math.min(limit, 5));

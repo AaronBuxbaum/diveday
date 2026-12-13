@@ -146,6 +146,124 @@ function diveOneSites(
   ]);
 }
 
+/**
+ * What each tank actually is. "Dive 1 · Dive 2" tells a diver nothing they
+ * could not have guessed; these are the words the crew uses at the briefing,
+ * which is what makes a trip page worth opening the night before.
+ *
+ * A trip with no entry here still gets its dives — just unnamed, the way a
+ * charter looks before anyone has written the plan.
+ */
+const DIVE_PLANS: Record<string, Array<{ title: string; site?: string; description: string }>> = {
+  "Two-Tank Reef — Molasses & French": [
+    {
+      title: "Molasses Reef",
+      site: "Molasses Reef",
+      description: "A relaxed sweep along the outer reef. Look for rays in the sand channels.",
+    },
+    {
+      title: "French Reef",
+      site: "French Reef",
+      description: "French Reef is the second tank.",
+    },
+  ],
+  "Two-Tank Reef — Benwood & Elbow": [
+    {
+      title: "Benwood Wreck",
+      site: "Benwood Wreck",
+      description: "Bow to stern along the sand, then back over the plates. Watch the ceilings.",
+    },
+    {
+      // Deliberately names no place. This is the seed's one tank with no
+      // `site` — the fixture behind "Site to be confirmed" and the "one dive
+      // site, two dive briefings" reading that e2e/trips.spec.ts asserts —
+      // and a heading that named a reef while the line under it said the site
+      // was unchosen contradicted itself. `DiveBriefingCard` renders the
+      // dive's title as its heading and the site (or its absence) underneath,
+      // so the title has to be about the tank, not about a mooring no
+      // `dive_sites` row backs.
+      title: "Second tank — the crew's call at the dock",
+      description:
+        "Shallow coral heads and a wreck-strewn bottom; a long, easy second tank on a full tank of air.",
+    },
+  ],
+  "Afternoon Two-Tank — French Reef": [
+    {
+      title: "French Reef swim-throughs",
+      site: "French Reef",
+      description: "Christmas Tree Cave and the ledges, into the current and drifting back.",
+    },
+    {
+      title: "White Sand Bottom Cave",
+      site: "French Reef",
+      description: "The low sun gets into the overhangs — the best light of the day is here.",
+    },
+  ],
+  "Wreck Trip — Spiegel Grove": [
+    {
+      title: "Flight deck and cranes",
+      site: "Spiegel Grove",
+      description:
+        "Down the mooring together, a tour of the exterior, and back to the line with reserve gas.",
+    },
+    {
+      title: "Well deck",
+      site: "Spiegel Grove",
+      description: "Shallower and slower after the surface interval, staying outside the hull.",
+    },
+  ],
+  "Two-Tank Reef — Christ of the Abyss": [
+    {
+      title: "Christ of the Abyss",
+      site: "Christ of the Abyss",
+      description: "The statue first, before the other boats arrive, then the sand channels.",
+    },
+    {
+      title: "Dry Rocks coral garden",
+      site: "Christ of the Abyss",
+      description: "A shallow, unhurried loop — the tank most refresher divers remember.",
+    },
+  ],
+  "Night Dive — City of Washington": [
+    {
+      title: "Wreck site at dusk",
+      site: "City of Washington",
+      description: "In the water before the light goes, so the descent is on a familiar bottom.",
+    },
+    {
+      title: "Full dark",
+      site: "City of Washington",
+      description: "Torches off for a minute at the safety stop, for the bioluminescence.",
+    },
+  ],
+};
+
+async function seedTripDives(
+  db: DbExecutor,
+  tripRows: readonly (typeof tripsWithDeleted.$inferSelect)[],
+  siteByName: Map<string, typeof diveSites.$inferSelect>,
+  diveOneSiteByTitle: ReturnType<typeof diveOneSites>,
+) {
+  const tripDiveRows = tripRows.flatMap((trip) => {
+    const plan = DIVE_PLANS[trip.title] ?? [];
+    return Array.from({ length: trip.plannedDives }, (_, index) => {
+      const dive = plan[index];
+      return {
+        tripId: trip.id,
+        diveNumber: index + 1,
+        title: dive?.title ?? null,
+        diveSiteId: dive?.site
+          ? (siteByName.get(dive.site)?.id ?? null)
+          : index === 0
+            ? (diveOneSiteByTitle.get(trip.title) ?? null)
+            : null,
+        description: dive?.description ?? null,
+      };
+    });
+  });
+  if (tripDiveRows.length > 0) await db.insert(tripDives).values(tripDiveRows);
+}
+
 type SeedTripsContext = {
   /** Only the canonical demo owns the stable public-print URL. */
   pinTodayTrip: boolean;
@@ -347,116 +465,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
 
   await seedMeetingDays(db, tripRows);
 
-  /**
-   * What each tank actually is. "Dive 1 · Dive 2" tells a diver nothing they
-   * could not have guessed; these are the words the crew uses at the briefing,
-   * which is what makes a trip page worth opening the night before.
-   *
-   * A trip with no entry here still gets its dives — just unnamed, the way a
-   * charter looks before anyone has written the plan.
-   */
-  const divePlans: Record<string, Array<{ title: string; site?: string; description: string }>> = {
-    "Two-Tank Reef — Molasses & French": [
-      {
-        title: "Molasses Reef",
-        site: "Molasses Reef",
-        description: "A relaxed sweep along the outer reef. Look for rays in the sand channels.",
-      },
-      {
-        title: "French Reef",
-        site: "French Reef",
-        description: "French Reef is the second tank.",
-      },
-    ],
-    "Two-Tank Reef — Benwood & Elbow": [
-      {
-        title: "Benwood Wreck",
-        site: "Benwood Wreck",
-        description: "Bow to stern along the sand, then back over the plates. Watch the ceilings.",
-      },
-      {
-        // Deliberately names no place. This is the seed's one tank with no
-        // `site` — the fixture behind "Site to be confirmed" and the "one dive
-        // site, two dive briefings" reading that e2e/trips.spec.ts asserts —
-        // and a heading that named a reef while the line under it said the site
-        // was unchosen contradicted itself. `DiveBriefingCard` renders the
-        // dive's title as its heading and the site (or its absence) underneath,
-        // so the title has to be about the tank, not about a mooring no
-        // `dive_sites` row backs.
-        title: "Second tank — the crew's call at the dock",
-        description:
-          "Shallow coral heads and a wreck-strewn bottom; a long, easy second tank on a full tank of air.",
-      },
-    ],
-    "Afternoon Two-Tank — French Reef": [
-      {
-        title: "French Reef swim-throughs",
-        site: "French Reef",
-        description: "Christmas Tree Cave and the ledges, into the current and drifting back.",
-      },
-      {
-        title: "White Sand Bottom Cave",
-        site: "French Reef",
-        description: "The low sun gets into the overhangs — the best light of the day is here.",
-      },
-    ],
-    "Wreck Trip — Spiegel Grove": [
-      {
-        title: "Flight deck and cranes",
-        site: "Spiegel Grove",
-        description:
-          "Down the mooring together, a tour of the exterior, and back to the line with reserve gas.",
-      },
-      {
-        title: "Well deck",
-        site: "Spiegel Grove",
-        description: "Shallower and slower after the surface interval, staying outside the hull.",
-      },
-    ],
-    "Two-Tank Reef — Christ of the Abyss": [
-      {
-        title: "Christ of the Abyss",
-        site: "Christ of the Abyss",
-        description: "The statue first, before the other boats arrive, then the sand channels.",
-      },
-      {
-        title: "Dry Rocks coral garden",
-        site: "Christ of the Abyss",
-        description: "A shallow, unhurried loop — the tank most refresher divers remember.",
-      },
-    ],
-    "Night Dive — City of Washington": [
-      {
-        title: "Wreck site at dusk",
-        site: "City of Washington",
-        description: "In the water before the light goes, so the descent is on a familiar bottom.",
-      },
-      {
-        title: "Full dark",
-        site: "City of Washington",
-        description: "Torches off for a minute at the safety stop, for the bioluminescence.",
-      },
-    ],
-  };
-
-  const tripDiveRows = tripRows.flatMap((trip) => {
-    const plan = divePlans[trip.title] ?? [];
-    return Array.from({ length: trip.plannedDives }, (_, index) => {
-      const dive = plan[index];
-      return {
-        tripId: trip.id,
-        diveNumber: index + 1,
-        title: dive?.title ?? null,
-        diveSiteId: dive?.site
-          ? (siteByName.get(dive.site)?.id ?? null)
-          : index === 0
-            ? (diveOneSiteByTitle.get(trip.title) ?? null)
-            : null,
-        description: dive?.description ?? null,
-      };
-    });
-  });
-  if (tripDiveRows.length > 0) await db.insert(tripDives).values(tripDiveRows);
+  await seedTripDives(db, tripRows, siteByName, diveOneSiteByTitle);
 
   // These rows are also what the seeded *descriptions* used to say in prose —
   // "All levels, OW required", "Night specialty required", "AOW + Deep + nitrox
@@ -648,8 +657,7 @@ async function seedCrewConditions(
   const [shopUnits] = await db
     .select({ depthUnit: shops.depthUnit })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   const depthUnit = shopUnits?.depthUnit ?? "meters";
   const visibility = (feet: number, meters: number) =>
     depthToMeters(depthUnit === "feet" ? feet : meters, depthUnit);

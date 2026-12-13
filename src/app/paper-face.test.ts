@@ -96,9 +96,9 @@ describe("the paper face", () => {
   });
 
   it("draws a thick edge bar on a sheet as nothing, and critical information as an outline", () => {
-    document.body.innerHTML = `<section class="paper-sheet"><li class="border-l-4 border-danger">row</li>
-      <li class="border-s-2">row</li></section><li id="screen" class="border-l-4">screen</li>`;
-    const bar = rules.find((rule) => /border-l-4/.test(rule.selector));
+    document.body.innerHTML = `<section class="paper-sheet"><li class="border-s-4 border-danger">row</li>
+      <li class="border-s-2">row</li></section><li id="screen" class="border-s-4">screen</li>`;
+    const bar = rules.find((rule) => /border-s-4/.test(rule.selector));
     expect(bar?.body).toMatch(/border-inline-start-width:\s*0/);
     for (const element of document.querySelectorAll(".paper-sheet li")) {
       expect(element.matches(bar?.selector ?? "x"), element.outerHTML).toBe(true);

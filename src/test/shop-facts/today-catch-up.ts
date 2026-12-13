@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, personRoles, trips } from "@/db/schema/index";
@@ -22,14 +22,10 @@ export async function takeASeatSinceTheOwnerLooked(
     .select({ personId: people.id, role: personRoles.role })
     .from(personRoles)
     .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(
-      and(
-        eq(people.shopId, shop.id),
-        inArray(personRoles.role, ["owner", "instructor", "captain", "divemaster"]),
-      ),
-    );
+    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "instructor"])))
+    .orderBy(asc(people.fullName), asc(people.id));
   const reader = staff.find((row) => row.role === "owner");
-  const actor = staff.find((row) => row.personId !== reader?.personId);
+  const actor = staff.find((row) => row.role === "instructor" && row.personId !== reader?.personId);
   if (!reader || !actor) throw new FactRefused("fixture_not_ready");
 
   const day = shopDayBounds(now, shop.timezone);
@@ -55,7 +51,7 @@ export async function takeASeatSinceTheOwnerLooked(
         lt(trips.startsAt, day.to),
       ),
     )
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(people.fullName), asc(bookings.id))
     .limit(1);
   if (!seat) throw new FactRefused("fixture_not_ready");
 

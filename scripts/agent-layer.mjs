@@ -277,3 +277,33 @@ export function reviewerWithoutDroppedList(agentName, contents, receiptAgents = 
     `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,
   ];
 }
+
+const hookScript = (text) => text.match(/scripts\/[\w.-]+\.mjs/)?.[0];
+
+export function hookTableProblems(hooksDoc, hookCommands) {
+  const described = new Set(
+    hooksDoc
+      .split("\n")
+      .filter((line) => /^\| `[A-Z]\w+`/.test(line))
+      .map((line) => `${line.match(/^\| `(\w+)`/)[1]} ${hookScript(line.split("|")[2] ?? "")}`),
+  );
+  const wired = new Set(
+    hookCommands
+      .filter(({ command }) => hookScript(command))
+      .map(({ event, command }) => `${event} ${hookScript(command)}`),
+  );
+  return [
+    ...[...wired]
+      .filter((hook) => !described.has(hook))
+      .map(
+        (hook) =>
+          `docs/agents/session-hooks.md: .claude/settings.json wires ${hook} and the events table has no row for it; add the row, or unwire the hook`,
+      ),
+    ...[...described]
+      .filter((hook) => !wired.has(hook))
+      .map(
+        (hook) =>
+          `.claude/settings.json: docs/agents/session-hooks.md describes ${hook}, which no hook runs; wire it, or delete the row and the script`,
+      ),
+  ];
+}

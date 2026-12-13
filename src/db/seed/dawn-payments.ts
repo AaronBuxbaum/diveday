@@ -6,6 +6,7 @@ import {
   bookings,
   cards,
   includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   seatMarks,
   tripDives,
@@ -13,7 +14,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /** Most divers on the first-light boat paid the desk before they sailed. */
 export async function seedDawnPayments(
@@ -29,12 +30,12 @@ export async function seedDawnPayments(
         eq(tripsWithDeleted.shopId, shopId),
         eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
       ),
-    )
-    .limit(1);
+    );
   if (!trip || trip.priceCents === null) return;
   const boarded = await db
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(
       seatMarks,
       and(
@@ -44,7 +45,7 @@ export async function seedDawnPayments(
       ),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id)))
-    .orderBy(asc(bookings.createdAt));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   // Leave one balance for the desk to follow up, instead of an entire boat
   // that sailed without paying. These are cash-like marks, not Stripe charges.
   const paid = boarded.slice(0, Math.max(0, boarded.length - 1));

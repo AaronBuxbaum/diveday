@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/app/` and `src/components/`
 
-[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#surfaces) is generated; the reasoning, the ADRs and the longer form of every row are in
+[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#surfaces) is generated; the reasoning and ADRs no refusal message carries are in
 [docs/agents/repo-checks/rules-surfaces.md](../../docs/agents/repo-checks/rules-surfaces.md).
 
 ## Where things are
@@ -65,14 +65,11 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
 - **A form's outcome** (`FormStatus`) is routed by
   `noticeForForm`, brought on screen by `StatusInView`.
-- **A new page ships with `loading.tsx` and `export const instant = true`; no `await` above
-  `{children}` in a layout** (held: loading-skeletons) and `next build`.
 - **Copy comes from a message bundle, in every locale at once**: `pnpm check:copy`,
   `pnpm check:locale`; a diver Client Component needs `DiverIntlProvider` above it
   (`scripts/check-intl-providers.mjs`). Waiver and medical wording stays English (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
 - **Every sentence earns its place, or it is deleted**: the **copy-restraint** skill; an
   accessibility trade goes in [docs/design/accessibility-tradeoffs.md](../../docs/design/accessibility-tradeoffs.md).
-- **Delete says Delete** (held: softDeleteKey, softDeleteEnUs, softDeleteEsEs), ADR 20260820-every-delete-is-soft.
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`
   entry saying why not**, in `src/lib/shop-setup/feature-coverage.ts`; off, its page redirects with no
   error and every door to it is gone: `feature-coverage.test.ts`, typecheck

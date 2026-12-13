@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   cards,
   courses,
@@ -247,12 +247,12 @@ describe("undoBookingNoShow on a course session", () => {
 
   async function refusedReasons(db: AppDb, bookingId: string) {
     const rows = await db
-      .select({ params: activityEventsAllAudiences.params })
-      .from(activityEventsAllAudiences)
+      .select({ params: activityEvents.params })
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.bookingId, bookingId),
-          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
+          eq(activityEvents.bookingId, bookingId),
+          eq(activityEvents.code, "booking_no_show_undo_refused"),
         ),
       );
     return rows.map((row) => (row.params as { reason?: string }).reason);

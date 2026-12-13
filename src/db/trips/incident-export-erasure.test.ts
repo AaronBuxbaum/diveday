@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, restoreBooking, splitBookingIdentity } from "@/db/bookings/bookings";
-import { activityEventsAllAudiences, bookings, peopleWithRemoved } from "@/db/schema";
+import { activityEvents, bookings, peopleWithRemoved } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { fileScopedShopContext } from "@/test/db";
@@ -48,14 +48,9 @@ async function lateRemoval(options: { bookedAs?: string; renameTo?: string }) {
   await cancelBooking(db, shop.id, first.booking.id, { trail: { actorPersonId: owner.id } });
   // Twenty minutes after the boat was due out, so the log prints it.
   await db
-    .update(activityEventsAllAudiences)
+    .update(activityEvents)
     .set({ occurredAt: new Date(reef.startsAt.getTime() + 20 * 60_000) })
-    .where(
-      and(
-        eq(activityEventsAllAudiences.tripId, reef.id),
-        eq(activityEventsAllAudiences.code, "booking_removed"),
-      ),
-    );
+    .where(and(eq(activityEvents.tripId, reef.id), eq(activityEvents.code, "booking_removed")));
   if (options.renameTo) {
     await db
       .update(peopleWithRemoved)
@@ -119,9 +114,9 @@ describe("a held seat's late lines, once the seat is split off", () => {
       await restoreBooking(db, shop.id, first.booking.id, { actorPersonId: owner.id }),
     ).not.toBe("not_found");
     await db
-      .update(activityEventsAllAudiences)
+      .update(activityEvents)
       .set({ occurredAt: new Date(reef.startsAt.getTime() + 20 * 60_000) })
-      .where(eq(activityEventsAllAudiences.tripId, reef.id));
+      .where(eq(activityEvents.tripId, reef.id));
     const split = await splitBookingIdentity(db, {
       shopId: shop.id,
       bookingId: first.booking.id,

@@ -37,8 +37,7 @@ export async function seedDepartureBoatSafetySnapshot(
       workingChannel: boats.workingChannel,
     })
     .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.id, trip.boatId)))
-    .limit(1);
+    .where(and(eq(boats.shopId, shopId), eq(boats.id, trip.boatId)));
   if (!boat) return;
 
   const judgedOn = calendarDateInTimezone(trip.startsAt, DEMO_SHOP_TIMEZONE);

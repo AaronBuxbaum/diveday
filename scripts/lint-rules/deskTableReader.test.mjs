@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { refusals } from "./lint-fixtures.mjs";
 
-const source =
-  'import { activityEventsAllAudiences } from "@/db/schema";\nexport const t = activityEventsAllAudiences;\n';
+const source = 'import { activityEvents } from "@/db/schema";\nexport const t = activityEvents;\n';
 const refused = (file) => refusals({ [file]: source }, "deskTableReader").length > 0;
 
 describe("deskTableReader", () => {

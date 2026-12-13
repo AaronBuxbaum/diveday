@@ -47,8 +47,7 @@ export async function seedDiveRecency(db: DbExecutor, shopId: string) {
     const [person] = await db
       .select({ id: peopleWithRemoved.id })
       .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)))
-      .limit(1);
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)));
     if (!person) continue;
     await db
       .update(bookings)

@@ -13,6 +13,11 @@ import {
 } from "./helpers";
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
 
+const paymentHistoryTwoCopy = staffTranslator("en-US")(
+  "settings.import.wizard.paymentHistoryRowsNoticeOther",
+  { count: 2 },
+);
+
 const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
 const paymentHistoryLineOther2Copy = staffTranslator("en-US")(
   "settings.import.wizard.result.paymentHistoryLineOther",
@@ -424,11 +429,7 @@ test.describe("contact import — payment and receipt history", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(PAYMENT_HISTORY_CSV, "utf-8"),
     });
-    await expect(
-      page.getByText(
-        "2 payment, refund, or receipt source rows will be imported as unverified history.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText(paymentHistoryTwoCopy)).toBeVisible();
     await page.getByRole("button", { name: "Import 1 contact" }).click();
     await expect(page.getByText(paymentHistoryLineOther2Copy)).toBeVisible();
 

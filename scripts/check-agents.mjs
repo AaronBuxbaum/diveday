@@ -1,5 +1,5 @@
-// Keeps the agent layer in sync: skills on disk vs the skill index and AGENTS.md,
-// and skill/agent frontmatter. Many short-lived parallel
+// Keeps the agent layer in sync: skill and agent frontmatter, skills-lock.json, the wired hooks,
+// and every path an agent-facing file names. Many short-lived parallel
 // sessions rely on these being accurate; drift here silently misroutes every one of them.
 import { existsSync } from "node:fs";
 import { access, lstat, readdir, readFile, realpath } from "node:fs/promises";
@@ -9,6 +9,7 @@ import process from "node:process";
 import {
   duplicatedRouteRows,
   gitignoredPaths,
+  hookTableProblems,
   linkedSkillProblems,
   missingDocPaths,
   missingModulePaths,
@@ -21,7 +22,7 @@ import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
 import { RECEIPT_AGENTS } from "./review-receipt.mjs";
 import { ruleTableProblems } from "./rule-tables.mjs";
-import { registryProblems, rulesRegistry } from "./rules-registry.mjs";
+import { guardsWithoutScript, registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
 const problems = [];
@@ -79,23 +80,8 @@ for (const dir of skillDirs) {
     );
 }
 
-// 2. The skill index and AGENTS.md reference exactly the local skills; a linked skill is
-// indexed by `skills-lock.json` instead, which names its upstream source.
 const skillIndex = await readFile(path.join(ROOT, ".claude/skills/README.md"), "utf8");
 const agentsMd = await readFile(path.join(ROOT, "AGENTS.md"), "utf8");
-const indexed = new Set([...skillIndex.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]));
-const lockData =
-  JSON.parse(await readFile(path.join(ROOT, "skills-lock.json"), "utf8")).skills ?? {};
-for (const dir of skillDirs.filter((name) => lockData[name]?.sourceType === "local")) {
-  if (!indexed.has(dir))
-    problems.push(`.claude/skills/README.md: skill "${dir}" exists but is not in the index table`);
-}
-for (const name of indexed) {
-  if (!skillDirs.includes(name))
-    problems.push(
-      `.claude/skills/README.md: index lists "${name}" but .claude/skills/${name}/ does not exist`,
-    );
-}
 const locked = Object.keys(
   JSON.parse(await readFile(path.join(ROOT, "skills-lock.json"), "utf8")).skills ?? {},
 );
@@ -356,22 +342,19 @@ for (const { event, command } of hookCommands) {
     );
   }
 }
-for (const script of [
-  "guard-bash.mjs",
-  "guard-read.mjs",
-  "format-touched.mjs",
-  "session-context.mjs",
-  "explain-failure.mjs",
-  "stray-processes.mjs",
-  "unfinished-promises.mjs",
-  "unpushed-work.mjs",
-]) {
+for (const script of ["guard-bash.mjs", "guard-read.mjs", "save-review-receipt.mjs"]) {
   if (!wiredScripts.has(script)) {
     problems.push(
-      `scripts/${script} is a session hook but .claude/settings.json does not wire it — it enforces nothing until it runs`,
+      `scripts/${script} is a session hook the rules rest on, but .claude/settings.json does not wire it`,
     );
   }
 }
+problems.push(
+  ...hookTableProblems(
+    await readFile(path.join(ROOT, "docs/agents/session-hooks.md"), "utf8"),
+    hookCommands,
+  ),
+);
 
 // 7. Every guard on disk actually runs. A scripts/check-*.mjs that check-repo.mjs
 // doesn't spawn is a ratchet nobody turns — it would pass review as "checked"
@@ -416,6 +399,11 @@ const checkScripts = (await readdir(path.join(ROOT, "scripts"))).filter(
 // guard and every rule test has a holder that exists, opens with the sentence it holds, and cites
 // only decisions that exist. No document states a count; the index is the count.
 problems.push(...registryProblems(await rulesRegistry(ROOT), ROOT));
+problems.push(
+  ...guardsWithoutScript(
+    JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8")).scripts ?? {},
+  ),
+);
 
 for (const file of checkScripts) {
   if (!checkRepoSource.includes(`"${file}"`))

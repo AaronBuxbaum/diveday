@@ -24,7 +24,7 @@ import {
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { activityEventsAllAudiences, bookings, people, trips, waiverRecords } from "@/db/schema";
+import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
@@ -160,22 +160,19 @@ async function recordUnlessRecent(
   input: Parameters<typeof recordMedicalAlertTrailLine>[1],
 ): Promise<boolean> {
   const [recent] = await db
-    .select({ id: activityEventsAllAudiences.id })
-    .from(activityEventsAllAudiences)
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, input.shopId),
-        eq(activityEventsAllAudiences.code, input.code),
-        eq(activityEventsAllAudiences.actorPersonId, input.actorPersonId),
-        eq(activityEventsAllAudiences.subjectPersonId, input.personId),
-        isNull(activityEventsAllAudiences.tripId),
+        eq(activityEvents.shopId, input.shopId),
+        eq(activityEvents.code, input.code),
+        eq(activityEvents.actorPersonId, input.actorPersonId),
+        eq(activityEvents.subjectPersonId, input.personId),
+        isNull(activityEvents.tripId),
         input.departureId
-          ? sql`${activityEventsAllAudiences.params}->>'departure' = ${input.departureId}`
-          : sql`${activityEventsAllAudiences.params}->>'departure' is null`,
-        gte(
-          activityEventsAllAudiences.occurredAt,
-          new Date(nowMs() - MEDICAL_ALERT_READ_WINDOW_MS),
-        ),
+          ? sql`${activityEvents.params}->>'departure' = ${input.departureId}`
+          : sql`${activityEvents.params}->>'departure' is null`,
+        gte(activityEvents.occurredAt, new Date(nowMs() - MEDICAL_ALERT_READ_WINDOW_MS)),
       ),
     )
     .limit(1);
@@ -270,7 +267,8 @@ export async function medicalAlertPrefill(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.signedAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest signed waiver; nobody is shown a list.
+    .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
     .limit(1);
   return latest?.hasAlert ? { draft: null, earlierAlert: true } : nothing;
 }

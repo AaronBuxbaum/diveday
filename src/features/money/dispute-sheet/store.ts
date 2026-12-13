@@ -1,11 +1,11 @@
-import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
 import { seatMarks } from "@/db/schema";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookingArrivalEvents,
   bookings,
   includingDeleted,
@@ -110,7 +110,7 @@ export async function getDisputeSheet(
         })
         .from(orderLineItems)
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
-        .orderBy(orderLineItems.createdAt),
+        .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
     // The diver's newest signature at or before the departure. A diver signs
     // once per shop (`effectiveWaiverForBooking`), so this is person-scoped,
     // not booking-scoped; one signed after the boat left proves nothing about
@@ -138,7 +138,8 @@ export async function getDisputeSheet(
                 lte(waiverRecords.signedAt, seat.startsAt),
               ),
             )
-            .orderBy(desc(waiverRecords.signedAt))
+            // biome-ignore lint/plugin/timeIdOrder: picks the newest signature; nobody is shown a list.
+            .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
             .limit(1),
     () =>
       db
@@ -188,32 +189,29 @@ export async function getDisputeSheet(
     () =>
       db
         .select({
-          code: activityEventsAllAudiences.code,
-          params: activityEventsAllAudiences.params,
-          occurredAt: activityEventsAllAudiences.occurredAt,
-          seq: activityEventsAllAudiences.seq,
+          code: activityEvents.code,
+          params: activityEvents.params,
+          occurredAt: activityEvents.occurredAt,
+          seq: activityEvents.seq,
         })
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
 
         .where(
           and(
-            eq(activityEventsAllAudiences.shopId, shopId),
-            inArray(activityEventsAllAudiences.code, [...DISPUTE_ACTIVITY_CODES]),
+            eq(activityEvents.shopId, shopId),
+            inArray(activityEvents.code, [...DISPUTE_ACTIVITY_CODES]),
             or(
               // The writers that name the seat: check-in, no-show, the money acts.
-              eq(activityEventsAllAudiences.bookingId, bookingId),
+              eq(activityEvents.bookingId, bookingId),
               // The diver's own cancel from their trip link is written on the
               // departure with the diver as its actor. A held seat's matched
               // person is not known to be who booked, so it claims none.
               identityHeld
                 ? undefined
                 : and(
-                    eq(activityEventsAllAudiences.tripId, seat.tripId),
-                    eq(activityEventsAllAudiences.actorPersonId, seat.personId),
-                    inArray(activityEventsAllAudiences.code, [
-                      "seat_self_cancelled",
-                      "seat_self_refunded",
-                    ]),
+                    eq(activityEvents.tripId, seat.tripId),
+                    eq(activityEvents.actorPersonId, seat.personId),
+                    inArray(activityEvents.code, ["seat_self_cancelled", "seat_self_refunded"]),
                   ),
             ),
           ),

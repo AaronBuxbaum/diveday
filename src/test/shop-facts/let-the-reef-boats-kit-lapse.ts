@@ -36,8 +36,7 @@ export async function letTheReefBoatsKitLapse(
   const [boat] = await db
     .select({ id: boats.id, name: boats.name })
     .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.id, reef.boatId)))
-    .limit(1);
+    .where(and(eq(boats.shopId, shopId), eq(boats.id, reef.boatId)));
   if (!boat) return null;
 
   const booked = await db

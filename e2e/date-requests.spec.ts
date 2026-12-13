@@ -4,6 +4,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openIfClosed, signInAsOwner } from "./helpers";
 
+const FLEXIBLE_TIMING = "Some week in October, flights not booked";
+
 const interestRequiredCopy = diverTranslator("en-US")("inquiry.errors.interestRequired");
 
 /**
@@ -141,7 +143,7 @@ test("a request with no date at all sits in its own group at the foot", async ({
   await page.getByLabel("What would you like to dive?").fill("Whatever runs in October");
   await page.getByLabel("Your phone").fill("+1 305 555 0777");
   await page.getByLabel("Your diving experience").selectOption("never");
-  await page.getByLabel("Flexible timing").fill("Some week in October, flights not booked");
+  await page.getByLabel("Flexible timing").fill(FLEXIBLE_TIMING);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Sent", { exact: true })).toBeVisible();
 
@@ -152,7 +154,7 @@ test("a request with no date at all sits in its own group at the foot", async ({
   // A tail with a count and no act: there is no day here to put a boat on.
   await expect(noDate.getByRole("link", { name: "Open a departure for this date" })).toHaveCount(0);
   await expect(
-    noDate.getByText("When suits: Some week in October, flights not booked"),
+    noDate.getByText(staffTranslator("en-US")("requests.whenSuits", { timing: FLEXIBLE_TIMING })),
   ).toBeVisible();
 });
 

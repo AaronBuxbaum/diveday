@@ -7,19 +7,11 @@ import {
   lockBoardingCertificationEvidence,
   rewriteBoardingSnapshotReviewer,
 } from "@/db/boarding/boarding-certification-snapshot";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import type { AppDb, DbExecutor } from "@/db/client";
-import {
-  movedPersonTables,
-  refusedPersonOnlyTables,
-  refusedPersonTables,
-  singletonPersonTables,
-} from "@/db/people/person-columns";
-import { queueMediaDeletion } from "@/db/platform/media-deletions";
+import { refusedPersonOnlyTables, refusedPersonTables } from "@/db/people/person-columns";
 import { recordActivityRow } from "@/db/platform/operations";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
-  bookingCapabilities,
   bookings,
   cards,
   includingDeleted,
@@ -27,7 +19,6 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
-  privatePersonPhotoUploads,
   rentalFitProfiles,
   trips,
   tripsWithDeleted,
@@ -38,7 +29,6 @@ import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { reconcileRecoveryActivityIdentity } from "@/db/trips/recovery-activities-merge";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waivers/waiver-refile";
-import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import {
   type DiverDuplicateReason,
   diverDuplicateReasons,
@@ -49,6 +39,17 @@ import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { contactReplaced, revokeLinksSentToOldContact } from "./contact-change";
+import {
+  type DIVER_HISTORY_TABLES,
+  makeRoomForSingletons,
+  mergeInterests,
+  mergePurposes,
+  personRowArm,
+  quotedTable,
+  repointDiverHistory,
+  retireMergedPhoto,
+  revokeTransferredSeatLinks,
+} from "./diver-merge-repoint";
 
 /**
  * Why a second active diver record was offered as a likely duplicate.
@@ -148,76 +149,9 @@ export type DiverMergeResult =
       conflictTripId?: string;
     };
 
-/**
- * One row per person by construction, so the blanket repoint below cannot move
- * them: a diver fitted at the counter under each of their two records -- an
- * ordinary way to end up with duplicates in the first place -- made
- * `update ... set person_id = survivor` raise 23505 and rolled the whole merge
- * back to `record_conflict`. The merge was then permanently impossible through
- * the UI, with nothing telling the staffer which row to delete to unblock it.
- *
- * The survivor is the record the shop chose to keep, so the survivor's row
- * wins and the source's is dropped. Both are current-state rows a staffer can
- * re-enter, not history: a fit profile is the diver's sizes today, and a
- * last-minute-list interest is a standing "tell me when a seat frees" (it is
- * handled with the other interests below, because it shares their table).
- */
-const SINGLETON_PER_PERSON_TABLES = singletonPersonTables();
-
-/**
- * Every list below is read off `person-columns.ts`, where each
- * column that references `people` has one row saying what a merge does with it.
- */
-export const DIVER_HISTORY_TABLES = movedPersonTables();
-
 /** These rows identify a staff account or crew assignment, not a diver history. */
 const STAFF_HISTORY_TABLES = refusedPersonTables();
 const STAFF_PERSON_ONLY_TABLES = refusedPersonOnlyTables();
-
-function quotedTable(identifier: string) {
-  // The only callers pass names from the static person-columns registry; the
-  // shape check keeps a future registry edit from ever reaching raw SQL.
-  if (!/^[a-z_]+$/.test(identifier)) throw new Error(`Not a SQL identifier: ${identifier}`);
-  return `"${identifier}"`;
-}
-
-/** `"column" in (ids)` over one table, as one arm of {@link holdsStaffRecord}. */
-function personRowArm(
-  table: string,
-  column: string,
-  personIds: readonly string[],
-  shopId: string | null,
-) {
-  // `crew_person_id` on the roll-call ledger, `person_id` everywhere else: the
-  // registry row names the column, so a staff column with another name is
-  // still asked about rather than queried under the wrong one.
-  const ids = sql.join(
-    personIds.map((id) => sql`${id}`),
-    sql`, `,
-  );
-  const shop = shopId ? sql` "shop_id" = ${shopId} and` : sql``;
-  return sql`(select 1 from ${sql.raw(quotedTable(table))} where${shop} ${sql.raw(quotedTable(column))} in (${ids}))`;
-}
-
-async function hasPersonRow(
-  db: DbExecutor,
-  refused: { table: string; column: string },
-  shopId: string,
-  personId: string,
-): Promise<boolean> {
-  const result = await db.execute(
-    sql`${personRowArm(refused.table, refused.column, [personId], shopId)} limit 1`,
-  );
-  return result.rows.length > 0;
-}
-
-/** `"purpose" in (...)` over the person purposes a merge treats as `merge` says. */
-function mergePurposes(merge: "follows" | "refuse") {
-  return sql.join(
-    personPurposesThatMerge(merge).map((purpose) => sql`${purpose}`),
-    sql`, `,
-  );
-}
 
 /**
  * Whether any of these records is a staff record, in one round trip: a row on a
@@ -1016,24 +950,7 @@ export async function mergeDiverRecords(input: {
       await forgetTrainingPlanPeople(tx, input.shopId, [source.id]);
       const mergedAt = nowDate();
       // A photo on the removed record cannot silently become the survivor's.
-      if (source.diverPhotoPath) {
-        await tx
-          .update(privatePersonPhotoUploads)
-          .set({ state: "retired" })
-          .where(
-            and(
-              eq(privatePersonPhotoUploads.shopId, input.shopId),
-              eq(privatePersonPhotoUploads.url, source.diverPhotoPath),
-            ),
-          );
-        await queueMediaDeletion(tx, {
-          shopId: input.shopId,
-          personId: source.id,
-          kind: "staff_profile",
-          url: source.diverPhotoPath,
-          purgeVersions: true,
-        });
-      }
+      await retireMergedPhoto(tx, input.shopId, source.id, source.diverPhotoPath);
       const mergedSpokenLanguages = [
         ...new Set([...survivor.spokenLanguages, ...source.spokenLanguages]),
       ];
@@ -1132,18 +1049,13 @@ export async function mergeDiverRecords(input: {
       // sizes, in which case the kept record's own profile is the one that
       // goes. Sequential, never a fan-out: this is one checked-out client
       // (`scripts/check-db-concurrency.mjs`).
-      for (const tableName of SINGLETON_PER_PERSON_TABLES) {
-        const singleton = { table: tableName, column: "person_id" };
-        const survivorHasOne = await hasPersonRow(tx, singleton, input.shopId, survivor.id);
-        if (!survivorHasOne) continue;
-        const sourceWins =
-          tableName === "rental_fit_profiles" &&
-          choices.rentalFit === "source" &&
-          (await hasPersonRow(tx, singleton, input.shopId, source.id));
-        await tx.execute(
-          sql`delete from ${sql.raw(quotedTable(tableName))} where "shop_id" = ${input.shopId} and "person_id" = ${sourceWins ? survivor.id : source.id}`,
-        );
-      }
+      await makeRoomForSingletons(
+        tx,
+        input.shopId,
+        source.id,
+        survivor.id,
+        choices.rentalFit === "source",
+      );
 
       // A ticked course step is one row per person, course and step: where both
       // records ticked the same step, the kept record's tick stands.
@@ -1157,30 +1069,7 @@ export async function mergeDiverRecords(input: {
       // stands and the merged-away duplicate goes, as the singletons above.
       // Now reachable, because a cancelled seat no longer refuses a merge on a
       // departure both records share.
-      await tx.execute(
-        sql`delete from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id} and "scope" = 'departure')`,
-      );
-      // The last-minute list is one interest per person: the source's goes. Before
-      // it does, what it carries moves to the kept record's interest. Both
-      // records are one person, so an
-      // unsubscribe either made is that person's and stands: the kept interest takes
-      // the source's `unsubscribed` close unless it is unsubscribed already. The
-      // links already mailed, and the offer rows the list made, point at the
-      // kept interest, so an old link still unsubscribes and still stops them.
-      const survivorList = sql`(select "id" from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id} and "scope" = 'anytime')`;
-      const sourceList = sql`(select "id" from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and "scope" = 'anytime')`;
-      await tx.execute(
-        sql`update "interests" as kept set "closed_at" = gone."closed_at", "closed_as" = 'unsubscribed' from "interests" as gone where kept."id" = ${survivorList} and gone."id" = ${sourceList} and gone."closed_as" = 'unsubscribed' and kept."closed_as" is distinct from 'unsubscribed'`,
-      );
-      await tx.execute(
-        sql`update "capabilities" set "interest_id" = ${survivorList} where "shop_id" = ${input.shopId} and "interest_id" = ${sourceList} and exists ${survivorList}`,
-      );
-      await tx.execute(
-        sql`update "interests" set "parent_interest_id" = ${survivorList} where "shop_id" = ${input.shopId} and "parent_interest_id" = ${sourceList} and exists ${survivorList}`,
-      );
-      await tx.execute(
-        sql`delete from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and "scope" = 'anytime' and exists (select 1 from "interests" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id} and "scope" = 'anytime')`,
-      );
+      await mergeInterests(tx, input.shopId, source.id, survivor.id);
 
       // Releases through the one path that keeps their seals honest: a bare
       // repoint would make every sealed release read as tampered, `person_id`
@@ -1203,26 +1092,7 @@ export async function mergeDiverRecords(input: {
         fromPersonId: source.id,
         toPersonId: survivor.id,
       });
-      const transferredBookings = await tx
-        .select({ id: bookings.id })
-        .from(bookings)
-        .where(and(eq(bookings.shopId, input.shopId), eq(bookings.personId, source.id)));
-      if (transferredBookings.length > 0) {
-        const transferredAt = nowDate();
-        await tx
-          .update(bookingCapabilities)
-          .set({ revokedAt: transferredAt, expiresAt: transferredAt })
-          .where(
-            and(
-              eq(bookingCapabilities.shopId, input.shopId),
-              inArray(
-                bookingCapabilities.bookingId,
-                transferredBookings.map(({ id }) => id),
-              ),
-              isNull(bookingCapabilities.revokedAt),
-            ),
-          );
-      }
+      await revokeTransferredSeatLinks(tx, input.shopId, source.id);
       await tx
         .delete(notificationSendQueue)
         .where(
@@ -1237,43 +1107,13 @@ export async function mergeDiverRecords(input: {
         survivorPersonId: survivor.id,
         actorPersonId: input.actorPersonId,
       });
-      for (const tableName of DIVER_HISTORY_TABLES) {
-        if (tableName === "waiver_records" || tableName === "course_form_records") continue;
-        // A seat that is already over, on a departure the kept record also
-        // sits on, stays on this record (`assessMerge`). Only the
-        // seat: what hangs off it (its release, order, notes) is the person's
-        // and follows them like everything else.
-        const leftBehind =
-          tableName === "bookings" && assessment.seatsLeftBehind.length > 0
-            ? sql` and "id" not in (${sql.join(
-                assessment.seatsLeftBehind.map((id) => sql`${id}`),
-                sql`, `,
-              )})`
-            : sql``;
-        // Moving a card is DiveDay's act, not the deleter's: an archive that was a
-        // staffer's Delete becomes a system one, so its Undo cannot put the card
-        // onto the kept record (the merge's card warning reads live cards only).
-        const systemArchive =
-          tableName === "cards"
-            ? sql`, "deletion_kind" = case when "deleted_at" is not null then 'system'::card_deletion_kind else "deletion_kind" end`
-            : sql``;
-        // A moved seat is a different assignment for offline observations.
-        // Advance in the same write as person_id, so both pending intake and
-        // already recorded offline evidence see the new boundary.
-        const assignmentGeneration =
-          tableName === "bookings"
-            ? sql`, "offline_assignment_generation" = ${nextOfflineGeneration(sql.raw(`"offline_assignment_generation"`))}`
-            : sql``;
-        // Only a capability whose purpose follows a merge moves; a staff
-        // credential one refused the merge above, and never reaches here.
-        const followsOnly =
-          tableName === "capabilities"
-            ? sql` and "purpose" in (${mergePurposes("follows")})`
-            : sql``;
-        await tx.execute(
-          sql`update ${sql.raw(quotedTable(tableName))} set "person_id" = ${survivor.id}${systemArchive}${assignmentGeneration} where "shop_id" = ${input.shopId} and "person_id" = ${source.id}${leftBehind}${followsOnly}`,
-        );
-      }
+      await repointDiverHistory(
+        tx,
+        input.shopId,
+        source.id,
+        survivor.id,
+        assessment.seatsLeftBehind,
+      );
 
       // After the seats have moved, so the evidence reads each referral as the
       // roster will: a hold is only as old as the seat it was given on.

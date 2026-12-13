@@ -13,6 +13,8 @@ import {
   seededTripId,
 } from "./helpers";
 
+const PARKING_NOTE = "Marina lot is closed, park at the Elks lodge: parking.example/map";
+
 const addedOwesReleaseSamCopy = staffTranslator("en-US")("desk.dockRider.addedOwesRelease", {
   name: "Sam Rider",
 });
@@ -73,7 +75,7 @@ test("a note to everyone holds, carries a link, and is recorded once sent", asyn
   await expect(box).toBeVisible();
   const send = page.getByRole("button", { name: "Send to everyone booked" });
   // A note may carry a link (#4062).
-  await box.fill("Marina lot is closed, park at the Elks lodge: parking.example/map");
+  await box.fill(PARKING_NOTE);
   await expect(send).toBeEnabled();
   await page.locator("form[data-hydrated='true']").filter({ has: box }).waitFor();
   await send.click();
@@ -81,9 +83,7 @@ test("a note to everyone holds, carries a link, and is recorded once sent", asyn
   await expect(page.getByText(/^Sent\. \d+ of \d+ delivered\.$/)).toBeVisible({
     timeout: HELD_SEND_TIMEOUT_MS,
   });
-  await expect(page.getByTestId("departure-notes")).toContainText(
-    "Marina lot is closed, park at the Elks lodge: parking.example/map",
-  );
+  await expect(page.getByTestId("departure-notes")).toContainText(PARKING_NOTE);
 });
 
 test("the crew records something left aboard and the shop hands it back", async ({ page }) => {

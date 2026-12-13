@@ -3,10 +3,11 @@
 The report shape for `dive-domain-expert`, `security-reviewer` and `referee-reviewer`. The report is
 the review's receipt: the `SubagentStop` hook (`scripts/save-review-receipt.mjs`) saves it as
 `.agent-out/reviews/<sha>/<agent>.md`, `<sha>` being the commit the prompt (else the report) names,
-else HEAD, and sends the reviewer back once when it misses this shape. Where the hook does not run
-(a session whose project directory is elsewhere), save the report to a file and run
+else HEAD, and sends the reviewer back once when it misses this shape. A session runs the hooks of
+the checkout it started in, so where `pnpm agent:doctor`'s "hooks checkout" row names this hook as
+not running, save the report to a file and run
 `node scripts/review-receipt.mjs save --agent <name> --head <sha> --report <file>`, which applies
-the same check.
+the same check. Receipts are read from every worktree of the clone.
 
 `scripts/check-pr-body.mjs` accepts a "launched" line only with a receipt for a commit of this
 branch (in its history, not already on `origin/main`): a `PASS`; an `ISSUES` whose every confirmed
@@ -34,7 +35,7 @@ Verdict: ISSUES
     confirmed finding. Each finding cites the line it violates (glossary entry, ADR, rule) and says
     why it is wrong for a real diver or shop.
   - `referee-reviewer`: one bullet per rule change, **loosened**, **neutral** or **tightened**,
-    with the test or check that still catches the old case as proof. `PASS` is "ok to merge" and
+    with the test or check that still catches the old case, run, as proof. `PASS` is "ok to merge" and
     carries no loosened change.
 - **Dropped** closes the report: each finding considered and not proved, with why (no failing
   test, a guard already holds it, out of scope), or `none`.

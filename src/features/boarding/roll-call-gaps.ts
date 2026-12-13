@@ -9,7 +9,7 @@
  * It sits below Today (`src/features/day/today`) because those substrate callers
  * need it, and nothing in `src/db` may import a feature.
  */
-import { and, desc, eq, getViewSelectedFields, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getViewSelectedFields, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   recountApplies,
   recountKey,
@@ -375,7 +375,7 @@ export async function listRollCallGaps(
         ...(onlyTripIds ? [inArray(trips.id, [...onlyTripIds])] : []),
       ),
     )
-    .orderBy(desc(trips.endsAt));
+    .orderBy(desc(trips.endsAt), asc(trips.title), asc(trips.id));
   if (sailed.length === 0) return [];
   const tripIds = sailed.map((trip) => trip.id);
 

@@ -371,7 +371,8 @@ export async function retryPendingProcessorErasures(
         lt(processorErasureObligations.attempts, MAX_AUTOMATIC_DELETE_ATTEMPTS),
       ),
     )
-    .orderBy(asc(processorErasureObligations.createdAt))
+    // biome-ignore lint/plugin/timeIdOrder: a retry drain, never shown to anyone.
+    .orderBy(asc(processorErasureObligations.createdAt), asc(processorErasureObligations.id))
     .limit(limit);
 
   // One obligation's throw must not leave the rest of the night's queue undrained.

@@ -17,12 +17,16 @@ describe("staffDestination", () => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
 
-  it.each(["src/components/ShopNav.tsx", "src/components/ShopSectionNav.tsx"])(
-    "refuses one in %s",
-    (file) => {
-      expect(lint("const href = `${root}/settings`;", file)).toEqual([`${file}:1`]);
-    },
-  );
+  it.each([
+    "src/components/ShopNav.tsx",
+    "src/components/ShopSectionNav.tsx",
+    "src/components/ShopIdentityMenu.tsx",
+    "src/app/shop/[shopSlug]/_components/StaffSectionTabs.tsx",
+    "src/app/shop/[shopSlug]/(inbox-section)/layout.tsx",
+    "src/app/shop/[shopSlug]/(inbox-section)/InboxTabs.tsx",
+  ])("refuses one in %s", (file) => {
+    expect(lint("const href = `${root}/settings`;", file)).toEqual([`${file}:1`]);
+  });
 
   it("names the registry in its message", () => {
     const { diagnostics } = lintFixtures({ [FILE]: "const href = `${root}/settings`;\n" });

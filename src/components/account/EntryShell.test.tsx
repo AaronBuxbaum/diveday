@@ -203,7 +203,7 @@ describe("the dead-link law has two tiers", () => {
    */
   const BOOKING_TIER = [
     "app/(token)/waivers/[token]/page.tsx",
-    "app/(token)/ready/[token]/page.tsx",
+    "app/(token)/ready/[token]/_components/ExpiredLink.tsx",
     "app/(token)/claim/[token]/page.tsx",
     "app/(token)/recap/[token]/page.tsx",
   ];

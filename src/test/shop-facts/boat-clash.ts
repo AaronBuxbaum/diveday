@@ -31,7 +31,7 @@ export async function slideOneDepartureOntoAnotherHull(
         gte(trips.startsAt, new Date(now.getTime() + HOUR_MS)),
       ),
     )
-    .orderBy(trips.startsAt);
+    .orderBy(trips.startsAt, trips.title, trips.id);
   const [host] = upcoming;
   const mover = upcoming.find(
     (trip) => trip.id !== host?.id && host && trip.startsAt >= host.endsAt,

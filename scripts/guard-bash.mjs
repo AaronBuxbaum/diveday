@@ -422,7 +422,7 @@ function isUnfocused(args) {
  * that share one reason.
  */
 function wholeSuiteViolation(segment, scripts) {
-  const tokens = segment.split(/\s+/);
+  const tokens = withoutRedirection(segment).split(/\s+/);
   if (tokens.includes(WHOLE_SUITE_OVERRIDE)) return null;
   const command = withoutEnvAssignments(tokens);
   if (command[0] !== "pnpm") return null;

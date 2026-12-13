@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   peopleWithRemoved,
   shops,
@@ -135,12 +135,9 @@ describe("course preparation follow-up ownership", () => {
     ).toMatchObject({ ownerId: null, at: null, revision: 2 });
     const audit = await db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
-        and(
-          eq(activityEventsAllAudiences.shopId, shop.id),
-          eq(activityEventsAllAudiences.bookingId, student.bookingId),
-        ),
+        and(eq(activityEvents.shopId, shop.id), eq(activityEvents.bookingId, student.bookingId)),
       );
     expect(
       audit.filter((row) => row.code.startsWith("course_followup_")).map((row) => row.code),
@@ -148,12 +145,7 @@ describe("course preparation follow-up ownership", () => {
     expect(
       audit
         .filter((row) => row.code.startsWith("course_followup_"))
-        .every(
-          (row) =>
-            row.audience === "staff" &&
-            row.actorPersonId === input.personId &&
-            row.subjectPersonId !== null,
-        ),
+        .every((row) => row.actorPersonId === input.personId && row.subjectPersonId !== null),
     ).toBe(true);
   });
 
@@ -183,8 +175,8 @@ describe("course preparation follow-up ownership", () => {
     expect(
       await db
         .select()
-        .from(activityEventsAllAudiences)
-        .where(eq(activityEventsAllAudiences.code, "course_followup_claimed")),
+        .from(activityEvents)
+        .where(eq(activityEvents.code, "course_followup_claimed")),
     ).toHaveLength(0);
   });
 

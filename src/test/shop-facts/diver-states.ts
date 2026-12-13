@@ -25,8 +25,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string, missing: 
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())));
   if (!person) throw new FactRefused(missing, 404);
   return person;
 }
@@ -66,8 +65,7 @@ export async function makeADiverReturning(
     .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, KEEPER_FULL_NAME)),
-    )
-    .limit(1);
+    );
   if (!keeper) throw new FactRefused("keeper_not_found", 404);
 
   const fit = {

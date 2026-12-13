@@ -14,6 +14,7 @@ import { getDb } from "@/db/client";
 import { readLeaderPage } from "@/features/groups/group-list";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { GroupTripLine } from "../../_group/GroupTripLine";
 import { GAP_KEYS, STATUS_KEYS, STATUS_TONES } from "../../_group/group-words";
@@ -78,9 +79,8 @@ export default async function LeaderPage({
     return <DeadLink t={t} next={t("groupList.deadLinkNext")} />;
   }
   const { list, divers, summary, joinUrl, nudgeable } = data;
-  const doneKey = done && done in DONE_KEYS ? DONE_KEYS[done as keyof typeof DONE_KEYS] : null;
-  const refusedKey =
-    done && done in REFUSED_KEYS ? REFUSED_KEYS[done as keyof typeof REFUSED_KEYS] : null;
+  const doneKey = noticeFromParam(done, DONE_KEYS);
+  const refusedKey = noticeFromParam(done, REFUSED_KEYS);
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">
       <FormStatus tone="success" occurrenceKey={done}>

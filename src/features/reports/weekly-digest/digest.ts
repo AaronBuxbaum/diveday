@@ -14,7 +14,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   incidentReports,
   includingDeleted,
@@ -200,53 +200,53 @@ async function readEmergencyReads(
   to: Date,
 ): Promise<WeeklyDigestEmergencyReads> {
   const departure = and(
-    eq(tripsWithDeleted.shopId, activityEventsAllAudiences.shopId),
-    sql`${tripsWithDeleted.id}::text = ${activityEventsAllAudiences.params}->>'departure'`,
+    eq(tripsWithDeleted.shopId, activityEvents.shopId),
+    sql`${tripsWithDeleted.id}::text = ${activityEvents.params}->>'departure'`,
   );
-  const readerName = sql<string | null>`max(${activityEventsAllAudiences.params}->>'actor')`;
+  const readerName = sql<string | null>`max(${activityEvents.params}->>'actor')`;
   const reads = sql<number>`count(*)::int`;
   const [rows, readers] = await queryAll(db, [
     () =>
       db
         .select({
-          params: activityEventsAllAudiences.params,
-          at: activityEventsAllAudiences.occurredAt,
+          params: activityEvents.params,
+          at: activityEvents.occurredAt,
           departureTitle: tripsWithDeleted.title,
           departureStartsAt: tripsWithDeleted.startsAt,
         })
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
         .innerJoin(includingDeleted(tripsWithDeleted), departure)
         .where(
           and(
-            eq(activityEventsAllAudiences.shopId, shopId),
-            eq(activityEventsAllAudiences.code, "medical_alert_emergency_read"),
-            gte(activityEventsAllAudiences.occurredAt, from),
-            lt(activityEventsAllAudiences.occurredAt, to),
+            eq(activityEvents.shopId, shopId),
+            eq(activityEvents.code, "medical_alert_emergency_read"),
+            gte(activityEvents.occurredAt, from),
+            lt(activityEvents.occurredAt, to),
           ),
         )
         .orderBy(
-          activityEventsAllAudiences.occurredAt,
-          sql`${activityEventsAllAudiences.params}->>'diver'`,
-          activityEventsAllAudiences.id,
+          activityEvents.occurredAt,
+          sql`${activityEvents.params}->>'diver'`,
+          activityEvents.id,
         )
         .limit(EMERGENCY_READS_LISTED),
     // The same scope, counted per reader.
     () =>
       db
         .select({ reader: readerName, count: reads })
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
         .innerJoin(includingDeleted(tripsWithDeleted), departure)
         .where(
           and(
-            eq(activityEventsAllAudiences.shopId, shopId),
-            eq(activityEventsAllAudiences.code, "medical_alert_emergency_read"),
-            gte(activityEventsAllAudiences.occurredAt, from),
-            lt(activityEventsAllAudiences.occurredAt, to),
+            eq(activityEvents.shopId, shopId),
+            eq(activityEvents.code, "medical_alert_emergency_read"),
+            gte(activityEvents.occurredAt, from),
+            lt(activityEvents.occurredAt, to),
           ),
         )
-        .groupBy(activityEventsAllAudiences.actorPersonId)
+        .groupBy(activityEvents.actorPersonId)
         .orderBy(desc(reads), readerName)
         .limit(EMERGENCY_READERS_LISTED),
   ]);

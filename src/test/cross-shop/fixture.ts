@@ -323,6 +323,7 @@ async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unkn
     courseIds: "courseId",
     gearItemIds: "gearItemId",
     interestIds: "interestId",
+    seatsLeftBehind: "bookingIds",
   };
   for (const [alias, name] of Object.entries(aliases)) {
     const value = ids[name];
@@ -398,6 +399,7 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     diveNumber: 1,
     capacity: 8,
     seatName: "Swept",
+    sourceSizesChosen: true,
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -584,4 +586,6 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "diveNumber",
   "capacity",
   "seatName",
+  "sourceSizesChosen",
+  "seatsLeftBehind",
 ]);

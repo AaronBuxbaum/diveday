@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   capabilities,
   peopleWithRemoved,
@@ -109,14 +109,9 @@ async function pendingRelease(personId: string) {
 
 async function trail(personId: string, code: string) {
   return ctx.db
-    .select({ params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        eq(activityEventsAllAudiences.code, code),
-      ),
-    );
+    .select({ params: activityEvents.params })
+    .from(activityEvents)
+    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
 }
 
 describe("Copy link on a minor's release with no seat (#4019)", () => {

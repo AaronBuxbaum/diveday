@@ -151,8 +151,7 @@ async function seedHeldDiver(
   const [existingDiver] = await db
     .select()
     .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, diverSpec.email)))
-    .limit(1);
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, diverSpec.email)));
   const [insertedDiver] = existingDiver
     ? [undefined]
     : await db
@@ -193,8 +192,7 @@ async function seedHeldDiver(
         eq(bookings.tripId, trip.id),
         eq(bookings.personId, diver.id),
       ),
-    )
-    .limit(1);
+    );
   const [insertedBooking] = existingBooking
     ? [undefined]
     : await db
@@ -209,11 +207,11 @@ async function seedHeldDiver(
         .returning();
   const booking = existingBooking ?? insertedBooking;
   if (!booking) throw new Error("seedMedicalReview: booking insert returned no row");
-  const [existing] = await db
-    .select({ id: waiverRecords.id })
-    .from(waiverRecords)
-    .where(and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.bookingId, booking.id)))
-    .limit(1);
+  const existing =
+    (await db.$count(
+      waiverRecords,
+      and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.bookingId, booking.id)),
+    )) > 0;
   if (existing) return;
 
   const signedAt = at(-1, 10);

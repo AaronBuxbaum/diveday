@@ -52,9 +52,9 @@ const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const settingsModule = await import("./SettingsPage");
+const settingsModule = await import("./page-body");
 const settingsRowsModule = await import("./_components/SettingsRows");
-const SettingsPage = settingsModule.default;
+const { default: SettingsPage } = await import("./page");
 const { SETTINGS_GROUPS, SettingsGroup } = settingsModule;
 
 const SHOP_SLUG = "blue-mantis";

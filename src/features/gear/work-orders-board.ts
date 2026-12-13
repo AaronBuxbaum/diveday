@@ -237,7 +237,7 @@ export async function listDeletedWorkOrders(
       and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, workOrders.shopId)),
     )
     .where(and(eq(workOrders.shopId, shopId), sql`${workOrders.deletedAt} is not null`))
-    .orderBy(desc(workOrders.deletedAt))
+    .orderBy(desc(workOrders.deletedAt), asc(workOrders.number))
     .limit(options.limit ?? 25);
   return rows.map((row) => ({
     id: row.id,

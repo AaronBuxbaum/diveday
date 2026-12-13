@@ -14,6 +14,8 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const photoUnsupportedCopy = diverTranslator("en-US")("recap.photoUnsupported");
+
 const savedPendingCopy = diverTranslator("en-US")("reviews.savedPending");
 const didNotDiveBodyCopy = diverTranslator("en-US")("recap.didNotDiveBody");
 
@@ -295,7 +297,7 @@ test("a whole pick of photos submits in one request, not one page reload per pho
   // CR-012 test) — even a real photo lands here rather than "added". The
   // point proven is that the whole multi-file batch round-trips through one
   // submit to one notice, not a per-file page reload.
-  await expect(page.getByText("Photo uploads aren’t set up for this shop yet")).toBeVisible();
+  await expect(page.getByText(photoUnsupportedCopy)).toBeVisible();
 });
 
 test("the day's facts render once, inside the one record a diver keeps", async ({ page }) => {

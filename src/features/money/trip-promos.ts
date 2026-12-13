@@ -56,7 +56,7 @@ export async function listTripLastMinutePromos(
     .select()
     .from(deals)
     .where(and(eq(deals.shopId, shopId), eq(deals.tripId, tripId)))
-    .orderBy(desc(deals.createdAt));
+    .orderBy(desc(deals.createdAt), asc(deals.code), asc(deals.id));
   return rows.map(lastMinuteDeal);
 }
 

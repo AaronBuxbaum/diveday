@@ -3,14 +3,14 @@
  * evaluation, the hold an unanswered one keeps, and retiring a refusal.
  * Imported through the `./waivers` barrel.
  */
-import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   includingRemoved,
   people,
@@ -251,7 +251,11 @@ async function heldReferrals(db: DbExecutor, shopId: string, personId: string) {
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.completedAt));
+    .orderBy(
+      desc(waiverRecords.completedAt),
+      asc(waiverRecords.templateTitle),
+      asc(waiverRecords.id),
+    );
 }
 
 /**
@@ -528,7 +532,7 @@ export async function recordMedicalEvaluation(
     const actorName = names.find((row) => row.id === recordedBy)?.name;
     const diverName = names.find((row) => row.id === input.personId)?.name;
     if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -709,16 +713,16 @@ async function staffOpenedDiverForm(
     .limit(1);
   if (!source?.sentAt) return false;
   const [read] = await tx
-    .select({ id: activityEventsAllAudiences.id })
-    .from(activityEventsAllAudiences)
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.code, "diver_medical_form_opened"),
-        eq(activityEventsAllAudiences.actorPersonId, actorPersonId),
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        sql`${activityEventsAllAudiences.params}->>'record' = ${form.recordId}`,
-        gte(activityEventsAllAudiences.occurredAt, source.sentAt),
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.code, "diver_medical_form_opened"),
+        eq(activityEvents.actorPersonId, actorPersonId),
+        eq(activityEvents.subjectPersonId, personId),
+        sql`${activityEvents.params}->>'record' = ${form.recordId}`,
+        gte(activityEvents.occurredAt, source.sentAt),
       ),
     )
     .limit(1);
@@ -838,7 +842,8 @@ export async function getDiverMedicalFormForHold(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.diverMedicalFormSentAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
+    .orderBy(desc(waiverRecords.diverMedicalFormSentAt), desc(waiverRecords.id))
     .limit(1);
   return row?.sentAt ? { recordId: row.recordId, sentAt: row.sentAt } : null;
 }

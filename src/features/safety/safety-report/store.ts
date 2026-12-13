@@ -6,7 +6,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { listShopIncidentReports } from "@/db/safety/incident-reports";
 import { crewMarks, seatMarks } from "@/db/schema";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   includingRemoved,
   peopleWithRemoved,
@@ -73,15 +73,15 @@ export async function getSafetyMonth(
 
   const [certOverrideRow] = await db
     .select({ n: count() })
-    .from(activityEventsAllAudiences)
+    .from(activityEvents)
 
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.code, "participant_type_changed"),
-        sql`${activityEventsAllAudiences.params}->>'certCheck' = 'overridden'`,
-        gte(activityEventsAllAudiences.occurredAt, from),
-        lt(activityEventsAllAudiences.occurredAt, to),
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.code, "participant_type_changed"),
+        sql`${activityEvents.params}->>'certCheck' = 'overridden'`,
+        gte(activityEvents.occurredAt, from),
+        lt(activityEvents.occurredAt, to),
       ),
     );
   const certOverrides = certOverrideRow?.n ?? 0;

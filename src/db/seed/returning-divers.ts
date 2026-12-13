@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
@@ -46,7 +46,11 @@ export async function seedReturningDivers(
         eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(desc(tripsWithDeleted.startsAt));
+    .orderBy(
+      desc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
+      asc(tripsWithDeleted.id),
+    );
   const tripIds = history.map((trip) => trip.id);
   const existing = await db
     .select({ tripId: bookings.tripId })

@@ -17,6 +17,11 @@ import {
 } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const ssiPageChangedCopy = staffTranslator("en-US")(
+  "divers.certifications.agencyCheck.pageChanged",
+  { agency: "SSI" },
+);
+
 /**
  * **How long the staff page waits for the browser extension to answer.** A check is a round trip
  * through a second browser's extension: open the lookup tab, wait for it to load, fill it, reply
@@ -831,7 +836,7 @@ test("SSI's page with its boxes renamed reads as a changed page, and nothing is 
 
   await cards.getByRole("button", { name: "Check with SSI" }).click();
 
-  await expect(cards.getByText("SSI’s page has changed. Check on its page.")).toBeVisible({
+  await expect(cards.getByText(ssiPageChangedCopy)).toBeVisible({
     timeout: 30_000,
   });
   expect(agencyPages.requests.filter((request) => request.includes("diver_name="))).toEqual([]);

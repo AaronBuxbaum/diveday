@@ -2,7 +2,7 @@ import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 
 export type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -241,7 +241,7 @@ export async function listOpenRecapPulses(
         isNull(recapPulses.deletedAt),
       ),
     )
-    .orderBy(desc(recapPulses.createdAt))
+    .orderBy(desc(recapPulses.createdAt), asc(recapPulses.note), asc(recapPulses.id))
     .limit(options.limit ?? 20);
   // Same re-narrowing as the reader above, for the same reason: this list is
   // what the staff panel keys its category words off.

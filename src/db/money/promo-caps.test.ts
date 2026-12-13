@@ -92,6 +92,7 @@ describe("reserveDiscountUse", () => {
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("seeded shop has no trip");
     await db.insert(checkoutsOfEitherPurpose).values({
@@ -167,6 +168,7 @@ async function tripDeal(maxRedemptions: number) {
     .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
     .from(tripsWithDeleted)
     .where(eq(tripsWithDeleted.shopId, shop.id))
+    .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id)
     .limit(1);
   if (!trip) throw new Error("seeded shop has no trip");
   const [deal] = await db

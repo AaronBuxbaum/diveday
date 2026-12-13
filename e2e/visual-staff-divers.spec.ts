@@ -4,7 +4,9 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn, installExtensionStandInNow } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -26,6 +28,11 @@ import {
   VIEWPORTS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const gueLevelUnconfirmedCopy = staffTranslator("en-US")(
+  "divers.certifications.agencyCheck.levelUnconfirmed",
+  { agency: "GUE" },
+);
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -703,7 +710,7 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Trip");
         const roster = await rosterRow(page, "Tyler Brooks");
         await roster.getByRole("button", { name: "Check with GUE" }).click();
-        await roster.getByText("GUE found this diver, but not at this level.").waitFor();
+        await roster.getByText(gueLevelUnconfirmedCopy).waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "trip-guests-agency-check", scheme);
       });

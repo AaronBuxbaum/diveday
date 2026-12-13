@@ -156,7 +156,7 @@ export async function GearRegisterPageBody({
 
   const banner = noticeFromParam(notice, NOTICES);
   const noticeField = noticeFromParam(notice, NOTICE_FIELD);
-  const addStatus = notice && ADD_FORM_NOTICES.has(notice) ? NOTICES[notice] : undefined;
+  const addStatus = notice && ADD_FORM_NOTICES.has(notice) ? banner : undefined;
   // "Marked returned — the unit is home." and the earned line say the same
   // thing; when the register has earned the line, the line is the better half.
   const pageBanner =

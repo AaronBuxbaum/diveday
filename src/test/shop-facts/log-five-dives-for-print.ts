@@ -5,6 +5,8 @@ import { boats, bookings, courses, peopleWithRemoved, tripsWithDeleted } from "@
 import { listStaff } from "@/db/trips/trips";
 import { seedOperationalTrust } from "./operational-trust";
 
+const PRINTED_COURSE_TITLE = "Scuba Refresher";
+
 /**
  * **A five-dive departure with a long passenger list** (`fiveDivePrint`): a
  * synthetic log for the print harness, never real shop data, with one seat
@@ -19,8 +21,7 @@ export async function logFiveDivesForPrint(
   const [course] = await db
     .select({ id: courses.id })
     .from(courses)
-    .where(and(eq(courses.shopId, shop.id), eq(courses.isActive, true)))
-    .limit(1);
+    .where(and(eq(courses.shopId, shop.id), eq(courses.title, PRINTED_COURSE_TITLE)));
   const [actor] = await listStaff(db, shop.id);
   if (!course || !actor) throw new Error("five-dive print fixture requires a course and crew");
   await db

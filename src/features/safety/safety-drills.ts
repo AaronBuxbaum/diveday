@@ -155,7 +155,12 @@ export async function listSafetyDrills(
         lte(safetyDrills.heldOn, range.to),
       ),
     )
-    .orderBy(desc(safetyDrills.heldOn), desc(safetyDrills.recordedAt));
+    .orderBy(
+      desc(safetyDrills.heldOn),
+      desc(safetyDrills.recordedAt),
+      asc(safetyDrills.kind),
+      asc(safetyDrills.id),
+    );
   if (drills.length === 0) return [];
   const names = await db
     .select({ drillId: safetyDrillParticipants.drillId, fullName: peopleWithRemoved.fullName })

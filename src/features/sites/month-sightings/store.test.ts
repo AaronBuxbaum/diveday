@@ -39,6 +39,7 @@ async function fixture() {
     .select({ id: diveSites.id, name: diveSites.name })
     .from(diveSites)
     .where(eq(diveSites.shopId, shop.id))
+    .orderBy(diveSites.name, diveSites.id)
     .limit(1);
   if (!owner || !site) throw new Error("fixture needs an owner and a site");
   // The seed logs a month of its own; these tests count from an empty log.

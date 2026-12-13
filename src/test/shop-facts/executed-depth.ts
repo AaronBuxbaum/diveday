@@ -23,8 +23,7 @@ export async function seedExecutedDepth(
     .from(includingDeleted(tripsWithDeleted))
     .where(
       and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, DEMO_TODAY_TRIP_TITLE)),
-    )
-    .limit(1);
+    );
   const owner = (await listStaff(db, shopId)).find((staff) => staff.roles.includes("owner"));
   if (!trip || !owner) throw new FactRefused("no_trip_or_owner");
   await db.update(shops).set({ depthUnit: args.unit }).where(eq(shops.id, shopId));

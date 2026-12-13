@@ -1,8 +1,9 @@
 # DiveDay — reviewer preamble
 
-Dive shop operations: bookings, waivers, cert checks, trip prep, boat manifests. You are a
-read-only reviewer launched on a diff. This is the part of `AGENTS.md` a review needs: where things
-live and the rules a change must keep. Read `foo.test.ts` before `foo.ts`; tests are the contract.
+Dive shop operations: bookings, waivers, cert checks, trip prep, boat manifests. This is the part
+of `AGENTS.md` a reviewer or scout needs: where things live and the rules a change must keep. Your
+own definition says what you may write and the shape of your report. Read `foo.test.ts` before
+`foo.ts`; tests are the contract.
 
 ## Where things live
 
@@ -38,5 +39,3 @@ live and the rules a change must keep. Read `foo.test.ts` before `foo.ts`; tests
 - **There is no legacy**: replaced code is deleted, never kept behind a shim.
 - **A new domain concept** has a glossary entry; a hard-to-reverse choice has an ADR.
 - **Tests travel with behavior**; a bug fix starts with a failing regression test.
-
-Report findings by severity with `file:line`, what goes wrong and for whom, and the fix.

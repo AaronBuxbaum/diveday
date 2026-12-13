@@ -12,13 +12,12 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 ## Context economy
 
 - Read `foo.test.ts` before `foo.ts`: tests are the contract.
-- Iterate with one focused test and quiet output; the whole suite belongs to CI.
 - Redirect a long run to a scratchpad file, not beside the checkouts, and read the failing part.
-- Grep generated files (`pnpm-lock.yaml`, `drizzle/`, `.next/`) and read big files by range, never
-  whole. Never pipe a long run through `tail` or `head`.
-- Pass args to a `pnpm` script directly, never after a literal `--` (that runs the whole suite).
-- No bare `git stash`: other sessions share the checkout.
-- Under Claude Code, hooks refuse each of these; another provider follows them as written.
+- Under Claude Code, `scripts/guard-bash.mjs` and `scripts/guard-read.mjs` refuse the rest, each
+  naming the right form: a whole-suite run, a generated or big file read whole, a long run piped
+  through `tail` or `head`, args after a literal `--`, a bare `git stash`. Another provider follows
+  AGENTS.md's lines as written, and so does a session whose `pnpm agent:doctor` says a hook is not
+  running.
 
 ## Commands
 

@@ -1,12 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  activityEventsAllAudiences,
-  courses,
-  peopleWithRemoved,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { activityEvents, courses, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
@@ -31,14 +26,14 @@ function saved(result: Awaited<ReturnType<typeof editDiver>>) {
 async function clearedLines(db: AppDb, personId: string) {
   return db
     .select({
-      actorPersonId: activityEventsAllAudiences.actorPersonId,
-      params: activityEventsAllAudiences.params,
+      actorPersonId: activityEvents.actorPersonId,
+      params: activityEvents.params,
     })
-    .from(activityEventsAllAudiences)
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        eq(activityEventsAllAudiences.code, "date_of_birth_cleared_as_adult"),
+        eq(activityEvents.subjectPersonId, personId),
+        eq(activityEvents.code, "date_of_birth_cleared_as_adult"),
       ),
     );
 }

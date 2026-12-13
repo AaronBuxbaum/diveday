@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c3bd94e-04b6-4f91-b19c-790c6bd29d0f",
+  "prevIds": [
+    "09778912-4c99-4ef0-b65a-2a84b390ad21"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_sequence",
+      "statementTarget": [
+        "sequence",
+        "public",
+        "message_thread_seq"
+      ],
+      "writes": [
+        "s|seq|public.message_thread_seq",
+        "n|seq|public.message_thread_seq",
+        "e|seq|public.message_thread_seq",
+        "n|rel|public.message_thread_seq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "internal_notes",
+        "seq"
+      ],
+      "writes": [
+        "s|col|public.internal_notes.seq",
+        "n|col|public.internal_notes.seq",
+        "e|col|public.internal_notes.seq"
+      ],
+      "reads": [
+        "n|tbl|public.internal_notes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "buddy_team_events",
+        "seq"
+      ],
+      "writes": [
+        "s|col|public.buddy_team_events.seq",
+        "n|col|public.buddy_team_events.seq",
+        "e|col|public.buddy_team_events.seq"
+      ],
+      "reads": [
+        "n|tbl|public.buddy_team_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "inbound_messages",
+        "thread_seq"
+      ],
+      "writes": [
+        "s|col|public.inbound_messages.thread_seq",
+        "n|col|public.inbound_messages.thread_seq",
+        "e|col|public.inbound_messages.thread_seq"
+      ],
+      "reads": [
+        "n|tbl|public.inbound_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "staff_replies",
+        "thread_seq"
+      ],
+      "writes": [
+        "s|col|public.staff_replies.thread_seq",
+        "n|col|public.staff_replies.thread_seq",
+        "e|col|public.staff_replies.thread_seq"
+      ],
+      "reads": [
+        "n|tbl|public.staff_replies",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "seq",
+        "type": "bigserial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "buddy_team_events",
+        "name": "seq",
+        "type": "bigserial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inbound_messages",
+        "name": "thread_seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "nextval('message_thread_seq')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_replies",
+        "name": "thread_seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "nextval('message_thread_seq')",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "message_thread_seq",
+        "incrementBy": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "startWith": "1",
+        "cacheSize": 1,
+        "cycle": false,
+        "entityType": "sequences"
+      }
+    }
+  ]
+}

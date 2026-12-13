@@ -12,12 +12,7 @@ import {
   removeIncidentPerson,
   startMissingDiverReport,
 } from "@/db/safety/incident-reports";
-import {
-  activityEventsAllAudiences,
-  incidentReportPeople,
-  incidentReports,
-  personRoles,
-} from "@/db/schema";
+import { activityEvents, incidentReportPeople, incidentReports, personRoles } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -65,9 +60,9 @@ const seat = () => missingSeat(ctx.db, ctx.shop.id);
 
 async function activityCodes(db: AppDb, f: Fixture) {
   const rows = await db
-    .select({ code: activityEventsAllAudiences.code })
-    .from(activityEventsAllAudiences)
-    .where(and(eq(activityEventsAllAudiences.tripId, f.trip.id)));
+    .select({ code: activityEvents.code })
+    .from(activityEvents)
+    .where(and(eq(activityEvents.tripId, f.trip.id)));
   return rows.map((row) => row.code).filter((code) => code.startsWith("missing_diver_"));
 }
 

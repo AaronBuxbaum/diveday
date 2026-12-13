@@ -20,7 +20,7 @@ import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { staffDefs } from "./cast";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

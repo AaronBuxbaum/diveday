@@ -185,8 +185,7 @@ const DEMO_DAWN_CREW_ROLES: ReadonlySet<string> = new Set([
 ]);
 
 export async function seedIfEmpty(db: DbExecutor): Promise<void> {
-  const existing = await db.select({ id: shops.id }).from(shops).limit(1);
-  if (existing.length > 0) return;
+  if ((await db.$count(shops)) > 0) return;
   await seedDemo(db, "history");
 }
 
@@ -824,6 +823,7 @@ export async function clearDemoSchedule(
     .select({ title: waiverTemplates.title })
     .from(waiverTemplates)
     .where(eq(waiverTemplates.shopId, shopId))
+    .orderBy(waiverTemplates.title, waiverTemplates.id)
     .limit(1);
   await restoreMissingStableStaff(db, shopId);
   const purge = await demoPurge(db, shopId);

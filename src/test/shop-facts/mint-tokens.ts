@@ -50,8 +50,7 @@ export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accoun
   const [account] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .where(eq(userAccounts.email, args.email.toLowerCase()))
-    .limit(1);
+    .where(eq(userAccounts.email, args.email.toLowerCase()));
   // The one refusal: no separate "no such account" answer.
   if (!account) throw new FactRefused("not_available", 404);
   const issued = await issueAccountToken(db, {
@@ -70,8 +69,7 @@ export async function mintAContactEmailConfirmation(db: AppDb, shopId: string) {
   const [shop] = await db
     .select({ contactEmail: shops.contactEmail })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop?.contactEmail) throw new FactRefused("no_contact_email");
   const issued = await issueShopContactEmailConfirmation(db, { shopId, email: shop.contactEmail });
   return { token: issued.token };
@@ -83,8 +81,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string) {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())));
   if (!person) throw new FactRefused("person_not_found", 404);
   return person;
 }
@@ -141,8 +138,7 @@ export async function mintAnInterestUnsubscribe(
         eq(interests.scope, "anytime"),
         eq(people.email, email.toLowerCase()),
       ),
-    )
-    .limit(1);
+    );
   if (!interest) throw new FactRefused("interest_not_found", 404);
   const token = await issueInterestUnsubscribeToken(db, { shopId, interestId: interest.id });
   return { token };

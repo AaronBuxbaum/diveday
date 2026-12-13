@@ -1053,7 +1053,11 @@ export async function getDiverProfile(
         and(eq(tripReviews.bookingId, bookings.id), eq(tripReviews.shopId, shopId)),
       )
       .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, personId)))
-      .orderBy(desc(tripsWithDeleted.startsAt)),
+      .orderBy(
+        desc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      ),
     listOrdersForPerson(db, shopId, personId),
     listPersonBookingPayments(db, shopId, personId),
     // History from the shop's prior system (ADR 20260725-import-prior-visits).

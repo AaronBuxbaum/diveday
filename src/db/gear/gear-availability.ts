@@ -98,7 +98,12 @@ export async function openServiceConcerns(
         isNotNull(gearReservations.returnOutcome),
       ),
     )
-    .orderBy(gearReservations.gearItemId, desc(gearReservations.returnedAt));
+    .orderBy(
+      gearReservations.gearItemId,
+      // biome-ignore lint/plugin/timeIdOrder: keeps each unit's last return; nobody is shown this order.
+      desc(gearReservations.returnedAt),
+      desc(gearReservations.id),
+    );
   const flagged = lastReturns.filter(
     (row): row is typeof row & { returnedAt: Date } =>
       row.outcome === "service_concern" && row.returnedAt !== null,

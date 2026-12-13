@@ -17,8 +17,7 @@ export async function markMixedWaiverDelivery(db: AppDb, shopId: string): Promis
     .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Priya Sharma")),
-    )
-    .limit(1);
+    );
   if (!priya) return;
   const issued = await issueWaiverRequest(db, { shopId, personId: priya.id });
   if (!issued.ok) return;

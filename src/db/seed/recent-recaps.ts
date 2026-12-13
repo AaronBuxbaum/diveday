@@ -94,8 +94,7 @@ export async function seedRecentRecaps(
   const [shop] = await db
     .select({ timezone: shops.timezone, currency: shops.currency })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop) return { tips: 0, reviews: 0 };
 
   // The month boundary is the shop's own, exactly as the reports page computes

@@ -121,7 +121,7 @@ test("a diver reads the crew's month under the site on the trip page", async ({ 
   // The "it says what was seen, not what you will see" caption is gone (UX
   // review 2026-10-10, item 20): the heading and the "N of M logged dives"
   // lines carry the honesty themselves.
-  await expect(page.getByText("It says what was seen, not what you will see.")).toHaveCount(0);
+  await expect(page.getByText(/not what you will see/)).toHaveCount(0);
 });
 
 test("full-catalog autocomplete and custom words survive reload without becoming chips", async ({

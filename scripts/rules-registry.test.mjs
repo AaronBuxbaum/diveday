@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   citedSources,
   GUARDS,
+  guardsWithoutScript,
   headerSentence,
   registryProblems,
   renderRegistry,
@@ -76,6 +77,16 @@ describe("the rules registry", () => {
       "rules registry: gone's holder scripts/check-gone.mjs does not exist",
       "rules registry: scripts/check-mute.mjs has no header comment; open it with the sentence it holds",
       "rules registry: src/ghost.test.ts cites ADR 20990101-never, but docs/architecture/decisions/20990101-never.md does not exist",
+    ]);
+  });
+
+  it("refuses a guard that has no pnpm check script of its own name", () => {
+    const guards = [
+      ["a", "check-a.mjs"],
+      ["b", "check-b.mjs"],
+    ];
+    expect(guardsWithoutScript({ "check:a": "node scripts/check-a.mjs" }, guards)).toEqual([
+      'package.json: every guard runs alone as `pnpm check:b`, the name its refusals and held-by-a-machine.md print; add "check:b": "node scripts/check-b.mjs"',
     ]);
   });
 

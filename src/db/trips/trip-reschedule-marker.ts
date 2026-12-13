@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, people, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
 import { notRehearsal } from "./trips-live";
@@ -41,7 +41,7 @@ export async function rememberUnnotifiedTripStart(
     .select({ startsAt: tripScheduleDays.startsAt })
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, input.tripId))
-    .orderBy(desc(tripScheduleDays.startsAt))
+    .orderBy(desc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber))
     .limit(1);
   const sailsAt =
     lastDay?.startsAt && lastDay.startsAt > trip.startsAt ? lastDay.startsAt : trip.startsAt;

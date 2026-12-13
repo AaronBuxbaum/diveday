@@ -442,6 +442,7 @@ describe("the recap with sightings switched off", () => {
       .select({ id: diveSites.id, name: diveSites.name })
       .from(diveSites)
       .where(eq(diveSites.shopId, shop.id))
+      .orderBy(diveSites.name, diveSites.id)
       .limit(1);
     const [crew] = await db
       .select({ id: peopleWithRemoved.id })

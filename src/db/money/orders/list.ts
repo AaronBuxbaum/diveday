@@ -311,7 +311,7 @@ export async function listOrdersForPerson(db: DbExecutor, shopId: string, person
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
     .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.personId, personId)))
-    .orderBy(desc(orders.createdAt));
+    .orderBy(desc(orders.createdAt), asc(orders.description), asc(orders.id));
 }
 
 export async function getOrder(db: DbExecutor, shopId: string, orderId: string) {

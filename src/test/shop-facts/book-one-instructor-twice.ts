@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, tripAssignments } from "@/db/schema/index";
@@ -11,7 +11,11 @@ import { HOUR_MS } from "@/lib/time/clock";
  * overlap is the instructor's to resolve.
  */
 export async function bookOneInstructorTwice(db: AppDb, shop: { id: string }, now: Date) {
-  const catalog = await db.select().from(courses).where(eq(courses.shopId, shop.id));
+  const catalog = await db
+    .select()
+    .from(courses)
+    .where(eq(courses.shopId, shop.id))
+    .orderBy(asc(courses.title), asc(courses.id));
   // The demo seeds two intro courses; an unordered read returned either one,
   // whichever the planner liked. By title, it is always the same one.
   const intro = catalog

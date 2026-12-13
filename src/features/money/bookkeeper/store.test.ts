@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   peopleWithRemoved,
   personRoles,
   shops,
@@ -339,11 +339,11 @@ describe("the stop link (second-pass N1)", () => {
   async function stopLines(db: AppDb, shopId: string) {
     return db
       .select({
-        code: activityEventsAllAudiences.code,
-        reason: activityEventsAllAudiences.systemReason,
+        code: activityEvents.code,
+        reason: activityEvents.systemReason,
       })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.shopId, shopId));
+      .from(activityEvents)
+      .where(eq(activityEvents.shopId, shopId));
   }
 
   it("stops the address it went to once, logs it with no actor, and reads back as stopped", async () => {

@@ -7,7 +7,7 @@ paths:
 # Rules for `src/lib/` and `src/features/`
 
 Framework-free domain logic and the feature modules. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#domain) is generated; the
-reasoning and the longer form of every row are in
+reasoning no refusal message carries is in
 [docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
 
 ## Where things are
@@ -36,8 +36,8 @@ Today, notifications, offline manifests, auth). What they do not say:
   `src/lib/shop-setup/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
   `core` reason). A new feature a shop could run without gets a switch, default on.
 - **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook) (held: staffDestination).
-- **Staff notices**: `noticeUrl`, `noticeFromParam`, `shopPath` in `src/lib/platform/staff-notices.ts`;
-  never hand-build the string (held: notice-codes, noticeParam).
+- **A page reads its `?notice=`** through `noticeFromParam` (`src/lib/platform/staff-notices.ts`),
+  never a bare map lookup a `?notice=constructor` walks off (held: noticeLookup).
 - **Feature areas**: `src/features/<area>/` with a README (owns, does not own, invariants); a
   concept is `<area>/<concept>.ts` or a folder whose `index.ts` is its door, and
   `@/features/<area>/<concept>` is the only importable form (ADR 20261121-feature-areas); a `../` that leaves its concept folder is

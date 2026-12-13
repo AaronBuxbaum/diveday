@@ -35,10 +35,6 @@ For `src/i18n/`; the rules themselves are in `.claude/rules/i18n.md`.
   the straight character is what makes the span a literal and a curly one would print. Both spellings
   render identically and no reader notices; Playwright matches them as different strings and every
   e2e spec hard-codes its English, which is what made this worth a guard (issue #1367).
-- **Vocabulary the guards refuse**: Archive/Unarchive/Deactivate/soft-delete in any key or value
-  (the `softDelete` Biome rule, ADR 20260820-every-delete-is-soft; each locale states its own
-  word list); a word `config/vocabulary.mjs` refuses (`scripts/check-vocabulary.mjs`, the settled-words table that opens the glossary);
-  ICU plurals that do not cover every category (`scripts/check-icu-plurals.mjs`).
 - **Words that are DiveDay's, not a shop's**: the marine-life field guide (`marineLife.*` in
   `diver.json`, resolved by `marine-life-labels.ts`), readiness words (`readiness-labels.ts`),
   dive-site difficulty (`dive-site-labels.ts`), buddy-team words (`buddy-labels.ts`), gear words

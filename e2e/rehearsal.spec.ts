@@ -1,5 +1,11 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { REHEARSAL_KEPT_DAYS } from "../src/lib/demo/rehearsal-clearing";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow } from "./helpers";
+
+const rehearsalBodyCopy = staffTranslator("en-US")("trips.rehearsal.body", {
+  days: REHEARSAL_KEPT_DAYS,
+});
 
 /**
  * **A rehearsal for training day** (ADR 20261012-rehearsal-departures): added
@@ -29,7 +35,7 @@ test("staff add a rehearsal from the builder, and its trip page says so", async 
   await page.waitForURL(/\/shop\/blue-mantis\/trips\/[0-9a-f-]{36}/);
   const banner = page.getByRole("region", { name: "Practice departure for training day" });
   await expect(banner).toBeVisible();
-  await expect(banner).toContainText("Nothing about it is sent, charged, shown publicly");
+  await expect(banner).toContainText(rehearsalBodyCopy);
 
   // Nowhere a diver can reach: not the public schedule, not its own URL.
   const tripId = new URL(page.url()).pathname.split("/")[4];

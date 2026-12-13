@@ -6,7 +6,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import * as operationsDb from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   capabilities,
   peopleWithRemoved,
@@ -179,14 +179,14 @@ describe("party release QR handoff", () => {
     if (!issued || !("token" in issued)) throw new Error("link missing");
     const lines = await f.db
       .select({
-        actor: activityEventsAllAudiences.actorPersonId,
-        subject: activityEventsAllAudiences.subjectPersonId,
+        actor: activityEvents.actorPersonId,
+        subject: activityEvents.subjectPersonId,
       })
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, f.shop.id),
-          eq(activityEventsAllAudiences.code, "waiver_counter_code_shown"),
+          eq(activityEvents.shopId, f.shop.id),
+          eq(activityEvents.code, "waiver_counter_code_shown"),
         ),
       );
     expect(lines).toEqual([{ actor: f.staff.id, subject: f.third.personId }]);
@@ -224,14 +224,14 @@ describe("party release QR handoff", () => {
     const guardianLines = (f: Awaited<ReturnType<typeof family>>) =>
       f.db
         .select({
-          actor: activityEventsAllAudiences.actorPersonId,
-          subject: activityEventsAllAudiences.subjectPersonId,
+          actor: activityEvents.actorPersonId,
+          subject: activityEvents.subjectPersonId,
         })
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         .where(
           and(
-            eq(activityEventsAllAudiences.shopId, f.shop.id),
-            eq(activityEventsAllAudiences.code, "waiver_counter_guardian_confirmed"),
+            eq(activityEvents.shopId, f.shop.id),
+            eq(activityEvents.code, "waiver_counter_guardian_confirmed"),
           ),
         );
 
@@ -714,9 +714,9 @@ describe("party release QR handoff", () => {
         }),
       ).toBeNull();
       const shown = await f.db
-        .select({ id: activityEventsAllAudiences.id })
-        .from(activityEventsAllAudiences)
-        .where(eq(activityEventsAllAudiences.code, "waiver_counter_code_shown"));
+        .select({ id: activityEvents.id })
+        .from(activityEvents)
+        .where(eq(activityEvents.code, "waiver_counter_code_shown"));
       expect(shown).toEqual([]);
     });
 

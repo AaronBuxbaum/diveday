@@ -68,8 +68,7 @@ export async function seedHistoryCrew(
           eq(personRoles.role, visitor.staffRole),
           isNull(people.anonymizedAt),
         ),
-      )
-      .limit(1);
+      );
     if (
       !active ||
       boats.some((boat) =>
@@ -87,10 +86,9 @@ export async function seedHistoryCrew(
             visitor.personId,
           );
       if (!covered) continue;
-      const [away] = await db
-        .select({ id: crewAvailabilityBlocks.id })
-        .from(crewAvailabilityBlocks)
-        .where(
+      const away =
+        (await db.$count(
+          crewAvailabilityBlocks,
           and(
             eq(crewAvailabilityBlocks.shopId, shopId),
             eq(crewAvailabilityBlocks.personId, visitor.personId),
@@ -99,8 +97,7 @@ export async function seedHistoryCrew(
             lte(crewAvailabilityBlocks.startsOn, calendarDateInTimezone(boat.endsAt, timeZone)),
             gte(crewAvailabilityBlocks.endsOn, calendarDateInTimezone(boat.startsAt, timeZone)),
           ),
-        )
-        .limit(1);
+        )) > 0;
       if (away) continue;
       await db.insert(tripAssignments).values({
         shopId,

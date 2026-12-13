@@ -81,7 +81,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 - **The back-office queues** are **not on Reports** — each sits with the object it is about and
   renders *nothing* when empty: stuck payment operations on the Orders index behind
   `canPersonManagePaymentSettings`; stuck media deletions and owed processor erasures lead Settings'
-  "Data" group in `settings/SettingsPage.tsx`. `/shop/[shopSlug]/reports` is the
+  "Data" group in `settings/page-body.tsx`. `/shop/[shopSlug]/reports` is the
   shop's own reading of itself and nothing else: the month by default, the year at `?range=year`,
   one segmented control between them, and **no money at all on the year** (ADR 20260908-one-hand,
   decision 6, lever T). The year prints as a 3:2 card at `reports/card`, staff-only.
@@ -126,12 +126,6 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   argues in pictures, the ADR decides, code obeys the ADR. Reach for a canvas only when a surface is
   significant enough for an ADR; for a component, a form or a copy change, the screenshot script and
   the **design-review** skill answer faster against the real app.
-
-## Semantic tokens only
-
-No raw hex, no palette-scale classes in components (ADR-0004; `pnpm check:styles`). Next
-metadata-file conventions (OG images, icons, manifest) are exempt by design — tokens cannot reach a
-Satori bitmap.
 
 ## Forms, buttons and panels go through the wrappers
 
@@ -225,13 +219,6 @@ standard user and record the trade in
 [docs/design/accessibility-tradeoffs.md](../../design/accessibility-tradeoffs.md) — never a
 follow-up, never silence. That licence stops at safety surfaces (manifests, roll call, cert gating,
 medical flags), at keyboard reach, and at anything that costs the sighted user nothing.
-
-## Delete says Delete
-
-Every delete is soft (`deleted_at`) and the word on screen is still "Delete" — never Archive,
-Deactivate, Retire, Hide or "soft delete", and never a caption explaining which history survived.
-A publish toggle is "Hidden", not deleted. The full rule and its exceptions are in the db rules
-(`.claude/rules/db.md`) and ADR 20260820-every-delete-is-soft.
 
 ## A panel that only renders when something has gone wrong
 

@@ -185,7 +185,7 @@ test("the one-tap waiver send works from a station row, without leaving the home
   // so the outcome is allowed the hold plus the send.
   const outcome = row.getByRole("status");
   await expect(outcome).toBeVisible();
-  await expect(outcome).toContainText("DiveDay can’t send email from this deployment yet", {
+  await expect(outcome).toContainText(staff("shared.waiverSend.reasonUnconfigured"), {
     timeout: HELD_SEND_TIMEOUT_MS,
   });
   // A booked seat has no link to copy (ADR 20261105-waiver-folds-into-the-thread).

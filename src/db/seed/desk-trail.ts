@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   type bookings,
   includingRemoved,
   internalNotes,
@@ -109,8 +109,7 @@ export async function seedDeskTrail(
   const [actor] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, ctx.actorPersonId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, ctx.actorPersonId));
   if (!actor) return;
   const tripRoster = ctx.roster.filter((booking) => booking.tripId === ctx.trip.id);
   const diverName = (personId: string) =>
@@ -157,5 +156,5 @@ export async function seedDeskTrail(
   const events = [...noteEvents, ...tripEvents].sort(
     (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
   );
-  if (events.length > 0) await db.insert(activityEventsAllAudiences).values(events);
+  if (events.length > 0) await db.insert(activityEvents).values(events);
 }

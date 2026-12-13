@@ -2,6 +2,16 @@
 
 Part of the **debug** skill ([SKILL.md](SKILL.md)). Read it when a CI job is red, before root-causing anything locally.
 
+## Start from the run's artifact
+
+1. Read the `ci-result-<attempt>` artifact (`pnpm ci:evidence` writes it in CI and needs CI's
+   environment; do not run it locally). It records the run, commit, failed jobs and `specOwners`:
+   the open PRs that already change a failing spec. If one does, stop and comment there.
+2. Take the first actionable failure; a cancellation is not a failing test.
+3. Reproduce that command locally on the same base and head, fix the cause, run the focused check.
+4. Record the run and the correction with `pnpm task:metrics <event.json>`
+   (`pnpm task:metrics --report` reads them back); an unknown stays unknown.
+
 ## A red CI run: classify before root-causing
 
 A 2026-08-07 sweep of 150 CI runs (34 failures) found that most red runs were not app or spec

@@ -116,7 +116,7 @@ export function liveAbsorbed(absorbed, counts) {
  *
  * `script` is the basename of the guard script that banks this section, for the hint a
  * refusal prints; it defaults to `check-<guard>`, which is wrong for a section banked by a
- * script of another name (`function-length` lives in `check-page-length.mjs`).
+ * script of another name (`file-length` lives in `check-page-length.mjs`).
  */
 export async function bankCounts({
   root,

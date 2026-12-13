@@ -38,9 +38,7 @@ describe("containerWidth", () => {
   });
 
   it("is null for a page that delegates its container to a component", () => {
-    // src/app/shop/[shopSlug]/settings/page.tsx is a re-export; the width
-    // lives in SettingsPage.tsx, which this check deliberately does not follow.
-    expect(containerWidth('export { default, metadata } from "./SettingsPage";')).toBeNull();
+    expect(containerWidth("export default staffPage(SettingsPageBody, SETTINGS_GATE);")).toBeNull();
   });
 
   it("ignores a max-w on an inner element that is not the container", () => {

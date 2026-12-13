@@ -3,6 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const crewSheetNoteCopy = staffTranslator("en-US")("settings.crewSheet.note");
+
 const exportNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.exportNotAuthorized");
 
 /**
@@ -121,9 +123,7 @@ test.describe("the crew sheet", () => {
     await page.goto("/shop/blue-mantis/settings/export");
     await expect(page.getByRole("heading", { name: "Crew sheet" })).toBeVisible();
     // The one sentence that keeps this from reading as a pay run.
-    await expect(
-      page.getByText("what anyone is owed is your bookkeeper’s call", { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText(crewSheetNoteCopy, { exact: false })).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download crew sheet" }).click();

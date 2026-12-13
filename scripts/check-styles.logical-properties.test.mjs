@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { physicalUtilitiesInTree, staleBaselineEntries } from "./check-styles.mjs";
+import { physicalUtilitiesInTree, RULES } from "./check-styles.mjs";
 
 /**
  * The check's judgement, not its plumbing: which strings are a directional
@@ -97,25 +97,6 @@ describe("physicalUtilitiesInTree", () => {
     ]);
   });
 
-  it("does not call a baseline entry clean or gone when its file vanished mid-run", async () => {
-    const scan = await physicalUtilitiesInTree(
-      ["src/components"],
-      listing({ "src/components": ["Gone.tsx", "Fixed.tsx"] }),
-      async (file) => {
-        if (file === "src/components/Gone.tsx") {
-          throw Object.assign(new Error("ENOENT: no such file or directory"), { code: "ENOENT" });
-        }
-        // Genuinely clean now — its baseline entry really is stale.
-        return '<div className="ms-2" />';
-      },
-    );
-    const baselineCounts = { "src/components/Fixed.tsx": 2, "src/components/Gone.tsx": 3 };
-    // `Gone.tsx` was never read, so the scan knows nothing about it: telling a
-    // session mid-delete to remove its entry would trade one confusing failure
-    // for another. A real fall still has to be banked.
-    expect(staleBaselineEntries(baselineCounts, scan)).toEqual(["src/components/Fixed.tsx"]);
-  });
-
   it("still throws on a read error that is not a missing file", async () => {
     const read = async () => {
       throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
@@ -126,5 +107,59 @@ describe("physicalUtilitiesInTree", () => {
     await expect(
       physicalUtilitiesInTree(["src/components"], listing({ "src/components": ["A.tsx"] }), read),
     ).rejects.toThrow(/EACCES/);
+  });
+});
+
+describe("the logical-properties rule", () => {
+  const rule = RULES.find(({ id }) => id === "logical-properties");
+
+  it("refuses any physical utility, naming its logical twin", () => {
+    expect(rule.find('<div className="mt-3 ml-1 pl-4" />')).toEqual([
+      { line: 1, text: "ml-1 → ms-" },
+      { line: 1, text: "pl-4 → ps-" },
+    ]);
+  });
+
+  it("leaves the logical twins alone", () => {
+    expect(rule.find('<div className="mt-3 ms-1 border-s-2 ps-4" />')).toEqual([]);
+  });
+
+  it.each([
+    ["border-l-4", "border-s"],
+    ["md:border-r-2", "border-e"],
+    ["border-l", "border-s"],
+    ["rounded-l-lg", "rounded-s"],
+    ["rounded-r", "rounded-e"],
+    ["rounded-tl-md", "rounded-ss"],
+    ["rounded-tr-lg", "rounded-se"],
+    ["rounded-bl-none", "rounded-es"],
+    ["rounded-br-[3px]", "rounded-ee"],
+    ["float-left", "float-start"],
+    ["float-right", "float-end"],
+    ["clear-left", "clear-start"],
+    ["clear-right", "clear-end"],
+    ["scroll-ml-4", "scroll-ms-"],
+    ["scroll-pr-2", "scroll-pe-"],
+  ])("refuses %s, naming %s", (utility, logical) => {
+    expect(rule.find(`<div className="mt-3 ${utility}" />`)).toEqual([
+      { line: 1, text: `${utility} → ${logical}` },
+    ]);
+  });
+
+  it.each([
+    "rounded-lg",
+    "rounded-t-lg",
+    "rounded-b-md",
+    "border-lime-400",
+    "border-rose-500",
+    "border-s-4",
+    "rounded-ss-md",
+    "rounded-ee-lg",
+    "float-start",
+    "clear-end",
+    "scroll-ms-4",
+    "scroll-mt-4",
+  ])("leaves %s alone", (utility) => {
+    expect(rule.find(`<div className="${utility}" />`)).toEqual([]);
   });
 });

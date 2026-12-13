@@ -21,7 +21,7 @@ describe("deskLinesStayStaff", () => {
   it.each([
     [
       "the table",
-      'import { activityEventsAllAudiences } from "@/db/schema";\nexport const t = activityEventsAllAudiences;\n',
+      'import { activityEvents } from "@/db/schema";\nexport const t = activityEvents;\n',
     ],
     [
       "the read marks",

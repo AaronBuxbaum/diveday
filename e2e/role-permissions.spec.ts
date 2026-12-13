@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, test } from "./fixtures";
 import { openTripAbout, openTripAboutRow, openTripMore } from "./helpers";
+
+const boardViewOnlyCopy = staffTranslator("en-US")("schedule.builder.viewOnlyNotice");
 
 /**
  * H-20260724-staff-role-reach (ADR 20260724-role-authorization) draws real boundaries on five staff
@@ -97,7 +100,7 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // Trip creation is hidden — and the board says whose job it is rather
       // than just omitting the control (ADR 20260806-one-trip-create-form).
       await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
-      await expect(page.getByText("limited to owners, managers, and instructors")).toBeVisible();
+      await expect(page.getByText(boardViewOnlyCopy)).toBeVisible();
       await expect(page.getByRole("link", { name: "Add a departure" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Add a departure/ })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Put it on the board" })).toHaveCount(0);

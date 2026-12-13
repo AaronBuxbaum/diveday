@@ -16,11 +16,11 @@ const HOUR_MS = 60 * 60 * 1000;
  * no shared seed clock moves and nothing seeded earlier shifts.
  */
 export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: string) {
-  const [alreadyReplied] = await db
-    .select({ id: reviewReplies.id })
-    .from(reviewReplies)
-    .where(and(eq(reviewReplies.shopId, shopId), isNull(reviewReplies.deletedAt)))
-    .limit(1);
+  const alreadyReplied =
+    (await db.$count(
+      reviewReplies,
+      and(eq(reviewReplies.shopId, shopId), isNull(reviewReplies.deletedAt)),
+    )) > 0;
   if (!alreadyReplied) {
     const reviews = await db
       .select({ id: tripReviews.id, rating: tripReviews.rating, createdAt: tripReviews.createdAt })
@@ -49,11 +49,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
     }
   }
 
-  const [alreadyNoted] = await db
-    .select({ id: departureNotes.id })
-    .from(departureNotes)
-    .where(eq(departureNotes.shopId, shopId))
-    .limit(1);
+  const alreadyNoted = (await db.$count(departureNotes, eq(departureNotes.shopId, shopId))) > 0;
   if (alreadyNoted) return;
   const [trip] = await db
     .select({ id: trips.id, startsAt: trips.startsAt })

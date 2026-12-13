@@ -1,4 +1,4 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -57,7 +57,8 @@ export async function carrySomebodyWhoIsNotDiving(
     .select({ fullName: peopleWithRemoved.fullName, participantType: bookings.participantType })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, reef.id), seatNotCancelled));
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, reef.id), seatNotCancelled))
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
   const named = (type: "snorkeler" | "rider") =>
     aboard.find((row) => row.participantType === type)?.fullName;
   const missing = NOT_DIVING.filter((guest) => !named(guest.participantType));

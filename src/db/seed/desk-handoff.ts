@@ -3,7 +3,7 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookingArrivalEvents,
   bookings as bookingsTable,
   includingDeleted,
@@ -109,6 +109,7 @@ export async function seedDeskHandoff(
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
     .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .orderBy(people.fullName, people.id)
     .limit(1);
   if (!reader || reader.id === ctx.actorPersonId) return;
 
@@ -116,14 +117,9 @@ export async function seedDeskHandoff(
   // an earlier scenario wrote on this boat: the strip reads desk lines from
   // the shop's whole trail, so a mark of zero would replay them.
   const [before] = await db
-    .select({ seq: max(activityEventsAllAudiences.seq) })
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.tripId, ctx.trip.id),
-      ),
-    );
+    .select({ seq: max(activityEvents.seq) })
+    .from(activityEvents)
+    .where(and(eq(activityEvents.shopId, shopId), eq(activityEvents.tripId, ctx.trip.id)));
 
   for (const plan of DESK_PLANS) {
     const occurredAt = at(0, plan.hour, plan.minute);
@@ -258,8 +254,7 @@ async function checkIn(
   const [diver] = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, booking.personId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, booking.personId));
   if (!diver) return;
   await db
     .update(bookingsTable)

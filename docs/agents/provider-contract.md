@@ -13,25 +13,12 @@ It does not install dependencies, fetch, change branches or execute the next com
 a changed HEAD before trusting previous evidence. Process liveness is a hint: PID reuse means a
 live PID is not proof of ownership; inspect the command before stopping anything.
 
-| Capability | Claude repository adapter | Codex and other hosts |
-| --- | --- | --- |
-| Startup / resume context | SessionStart configured; execution depends on host | Explicit bootstrap command |
-| Scoped rules | Host can load matching paths | Read matching `.claude/rules/` files |
-| Format touched files | Configured lifecycle hook | Explicit Biome command on owned files |
-| Shell refusals / failure hints | Configured hooks | Repository checks remain mandatory |
-| Push verification | Same repository gate | Same repository gate |
-| Handoff | Same task-state schema | Same task-state schema |
-
-[Codex supports project hooks](https://learn.chatgpt.com/docs/hooks), but requires trust for both
-the project and each hook before they run. Hook commands receive the session working directory;
-this session did not set `CLAUDE_PROJECT_DIR`. On 2026-11-04, `codex-cli 0.166.0-alpha.6` allowed
-a safe Bash-guard probe in this untrusted worktree through (the sentinel file was absent). The
-repository cannot rely on this adapter to enforce its checks, so Codex workflows stay explicit.
-Claude's `.claude/settings.json` remains the configured lifecycle adapter.
-
-Configuration is not observed execution. The bootstrap intentionally reports hooks as unverified;
-it cannot inspect global host configuration. Repository checks and CI enforce correctness across
-providers. Host convenience adapters must never create unique product policy.
+`pnpm agent:bootstrap` prints what each provider gets. Under Claude Code the lifecycle hooks in
+`.claude/settings.json` run; they are the ones of the checkout the session started in, and
+`hooksNotRunning` lists any this checkout wires that the session does not run. Codex runs a
+project hook only after trust for the project and for each hook, so its workflows stay explicit:
+format owned files with Biome, read the matching rules, run the checks. Repository checks and CI
+enforce correctness for every provider; a host adapter never adds product policy.
 
 ## Find the rules for a path
 

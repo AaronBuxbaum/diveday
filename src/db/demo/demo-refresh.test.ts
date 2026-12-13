@@ -28,7 +28,7 @@ import {
 } from "@/db/seed/boat-at-sea";
 import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME, staffDefs } from "@/db/seed/cast";
 import { DEMO_SHOP_TIMEZONE } from "@/db/seed/clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { upcomingScheduleRange } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

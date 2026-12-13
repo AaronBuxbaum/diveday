@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /**
  * Buddy teams on today's reef trip (ADR 20260804-buddy-teams): Keiko groups
@@ -64,8 +64,7 @@ export async function seedBuddyPairs(
   const [recorder] = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, ctx.pairedByPersonId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, ctx.pairedByPersonId));
   if (!recorder) throw new Error("seed: buddy teams need a recorder");
   const customerFor = (customerIndex: number) => {
     const person = ctx.customers[customerIndex];
@@ -160,8 +159,7 @@ export async function seedDawnBuddyTeams(
         eq(tripsWithDeleted.shopId, shopId),
         eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
       ),
-    )
-    .limit(1);
+    );
   if (!dawn) return;
   const dockEvents = await db
     .select({

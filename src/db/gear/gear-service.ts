@@ -146,7 +146,12 @@ export async function latestServiceClocks(
         servicedOnOrBefore ? lte(gearServiceEvents.servicedOn, servicedOnOrBefore) : undefined,
       ),
     )
-    .orderBy(asc(gearServiceEvents.servicedOn), asc(gearServiceEvents.createdAt));
+    .orderBy(
+      asc(gearServiceEvents.servicedOn),
+      // biome-ignore lint/plugin/timeIdOrder: only the latest event of each kind is kept; nobody is shown this order.
+      asc(gearServiceEvents.createdAt),
+      asc(gearServiceEvents.id),
+    );
 
   const latest = new Map<string, Map<GearServiceKind, GearServiceClock>>();
   for (const row of rows) {
@@ -290,6 +295,11 @@ export async function listGearServiceEvents(
       ),
     )
     .where(and(eq(gearServiceEvents.shopId, shopId), eq(gearServiceEvents.gearItemId, gearItemId)))
-    .orderBy(desc(gearServiceEvents.servicedOn), desc(gearServiceEvents.createdAt));
+    .orderBy(
+      desc(gearServiceEvents.servicedOn),
+      desc(gearServiceEvents.createdAt),
+      asc(gearServiceEvents.kind),
+      asc(gearServiceEvents.id),
+    );
   return rows;
 }

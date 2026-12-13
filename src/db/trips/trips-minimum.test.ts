@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { pagedShopActivity } from "@/db/day/shop-activity";
-import { activityEventsAllAudiences, crewNotices, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, crewNotices, tripsWithDeleted } from "@/db/schema";
 import { activityLine } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -236,13 +236,8 @@ describe("cancelDeparturesBelowMinimum", () => {
     await cancelDeparturesBelowMinimum(db, { now: NOW });
     const rows = await db
       .select()
-      .from(activityEventsAllAudiences)
-      .where(
-        and(
-          eq(activityEventsAllAudiences.tripId, trip.id),
-          eq(activityEventsAllAudiences.shopId, shop.id),
-        ),
-      );
+      .from(activityEvents)
+      .where(and(eq(activityEvents.tripId, trip.id), eq(activityEvents.shopId, shop.id)));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       code: "departure_called_off_automatically",
@@ -270,9 +265,9 @@ describe("cancelDeparturesBelowMinimum", () => {
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("seeded staff missing");
     const base = { shopId: shop.id, tripId: trip.id, code: "series_cancelled" };
-    await expect(db.insert(activityEventsAllAudiences).values(base)).rejects.toThrow();
+    await expect(db.insert(activityEvents).values(base)).rejects.toThrow();
     await expect(
-      db.insert(activityEventsAllAudiences).values({
+      db.insert(activityEvents).values({
         ...base,
         actorPersonId: staff.person.id,
         systemReason: "minimum_not_met",

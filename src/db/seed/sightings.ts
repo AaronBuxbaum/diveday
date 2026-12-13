@@ -104,6 +104,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
+    .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
     .limit(1);
   if (!recorder) return;
 
@@ -113,8 +114,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     const [site] = await db
       .select({ id: diveSites.id, name: diveSites.name })
       .from(diveSites)
-      .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, entry.site)))
-      .limit(1);
+      .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, entry.site)));
     if (!site) continue;
     // The most recent departure by that name that has already sailed — the
     // same title is on today's board, and a sighting on a boat that has not
@@ -129,7 +129,11 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
           lt(tripsWithDeleted.startsAt, now),
         ),
       )
-      .orderBy(desc(tripsWithDeleted.startsAt))
+      .orderBy(
+        desc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      )
       .limit(1);
     // A departure whose title matches but which sailed before the window has no
     // reader here, and seeding it would leave the demo's denominator
@@ -198,8 +202,7 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
   const [shop] = await db
     .select({ timezone: shops.timezone })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop) return;
   const month = sql`extract(month from ${trips.startsAt} at time zone ${shop.timezone}) = extract(month from ${now.toISOString()}::timestamptz at time zone ${shop.timezone})`;
   const candidates = await db
@@ -220,7 +223,7 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
         ]),
       ),
     )
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(24);
   // A sighting is the crew's tap after a dive at that site, so only departures
   // with a logged dive and an assigned crew member can carry one.

@@ -174,7 +174,7 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
         inArray(sql`lower(${people.email})`, emails),
       ),
     )
-    .orderBy(asc(people.createdAt));
+    .orderBy(asc(people.createdAt), asc(people.fullName), asc(people.id));
   const byEmail = new Map<string, string>();
   for (const match of matches) if (!byEmail.has(match.email)) byEmail.set(match.email, match.id);
   return rows.map((row) => {

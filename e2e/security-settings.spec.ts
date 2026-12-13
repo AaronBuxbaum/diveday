@@ -3,6 +3,8 @@ import { totpCode } from "../src/lib/accounts/totp";
 import { expect, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const recoveryWarningCopy = staffTranslator("en-US")("settings.security.recoveryWarning");
+
 const enrollmentStartedCopy = staffTranslator("en-US")(
   "settings.security.notice.enrollmentStarted",
 );
@@ -78,7 +80,7 @@ test.describe("account security settings", () => {
     // shop is told to save them because DiveDay keeps only their hashes.
     await expect(page.getByText("Recovery codes", { exact: true })).toBeVisible();
     await expect(page.locator("code")).toHaveCount(10);
-    await expect(page.getByText("These codes disappear after ten minutes.")).toBeVisible();
+    await expect(page.getByText(recoveryWarningCopy)).toBeVisible();
 
     // Enrolment is durable, not a rendering of the form that just submitted.
     await page.reload();

@@ -21,6 +21,8 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const noShowConsequenceCopy = staffTranslator("en-US")("checkIn.noShow.consequence");
+
 const moneyCopy = staffTranslator("en-US")("checkIn.noShow.money");
 const nothingCopy = staffTranslator("en-US")("checkIn.noShow.nothing");
 
@@ -190,9 +192,7 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
   // check-in tap; open it says what the tap does before it does it.
   await openRosterDetails(odile);
   await guestAction(odile, "Not here");
-  await expect(
-    odile.getByText("Records that they did not arrive and frees the seat.", { exact: false }),
-  ).toBeVisible();
+  await expect(odile.getByText(noShowConsequenceCopy, { exact: false })).toBeVisible();
   await odile.getByRole("button", { name: "Mark Odile Marchand as not here" }).click();
 
   // Wait for the submitted state to move this row before opening its new More.

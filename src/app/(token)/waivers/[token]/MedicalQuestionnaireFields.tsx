@@ -68,7 +68,7 @@ function RadioQuestion({
        * pretty wrap reaches paragraphs, not a legend, and a prompt ended
        * "…within the past 12 / months." (K-534): line breaks only, never words.
        */}
-      <legend className="float-left mb-2 w-full p-0 text-base font-medium text-pretty">
+      <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
         {question.prompt}
       </legend>
       {/* `size="md"`: the diver reads this form at 16px, the answers too. */}
@@ -261,7 +261,7 @@ export function MedicalQuestionnaireFields({
           onAnswer={answer}
         />
         {question.boxSection && responses[question.id] === true ? (
-          <section className="mt-3 ml-1 border-l-2 border-primary/30 pl-4">
+          <section className="mt-3 ms-1 border-s-2 border-primary/30 ps-4">
             <h3 className="text-sm font-semibold tracking-wide text-muted">
               {questionnaire.boxes?.find((box) => box.section === question.boxSection)?.title}
             </h3>

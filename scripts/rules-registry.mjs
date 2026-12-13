@@ -60,7 +60,6 @@ export const GUARDS = [
   ["ci-change-detection", "check-ci-change-detection.mjs"],
   ["node-version", "check-node-version.mjs"],
   ["closing-keywords", "check-closing-keywords.mjs"],
-  ["tenant-gates", "check-tenant-gates.mjs"],
   ["intl-providers", "check-intl-providers.mjs"],
   ["assist-prompts", "check-assist-prompts.mjs"],
   ["db-mocks", "check-db-mocks.mjs"],
@@ -77,6 +76,7 @@ export const RULE_FILES = {
     "errorToast",
     "fakeLink",
     "formEncType",
+    "noticeLookup",
     "noticeParam",
     "numberedList",
     "numberedListCss",
@@ -97,7 +97,6 @@ export const RULE_FILES = {
     "notice-codes",
     "scroll-preservation",
     "bundle-reach",
-    "tenant-gates",
     "shopReadMemo",
     "shopReadInAction",
     "critical-text",
@@ -121,6 +120,8 @@ export const RULE_FILES = {
     "waiverWrite",
     "db-concurrency",
     "timeIdOrder",
+    "timeLastOrder",
+    "statedPick",
     "db-mocks",
     "migrations",
     "migration-graph",
@@ -302,6 +303,15 @@ export function registryProblems(rows, root = process.cwd()) {
     }
   }
   return problems;
+}
+
+export function guardsWithoutScript(packageScripts, guards = GUARDS) {
+  return guards
+    .filter(([id, script]) => packageScripts[`check:${id}`] !== `node scripts/${script}`)
+    .map(
+      ([id, script]) =>
+        `package.json: every guard runs alone as \`pnpm check:${id}\`, the name its refusals and held-by-a-machine.md print; add "check:${id}": "node scripts/${script}"`,
+    );
 }
 
 /** The index as a Markdown table, for `check-repo.mjs --list`. */

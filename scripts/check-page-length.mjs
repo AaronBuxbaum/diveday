@@ -19,15 +19,11 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * refuses a file over {@link FILE_LINE_LIMIT} lines without a range), so every edit to it
  * starts blind.
  *
- * ### Why a ratchet rather than a flat gate
+ * ### A plain refusal
  *
- * The same shape as `scripts/check-copy.mjs` and `check-styles.mjs`: the per-file line count
- * of every page already over the limit sits in `scripts/ratchets.json` (its `page-length` section,
- * read and written through `scripts/ratchet.mjs` like every other ratchet) and may only fall. A page over the limit that is not in the baseline fails; a page in it that grew fails;
- * a page in it that shrank fails until the baseline is lowered in the same change
- * (`--write`), so the number tracks reality instead of drifting into a stale allowlist. A page
- * that drops to the limit or below leaves the baseline for good. `--absorb "<why>"` records a
- * deliberate rise — growth arriving from a merge — and `--report` prints the table.
+ * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as do
+ * any staff page that is not a `staffPage` declaration and any function over its limit. A half
+ * marked `plain` reads no section of `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -38,11 +34,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * found the weight had gone into `_components/*.tsx` and `actions.ts`, where the first half of
  * this guard cannot see it — `PrepBody` was one 1,322-line render function, `RosterRow` 1,142,
  * `OfflineManifestView` 1,083, each a safety surface an agent could not read whole. So the same
- * ratchet also counts every top-level function under {@link FUNCTION_ROOTS} (tests excluded)
- * and banks the ones over {@link FUNCTION_LINE_LIMIT} in the `function-length` section, keyed
- * `<file>#<name>`. Same mechanics: a new one over the limit fails, a banked one may only shrink,
- * a shrink is banked with `--write`, and `--absorb "<why>"` records a rise from a merge — all
- * through this file, which runs every half (`main(["functions"])` runs the second alone).
+ * guard also measures every top-level function under {@link FUNCTION_ROOTS} (tests excluded),
+ * keyed `<file>#<name>`, and refuses one over {@link FUNCTION_LINE_LIMIT}
+ * (`main(["functions"])` runs that half alone).
  *
  * A function is measured off the formatter's layout rather than a parse: TypeScript 7 no longer
  * exports a parser to JavaScript (see `scripts/check-db-concurrency.mjs`'s header), and Biome
@@ -375,33 +369,34 @@ async function walk(relativeDirectory, wanted = (name) => name === "page.tsx") {
 
 const posix = (file) => file.split(path.sep).join("/");
 
-export function compareDeclarations(counts, baseline) {
-  const violations = [];
-  for (const [root, undeclared] of counts) {
-    const allowed = baseline[root] ?? 0;
-    if (undeclared > allowed) {
-      violations.push(
-        `${root}: ${undeclared} staff pages are not declarations, ${allowed} allowed. ${DECLARATION_ADVICE.over}`,
-      );
-    } else if (undeclared < allowed) {
-      violations.push(
-        `${root}: down to ${undeclared} undeclared staff pages from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    }
-  }
-  return violations;
+const STAFF_PAGE_FLOOR = 40;
+
+export function declarationProblems(counts) {
+  const brokenWalk =
+    counts.size < STAFF_PAGE_FLOOR
+      ? [`found only ${counts.size} staff pages under ${STAFF_ROOT}; the walk is broken`]
+      : [];
+  return [...brokenWalk, ...compareDeclarations(counts)];
+}
+
+export function compareDeclarations(counts) {
+  return [...counts]
+    .filter(([, undeclared]) => undeclared > 0)
+    .map(([file]) => `${file}: not a staffPage declaration. ${DECLARATION_ADVICE.over}`);
 }
 
 export function isStaffPageDeclaration(source) {
-  return declaredBody(source) !== null && bodySpecifier(source) === "./page-body";
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  return declaredBody(code) !== null && bodySpecifier(code) === "./page-body";
 }
 
 async function measureDeclarations() {
-  let undeclared = 0;
+  const undeclared = new Map();
   for (const file of await walk(STAFF_ROOT)) {
-    if (!isStaffPageDeclaration(await readFile(path.join(ROOT, file), "utf8"))) undeclared++;
+    const source = await readFile(path.join(ROOT, file), "utf8");
+    undeclared.set(posix(file), isStaffPageDeclaration(source) ? 0 : 1);
   }
-  return new Map([[STAFF_ROOT, undeclared]]);
+  return undeclared;
 }
 
 async function measurePages() {
@@ -455,8 +450,7 @@ const HALVES = {
     limit: PAGE_LINE_LIMIT,
     measure: measurePages,
     compare: comparePageLengths,
-    note: `Line counts of the page.tsx files still over ${PAGE_LINE_LIMIT} lines. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal: "A route only gets thinner — move a section into _components/, a query into src/db",
+    plain: true,
     noun: "pages",
   },
   functions: {
@@ -464,9 +458,7 @@ const HALVES = {
     limit: FUNCTION_LINE_LIMIT,
     measure: measureFunctionsInRoots,
     compare: compareFunctionLengths,
-    note: `Code lines (blank and comment lines left out) of the top-level functions under ${FUNCTION_ROOTS.join(", ")} still over ${FUNCTION_LINE_LIMIT}, keyed <file>#<name>. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal:
-      'A function only gets shorter — split it along its sections (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
+    plain: true,
     noun: "functions",
     unit: "code lines",
   },
@@ -484,10 +476,10 @@ const HALVES = {
     guard: DECLARATION_GUARD,
     limit: 0,
     measure: measureDeclarations,
-    compare: compareDeclarations,
-    note: "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
-    refusal: "A staff page is a staffPage declaration",
-    noun: "staff page groups",
+    compare: declarationProblems,
+    plain: true,
+    ok: (counts) => `all ${counts.size} staff pages are staffPage declarations`,
+    noun: "staff pages",
   },
   surfaces: {
     guard: SURFACE_GUARD,
@@ -512,8 +504,12 @@ async function runHalf(half) {
     return 0;
   }
 
-  const { counts: baseline, exists } = await readCounts(ROOT, half.guard);
   const { write, absorb } = ratchetFlags();
+  if (half.plain) {
+    if (write || absorb !== null) return 0;
+    return report(half, counts, {});
+  }
+  const { counts: baseline, exists } = await readCounts(ROOT, half.guard);
   if (write || absorb !== null) {
     return bankCounts({
       root: ROOT,
@@ -529,16 +525,27 @@ async function runHalf(half) {
     });
   }
 
+  return report(half, counts, baseline);
+}
+
+function report(half, counts, baseline) {
   const violations = half.compare(counts, baseline);
   if (violations.length > 0) {
     console.error(`${half.guard} violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
     return 1;
   }
-  const near = nearLimit(counts, baseline, half.limit);
+  const near = half.limit > 0 ? nearLimit(counts, baseline, half.limit) : [];
   if (near.length > 0) {
     console.warn(`${half.guard}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
   }
   const over = Object.keys(baseline).length;
+  if (half.plain) {
+    const ok =
+      half.ok?.(counts) ??
+      `all ${counts.size} ${half.noun} within ${half.limit} ${half.unit ?? "lines"}`;
+    console.log(`${half.guard}: ${ok}`);
+    return 0;
+  }
   if (half.limit === 0) {
     console.log(
       `${half.guard}: ok — ${[...counts].map(([key, lines]) => `${key} ${lines}`).join(", ")}`,

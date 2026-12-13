@@ -12,6 +12,10 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const SITE_TIP = "Look along the sandy edge for turtles resting below the coral heads.";
+const ROUTE_NOTE = "Out along the ledge, home over the sand.";
+const MOORING_NOTE = "The mooring ball moved south. Brief the swim-through first.";
+
 const staffCopy = staffTranslator("en-US");
 
 async function waitForCatalogControl(page: Page): Promise<void> {
@@ -98,9 +102,7 @@ test.describe("staff", () => {
     await page.getByLabel("Longitude").fill("-80.321");
     await openSection(page, "underwater");
     await page.getByLabel("What might divers see?").fill("Green turtles · spotted eagle rays");
-    await page
-      .getByLabel("Underwater briefing")
-      .fill("Look along the sandy edge for turtles resting below the coral heads.");
+    await page.getByLabel("Underwater briefing").fill(SITE_TIP);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     // Saving lands on the site's own page, whose header is its name.
     await expect(page.getByRole("heading", { name: siteName })).toBeVisible();
@@ -176,9 +178,7 @@ test.describe("staff", () => {
     // assertion stands exactly as it was — it just opens the door first.
     await page.getByRole("heading", { name: "The rest of the briefing" }).click();
     await expect(page.getByText("Green turtles · spotted eagle rays")).toBeVisible();
-    await expect(
-      page.getByText("Look along the sandy edge for turtles resting below the coral heads."),
-    ).toBeVisible();
+    await expect(page.getByText(SITE_TIP)).toBeVisible();
     // Each reading is one span carrying its own noun ("27°C water"), so an
     // exact match on the number alone finds nothing. The demo is a Key Largo
     // shop, so both read in its country's units. That the crew's numbers
@@ -404,9 +404,7 @@ test.describe("staff", () => {
     await map.click({ position: { x: 340, y: 210 } });
 
     await page.getByLabel("What the route is called").fill("Ledge and back");
-    await page
-      .getByLabel("One line about the route")
-      .fill("Out along the ledge, home over the sand.");
+    await page.getByLabel("One line about the route").fill(ROUTE_NOTE);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: siteName })).toBeVisible();
 
@@ -444,7 +442,7 @@ test.describe("staff", () => {
     // The drawn route is one of the five beats behind the pitch's door.
     await page.getByRole("heading", { name: "The rest of the briefing" }).click();
     await expect(page.getByText("Ledge and back")).toBeVisible();
-    await expect(page.getByText("Out along the ledge, home over the sand.")).toBeVisible();
+    await expect(page.getByText(ROUTE_NOTE)).toBeVisible();
     // The e2e context refuses the map's reachability probe (fixtures.ts), so
     // the frame keeps its box but stays hidden and the route draws alone, the
     // way the page reads on a boat with no signal (MapFrame).
@@ -678,7 +676,7 @@ test.describe("staff", () => {
     await expect(page.locator("form[data-hydrated]")).toHaveCount(1);
     await openSection(page, "planning");
     await expect(note).toHaveValue("");
-    await note.fill("The mooring ball moved south. Brief the swim-through first.");
+    await note.fill(MOORING_NOTE);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     // Wait for the save's own redirect, not for the field. Every other save in
     // this file lands on a *new* site, so waiting for its heading proves the
@@ -694,16 +692,12 @@ test.describe("staff", () => {
     // Read off the box inside its row, which a save leaves closed: opening it
     // again only to read would spend this test's budget on an animation.
     const storedNote = () => section(page, "planning").locator('textarea[name="planningNote"]');
-    await expect(storedNote()).toHaveValue(
-      "The mooring ball moved south. Brief the swim-through first.",
-    );
+    await expect(storedNote()).toHaveValue(MOORING_NOTE);
 
     // And the library row now carries it.
     await page.goto("/shop/blue-mantis/dive-sites");
     await page.getByRole("heading", { level: 1, name: "Dive sites" }).waitFor();
-    await expect(
-      page.getByText("The mooring ball moved south. Brief the swim-through first."),
-    ).toBeVisible();
+    await expect(page.getByText(MOORING_NOTE)).toBeVisible();
 
     // And nowhere a diver looks. The public briefing reads the same row. Read
     // as the response body rather than a rendered page: stricter (the note

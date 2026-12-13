@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { staffShifts, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { demoTodayDepartureStart } from "@/db/seed/clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ensureDemoSailsToday } from "./demo-refresh";

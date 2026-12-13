@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   boardingObservations,
   bookings,
   peopleWithRemoved,
@@ -107,12 +107,12 @@ async function statusOf(db: AppDb, bookingId: string) {
 
 async function refusalLines(db: AppDb, bookingId: string) {
   return db
-    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
+    .select({ code: activityEvents.code, params: activityEvents.params })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.bookingId, bookingId),
-        eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
+        eq(activityEvents.bookingId, bookingId),
+        eq(activityEvents.code, "booking_no_show_undo_refused"),
       ),
     );
 }
@@ -318,13 +318,10 @@ describePostgres("an erasure racing the allocation", () => {
     }
     await Promise.all([erasure, settle]);
     const [line] = await pg.db
-      .select({ params: activityEventsAllAudiences.params })
-      .from(activityEventsAllAudiences)
+      .select({ params: activityEvents.params })
+      .from(activityEvents)
       .where(
-        and(
-          eq(activityEventsAllAudiences.bookingId, late),
-          eq(activityEventsAllAudiences.code, "booking_no_show_undone"),
-        ),
+        and(eq(activityEvents.bookingId, late), eq(activityEvents.code, "booking_no_show_undone")),
       );
     expect(line?.params).toMatchObject({ diver: "Erased Diver" });
   });
@@ -347,12 +344,12 @@ describePostgres("dismissing a sighting", () => {
       }),
     ).toBe(true);
     const lines = await pg.db
-      .select({ code: activityEventsAllAudiences.code })
-      .from(activityEventsAllAudiences)
+      .select({ code: activityEvents.code })
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.bookingId, late),
-          eq(activityEventsAllAudiences.code, "boarding_observation_dismissed"),
+          eq(activityEvents.bookingId, late),
+          eq(activityEvents.code, "boarding_observation_dismissed"),
         ),
       );
     expect(lines).toHaveLength(1);

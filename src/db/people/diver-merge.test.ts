@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listTripBuddyTeams } from "@/db/boarding/buddy-teams";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   buddyTeamMembers,
   cards,
@@ -32,12 +32,12 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  DIVER_HISTORY_TABLES,
   DIVER_MERGE_COUNT_GROUPS,
   getDiverMergePreview,
   listDiverMergeCandidates,
   mergeDiverRecords,
 } from "./diver-merge";
+import { DIVER_HISTORY_TABLES } from "./diver-merge-repoint";
 import { survivingPersonNames } from "./people";
 
 async function mergeFixtures() {
@@ -168,7 +168,7 @@ describe("diver record merge", () => {
       body: "Bring the smaller BCD.",
       createdByPersonId: owner.id,
     });
-    await db.insert(activityEventsAllAudiences).values({
+    await db.insert(activityEvents).values({
       shopId: shop.id,
       tripId: trip.id,
       bookingId: booking.id,
@@ -221,12 +221,8 @@ describe("diver record merge", () => {
       (await db.select().from(internalNotes).where(eq(internalNotes.personId, survivor.id))).length,
     ).toBe(1);
     expect(
-      (
-        await db
-          .select()
-          .from(activityEventsAllAudiences)
-          .where(eq(activityEventsAllAudiences.bookingId, booking.id))
-      )[0]?.subjectPersonId,
+      (await db.select().from(activityEvents).where(eq(activityEvents.bookingId, booking.id)))[0]
+        ?.subjectPersonId,
     ).toBe(source.id);
     expect(
       (await db.select().from(recapPulses).where(eq(recapPulses.personId, survivor.id))).map(
@@ -734,7 +730,7 @@ describe("what the merge derives from the person-column registry", () => {
       .limit(1);
     if (!trip) throw new Error("expected a seeded trip");
     const [event] = await db
-      .insert(activityEventsAllAudiences)
+      .insert(activityEvents)
       .values({
         shopId: shop.id,
         tripId: trip.id,
@@ -757,11 +753,11 @@ describe("what the merge derives from the person-column registry", () => {
 
     const [after] = await db
       .select({
-        subjectPersonId: activityEventsAllAudiences.subjectPersonId,
-        actorPersonId: activityEventsAllAudiences.actorPersonId,
+        subjectPersonId: activityEvents.subjectPersonId,
+        actorPersonId: activityEvents.actorPersonId,
       })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.id, event.id));
+      .from(activityEvents)
+      .where(eq(activityEvents.id, event.id));
     expect(after?.subjectPersonId).toBe(source.id);
     expect(after?.actorPersonId).toBe(owner.id);
   });

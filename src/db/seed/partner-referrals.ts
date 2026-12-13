@@ -48,8 +48,9 @@ export async function seedPartnerReferrals(db: DbExecutor, shopId: string) {
     const [person] = await db
       .select({ id: peopleWithRemoved.id })
       .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, referral.email)))
-      .limit(1);
+      .where(
+        and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, referral.email)),
+      );
     if (!person) continue;
     await db
       .update(bookings)

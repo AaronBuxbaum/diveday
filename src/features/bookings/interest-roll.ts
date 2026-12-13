@@ -69,7 +69,8 @@ async function copyInterests(
         input.uninvitedOnly ? isNull(interests.offeredAt) : undefined,
       ),
     )
-    .orderBy(asc(interests.askedAt));
+    // biome-ignore lint/plugin/timeIdOrder: the order interests are copied in, shown to nobody.
+    .orderBy(asc(interests.askedAt), asc(interests.id));
   if (waiting.length === 0) return [];
   const seated = await db
     .select({ personId: bookings.personId })
@@ -240,7 +241,11 @@ export async function rollSailedSeriesInterests(
           gt(tripsWithDeleted.startsAt, now),
         ),
       )
-      .orderBy(asc(tripsWithDeleted.startsAt))
+      .orderBy(
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      )
       .limit(1);
     if (!next) continue;
     const interestIds = await copyInterests(db, {

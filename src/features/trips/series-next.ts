@@ -35,7 +35,7 @@ export async function nextPublicTripInSeries(
         notRehearsal(trips),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   return next ?? null;
 }
@@ -90,7 +90,7 @@ export async function publicRunOf(
         notRehearsal(trips),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   return {
     intervalWeeks: current.intervalWeeks,

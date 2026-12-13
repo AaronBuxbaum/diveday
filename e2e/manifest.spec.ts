@@ -16,6 +16,8 @@ import {
 } from "./helpers";
 import { IDENTITY_ROUTE, rewriteSavedOfflineRecord, savedOfflineRecordFor } from "./visual-harness";
 
+const SIT_OUT_NOTE = "Guest asked to sit out before departure.";
+
 const staff = staffTranslator("en-US");
 
 signedInAsOwner();
@@ -134,15 +136,10 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
   await openDeckDetails(page);
   priyaRow = await manifestRow(page, "Priya Sharma");
   await openManifestPerson(priyaRow);
-  await page
-    .getByRole("dialog")
-    .getByLabel("Add a note only staff can see")
-    .fill("Guest asked to sit out before departure.");
+  await page.getByRole("dialog").getByLabel("Add a note only staff can see").fill(SIT_OUT_NOTE);
   const manifestUrl = page.url();
   await page.getByRole("dialog").getByRole("button", { name: "Add private note" }).click();
-  await expect(
-    page.getByRole("dialog").getByText("Guest asked to sit out before departure."),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(SIT_OUT_NOTE)).toBeVisible();
   await expect(page).toHaveURL(manifestUrl);
   await page
     .getByRole("dialog")

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A review by a receipt agent is a file, not a claim: `.agent-out/reviews/<head>/<agent>.md`, its
 // header naming the agent, the reviewed commit and the verdict, its body the report in the shape
-// docs/agents/review-rubric.md sets. The SubagentStop hook (`save-review-receipt.mjs`) writes it;
+// docs/agents/review-rubric.md sets. The SubagentStop hook (`save-review-receipt.mjs`) or `save` writes it;
 // `check-pr-body.mjs` accepts a "launched" line only with one; `post` copies it to the pull request
 // so CI and the owner read the same file.
 //
@@ -139,8 +139,25 @@ export function receiptProblems(receipt) {
   return problems;
 }
 
-/** The receipts saved under `dir`, each `{ source, text }`. */
-export function localReceipts(dir = RECEIPTS_DIR) {
+export function worktreeReceiptDirs(
+  cwd = process.cwd(),
+  listWorktrees = () =>
+    runBounded("git", ["worktree", "list", "--porcelain"], {
+      cwd,
+      encoding: "utf8",
+      timeoutMs: SUBPROCESS_TIMEOUTS.git,
+    }).stdout,
+) {
+  const worktrees = String(listWorktrees() ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => line.slice("worktree ".length));
+  return [...new Set([path.resolve(cwd), ...worktrees])].map((root) =>
+    path.join(root, RECEIPTS_DIR),
+  );
+}
+
+function receiptsUnder(dir) {
   if (!existsSync(dir)) return [];
   const found = [];
   for (const head of readdirSync(dir)) {
@@ -154,6 +171,11 @@ export function localReceipts(dir = RECEIPTS_DIR) {
     }
   }
   return found;
+}
+
+/** The receipts saved under each of `dirs` (every worktree of this clone), each `{ source, text }`. */
+export function localReceipts(dirs = worktreeReceiptDirs()) {
+  return [dirs].flat().flatMap(receiptsUnder);
 }
 
 /** The receipts posted as comments on pull request `pr`. */

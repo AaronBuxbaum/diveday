@@ -21,6 +21,7 @@ const MESSAGE: InboxMessageRow["message"] = {
   subject: "Re: Your Saturday departure",
   body: "Could I switch to the afternoon boat on Saturday?",
   mediaCount: 0,
+  threadSeq: 1,
   receivedAt: new Date("2026-07-21T13:30:00.000Z"),
   answeredAt: null,
   providerMessageId: "ses-1",

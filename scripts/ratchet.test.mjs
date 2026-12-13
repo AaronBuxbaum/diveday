@@ -160,12 +160,12 @@ describe("bankCounts", () => {
   });
 
   it("names the script that banks the section in its --absorb hint", async () => {
-    // The function-length section is banked by check-page-length.mjs, so a
+    // The file-length section is banked by check-page-length.mjs, so a
     // hint spelled from the guard name sent sessions to a script that does not
     // exist (issue #2355).
-    const root = await repo({ "function-length": { "//": "note", "src/a.ts": 1 } });
+    const root = await repo({ "file-length": { "//": "note", "src/a.ts": 1 } });
     const code = await bank(root, {
-      guard: "function-length",
+      guard: "file-length",
       script: "check-page-length",
       counts: { "src/a.ts": 2 },
       allowed: { "src/a.ts": 1 },

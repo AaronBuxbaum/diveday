@@ -743,7 +743,8 @@ export async function issuePartySeatClaims(
         .select({ materialGeneration: waiverTemplates.materialGeneration })
         .from(waiverTemplates)
         .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
-        .orderBy(desc(waiverTemplates.createdAt))
+        // biome-ignore lint/plugin/timeIdOrder: picks the newest template; nobody is shown a list.
+        .orderBy(desc(waiverTemplates.createdAt), desc(waiverTemplates.id))
         .limit(1)})`,
       leadTripId: partyLead.tripId,
       course: courses,

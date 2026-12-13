@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { projectCheckout, unwiredHooks } from "./agent-doctor.mjs";
 import { inspectState, readState } from "./agent-task-state.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
@@ -49,6 +50,8 @@ export function bootstrap(
     node: process.versions.node,
     requiredNode: readFileSync(path.join(root, ".nvmrc"), "utf8").trim(),
     dependenciesPresent: existsSync(path.join(root, "node_modules")),
+    hooksNotRunning:
+      provider === "claude" ? unwiredHooks(root, projectCheckout(root)) : "no hook runs here",
     taskState: state
       ? {
           ...inspectState(state, head),

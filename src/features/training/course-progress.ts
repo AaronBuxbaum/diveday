@@ -43,7 +43,11 @@ export async function courseProgressByPerson(
         inArray(courseSessionProgress.personId, [...input.personIds]),
       ),
     )
-    .orderBy(asc(courseSessionProgress.doneAt));
+    .orderBy(
+      asc(courseSessionProgress.doneAt),
+      asc(courseSessionProgress.stepTitle),
+      asc(courseSessionProgress.id),
+    );
   for (const row of rows) {
     const steps = progress.get(row.personId) ?? new Map<string, CourseStepDone>();
     steps.set(row.stepTitle, { at: row.at, byName: row.byName });

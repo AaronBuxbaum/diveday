@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   incidentReportAddenda,
   incidentReportPeople,
@@ -248,12 +248,9 @@ describe("a draft, then a filed report", () => {
 
     const [line] = await db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
-        and(
-          eq(activityEventsAllAudiences.tripId, trip.id),
-          eq(activityEventsAllAudiences.code, "incident_report_filed"),
-        ),
+        and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "incident_report_filed")),
       );
     // Who filed it, and nothing about who was hurt.
     expect(line?.params).toEqual({ actor: crew.fullName });
@@ -378,11 +375,11 @@ describe("a draft, then a filed report", () => {
     ]);
     const lines = await db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.tripId, trip.id),
-          eq(activityEventsAllAudiences.code, "incident_report_addendum_added"),
+          eq(activityEvents.tripId, trip.id),
+          eq(activityEvents.code, "incident_report_addendum_added"),
         ),
       );
     expect(lines).toHaveLength(1);
@@ -805,11 +802,11 @@ describe("discarding a draft", () => {
     });
     const trail = await d.db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.tripId, d.f.trip.id),
-          eq(activityEventsAllAudiences.code, "incident_draft_discarded"),
+          eq(activityEvents.tripId, d.f.trip.id),
+          eq(activityEvents.code, "incident_draft_discarded"),
         ),
       );
     expect(trail).toHaveLength(1);
@@ -924,10 +921,7 @@ describe("a legal hold", () => {
     ).toBe(true);
     await setIncidentLegalHold(r.db, { ...r.base(r.f.owner.id), held: false });
     const codes = (
-      await r.db
-        .select()
-        .from(activityEventsAllAudiences)
-        .where(eq(activityEventsAllAudiences.tripId, r.f.trip.id))
+      await r.db.select().from(activityEvents).where(eq(activityEvents.tripId, r.f.trip.id))
     ).map((event) => event.code);
     expect(codes.filter((code) => code === "incident_legal_hold_set")).toHaveLength(1);
     expect(codes.filter((code) => code === "incident_legal_hold_released")).toHaveLength(1);

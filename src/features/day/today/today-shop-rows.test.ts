@@ -357,6 +357,7 @@ describe("ops alerts on the queue (task 157)", () => {
       .select()
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
       .limit(1);
     if (!customer) throw new Error("seeded person missing");
     const [order] = await db

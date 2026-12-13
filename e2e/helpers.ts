@@ -6,6 +6,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { E2E_FROZEN_CLOCK, E2E_STRIPE_TEST_WEBHOOK_SECRET } from "./servers";
 
+const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
+
 // Better Auth sign-out revokes a database session. The staff storage-state
 // fixture caches one session per worker/role for speed, so a test that signs
 // out must invalidate that cache before the next test tries to reuse it. This
@@ -1472,9 +1474,7 @@ export async function scheduleCrewedOpenWaterSession(
   await openTripAbout(page);
   // The refusal line is server-rendered, so seeing it says the Details tab
   // has painted; the picker is controlled, so a pick before hydration no-ops.
-  await expect(
-    page.getByText("cannot take bookings until one assigned crew member has the instructor role"),
-  ).toBeVisible();
+  await expect(page.getByText(courseNeedsInstructorCopy)).toBeVisible();
   await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
   await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
   await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();

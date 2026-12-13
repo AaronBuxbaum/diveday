@@ -226,7 +226,10 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     await page.getByRole("button", { name: /^Check all \d+ cards with their agencies$/ }).click();
 
     await expect(
-      page.getByText(`Stopped at ${name}: sign in to the PADI Pros’ Site first.`, { exact: false }),
+      page.getByText(
+        staffTranslator("en-US")("trips.roster.agencyCheckAll.stoppedSignedOut", { name }),
+        { exact: false },
+      ),
     ).toBeVisible({
       timeout: 20_000,
     });

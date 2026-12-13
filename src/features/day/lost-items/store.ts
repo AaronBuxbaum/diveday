@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   count,
   desc,
   eq,
@@ -299,7 +300,7 @@ export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: 
     .from(lostItems)
     .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.tripId, tripId)))
-    .orderBy(desc(lostItems.createdAt));
+    .orderBy(desc(lostItems.createdAt), asc(lostItems.description), asc(lostItems.id));
 }
 
 /** The shop's open items across every departure, newest first. */
@@ -310,7 +311,7 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
     .innerJoin(trips, eq(trips.id, lostItems.tripId))
     .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.status, "open")))
-    .orderBy(desc(lostItems.createdAt))
+    .orderBy(desc(lostItems.createdAt), asc(lostItems.description), asc(lostItems.id))
     .limit(200);
 }
 

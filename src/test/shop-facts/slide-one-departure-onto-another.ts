@@ -55,7 +55,7 @@ export async function slideOneDepartureOntoAnother(
         gte(trips.startsAt, new Date(now.getTime() + HOUR_MS)),
       ),
     )
-    .orderBy(trips.startsAt);
+    .orderBy(trips.startsAt, trips.title, trips.id);
 
   type Departure = { id: string; title: string; startsAt: Date; endsAt: Date; crew: Set<string> };
   const byTrip = new Map<string, Departure>();

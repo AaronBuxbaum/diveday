@@ -41,7 +41,6 @@ import {
   localReceipts,
   postedReceipts,
   RECEIPT_AGENTS,
-  RECEIPTS_DIR,
   receiptsFor,
 } from "./review-receipt.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
@@ -380,7 +379,7 @@ export function receiptLineProblems(section, receipts, onBranch, isOlder) {
     if (accepted.length > 0) continue;
     const why = setAside.length > 0 ? ` Set aside: ${setAside.join(" | ")}.` : "";
     problems.push(
-      `The "## Reviews launched" section says \`${agent}\` was launched, and no receipt of that review reaches this check.${why} The SubagentStop hook saves the report under ${RECEIPTS_DIR}/<sha>/${agent}.md when it follows docs/agents/review-rubric.md; post it with "node scripts/review-receipt.mjs post --pr <number>".`,
+      `The "## Reviews launched" section says \`${agent}\` was launched, and no receipt of that review reaches this check.${why} Save the reviewer's report to a file and run "node scripts/review-receipt.mjs save --agent ${agent} --head <reviewed sha> --report <file>" (the SubagentStop hook does this only when "pnpm agent:doctor" says the hooks checkout wires it), then "node scripts/review-receipt.mjs post --pr <number>".`,
     );
   }
   return problems;

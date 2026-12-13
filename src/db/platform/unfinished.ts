@@ -333,7 +333,11 @@ const mediaDeletions: KindReader<"media_deletion"> = async (db, shopId, olderTha
     .select()
     .from(mediaDeletionAttempts)
     .where(and(eq(mediaDeletionAttempts.shopId, shopId), unfinishedMediaDeletionWhere(olderThan)))
-    .orderBy(mediaDeletionAttempts.createdAt);
+    .orderBy(
+      mediaDeletionAttempts.createdAt,
+      asc(mediaDeletionAttempts.url),
+      asc(mediaDeletionAttempts.id),
+    );
 
 /**
  * This shop's still-owed erasure obligations, oldest first: the panel in
@@ -355,7 +359,12 @@ const processorErasures: KindReader<"processor_erasure"> = async (db, shopId) =>
         ),
       ),
     )
-    .orderBy(asc(processorErasureObligations.createdAt));
+    .orderBy(
+      asc(processorErasureObligations.createdAt),
+      asc(processorErasureObligations.target),
+      asc(processorErasureObligations.externalId),
+      asc(processorErasureObligations.id),
+    );
 
 /** How many owed refunds one read returns. A panel, not a ledger. */
 const OWED_REFUND_LIMIT = 50;
@@ -610,7 +619,11 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
         sql`${targetRefunded} < ${stripeRefundFailures.owedUntilRefundedCents}`,
       ),
     )
-    .orderBy(asc(stripeRefundFailures.failedAt))
+    .orderBy(
+      asc(stripeRefundFailures.failedAt),
+      asc(stripeRefundFailures.amountCents),
+      asc(stripeRefundFailures.id),
+    )
     .limit(options.limit ?? QUEUE_LIMIT);
   if (rows.length === 0) return [];
 
@@ -646,7 +659,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
               inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
             ),
           )
-          .orderBy(asc(bookings.createdAt))
+          .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id))
       : [],
     seatIds.length
       ? db

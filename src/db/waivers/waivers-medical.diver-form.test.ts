@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   mediaDeletionAttempts,
   peopleWithRemoved,
@@ -293,11 +293,11 @@ describe("the doctor's form a diver sends", () => {
   async function trail(db: Awaited<ReturnType<typeof waiverContext>>["db"], code: string) {
     return db
       .select({
-        actor: activityEventsAllAudiences.actorPersonId,
-        subject: activityEventsAllAudiences.subjectPersonId,
+        actor: activityEvents.actorPersonId,
+        subject: activityEvents.subjectPersonId,
       })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.code, code));
+      .from(activityEvents)
+      .where(eq(activityEvents.code, code));
   }
 
   it("becomes the evaluation only for a staffer who opened it and typed the physician", async () => {
@@ -450,9 +450,7 @@ describe("the doctor's form a diver sends", () => {
       ]);
       await setAside(db, record.id);
       await db.delete(mediaDeletionAttempts);
-      await db
-        .delete(activityEventsAllAudiences)
-        .where(eq(activityEventsAllAudiences.code, "medical_diver_form_not_used"));
+      await db.delete(activityEvents).where(eq(activityEvents.code, "medical_diver_form_not_used"));
     }
   });
 

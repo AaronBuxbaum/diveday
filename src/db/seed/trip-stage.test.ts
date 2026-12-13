@@ -4,7 +4,7 @@ import { peopleWithRemoved, tripAssignments, tripStageEvents, tripsWithDeleted }
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 import { demoStageTaps } from "./trip-stage";
 
 /**

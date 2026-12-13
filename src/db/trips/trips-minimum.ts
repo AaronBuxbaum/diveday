@@ -138,7 +138,7 @@ export async function listDeparturesAwaitingMinimumDecision(
     )
     // Oldest deadline first, so a capped pass always clears the departures
     // whose divers have been waiting longest for an answer.
-    .orderBy(asc(tripsWithDeleted.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(limit + 1);
 
   return rows.flatMap((row) => {

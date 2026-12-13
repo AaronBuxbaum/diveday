@@ -31,7 +31,7 @@ import {
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 const ctx = fileScopedShopContext({ history: true });
 const historyDescription = "Sailed. Kept in the log for the shop's monthly numbers.";

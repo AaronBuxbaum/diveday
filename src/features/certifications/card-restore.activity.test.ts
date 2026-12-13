@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createCertification, deleteCertification } from "@/db/boarding/readiness";
-import { activityEventsAllAudiences } from "@/db/schema/index";
+import { activityEvents } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { restoreCard } from "./card-restore";
@@ -27,14 +27,14 @@ it("leaves a card-restored line on the diver's record naming who brought it back
   const lines = () =>
     db
       .select({
-        actor: activityEventsAllAudiences.actorPersonId,
-        params: activityEventsAllAudiences.params,
+        actor: activityEvents.actorPersonId,
+        params: activityEvents.params,
       })
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.subjectPersonId, rosterEntry.person.id),
-          eq(activityEventsAllAudiences.code, "card_restored"),
+          eq(activityEvents.subjectPersonId, rosterEntry.person.id),
+          eq(activityEvents.code, "card_restored"),
         ),
       );
   expect(await lines()).toEqual([]);

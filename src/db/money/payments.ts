@@ -1,4 +1,4 @@
-import { and, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, getViewSelectedFields, inArray, or } from "drizzle-orm";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
@@ -543,7 +543,7 @@ export async function listPersonBookingPayments(db: DbExecutor, shopId: string, 
         eq(bookings.personId, personId),
       ),
     )
-    .orderBy(tripsWithDeleted.startsAt);
+    .orderBy(tripsWithDeleted.startsAt, asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 }
 
 export type PaymentEntrySeed = {

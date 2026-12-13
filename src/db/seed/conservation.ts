@@ -62,11 +62,11 @@ const HISTORY = [
 
 /** Recorded cleanups on returned departures; no readiness or boarding rows change. */
 export async function seedConservation(db: DbExecutor, shopId: string, recorderId: string) {
-  const [existing] = await db
-    .select({ id: tripConservation.id })
-    .from(tripConservation)
-    .where(and(eq(tripConservation.shopId, shopId), isNull(tripConservation.deletedAt)))
-    .limit(1);
+  const existing =
+    (await db.$count(
+      tripConservation,
+      and(eq(tripConservation.shopId, shopId), isNull(tripConservation.deletedAt)),
+    )) > 0;
   if (existing) return;
   const past = await db
     .select({ id: trips.id, endsAt: trips.endsAt })

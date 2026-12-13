@@ -32,8 +32,8 @@ Scrutinize, in order of severity:
 4. **Copy** — terms divers and staff actually use, per the glossary. "DSD certification" is the
    kind of error that costs credibility.
 
-Report in the shape of `docs/agents/review-rubric.md`, findings ordered by severity, each marked
-"unsafe/incorrect" or "unrealistic but harmless" and saying why it is wrong at a real dock. Prove a
+Report in the shape of `docs/agents/review-rubric.md`, findings ordered by severity, each saying
+why it is wrong at a real dock. Prove a
 finding by writing the diver, booking, trip or manifest state as a new `*.review.test.ts` beside the
 code and running it with `pnpm test <file>`; leave the file in place. Style is out of scope.
 

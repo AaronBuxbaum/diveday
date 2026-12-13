@@ -541,7 +541,8 @@ export async function liveShopCapability(
         unrevokedAndUnexpired(input.now ?? nowDate()),
       ),
     )
-    .orderBy(desc(capabilities.issuedAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the one newest capability; nobody is shown a list.
+    .orderBy(desc(capabilities.issuedAt), desc(capabilities.id))
     .limit(1);
   return row ?? null;
 }

@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/db/` and `drizzle/`
 
-[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#db) is generated; the reasoning, incidents and the longer form of every row are in
+[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#db) is generated; the reasoning and incidents no refusal message carries are in
 [docs/agents/repo-checks/rules-db.md](../../docs/agents/repo-checks/rules-db.md).
 
 ## Where things are
@@ -59,10 +59,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 - **Change the schema through the schema-change skill**: `pnpm db:generate --name`, then before
   you push run the four coverage guards by path (the **verify** skill's checklist, step 3). `drizzle/`
   is generated (settings deny editing it). Its first folder is the baseline (ADR 20261121-one-baseline-migration).
-- **A column that defaults to now uses `appNowTimestamp`** (`src/db/schema/columns.ts`): the
-  database default stays for raw SQL and a Drizzle insert takes the app clock, so a row made under a
-  pinned `DIVEDAY_CLOCK` carries it (held: schemaClock).
-  A test that reads "the latest" calls `advanceClock` (`src/test/clock.ts`) between writes.
+- **A test that reads "the latest" calls `advanceClock`** (`src/test/clock.ts`) between writes.
 - **There is no legacy**: drop what nothing writes, delete code that only tolerates old rows, write
   no backfill or dual-read for pre-pilot data (H-20260815-no-legacy). It does not relax the destructive-migration
   guard (`-- diveday:allow-destructive <rule> <table>.<column>: <why>`) or H-20260730-evidence-retention-period-deletion's retention and
@@ -87,10 +84,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   a `subject` states it, a withheld `crew` row says why; reads by booking id are outside it). A plain `delete` needs no statement in `anonymize.ts`: the registry runs it.
   `person-columns.test.ts` fails with the column's name until it has a row,
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
-  `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people/people.ts`), which writes
-  `people.origin` and the roles: the `personInsert` lint rule.
-  **A reader of `bookings.status` says `seatHeld` or `seatNotCancelled`**, never a hand-typed
-  `ne(..., "cancelled")`: the `seatStatus` lint rule (`scripts/lint-rules/seatStatus.grit`, issue #2758).
+  `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the
   session's shop; personal or medical data, export/import and token flows get a
   `security-reviewer` review.

@@ -39,7 +39,7 @@ describe("the settings pane", () => {
   it("finds the hub's main and every sub-page's page and skeleton", () => {
     const files = new Set(MAINS.map(({ file }) => file));
     for (const file of [
-      "SettingsPage.tsx",
+      "page-body.tsx",
       "loading.tsx",
       "team/page-body.tsx",
       "embed/page-body.tsx",

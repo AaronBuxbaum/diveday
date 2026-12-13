@@ -18,8 +18,8 @@ async function repo(guards, scripts) {
 }
 
 describe("ratchetScripts", () => {
-  it("runs each guard's own --write once, and function-length through page-length", async () => {
-    const root = await repo(["function-length", "page-length", "voice"], ["page-length", "voice"]);
+  it("runs each guard's own --write once, and file-length through page-length", async () => {
+    const root = await repo(["file-length", "page-length", "voice"], ["page-length", "voice"]);
     expect(ratchetScripts(root)).toEqual([
       "scripts/check-page-length.mjs",
       "scripts/check-voice.mjs",

@@ -1,12 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  activityEventsAllAudiences,
-  bookings,
-  peopleWithRemoved,
-  reviewReplies,
-} from "@/db/schema/index";
+import { activityEvents, bookings, peopleWithRemoved, reviewReplies } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
@@ -146,14 +141,9 @@ describe("writeReviewReply", () => {
     await writeReviewReply(db, { shopId: shop.id, reviewId, personId: ownerId, body: "Two." });
     await deleteReviewReply(db, { shopId: shop.id, reviewId, personId: ownerId });
     const lines = await db
-      .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-      .from(activityEventsAllAudiences)
-      .where(
-        and(
-          eq(activityEventsAllAudiences.shopId, shop.id),
-          eq(activityEventsAllAudiences.actorPersonId, ownerId),
-        ),
-      );
+      .select({ code: activityEvents.code, params: activityEvents.params })
+      .from(activityEvents)
+      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.actorPersonId, ownerId)));
     const codes = lines.map((line) => line.code);
     expect(codes).toEqual(
       expect.arrayContaining(["review_replied", "review_reply_edited", "review_reply_deleted"]),

@@ -4,12 +4,7 @@ import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
-import {
-  activityEventsAllAudiences,
-  bookingCapabilities,
-  capabilities,
-  waiverRecords,
-} from "@/db/schema";
+import { activityEvents, bookingCapabilities, capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
@@ -330,9 +325,9 @@ describe("the signing doors", () => {
     );
     expect(await linkUsedAt(link.token)).toBeNull();
     const lines = await db
-      .select({ code: activityEventsAllAudiences.code })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.code, "waiver_answers_after_signing"));
+      .select({ code: activityEvents.code })
+      .from(activityEvents)
+      .where(eq(activityEvents.code, "waiver_answers_after_signing"));
     expect(lines).toHaveLength(1);
   });
 

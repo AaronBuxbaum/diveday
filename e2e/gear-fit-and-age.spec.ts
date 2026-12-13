@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -16,6 +17,9 @@ import {
   tripPathByTitle,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const fitChangeRestrictedCopy = staffTranslator("en-US")("divers.rentalFit.changeRestricted");
+const notAuthorizedFitCopy = staffTranslator("en-US")("divers.notices.notAuthorizedFit");
 
 const SHOP = DEMO_SHOP_SLUG;
 
@@ -173,7 +177,7 @@ test.describe("deck crew", () => {
     await goToDiver(page, DIVER_WITH_UNFLAGGED_FIT);
     await openCantFillASize(page);
     await expect(page.getByRole("button", { name: "Save rental fit" })).toHaveCount(0);
-    await expect(page.getByText("limited to owners, managers, instructors, and")).toBeVisible();
+    await expect(page.getByText(fitChangeRestrictedCopy)).toBeVisible();
     await expect(page.getByRole("button", { name: "Flag for staff fit" })).toBeEnabled();
 
     // The already-flagged diver: clearing asserts "we can pack their stated
@@ -237,7 +241,7 @@ test.describe("deck crew", () => {
       page
         .getByRole("alert")
         .filter({ hasText: "Changing a diver’s stated rental fit is limited to" }),
-    ).toContainText("Changing a diver’s stated rental fit is limited to");
+    ).toContainText(notAuthorizedFitCopy);
     await expect(flaggedHeading).toBeVisible();
   });
 });

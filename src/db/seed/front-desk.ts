@@ -122,8 +122,7 @@ export async function seedFrontDeskLists(
             eq(personRoles.role, "captain"),
             eq(peopleWithRemoved.fullName, CAPTAIN_NAME),
           ),
-        )
-        .limit(1);
+        );
       if (recorder) {
         await seedRollCallEvidence(
           db,

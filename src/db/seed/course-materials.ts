@@ -58,8 +58,7 @@ export async function seedCourseMaterials(
   const [advanced] = await db
     .select({ id: courses.id })
     .from(courses)
-    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Advanced Open Water Diver")))
-    .limit(1);
+    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Advanced Open Water Diver")));
   if (!advanced) return;
   const [student] = await db
     .select({ id: bookings.id })

@@ -125,8 +125,7 @@ export async function seedWeeklyRun(
   const [boat] = await db
     .select({ id: boats.id })
     .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")))
-    .limit(1);
+    .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")));
   const sites = new Map(
     (
       await db
@@ -271,8 +270,7 @@ export async function seedWeeklyRun(
         eq(tripsWithDeleted.seriesId, series.id),
         eq(tripsWithDeleted.seriesOccurrenceDate, closed),
       ),
-    )
-    .limit(1);
+    );
   for (const tripId of new Set([...calledOff, ...(survey ? [survey.id] : [])])) {
     const outcome = await deleteTrip(app, shopId, tripId);
     if (!outcome.ok) throw new Error(`seed: a Saturday the run skips stayed (${outcome.reason})`);

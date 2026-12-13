@@ -18,6 +18,7 @@ describe("readDayLoadOut (in-memory PGlite)", () => {
       .select({ startsAt: tripsWithDeleted.startsAt })
       .from(tripsWithDeleted)
       .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.status, "scheduled")))
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id)
       .limit(1);
     if (!first) throw new Error("demo trip missing");
     const now = new Date(nowMs());

@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   authProviderAccounts,
   authVerifications,
   bookings,
@@ -397,7 +397,7 @@ describe("deleteDemoShopCascade", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
-    await db.insert(activityEventsAllAudiences).values({
+    await db.insert(activityEvents).values({
       shopId: shop.id,
       actorPersonId: person.id,
       code: "seat_added",
@@ -409,12 +409,7 @@ describe("deleteDemoShopCascade", () => {
 
     expect(await findShop(db, slug)).toBeUndefined();
     expect(
-      (
-        await db
-          .select()
-          .from(activityEventsAllAudiences)
-          .where(eq(activityEventsAllAudiences.shopId, shop.id))
-      ).length,
+      (await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id))).length,
     ).toBe(0);
   });
 

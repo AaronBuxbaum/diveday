@@ -47,17 +47,15 @@ export async function seedSafetyDrills(db: DbExecutor, shopId: string) {
   const today = calendarDateInTimezone(nowDate(), shop.timezone);
   for (const practice of PRACTICES) {
     const note = `Fictional demo drill. ${practice.note}`;
-    const [existing] = await db
-      .select({ id: safetyDrills.id })
-      .from(safetyDrills)
-      .where(
+    const existing =
+      (await db.$count(
+        safetyDrills,
         and(
           eq(safetyDrills.shopId, shopId),
           eq(safetyDrills.kind, practice.kind),
           eq(safetyDrills.note, note),
         ),
-      )
-      .limit(1);
+      )) > 0;
     if (existing) continue;
     const [drill] = await db
       .insert(safetyDrills)

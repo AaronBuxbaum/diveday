@@ -21,6 +21,10 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const noCertificationClearedCopy = staffTranslator("en-US")(
+  "divers.notices.noCertificationCleared",
+);
+
 const certifiedCopy = staffTranslator("en-US")("trips.notices.certified");
 const cardNumberImplausibleCopy = staffTranslator("en-US")("divers.notices.cardNumberImplausible");
 const selfDeclaredLabelCopy = staffTranslator("en-US")("divers.certifications.selfDeclaredLabel");
@@ -334,9 +338,7 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
   ).toBeVisible();
   await openDiverFileGroup(page, "Certification records");
   await page.getByRole("button", { name: "They didn’t tell us that" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Cleared. This diver’s record no longer says anything about certification",
-  );
+  await expect(page.getByRole("status")).toContainText(noCertificationClearedCopy);
   await expect(page.getByText("Not certified yet — unverified", { exact: true })).toHaveCount(0);
 });
 

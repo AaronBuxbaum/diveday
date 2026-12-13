@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { seatMarks } from "@/db/schema";
 import { bookings, people, trips } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
-import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -94,8 +94,7 @@ export async function leaveASeatUncounted(
   const [trip] = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
-    .limit(1);
+    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
   if (!trip) return null;
   const aboard = db
     .select({ personId: bookings.personId })
@@ -122,6 +121,7 @@ export async function leaveASeatUncounted(
     .select({ recorderId: seatMarks.recordedByPersonId })
     .from(seatMarks)
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, trip.id)))
+    .orderBy(seatMarks.recordedByPersonId)
     .limit(1);
   // Through the desk before the boat left: the arrival trail, never a seat
   // status. Only when someone on this boat's record can have

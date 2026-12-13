@@ -105,7 +105,9 @@ test.describe("a standing crew clash", () => {
     // The Move panel does say so — which is the whole of what the shop used to
     // be told, and it is about to close.
     await expect(
-      page.getByText(`Marcus Webb is already scheduled on ${drift} at that time.`),
+      page.getByText(
+        staffCopy("schedule.builder.impactCrewClash", { name: "Marcus Webb", departure: drift }),
+      ),
     ).toBeVisible();
     // And the hull, above the crew: one boat cannot be on both.
     await expect(page.getByText(`${HULL} is already out on ${drift} at that time.`)).toBeVisible();

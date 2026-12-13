@@ -25,8 +25,7 @@ export async function seedShopPick(db: DbExecutor, shopId: string): Promise<void
         eq(courses.title, PICKED_COURSE_TITLE),
         eq(courses.isActive, true),
       ),
-    )
-    .limit(1);
+    );
   if (!course) return;
   await db
     .update(shops)

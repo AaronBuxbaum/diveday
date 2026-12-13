@@ -8,7 +8,7 @@ import {
   recordTripActivity,
 } from "@/db/platform/operations";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   orderLineItems,
   orders,
@@ -315,12 +315,12 @@ describe("getDisputeSheet", () => {
     const seat = await paidSeat();
     const lines = () =>
       seat.db
-        .select({ code: activityEventsAllAudiences.code })
-        .from(activityEventsAllAudiences)
+        .select({ code: activityEvents.code })
+        .from(activityEvents)
         .where(
           and(
-            eq(activityEventsAllAudiences.subjectPersonId, seat.entry.person.id),
-            eq(activityEventsAllAudiences.code, "dispute_sheet_printed"),
+            eq(activityEvents.subjectPersonId, seat.entry.person.id),
+            eq(activityEvents.code, "dispute_sheet_printed"),
           ),
         );
     expect(

@@ -51,6 +51,7 @@ async function aCourseSlug(): Promise<string> {
     .select({ slug: courses.slug })
     .from(courses)
     .where(eq(courses.shopId, ctx.shop.id))
+    .orderBy(courses.title, courses.id)
     .limit(1);
   if (!course) throw new Error("seed: the demo shop has no courses");
   return course.slug;
@@ -61,6 +62,7 @@ async function aSiteSlug(): Promise<string> {
     .select({ slug: diveSites.slug })
     .from(diveSites)
     .where(eq(diveSites.shopId, ctx.shop.id))
+    .orderBy(diveSites.name, diveSites.id)
     .limit(1);
   if (!site) throw new Error("seed: the demo shop has no dive sites");
   return site.slug;

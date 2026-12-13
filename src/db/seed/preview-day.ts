@@ -123,8 +123,7 @@ async function previewDressFor(db: DbExecutor, shopId: string) {
   const [preview] = await db
     .select({ departureTimes: demoPreviews.departureTimes, boatNames: demoPreviews.boatNames })
     .from(demoPreviews)
-    .where(eq(demoPreviews.demoShopId, shopId))
-    .limit(1);
+    .where(eq(demoPreviews.demoShopId, shopId));
   return preview ?? null;
 }
 
@@ -196,8 +195,7 @@ export async function dressPreviewShop(
   const [shop] = await db
     .select({ timezone: shops.timezone })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop) return;
   const upcoming = await db
     .select({

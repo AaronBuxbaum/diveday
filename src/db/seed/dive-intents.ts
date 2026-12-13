@@ -60,8 +60,7 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
         eq(tripsWithDeleted.title, REEF_TRIP_TITLE),
         eq(tripsWithDeleted.startsAt, demoTodayDepartureStart()),
       ),
-    )
-    .limit(1);
+    );
   if (!reef) return;
 
   // Serial, never `Promise.all`: a drizzle transaction is one checked-out
@@ -70,8 +69,7 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
     const [person] = await db
       .select({ id: peopleWithRemoved.id })
       .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)))
-      .limit(1);
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)));
     if (!person) continue;
     await db
       .update(bookings)

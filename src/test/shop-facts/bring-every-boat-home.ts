@@ -492,8 +492,9 @@ async function returnOneUnitFitAdjusted(
   const [fit] = await db
     .select()
     .from(rentalFitProfiles)
-    .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, seat.personId)))
-    .limit(1);
+    .where(
+      and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, seat.personId)),
+    );
   const swapped = units.find((unit) => {
     const kind = sizedRentalKindOfGearKind(unit.kind);
     if (!kind || !unit.size) return false;
@@ -566,8 +567,7 @@ async function moveOneDiveOffPlan(
         eq(executedDives.tripId, trip.id),
         eq(executedDives.diveNumber, planned.diveNumber),
       ),
-    )
-    .limit(1);
+    );
   if (existing.length > 0) {
     await db
       .update(executedDives)

@@ -467,7 +467,8 @@ async function recordLevel(
     )
     // Deterministic, so "their own earlier statement" is the oldest one every
     // time rather than whatever the planner happened to return first.
-    .orderBy(asc(cards.createdAt));
+    // biome-ignore lint/plugin/timeIdOrder: only the oldest statement is read; nobody is shown this order.
+    .orderBy(asc(cards.createdAt), asc(cards.id));
 
   // The anti-displacement rule, stated with the shared predicate rather than
   // re-derived. `selfDeclaredAt !== null` was the bug: a card the diver
@@ -787,7 +788,8 @@ async function recordNitrox(
         isNull(cards.deletedAt),
       ),
     )
-    .orderBy(asc(cards.createdAt));
+    // biome-ignore lint/plugin/timeIdOrder: only the oldest statement is read; nobody is shown this order.
+    .orderBy(asc(cards.createdAt), asc(cards.id));
 
   // The same one-line bug as the level twin, and the same fix. It costs less
   // here — a nitrox row has no level to escalate — but it still let an

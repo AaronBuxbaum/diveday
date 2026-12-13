@@ -108,9 +108,11 @@ function formRequirement(form: Record<string, string>): Requirement {
   const specialties = (word(form, "specialty", 200) ?? "").split(",").filter(Boolean);
   return parseRequirement({
     minimumCertificationLevel:
-      level && level in CERTIFICATION_LEVEL_KEYS ? (level as CertificationLevel) : null,
-    requiredSpecialties: specialties.filter(
-      (value): value is DiveSpecialty => value in SPECIALTY_KEYS,
+      level && Object.hasOwn(CERTIFICATION_LEVEL_KEYS, level)
+        ? (level as CertificationLevel)
+        : null,
+    requiredSpecialties: specialties.filter((value): value is DiveSpecialty =>
+      Object.hasOwn(SPECIALTY_KEYS, value),
     ),
     requiresNitrox: Boolean(form.requiresNitrox),
   });

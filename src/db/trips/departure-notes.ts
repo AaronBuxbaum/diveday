@@ -116,7 +116,7 @@ export async function lastDayStartsAt(db: DbExecutor, trip: ShopTrip): Promise<D
     .select({ startsAt: tripScheduleDays.startsAt })
     .from(tripScheduleDays)
     .where(onShopTrip(tripScheduleDays.tripId, trip))
-    .orderBy(desc(tripScheduleDays.startsAt))
+    .orderBy(desc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber))
     .limit(1);
   return day?.startsAt ?? null;
 }
@@ -136,7 +136,7 @@ async function dayStillToComeStartsAt(
     .select({ startsAt: tripScheduleDays.startsAt })
     .from(tripScheduleDays)
     .where(and(eq(tripScheduleDays.tripId, tripId), gt(tripScheduleDays.endsAt, now)))
-    .orderBy(asc(tripScheduleDays.startsAt))
+    .orderBy(asc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber))
     .limit(1);
   return day?.startsAt ?? null;
 }
@@ -392,5 +392,5 @@ export async function listDepartureNotes(db: DbExecutor, shopId: string, tripId:
       eq(peopleWithRemoved.id, departureNotes.sentByPersonId),
     )
     .where(and(eq(departureNotes.shopId, shopId), eq(departureNotes.tripId, tripId)))
-    .orderBy(asc(departureNotes.sentAt));
+    .orderBy(asc(departureNotes.sentAt), asc(departureNotes.body), asc(departureNotes.id));
 }

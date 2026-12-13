@@ -177,7 +177,7 @@ async function cancellableBookings(
         or(isNull(bookings.contactTypedByLeadAt), isNotNull(bookings.claimedAt)),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(MAX_CANDIDATE_BOOKINGS);
   const open: CandidateBooking[] = [];
   for (const row of rows) {
@@ -253,7 +253,7 @@ async function cancelPending(
         ne(inboundMessages.id, message.id),
       ),
     )
-    .orderBy(desc(inboundMessages.receivedAt))
+    .orderBy(desc(inboundMessages.receivedAt), desc(inboundMessages.threadSeq))
     .limit(1);
   return Boolean(row);
 }

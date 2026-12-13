@@ -1,0 +1,80 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "09778912-4c99-4ef0-b65a-2a84b390ad21",
+  "prevIds": [
+    "31f2c326-21e4-4d5c-95ee-cc463671339f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity_events"
+      ],
+      "writes": [
+        "s|ck|public.activity_events.activity_events_desk_is_staff",
+        "n|ck|public.activity_events.activity_events_desk_is_staff",
+        "e|ck|public.activity_events.activity_events_desk_is_staff",
+        "n|con|public.activity_events.activity_events_desk_is_staff"
+      ],
+      "reads": [
+        "n|tbl|public.activity_events",
+        "n|sch|public",
+        "e|col|public.activity_events.code",
+        "e|col|public.activity_events.audience"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_events",
+        "audience"
+      ],
+      "writes": [
+        "s|col|public.activity_events.audience",
+        "n|col|public.activity_events.audience",
+        "e|col|public.activity_events.audience"
+      ],
+      "reads": [
+        "n|tbl|public.activity_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "activity_audience"
+      ],
+      "writes": [
+        "s|enum|public.activity_audience",
+        "n|enum|public.activity_audience",
+        "e|enum|public.activity_audience",
+        "n|type|public.activity_audience"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"activity_audience\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"activity_events\",\"audience\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"activity_events\",\"activity_events_desk_is_staff\"]"
+    }
+  ]
+}

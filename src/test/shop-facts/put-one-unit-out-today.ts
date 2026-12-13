@@ -24,8 +24,7 @@ export async function putOneUnitOutToday(
   const [unit] = await db
     .select({ id: gearItems.id })
     .from(gearItems)
-    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "Reg #1")))
-    .limit(1);
+    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "Reg #1")));
   if (!unit) return;
   await db
     .update(gearReservations)

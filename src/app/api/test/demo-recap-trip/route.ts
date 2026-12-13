@@ -32,8 +32,7 @@ export const GET = defineTestRoute(async (request) => {
         eq(bookings.shopId, shop.id),
         eq(tripsWithDeleted.shopId, shop.id),
       ),
-    )
-    .limit(1);
+    );
   if (!booking) return NextResponse.json({ error: "booking_not_found" }, { status: 404 });
 
   return NextResponse.json({ tripId: booking.tripId });

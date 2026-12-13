@@ -1,3 +1,4 @@
+import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
@@ -59,7 +60,7 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
   // on the water, … reserve your seat" filler left the page with the
   // recomposition; it survives as the metadata description and nowhere else.
   await expect(page.getByText(/reserve your seat/i)).toHaveCount(0);
-  await expect(page.getByText("Small-boat reef and wreck diving out of Key Largo.")).toBeVisible();
+  await expect(page.getByText(DEMO_SHOP_BRAND.tagline)).toBeVisible();
 
   // The month rail names the month in view and steps the list a month at a
   // time — what the old full month grid did for a diver, in one quiet row.

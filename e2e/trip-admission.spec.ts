@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
 import {
   addDiverFormPath,
@@ -12,6 +13,26 @@ import {
   rosterRow,
   seededTripId,
 } from "./helpers";
+
+const advancedRequirementCopy = diverTranslator("en-US")("trip.requirementNote", {
+  list: diverTranslator("en-US")("trip.requirementLevel", { level: "Advanced Open Water" }),
+});
+const levelRefusalCopy = staffTranslator("en-US")("shared.tripAdmission.level", {
+  level: "Advanced Open Water",
+  held: "Open Water",
+});
+const deepCardRefusalCopy = staffTranslator("en-US")("shared.tripAdmission.cards", {
+  count: 1,
+  list: "Deep",
+});
+const diverTripPrerequisiteCopy = staffTranslator("en-US")("trips.notices.diverTripPrerequisite");
+const oneDiverBlockedCopy = staffTranslator("en-US")("trips.notices.requirementsBlockingCount", {
+  count: 1,
+});
+const spanish = diverTranslator("es-ES");
+const spanishRequirementCopy = spanish("trip.requirementNote", {
+  list: spanish("trip.requirementLevel", { level: "Open Water" }),
+});
 
 /**
  * **The boat's own cert gate, at the moment the seat is sold** (DOM-M6, ADR
@@ -77,9 +98,7 @@ test.describe("as owner", () => {
     // property of the trip, so it discloses nothing about any reader — and it
     // is one unboxed line, with no heading over it (ADR
     // 20260827-the-divers-thread, decision 2: "who it's for, one line, no box").
-    const requirement = page.getByText(
-      "This trip is for divers with Advanced Open Water or higher.",
-    );
+    const requirement = page.getByText(advancedRequirementCopy);
     await expect(requirement).toBeVisible();
     // And the way through, beside it: a level is not a refusal (issue #1866).
     await expect(requirement).toContainText("Not yet at that level? Ask the shop.");
@@ -130,9 +149,7 @@ test.describe("as owner", () => {
 
     // The requirement is still disclosed in the form — a property of the
     // trip, and the half a deciding diver needs.
-    await expect(
-      page.getByText("This trip is for divers with Advanced Open Water or higher."),
-    ).toBeVisible();
+    await expect(page.getByText(advancedRequirementCopy)).toBeVisible();
     // And the form asks nothing about anybody's diving.
     await expect(page.locator('select[name^="certificationLevel"]')).toHaveCount(0);
 
@@ -187,9 +204,9 @@ test.describe("as owner", () => {
     await expect(page).toHaveURL(
       /gate=certification_insufficient-advanced_open_water[^&]*\.[\w-]{40,}/,
     );
-    const banner = page.getByText("This charter requires Advanced Open Water.");
+    const banner = page.getByText(levelRefusalCopy);
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText("highest certification on file is Open Water");
+    await expect(banner).toContainText(levelRefusalCopy);
     // A level refusal has no missing card, and pointing a staffer at the
     // certifications form would be pointing them past a safety gate: a
     // hand-entered card lands `pending`, which clears admission next attempt
@@ -228,7 +245,7 @@ test.describe("as owner", () => {
     // effect of not matching the text, the same disambiguation the other two
     // specs use.
     const banner = page.getByRole("alert").filter({ hasText: "certifications on file" });
-    await expect(banner).toContainText("certifications on file don’t reach what this trip");
+    await expect(banner).toContainText(diverTripPrerequisiteCopy);
     await expect(banner).not.toContainText("Deep certification");
     await expect(banner).not.toContainText("charter requires");
   });
@@ -299,7 +316,7 @@ test.describe("as owner", () => {
     // "Add a booking" is the departure's own add band (#2737): its refusal
     // lands back on that boat's Trip page, where the band says why.
     await expect(page).toHaveURL(new RegExp(`/trips/${tripId}(?:\\?|$)`));
-    const banner = page.getByText("This charter requires a Deep certification.");
+    const banner = page.getByText(deepCardRefusalCopy);
     try {
       await expect(banner).toBeVisible();
     } catch (error) {
@@ -421,9 +438,7 @@ test.describe("as owner", () => {
     // diver at the dock. Asserted on the rendered sentence — the trip page's
     // `FlashParams` strips both `notice`, `count`, and `form`.
     const outcome = page.getByRole("alert").filter({ hasText: "Requirements updated." });
-    await expect(outcome).toContainText(
-      "Requirements updated. 1 booked diver no longer meets them",
-    );
+    await expect(outcome).toContainText(oneDiverBlockedCopy);
     // The warning stays associated with the requirements editor in the DOM;
     // the shared timed toast pins it within reach of the viewport.
     const requirements = page.getByRole("group", { name: "Who can book", exact: true });
@@ -467,9 +482,7 @@ test.describe("with Accept-Language: es", () => {
     // unboxed sentence with no heading over it, the shape the English journey
     // above pins (ADR 20260827-the-divers-thread, decision 2); the sentence is
     // the whole of what the bundle has to get right.
-    await expect(
-      page.getByText("Esta salida es para buceadores con Open Water o superior."),
-    ).toBeVisible();
+    await expect(page.getByText(spanishRequirementCopy)).toBeVisible();
 
     // The booking form is a Client Component reading copy through
     // `useTranslations` — these labels only exist if a `DiverIntlProvider` sits

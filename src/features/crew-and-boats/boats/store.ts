@@ -248,7 +248,7 @@ async function upcomingBoatDepartures(
         gt(trips.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   return rows.map((row) => ({
     capacity: row.capacity,
     on: calendarDateInTimezone(row.startsAt, timeZone),

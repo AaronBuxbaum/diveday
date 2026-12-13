@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
-import { activityEventsAllAudiences } from "@/db/schema";
+import { activityEvents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -67,7 +67,6 @@ it("shows the newest fifty refund lines of an order", async () => {
     orderId,
     actorPersonId: owner,
     code: "order_refunded" as const,
-    audience: "staff" as const,
     params: {
       actor: "Owner",
       amountCents: String(amountCents),
@@ -76,8 +75,7 @@ it("shows the newest fifty refund lines of an order", async () => {
       purchaseRefund: "true",
     },
   });
-  for (let n = 1; n <= SHOWN + 1; n++)
-    await db.insert(activityEventsAllAudiences).values(line(order.id, n));
+  for (let n = 1; n <= SHOWN + 1; n++) await db.insert(activityEvents).values(line(order.id, n));
   const history = await purchaseRefundHistory(db, shop.id, order.id);
   expect(history).toHaveLength(SHOWN);
   expect(history[0]?.params).toMatchObject({ amountCents: String(SHOWN + 1) });

@@ -61,7 +61,8 @@ export async function courseMaterialsDoneByPerson(
         lte(trips.startsAt, new Date(input.around.getTime() + WINDOW_MS)),
       ),
     )
-    .orderBy(asc(bookings.courseMaterialsDoneAt));
+    // biome-ignore lint/plugin/timeIdOrder: only the first per person is kept; nobody is shown this order.
+    .orderBy(asc(bookings.courseMaterialsDoneAt), asc(bookings.id));
   for (const row of rows) {
     if (!row.at || !row.byPersonId || done.has(row.personId)) continue;
     done.set(row.personId, { at: row.at, byPersonId: row.byPersonId, byName: row.byName });

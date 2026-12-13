@@ -11,7 +11,10 @@ Every hook keeps three properties:
   much as the refusals.
 - **Every subprocess is bounded** through `scripts/subprocess.mjs`.
 
-Hooks load at session start; a change needs a restart. `pnpm agent:health` lists what is wired.
+A session runs the hooks of the checkout it started in, as they stood at its start: a hook added
+in a worktree runs for nobody until that checkout has it and a new session begins.
+`pnpm agent:doctor`'s "hooks checkout" row names each hook this checkout wires that the session
+does not run. `pnpm check:agents` holds the table below to `.claude/settings.json`, both ways.
 
 ## The events, in the order a session meets them
 
@@ -75,10 +78,6 @@ Silent for a file Biome declines (`drizzle/`, canvases, a deleted file).
 
 Bounded at 20 seconds and silent on a timeout; a database or component test is left to `pnpm test <file>`.
 
-## Formatting is not a commit hook
-
-There is no pre-commit formatter; CI's lint job catches what reaches the index another way.
-
 ## `explain-failure.mjs` — a signpost attached to a known failure
 
 Add a signature when a documented failure has caused a diagnostic spiral twice; keep the answer to
@@ -104,6 +103,7 @@ message.
 
 ## What is deliberately not a hook
 
+- **A pre-commit formatter**: CI's lint job catches what reaches the index another way.
 - **A typecheck after every edit**: too slow; `pnpm typecheck` runs before a commit.
 - **A locale check after editing a bundle**: the pair is edited in sequence; run `pnpm check:locale`
   when both are done.

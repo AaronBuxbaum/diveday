@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
  * its source rather than render it. They pin the page's composition, not the
  * behaviour of what it composes; that lives beside each component.
  */
-const SOURCE = readFileSync(join(__dirname, "page.tsx"), "utf8");
-const BODY = SOURCE.slice(SOURCE.indexOf("export default async function"));
+const SOURCE = readFileSync(join(__dirname, "page-body.tsx"), "utf8");
+const BODY = SOURCE.slice(SOURCE.indexOf("export async function ManageTripPageBody"));
 
 describe("the trip page as The Clock", () => {
   /**

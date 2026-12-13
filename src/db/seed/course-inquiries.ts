@@ -49,8 +49,7 @@ export async function seedCourseInquiries(
   const [regular] = await db
     .select({ id: people.id, email: people.email })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")));
 
   const rows = [
     ...(advancedCourseId && regular?.email

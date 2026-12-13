@@ -2,7 +2,7 @@ import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/platform/searc
 
 export type { SearchResults } from "@/lib/platform/search-results";
 
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearUnitSearchMatch } from "@/db/gear/gear";
 import { personNameMatch, personSearchMatch } from "@/db/people/person-search";
@@ -115,7 +115,12 @@ export async function searchShop(
         )
         // The tie-break: a departure the same distance either side of now reads
         // as the upcoming one first, which is the old idiom kept where it is right.
-        .orderBy(nearestToNow, desc(tripsWithDeleted.startsAt))
+        .orderBy(
+          nearestToNow,
+          desc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        )
         .limit(PER_GROUP),
       db
         .select({ id: diveSites.id, name: diveSites.name })
@@ -146,7 +151,7 @@ export async function searchShop(
             or(personNameMatch(peopleWithRemoved, query), ilike(orders.description, like)),
           ),
         )
-        .orderBy(desc(orders.createdAt))
+        .orderBy(desc(orders.createdAt), asc(orders.description), asc(orders.id))
         .limit(PER_GROUP),
       // The register is opt-in **by presence** (ADR 20260815-minimal-gear-register),
       // so a shop that has never used it simply matches nothing here and the

@@ -1,12 +1,6 @@
 import { and, eq, gte, lt } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import {
-  activityEventsAllAudiences,
-  tripDives,
-  tripScheduleDays,
-  trips,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { activityEvents, tripDives, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -99,11 +93,11 @@ describe("copyLastYearWeekAction", () => {
     expect(copies.map((row) => row.title)).toEqual(["Year-ago wreck"]);
     const lines = await db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.tripId, copies[0]?.id ?? ""),
-          eq(activityEventsAllAudiences.code, "departure_copied"),
+          eq(activityEvents.tripId, copies[0]?.id ?? ""),
+          eq(activityEvents.code, "departure_copied"),
         ),
       );
     expect(lines).toEqual([expect.objectContaining({ actorPersonId: owner })]);

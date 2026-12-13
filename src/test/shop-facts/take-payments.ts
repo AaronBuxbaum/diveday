@@ -166,6 +166,7 @@ export async function openAPackageInvoice(
       and(eq(peopleWithRemoved.id, personRoles.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(eq(personRoles.role, "owner"))
+    .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
     .limit(1);
   if (!owner) throw new FactRefused("not_found", 404);
   const pkg = await createDivePackage(db, {

@@ -622,7 +622,11 @@
       "includes": [
         "src/components/ShopNav.tsx",
         "src/components/ShopSectionNav.tsx",
+        "src/components/ShopIdentityMenu.tsx",
         "src/components/command-palette-props.ts",
+        "src/app/shop/\\[shopSlug\\]/_components/StaffSectionTabs.tsx",
+        "src/app/shop/\\[shopSlug\\]/(inbox-section)/layout.tsx",
+        "src/app/shop/\\[shopSlug\\]/(inbox-section)/InboxTabs.tsx",
         "src/components/search/**/*.ts",
         "src/components/search/**/*.tsx",
         "!**/*.test.ts",
@@ -698,8 +702,24 @@
       }
     },
     {
-      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/staff-notices.ts"
+      ],
       "plugins": ["./scripts/lint-rules/noticeParam.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/staff-notices.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/noticeLookup.grit"]
     },
     {
       "includes": [
@@ -799,7 +819,20 @@
         "!**/*.test.tsx",
         "!src/db/export/index.ts"
       ],
-      "plugins": ["./scripts/lint-rules/timeIdOrder.grit"]
+      "plugins": [
+        "./scripts/lint-rules/timeIdOrder.grit",
+        "./scripts/lint-rules/timeLastOrder.grit"
+      ]
+    },
+    {
+      "includes": [
+        "src/test/shop-facts/**/*.ts",
+        "src/db/seed/**/*.ts",
+        "src/app/api/test/**/*.ts",
+        "e2e/**/*.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/statedPick.grit"]
     },
     {
       "includes": ["scripts/**/*.mjs", "scripts/**/*.ts", "!**/*.test.mjs", "!**/*.test.ts"],

@@ -5,7 +5,7 @@ import { crewShiftCoverage } from "@/features/crew-and-boats/staffing/store";
 import { seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { withDemoCrewEvidence } from "./crew-evidence";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 import { seedRollCallEvidence } from "./roll-call-evidence";
 import { seedStaffRoster } from "./staff-roster";
 

@@ -33,8 +33,7 @@ export async function addASiteItsStationIsNowhereNear(
   const [existing] = await db
     .select({ id: diveSites.id, name: diveSites.name, slug: diveSites.slug })
     .from(diveSites)
-    .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, name)))
-    .limit(1);
+    .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, name)));
   if (existing) return { siteId: existing.id, name: existing.name, slug: existing.slug };
 
   const site = await createDiveSite(db, {

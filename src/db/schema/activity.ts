@@ -54,6 +54,7 @@ export const internalNotes = pgTable(
     body: text("body").notNull(),
     createdByPersonId: uuid("created_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
+    seq: bigserial("seq", { mode: "number" }).notNull(),
     /**
      * Soft delete (ADR 20260820-every-delete-is-soft): a deleted
      * note keeps its row, so its Undo names the note by id and never carries
@@ -74,12 +75,10 @@ export const internalNotes = pgTable(
   ],
 );
 
-export const activityAudience = pgEnum("activity_audience", ["staff", "diver"]);
-
 /**
- * The desk-only codes as a SQL list, for the two checks below. Built from the
+ * The desk-only codes as a SQL list, for the check below. Built from the
  * TypeScript list so the database and the recorder hold one set; a code added
- * there regenerates the checks with it.
+ * there regenerates the check with it.
  */
 const deskOnlyCodeList = sql.raw(DESK_ONLY_CODES.map((code) => `'${code}'`).join(", "));
 
@@ -87,7 +86,7 @@ const deskOnlyCodeList = sql.raw(DESK_ONLY_CODES.map((code) => `'${code}'`).join
  * Append-only account of operational work, as codes and names: the staff
  * trail, and the desk lines the crew's catch-up strip reads.
  */
-export const activityEventsAllAudiences = pgTable(
+export const activityEvents = pgTable(
   "activity_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -100,7 +99,7 @@ export const activityEventsAllAudiences = pgTable(
      * Who did it. Null only for a line no account wrote: the system's own (an
      * automatic call-off) or the shore contact stopping roll-call alerts from
      * the link in one (`shore_alert_contact_stopped`, H-20261014-stale-roll-call-recipients re-review), or the
-     * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEventsAllAudiences.systemReason} says
+     * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEvents.systemReason} says
      * why; the check below holds the two together.
      */
     actorPersonId: uuid("actor_person_id"),
@@ -184,7 +183,6 @@ export const activityEventsAllAudiences = pgTable(
      * sequence is the only thing here that records what actually came first.
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
-    audience: activityAudience("audience").notNull().default("staff"),
   },
   (table) => [
     // Leads on the person column so deleting a person (a demo shop's cascade,
@@ -200,11 +198,6 @@ export const activityEventsAllAudiences = pgTable(
     check(
       "activity_events_actor_or_system_reason",
       sql`(${table.actorPersonId} is null) = (${table.systemReason} is not null) or (${table.systemReason} is null and ${table.code} in (${deskOnlyCodeList}))`,
-    ),
-    // A desk line never reaches a diver.
-    check(
-      "activity_events_desk_is_staff",
-      sql`${table.code} not in (${deskOnlyCodeList}) or ${table.audience} = 'staff'`,
     ),
     // The catch-up strip's read: one departure's lines after a mark.
     index("activity_events_shop_trip_seq_idx").on(table.shopId, table.tripId, table.seq),
@@ -499,7 +492,7 @@ export const todayReadMarkEvents = pgTable(
       .references(() => todayReadMarks.id, { onDelete: "cascade" }),
     eventId: uuid("event_id")
       .notNull()
-      .references(() => activityEventsAllAudiences.id, { onDelete: "cascade" }),
+      .references(() => activityEvents.id, { onDelete: "cascade" }),
   },
   (table) => [
     foreignKey({
@@ -510,7 +503,7 @@ export const todayReadMarkEvents = pgTable(
     foreignKey({
       name: "today_read_mark_events_shop_event_fk",
       columns: [table.shopId, table.eventId],
-      foreignColumns: [activityEventsAllAudiences.shopId, activityEventsAllAudiences.id],
+      foreignColumns: [activityEvents.shopId, activityEvents.id],
     }).onDelete("cascade"),
     uniqueIndex("today_read_mark_events_unique").on(table.markId, table.eventId),
     index("today_read_mark_events_shop_idx").on(table.shopId),

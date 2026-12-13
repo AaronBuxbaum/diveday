@@ -37,22 +37,19 @@ export async function leaveTwoUnitsUncollected(
   const [holder] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")));
   if (units.length !== labels.length || !holder) return null;
   for (const unit of units) {
-    const [existing] = await db
-      .select({ id: gearReservations.id })
-      .from(gearReservations)
-      .where(
+    const existing =
+      (await db.$count(
+        gearReservations,
         and(
           eq(gearReservations.shopId, shopId),
           eq(gearReservations.gearItemId, unit.id),
           isNull(gearReservations.returnedAt),
           isNull(gearReservations.releasedAt),
         ),
-      )
-      .limit(1);
+      )) > 0;
     if (!existing)
       await db.insert(gearReservations).values({
         shopId,
@@ -85,24 +82,20 @@ export async function returnTheBenchedUnitWithAConcern(
         eq(gearItems.status, "needs_service"),
         isNull(gearItems.deletedAt),
       ),
-    )
-    .limit(1);
+    );
   const [holder] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, CONCERN_HOLDER)))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, CONCERN_HOLDER)));
   if (!unit || !holder) return null;
-  const [already] = await db
-    .select({ id: gearReservations.id })
-    .from(gearReservations)
-    .where(
+  const already =
+    (await db.$count(
+      gearReservations,
       and(
         eq(gearReservations.gearItemId, unit.id),
         eq(gearReservations.returnOutcome, "service_concern"),
       ),
-    )
-    .limit(1);
+    )) > 0;
   if (already) return { gearItemId: unit.id, label: unit.label };
   const returnedAt = new Date(now.getTime() - 20 * HOUR_MS);
   await db.insert(gearReservations).values({
@@ -137,14 +130,12 @@ export async function lendAMaskToSomeoneWithNoWaiver(
         eq(gearItems.label, "Mask #1"),
         isNull(gearItems.deletedAt),
       ),
-    )
-    .limit(1);
+    );
   if (!mask) return null;
   const [existing] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, RENTER)))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, RENTER)));
   if (existing) return { personId: existing.id, label: mask.label };
   const [renter] = await db
     .insert(peopleWithRemoved)

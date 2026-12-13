@@ -2,6 +2,12 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 
+const uploadUnauthorizedCopy = staffTranslator("en-US")("backup.deliveryError.upload_unauthorized");
+const endpointPrivateHostCopy = staffTranslator("en-US")("backup.notice.endpoint-private-host");
+const testFailedUnreachableCopy = staffTranslator("en-US")("backup.notice.test-failed", {
+  reason: staffTranslator("en-US")("backup.deliveryError.network_unreachable"),
+});
+
 const exportNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.exportNotAuthorized");
 
 /**
@@ -97,9 +103,7 @@ test.describe("backup settings", () => {
     await expect(page.getByRole("heading", { name: "Delivery history" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "Delivered" }).first()).toBeVisible();
     await expect(page.getByRole("cell", { name: "Failed" })).toBeVisible();
-    await expect(
-      page.getByText("The bucket refused the credential. Check the access key"),
-    ).toBeVisible();
+    await expect(page.getByText(uploadUnauthorizedCopy)).toBeVisible();
   });
 
   test("refuses a destination pointing at a private address, with the reason", async ({ page }) => {
@@ -112,9 +116,7 @@ test.describe("backup settings", () => {
     await page.getByLabel("Secret access key").fill("secret");
     await page.getByRole("button", { name: "Save destination" }).click();
 
-    await expect(
-      page.getByText("That endpoint points at a private or local address", { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText(endpointPrivateHostCopy, { exact: false })).toBeVisible();
   });
 });
 
@@ -165,9 +167,7 @@ test.describe("backup settings, writing to a shop of the test's own", () => {
 
     // The action ran a real delivery attempt: refused by DNS, recorded, and
     // explained — never a crash, never a silent success.
-    await expect(
-      page.getByText("The test delivery didn’t land. The endpoint couldn’t be reached."),
-    ).toBeVisible();
+    await expect(page.getByText(testFailedUnreachableCopy)).toBeVisible();
     const historyRow = page.getByRole("row").filter({ hasText: "Test" }).first();
     await expect(historyRow.getByRole("cell", { name: "Failed" })).toBeVisible();
     await expect(historyRow.getByText("The endpoint couldn’t be reached.")).toBeVisible();
@@ -192,9 +192,7 @@ test.describe("backup settings, writing to a shop of the test's own", () => {
     // stored secret opened fine. (An erased credential would report the
     // stored key as unreadable instead.)
     await page.getByRole("button", { name: "Run a test delivery now" }).click();
-    await expect(
-      page.getByText("The test delivery didn’t land. The endpoint couldn’t be reached."),
-    ).toBeVisible();
+    await expect(page.getByText(testFailedUnreachableCopy)).toBeVisible();
   });
 });
 

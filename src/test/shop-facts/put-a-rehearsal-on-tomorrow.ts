@@ -23,8 +23,7 @@ export async function putARehearsalOnTomorrow(
     .from(trips)
     .where(
       and(eq(trips.shopId, shopId), eq(trips.title, REHEARSAL_TITLE), eq(trips.isRehearsal, true)),
-    )
-    .limit(1);
+    );
   if (existing) return { tripId: existing.id };
   const startsAt = new Date(now.getTime() + 24 * HOUR_MS);
   const trip = await createTrip(db, {
