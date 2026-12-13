@@ -198,6 +198,7 @@
   "src/features/boarding/check-in/arrival-elsewhere.store.ts": 90,
   "src/features/boarding/check-in/rules.ts": 100,
   "src/features/boarding/check-in/store.ts": 92.25,
+  "src/features/boarding/check-in/types.ts": 100,
   "src/features/boarding/offline-manifest-snapshots/payload.ts": 78.84,
   "src/features/boarding/offline-manifest-snapshots/roster-confirmation.ts": 100,
   "src/features/boarding/offline-manifest-snapshots/store.ts": 90.76,

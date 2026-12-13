@@ -253,8 +253,7 @@
         "files": {
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
-          "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
-          "src/features/boarding/check-in/store.ts": "950 -> 952"
+          "src/db/waivers/waiver-issue.ts": "1445 -> 1447"
         }
       },
       {
@@ -329,7 +328,6 @@
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
     "src/db/waivers/waivers-medical.ts": 1114,
-    "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/people/divers/store.test.ts": 2768,
