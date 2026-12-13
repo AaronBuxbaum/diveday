@@ -25,7 +25,9 @@ afterEach(cleanup);
 
 async function unwrapped(element: ReactElement<{ children?: ReactElement }>) {
   const inner = element.props.children as ReactElement<object>;
-  const framed = (await (inner.type as () => Promise<ReactElement<object>>)()) as ReactElement<object>;
+  const framed = (await (
+    inner.type as () => Promise<ReactElement<object>>
+  )()) as ReactElement<object>;
   return (framed.type as (props: object) => ReactElement)(framed.props);
 }
 

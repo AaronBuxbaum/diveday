@@ -13,9 +13,9 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
 import { CounterRentalWaiverLine } from "../../_components/CounterRentalWaiverLine";
 import { RENT_OUT_PANEL } from "../rental-form";
 import { CounterRentalCart } from "./CounterRentalCart";
-import { RegisterRentOutPanel } from "./RentOutPanel";
 import { RentalCardSeen } from "./RentalCardSeen";
 import { RentalPersonStep } from "./RentalPersonStep";
+import { RegisterRentOutPanel } from "./RentOutPanel";
 
 const ctx = fileScopedShopContext();
 

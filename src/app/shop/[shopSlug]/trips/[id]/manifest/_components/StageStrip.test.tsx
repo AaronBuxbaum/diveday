@@ -115,7 +115,8 @@ describe("StageStrip", () => {
         <StageStrip action={noop} copy={every} current={current} />,
       );
       if (current !== "home") fireEvent.click(screen.getByRole("button", { name: "Home" }));
-      if (current !== "home") expect(screen.getByRole("button", { name: "Mark home" })).toBeVisible();
+      if (current !== "home")
+        expect(screen.getByRole("button", { name: "Mark home" })).toBeVisible();
       expect(container.querySelectorAll("svg, img, canvas")).toHaveLength(0);
       for (const element of Array.from(container.querySelectorAll("[class]"))) {
         drawn.push(...(element.getAttribute("class") ?? "").split(/\s+/));

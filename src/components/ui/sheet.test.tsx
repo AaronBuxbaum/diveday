@@ -50,9 +50,10 @@ describe("SHEET_PANEL_CLASS", () => {
     for (const sheet of SHEETS) {
       const classes = sheet.open().className.split(/\s+/);
       expect(classes, sheet.name).toEqual(expect.arrayContaining(SHEET_PANEL_CLASS.split(/\s+/)));
-      expect(classes.filter((token) => /^rounded-/.test(token)), sheet.name).toEqual(
-        SHEET_PANEL_CLASS.split(/\s+/).filter((token) => /^rounded-/.test(token)),
-      );
+      expect(
+        classes.filter((token) => /^rounded-/.test(token)),
+        sheet.name,
+      ).toEqual(SHEET_PANEL_CLASS.split(/\s+/).filter((token) => /^rounded-/.test(token)));
       cleanup();
     }
   });
