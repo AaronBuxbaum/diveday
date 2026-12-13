@@ -428,7 +428,6 @@
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/records/import.test.ts": 1375,
     "src/lib/safety/incident-export.test.ts": 1066,
-    "src/lib/waivers/waivers.test.ts": 1392,
     "src/lib/waivers/waivers.ts": 1307,
     "src/proxy.test.ts": 1068
   },
