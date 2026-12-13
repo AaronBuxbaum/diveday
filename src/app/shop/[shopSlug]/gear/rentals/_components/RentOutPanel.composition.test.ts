@@ -45,6 +45,24 @@ async function panelFor(personId: string): Promise<unknown> {
   return (panel.type as (props: Props) => Promise<unknown>)(panel.props);
 }
 
+async function cardHolderWithoutSignedWaiver() {
+  const holders = await ctx.db
+    .selectDistinct({ personId: cards.personId })
+    .from(cards)
+    .where(eq(cards.shopId, ctx.shop.id))
+    .orderBy(cards.personId);
+  const standings = await counterRentalWaiverStandings(ctx.db, {
+    shopId: ctx.shop.id,
+    timezone: ctx.shop.timezone,
+    personIds: holders.map((holder) => holder.personId),
+  });
+  const personId = holders
+    .map((holder) => holder.personId)
+    .find((id) => standings.get(id)?.state !== "signed");
+  if (!personId) throw new Error("the seed has no card holder without a signed waiver");
+  return personId;
+}
+
 async function cardHolderWithWaiver() {
   const holders = await ctx.db
     .selectDistinct({ personId: cards.personId })
@@ -93,6 +111,18 @@ describe("the new-rental form", () => {
       .filter(([type]) => type !== CounterRentalWaiverLine)
       .flatMap(([, props]) => Object.keys(props).filter((key) => /waiver/i.test(key)));
     expect(elsewhere).toEqual([]);
+  });
+
+  it("still offers the rental to a person whose waiver is not signed", async () => {
+    const personId = await cardHolderWithoutSignedWaiver();
+    const tree = await panelFor(personId);
+    const lines = findElements<Props>(tree, CounterRentalWaiverLine);
+    expect(lines[0]?.props.status).not.toMatchObject({ state: "signed" });
+    const forms = propsOf(tree).filter(([type]) => type === "form");
+    expect(forms).toHaveLength(1);
+    expect(findElements(tree, CounterRentalCart)).toHaveLength(1);
+    const disabled = propsOf(forms[0]?.[1]).filter(([, props]) => props.disabled === true);
+    expect(disabled).toEqual([]);
   });
 
   it("hands the cart the shop's own nitrox fill method", async () => {
