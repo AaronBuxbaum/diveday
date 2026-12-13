@@ -426,7 +426,6 @@
     "src/lib/boarding/offline-manifests.test.ts": 2045,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/certifications/agency-check.test.ts": 925,
-    "src/lib/records/import.test.ts": 1375,
     "src/lib/safety/incident-export.test.ts": 1066,
     "src/lib/waivers/waivers.ts": 1307,
     "src/proxy.test.ts": 1068
