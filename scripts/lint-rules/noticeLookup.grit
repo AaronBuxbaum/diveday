@@ -1,0 +1,8 @@
+language js
+
+`$map[$key]` as $read where {
+  $map <: r"(?si)[\w.$]*notice[\w$]*(?:\(.*\))?",
+  $key <: r"(?:[\w$]+\.)?(?:notice|[\w$]*Notice)"
+} where {
+  register_diagnostic(span=$read, message="noticeLookup: read a notice code out of its map with noticeFromParam(code, map) from src/lib/platform/staff-notices.ts. The code comes off the URL, so a bare map[code] lets ?notice=constructor walk off the map onto Object.prototype and render a function as a banner.", severity="error")
+}
