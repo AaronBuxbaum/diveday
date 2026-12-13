@@ -397,7 +397,6 @@
     "src/db/safety/incident-reports.ts": 1614,
     "src/db/schema/payments.ts": 1509,
     "src/db/schema/trips.ts": 983,
-    "src/db/seed/booth.ts": 1028,
     "src/db/seed/index.ts": 1101,
     "src/db/shop-setup/shops.ts": 932,
     "src/db/sites/dive-sites.test.ts": 1154,

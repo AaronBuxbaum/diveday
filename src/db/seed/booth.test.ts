@@ -37,13 +37,8 @@ import {
   utcToWallTime,
 } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  LOST_MASK,
-  SHOP_CERTIFIED_TITLE,
-  WEATHER_CALLED_TITLE,
-  WEATHER_MOVED,
-  WEEKLY_RUN_WAITING,
-} from "./booth";
+import { LOST_MASK, WEATHER_CALLED_TITLE, WEATHER_MOVED, WEEKLY_RUN_WAITING } from "./booth";
+import { SHOP_CERTIFIED_TITLE } from "./booth-shop-certified";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 import { DEMO_WEEKLY_RUN_TITLE } from "./weekly-run";
 
