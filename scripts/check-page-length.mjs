@@ -19,15 +19,10 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * refuses a file over {@link FILE_LINE_LIMIT} lines without a range), so every edit to it
  * starts blind.
  *
- * ### Why a ratchet rather than a flat gate
+ * ### A plain refusal
  *
- * The same shape as `scripts/check-copy.mjs` and `check-styles.mjs`: the per-file line count
- * of every page already over the limit sits in `scripts/ratchets.json` (its `page-length` section,
- * read and written through `scripts/ratchet.mjs` like every other ratchet) and may only fall. A page over the limit that is not in the baseline fails; a page in it that grew fails;
- * a page in it that shrank fails until the baseline is lowered in the same change
- * (`--write`), so the number tracks reality instead of drifting into a stale allowlist. A page
- * that drops to the limit or below leaves the baseline for good. `--absorb "<why>"` records a
- * deliberate rise — growth arriving from a merge — and `--report` prints the table.
+ * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails. A half
+ * marked `plain` reads no section of `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -455,8 +450,7 @@ const HALVES = {
     limit: PAGE_LINE_LIMIT,
     measure: measurePages,
     compare: comparePageLengths,
-    note: `Line counts of the page.tsx files still over ${PAGE_LINE_LIMIT} lines. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal: "A route only gets thinner — move a section into _components/, a query into src/db",
+    plain: true,
     noun: "pages",
   },
   functions: {
@@ -512,8 +506,12 @@ async function runHalf(half) {
     return 0;
   }
 
-  const { counts: baseline, exists } = await readCounts(ROOT, half.guard);
   const { write, absorb } = ratchetFlags();
+  if (half.plain) {
+    if (write || absorb !== null) return 0;
+    return report(half, counts, {});
+  }
+  const { counts: baseline, exists } = await readCounts(ROOT, half.guard);
   if (write || absorb !== null) {
     return bankCounts({
       root: ROOT,
@@ -529,6 +527,10 @@ async function runHalf(half) {
     });
   }
 
+  return report(half, counts, baseline);
+}
+
+function report(half, counts, baseline) {
   const violations = half.compare(counts, baseline);
   if (violations.length > 0) {
     console.error(`${half.guard} violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
@@ -539,6 +541,12 @@ async function runHalf(half) {
     console.warn(`${half.guard}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
   }
   const over = Object.keys(baseline).length;
+  if (half.plain) {
+    console.log(
+      `${half.guard}: all ${counts.size} ${half.noun} within ${half.limit} ${half.unit ?? "lines"}`,
+    );
+    return 0;
+  }
   if (half.limit === 0) {
     console.log(
       `${half.guard}: ok — ${[...counts].map(([key, lines]) => `${key} ${lines}`).join(", ")}`,

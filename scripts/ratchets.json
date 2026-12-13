@@ -544,10 +544,6 @@
     "src/db/seed/trips.ts#seedTrips": 327,
     "src/lib/records/import/contacts.ts#prepareContactImport": 429
   },
-  "page-length": {
-    "//": "Line counts of the page.tsx files still over 400 lines. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
-    "src/app/(token)/ready/[token]/page.tsx": 513
-  },
   "staff-page-declarations": {
     "//": "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
     "src/app/shop": 9
@@ -567,9 +563,15 @@
           "src/app/(token)": "22033 -> 22034",
           "src/app/s": "21650 -> 21656"
         }
+      },
+      {
+        "why": "the ready page split into page.tsx, _components/DiverReadinessPage.tsx and _components/ready-thread-body.tsx to come under the 400-line page limit: the 43 lines are the new files' imports, the thread body's typed parameters and the call that passes them",
+        "files": {
+          "src/app/(token)": "22034 -> 22077"
+        }
       }
     ],
-    "src/app/(token)": 22034,
+    "src/app/(token)": 22077,
     "src/app/s": 21656
   },
   "voice": {

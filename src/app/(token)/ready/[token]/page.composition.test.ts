@@ -16,7 +16,9 @@ import { routeSource } from "@/test/route-source";
  * `scripts/check-intl-providers.mjs`, for the same reason.
  */
 
-const SOURCE = component("page.tsx");
+const SOURCE = ["page.tsx", "DiverReadinessPage.tsx", "ready-thread-body.tsx"]
+  .map(component)
+  .join("\n");
 /** The after-dive reads the page asks first. */
 const AFTER_DIVE_READS = component("after-dive-reads.ts");
 /** The afterglow, asked before the thread's loader once the boat is home. */
