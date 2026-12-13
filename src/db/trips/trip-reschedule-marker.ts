@@ -41,11 +41,7 @@ export async function rememberUnnotifiedTripStart(
     .select({ startsAt: tripScheduleDays.startsAt })
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, input.tripId))
-    .orderBy(
-      desc(tripScheduleDays.startsAt),
-      asc(tripScheduleDays.dayNumber),
-      asc(tripScheduleDays.id),
-    )
+    .orderBy(desc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber))
     .limit(1);
   const sailsAt =
     lastDay?.startsAt && lastDay.startsAt > trip.startsAt ? lastDay.startsAt : trip.startsAt;

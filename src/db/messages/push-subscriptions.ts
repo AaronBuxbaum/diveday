@@ -361,11 +361,7 @@ export async function pushManifestChanged(
       .select({ endsAt: tripScheduleDays.endsAt })
       .from(tripScheduleDays)
       .where(eq(tripScheduleDays.tripId, tripId))
-      .orderBy(
-        desc(tripScheduleDays.endsAt),
-        asc(tripScheduleDays.dayNumber),
-        asc(tripScheduleDays.id),
-      )
+      .orderBy(desc(tripScheduleDays.endsAt), asc(tripScheduleDays.dayNumber))
       .limit(1);
     const endsAt =
       lastDay && lastDay.endsAt.getTime() > trip.endsAt.getTime() ? lastDay.endsAt : trip.endsAt;
