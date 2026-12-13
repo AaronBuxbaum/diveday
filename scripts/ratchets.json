@@ -227,7 +227,6 @@
           "src/db/bookings/booking-capabilities.ts": "1453 -> 1459",
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
           "src/db/bookings/interest-offers.ts": "1123 -> 1127",
-          "src/db/messages/notifications.test.ts": "1861 -> 1867",
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436"
@@ -329,7 +328,6 @@
     "src/db/bookings/interests.ts": 1223,
     "src/db/certifications/self-declared-cards.test.ts": 1889,
     "src/db/export/index.ts": 1638,
-    "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
     "src/db/money/orders.test.ts": 3150,
     "src/db/people/diver-merge.ts": 1186,
