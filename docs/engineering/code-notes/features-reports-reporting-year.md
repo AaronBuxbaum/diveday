@@ -1,4 +1,4 @@
-# `src/features/reports/reporting/store.ts`: the long form of its comments
+# `src/features/reports/reporting/year.ts`: the long form of its comments
 
 Each section is the reasoning that sat in the comment above the named declaration, moved here so the code reads in one screen. The code keeps the first paragraph and points here. Read a section before you change what it describes; delete one when its code goes.
 
@@ -13,7 +13,7 @@ other: no money crosses this boundary at all. The year page draws from it,
 the printed card draws from it, and with the shop's yes DiveDay's homepage
 draws from it — two of the three leave the shop, so the figure a shop would
 least like a stranger to read is not carried here rather than carried and
-hidden downstream. `getMonthlyReport` above keeps the money and is untouched.
+hidden downstream. `getMonthlyReport` in store.ts keeps the money and is untouched.
 
 Separate grouped queries rather than one wide join, for the reason
 `getMonthlyReport` states: a bookings count and a seats sum in one grouped

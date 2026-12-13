@@ -11,6 +11,8 @@ vi.mock("next/og", () => ({
 }));
 vi.mock("@/features/reports/reporting/store", () => ({
   canPersonViewShopReports: vi.fn(),
+}));
+vi.mock("@/features/reports/reporting/year", () => ({
   getShopYear: mocks.getShopYear,
 }));
 vi.mock("@/features/accounts/session", () => ({

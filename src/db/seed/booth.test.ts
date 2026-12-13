@@ -21,12 +21,8 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { openLostItemsByPerson } from "@/features/day/lost-items/store";
 import { moneyByBoat, moneyByKind } from "@/features/money/departure-money";
 import { getMonthMoneyDetail } from "@/features/reports/report-lines/store";
-import {
-  bookingLeadTimes,
-  certifiedHere,
-  getMonthlyReport,
-  getShopYear,
-} from "@/features/reports/reporting/store";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { bookingLeadTimes, certifiedHere, getShopYear } from "@/features/reports/reporting/year";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { getSafetyMonth } from "@/features/safety/safety-report/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";

@@ -13,7 +13,8 @@ import {
   tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { getShopYear } from "@/features/reports/reporting/year";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";

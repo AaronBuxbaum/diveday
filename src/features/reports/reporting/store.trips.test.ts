@@ -20,15 +20,10 @@ import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/li
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
+import { crewCountsByTrip, pagedMonthlyReportTrips } from "./report-trips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
-import {
-  canPersonViewShopReports,
-  crewCountsByTrip,
-  earliestImportedFinancialHistoryDate,
-  earliestReportedTripStart,
-  getMonthlyReport,
-  pagedMonthlyReportTrips,
-} from "./store";
+import { canPersonViewShopReports, getMonthlyReport } from "./store";
+import { earliestImportedFinancialHistoryDate, earliestReportedTripStart } from "./year";
 
 const ctx = fileScopedShopContext();
 

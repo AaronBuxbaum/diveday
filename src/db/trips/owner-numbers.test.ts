@@ -20,13 +20,8 @@ import {
   tripLenses,
   tripsWithDeleted,
 } from "@/db/schema";
-import {
-  bookingLeadTimes,
-  certifiedHere,
-  crewYearFacts,
-  getMonthlyReport,
-  getShopYear,
-} from "@/features/reports/reporting/store";
+import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { bookingLeadTimes, certifiedHere, crewYearFacts, getShopYear } from "@/features/reports/reporting/year";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { nowDate } from "@/lib/time/clock";

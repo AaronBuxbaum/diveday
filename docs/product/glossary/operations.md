@@ -2456,7 +2456,7 @@
   weather call", never "days lost" (N4). "Moved to another date" counts a diver from a called-off
   departure who holds a live seat on another departure booked within 30 days of the call (N3).
 - **Days at sea** — on a teammate's card under Settings → Team, the shop-local days in the year
-  they were on the crew of a boat departure that sailed (`crewYearFacts`, `src/features/reports/reporting/store.ts`;
+  they were on the crew of a boat departure that sailed (`crewYearFacts`, `src/features/reports/reporting/year.ts`;
   fifth loop, item 32). Boats only: a shore day or a pool session is a day on the schedule, not at
   sea (dive-domain review N1). It reads the crew list, not crew roll call, so a crew member listed
   but recorded ashore still counts.
