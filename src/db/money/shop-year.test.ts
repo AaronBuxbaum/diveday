@@ -12,7 +12,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
-import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/reports/reporting/store";
+import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/reports/reporting/year";
 import { seasonScale } from "@/features/reports/season-scale";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/reports/season";

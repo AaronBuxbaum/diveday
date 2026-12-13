@@ -1,11 +1,8 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { createBookingParty } from "@/db/bookings/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
   courses,
@@ -18,102 +15,38 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
-import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { fakeCheckout, fakeEmail } from "@/test/fakes";
-import { callTripBlowout, getTripBlowout } from "./blowouts";
+import { fakeEmail } from "@/test/fakes";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
   createTripSeries,
   deleteTrip,
-  editSeriesCadence,
   editTrip,
   getLatestSeriesInstance,
-  getTripSeriesById,
   getTripSeriesSummary,
   getTripWithBooked,
-  listOffCadenceSeriesTrips,
   listRunningPublicSeries,
   listStaff,
   listTripScheduleDays,
   moveTrip,
-  type NewTripSeries,
-  reinstateTrip,
   rollAllSeriesForward,
   rollSeriesForward,
-  setSeriesRepeat,
   setTripStatus,
 } from "./trips";
-
-/**
- * Every fixture is anchored in the shop's own zone (the seed's
- * `America/New_York`) with an explicit `endsOn`, so a test asserting an exact
- * set of dates is asserting the cadence rather than today's date plus the
- * horizon. The open-ended cases — which are the point of the feature — assert
- * on counts and on what a roll does, never on a fixed list.
- */
-const TZ = "America/New_York";
-const SUN = 0;
-const MON = 1;
-const TUE = 2;
-const WED = 3;
-const THU = 4;
-const SAT = 6;
-
-/** 11:00Z is 07:00 in the shop's summer zone — a real morning departure. */
-const at = (iso: string) => new Date(iso);
-
-function seriesInput(overrides: Partial<NewTripSeries> & { shopId: string }): NewTripSeries {
-  return {
-    title: "Saturday Two-Tank",
-    capacity: 12,
-    plannedDives: 2,
-    frequency: "weekly",
-    intervalWeeks: 1,
-    weekdays: weekdaySetFrom([SAT]),
-    anchorDate: "2030-09-07",
-    endsOn: null,
-    timeZone: TZ,
-    template: {
-      startsAt: at("2030-09-07T11:00:00.000Z"),
-      endsAt: at("2030-09-07T15:00:00.000Z"),
-    },
-    ...overrides,
-  };
-}
-
-/** The shop-local dates a series has on the board, in order. */
-async function occurrenceDatesOf(
-  db: Awaited<ReturnType<typeof seededShopContext>>["db"],
-  seriesId: string,
-) {
-  // Live rows only: this asks what is *on the board* for the series, and a
-  // deleted departure keeps its row and its occurrence date (ADR
-  // 20260820-every-delete-is-soft). Reading the tombstone here would make the
-  // deleted-date test pass for the wrong reason — and, worse, hide the roll
-  // inserting a fresh live row for the same date, which is the thing it guards.
-  const rows = await db
-    .select({ date: trips.seriesOccurrenceDate })
-    .from(trips)
-    .where(eq(trips.seriesId, seriesId));
-  return rows
-    .map((row) => row.date)
-    .filter((date): date is string => date !== null)
-    .sort();
-}
-
-/** The seeded owner, who makes the series-wide calls in these tests. */
-async function ownerId(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
-  const [owner] = await db
-    .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
-    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")))
-    .limit(1);
-  if (!owner) throw new Error("seeded owner missing");
-  return owner.id;
-}
+import {
+  at,
+  MON,
+  occurrenceDatesOf,
+  ownerId,
+  SAT,
+  SUN,
+  seriesInput,
+  THU,
+  TUE,
+  WED,
+} from "./trips-series.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
@@ -656,383 +589,6 @@ describe("recurring trip series (in-memory PGlite)", () => {
     const before = await occurrenceDatesOf(db, result.series.id);
     await rollAllSeriesForward(db, now);
     expect(await occurrenceDatesOf(db, result.series.id)).toEqual(before);
-  });
-
-  describe("a run's divers are told, refunded and recorded, like a blow-out (2026-10-12)", () => {
-    beforeEach(() => {
-      vi.stubEnv("APP_HOST", "https://diveday.example");
-    });
-
-    async function bookedRun() {
-      const { db, shop } = ctx;
-      const now = at("2030-08-15T00:00:00.000Z");
-      const result = await createTripSeries(
-        db,
-        seriesInput({ shopId: shop.id, title: "Saturday Wreck", endsOn: "2030-09-21" }),
-      );
-      if (!result) throw new Error("series not created");
-      const [first, second] = result.trips;
-      if (!first || !second) throw new Error("expected instances");
-      const party = await createBookingParty(db, [
-        {
-          actor: "staff" as const,
-          shopId: shop.id,
-          tripId: first.id,
-          fullName: "Ada Run",
-          email: "ada.run@example.com",
-        },
-      ]);
-      const party2 = await createBookingParty(db, [
-        {
-          actor: "staff" as const,
-          shopId: shop.id,
-          tripId: second.id,
-          fullName: "Ben Run",
-          email: "ben.run@example.com",
-        },
-      ]);
-      if (!party.ok || !party2.ok) throw new Error("roster could not be booked");
-      return {
-        db,
-        shop,
-        now,
-        result,
-        paidBooking: party.bookings[0]?.bookingId as string,
-        unpaidBooking: party2.bookings[0]?.bookingId as string,
-      };
-    }
-
-    it("sends each booked diver one message that names the run, never the weather", async () => {
-      const run = await bookedRun();
-      const email = fakeEmail();
-      const outcome = await cancelFutureSeriesTrips(run.db, {
-        shopId: run.shop.id,
-        seriesId: run.result.series.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: email.provider,
-        checkout: fakeCheckout(),
-      });
-      expect(outcome).toMatchObject({ cancelled: 3, skipped: 0, divers: 2 });
-      const sends = email.sent.filter((sent) => sent.kind === "trip_blowout");
-      expect(sends.map((sent) => sent.to).sort()).toEqual([
-        "ada.run@example.com",
-        "ben.run@example.com",
-      ]);
-      for (const sent of sends) {
-        if (sent.kind !== "trip_blowout") continue;
-        expect(sent.cause).toBe("run_ended");
-        // Nobody is offered another date of the run being cancelled.
-        for (const alternative of sent.alternatives) {
-          for (const trip of run.result.trips) {
-            expect(alternative.bookingUrl).not.toContain(trip.id);
-          }
-        }
-      }
-      // Each date keeps a cascade record staff can work, marked as a run that stopped.
-      const record = await getTripBlowout(run.db, run.shop.id, run.result.trips[0]?.id as string);
-      expect(record?.cause).toBe("run_ended");
-      expect(record?.divers).toHaveLength(1);
-    });
-
-    it("refunds a card-paid seat by itself and leaves an unpaid one with nothing to move", async () => {
-      const run = await bookedRun();
-      await upsertShopStripeAccount(run.db, run.shop.id, "acct_series_cancel");
-      await setShopStripeAccountStatus(run.db, "acct_series_cancel", {
-        chargesEnabled: true,
-        payoutsEnabled: true,
-        detailsSubmitted: true,
-      });
-      await setBookingPayment(run.db, {
-        shopId: run.shop.id,
-        bookingId: run.paidBooking,
-        status: "paid",
-        amountCents: 15_000,
-        currency: "usd",
-        provider: "stripe",
-        providerRef: "cs_series_paid",
-      });
-      const summary = await getTripSeriesSummary(
-        run.db,
-        run.shop.id,
-        run.result.trips[0]?.id as string,
-        run.now,
-      );
-      // The confirm counts who it reaches, and who has paid, before the tap.
-      expect(summary?.futureBookedCount).toBe(2);
-      expect(summary?.futurePaidCount).toBe(1);
-
-      const email = fakeEmail();
-      await cancelFutureSeriesTrips(run.db, {
-        shopId: run.shop.id,
-        seriesId: run.result.series.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: email.provider,
-        checkout: fakeCheckout(),
-      });
-      const stories = new Map(
-        email.sent.flatMap((sent) =>
-          sent.kind === "trip_blowout" ? [[sent.to, sent.paymentStory] as const] : [],
-        ),
-      );
-      expect(stories.get("ada.run@example.com")).toBe("refunded");
-      expect(stories.get("ben.run@example.com")).toBe("none");
-      expect((await getBookingPayment(run.db, run.shop.id, run.paidBooking))?.status).toBe(
-        "refunded",
-      );
-    });
-
-    /** The first date blown out for weather, then put back on the board. */
-    async function blownOutAndReinstated(run: Awaited<ReturnType<typeof bookedRun>>) {
-      const first = run.result.trips[0];
-      if (!first) throw new Error("expected a first date");
-      const blown = await callTripBlowout(run.db, {
-        shopId: run.shop.id,
-        tripId: first.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: fakeEmail().provider,
-        checkout: fakeCheckout(),
-      });
-      expect(blown.ok).toBe(true);
-      await reinstateTrip(run.db, run.shop.id, first.id);
-      return first;
-    }
-    // Review 1b: a reinstated date the run cancel calls off again
-    // is cancelled because the run ended, not because of the old weather.
-    it("tells a diver on a reinstated date that the run ended, not the old weather", async () => {
-      const run = await bookedRun();
-      const first = await blownOutAndReinstated(run);
-      const party = await createBookingParty(run.db, [
-        {
-          actor: "staff" as const,
-          shopId: run.shop.id,
-          tripId: first.id,
-          fullName: "Cy Back",
-          email: "cy.back@example.com",
-        },
-      ]);
-      if (!party.ok) throw new Error("could not book the reinstated date");
-      const email = fakeEmail();
-      await cancelFutureSeriesTrips(run.db, {
-        shopId: run.shop.id,
-        seriesId: run.result.series.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: email.provider,
-        checkout: fakeCheckout(),
-      });
-      const told = email.sent.find(
-        (sent) => sent.kind === "trip_blowout" && sent.to === "cy.back@example.com",
-      );
-      expect(told?.kind === "trip_blowout" && told.cause).toBe("run_ended");
-      expect((await getTripBlowout(run.db, run.shop.id, first.id))?.cause).toBe("run_ended");
-    });
-
-    // Security D2: an earlier blow-out record must not let the run
-    // cancel call off a reinstated date whose boarding has begun.
-    it("leaves a reinstated date with boarding begun on the board, counted as skipped", async () => {
-      const run = await bookedRun();
-      const first = await blownOutAndReinstated(run);
-      const [staff] = await listStaff(run.db, run.shop.id);
-      if (!staff) throw new Error("seed staff missing");
-      await seedRollCallEvidence(run.db, {
-        shopId: run.shop.id,
-        tripId: first.id,
-        bookingId: run.paidBooking,
-        recordedByPersonId: staff.person.id,
-        status: "boarded",
-        checkpoint: "departure",
-        occurredAt: run.now,
-      });
-      const outcome = await cancelFutureSeriesTrips(run.db, {
-        shopId: run.shop.id,
-        seriesId: run.result.series.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: fakeEmail().provider,
-        checkout: fakeCheckout(),
-      });
-      expect(outcome?.skipped).toBe(1);
-      expect((await getTripWithBooked(run.db, run.shop.id, first.id))?.status).toBe("scheduled");
-    });
-
-    it("touches nothing of another shop's: a foreign series id cancels no date anywhere", async () => {
-      const run = await bookedRun();
-      const email = fakeEmail();
-      const outcome = await cancelFutureSeriesTrips(run.db, {
-        shopId: "00000000-0000-4000-8000-000000000000",
-        seriesId: run.result.series.id,
-        calledByPersonId: await ownerId(run.db, run.shop.id),
-        now: run.now,
-        provider: email.provider,
-        checkout: fakeCheckout(),
-      });
-      expect(outcome).toBeNull();
-      expect(email.sent).toHaveLength(0);
-      for (const trip of run.result.trips) {
-        expect((await getTripWithBooked(run.db, run.shop.id, trip.id))?.status).toBe("scheduled");
-      }
-      expect((await getTripSeriesById(run.db, run.shop.id, run.result.series.id))?.endsOn).toBe(
-        "2030-09-21",
-      );
-    });
-  });
-
-  it("stops and restarts a repeat without disturbing the dates already on the board", async () => {
-    const { db, shop } = ctx;
-    const now = at("2030-09-07T12:00:00.000Z");
-    const result = await createTripSeries(db, seriesInput({ shopId: shop.id }));
-    if (!result) throw new Error("series not created");
-
-    const stopped = await setSeriesRepeat(db, shop.id, result.series.id, false, now);
-    expect(stopped).toEqual({ created: 0, inTheYard: [] });
-    const afterStop = await occurrenceDatesOf(db, result.series.id);
-    expect(afterStop.length).toBeGreaterThan(0);
-    expect((await getTripSeriesById(db, shop.id, result.series.id))?.endsOn).toBe("2030-09-07");
-
-    // A stopped run generates nothing, however far the clock moves.
-    await rollSeriesForward(db, shop.id, result.series.id, at("2030-11-07T12:00:00.000Z"));
-    expect(await occurrenceDatesOf(db, result.series.id)).toEqual(afterStop);
-
-    // Starting again re-opens it and refills the horizon in the same call.
-    const restarted = await setSeriesRepeat(
-      db,
-      shop.id,
-      result.series.id,
-      true,
-      at("2030-11-07T12:00:00.000Z"),
-    );
-    expect(restarted?.created).toBeGreaterThan(0);
-    expect((await getTripSeriesById(db, shop.id, result.series.id))?.endsOn).toBeNull();
-    expect((await occurrenceDatesOf(db, result.series.id)).length).toBeGreaterThan(
-      afterStop.length,
-    );
-  });
-
-  it("widens a cadence in place: a second weekday appears on the board", async () => {
-    const { db, shop } = ctx;
-    const now = at("2030-09-07T12:00:00.000Z");
-    const result = await createTripSeries(db, seriesInput({ shopId: shop.id }));
-    if (!result) throw new Error("series not created");
-    const before = await occurrenceDatesOf(db, result.series.id);
-
-    const updated = await editSeriesCadence(
-      db,
-      shop.id,
-      result.series.id,
-      { intervalWeeks: 1, weekdays: weekdaySetFrom([WED, SAT]), endsOn: null },
-      now,
-    );
-    expect(updated?.created).toBeGreaterThan(0);
-    // Nothing is orphaned by adding a day, so there is nothing to ask about.
-    expect(updated?.offCadence).toBe(0);
-    const after = await occurrenceDatesOf(db, result.series.id);
-    expect(after.length).toBeGreaterThan(before.length);
-    // Every Saturday that was there is still there, and Wednesdays joined it.
-    expect(after).toEqual(expect.arrayContaining(before));
-  });
-
-  it("narrowing a cadence cancels nothing — it reports what no longer fits", async () => {
-    const { db, shop } = ctx;
-    const now = at("2030-09-07T12:00:00.000Z");
-    const result = await createTripSeries(
-      db,
-      seriesInput({ shopId: shop.id, weekdays: weekdaySetFrom([WED, SAT]) }),
-    );
-    if (!result) throw new Error("series not created");
-    const before = await occurrenceDatesOf(db, result.series.id);
-
-    // Drop Wednesday. The Wednesdays already on the board are ordinary trips.
-    const updated = await editSeriesCadence(
-      db,
-      shop.id,
-      result.series.id,
-      { intervalWeeks: 1, weekdays: weekdaySetFrom([SAT]), endsOn: null },
-      now,
-    );
-    expect(updated?.offCadence).toBeGreaterThan(0);
-    // The whole point: saving a narrower cadence took nothing off the board.
-    expect(await occurrenceDatesOf(db, result.series.id)).toEqual(before);
-    const stale = await listOffCadenceSeriesTrips(db, shop.id, result.series.id, now);
-    expect(stale.every((trip) => calendarDateWeekday(trip.occurrenceDate) === WED)).toBe(true);
-  });
-
-  it("reports how many of the orphaned dates carry divers before anything is canceled", async () => {
-    const { db, shop } = ctx;
-    const now = at("2030-09-07T12:00:00.000Z");
-    const result = await createTripSeries(
-      db,
-      seriesInput({ shopId: shop.id, weekdays: weekdaySetFrom([WED, SAT]) }),
-    );
-    if (!result) throw new Error("series not created");
-    const wednesday = result.trips.find(
-      (trip) => trip.seriesOccurrenceDate && calendarDateWeekday(trip.seriesOccurrenceDate) === WED,
-    );
-    if (!wednesday) throw new Error("expected a Wednesday instance");
-    const [diver] = await db
-      .select()
-      .from(peopleWithRemoved)
-      .where(eq(peopleWithRemoved.shopId, shop.id))
-      .limit(1);
-    if (!diver) throw new Error("seed people missing");
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: wednesday.id, personId: diver.id });
-
-    await editSeriesCadence(
-      db,
-      shop.id,
-      result.series.id,
-      { intervalWeeks: 1, weekdays: weekdaySetFrom([SAT]), endsOn: null },
-      now,
-    );
-    const stale = await listOffCadenceSeriesTrips(db, shop.id, result.series.id, now);
-    const booked = stale.find((trip) => trip.id === wednesday.id);
-    // The head count is the whole reason this is an offer and not a side effect.
-    expect(booked?.booked).toBe(1);
-  });
-
-  it("keeps the phase when the interval changes — the anchor never moves", async () => {
-    const { db, shop } = ctx;
-    const now = at("2030-09-07T12:00:00.000Z");
-    const result = await createTripSeries(
-      db,
-      seriesInput({ shopId: shop.id, endsOn: "2030-10-19" }),
-    );
-    if (!result) throw new Error("series not created");
-
-    await editSeriesCadence(
-      db,
-      shop.id,
-      result.series.id,
-      { intervalWeeks: 2, weekdays: weekdaySetFrom([SAT]), endsOn: "2030-10-19" },
-      now,
-    );
-    // Fortnightly *from the anchor's own week*, not from the day of the edit:
-    // the surviving dates are the anchor and every second Saturday after it.
-    const stale = await listOffCadenceSeriesTrips(db, shop.id, result.series.id, now);
-    const staleDates = stale.map((trip) => trip.occurrenceDate);
-    expect(staleDates).toEqual(["2030-09-14", "2030-09-28", "2030-10-12"]);
-  });
-
-  it("refuses a cadence edit that would leave the run unable to generate", async () => {
-    const { db, shop } = ctx;
-    const result = await createTripSeries(db, seriesInput({ shopId: shop.id }));
-    if (!result) throw new Error("series not created");
-    expect(
-      await editSeriesCadence(db, shop.id, result.series.id, {
-        intervalWeeks: 1,
-        weekdays: 0,
-        endsOn: null,
-      }),
-    ).toBeNull();
-    // And the stored cadence is untouched, so the board still matches its own
-    // description.
-    expect((await getTripSeriesById(db, shop.id, result.series.id))?.weekdayMask).toBe(
-      weekdaySetFrom([SAT]),
-    );
   });
 
   it("leaves a deploy-window series inert instead of failing the sweep every night", async () => {

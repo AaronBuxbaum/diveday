@@ -227,13 +227,9 @@
           "src/db/bookings/booking-capabilities.ts": "1453 -> 1459",
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
           "src/db/bookings/interest-offers.ts": "1123 -> 1127",
-          "src/db/messages/notifications.test.ts": "1861 -> 1867",
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
-          "src/db/trips/trips-series.test.ts": "1265 -> 1284",
-          "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
-          "src/db/waivers/waivers-medical.test.ts": "1001 -> 1008",
-          "src/features/money/checkout-recovery/store.test.ts": "916 -> 925"
+          "src/db/waivers/waiver-issue.ts": "1416 -> 1436"
         }
       },
       {
@@ -243,20 +239,15 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
-          "src/db/waivers/waiver-issue.ts": "1436 -> 1445",
-          "src/features/money/checkout-recovery/store.test.ts": "925 -> 928",
-          "src/features/reports/reporting/store.ts": "1501 -> 1527"
+          "src/db/waivers/waiver-issue.ts": "1436 -> 1445"
         }
       },
       {
         "why": "grouped reads of trips stay on tripsWithDeleted with an explicit deleted_at filter (Postgres cannot group a view's columns by its id), and the predicates that build SQL over a trip take the trip source",
         "files": {
           "src/db/sites/dive-sites.ts": "1849 -> 1858",
-          "src/db/trips/trips-queries.ts": "1604 -> 1610",
-          "src/db/trips/trips-record.ts": "1547 -> 1552",
-          "src/features/reports/reporting/store.ts": "1527 -> 1544"
+          "src/db/trips/trips-record.ts": "1547 -> 1552"
         }
       },
       {
@@ -264,11 +255,9 @@
         "files": {
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
-          "src/db/trips/trips-queries.ts": "1610 -> 1614",
           "src/db/trips/trips-record.ts": "1552 -> 1553",
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
-          "src/features/boarding/check-in/store.ts": "950 -> 952",
-          "src/features/reports/reporting/store.ts": "1544 -> 1545"
+          "src/features/boarding/check-in/store.ts": "950 -> 952"
         }
       },
       {
@@ -322,49 +311,33 @@
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
-    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
-    "src/components/ui/button.test.ts": 966,
     "src/db/boarding/buddy-teams.ts": 1294,
-    "src/db/boarding/manifests.test.ts": 3593,
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
-    "src/db/bookings/bookings.test.ts": 3550,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 1129,
     "src/db/bookings/interests.ts": 1223,
-    "src/db/certifications/self-declared-cards.test.ts": 1889,
     "src/db/export/index.ts": 1638,
-    "src/db/messages/notifications.test.ts": 1867,
-    "src/db/money/checkouts.test.ts": 2897,
-    "src/db/money/orders.test.ts": 3150,
     "src/db/people/diver-merge.ts": 1186,
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1614,
     "src/db/schema/payments.ts": 1509,
-    "src/db/shop-setup/shops.ts": 932,
     "src/db/sites/dive-sites.ts": 1858,
     "src/db/training/course-forms.ts": 2012,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.ts": 1161,
-    "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.ts": 1553,
-    "src/db/trips/trips-series.test.ts": 1284,
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
-    "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1114,
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
-    "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/features/reports/reporting/store.ts": 1545,
-    "src/i18n/label-maps.test.ts": 1216,
     "src/lib/boarding/manifests.ts": 1217,
-    "src/lib/boarding/offline-manifests.test.ts": 2045,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/waivers/waivers.ts": 1307
   },

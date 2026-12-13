@@ -18,7 +18,7 @@
  * | `./trips-clashes.ts` | two departures in each other's way: the overlap rule, and one hull on two at once |
  * | `./trips-manifest.ts` | who is on it: bookings, wait list, contacts |
  * | `./trip-primary-site.ts` | `tripPrimarySiteId`, the one projection of `trip_dives` to "the trip's site" |
- * | `./trips-queries.ts` | reading the board: schedule lists, aggregates, calendar feeds |
+ * | `./trips-queries.ts`, `./trips-upcoming.ts`, `./trips-sessions.ts`, `./trips-week-board.ts` | reading the board: schedule lists, aggregates, a course's sessions, the week board |
  *
  * The trip page's surface readers (`trip-page.ts`, over `trip-overview.ts`,
  * `trip-guests.ts` and their `trip-shared-reads.ts`; `trip-prep.ts`) are not
@@ -88,12 +88,7 @@ export {
   heldSeatCounts,
   listShopDayDepartures,
   listTripIdsInOfflineManifestWindow,
-  listUpcomingSessionsForCourse,
   liveBookingJoin,
-  nextSessionStartByCourse,
-  offsetUpcomingTripsWithCounts,
-  pagedUpcomingTripsWithCounts,
-  SCHEDULE_PAGE_SIZE,
   seatHeld,
   seatNotCancelled,
   sellableCapacity,
@@ -105,8 +100,6 @@ export {
   tripSellableSeatsSql,
   upcomingScheduleRange,
   upcomingScheduleStats,
-  upcomingSessionsByCourse,
-  weekBoard,
 } from "./trips-queries";
 export {
   bookedDiverLanguages,
@@ -162,3 +155,14 @@ export {
   setSeriesRepeat,
   setSeriesStandingCrew,
 } from "./trips-series";
+export {
+  listUpcomingSessionsForCourse,
+  nextSessionStartByCourse,
+  upcomingSessionsByCourse,
+} from "./trips-sessions";
+export {
+  offsetUpcomingTripsWithCounts,
+  pagedUpcomingTripsWithCounts,
+  SCHEDULE_PAGE_SIZE,
+} from "./trips-upcoming";
+export { weekBoard } from "./trips-week-board";

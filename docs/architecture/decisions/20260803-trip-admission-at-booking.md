@@ -100,7 +100,7 @@ Three deliberate choices inside that rule:
 
 Fail-closed where the *lookup* is what fails: both requirement reads happen inside the booking
 transaction, so a query that throws aborts the whole thing and no seat is written.
-[Tests](../../../src/db/bookings/bookings.test.ts) assert that directly.
+[Tests](../../../src/db/bookings/bookings.trip-admission.test.ts) assert that directly.
 
 ## Alternatives considered
 

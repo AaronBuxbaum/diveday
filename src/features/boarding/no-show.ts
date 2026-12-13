@@ -24,7 +24,7 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
-import { shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 

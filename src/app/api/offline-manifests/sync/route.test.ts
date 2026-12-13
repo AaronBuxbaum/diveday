@@ -294,7 +294,7 @@ describe("POST /api/offline-manifests/sync", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     // Crew rather than a diver deliberately: crew carry no readiness, so
     // `boarded` cannot be refused for a reason that has nothing to do with the
-    // ordering under test. The diver half is pinned in src/db/boarding/manifests.test.ts,
+    // ordering under test. The diver half is pinned in src/db/boarding/manifests.offline-evidence.test.ts,
     // where a signed waiver makes boarding admissible.
     const crew = (await getTripManifest(db, shop.id, trip.id))?.crew ?? [];
     const member = crew[0];

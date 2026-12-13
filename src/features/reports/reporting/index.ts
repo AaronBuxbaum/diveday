@@ -1,5 +1,9 @@
 /** reporting public contract. Internals are imported only within this module. */
 
+export {
+  crewCountsByTrip,
+  pagedMonthlyReportTrips,
+} from "./report-trips";
 export type {
   MonthComparison,
   MonthlyReport,
@@ -16,18 +20,18 @@ export {
   summarizeMonth,
   tripFillRate,
 } from "./rules";
-export type { CrewYear } from "./store";
+export {
+  canPersonViewShopReports,
+  getMonthlyReport,
+} from "./store";
+export type { CrewYear } from "./year";
 export {
   bookingLeadTimes,
-  canPersonViewShopReports,
   certifiedHere,
-  crewCountsByTrip,
   crewYearFacts,
   earliestImportedFinancialHistoryDate,
   earliestReportedTripStart,
-  getMonthlyReport,
   getShopYear,
   getYearMonthInputs,
   getYearToDate,
-  pagedMonthlyReportTrips,
-} from "./store";
+} from "./year";

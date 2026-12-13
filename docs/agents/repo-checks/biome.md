@@ -201,7 +201,7 @@ Refuses, in the modules that decide readiness, admission, roll-call readiness an
 
 ## interestBoundary
 
-Refuses, on the seat's path (`src/db/bookings/bookings/**`, `src/features/bookings/seat-diver.ts`, `src/db/bookings/seat-locks.ts`, `src/db/trips/trips-queries.ts`, both readiness folders and `src/lib/bookings/trip-admission.ts`; tests excluded), an import of an interest module (`interests`, `interest-*`, static, type-only or dynamic) and the interest tables' names (`interests`, `Interest`, `interestScope`, `interestAskedBy`). An interest reserves nothing (ADR 20261017-one-interest-with-a-scope). It replaces `booking-interests-boundary.test.ts`, which read those files as text. Tests: `scripts/lint-rules/interestBoundary.test.mjs`.
+Refuses, on the seat's path (`src/db/bookings/bookings/**`, `src/features/bookings/seat-diver.ts`, `src/db/bookings/seat-locks.ts`, `src/db/trips/trips-queries.ts` and the board readers split from it (`trips-upcoming.ts`, `trips-sessions.ts`, `trips-week-board.ts`), both readiness folders and `src/lib/bookings/trip-admission.ts`; tests excluded), an import of an interest module (`interests`, `interest-*`, static, type-only or dynamic) and the interest tables' names (`interests`, `Interest`, `interestScope`, `interestAskedBy`). An interest reserves nothing (ADR 20261017-one-interest-with-a-scope). It replaces `booking-interests-boundary.test.ts`, which read those files as text. Tests: `scripts/lint-rules/interestBoundary.test.mjs`.
 
 ## schemaClock
 

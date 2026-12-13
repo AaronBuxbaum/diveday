@@ -16,7 +16,8 @@ import {
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
 import { addInternalNote } from "@/db/platform/operations";
-import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
+import { getShopById } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { allValues, single } from "@/features/platform/form-parse";
