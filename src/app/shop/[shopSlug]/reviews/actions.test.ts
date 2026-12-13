@@ -16,7 +16,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("@/features/after-the-dive/reviews/store", () => ({
+vi.mock("@/features/after-the-dive/reviews/moderation", () => ({
   REVIEW_MODERATION_REASONS: ["abusive", "names_a_person", "wrong_subject", "spam", "other"],
   setReviewPublished: vi.fn(),
   setReviewStandout: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }))
 
 const { revalidatePath } = await import("next/cache");
 const { setReviewPublished, setReviewStandout, setReviewsPublished } = await import(
-  "@/features/after-the-dive/reviews/store"
+  "@/features/after-the-dive/reviews/moderation"
 );
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { publishReviewsAction, reviewRowAction } = await import("./actions");

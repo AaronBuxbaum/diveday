@@ -13,6 +13,12 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
 import { fileScopedShopContext } from "@/test/db";
 import {
+  readReviewsAwaitingModeration,
+  setReviewPublished,
+  setReviewStandout,
+  setReviewsPublished,
+} from "./moderation";
+import {
   countStaffReviewGroups,
   getReviewForBooking,
   getShopRatingDistribution,
@@ -21,11 +27,7 @@ import {
   listPublishedShopReviewsPage,
   listShopReviewsForStaff,
   PUBLIC_REVIEW_ARCHIVE_PAGE_SIZE,
-  readReviewsAwaitingModeration,
   STAFF_REVIEW_PAGE_SIZE,
-  setReviewPublished,
-  setReviewStandout,
-  setReviewsPublished,
   staffReviewNarrow,
   submitTripReview,
 } from "./store";

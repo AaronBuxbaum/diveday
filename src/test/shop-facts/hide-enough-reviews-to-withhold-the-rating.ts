@@ -1,10 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { tripReviews } from "@/db/schema/index";
-import {
-  getShopReviewAggregate,
-  setReviewPublished,
-} from "@/features/after-the-dive/reviews/store";
+import { setReviewPublished } from "@/features/after-the-dive/reviews/moderation";
+import { getShopReviewAggregate } from "@/features/after-the-dive/reviews/store";
 import { MAX_SUPPRESSED_SHARE_FOR_RATING } from "@/lib/after-the-dive/reviews";
 
 /**

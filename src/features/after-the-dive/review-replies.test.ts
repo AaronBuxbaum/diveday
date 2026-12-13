@@ -8,10 +8,10 @@ import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
 import { fileScopedShopContext } from "@/test/db";
 import { deleteReviewReply, writeReviewReply } from "./review-replies";
 import { liveReviewReply } from "./review-replies.test-support";
+import { setReviewPublished } from "./reviews/moderation";
 import {
   listPublishedShopReviews,
   listShopReviewsForStaff,
-  setReviewPublished,
   submitTripReview,
 } from "./reviews/store";
 
