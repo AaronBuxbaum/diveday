@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
@@ -43,8 +41,13 @@ describe("DeadLink", () => {
   });
 
   it("takes no token, so none can reach the markup", () => {
-    const source = readFileSync(join(__dirname, "DeadLink.tsx"), "utf8");
-    expect(source).not.toMatch(/\btoken\??:/);
+    const token = "tok_9f3c2a7e5b1d";
+    const handed = { token, linkToken: token, shopToken: token } as object;
+    const { container } = render(<DeadLink t={t} shop={SHOP} {...handed} />);
+    expect(container.innerHTML).not.toContain(token);
+    for (const link of screen.queryAllByRole("link")) {
+      expect(link.getAttribute("href") ?? "").not.toContain(token);
+    }
   });
 
   it("has the heading and default line in both locales", () => {
