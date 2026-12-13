@@ -172,6 +172,15 @@ describe("local overrides of vendored skills", () => {
     ).toHaveLength(1);
   });
 
+  it("refuses an owner-typed vendored skill a sync made model-invocable again", () => {
+    const owned = "---\nname: wizard\ndescription: d\ndisable-model-invocation: true\n---\n";
+    expect(vendoredSkillProblems({ wizard: owned })).toEqual([]);
+    const problems = vendoredSkillProblems({ wizard: "---\nname: wizard\ndescription: d\n---\n" });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("lacks `disable-model-invocation: true`");
+    expect(vendoredSkillProblems({ grilling: "---\nname: grilling\n---\n" })).toEqual([]);
+  });
+
   it("refuses a skill a sync gave back an upstream description that overlaps another", () => {
     const problems = vendoredSkillProblems({
       handoff:

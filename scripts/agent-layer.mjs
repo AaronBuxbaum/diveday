@@ -30,8 +30,14 @@ export function linkedSkillProblems(linked, locked) {
  * local wording that replaced it. A sync from `skills-lock.json`'s source rewrites the files
  * under `.agents/skills/` and brings the upstream line back; this refusal is what notices.
  * `skills` limits an entry to the named skills; without it the phrase is refused everywhere.
+ * An entry with `required` instead of `phrase` names a line its skills must keep.
  */
 export const VENDORED_SKILL_OVERRIDES = [
+  {
+    required: "disable-model-invocation: true",
+    skills: ["wizard"],
+    fix: "put `disable-model-invocation: true` back in its frontmatter: nothing here sends a session to it, so its description would cost every session for nothing",
+  },
   {
     phrase: "/setup-matt-pocock-skills",
     fix: 'point at the "Agent skills" section of CLAUDE.md and docs/agents/issue-tracker.md instead — this repository has no such command',
@@ -130,9 +136,13 @@ export const VENDORED_SKILL_OVERRIDES = [
 export function vendoredSkillProblems(contentsByName) {
   const problems = [];
   for (const [name, contents] of Object.entries(contentsByName))
-    for (const { phrase, fix, skills } of VENDORED_SKILL_OVERRIDES)
-      if ((!skills || skills.includes(name)) && contents.includes(phrase))
+    for (const { phrase, required, fix, skills } of VENDORED_SKILL_OVERRIDES) {
+      if (skills && !skills.includes(name)) continue;
+      if (phrase && contents.includes(phrase))
         problems.push(`.agents/skills/${name}/SKILL.md: names \`${phrase}\`; ${fix}`);
+      if (required && !contents.includes(required))
+        problems.push(`.agents/skills/${name}/SKILL.md: lacks \`${required}\`; ${fix}`);
+    }
   return problems;
 }
 
