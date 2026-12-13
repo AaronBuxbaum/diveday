@@ -317,7 +317,6 @@
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
-    "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
     "src/db/boarding/buddy-teams.ts": 1294,
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,

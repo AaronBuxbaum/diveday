@@ -265,17 +265,16 @@ export function CaptainRollCallFallback({
  * "Needs you" list, each naming one diver, the one thing missing and its boat.
  * The waiver row carries its own button, as the real row does.
  *
- * Priya is the diver the homepage follows. `state="unsigned"` is the morning
- * after she books: her row is the waiver one, "link sent", with the nudge the
- * real row carries. `state="ready"` is the morning after she signs: her row is
- * gone and the bar and the count under it are one ready higher.
- * `state="nudged"` is the unsigned screen a tap later: the button is replaced
- * by the word that the nudge went out, and the tap before it is hers
- * (`data-tap-target` on the button). Diego's
- * certification row is in both, because the real list is never only good news.
+ * Priya is the diver the homepage follows. `state="unsigned"` is the morning after she books: her
+ * row is the waiver one, "link sent", with the nudge the real row carries. `state="ready"` is the
+ * morning after she signs: her row is gone and the bar and the count under it are one ready
+ * higher. `state="nudged"` is the unsigned screen a tap later: the button is replaced by the word
+ * that the nudge went out, and the tap before it is hers (`data-tap-target` on the button).
+ * Diego's certification row is in both, because the real list is never only good news.
  *
  * @mirrors src/app/shop/[shopSlug]/_components/today/DaySpine.tsx
  * @mirrors src/app/shop/[shopSlug]/_components/today/DayStation.tsx
+ * @mirrors src/app/shop/[shopSlug]/_components/today/StationRow.tsx
  */
 export function FrontDeskReadinessFallback({
   locale,
