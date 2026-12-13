@@ -254,7 +254,6 @@
           "src/features/after-the-dive/reviews/store.ts": "1151 -> 1161",
           "src/features/gear/work-order-follow-up/store.test.ts": "1170 -> 1176",
           "src/features/gear/work-order-follow-up/store.ts": "980 -> 995",
-          "src/features/messages/reminders.ts": "984 -> 991",
           "src/features/money/checkout-recovery/store.test.ts": "916 -> 925",
           "src/features/people/divers/store.ts": "1304 -> 1308",
           "src/features/records/import/store.ts": "1057 -> 1059",
@@ -277,7 +276,6 @@
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445",
           "src/features/after-the-dive/reviews/store.test.ts": "998 -> 1002",
           "src/features/after-the-dive/reviews/store.ts": "1161 -> 1173",
-          "src/features/messages/reminders.ts": "991 -> 994",
           "src/features/money/checkout-recovery/store.test.ts": "925 -> 928",
           "src/features/reports/reporting/store.ts": "1501 -> 1527"
         }
@@ -308,7 +306,6 @@
           "src/features/after-the-dive/reviews/store.ts": "1173 -> 1181",
           "src/features/boarding/check-in/store.ts": "950 -> 952",
           "src/features/gear/work-order-follow-up/store.ts": "995 -> 996",
-          "src/features/messages/reminders.ts": "994 -> 996",
           "src/features/people/divers/store.ts": "1308 -> 1317",
           "src/features/reports/reporting/store.ts": "1544 -> 1545"
         }
@@ -372,7 +369,6 @@
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 921,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1125,
-    "src/components/search/CommandPalette.tsx": 909,
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.tsx": 956,
     "src/db/after-the-dive/executed-dives.test.ts": 1056,
@@ -443,7 +439,6 @@
     "src/features/gear/work-order-follow-up/store.ts": 1001,
     "src/features/gear/work-orders.ts": 1464,
     "src/features/messages/reminders.test.ts": 913,
-    "src/features/messages/reminders.ts": 996,
     "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
     "src/features/people/divers/store.ts": 1321,
