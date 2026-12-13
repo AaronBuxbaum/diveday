@@ -84,6 +84,7 @@ export const RULE_FILES = {
     "menuPanel",
     "removablePhoto",
     "subTitleWrap",
+    "badgeMark",
     "formEncType",
     "noticeLookup",
     "noticeParam",

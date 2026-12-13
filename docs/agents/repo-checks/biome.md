@@ -277,3 +277,7 @@ Refuses an `<img>` or `<StoredPhoto>` in a production `src` `.tsx` file (tests a
 ## subTitleWrap
 
 Refuses a template in production `src` (`.ts` and `.tsx`, tests excluded) that puts `text-balance`, `text-pretty`, `text-wrap` or `text-nowrap` after `${SUB_TITLE_CLASS}`, or `text-balance`/`text-pretty` before it. The rung owns its wrap (`text-pretty`), and two wrap utilities on one element are decided by stylesheet order, not by the order written. Tests: `scripts/lint-rules/subTitleWrap.test.mjs`.
+
+## badgeMark
+
+Refuses a drawn mark (`<svg>`, `<SiteMark>`, `<StatusMark>` or any `<…Icon>`) inside a `<Badge>…</Badge>` in production `src` `.tsx` (tests excluded) whose tag does not carry `self-center`. The pill aligns its items on their baselines, and a mark's baseline is its bottom edge, so an uncentred mark stands 2-3px above the word and makes the pill taller. Tests: `scripts/lint-rules/badgeMark.test.mjs`.
