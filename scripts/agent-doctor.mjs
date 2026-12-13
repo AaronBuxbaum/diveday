@@ -16,6 +16,7 @@
 // MCP server is not a row at all: a script cannot reach it, so the row could only ever say
 // "unknown"; the `gh` row's fix names the MCP tools instead.
 
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -98,18 +99,46 @@ function remoteHeads(root) {
     .filter(Boolean);
 }
 
+function wiredHooks(dir) {
+  try {
+    const settings = JSON.parse(readFileSync(path.join(dir, ".claude/settings.json"), "utf8"));
+    return Object.entries(settings.hooks ?? {}).flatMap(([event, entries]) =>
+      entries.flatMap((entry) =>
+        (entry.hooks ?? []).flatMap((hook) => {
+          const script = String(hook.command ?? "").match(/scripts\/[\w.-]+\.mjs/)?.[0];
+          return script && existsSync(path.join(dir, script)) ? [`${event} ${script}`] : [];
+        }),
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function unwiredHooks(root, dir, read = wiredHooks) {
+  if (path.resolve(root) === path.resolve(dir)) return [];
+  const running = new Set(read(dir));
+  return [...new Set(read(root))].filter((hook) => !running.has(hook));
+}
+
+export function projectCheckout(root, env = process.env, git = gitReader(root)) {
+  if (env.CLAUDE_PROJECT_DIR) return env.CLAUDE_PROJECT_DIR;
+  const main = git(["worktree", "list", "--porcelain"])?.match(/^worktree (.+)$/m)?.[1];
+  return main ?? root;
+}
+
 /**
  * Where the checkout every session's hooks, settings and AGENTS.md load from stands against
  * `origin/main`: `$CLAUDE_PROJECT_DIR`, which in the cloud containers is the shared clone the
  * `wt-*` worktrees hang off. On 2026-10-13 it sat detached 704 commits behind, so three days of
  * hooks ran nowhere (fourth review, row 1). Null when git could not answer.
  */
-export function hooksCheckoutLag(dir) {
+export function hooksCheckoutLag(dir, root = dir) {
   const git = gitReader(dir);
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const behind = Number(git(["rev-list", "--count", "HEAD..origin/main"]));
   if (!branch || !Number.isInteger(behind)) return null;
-  return { dir, detached: branch === "HEAD", behind };
+  return { dir, detached: branch === "HEAD", behind, unwired: unwiredHooks(root, dir) };
 }
 
 function openPullHeads() {
@@ -143,7 +172,7 @@ export function gatherFacts(
     readers = {},
     fetched = null,
     mergeDriversInstall = null,
-    projectDir = process.env.CLAUDE_PROJECT_DIR ?? root,
+    projectDir = null,
   } = {},
 ) {
   const git = readers.git ?? gitReader(root);
@@ -163,7 +192,10 @@ export function gatherFacts(
     nodeModules: (readers.installNeed ?? installNeed)(root),
     strays: strays ? (readers.strayCount ?? strayCount)(root) : undefined,
     stack: stackSummary((readers.readStack ?? readStack)(git)),
-    hooksCheckout: (readers.hooksCheckout ?? hooksCheckoutLag)(projectDir),
+    hooksCheckout: (readers.hooksCheckout ?? hooksCheckoutLag)(
+      projectDir ?? projectCheckout(root, process.env, git),
+      root,
+    ),
     // Git runs a driver `.gitattributes` names only when the clone's config defines it.
     mergeDriver: git(["config", "--get", "merge.diveday-ratchets.driver"]),
     refusals: refusalLine(lastSessionRefusals((readers.readLog ?? readLog)({ root }), null)),
@@ -220,20 +252,33 @@ export function checks(facts) {
   });
   const hooks = facts.hooksCheckout;
   const behind = hooks ? `${hooks.behind} commit${hooks.behind === 1 ? "" : "s"}` : "";
+  const unwired = hooks?.unwired ?? [];
   rows.push({
     name: "hooks checkout",
-    status: !hooks ? "unknown" : hooks.behind === 0 ? "ok" : hooks.detached ? "warn" : "info",
+    status: !hooks
+      ? "unknown"
+      : unwired.length > 0
+        ? "warn"
+        : hooks.behind === 0
+          ? "ok"
+          : hooks.detached
+            ? "warn"
+            : "info",
     detail: !hooks
       ? "could not read the checkout the hooks load from"
-      : hooks.behind === 0
-        ? `hooks run from ${hooks.dir}, current with origin/main`
-        : `hooks run from ${hooks.dir}, ${behind} behind origin/main`,
+      : unwired.length > 0
+        ? `hooks run from ${hooks.dir}, which does not run ${unwired.length} this checkout wires (${unwired.join(", ")})`
+        : hooks.behind === 0
+          ? `hooks run from ${hooks.dir}, current with origin/main`
+          : `hooks run from ${hooks.dir}, ${behind} behind origin/main`,
     fix:
-      hooks && hooks.behind > 0
-        ? hooks.detached
-          ? `Session start fast-forwards it when it is clean; it was not, so move or commit what is there, then \`git -C ${hooks.dir} checkout --detach origin/main\`. Its hooks, settings and AGENTS.md take effect from the next session.`
-          : `It is on a branch, so its hooks are that branch's; session start moves only a detached one.`
-        : "",
+      unwired.length > 0
+        ? `A session loads its hooks, settings and agent definitions from ${hooks.dir} when it starts, never from the worktree it builds in, so nothing refuses or saves what those hooks hold. Do each one's job by hand (a reviewer's receipt: \`node scripts/review-receipt.mjs save --agent <name> --head <sha> --report <file>\`), and tell the owner: when that checkout is clean, \`git -C ${hooks.dir} merge --ff-only <the newest branch>\` and a new session bring them back.`
+        : hooks && hooks.behind > 0
+          ? hooks.detached
+            ? `Session start fast-forwards it when it is clean; it was not, so move or commit what is there, then \`git -C ${hooks.dir} checkout --detach origin/main\`. Its hooks, settings and AGENTS.md take effect from the next session.`
+            : `It is on a branch, so its hooks are that branch's; session start moves only a detached one.`
+          : "",
   });
   rows.push({
     name: "merge drivers",

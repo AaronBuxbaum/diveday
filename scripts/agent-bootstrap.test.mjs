@@ -18,4 +18,6 @@ it("bootstraps the checkout and recommends the installed formatter", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   expect(pkg.devDependencies["@biomejs/biome"]).toBeTruthy();
   expect(result.formatting).toContain("biome check --write");
+  expect(result.hooksNotRunning).toBe("no hook runs here");
+  expect(Array.isArray(bootstrap(process.cwd(), "claude").hooksNotRunning)).toBe(true);
 });

@@ -4,8 +4,10 @@ import {
   branchesWithoutPr,
   checks,
   gatherFacts,
+  projectCheckout,
   renderReport,
   summaryLines,
+  unwiredHooks,
 } from "./agent-doctor.mjs";
 
 const healthy = {
@@ -170,6 +172,38 @@ describe("the checkout the hooks load from, and the merge drivers", () => {
     expect(
       checks({ ...healthy, hooksCheckout: null }).find((r) => r.name === "hooks checkout"),
     ).toMatchObject({ status: "unknown" });
+  });
+
+  it("warns, naming each hook, when that checkout does not run one this checkout wires", () => {
+    const row = checks({
+      ...healthy,
+      hooksCheckout: {
+        dir: "/clone",
+        detached: false,
+        behind: 323,
+        unwired: ["SubagentStop scripts/save-review-receipt.mjs"],
+      },
+    }).find((r) => r.name === "hooks checkout");
+    expect(row.status).toBe("warn");
+    expect(row.detail).toContain("SubagentStop scripts/save-review-receipt.mjs");
+    expect(row.fix).toContain("node scripts/review-receipt.mjs save");
+  });
+
+  it("compares the worktree's hooks with the main worktree's when the host names no project", () => {
+    const listed = "worktree /clone\nHEAD abc\n\nworktree /wt-layer\nHEAD def\n";
+    expect(projectCheckout("/wt-layer", {}, () => listed)).toBe("/clone");
+    expect(projectCheckout("/wt-layer", { CLAUDE_PROJECT_DIR: "/named" }, () => listed)).toBe(
+      "/named",
+    );
+    expect(projectCheckout("/wt-layer", {}, () => null)).toBe("/wt-layer");
+    const wired = {
+      "/wt-layer": ["Stop scripts/a.mjs", "SubagentStop scripts/b.mjs"],
+      "/clone": ["Stop scripts/a.mjs"],
+    };
+    expect(unwiredHooks("/wt-layer", "/clone", (dir) => wired[dir])).toEqual([
+      "SubagentStop scripts/b.mjs",
+    ]);
+    expect(unwiredHooks("/clone", "/clone", (dir) => wired[dir])).toEqual([]);
   });
 
   // 2026-10-13: the drivers were defined in no clone config and merges stopped on ratchets.json.
