@@ -232,7 +232,6 @@
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/trips/trips-series.test.ts": "1265 -> 1284",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
-          "src/db/waivers/waivers-medical.test.ts": "1001 -> 1008",
           "src/features/money/checkout-recovery/store.test.ts": "916 -> 925"
         }
       },
@@ -353,7 +352,6 @@
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
-    "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1114,
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/roll-call-gaps.ts": 1056,
