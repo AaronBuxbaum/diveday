@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   refusalRailAnchors,
   WAIVER_RAIL_TEST_ID,
   type WaiverRailLabels,
+  type WaiverRailProgress,
   type WaiverRailSegmentId,
   WaiverStepRail,
   waiverRailProgress,
@@ -421,24 +420,76 @@ describe("the rail as an object on the page", () => {
 });
 
 describe("what the rail must never say", () => {
-  const SOURCE = readFileSync(join(__dirname, "WaiverStepRail.tsx"), "utf8");
-  /** Everything below the module's own doc comment. */
-  const BODY = SOURCE.slice(SOURCE.indexOf("export const WAIVER_RAIL_TEST_ID"));
+  const HANDED: WaiverRailLabels = {
+    release: "⟨r⟩",
+    medical: "⟨m⟩",
+    questions: "⟨q⟩",
+    sign: "⟨s⟩",
+    states: { done: "⟨d⟩", open: "⟨o⟩" },
+  };
+  const ANCHORS: Partial<Record<WaiverRailSegmentId, string>>[] = [
+    {},
+    { medical: "medical-questionnaire" },
+    { questions: "q-dives" },
+    { sign: "signerName" },
+  ];
+  const every = (): { progress: WaiverRailProgress; anchors: (typeof ANCHORS)[number] }[] =>
+    [false, true].flatMap((signed) =>
+      [0, 1, ELEVEN].flatMap((medicalAnswered) =>
+        [undefined, { requiredRemaining: 0, reached: true }].flatMap((shopQuestions) =>
+          ANCHORS.map((anchors) => ({
+            progress: waiverRailProgress({
+              medicalAnswered,
+              medicalTotal: ELEVEN,
+              medicalStillOpen: medicalAnswered === 1,
+              signed,
+              shopQuestions,
+            }),
+            anchors,
+          })),
+        ),
+      ),
+    );
+  const textOf = (element: Element) =>
+    Array.from(element.querySelectorAll("*"))
+      .flatMap((node) => Array.from(node.childNodes))
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent ?? "");
 
   it("holds no copy of its own", () => {
-    // Every word on this page sits under the waiver/medical wording freeze
-    // (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), so the rail takes its three names and its count from the
-    // caller's already-translated bundle and holds none itself. A file with no
-    // strings in it is a file a reword cannot reach.
-    expect(BODY).not.toContain("useTranslations");
-    expect(BODY).not.toContain("@/i18n/");
+    for (const { progress, anchors } of every()) {
+      render(
+        <WaiverStepRail progress={progress} labels={HANDED} doneLabel="⟨n⟩" anchors={anchors} />,
+      );
+      const rail = screen.getByTestId(WAIVER_RAIL_TEST_ID);
+      const own = textOf(rail)
+        .join("")
+        .replace(/⟨[a-z]⟩/g, "")
+        .replace(/[\s·,]/g, "");
+      expect(own).toBe("");
+      for (const element of Array.from(rail.querySelectorAll("*"))) {
+        for (const name of ["aria-label", "title", "alt", "placeholder"]) {
+          expect(element.getAttribute(name)).toBeNull();
+        }
+      }
+      cleanup();
+    }
   });
 
   it("says nothing about medical outcomes", () => {
-    // The rail counts steps, never answers, and never states a consequence of
-    // one. `QuestionnaireOutcome` is the only thing on this page that speaks
-    // about what an answer means.
-    expect(BODY).not.toMatch(/cleared|clearance|fit to dive|physician|referral/i);
+    for (const { progress, anchors } of every()) {
+      render(
+        <WaiverStepRail
+          progress={progress}
+          labels={{ ...LABELS, questions: "Questions", states: { done: "done", open: "open" } }}
+          doneLabel={`${progress.done} of ${progress.total} done`}
+          anchors={anchors}
+        />,
+      );
+      const rail = screen.getByTestId(WAIVER_RAIL_TEST_ID);
+      expect(rail.outerHTML).not.toMatch(/cleared|clearance|fit to dive|physician|referral/i);
+      cleanup();
+    }
   });
 });
 
