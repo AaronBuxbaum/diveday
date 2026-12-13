@@ -622,7 +622,11 @@
       "includes": [
         "src/components/ShopNav.tsx",
         "src/components/ShopSectionNav.tsx",
+        "src/components/ShopIdentityMenu.tsx",
         "src/components/command-palette-props.ts",
+        "src/app/shop/\\[shopSlug\\]/_components/StaffSectionTabs.tsx",
+        "src/app/shop/\\[shopSlug\\]/(inbox-section)/layout.tsx",
+        "src/app/shop/\\[shopSlug\\]/(inbox-section)/InboxTabs.tsx",
         "src/components/search/**/*.ts",
         "src/components/search/**/*.tsx",
         "!**/*.test.ts",
