@@ -421,11 +421,11 @@ describe("the rail as an object on the page", () => {
 
 describe("what the rail must never say", () => {
   const HANDED: WaiverRailLabels = {
-    release: "⟨r⟩",
-    medical: "⟨m⟩",
-    questions: "⟨q⟩",
-    sign: "⟨s⟩",
-    states: { done: "⟨d⟩", open: "⟨o⟩" },
+    release: "[r]",
+    medical: "[m]",
+    questions: "[q]",
+    sign: "[s]",
+    states: { done: "[d]", open: "[o]" },
   };
   const ANCHORS: Partial<Record<WaiverRailSegmentId, string>>[] = [
     {},
@@ -459,12 +459,12 @@ describe("what the rail must never say", () => {
   it("holds no copy of its own", () => {
     for (const { progress, anchors } of every()) {
       render(
-        <WaiverStepRail progress={progress} labels={HANDED} doneLabel="⟨n⟩" anchors={anchors} />,
+        <WaiverStepRail progress={progress} labels={HANDED} doneLabel="[n]" anchors={anchors} />,
       );
       const rail = screen.getByTestId(WAIVER_RAIL_TEST_ID);
       const own = textOf(rail)
         .join("")
-        .replace(/⟨[a-z]⟩/g, "")
+        .replace(/\[[a-z]\]/g, "")
         .replace(/[\s·,]/g, "");
       expect(own).toBe("");
       for (const element of Array.from(rail.querySelectorAll("*"))) {

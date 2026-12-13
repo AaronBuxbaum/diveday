@@ -21,7 +21,7 @@ afterEach(cleanup);
  * top band sat off the page and its bottom band crossed the bar's border into
  * the sticky chrome under it.
  */
-const WORDS = { short: "⟨short⟩", long: "⟨long⟩", board: "⟨board⟩", manage: "⟨manage⟩" };
+const WORDS = { short: "[short]", long: "[long]", board: "[board]", manage: "[manage]" };
 
 function staffBar() {
   cleanup();
