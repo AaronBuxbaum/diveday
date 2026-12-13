@@ -22,18 +22,13 @@ import { seedBackup } from "./backup";
 import { staffDefs } from "./cast";
 import { DEMO_SHOP_TIMEZONE, dateAt } from "./clock";
 import { enforceMintedDemoCap } from "./demo-lifecycle";
+import { DEMO_BOAT_CAPACITIES, DEMO_SHOP_UNITS } from "./demo-shop-defaults";
 import { DEMO_BOAT_IDS, MINTED_DEMO_BRAND_COLOR } from "./identifiers";
 import { seedListedShops } from "./listed-shops";
 import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
 import { type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
-import {
-  DEMO_BOAT_CAPACITIES,
-  DEMO_SHOP_BRAND,
-  DEMO_SHOP_DESK,
-  DEMO_SHOP_UNITS,
-  demoShopSwitches,
-} from "./shop-brand";
+import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK, demoShopSwitches } from "./shop-brand";
 import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 

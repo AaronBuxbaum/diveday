@@ -24,10 +24,10 @@ import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers
 import { AT_SEA_CREW } from "./boat-at-sea";
 import { staffDefs } from "./cast";
 import { DEMO_SHOP_TIMEZONE, demoTodayShifts } from "./clock";
+import { DEMO_BOAT_CAPACITIES, DEMO_SHOP_UNIT_COLUMNS } from "./demo-shop-defaults";
 import { dressPreviewShop, undressPreviewBoats } from "./preview-day";
 import { RESET_KEEPS, RESET_PERSON_SCOPED } from "./reset-keeps";
 import { type SeedShape, seedDemoSchedule } from "./schedule";
-import { DEMO_BOAT_CAPACITIES, DEMO_SHOP_UNIT_COLUMNS } from "./shop-brand";
 import { deleteShopRows, shopTable } from "./shop-rows";
 
 /**
