@@ -20,6 +20,7 @@ const MESSAGE: InboxMessageRow["message"] = {
   subject: "Samstag",
   body: "Ich muss leider absagen, mein Flug ist gestrichen.",
   mediaCount: 0,
+  threadSeq: 1,
   receivedAt: new Date("2026-07-21T13:30:00.000Z"),
   answeredAt: null,
   providerMessageId: "ses-a1",
