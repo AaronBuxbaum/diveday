@@ -13,8 +13,8 @@ import {
 } from "@/db/schema";
 import { setTripCrew } from "@/db/trips/trips-crew";
 import { crewClashes } from "@/db/trips/trips-crew-clashes";
-import { listUpcomingSessionsForCourse } from "@/db/trips/trips-queries";
 import { tripPublicCrew } from "@/db/trips/trips-record";
+import { listUpcomingSessionsForCourse } from "@/db/trips/trips-sessions";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { utcToWallTime } from "@/lib/time/zoned";

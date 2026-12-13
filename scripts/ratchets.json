@@ -239,7 +239,6 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445"
         }
@@ -248,7 +247,6 @@
         "why": "grouped reads of trips stay on tripsWithDeleted with an explicit deleted_at filter (Postgres cannot group a view's columns by its id), and the predicates that build SQL over a trip take the trip source",
         "files": {
           "src/db/sites/dive-sites.ts": "1849 -> 1858",
-          "src/db/trips/trips-queries.ts": "1604 -> 1610",
           "src/db/trips/trips-record.ts": "1547 -> 1552"
         }
       },
@@ -257,7 +255,6 @@
         "files": {
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
-          "src/db/trips/trips-queries.ts": "1610 -> 1614",
           "src/db/trips/trips-record.ts": "1552 -> 1553",
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
           "src/features/boarding/check-in/store.ts": "950 -> 952"
@@ -331,7 +328,6 @@
     "src/db/training/course-forms.ts": 2012,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.ts": 1161,
-    "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.ts": 1553,
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.ts": 1448,
