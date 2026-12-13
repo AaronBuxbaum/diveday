@@ -229,7 +229,6 @@
       {
         "why": "roll_call_events export renamed rollCallEventsBothSubjects and the seat/crew mark views added; the longer name re-wraps lines",
         "files": {
-          "src/db/export/tables.ts": "954 -> 957",
           "src/features/boarding/no-show.test.ts": "1159 -> 1167",
           "src/features/records/anonymize.test.ts": "1542 -> 1547",
           "src/features/records/import/store.test.ts": "1075 -> 1083"
@@ -301,7 +300,6 @@
       {
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
-          "src/db/export/index.ts": "1639 -> 1641",
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
@@ -392,8 +390,7 @@
     "src/db/certifications/self-declared-cards.test.ts": 1889,
     "src/db/demo/demo-refresh.test.ts": 907,
     "src/db/export/index.test.ts": 938,
-    "src/db/export/index.ts": 1641,
-    "src/db/export/tables.ts": 957,
+    "src/db/export/index.ts": 1638,
     "src/db/gear/rental-fit.test.ts": 1250,
     "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
