@@ -382,7 +382,6 @@
     "src/db/safety/incident-reports.ts": 1614,
     "src/db/schema/payments.ts": 1509,
     "src/db/shop-setup/shops.ts": 932,
-    "src/db/sites/dive-sites.test.ts": 1154,
     "src/db/sites/dive-sites.ts": 1858,
     "src/db/training/course-forms.test.ts": 1227,
     "src/db/training/course-forms.ts": 2012,
