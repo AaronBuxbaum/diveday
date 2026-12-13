@@ -14,6 +14,7 @@ export * from "./activity";
 export * from "./assists";
 export * from "./billing";
 export * from "./boat-safety-snapshots";
+export * from "./boats";
 export * from "./booking-referrals";
 export * from "./bookings";
 export * from "./capabilities";
