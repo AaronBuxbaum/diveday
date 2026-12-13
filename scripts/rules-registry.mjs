@@ -305,6 +305,15 @@ export function registryProblems(rows, root = process.cwd()) {
   return problems;
 }
 
+export function guardsWithoutScript(packageScripts, guards = GUARDS) {
+  return guards
+    .filter(([id, script]) => packageScripts[`check:${id}`] !== `node scripts/${script}`)
+    .map(
+      ([id, script]) =>
+        `package.json: every guard runs alone as \`pnpm check:${id}\`, the name its refusals and held-by-a-machine.md print; add "check:${id}": "node scripts/${script}"`,
+    );
+}
+
 /** The index as a Markdown table, for `check-repo.mjs --list`. */
 export function renderRegistry(rows) {
   const cell = (text) => text.replaceAll("|", "\\|");

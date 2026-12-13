@@ -9,6 +9,7 @@ import process from "node:process";
 import {
   duplicatedRouteRows,
   gitignoredPaths,
+  hookTableProblems,
   linkedSkillProblems,
   missingDocPaths,
   missingModulePaths,
@@ -21,7 +22,7 @@ import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
 import { RECEIPT_AGENTS } from "./review-receipt.mjs";
 import { ruleTableProblems } from "./rule-tables.mjs";
-import { registryProblems, rulesRegistry } from "./rules-registry.mjs";
+import { guardsWithoutScript, registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
 const problems = [];
@@ -356,22 +357,12 @@ for (const { event, command } of hookCommands) {
     );
   }
 }
-for (const script of [
-  "guard-bash.mjs",
-  "guard-read.mjs",
-  "format-touched.mjs",
-  "session-context.mjs",
-  "explain-failure.mjs",
-  "stray-processes.mjs",
-  "unfinished-promises.mjs",
-  "unpushed-work.mjs",
-]) {
-  if (!wiredScripts.has(script)) {
-    problems.push(
-      `scripts/${script} is a session hook but .claude/settings.json does not wire it — it enforces nothing until it runs`,
-    );
-  }
-}
+problems.push(
+  ...hookTableProblems(
+    await readFile(path.join(ROOT, "docs/agents/session-hooks.md"), "utf8"),
+    hookCommands,
+  ),
+);
 
 // 7. Every guard on disk actually runs. A scripts/check-*.mjs that check-repo.mjs
 // doesn't spawn is a ratchet nobody turns — it would pass review as "checked"
@@ -416,6 +407,11 @@ const checkScripts = (await readdir(path.join(ROOT, "scripts"))).filter(
 // guard and every rule test has a holder that exists, opens with the sentence it holds, and cites
 // only decisions that exist. No document states a count; the index is the count.
 problems.push(...registryProblems(await rulesRegistry(ROOT), ROOT));
+problems.push(
+  ...guardsWithoutScript(
+    JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8")).scripts ?? {},
+  ),
+);
 
 for (const file of checkScripts) {
   if (!checkRepoSource.includes(`"${file}"`))
