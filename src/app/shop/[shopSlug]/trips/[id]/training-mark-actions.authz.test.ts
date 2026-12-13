@@ -1,14 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { trips } from "@/db/schema";
+import { staffDefs } from "@/db/seed/cast";
+import { canConfigureTrips } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_CAPTAIN_EMAIL,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -34,7 +30,17 @@ const { getDb } = await import("@/db/client");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const trainingMarkActions = await import("./training-mark-actions");
 
-const SEEDED_INSTRUCTOR_EMAIL = "marcus@demo.invalid";
+async function staffAndWhetherTheyMayConfigure() {
+  const { loadActiveStaffRoles } = await import("@/db/accounts/authz");
+  const staff = [];
+  for (const { local } of staffDefs) {
+    const email = `${local}@demo.invalid`;
+    const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
+    const roles = await loadActiveStaffRoles(ctx.db, ctx.shop.id, personId);
+    staff.push({ email, roles, mayConfigure: roles !== null && canConfigureTrips(roles) });
+  }
+  return staff;
+}
 
 async function charterId(): Promise<string> {
   const [trip] = await ctx.db
@@ -66,23 +72,26 @@ const ACTIONS = {
 describe("who may mark or clear a training dive", () => {
   it("files every export under the trip-configuration gate", async () => {
     expect(Object.keys(trainingMarkActions).sort()).toEqual(Object.keys(ACTIONS));
+    const STAFF = await staffAndWhetherTheyMayConfigure();
+    const refusedRoles = STAFF.filter((staffer) => !staffer.mayConfigure).flatMap(
+      (staffer) => staffer.roles ?? [],
+    );
+    expect(refusedRoles).toEqual(expect.arrayContaining(["divemaster", "captain"]));
+    expect(STAFF.filter((staffer) => staffer.mayConfigure).length).toBeGreaterThanOrEqual(2);
     const refused = `?notice=not-authorized`;
     for (const [name, action] of Object.entries(ACTIONS)) {
       const run = (tripId: string) => action(tripId, new FormData());
-      const captain = await landingFor(SEEDED_CAPTAIN_EMAIL, run);
-      expect([name, captain.to]).toEqual([
-        name,
-        `/shop/${ctx.shop.slug}/trips/${captain.tripId}${refused}`,
-      ]);
-      for (const email of [SEEDED_OWNER_EMAIL, SEEDED_INSTRUCTOR_EMAIL]) {
-        const allowed = await landingFor(email, run);
-        expect([name, email, allowed.to.startsWith(`/shop/${ctx.shop.slug}/trips/`)]).toEqual([
+      const letIn: Array<[string, boolean]> = [];
+      for (const { email } of STAFF) {
+        const { tripId, to } = await landingFor(email, run);
+        expect([name, email, to.startsWith(`/shop/${ctx.shop.slug}/trips/${tripId}`)]).toEqual([
           name,
           email,
           true,
         ]);
-        expect([name, email, allowed.to.endsWith(refused)]).toEqual([name, email, false]);
+        letIn.push([email, !to.endsWith(refused)]);
       }
+      expect([name, letIn]).toEqual([name, STAFF.map((s) => [s.email, s.mayConfigure])]);
     }
   });
 });
