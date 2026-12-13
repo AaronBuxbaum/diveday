@@ -96,9 +96,7 @@ export function orderContextFor(fileCtx: ReturnType<typeof fileScopedShopContext
     if (!reef) throw new Error("demo reef trip missing");
     const [entry] = await getTripRoster(db, shop.id, reef.id);
     if (!entry) throw new Error("demo booking missing");
-    // Whoever raises the invoice has to pass `createOrder`'s own owner/manager
-    // check (H-20260724-staff-role-reach), so the fixture's creator is the seeded owner — not the diver
-    // being billed, which is what these tests used before the gate existed.
+    // The creator passes createOrder's owner/manager check (H-20260724-staff-role-reach).
     const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     return { db, shop, reef, entry, staff };
   };
@@ -121,7 +119,6 @@ export const lineItems = [
 
 export const EMPTY_PRICING = { title: "", priceCents: null, eLearningPriceCents: null };
 
-/** A shop with a connected, charges-enabled Stripe account. */
 export async function connectedShop(
   db: Awaited<ReturnType<typeof seededShopContext>>["db"],
   shopId: string,
@@ -134,7 +131,6 @@ export async function connectedShop(
   });
 }
 
-/** The Stripe invoice id of an order a test created through Stripe; never a counter order. */
 export function invoiceIdOf(order: { stripeInvoiceId: string | null }): string {
   if (!order.stripeInvoiceId) throw new Error("expected a Stripe-invoiced order");
   return order.stripeInvoiceId;
