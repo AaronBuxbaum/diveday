@@ -4,7 +4,7 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/boarding/manifests";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookingArrivalEvents,
   bookings,
   peopleWithRemoved,
@@ -418,12 +418,8 @@ describe("counter check-in", () => {
      * undo adds none.
      */
     const trailCount = async () =>
-      (
-        await db
-          .select()
-          .from(activityEventsAllAudiences)
-          .where(eq(activityEventsAllAudiences.bookingId, booking.id))
-      ).length;
+      (await db.select().from(activityEvents).where(eq(activityEvents.bookingId, booking.id)))
+        .length;
     const before = await trailCount();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id });
     expect(issued.ok).toBe(true);
@@ -581,9 +577,9 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     const before = new Set(
       (
         await base.db
-          .select({ id: activityEventsAllAudiences.id })
-          .from(activityEventsAllAudiences)
-          .where(eq(activityEventsAllAudiences.bookingId, base.booking.id))
+          .select({ id: activityEvents.id })
+          .from(activityEvents)
+          .where(eq(activityEvents.bookingId, base.booking.id))
       ).map((row) => row.id),
     );
     return { ...base, before };
@@ -596,8 +592,8 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
   ) {
     const rows = await db
       .select()
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.bookingId, bookingId));
+      .from(activityEvents)
+      .where(eq(activityEvents.bookingId, bookingId));
     return rows.filter((row) => !before.has(row.id));
   }
 

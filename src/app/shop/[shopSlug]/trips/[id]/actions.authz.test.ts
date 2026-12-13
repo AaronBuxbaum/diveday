@@ -6,7 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   cards,
   courses,
@@ -1120,11 +1120,6 @@ describe("money on the trip page", () => {
 async function activityLines(db: AppDb, bookingId: string, code: string) {
   return db
     .select()
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.bookingId, bookingId),
-        eq(activityEventsAllAudiences.code, code),
-      ),
-    );
+    .from(activityEvents)
+    .where(and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, code)));
 }

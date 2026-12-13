@@ -2,12 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
-import {
-  activityEventsAllAudiences,
-  bookings,
-  notificationDeliveries,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { activityEvents, bookings, notificationDeliveries, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -118,13 +113,10 @@ describe("removing a diver marked aboard at sea", () => {
     expect(refundBookingOnCancellation).not.toHaveBeenCalled();
     expect(
       await db
-        .select({ id: activityEventsAllAudiences.id })
-        .from(activityEventsAllAudiences)
+        .select({ id: activityEvents.id })
+        .from(activityEvents)
         .where(
-          and(
-            eq(activityEventsAllAudiences.bookingId, seat.id),
-            eq(activityEventsAllAudiences.code, "booking_removed"),
-          ),
+          and(eq(activityEvents.bookingId, seat.id), eq(activityEvents.code, "booking_removed")),
         ),
     ).toEqual([]);
     expect(

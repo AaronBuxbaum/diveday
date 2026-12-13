@@ -21,7 +21,7 @@ import {
 import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
 import { crewMarks, seatMarks } from "@/db/schema";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   includingRemoved,
   peopleWithRemoved,
@@ -307,30 +307,24 @@ async function assembleIncidentExport(
     // so its order cannot be a coin toss.
     db
       .select({
-        code: activityEventsAllAudiences.code,
-        params: activityEventsAllAudiences.params,
-        occurredAt: activityEventsAllAudiences.occurredAt,
+        code: activityEvents.code,
+        params: activityEvents.params,
+        occurredAt: activityEvents.occurredAt,
       })
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
 
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, shopId),
-          eq(activityEventsAllAudiences.tripId, tripId),
-          inArray(activityEventsAllAudiences.code, [
-            ...ROSTER_CHANGE_CODES,
-            ACTIVITY_REDACTED.code,
-          ]),
+          eq(activityEvents.shopId, shopId),
+          eq(activityEvents.tripId, tripId),
+          inArray(activityEvents.code, [...ROSTER_CHANGE_CODES, ACTIVITY_REDACTED.code]),
           // A line that names nobody by record, as a person or a seat, is a
           // name erasure could not reach:
           // not printed.
-          or(
-            isNotNull(activityEventsAllAudiences.subjectPersonId),
-            isNotNull(activityEventsAllAudiences.bookingId),
-          ),
+          or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
         ),
       )
-      .orderBy(asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.seq)),
+      .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq)),
     listDepartureLogIncidentReports(db, shopId, tripId, generatedByPersonId),
     // The boat as it stood at the departure checkpoint.
     departureBoatSafetySnapshot(db, shopId, tripId),

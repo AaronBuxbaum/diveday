@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   peopleWithRemoved,
   tripsWithDeleted as tripsTable,
@@ -52,7 +52,7 @@ async function cancelledAt(tripId: string, bookingId: string, at: Date) {
     .from(peopleWithRemoved)
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
-  await db.insert(activityEventsAllAudiences).values({
+  await db.insert(activityEvents).values({
     shopId: shop.id,
     tripId,
     bookingId,

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import { setBookingPayment } from "@/db/money/payments";
-import { activityEventsAllAudiences, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -49,12 +49,9 @@ async function riderOn(prices: { riderPriceCents: number | null; snorkelerPriceC
     (
       await db
         .select()
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         .where(
-          and(
-            eq(activityEventsAllAudiences.tripId, trip.id),
-            eq(activityEventsAllAudiences.code, "desk_balance_owed"),
-          ),
+          and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "desk_balance_owed")),
         )
     ).length;
   return { change, pay, owedLines };

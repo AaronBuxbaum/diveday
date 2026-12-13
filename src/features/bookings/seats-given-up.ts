@@ -1,7 +1,7 @@
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { activityEventsAllAudiences, bookings, tripsWithDeleted } from "@/db/schema/index";
+import { activityEvents, bookings, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 
 /**
@@ -62,16 +62,16 @@ export async function seatsGivenUpInWindow(
         ),
     () =>
       db
-        .select({ seats: count(activityEventsAllAudiences.id) })
-        .from(activityEventsAllAudiences)
+        .select({ seats: count(activityEvents.id) })
+        .from(activityEvents)
 
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, activityEventsAllAudiences.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, activityEvents.tripId))
         .where(
           and(
-            eq(activityEventsAllAudiences.shopId, shopId),
-            inArray(activityEventsAllAudiences.code, [...DIVER_CANCEL_CODES]),
+            eq(activityEvents.shopId, shopId),
+            inArray(activityEvents.code, [...DIVER_CANCEL_CODES]),
             isNotNull(tripsWithDeleted.cancellationWindowHours),
-            sql`${activityEventsAllAudiences.occurredAt} > ${tripsWithDeleted.startsAt} - make_interval(hours => ${tripsWithDeleted.cancellationWindowHours})`,
+            sql`${activityEvents.occurredAt} > ${tripsWithDeleted.startsAt} - make_interval(hours => ${tripsWithDeleted.cancellationWindowHours})`,
             isNull(tripsWithDeleted.deletedAt),
             inWindow,
           ),

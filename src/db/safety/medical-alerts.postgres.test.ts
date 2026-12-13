@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEventsAllAudiences, peopleWithRemoved, shops } from "@/db/schema";
+import { activityEvents, peopleWithRemoved, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
 
@@ -47,13 +47,13 @@ describePostgres("recordMedicalAlertTrailLine under real concurrency", () => {
 
     expect(outcomes).toEqual([true, true, true, true, true]);
     const lines = await db
-      .select({ id: activityEventsAllAudiences.id })
-      .from(activityEventsAllAudiences)
+      .select({ id: activityEvents.id })
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, shop.id),
-          eq(activityEventsAllAudiences.subjectPersonId, diver.id),
-          eq(activityEventsAllAudiences.code, "medical_alert_saved_offline"),
+          eq(activityEvents.shopId, shop.id),
+          eq(activityEvents.subjectPersonId, diver.id),
+          eq(activityEvents.code, "medical_alert_saved_offline"),
         ),
       );
     expect(lines).toHaveLength(1);

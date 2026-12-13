@@ -7,13 +7,7 @@ import {
   recordActivityRow,
   recordDeskLine,
 } from "@/db/platform/operations";
-import {
-  activityEventsAllAudiences,
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  trips,
-} from "@/db/schema";
+import { activityEvents, bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
@@ -23,7 +17,7 @@ import { listTripChangeEvents } from "./trip-change-events";
  *
  * The crew's desk lines used to live in a table of their own so that no query
  * could serve a diver a staff fact. They now sit in `activity_events` beside
- * the trail, told apart by code and by `audience`. These tests write every
+ * the trail, told apart by code. These tests write every
  * desk-only code and the desk-flagged trail codes about one seated diver, then
  * read every surface that faces that diver or leaves the shop, and prove none
  * of them carries a desk line — and that no diver-facing route module can
@@ -73,14 +67,9 @@ async function deskLinesAboutOneDiver() {
     params: { diver: "Diver" },
   });
   const deskRows = await db
-    .select({ id: activityEventsAllAudiences.id })
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.shopId, shop.id),
-        eq(activityEventsAllAudiences.tripId, seat.tripId),
-      ),
-    );
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
+    .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, seat.tripId)));
   ids.push(...deskRows.map((row) => row.id));
   return { db, shop, seat, desk, flaggedId: flagged?.id, ids };
 }
@@ -91,24 +80,6 @@ function cells(bundle: { tables: { file: string; rows: unknown[][] }[] }): strin
 }
 
 describe("desk lines never reach a diver-facing read", () => {
-  it("stores every desk line for staff, whatever the writer", async () => {
-    const { db, shop, seat } = await deskLinesAboutOneDiver();
-    const rows = await db
-      .select({
-        code: activityEventsAllAudiences.code,
-        audience: activityEventsAllAudiences.audience,
-      })
-      .from(activityEventsAllAudiences)
-      .where(
-        and(
-          eq(activityEventsAllAudiences.shopId, shop.id),
-          eq(activityEventsAllAudiences.tripId, seat.tripId),
-        ),
-      );
-    expect(rows.length).toBeGreaterThan(DESK_ONLY_CODES.length);
-    expect(rows.filter((row) => row.audience !== "staff")).toEqual([]);
-  });
-
   it("keeps them off the diver's own change ledger", async () => {
     const { db, shop, seat } = await deskLinesAboutOneDiver();
     const ledger = await listTripChangeEvents(db, shop.id, seat.tripId);

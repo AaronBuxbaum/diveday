@@ -8,7 +8,7 @@ import {
 import { createBooking } from "@/db/bookings/bookings";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookingCapabilities,
   bookings,
   peopleWithRemoved,
@@ -539,11 +539,11 @@ describe("choosing which value wins", () => {
     await merge(f, { choices: { fullName: "source" } });
     const lines = await f.db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.subjectPersonId, f.survivor.id),
-          eq(activityEventsAllAudiences.code, "diver_merged"),
+          eq(activityEvents.subjectPersonId, f.survivor.id),
+          eq(activityEvents.code, "diver_merged"),
         ),
       );
     expect(lines).toHaveLength(1);

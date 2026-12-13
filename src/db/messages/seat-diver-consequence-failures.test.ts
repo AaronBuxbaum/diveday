@@ -54,7 +54,7 @@ vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
 });
 
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   peopleWithRemoved,
   personRoles,
@@ -105,9 +105,9 @@ async function bookableDiver(db: AppDb, shopId: string, tripId: string) {
 
 async function _activityLines(db: AppDb, tripId: string) {
   return await db
-    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
-    .where(eq(activityEventsAllAudiences.tripId, tripId));
+    .select({ code: activityEvents.code, params: activityEvents.params })
+    .from(activityEvents)
+    .where(eq(activityEvents.tripId, tripId));
 }
 
 async function _waiverCount(db: AppDb, bookingId: string) {

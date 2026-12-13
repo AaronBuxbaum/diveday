@@ -19,7 +19,7 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
 });
 
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   cards,
   peopleWithRemoved,
@@ -65,9 +65,9 @@ async function bookableDiver(db: AppDb, shopId: string) {
 
 async function activityLines(db: AppDb, tripId: string) {
   return await db
-    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
-    .where(eq(activityEventsAllAudiences.tripId, tripId));
+    .select({ code: activityEvents.code, params: activityEvents.params })
+    .from(activityEvents)
+    .where(eq(activityEvents.tripId, tripId));
 }
 
 async function waiverCount(db: AppDb, bookingId: string) {

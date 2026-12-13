@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEventsAllAudiences } from "@/db/schema";
+import { activityEvents } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -23,7 +23,7 @@ it("redacts what hung off the erased diver's seat, deletes the desk's note on it
     actorPersonId: owner.person.id,
   });
   const rows = await db
-    .insert(activityEventsAllAudiences)
+    .insert(activityEvents)
     .values([
       {
         ...onSeat(erased.booking.id),
@@ -38,8 +38,8 @@ it("redacts what hung off the erased diver's seat, deletes the desk's note on it
       },
     ])
     .returning({
-      id: activityEventsAllAudiences.id,
-      bookingId: activityEventsAllAudiences.bookingId,
+      id: activityEvents.id,
+      bookingId: activityEvents.bookingId,
     });
   const [seatLine, deskLine, otherLine] = rows;
   if (!seatLine || !deskLine || !otherLine) throw new Error("activity lines missing");
@@ -52,12 +52,12 @@ it("redacts what hung off the erased diver's seat, deletes the desk's note on it
   ).toMatchObject({ ok: true });
   const after = await db
     .select({
-      id: activityEventsAllAudiences.id,
-      code: activityEventsAllAudiences.code,
-      params: activityEventsAllAudiences.params,
+      id: activityEvents.id,
+      code: activityEvents.code,
+      params: activityEvents.params,
     })
-    .from(activityEventsAllAudiences)
-    .where(inArray(activityEventsAllAudiences.id, [seatLine.id, deskLine.id, otherLine.id]));
+    .from(activityEvents)
+    .where(inArray(activityEvents.id, [seatLine.id, deskLine.id, otherLine.id]));
   expect(after.find((line) => line.id === seatLine.id)).toMatchObject({
     code: "redacted",
     params: {},

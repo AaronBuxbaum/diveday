@@ -1,13 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  activityEventsAllAudiences,
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { activityEvents, bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -644,7 +638,7 @@ describe("a diver's own activity trail", () => {
       code: "record_exported",
       params: { actor: "A staffer", diver: "Priya Sharma" },
     };
-    await db.insert(activityEventsAllAudiences).values({
+    await db.insert(activityEvents).values({
       shopId: shop.id,
       actorPersonId: owner,
       subjectPersonId: priya,

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   collectionEntries,
   integrationEvents,
   orders,
@@ -125,8 +125,8 @@ describePostgres("recorded purchase concurrency", () => {
     expect(order?.amountPaidCents).toBe(4000);
     const history = await pg.db
       .select()
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.orderId, sale.order.id));
+      .from(activityEvents)
+      .where(eq(activityEvents.orderId, sale.order.id));
     expect(history.filter((row) => row.code === "order_refunded")).toHaveLength(1);
   });
 });

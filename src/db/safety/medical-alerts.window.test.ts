@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEventsAllAudiences, peopleWithRemoved } from "@/db/schema";
+import { activityEvents, peopleWithRemoved } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
@@ -28,19 +28,19 @@ async function twoPeople() {
     });
   const lines = () =>
     db
-      .select({ id: activityEventsAllAudiences.id })
-      .from(activityEventsAllAudiences)
+      .select({ id: activityEvents.id })
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.subjectPersonId, diver.id),
-          eq(activityEventsAllAudiences.code, "medical_alert_read"),
+          eq(activityEvents.subjectPersonId, diver.id),
+          eq(activityEvents.code, "medical_alert_read"),
         ),
       );
   const ageEveryLine = (minutes: number) =>
     db
-      .update(activityEventsAllAudiences)
+      .update(activityEvents)
       .set({ occurredAt: new Date(nowMs() - minutes * MINUTE_MS) })
-      .where(eq(activityEventsAllAudiences.subjectPersonId, diver.id));
+      .where(eq(activityEvents.subjectPersonId, diver.id));
   return { read, lines, ageEveryLine };
 }
 

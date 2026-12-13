@@ -8,13 +8,7 @@ import {
   recordCounterOrder,
 } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import {
-  activityEventsAllAudiences,
-  includingRemoved,
-  orders,
-  people,
-  peopleWithRemoved,
-} from "@/db/schema";
+import { activityEvents, includingRemoved, orders, people, peopleWithRemoved } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { canManageOrders, isStaff } from "@/lib/accounts/authz";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
@@ -97,13 +91,8 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
       return invalid;
     const [replay] = await tx
       .select()
-      .from(activityEventsAllAudiences)
-      .where(
-        and(
-          eq(activityEventsAllAudiences.id, input.attemptId),
-          eq(activityEventsAllAudiences.shopId, input.shopId),
-        ),
-      );
+      .from(activityEvents)
+      .where(and(eq(activityEvents.id, input.attemptId), eq(activityEvents.shopId, input.shopId)));
     if (replay)
       return replay.shopId === input.shopId &&
         replay.orderId === order.id &&
@@ -126,7 +115,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
       .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
     if (!actor) return invalid;
     const [event] = await tx
-      .insert(activityEventsAllAudiences)
+      .insert(activityEvents)
       .values({
         id: input.attemptId,
         shopId: input.shopId,
@@ -134,7 +123,6 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
         actorPersonId: input.actorPersonId,
         subjectPersonId: order.personId,
         code: "order_refunded",
-        audience: "staff",
         params: {
           actor: actor.name,
           amountCents: String(input.amountCents),
@@ -143,8 +131,8 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
           purchaseRefund: "true",
         },
       })
-      .onConflictDoNothing({ target: activityEventsAllAudiences.id })
-      .returning({ id: activityEventsAllAudiences.id });
+      .onConflictDoNothing({ target: activityEvents.id })
+      .returning({ id: activityEvents.id });
     // Another receipt used this request UUID. No money write has happened.
     if (!event) return invalid;
     const remaining = remainingCounterReceipt(
@@ -187,27 +175,27 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
 export async function purchaseRefundHistory(db: AppDb, shopId: string, orderId: string) {
   return db
     .select({
-      id: activityEventsAllAudiences.id,
-      at: activityEventsAllAudiences.occurredAt,
-      params: activityEventsAllAudiences.params,
+      id: activityEvents.id,
+      at: activityEvents.occurredAt,
+      params: activityEvents.params,
       actorName: peopleWithRemoved.fullName,
     })
-    .from(activityEventsAllAudiences)
+    .from(activityEvents)
     .leftJoin(
       includingRemoved(peopleWithRemoved),
       and(
-        eq(peopleWithRemoved.id, activityEventsAllAudiences.actorPersonId),
+        eq(peopleWithRemoved.id, activityEvents.actorPersonId),
         eq(peopleWithRemoved.shopId, shopId),
       ),
     )
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.orderId, orderId),
-        eq(activityEventsAllAudiences.code, "order_refunded"),
-        sql`${activityEventsAllAudiences.params}->>'purchaseRefund' = 'true'`,
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.orderId, orderId),
+        eq(activityEvents.code, "order_refunded"),
+        sql`${activityEvents.params}->>'purchaseRefund' = 'true'`,
       ),
     )
-    .orderBy(desc(activityEventsAllAudiences.seq))
+    .orderBy(desc(activityEvents.seq))
     .limit(50);
 }

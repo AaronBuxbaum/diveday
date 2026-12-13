@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   cards,
   tripRequirements,
@@ -209,12 +209,9 @@ describe("joining the dive after departure", () => {
   async function trail(db: AppDb, tripId: string) {
     return db
       .select()
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
-        and(
-          eq(activityEventsAllAudiences.tripId, tripId),
-          eq(activityEventsAllAudiences.code, "participant_type_changed"),
-        ),
+        and(eq(activityEvents.tripId, tripId), eq(activityEvents.code, "participant_type_changed")),
       );
   }
 
@@ -234,8 +231,8 @@ describe("joining the dive after departure", () => {
     });
     const desk = await db
       .select()
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.tripId, trip.id))
+      .from(activityEvents)
+      .where(eq(activityEvents.tripId, trip.id))
       .then((rows) => rows.filter((row) => catchUpKind(row.code, row.params) === "now_diving"));
     expect(desk.map((row) => [row.bookingId, row.actorPersonId])).toEqual([[bookingId, staff.id]]);
   });

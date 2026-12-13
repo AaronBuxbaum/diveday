@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   checkoutsOfEitherPurpose,
   notificationDeliveries,
@@ -71,12 +71,12 @@ describe("a seat the desk turned away", () => {
     expect(await cancelBooking(db, shop.id, bookingId)).toMatchObject({ ok: true });
     expect(
       await db
-        .select({ kind: activityEventsAllAudiences.code })
-        .from(activityEventsAllAudiences)
+        .select({ kind: activityEvents.code })
+        .from(activityEvents)
         .where(
           and(
-            eq(activityEventsAllAudiences.bookingId, bookingId),
-            inArray(activityEventsAllAudiences.code, [...DESK_FLAGGED_CODES]),
+            eq(activityEvents.bookingId, bookingId),
+            inArray(activityEvents.code, [...DESK_FLAGGED_CODES]),
           ),
         ),
     ).toEqual([{ kind: "desk_seat_turned_away" }]);

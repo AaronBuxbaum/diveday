@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   cards,
   peopleWithRemoved,
@@ -46,9 +46,9 @@ async function context() {
 
 async function activityLines(db: AppDb, tripId: string) {
   return await db
-    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
-    .where(eq(activityEventsAllAudiences.tripId, tripId));
+    .select({ code: activityEvents.code, params: activityEvents.params })
+    .from(activityEvents)
+    .where(eq(activityEvents.tripId, tripId));
 }
 
 /**

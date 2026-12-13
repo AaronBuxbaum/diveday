@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEventsAllAudiences, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { activityEvents, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -86,12 +86,12 @@ async function signedRelease(email: string, withAnswers: boolean) {
 
 async function readLines(personId: string) {
   return ctx.db
-    .select({ actor: activityEventsAllAudiences.actorPersonId })
-    .from(activityEventsAllAudiences)
+    .select({ actor: activityEvents.actorPersonId })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        eq(activityEventsAllAudiences.code, "medical_answers_read"),
+        eq(activityEvents.subjectPersonId, personId),
+        eq(activityEvents.code, "medical_answers_read"),
       ),
     );
 }

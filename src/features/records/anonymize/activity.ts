@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, ne, not, notInArray, or, sql } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   buddyTeamEvents,
   recapPulses,
   reviewModerationEvents,
@@ -77,32 +77,32 @@ export async function scrubActivityEvents(
   // same three handles as the redaction below; it carries no names, so the
   // name match has nothing to find in one.
   await tx
-    .delete(activityEventsAllAudiences)
+    .delete(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        inArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
+        eq(activityEvents.shopId, shopId),
+        inArray(activityEvents.code, [...DESK_ONLY_CODES]),
         or(
-          inArray(activityEventsAllAudiences.bookingId, bookingIds),
-          eq(activityEventsAllAudiences.actorPersonId, personId),
-          eq(activityEventsAllAudiences.subjectPersonId, personId),
+          inArray(activityEvents.bookingId, bookingIds),
+          eq(activityEvents.actorPersonId, personId),
+          eq(activityEvents.subjectPersonId, personId),
         ),
       ),
     );
 
   await tx
-    .update(activityEventsAllAudiences)
+    .update(activityEvents)
     .set({
       subjectPersonId: null,
-      params: sql`jsonb_strip_nulls(jsonb_build_object('actor', ${activityEventsAllAudiences.params} -> 'actor'))`,
+      params: sql`jsonb_strip_nulls(jsonb_build_object('actor', ${activityEvents.params} -> 'actor'))`,
     })
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.code, "order_refunded"),
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        ne(activityEventsAllAudiences.actorPersonId, personId),
-        isNull(activityEventsAllAudiences.bookingId),
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.code, "order_refunded"),
+        eq(activityEvents.subjectPersonId, personId),
+        ne(activityEvents.actorPersonId, personId),
+        isNull(activityEvents.bookingId),
       ),
     );
 
@@ -114,41 +114,32 @@ export async function scrubActivityEvents(
   // such payload carries it. A line about the erased person themselves, on
   // their own seat or record, is left to the whole-line statement below.
   const wroteAboutSomeoneElse = and(
-    eq(activityEventsAllAudiences.actorPersonId, personId),
-    or(
-      isNotNull(activityEventsAllAudiences.subjectPersonId),
-      isNotNull(activityEventsAllAudiences.bookingId),
-    ),
-    or(
-      isNull(activityEventsAllAudiences.subjectPersonId),
-      ne(activityEventsAllAudiences.subjectPersonId, personId),
-    ),
+    eq(activityEvents.actorPersonId, personId),
+    or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
+    or(isNull(activityEvents.subjectPersonId), ne(activityEvents.subjectPersonId, personId)),
     owned
-      ? or(
-          isNull(activityEventsAllAudiences.bookingId),
-          notInArray(activityEventsAllAudiences.bookingId, bookingIds),
-        )
+      ? or(isNull(activityEvents.bookingId), notInArray(activityEvents.bookingId, bookingIds))
       : undefined,
-    sql`${activityEventsAllAudiences.params} ? 'actor'`,
-    ne(activityEventsAllAudiences.code, ACTIVITY_REDACTED.code),
+    sql`${activityEvents.params} ? 'actor'`,
+    ne(activityEvents.code, ACTIVITY_REDACTED.code),
   );
   await tx
-    .update(activityEventsAllAudiences)
+    .update(activityEvents)
     .set({
-      params: sql`jsonb_set(${activityEventsAllAudiences.params}, '{actor}', to_jsonb(${ANONYMIZED_PERSON_NAME}::text))`,
+      params: sql`jsonb_set(${activityEvents.params}, '{actor}', to_jsonb(${ANONYMIZED_PERSON_NAME}::text))`,
     })
-    .where(and(eq(activityEventsAllAudiences.shopId, shopId), wroteAboutSomeoneElse));
+    .where(and(eq(activityEvents.shopId, shopId), wroteAboutSomeoneElse));
 
   await tx
-    .update(activityEventsAllAudiences)
+    .update(activityEvents)
     .set(ACTIVITY_REDACTED)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEvents.shopId, shopId),
         or(
-          inArray(activityEventsAllAudiences.bookingId, bookingIds),
-          and(eq(activityEventsAllAudiences.actorPersonId, personId), not(wroteAboutSomeoneElse)),
-          eq(activityEventsAllAudiences.subjectPersonId, personId),
+          inArray(activityEvents.bookingId, bookingIds),
+          and(eq(activityEvents.actorPersonId, personId), not(wroteAboutSomeoneElse)),
+          eq(activityEvents.subjectPersonId, personId),
         ),
       ),
     );
@@ -159,16 +150,16 @@ export async function scrubActivityEvents(
   const nameMatch = activityMessageNameMatch(ctx.fullName);
   if (nameMatch) {
     const byName = await tx
-      .update(activityEventsAllAudiences)
+      .update(activityEvents)
       .set(ACTIVITY_REDACTED)
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, shopId),
+          eq(activityEvents.shopId, shopId),
           nameMatch,
-          ne(activityEventsAllAudiences.code, ACTIVITY_REDACTED.code),
+          ne(activityEvents.code, ACTIVITY_REDACTED.code),
         ),
       )
-      .returning({ id: activityEventsAllAudiences.id });
+      .returning({ id: activityEvents.id });
     logFuzzyMatch(ctx, "activity_event_name", byName.length);
   }
   return [];

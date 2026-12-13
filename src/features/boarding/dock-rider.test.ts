@@ -6,7 +6,7 @@ import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readi
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   boats,
   bookings,
   courses,
@@ -148,9 +148,9 @@ describe("addDockRider", () => {
     expect(result.ok).toBe(true);
 
     const lines = await db
-      .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
-      .from(activityEventsAllAudiences)
-      .where(eq(activityEventsAllAudiences.tripId, trip.id));
+      .select({ code: activityEvents.code, params: activityEvents.params })
+      .from(activityEvents)
+      .where(eq(activityEvents.tripId, trip.id));
     expect(lines).toEqual([
       { code: "rider_added_at_dock", params: expect.objectContaining({ diver: "Sam Rider" }) },
     ]);

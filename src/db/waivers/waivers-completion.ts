@@ -19,7 +19,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   capabilities,
   includingRemoved,
@@ -1431,15 +1431,15 @@ async function deskSawGuardian(
   personId: string,
 ): Promise<boolean> {
   const [line] = await db
-    .select({ id: activityEventsAllAudiences.id })
-    .from(activityEventsAllAudiences)
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, key.shopId),
-        eq(activityEventsAllAudiences.code, "waiver_counter_guardian_confirmed"),
-        eq(activityEventsAllAudiences.subjectPersonId, personId),
-        sql`${activityEventsAllAudiences.params}->>'record' = ${key.recordId}`,
-        sql`${activityEventsAllAudiences.params}->>'link' = ${key.linkId}`,
+        eq(activityEvents.shopId, key.shopId),
+        eq(activityEvents.code, "waiver_counter_guardian_confirmed"),
+        eq(activityEvents.subjectPersonId, personId),
+        sql`${activityEvents.params}->>'record' = ${key.recordId}`,
+        sql`${activityEvents.params}->>'link' = ${key.linkId}`,
       ),
     )
     .limit(1);

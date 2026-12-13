@@ -6,7 +6,7 @@ import {
   accountPasskeyChallenges,
   accountSessions,
   accountSignInChallenges,
-  activityEventsAllAudiences,
+  activityEvents,
   assistResults,
   bookingCapabilities,
   bookingPaymentEvents,
@@ -329,13 +329,13 @@ export const PRUNE_ARMS = {
   // The trail's three years, and a desk-only line's thirty days
   // (`activityRetentionDays`): both on the line's own time.
   activity_events: {
-    from: activityEventsAllAudiences,
-    id: activityEventsAllAudiences.id,
-    clock: activityEventsAllAudiences.occurredAt,
+    from: activityEvents,
+    id: activityEvents.id,
+    clock: activityEvents.occurredAt,
     sooner: (now) =>
       and(
-        inArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
-        lt(activityEventsAllAudiences.occurredAt, deskLineRetentionCutoff(now)),
+        inArray(activityEvents.code, [...DESK_ONLY_CODES]),
+        lt(activityEvents.occurredAt, deskLineRetentionCutoff(now)),
       ),
   },
   // Same clock as the account tokens (the `capabilities` arm below). A session past its own `expires_at` is one the

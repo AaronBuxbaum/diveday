@@ -2,7 +2,7 @@ import { and, eq, gt, isNotNull, isNull, notExists } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   boats,
   bookings,
   courses,
@@ -128,13 +128,8 @@ function detailsForm(
 async function movedLines(db: AppDb, tripId: string) {
   return db
     .select()
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.tripId, tripId),
-        eq(activityEventsAllAudiences.code, "departure_moved"),
-      ),
-    );
+    .from(activityEvents)
+    .where(and(eq(activityEvents.tripId, tripId), eq(activityEvents.code, "departure_moved")));
 }
 
 describe("the details form in the activity log", () => {

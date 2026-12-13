@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or }
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   includingDeleted,
   includingRemoved,
@@ -34,7 +34,7 @@ import { offsetPage, PAGE_SIZE } from "./paging";
  * check-in, a seat added) are trail lines and stay.
  */
 function onTheTrail() {
-  return notInArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]);
+  return notInArray(activityEvents.code, [...DESK_ONLY_CODES]);
 }
 
 /**
@@ -47,11 +47,11 @@ function onTheTrail() {
  */
 export async function recordActivityRow(
   db: DbExecutor,
-  values: Omit<typeof activityEventsAllAudiences.$inferInsert, "audience">,
-): Promise<typeof activityEventsAllAudiences.$inferSelect | null> {
+  values: Omit<typeof activityEvents.$inferInsert, "audience">,
+): Promise<typeof activityEvents.$inferSelect | null> {
   const occurredAt = values.occurredAt ?? nowDate();
   const [row] = await db
-    .insert(activityEventsAllAudiences)
+    .insert(activityEvents)
     .values({ ...values, occurredAt })
     .returning();
   if (!row) return null;
@@ -147,7 +147,7 @@ export async function addInternalNote(
         body,
       })
       .returning();
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: scope.tripId,
       bookingId: input.bookingId,
@@ -202,7 +202,7 @@ export async function addDiverNote(
         body,
       })
       .returning();
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -297,7 +297,7 @@ export async function recordDiverActivity(
     .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!diver || !actor) return false;
-  await db.insert(activityEventsAllAudiences).values({
+  await db.insert(activityEvents).values({
     shopId: input.shopId,
     tripId: null,
     bookingId: null,
@@ -349,7 +349,7 @@ export async function recordMedicalAnswersExported(
         ),
       );
     if (divers.length === 0) continue;
-    await db.insert(activityEventsAllAudiences).values(
+    await db.insert(activityEvents).values(
       divers.map((diver) => ({
         shopId: input.shopId,
         tripId: null,
@@ -380,7 +380,7 @@ export async function recordScheduledBackupMedicalAnswers(
   const unique = [...new Set(input.personIds)];
   if (unique.length === 0) return;
   const occurredAt = nowDate();
-  await db.insert(activityEventsAllAudiences).values({
+  await db.insert(activityEvents).values({
     shopId: input.shopId,
     actorPersonId: null,
     systemReason: "scheduled_backup",
@@ -392,13 +392,13 @@ export async function recordScheduledBackupMedicalAnswers(
   for (let from = 0; from < unique.length; from += 2000) {
     const chunk = unique.slice(from, from + 2000);
     const told = await db
-      .select({ id: activityEventsAllAudiences.subjectPersonId })
-      .from(activityEventsAllAudiences)
+      .select({ id: activityEvents.subjectPersonId })
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.shopId, input.shopId),
-          eq(activityEventsAllAudiences.code, "scheduled_backup_holds_medical_answers"),
-          inArray(activityEventsAllAudiences.subjectPersonId, chunk),
+          eq(activityEvents.shopId, input.shopId),
+          eq(activityEvents.code, "scheduled_backup_holds_medical_answers"),
+          inArray(activityEvents.subjectPersonId, chunk),
         ),
       );
     const already = new Set(told.map((row) => row.id));
@@ -408,7 +408,7 @@ export async function recordScheduledBackupMedicalAnswers(
       .where(and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, chunk)));
     const first = divers.filter((diver) => !already.has(diver.id));
     if (first.length === 0) continue;
-    await db.insert(activityEventsAllAudiences).values(
+    await db.insert(activityEvents).values(
       first.map((diver) => ({
         shopId: input.shopId,
         actorPersonId: null,
@@ -479,7 +479,7 @@ export async function deleteInternalNote(
       )
       .returning({ id: internalNotes.id });
     if (!deleted) return { deleted: false };
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: note.tripId,
       bookingId: note.bookingId,
@@ -541,7 +541,7 @@ export async function restoreInternalNote(
       )
       .returning({ id: internalNotes.id });
     if (!restored) return null;
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: note.tripId,
       bookingId: note.bookingId,
@@ -597,7 +597,7 @@ export async function deleteDiverNote(
       )
       .returning({ id: internalNotes.id });
     if (!deleted) return false;
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -658,7 +658,7 @@ export async function restoreDiverNote(
       )
       .returning({ id: internalNotes.id });
     if (!restored) return false;
-    await tx.insert(activityEventsAllAudiences).values({
+    await tx.insert(activityEvents).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -789,15 +789,9 @@ export async function listDiverNotesForTrip(db: AppDb, shopId: string, tripId: s
 export async function listTripActivity(db: AppDb, shopId: string, tripId: string) {
   return db
     .select()
-    .from(activityEventsAllAudiences)
-    .where(
-      and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.tripId, tripId),
-        onTheTrail(),
-      ),
-    )
-    .orderBy(desc(activityEventsAllAudiences.occurredAt), desc(activityEventsAllAudiences.seq))
+    .from(activityEvents)
+    .where(and(eq(activityEvents.shopId, shopId), eq(activityEvents.tripId, tripId), onTheTrail()))
+    .orderBy(desc(activityEvents.occurredAt), desc(activityEvents.seq))
     .limit(50);
 }
 
@@ -852,18 +846,18 @@ export async function pagedDiverActivity(
   // segment today, and the next one may not.
   const usable = isUuid(shopId) && isUuid(personId);
   const theirs = and(
-    eq(activityEventsAllAudiences.shopId, shopId),
+    eq(activityEvents.shopId, shopId),
     onTheTrail(),
     or(
       inArray(
-        activityEventsAllAudiences.bookingId,
+        activityEvents.bookingId,
         db
           .select({ id: bookings.id })
           .from(bookings)
           .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, personId))),
       ),
-      eq(activityEventsAllAudiences.actorPersonId, personId),
-      eq(activityEventsAllAudiences.subjectPersonId, personId),
+      eq(activityEvents.actorPersonId, personId),
+      eq(activityEvents.subjectPersonId, personId),
     ),
   );
   return offsetPage({
@@ -873,8 +867,8 @@ export async function pagedDiverActivity(
       if (!usable) return 0;
       const [row] = await db
         .select({ count: count() })
-        // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEventsAllAudiences.shopId
-        .from(activityEventsAllAudiences)
+        // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
+        .from(activityEvents)
         .where(theirs);
       return row?.count ?? 0;
     },
@@ -882,13 +876,10 @@ export async function pagedDiverActivity(
       usable
         ? await db
             .select()
-            // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEventsAllAudiences.shopId
-            .from(activityEventsAllAudiences)
+            // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEvents.shopId
+            .from(activityEvents)
             .where(theirs)
-            .orderBy(
-              desc(activityEventsAllAudiences.occurredAt),
-              desc(activityEventsAllAudiences.seq),
-            )
+            .orderBy(desc(activityEvents.occurredAt), desc(activityEvents.seq))
             .limit(limit)
             .offset(offset)
         : [],
@@ -1077,7 +1068,7 @@ export async function recordSystemTripActivity(
     .limit(1);
   if (!trip) return null;
   const [event] = await db
-    .insert(activityEventsAllAudiences)
+    .insert(activityEvents)
     .values({
       shopId: input.shopId,
       tripId: input.tripId,

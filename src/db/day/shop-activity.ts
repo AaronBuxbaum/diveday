@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   checkoutsOfEitherPurpose,
   includingDeleted,
@@ -161,7 +161,7 @@ function linesUnion(shopId: string, filter: ShopActivityFilter): SQL | null {
         ae.actor_person_id::text as actor_person_id, ae.trip_id::text as trip_id,
         ae.order_id::text as order_id, ae.subject_person_id::text as subject_person_id,
         ae.occurred_at as occurred_at, ae.seq as seq
-      from ${activityEventsAllAudiences} ae
+      from ${activityEvents} ae
       where ae.shop_id = ${shopId}
         and ae.code not in (${sql.join(
           DESK_ONLY_CODES.map((code) => sql`${code}`),
@@ -610,7 +610,7 @@ async function writeShopActivity(
     };
   }
 
-  await db.insert(activityEventsAllAudiences).values({
+  await db.insert(activityEvents).values({
     shopId,
     tripId: values.tripId,
     bookingId: values.bookingId,

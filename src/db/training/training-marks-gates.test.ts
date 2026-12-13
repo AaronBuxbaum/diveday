@@ -8,7 +8,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { cancelBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   courseFormRecords,
   courses,
@@ -348,12 +348,12 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       expect((await seatRow(ctx))?.trainingEnrollmentBookingId).toBeNull();
       expect(await seatBlockerCodes(ctx)).not.toContain("training_mark_invalid");
       const [line] = await ctx.db
-        .select({ actor: activityEventsAllAudiences.actorPersonId })
-        .from(activityEventsAllAudiences)
+        .select({ actor: activityEvents.actorPersonId })
+        .from(activityEvents)
         .where(
           and(
-            eq(activityEventsAllAudiences.bookingId, ctx.seat.id),
-            eq(activityEventsAllAudiences.code, "training_dive_cleared"),
+            eq(activityEvents.bookingId, ctx.seat.id),
+            eq(activityEvents.code, "training_dive_cleared"),
           ),
         );
       expect(line?.actor).toBe(ctx.owner);

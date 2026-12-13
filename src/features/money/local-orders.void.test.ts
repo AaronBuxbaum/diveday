@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { activityEventsAllAudiences, orders } from "@/db/schema";
+import { activityEvents, orders } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createLocalOrder, voidLocalOrder } from "./local-orders";
@@ -34,22 +34,21 @@ it("leaves a staff-only line on the payer's record when an order is voided", asy
   const lines = () =>
     db
       .select({
-        orderId: activityEventsAllAudiences.orderId,
-        actor: activityEventsAllAudiences.actorPersonId,
-        audience: activityEventsAllAudiences.audience,
+        orderId: activityEvents.orderId,
+        actor: activityEvents.actorPersonId,
       })
-      .from(activityEventsAllAudiences)
+      .from(activityEvents)
       .where(
         and(
-          eq(activityEventsAllAudiences.subjectPersonId, payer.id),
-          eq(activityEventsAllAudiences.code, "local_order_voided"),
+          eq(activityEvents.subjectPersonId, payer.id),
+          eq(activityEvents.code, "local_order_voided"),
         ),
       );
   expect(await lines()).toEqual([]);
   expect(
     await voidLocalOrder(db, { shopId: shop.id, orderId: created.order.id, actorPersonId: owner }),
   ).toMatchObject({ ok: true });
-  expect(await lines()).toEqual([{ orderId: created.order.id, actor: owner, audience: "staff" }]);
+  expect(await lines()).toEqual([{ orderId: created.order.id, actor: owner }]);
   const [voided] = await db
     .select({ status: orders.status, voidedAt: orders.voidedAt })
     .from(orders)

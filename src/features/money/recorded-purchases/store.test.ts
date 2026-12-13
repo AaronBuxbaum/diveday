@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   collectionEntries,
   integrationEvents,
   orderLineItems,
@@ -136,11 +136,11 @@ describe("recorded purchases", () => {
     expect(
       await db
         .select()
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         .where(
           and(
-            eq(activityEventsAllAudiences.orderId, first.order.id),
-            eq(activityEventsAllAudiences.code, "purchase_recorded"),
+            eq(activityEvents.orderId, first.order.id),
+            eq(activityEvents.code, "purchase_recorded"),
           ),
         ),
     ).toHaveLength(1);
@@ -228,12 +228,9 @@ describe("recorded purchases", () => {
     expect(
       await db
         .select()
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         .where(
-          and(
-            eq(activityEventsAllAudiences.orderId, sale.order.id),
-            eq(activityEventsAllAudiences.code, "order_refunded"),
-          ),
+          and(eq(activityEvents.orderId, sale.order.id), eq(activityEvents.code, "order_refunded")),
         ),
     ).toHaveLength(2);
   });

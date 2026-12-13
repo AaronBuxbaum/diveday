@@ -2,7 +2,7 @@ import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzl
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   includingRemoved,
   peopleWithRemoved,
@@ -74,14 +74,14 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
         notRehearsal(tripsWithDeleted),
         notExists(
           db
-            .select({ one: activityEventsAllAudiences.id })
-            .from(activityEventsAllAudiences)
+            .select({ one: activityEvents.id })
+            .from(activityEvents)
 
             .where(
               and(
-                eq(activityEventsAllAudiences.shopId, shopId),
-                eq(activityEventsAllAudiences.bookingId, bookings.id),
-                inArray(activityEventsAllAudiences.code, [...STAFF_SEATED_CODES]),
+                eq(activityEvents.shopId, shopId),
+                eq(activityEvents.bookingId, bookings.id),
+                inArray(activityEvents.code, [...STAFF_SEATED_CODES]),
               ),
             ),
         ),

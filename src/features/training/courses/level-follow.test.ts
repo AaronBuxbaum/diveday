@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { activityEventsAllAudiences } from "@/db/schema/index";
+import { activityEvents } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -17,13 +17,13 @@ const ctx = fileScopedShopContext();
 
 async function levelLines(db: AppDb, shopId: string, tripId: string) {
   return db
-    .select({ params: activityEventsAllAudiences.params })
-    .from(activityEventsAllAudiences)
+    .select({ params: activityEvents.params })
+    .from(activityEvents)
     .where(
       and(
-        eq(activityEventsAllAudiences.shopId, shopId),
-        eq(activityEventsAllAudiences.tripId, tripId),
-        eq(activityEventsAllAudiences.code, "session_level_followed_course"),
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.tripId, tripId),
+        eq(activityEvents.code, "session_level_followed_course"),
       ),
     );
 }

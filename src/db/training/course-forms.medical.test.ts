@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   courseFormVersions,
   peopleWithRemoved,
@@ -156,15 +156,15 @@ describe("course forms — the medical-screening marker (#2337)", () => {
       (
         await ctx.db
           .select({
-            code: activityEventsAllAudiences.code,
-            actorPersonId: activityEventsAllAudiences.actorPersonId,
-            params: activityEventsAllAudiences.params,
+            code: activityEvents.code,
+            actorPersonId: activityEvents.actorPersonId,
+            params: activityEvents.params,
           })
-          .from(activityEventsAllAudiences)
+          .from(activityEvents)
           .where(
             and(
-              eq(activityEventsAllAudiences.shopId, ctx.shop.id),
-              eq(activityEventsAllAudiences.code, "course_form_medical_changed"),
+              eq(activityEvents.shopId, ctx.shop.id),
+              eq(activityEvents.code, "course_form_medical_changed"),
             ),
           )
       ).filter((line) => line.params.form === "Health questionnaire");

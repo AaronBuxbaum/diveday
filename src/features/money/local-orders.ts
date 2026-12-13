@@ -6,7 +6,7 @@ import type { NewOrderLineItem } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   orderLineItems,
   orders,
   people,
@@ -121,13 +121,13 @@ export async function createLocalOrder(
           .where(and(eq(orders.id, input.attemptId), eq(orders.shopId, input.shopId)));
         const [intent] = await tx
           .select()
-          .from(activityEventsAllAudiences)
+          .from(activityEvents)
           .where(
             and(
-              eq(activityEventsAllAudiences.id, input.attemptId),
-              eq(activityEventsAllAudiences.shopId, input.shopId),
-              eq(activityEventsAllAudiences.orderId, input.attemptId),
-              eq(activityEventsAllAudiences.code, "local_order_opened"),
+              eq(activityEvents.id, input.attemptId),
+              eq(activityEvents.shopId, input.shopId),
+              eq(activityEvents.orderId, input.attemptId),
+              eq(activityEvents.code, "local_order_opened"),
             ),
           );
         if (
@@ -164,7 +164,7 @@ export async function createLocalOrder(
         .from(people)
         .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
       const event = await tx
-        .insert(activityEventsAllAudiences)
+        .insert(activityEvents)
         .values({
           id: input.attemptId,
           shopId: input.shopId,
@@ -172,11 +172,10 @@ export async function createLocalOrder(
           actorPersonId: input.actorPersonId,
           subjectPersonId: input.personId,
           code: "local_order_opened",
-          audience: "staff",
           params: { actor: actor?.name ?? "", localOrder: "true" },
         })
         .onConflictDoNothing()
-        .returning({ id: activityEventsAllAudiences.id });
+        .returning({ id: activityEvents.id });
       if (!event.length) throw new AttemptConflict();
       return { ok: true as const, order: created };
     })
@@ -241,12 +240,9 @@ export async function recordLocalOrderReceipt(
       if (!currentRoles || !isStaff(currentRoles)) return invalid;
       const [replay] = await tx
         .select()
-        .from(activityEventsAllAudiences)
+        .from(activityEvents)
         .where(
-          and(
-            eq(activityEventsAllAudiences.id, input.attemptId),
-            eq(activityEventsAllAudiences.shopId, input.shopId),
-          ),
+          and(eq(activityEvents.id, input.attemptId), eq(activityEvents.shopId, input.shopId)),
         );
       const reference = input.receiptReference?.trim() || null;
       if (replay)
@@ -273,7 +269,7 @@ export async function recordLocalOrderReceipt(
         .from(people)
         .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
       const event = await tx
-        .insert(activityEventsAllAudiences)
+        .insert(activityEvents)
         .values({
           id: input.attemptId,
           shopId: input.shopId,
@@ -281,7 +277,6 @@ export async function recordLocalOrderReceipt(
           actorPersonId: input.actorPersonId,
           subjectPersonId: order.personId,
           code: "purchase_recorded",
-          audience: "staff",
           params: {
             actor: actor?.name ?? "",
             amountCents: String(order.totalCents),
@@ -291,7 +286,7 @@ export async function recordLocalOrderReceipt(
           },
         })
         .onConflictDoNothing()
-        .returning({ id: activityEventsAllAudiences.id });
+        .returning({ id: activityEvents.id });
       if (!event.length) return invalid;
       const [paid] = await tx
         .update(orders)
@@ -361,13 +356,12 @@ export async function voidLocalOrder(
         .select({ name: people.fullName })
         .from(people)
         .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
-      await tx.insert(activityEventsAllAudiences).values({
+      await tx.insert(activityEvents).values({
         shopId: input.shopId,
         orderId: order.id,
         actorPersonId: input.actorPersonId,
         subjectPersonId: order.personId,
         code: "local_order_voided",
-        audience: "staff",
         params: { actor: actor?.name ?? "" },
       });
       return { ok: true as const, order };

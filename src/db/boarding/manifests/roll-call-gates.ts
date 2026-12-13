@@ -5,7 +5,7 @@ import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import {
-  activityEventsAllAudiences,
+  activityEvents,
   bookings,
   crewMarks,
   includingRemoved,
@@ -361,7 +361,7 @@ export async function reclaimReleasedSeat(
     log("manifest.seat_reclaim_unnamed", "error", { bookingId: input.bookingId });
     return;
   }
-  await tx.insert(activityEventsAllAudiences).values({
+  await tx.insert(activityEvents).values({
     shopId: input.shopId,
     tripId: input.tripId,
     bookingId: input.bookingId,
