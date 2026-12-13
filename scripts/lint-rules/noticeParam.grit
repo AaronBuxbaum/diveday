@@ -1,8 +1,18 @@
 language js
 
 or {
-  `$params.set($name, $_)` as $call where { $name <: or { `"notice"`, `'notice'` } },
-  `$params.append($name, $_)` as $call where { $name <: or { `"notice"`, `'notice'` } },
+  `$params.set($name, $_)` as $call where {
+    $name <: or {
+      `"notice"`,
+      `'notice'`
+    }
+  },
+  `$params.append($name, $_)` as $call where {
+    $name <: or {
+      `"notice"`,
+      `'notice'`
+    }
+  },
   `new URLSearchParams($fields)` as $call where {
     $fields <: r"(?s)\{(?:.*[{,])?\s*[\"']?notice[\"']?\s*[,:}].*"
   },

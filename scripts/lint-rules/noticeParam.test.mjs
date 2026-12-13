@@ -27,14 +27,16 @@ describe("noticeParam", () => {
     ["noticeUrl", 'const to = noticeUrl(shopPath(slug, "settings"), "connected");'],
     ["another param", 'url.searchParams.set("state", state);'],
     ["another params object", "const query = new URLSearchParams({ form: notice });"],
-    ["a word that ends in notice", 'const to = `${path}?pronotice=1`;'],
+    ["a word that ends in notice", "const to = `${path}?pronotice=1`;"],
     ["the param read back", 'const code = url.searchParams.get("notice");'],
   ])("accepts %s", (_name, body) => {
     expect(lint(body)).toEqual([]);
   });
 
   it("leaves the URL builder alone", () => {
-    expect(lint("const query = `notice=${code}`;", "src/lib/platform/staff-notices.ts")).toEqual([]);
+    expect(lint("const query = `notice=${code}`;", "src/lib/platform/staff-notices.ts")).toEqual(
+      [],
+    );
   });
 
   it("leaves tests alone", () => {
