@@ -1,8 +1,9 @@
+import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
-import { controlClass, Field, FieldGrid, PriceField } from "@/components/ui/form";
+import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { toShopCurrency } from "@/lib/money/money";
 import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
 import { formatMoneyScanned } from "@/lib/time/format";

@@ -6,7 +6,10 @@ import {
   type BoatRadioRecord,
   EMPTY_BOAT_RADIO_RECORD,
 } from "@/lib/safety/boat-safety";
-import type { IncidentBoatSafety, IncidentExportDocument } from "@/lib/safety/incident-export";
+import type {
+  IncidentBoatSafety,
+  IncidentExportDocument,
+} from "@/lib/safety/incident-export-document";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /** Each kept paper fact, in the order Settings asks for them, under the fleet row's own label. */

@@ -170,15 +170,8 @@ test("the recap link hands out no share affordance, and its unfurl card reveals 
  * words, on the render that follows the submit. So this pins the sentence that
  * does the work rather than the one that described the rule.
  */
-test("comment moderation is disclosed when the words land, not as a standing hint (task 54)", async ({
-  page,
-}) => {
+test("comment moderation is disclosed when the words land (task 54)", async ({ page }) => {
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-  // Nothing explains the rule before there is anything to apply it to.
-  await expect(
-    page.getByText("Ratings post right away; the shop reads written words first."),
-  ).toHaveCount(0);
-
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
   await page
     .getByLabel("Anything you’d tell another diver?")

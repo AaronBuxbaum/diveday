@@ -9,9 +9,10 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/safety/boat-safety";
+import { boats } from "./boats";
 import { sameShopKey } from "./columns";
 import { shops } from "./core";
-import { boats, tripsWithDeleted } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * **The boat's papers and kit notices as they stood at the departure

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, trips } from "@/db/schema";
-import { getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
 import { fileScopedShopContext } from "@/test/db";
 
 /**

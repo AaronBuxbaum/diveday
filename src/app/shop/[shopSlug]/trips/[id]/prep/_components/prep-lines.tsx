@@ -7,7 +7,8 @@ import { rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
 import type { GearItemStatus } from "@/lib/gear/gear";
-import { type PrepLineDiver, type PrepPiece, UNSIZED_ITEM_KINDS } from "@/lib/trips/dive-prep";
+import type { PrepLineDiver, PrepPiece } from "@/lib/trips/dive-prep";
+import { UNSIZED_ITEM_KINDS } from "@/lib/trips/rented-pieces";
 
 /**
  * **How the packing list says a piece, a unit and a diver's kit** — the words

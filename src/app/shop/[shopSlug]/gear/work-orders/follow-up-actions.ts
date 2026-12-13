@@ -10,7 +10,7 @@ import {
   sendWorkOrderReadyNotice,
   setCustomerGearReminders,
 } from "@/features/gear/work-order-follow-up";
-import { getWorkOrderDetail } from "@/features/gear/work-orders";
+import { getWorkOrderDetail } from "@/features/gear/work-order-reads";
 import { single } from "@/features/platform/form-parse";
 import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";

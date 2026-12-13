@@ -23,7 +23,7 @@
       "CLAUDE.md": 62,
       "AGENTS.md": 1027,
       ".claude/rules/*.md (without paths: frontmatter)": 0,
-      ".claude/skills/*/SKILL.md (description lines)": 785,
+      ".claude/skills/*/SKILL.md (description lines)": 783,
       ".claude/agents/*.md (description lines)": 156
     },
     "raises": [
@@ -210,20 +210,11 @@
   "e2e-long-literals": {
     "//": "getByText/toContainText string literals of 40+ characters in e2e/, per file, written before the ratchet (testing review decision 8). A count may only fall. Written by `node scripts/check-e2e-hygiene.mjs --write`.",
     "e2e/guardian-co-signature.spec.ts": 1,
-    "e2e/promo-codes.spec.ts": 1,
-    "e2e/recap.spec.ts": 1
+    "e2e/promo-codes.spec.ts": 1
   },
   "file-length": {
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
-      {
-        "why": "booking_checkouts exports renamed to say their purpose; the longer names re-wrap lines",
-        "files": {
-          "src/db/export/index.ts": "1633 -> 1634",
-          "src/db/export/tables.ts": "951 -> 954",
-          "src/features/reports/reporting/store.ts": "1498 -> 1501"
-        }
-      },
       {
         "why": "activity_events export renamed activityEventsAllAudiences; the longer name re-wraps lines",
         "files": {
@@ -237,7 +228,6 @@
       {
         "why": "roll_call_events export renamed rollCallEventsBothSubjects and the seat/crew mark views added; the longer name re-wraps lines",
         "files": {
-          "src/db/export/tables.ts": "954 -> 957",
           "src/features/boarding/no-show.test.ts": "1159 -> 1167",
           "src/features/records/anonymize.test.ts": "1542 -> 1547",
           "src/features/records/import/store.test.ts": "1075 -> 1083"
@@ -255,18 +245,11 @@
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/trips/blowouts.test.ts": "0 -> 911",
           "src/db/trips/trips-crew.test.ts": "1429 -> 1436",
-          "src/db/trips/trips-crew.ts": "1517 -> 1525",
           "src/db/trips/trips-series.test.ts": "1265 -> 1284",
           "src/db/waivers/waiver-issue.test.ts": "1083 -> 1096",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
           "src/db/waivers/waivers-medical.test.ts": "1001 -> 1008",
-          "src/features/after-the-dive/reviews/store.ts": "1151 -> 1161",
-          "src/features/gear/work-order-follow-up/store.test.ts": "1170 -> 1176",
-          "src/features/gear/work-order-follow-up/store.ts": "980 -> 995",
-          "src/features/messages/reminders.ts": "984 -> 991",
           "src/features/money/checkout-recovery/store.test.ts": "916 -> 925",
-          "src/features/people/divers/store.ts": "1304 -> 1308",
-          "src/features/records/import/store.ts": "1057 -> 1059",
           "src/features/sites/dive-sites/dive-site-import.store.test.ts": "0 -> 902"
         }
       },
@@ -278,15 +261,11 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-crew.ts": "1525 -> 1541",
           "src/db/trips/trips-queries.test.ts": "1176 -> 1194",
           "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.test.ts": "1096 -> 1100",
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445",
-          "src/features/after-the-dive/reviews/store.test.ts": "998 -> 1002",
-          "src/features/after-the-dive/reviews/store.ts": "1161 -> 1173",
-          "src/features/messages/reminders.ts": "991 -> 994",
           "src/features/money/checkout-recovery/store.test.ts": "925 -> 928",
           "src/features/reports/reporting/store.ts": "1501 -> 1527"
         }
@@ -309,17 +288,12 @@
       {
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
-          "src/db/export/index.ts": "1639 -> 1641",
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
           "src/db/trips/trips-record.ts": "1552 -> 1553",
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
-          "src/features/after-the-dive/reviews/store.ts": "1173 -> 1181",
           "src/features/boarding/check-in/store.ts": "950 -> 952",
-          "src/features/gear/work-order-follow-up/store.ts": "995 -> 996",
-          "src/features/messages/reminders.ts": "994 -> 996",
-          "src/features/people/divers/store.ts": "1308 -> 1317",
           "src/features/reports/reporting/store.ts": "1544 -> 1545"
         }
       },
@@ -333,12 +307,9 @@
         "why": "timeLastOrder: an order now names the key that breaks a same-instant tie, and a wrapped orderBy or its ignore line costs one to five lines",
         "files": {
           "src/db/training/course-forms.ts": "2006 -> 2012",
-          "src/db/trips/trips-crew.ts": "1544 -> 1546",
           "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
           "src/db/waivers/waivers-medical.ts": "1109 -> 1114",
-          "src/features/bookings/seat-claims/store.ts": "1182 -> 1183",
-          "src/features/gear/work-order-follow-up/store.ts": "996 -> 1001",
-          "src/features/people/divers/store.ts": "1317 -> 1321"
+          "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
         }
       },
       {
@@ -380,11 +351,8 @@
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 921,
-    "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1125,
-    "src/components/search/CommandPalette.tsx": 909,
     "src/components/ui/button.test.ts": 966,
-    "src/components/ui/form.tsx": 956,
     "src/db/after-the-dive/executed-dives.test.ts": 1056,
     "src/db/boarding/buddy-teams.test.ts": 990,
     "src/db/boarding/buddy-teams.ts": 1294,
@@ -400,10 +368,7 @@
     "src/db/certifications/self-declared-cards.test.ts": 1889,
     "src/db/demo/demo-refresh.test.ts": 907,
     "src/db/export/index.test.ts": 938,
-    "src/db/export/index.ts": 1641,
-    "src/db/export/shared-files.ts": 2052,
-    "src/db/export/shop-files.ts": 2822,
-    "src/db/export/tables.ts": 957,
+    "src/db/export/index.ts": 1638,
     "src/db/gear/rental-fit.test.ts": 1250,
     "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
@@ -417,9 +382,6 @@
     "src/db/safety/incident-reports.test.ts": 969,
     "src/db/safety/incident-reports.ts": 1614,
     "src/db/schema/payments.ts": 1509,
-    "src/db/schema/trips.ts": 983,
-    "src/db/seed/booth.ts": 1028,
-    "src/db/seed/index.ts": 1101,
     "src/db/shop-setup/shops.ts": 932,
     "src/db/sites/dive-sites.test.ts": 1154,
     "src/db/sites/dive-sites.ts": 1858,
@@ -428,7 +390,7 @@
     "src/db/trips/blowouts.test.ts": 911,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.test.ts": 1436,
-    "src/db/trips/trips-crew.ts": 1546,
+    "src/db/trips/trips-crew.ts": 1161,
     "src/db/trips/trips-queries.test.ts": 1194,
     "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.test.ts": 902,
@@ -440,29 +402,20 @@
     "src/db/waivers/waivers-completion.ts": 1507,
     "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1114,
-    "src/features/after-the-dive/reviews/store.test.ts": 1002,
-    "src/features/after-the-dive/reviews/store.ts": 1181,
     "src/features/boarding/check-in/store.test.ts": 1205,
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/no-show.test.ts": 1167,
     "src/features/boarding/offline/store.test.ts": 994,
-    "src/features/boarding/ready.ts": 1046,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
     "src/features/crew-and-boats/staffing/store.test.ts": 936,
-    "src/features/gear/gear-counter-rentals.ts": 1117,
-    "src/features/gear/work-order-follow-up/store.test.ts": 1176,
-    "src/features/gear/work-order-follow-up/store.ts": 1001,
-    "src/features/gear/work-orders.ts": 1464,
+    "src/features/gear/work-order-follow-up/store.test.ts": 1174,
     "src/features/messages/reminders.test.ts": 913,
-    "src/features/messages/reminders.ts": 996,
     "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/features/people/divers/store.ts": 1321,
     "src/features/records/anonymize.test.ts": 1556,
     "src/features/records/import/store.test.ts": 1088,
-    "src/features/records/import/store.ts": 1059,
     "src/features/records/retention/store.test.ts": 1020,
     "src/features/reports/reporting/store.ts": 1545,
     "src/features/sites/dive-sites/dive-site-import.store.test.ts": 902,
@@ -477,9 +430,7 @@
     "src/lib/messages/notifications/email.test.ts": 1089,
     "src/lib/records/import.test.ts": 1375,
     "src/lib/safety/incident-export.test.ts": 1066,
-    "src/lib/safety/incident-export.ts": 1363,
     "src/lib/trips/dive-prep.test.ts": 1933,
-    "src/lib/trips/dive-prep.ts": 1170,
     "src/lib/waivers/waivers.test.ts": 1392,
     "src/lib/waivers/waivers.ts": 1307,
     "src/proxy.test.ts": 1068

@@ -14,7 +14,8 @@ import {
   staffer,
   unit,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
-import { correctCounterTankFill, getCounterRentalTicket } from "./gear-counter-rentals";
+import { getCounterRentalTicket } from "./counter-rental-reads";
+import { correctCounterTankFill } from "./gear-counter-rentals";
 
 /**
  * **An EANx tank that left without a current O2-clean record**.

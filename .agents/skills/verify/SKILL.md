@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify changes before commit: checks, running app and changed-state screenshots.
+description: "Verify changes before commit: checks, running app and changed-state screenshots."
 ---
 
 # Verify a change

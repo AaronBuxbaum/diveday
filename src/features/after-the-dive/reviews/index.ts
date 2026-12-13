@@ -1,6 +1,14 @@
 /** reviews public contract. Internals are imported only within this module. */
+export type { ReviewModerationReason } from "./moderation";
+export {
+  MAX_BULK_PUBLISH,
+  REVIEW_MODERATION_REASONS,
+  readReviewsAwaitingModeration,
+  setReviewPublished,
+  setReviewStandout,
+  setReviewsPublished,
+} from "./moderation";
 export type {
-  ReviewModerationReason,
   SiteReview,
   StaffReview,
   StaffReviewNarrow,
@@ -14,12 +22,6 @@ export {
   listPublishedShopReviewsPage,
   listShopReviewsForStaff,
   listSiteReviews,
-  MAX_BULK_PUBLISH,
-  REVIEW_MODERATION_REASONS,
-  readReviewsAwaitingModeration,
-  setReviewPublished,
-  setReviewStandout,
-  setReviewsPublished,
   staffReviewNarrow,
   submitTripReview,
 } from "./store";

@@ -14,7 +14,7 @@ import {
   peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
-import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
+import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
 import {
   type CounterRentalWaiverStanding,
   counterRentalWaiverStanding,

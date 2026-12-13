@@ -2,12 +2,12 @@ import { canPersonManageOrders } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { countGearItems, listAvailableGearUnits } from "@/db/gear/gear";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
 import {
   counterRentalCards,
   counterRentalHasNitroxFillCard,
   counterRentalPerson,
   counterRentalUnitLabel,
-  counterRentalWaiverStandings,
 } from "@/features/gear/gear-counter-rentals";
 import { listDiverSummaries } from "@/features/people/divers";
 import type { CalendarDate } from "@/lib/time/calendar-date";

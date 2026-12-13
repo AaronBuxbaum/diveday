@@ -3,7 +3,7 @@ import { getOrder } from "@/db/money/orders";
 import {
   counterRentalWaiverStandings,
   getCounterRentalTicket,
-} from "@/features/gear/gear-counter-rentals";
+} from "@/features/gear/counter-rental-reads";
 
 /**
  * The counter rental ticket page's question in one call: the ticket, the order

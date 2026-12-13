@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { SearchField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 
 /**
  * The one "find a returning diver" box, shared by every staff door that seats

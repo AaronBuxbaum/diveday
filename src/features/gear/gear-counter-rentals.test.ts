@@ -32,13 +32,15 @@ import {
   unit,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
+  counterRentalTicketIdForOrder,
+  getCounterRentalTicket,
+  listOpenCounterRentalsForPerson,
+} from "./counter-rental-reads";
+import {
   COUNTER_RENTAL_MAX_UNITS,
   checkOutCounterRental,
-  counterRentalTicketIdForOrder,
   createCounterRental,
-  getCounterRentalTicket,
   linkCounterRentalOrder,
-  listOpenCounterRentalsForPerson,
   releaseCounterRental,
   returnCounterRental,
 } from "./gear-counter-rentals";

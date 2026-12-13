@@ -83,18 +83,15 @@ import { nowDate } from "@/lib/time/clock";
 import { exportCountScope } from "./count-scope";
 import { readDepartureAuditExportContext } from "./departure-audit";
 import { DIVER_EXPORT_FILES } from "./diver-files";
-import { SHOP_EXPORT_FILES } from "./shop-files";
 import {
-  buildExportTables,
   countShopScoped,
-  countShopTips,
   type DiverExportScope,
   diverOwnRows,
-  EXPORT_TABLES,
   readScoped,
-  readTipRows,
   type ShopExportScope,
-} from "./tables";
+} from "./scoped-read";
+import { SHOP_EXPORT_FILES } from "./shop-files";
+import { buildExportTables, countShopTips, EXPORT_TABLES, readTipRows } from "./tables";
 
 /** Whose bundle to load: one shop's whole, or one diver's own inside it. */
 type ExportBundleScope =

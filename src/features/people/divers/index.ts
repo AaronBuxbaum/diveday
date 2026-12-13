@@ -1,8 +1,8 @@
 /** divers public contract. Internals are imported only within this module. */
-export type {
-  DiverFilter,
-  DiverSort,
-} from "./store";
+
+export { getDiverProfile } from "./diver-profile";
+export type { DiverFilter, DiverSort } from "./roster";
+export { isDiverFilter, isDiverSort, listDiverSummaries } from "./roster";
 export {
   createDiver,
   deleteDiver,
@@ -10,13 +10,9 @@ export {
   findLiveDiverIdByEmail,
   findSimilarDivers,
   getBookableDiver,
-  getDiverProfile,
-  isDiverFilter,
   isDiverRemoved,
-  isDiverSort,
   isSeatedOnTrip,
   lastDiveDaysHere,
   listBookableDivers,
-  listDiverSummaries,
   restoreDiver,
 } from "./store";

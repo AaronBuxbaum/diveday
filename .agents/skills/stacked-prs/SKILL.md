@@ -1,6 +1,6 @@
 ---
 name: stacked-prs
-description: DiveDay's cross-thread stack policy: branch from the newest open layer, run CI at the top, and publish through gh stack. Use when creating, publishing, or landing a layer.
+description: "DiveDay's cross-thread stack policy: branch from the newest open layer, run CI at the top. Use when creating, publishing or landing a layer."
 ---
 
 # Stacked pull requests

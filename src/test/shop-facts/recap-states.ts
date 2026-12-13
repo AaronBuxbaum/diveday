@@ -253,7 +253,7 @@ export async function findTheOtherSharedPhoto(db: AppDb, shopId: string) {
         isNotNull(recapPhotos.sharedWithBoatAt),
       ),
     )
-    .orderBy(recapPhotos.bookingId)
+    .orderBy(recapPhotos.sharedWithBoatAt, recapPhotos.imageUrl, recapPhotos.id)
     .limit(1);
   if (!photo) throw new FactRefused("no_secondary_photo", 404);
   return { bookingId: photo.bookingId };

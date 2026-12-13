@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { counterRentalTicketIdForOrder } from "@/features/gear/gear-counter-rentals";
+import { counterRentalTicketIdForOrder } from "@/features/gear/counter-rental-reads";
 import {
   type LostPaymentDispute,
   listLostDisputes,

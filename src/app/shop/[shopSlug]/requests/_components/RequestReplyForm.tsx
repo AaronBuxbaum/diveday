@@ -1,8 +1,9 @@
+import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
-import { Field, PriceField, textareaClassFor } from "@/components/ui/form";
+import { Field, textareaClassFor } from "@/components/ui/form";
 import { INTEREST_REPLY_MAX } from "@/features/bookings/interest-reply";
 
 export type RequestReplyCopy = {

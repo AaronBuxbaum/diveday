@@ -9,7 +9,8 @@ import {
   rentalFitProfiles,
   userAccounts,
 } from "@/db/schema/index";
-import { createDiver, getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
+import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
 import { nowDate } from "@/lib/time/clock";

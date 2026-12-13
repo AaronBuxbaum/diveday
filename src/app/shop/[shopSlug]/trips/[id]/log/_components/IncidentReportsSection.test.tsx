@@ -2,7 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { IncidentLogReport, IncidentTimelineEntry } from "@/lib/safety/incident-export";
+import type {
+  IncidentLogReport,
+  IncidentTimelineEntry,
+} from "@/lib/safety/incident-export-document";
 import { IncidentReportsSection } from "./IncidentReportsSection";
 import { TimelineEntryText } from "./TimelineEntryText";
 

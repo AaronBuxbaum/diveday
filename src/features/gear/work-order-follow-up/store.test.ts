@@ -37,14 +37,12 @@ import {
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
+import { billWorkOrder, getWorkOrderBill, recordWorkOrderCounterPayment } from "./bill";
 import {
-  billWorkOrder,
-  getWorkOrderBill,
   lastServiceReminders,
   latestReadyNotice,
   listWorkOrdersNeedingAttention,
   piecesWithRemindersOff,
-  recordWorkOrderCounterPayment,
   sendDueServiceReminders,
   sendWorkOrderReadyNotice,
   setCustomerGearReminders,

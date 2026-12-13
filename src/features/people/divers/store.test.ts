@@ -59,15 +59,15 @@ import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import { getDiverProfile } from "./diver-profile";
+import { listDiverSummaries } from "./roster";
 import {
   createDiver,
   deleteDiver,
   editDiver,
   findLiveDiverIdByEmail,
   findSimilarDivers,
-  getDiverProfile,
   listBookableDivers,
-  listDiverSummaries,
   restoreDiver,
 } from "./store";
 import { DATE_INTEREST, saved, standingSeatEvidence } from "./store.test-support";

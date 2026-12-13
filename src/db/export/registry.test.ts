@@ -28,7 +28,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { schemaTableNameOf } from "@/test/schema-tables";
 import { stripCommentsAndStrings } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { loadDiverExportBundleInput } from ".";
-import { diverOwnRows, EXPORT_TABLES, type ExportTableRead } from "./tables";
+import { diverOwnRows } from "./scoped-read";
+import { EXPORT_TABLES, type ExportTableRead } from "./tables";
 
 const ctx = fileScopedShopContext();
 

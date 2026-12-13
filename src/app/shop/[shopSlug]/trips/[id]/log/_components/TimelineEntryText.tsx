@@ -1,12 +1,12 @@
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import {
-  hasRollCallEntries,
-  type IncidentExportDocument,
-  type IncidentRosterChangeAction,
-  type IncidentTimelineEntry,
-} from "@/lib/safety/incident-export";
+import { hasRollCallEntries } from "@/lib/safety/incident-export";
+import type {
+  IncidentExportDocument,
+  IncidentRosterChangeAction,
+  IncidentTimelineEntry,
+} from "@/lib/safety/incident-export-document";
 import { groupTimeline, type RollCallTimelineEntry, type TimelineGroup } from "./timeline-groups";
 
 /**

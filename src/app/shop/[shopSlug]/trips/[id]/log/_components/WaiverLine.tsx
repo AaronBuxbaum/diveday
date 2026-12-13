@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentWaiverStatus } from "@/lib/safety/incident-export";
+import type { IncidentWaiverStatus } from "@/lib/safety/incident-export-document";
 import type { WaiverHeader } from "./waiver-evidence";
 
 /** The waiver *status* line — state, date, template version. Never the answers. */

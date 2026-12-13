@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, priorVisits, shops, tripsWithDeleted } from "@/db/schema";
-import { createDiver, listDiverSummaries } from "@/features/people/divers/store";
+import { listDiverSummaries } from "@/features/people/divers/roster";
+import { createDiver } from "@/features/people/divers/store";
 import { unseededTestDb } from "@/test/db";
 
 /**

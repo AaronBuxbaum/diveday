@@ -14,11 +14,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { GEAR_ITEM_KINDS, GEAR_ITEM_STATUSES, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
+import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { orders } from "./payments";
-import { boats } from "./trips";
 
 /**
  * Rental fit profiles and the gear register: items, service events,

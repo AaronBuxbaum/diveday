@@ -8,18 +8,14 @@ This is a **single-context** repo — one glossary, one ADR log. The glossary is
 
 ## Before exploring, read these
 
-- **`CONTEXT.md`** at the repo root, if it exists.
 - **`docs/architecture/decisions/`** — this repo's ADR log (not the docs/adr directory other projects default to; see [docs/README.md](../README.md) for the full documentation index and the project's own `adr` skill). Read ADRs that touch the area you're about to work in.
-- **`AGENTS.md`** — the canonical map of routes, modules, and hard rules for this repo. Read it before `CONTEXT.md`; it is kept current and is the first stop, not a fallback.
-
-If `CONTEXT.md` doesn't exist yet, **proceed silently**. Don't flag its absence; don't suggest creating it upfront. The `/domain-modeling` skill (reached via `/grilling` and `/improve-codebase-architecture`) creates it lazily when terms or decisions actually get resolved.
+- **`AGENTS.md`** — the canonical map of routes, modules, and hard rules for this repo. It is kept current and is the first stop, not a fallback.
 
 ## File structure
 
 ```
 /
 ├── AGENTS.md                          ← canonical route map + hard rules (read first)
-├── CONTEXT.md                         ← created lazily by /domain-modeling
 ├── docs/
 │   ├── README.md                      ← documentation index
 │   ├── product/glossary/              ← the glossary, one file per domain
@@ -29,7 +25,7 @@ If `CONTEXT.md` doesn't exist yet, **proceed silently**. Don't flag its absence;
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in the glossary, `CONTEXT.md` (once it exists), or `AGENTS.md`. Don't drift to synonyms the docs explicitly avoid.
+When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in the glossary or `AGENTS.md`. Don't drift to synonyms the docs explicitly avoid.
 
 If the concept you need isn't documented yet, that's a signal — either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 

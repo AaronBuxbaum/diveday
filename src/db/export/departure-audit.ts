@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tripBlowoutDivers, tripBlowouts } from "@/db/schema";
-import { readScoped, type ShopExportScope } from "./tables";
+import { readScoped, type ShopExportScope } from "./scoped-read";
 
 /** Export the staff's audit with original booking references, independently of send coordination. */
 export async function readDepartureAuditExportContext(tx: DbExecutor, scope: ShopExportScope) {

@@ -21,12 +21,13 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
-import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
+import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { boats, tripsWithDeleted } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * The day on the boat: roll call (divers and crew), the pre-departure

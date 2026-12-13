@@ -9,8 +9,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FilterChips } from "@/components/ui/FilterChips";
-import { SearchField } from "@/components/ui/form";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
+import { SearchField } from "@/components/ui/search-field";
 import type { DiverFilter, DiverSort } from "@/features/people/divers";
 import { groupByLetter } from "@/lib/people/roster-rows";
 

@@ -1,6 +1,14 @@
 language js
 
-`$chain.limit(1)` where {
-  $chain <: not contains `$_.orderBy($_)`,
-  register_diagnostic(span=$chain, message="statedPick: this picks one row with no stated order, so which row comes back is the planner's choice, and a picture or a test changes the day an unrelated change moves it. Say which row you mean: order by a key a person could predict (a name, a title, a start time) and then the id, before the limit; or, when the where clause names a unique key, drop the limit, since a unique lookup returns its one row anyway; or, when only whether a row exists matters, ask `db.$count(table, where) > 0`.", severity="error")
+or {
+  `$chain.limit(1)` where {
+    $chain <: not contains `$_.orderBy($_)`,
+    register_diagnostic(span=$chain, message="statedPick: this picks one row with no stated order, so which row comes back is the planner's choice, and a picture or a test changes the day an unrelated change moves it. Order by what the pick means (the open row, the earliest first, the name a person would look for) and then the id, before the limit; never by an id alone, since a pick ordered by a uuid is as arbitrary as no order. When the where clause names a unique key, drop the limit, since a unique lookup returns its one row anyway; when only whether a row exists matters, ask `db.$count(table, where) > 0`.", severity="error")
+  },
+  `$chain.limit(1)` where {
+    $chain <: contains `$_.orderBy($key)` where {
+      $key <: r"^(?:(?:asc|desc)\(\s*)?[\w.]+\.(?:id|\w+Id)\s*\)?$",
+      register_diagnostic(span=$key, message="statedPick: this pick is ordered by an id alone, and a uuid is as arbitrary as no order: which row comes back changes whenever the seed draws new ids. Order by what the pick means first (the open row, the earliest first, a name or a title) and keep the id last; when the where clause names a unique key, drop the order and the limit.", severity="error")
+    }
+  }
 }

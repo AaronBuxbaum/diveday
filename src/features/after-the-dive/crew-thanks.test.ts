@@ -14,11 +14,11 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readCrewThanks, ruleCrewThanks } from "./crew-thanks";
 import { crewThanksChoice } from "./crew-thanks-choice";
+import { readReviewsAwaitingModeration } from "./reviews/moderation";
 import {
   getReviewForBooking,
   listPublishedShopReviews,
   listShopReviewsForStaff,
-  readReviewsAwaitingModeration,
   submitTripReview,
 } from "./reviews/store";
 

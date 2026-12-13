@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IncidentTimelineEntry } from "@/lib/safety/incident-export";
+import type { IncidentTimelineEntry } from "@/lib/safety/incident-export-document";
 import { entriesOf, groupTimeline } from "./timeline-groups";
 
 // Minute precision, as the page prints a stamp.

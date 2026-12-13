@@ -7,8 +7,9 @@ import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table"
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { type PrepGrouping, prepLineKey } from "@/lib/trips/dive-prep";
+import type { PrepGrouping } from "@/lib/trips/dive-prep";
 import { scopedId } from "@/lib/trips/element-id";
+import { prepLineKey } from "@/lib/trips/rented-pieces";
 import { foldFitAtCheckIn } from "./fit-at-check-in";
 import {
   diveRecencyLine,

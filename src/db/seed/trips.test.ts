@@ -11,7 +11,8 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
-import { crewClashes, setTripCrew } from "@/db/trips/trips-crew";
+import { setTripCrew } from "@/db/trips/trips-crew";
+import { crewClashes } from "@/db/trips/trips-crew-clashes";
 import { listUpcomingSessionsForCourse } from "@/db/trips/trips-queries";
 import { tripPublicCrew } from "@/db/trips/trips-record";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";

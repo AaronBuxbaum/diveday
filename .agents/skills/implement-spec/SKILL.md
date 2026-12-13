@@ -26,7 +26,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 4. Implement each ticket on its own branch off the integration branch: yourself, in order, or with one **implementer subagent** per independent ticket under the rule above, each in its own worktree made from the shell. Whoever builds a ticket:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - loads the `tdd` skill (the host's skill mechanism; in Claude Code, the Skill tool) to build the ticket, running one focused test file per cycle and never the full suite;
+   - follows `.agents/skills/tdd/SKILL.md` to build the ticket, running one focused test file per cycle and never the full suite;
    - merges the integration branch tip into its own branch before reporting done
 
 5. Once a delegated **implementer subagent** completes, merge its branch into the integration branch yourself. The implementer already merged the integration tip, so this is mechanical; if it conflicts, send the branch back to that implementer, who knows the code, rather than to a new merger.
