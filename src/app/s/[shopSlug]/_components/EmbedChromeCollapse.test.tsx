@@ -1,22 +1,44 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { diverTranslator } from "@/i18n/messages";
+import { fileScopedShopContext } from "@/test/db";
+import { findElements } from "@/test/jsx-inspect";
+import { nextHeadersStub } from "@/test/next-headers";
 import EmbeddedScheduleLoading from "../embed/calendar/loading";
 import EmbeddedTripLoading from "../embed/trip/[id]/loading";
 import { CHROME_PLACEHOLDER_ATTRIBUTE, EmbedChromeCollapse } from "./EmbedChromeCollapse";
 
 afterEach(cleanup);
 
-const source = (file: string) => readFileSync(join(__dirname, file), "utf8");
+const ctx = fileScopedShopContext();
+
+vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
+vi.mock("next/headers", () => nextHeadersStub());
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn(async () => ctx.db) };
+});
+vi.mock("@/features/platform/shops-cached", () => ({
+  shopBySlugCached: vi.fn((slug: string) => getShopBySlug(ctx.db, slug)),
+}));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/app/actions/demo", () => ({
+  dismissDemoStartsAction: vi.fn(),
+  switchDemoRoleAction: vi.fn(),
+}));
+vi.mock("@/app/actions/set-locale", () => ({ setLocaleAction: vi.fn() }));
+
+const { PublicShopChromePlaceholder } = await import("./PublicShopShell");
+const { default: EmbeddedSchedulePage } = await import("../embed/calendar/page");
+const { default: EmbeddedTripPage } = await import("../embed/trip/[id]/page");
 
 /**
  * The layout's chrome bar as it stands in the static shell, beside a framed
  * segment's own render: the rule has to reach across from one to the other.
- * The real bar lives in `PublicShopShell.tsx`, whose readers open the database
- * at import, so its marker is read off the source below instead.
+ * The real bar is `PublicShopShell.tsx`'s placeholder, rendered below.
  */
 function barBeside(segment: ReactElement): HTMLElement {
   const { container } = render(
@@ -44,13 +66,22 @@ describe("the framed segments' chrome collapse", () => {
   });
 
   it("names the bar the layout actually draws", () => {
-    const placeholder = /export function PublicShopChromePlaceholder[\s\S]*?\n}\n/.exec(
-      source("PublicShopShell.tsx"),
-    )?.[0];
-    expect(placeholder).toBeTruthy();
-    expect(placeholder).toMatch(
-      new RegExp(`className="h-\\(--chrome-h\\)[^"]*"[^>]*\\s${CHROME_PLACEHOLDER_ATTRIBUTE}\\b`),
+    const placeholder = () => {
+      const bar = document.querySelector<HTMLElement>(`[${CHROME_PLACEHOLDER_ATTRIBUTE}]`);
+      if (!bar) throw new Error("the layout's bar did not render");
+      return bar;
+    };
+    render(<PublicShopChromePlaceholder label={diverTranslator("en-US")} />);
+    expect(placeholder()).toHaveClass("h-(--chrome-h)");
+    expect(getComputedStyle(placeholder()).display).not.toBe("none");
+    cleanup();
+    render(
+      <>
+        <PublicShopChromePlaceholder label={diverTranslator("en-US")} />
+        <EmbedChromeCollapse />
+      </>,
     );
+    expect(getComputedStyle(placeholder()).display).toBe("none");
   });
 
   it("is carried by both framed skeletons, from the static shell on", () => {
@@ -63,11 +94,28 @@ describe("the framed segments' chrome collapse", () => {
     }
   });
 
-  it("is carried by both framed pages, so the bar cannot come back between the skeleton and the chrome", () => {
+  it("is carried by both framed pages, so the bar cannot come back between the skeleton and the chrome", async () => {
     // The page body can land before the chrome does; when it replaces the
     // skeleton, the skeleton's rule goes with it.
-    for (const file of ["../embed/calendar/page.tsx", "../embed/trip/[id]/page.tsx"]) {
-      expect(source(file), file).toMatch(/<EmbedChromeCollapse \/>/);
+    const params = { shopSlug: ctx.shop.slug };
+    const pages = [
+      [
+        "schedule",
+        await EmbeddedSchedulePage({
+          params: Promise.resolve(params),
+          searchParams: Promise.resolve({}),
+        }),
+      ],
+      [
+        "trip",
+        await EmbeddedTripPage({
+          params: Promise.resolve({ ...params, id: crypto.randomUUID() }),
+          searchParams: Promise.resolve({}),
+        }),
+      ],
+    ] as const;
+    for (const [name, page] of pages) {
+      expect(findElements(page, EmbedChromeCollapse), name).toHaveLength(1);
     }
   });
 });
