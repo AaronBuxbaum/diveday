@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { physicalUtilitiesInTree, staleBaselineEntries } from "./check-styles.mjs";
+import { physicalUtilitiesInTree } from "./check-styles.mjs";
 
 /**
  * The check's judgement, not its plumbing: which strings are a directional
@@ -97,24 +97,6 @@ describe("physicalUtilitiesInTree", () => {
     ]);
   });
 
-  it("does not call a baseline entry clean or gone when its file vanished mid-run", async () => {
-    const scan = await physicalUtilitiesInTree(
-      ["src/components"],
-      listing({ "src/components": ["Gone.tsx", "Fixed.tsx"] }),
-      async (file) => {
-        if (file === "src/components/Gone.tsx") {
-          throw Object.assign(new Error("ENOENT: no such file or directory"), { code: "ENOENT" });
-        }
-        // Genuinely clean now — its baseline entry really is stale.
-        return '<div className="ms-2" />';
-      },
-    );
-    const baselineCounts = { "src/components/Fixed.tsx": 2, "src/components/Gone.tsx": 3 };
-    // `Gone.tsx` was never read, so the scan knows nothing about it: telling a
-    // session mid-delete to remove its entry would trade one confusing failure
-    // for another. A real fall still has to be banked.
-    expect(staleBaselineEntries(baselineCounts, scan)).toEqual(["src/components/Fixed.tsx"]);
-  });
 
   it("still throws on a read error that is not a missing file", async () => {
     const read = async () => {

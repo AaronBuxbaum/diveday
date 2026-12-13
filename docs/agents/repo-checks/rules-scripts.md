@@ -20,8 +20,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
   one that is not in the table, and on any of `AGENTS.md`, `docs/agents/working-rules.md` or this
   file's opening line naming a different count than the table holds (`scripts/agent-layer.mjs`).
 - **Ratchets turn one way.** `--write` banks a fall and refuses a rise; `--absorb "<why>"` records a
-  deliberate rise with its reason in the baseline diff. `copy` (its domain half), `styles` (its
-  logical-properties rule), `architecture`, `voice`, `bundle-reach`, `route-coverage` and
+  deliberate rise with its reason in the baseline diff. `copy` (its domain half), `architecture`, `voice`, `bundle-reach`, `route-coverage` and
   `context-budget` all work this way. Every count but `route-coverage`'s lives in
   `scripts/ratchets.json`, one section per counter, read and banked through `scripts/ratchet.mjs`;
   `route-coverage.json` and `image-sizes.json` stay their own files because they are data a guard

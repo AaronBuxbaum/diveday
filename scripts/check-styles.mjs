@@ -4,7 +4,6 @@ import process from "node:process";
 
 import { filesUnder } from "./files-under.mjs";
 import { blankComments, prepareLinePreservingSource } from "./line-preserving-source.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * Styling goes through the design system: semantic colour tokens, the closed heading ramp,
@@ -28,15 +27,14 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *   `LEAD_TITLE_CLASS` on a staff page.
  * - **logical-properties**: `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`/`text-left`/`text-right`/
  *   `border-l`/`border-r`/`rounded-l`/`rounded-r` under `src/app`, `src/components` and
- *   `src/features` are ratcheted per file in `scripts/ratchets.json`; a count may only fall.
- *   This is not a claim of RTL support.
+ *   `src/features` are refused. This is not a claim of RTL support.
  * - **exit-curves**: every exit animation in `src/app/globals.css` (a keyframe or selector with
  *   `out` or `dismiss` as a hyphen-separated word) runs on `--ease-in-soft`, and an exit written
  *   as the `animation-name:` longhand is refused.
  *
  * A line that genuinely means the refused form says `diveday:allow-<rule>: <why>` on the line or
  * the line above (tinted-ink, type-ramp, exit-curves). `--only <rule>` runs one rule; `--report
- * <rule> [prefix]` prints what that rule sees; `--write`/`--absorb "<why>"` bank the ratchet.
+ * <rule> [prefix]` prints what that rule sees.
  */
 
 const ROOT = process.cwd();
@@ -361,12 +359,6 @@ export async function physicalUtilitiesInTree(roots, listDirectory, readText) {
   return { details: findAll(sources, () => true, physicalUtilitiesInSource), vanished };
 }
 
-/** The baseline entries the scan found clean; a vanished file was never read, so it is not one. */
-export function staleBaselineEntries(baselineCounts, { details, vanished }) {
-  const gone = new Set(vanished);
-  return Object.keys(baselineCounts).filter((file) => !gone.has(file) && !details.has(file));
-}
-
 const STYLESHEET = "src/app/globals.css";
 const EXIT_CURVE = "var(--ease-in-soft)";
 const ALLOW_EXIT_CURVE = /diveday:allow-exit-curve/;
@@ -428,7 +420,7 @@ export function findExitCurveViolations(css) {
 
 /**
  * The rules over one shared read of `src`: what each holds, what it finds per file, how it
- * fails and what it says when clean. `ratchet` rules compare against `scripts/ratchets.json`.
+ * fails and what it says when clean.
  */
 export const RULES = [
   {
@@ -461,10 +453,14 @@ export const RULES = [
   {
     id: "logical-properties",
     holds: (file) => under(LOGICAL_ROOTS)(file) && isSourceFile(file),
-    find: (source) => physicalUtilitiesInSource(source),
-    ratchet: true,
+    find: (source) =>
+      physicalUtilitiesInSource(source).map((hit) => ({
+        line: hit.line,
+        text: `${hit.text} → ${hit.logical}`,
+      })),
     heading: "Physical directional utilities",
     fix: "Logical properties follow the writing direction: ms-/me-, ps-/pe-, start-/end-, text-start/text-end, border-s/border-e, rounded-s/rounded-e. See docs/design/principles.md.",
+    clean: "logical-properties: layout stays direction-agnostic",
   },
   {
     id: "exit-curves",
@@ -475,62 +471,6 @@ export const RULES = [
     clean: `exit-curves: every exit animation in ${STYLESHEET} runs on ${EXIT_CURVE}`,
   },
 ];
-
-const LOGICAL_NOTE =
-  "Physical directional utilities still in components, per file. Written by `node scripts/check-styles.mjs --write`. This number may only go down — see scripts/check-styles.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.";
-
-async function ratchetProblems(rule, details, vanished) {
-  const { counts: baseline, exists } = await readCounts(ROOT, rule.id);
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    if (vanished.length > 0) {
-      console.error(
-        `Refusing to write a baseline from an incomplete scan: ${vanished.length} file(s) disappeared mid-run (${vanished.join(", ")}). Re-run on a settled tree.`,
-      );
-      process.exit(1);
-    }
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: rule.id,
-        script: "check-styles",
-        counts: details,
-        allowed: baseline,
-        exists,
-        note: LOGICAL_NOTE,
-        refusal: "The ratchet only turns one way — use the logical utility instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} utilities`,
-      }),
-    );
-  }
-  const problems = [];
-  for (const [file, hits] of details) {
-    const allowed = baseline[file];
-    if (allowed === undefined) {
-      const sample = hits
-        .slice(0, 5)
-        .map((hit) => `\n    ${file}:${hit.line}  ${hit.text} → ${hit.logical}`);
-      problems.push(
-        `${file}: ${hits.length} physical directional utilit${hits.length === 1 ? "y" : "ies"} in a file with no baseline entry.${sample.join("")}`,
-      );
-    } else if (hits.length > allowed) {
-      problems.push(
-        `${file}: ${hits.length} physical directional utilities, baseline allows ${allowed}. Use the logical twin instead of raising the number.`,
-      );
-    } else if (hits.length < allowed) {
-      problems.push(
-        `${file}: down to ${hits.length} from ${allowed} — lower the baseline in this change (\`node scripts/check-styles.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of staleBaselineEntries(baseline, { details, vanished })) {
-    problems.push(
-      `${file}: clean or gone — remove its baseline entry (\`node scripts/check-styles.mjs --write\`).`,
-    );
-  }
-  return problems;
-}
 
 function argAfter(flag) {
   const index = process.argv.indexOf(flag);
@@ -580,22 +520,6 @@ async function main() {
       }
       console.log(`\n${shown} ${rule.id} hits under "${prefix || "src"}"`);
       process.exit(0);
-    }
-    if (rule.ratchet) {
-      const problems = await ratchetProblems(
-        rule,
-        details,
-        vanished.map((file) => posix(file)).filter((file) => rule.holds(file)),
-      );
-      if (problems.length > 0) {
-        failures.push(`${rule.heading}:\n${problems.map((p) => `- ${p}`).join("\n")}\n${rule.fix}`);
-      } else {
-        const total = [...details.values()].reduce((sum, hits) => sum + hits.length, 0);
-        clean.push(
-          `logical-properties: layout stays direction-agnostic — ${total} grandfathered physical utilities across ${details.size} files, none added`,
-        );
-      }
-      continue;
     }
     if (details.size === 0) {
       clean.push(rule.clean);

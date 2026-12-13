@@ -261,7 +261,7 @@ export function MedicalQuestionnaireFields({
           onAnswer={answer}
         />
         {question.boxSection && responses[question.id] === true ? (
-          <section className="mt-3 ml-1 border-l-2 border-primary/30 pl-4">
+          <section className="mt-3 ms-1 border-s-2 border-primary/30 ps-4">
             <h3 className="text-sm font-semibold tracking-wide text-muted">
               {questionnaire.boxes?.find((box) => box.section === question.boxSection)?.title}
             </h3>

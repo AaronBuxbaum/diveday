@@ -544,10 +544,6 @@
     "src/db/seed/trips.ts#seedTrips": 327,
     "src/lib/records/import/contacts.ts#prepareContactImport": 429
   },
-  "logical-properties": {
-    "//": "Physical directional utilities still in components, per file. Written by `node scripts/check-styles.mjs --write`. This number may only go down — see scripts/check-styles.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.",
-    "src/app/(token)/waivers/[token]/MedicalQuestionnaireFields.tsx": 2
-  },
   "page-length": {
     "//": "Line counts of the page.tsx files still over 400 lines. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "src/app/(token)/ready/[token]/page.tsx": 513
