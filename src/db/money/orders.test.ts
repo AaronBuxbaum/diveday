@@ -2125,7 +2125,7 @@ describe("pagedOrdersByDay", () => {
       totalCents?: number;
       status?: "open" | "paid" | "void" | "partly_refunded";
       refundedCents?: number;
-      currency?: string;
+      currency?: (typeof orders.$inferInsert)["currency"];
     }) {
       counter += 1;
       const status = patch.status ?? "paid";

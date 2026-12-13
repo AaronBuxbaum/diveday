@@ -46,7 +46,7 @@ async function oneCheckoutOfEachPurpose(db: AppDb) {
     purpose,
     stripeAccountId: "acct_purpose",
     stripeSessionId: `cs_${purpose}_${randomUUID()}`,
-    currency: "usd",
+    currency: "usd" as const,
     amountPerDiverCents: 5000,
     totalCents: 5000,
     expiresAt: new Date("2099-01-01T00:00:00Z"),

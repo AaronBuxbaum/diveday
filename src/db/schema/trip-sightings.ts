@@ -27,12 +27,8 @@ export const tripSightings = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    diveSiteId: uuid("dive_site_id")
-      .notNull()
-      .references(() => diveSites.id),
+    tripId: uuid("trip_id").notNull(),
+    diveSiteId: uuid("dive_site_id").notNull(),
     /** The site's name as it stood when the crew tapped, so a rename never rewrites the log. */
     diveSiteName: text("dive_site_name").notNull(),
     /** Catalog slug, or a namespaced identity for a custom sighting. */
@@ -41,13 +37,11 @@ export const tripSightings = pgTable(
     customName: text("custom_name"),
     /** How many the crew tapped for. At least one — a row at zero is a delete. */
     count: integer("count").notNull().default(1),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     /** When the first tap landed; `updated_at` moves with every later one. */
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [

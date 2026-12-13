@@ -38,14 +38,16 @@ export function sameShopKey(
   shopId: PgColumn,
   column: PgColumn,
   parent: { shopId: PgColumn; id: PgColumn },
+  whenParentGoes?: { onDelete: "cascade" },
 ) {
   const name = `${getTableName(getColumnTable(column))}_${column.name}_fk`;
   if (name.length > POSTGRES_NAME_LIMIT) throw new Error(`sameShopKey: ${name} is too long`);
-  return foreignKey({
+  const key = foreignKey({
     name,
     columns: [shopId, column],
     foreignColumns: [parent.shopId, parent.id],
   });
+  return whenParentGoes ? key.onDelete(whenParentGoes.onDelete) : key;
 }
 
 export function seatOnItsTrip(

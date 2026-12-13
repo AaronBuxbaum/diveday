@@ -13,6 +13,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
+import type { ShopCurrency } from "@/lib/money/money";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -186,7 +187,7 @@ function isRow<T>(row: T | null): row is T {
  * provider is never contacted, and a tip has never touched the booking-payment
  * gate (ADR 20260726-post-trip-tipping).
  */
-function tipRowFor(shopId: string, currency: string) {
+function tipRowFor(shopId: string, currency: ShopCurrency) {
   return (row: Candidate, i: number): SeedTip | null => {
     if (i % 7 === 3) return null;
     // The recap link is tapped once the boat is back in, not at the dock.

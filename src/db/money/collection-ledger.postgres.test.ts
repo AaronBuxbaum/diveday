@@ -62,7 +62,7 @@ describePostgres("collection billing under real contention", () => {
       shopId: shop.id,
       sourceType: "booking" as const,
       sourceId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
       balanceCents: 10_000,
       evidence: {},
@@ -81,7 +81,7 @@ describePostgres("collection billing under real contention", () => {
     await setBookingPayment(pg.db, {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       status: "paid",
       amountCents: 10_000,
       method: "cash",
@@ -111,7 +111,7 @@ describePostgres("collection billing under real contention", () => {
     const deposit = await setBookingPayment(pg.db, {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       status: "deposit_paid",
       amountCents: 5_000,
       provider: "stripe",
@@ -132,7 +132,7 @@ describePostgres("collection billing under real contention", () => {
     const receipt = setBookingPayment(pg.connect(), {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       status: "paid",
       amountCents: 12_000,
       manualHeldCents: 7_000,
@@ -154,7 +154,7 @@ describePostgres("collection billing under real contention", () => {
     const deposit = await setBookingPayment(pg.db, {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       status: "deposit_paid",
       amountCents: 5_000,
       provider: "stripe",
@@ -168,7 +168,7 @@ describePostgres("collection billing under real contention", () => {
     const input = {
       shopId: shop.id,
       bookingId: booking.id,
-      currency: "usd",
+      currency: "usd" as const,
       status: "paid" as const,
       amountCents: 12_000,
       manualHeldCents: 7_000,

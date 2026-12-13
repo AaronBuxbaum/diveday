@@ -9,6 +9,7 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
+import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -19,7 +20,7 @@ import { nowDate } from "@/lib/time/clock";
  */
 export async function readDiverProfile(
   db: AppDb,
-  input: { shopId: string; personId: string; currency: string; now?: Date },
+  input: { shopId: string; personId: string; currency: ShopCurrency; now?: Date },
 ) {
   const now = input.now ?? nowDate();
   const [person] = await db

@@ -55,7 +55,7 @@ export async function seedCounterReceipts(
           createdByPersonId: actorId,
           status: "paid" as const,
           collection: plan.collection,
-          currency: "usd",
+          currency: "usd" as const,
           totalCents: plan.total,
           amountPaidCents: plan.total,
           taxCents: plan.tax,

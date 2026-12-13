@@ -229,9 +229,7 @@ export const integrationOauthStates = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     provider: integrationProvider("provider").notNull(),
     context: jsonb("context").$type<Record<string, string>>().notNull().default({}),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -240,7 +238,7 @@ export const integrationOauthStates = pgTable(
   (table) => [
     uniqueIndex("integration_oauth_states_hash_unique").on(table.stateHash),
     index("integration_oauth_states_expiry_idx").on(table.expiresAt),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 
@@ -277,12 +275,8 @@ export const integrationDeliveries = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
-    integrationId: uuid("integration_id")
-      .notNull()
-      .references(() => shopIntegrations.id, { onDelete: "cascade" }),
-    eventId: uuid("event_id")
-      .notNull()
-      .references(() => integrationEvents.id, { onDelete: "cascade" }),
+    integrationId: uuid("integration_id").notNull(),
+    eventId: uuid("event_id").notNull(),
     status: integrationDeliveryStatus("status").notNull().default("pending"),
     attemptCount: integer("attempt_count").notNull().default(0),
     nextAttemptAt: appNowTimestamp("next_attempt_at").notNull(),
@@ -298,8 +292,8 @@ export const integrationDeliveries = pgTable(
     ),
     index("integration_deliveries_due_idx").on(table.status, table.nextAttemptAt),
     index("integration_deliveries_shop_created_idx").on(table.shopId, table.createdAt),
-    sameShopKey(table.shopId, table.eventId, integrationEvents),
-    sameShopKey(table.shopId, table.integrationId, shopIntegrations),
+    sameShopKey(table.shopId, table.eventId, integrationEvents, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.integrationId, shopIntegrations, { onDelete: "cascade" }),
   ],
 );
 

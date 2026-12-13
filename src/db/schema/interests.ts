@@ -18,7 +18,7 @@ import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
-import { knownCurrency } from "./currency";
+import { currencyCode } from "./currency";
 import { deals } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
@@ -96,17 +96,17 @@ export const interests = pgTable(
      * Null only for a date interest (deliberately person-less, H-20260724-one-person-per-email: no person row
      * is made for a stranger's form) or a departure row copied from one.
      */
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    personId: uuid("person_id"),
     /** The contact snapshot a person-less interest keeps. */
     name: text("name"),
     email: text("email"),
     phone: text("phone"),
 
     // departure
-    tripId: uuid("trip_id").references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id"),
 
     // date
-    courseId: uuid("course_id").references(() => courses.id),
+    courseId: uuid("course_id"),
     /** What an ordinary dive request is about, in the diver's words. */
     interest: text("interest"),
     preferredDate: date("preferred_date", { mode: "string" }),
@@ -127,7 +127,7 @@ export const interests = pgTable(
     partySize: integer("party_size"),
     askedAt: appNowTimestamp("asked_at").notNull(),
     /** Null is the diver's own form. */
-    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id"),
 
     // the offer (departure rows only)
     offeredAt: timestamp("offered_at", { withTimezone: true }),
@@ -138,7 +138,7 @@ export const interests = pgTable(
      */
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
     /** The last-minute deal this offer carried. */
-    promoId: uuid("promo_id").references(() => deals.id),
+    promoId: uuid("promo_id"),
 
     /**
      * **A private charter** (glossary "Charter inquiry"): the
@@ -151,18 +151,15 @@ export const interests = pgTable(
      */
     charter: boolean("charter").notNull().default(false),
     charterQuoteCents: integer("charter_quote_cents"),
-    charterQuoteCurrency: text("charter_quote_currency"),
+    charterQuoteCurrency: currencyCode("charter_quote_currency"),
     charterQuotedAt: timestamp("charter_quoted_at", { withTimezone: true }),
-    charterQuotedByPersonId: uuid("charter_quoted_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    charterQuotedByPersonId: uuid("charter_quoted_by_person_id"),
 
     // the end
     closedAt: timestamp("closed_at", { withTimezone: true }),
     closedAs: interestClosedAs("closed_as"),
   },
   (table) => [
-    knownCurrency(table.charterQuoteCurrency),
     check(
       "interests_scope_columns",
       sql`(
@@ -356,9 +353,7 @@ export const interestReplies = pgTable(
     /** The language DiveDay's own words around the reply were in. */
     locale: text("locale").notNull(),
     /** The staffer who sent it. */
-    sentByPersonId: uuid("sent_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    sentByPersonId: uuid("sent_by_person_id").notNull(),
     status: interestReplyStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     sendErrorCode: text("send_error_code"),

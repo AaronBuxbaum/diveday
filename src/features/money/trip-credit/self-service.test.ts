@@ -86,7 +86,7 @@ it("settles before the deadline and acknowledges a matching retry afterward", as
   const input = {
     token: link.token,
     attemptId: randomUUID(),
-    currency: "usd",
+    currency: "usd" as const,
     expectedFareCents: 10_000,
   };
   expect(await redeemOwnTripCredit(f.db, input)).toMatchObject({ ok: true, replay: false });
@@ -110,7 +110,12 @@ it("lets the delivered link spend only its own full fare, once", async () => {
   });
   if (!link) throw new Error("missing delivered link");
   const attemptId = randomUUID();
-  const input = { token: link.token, attemptId, expectedFareCents: 10_000, currency: "usd" };
+  const input = {
+    token: link.token,
+    attemptId,
+    expectedFareCents: 10_000,
+    currency: "usd" as const,
+  };
   expect(await redeemOwnTripCredit(f.db, input)).toMatchObject({
     ok: true,
     balanceCents: 0,

@@ -37,12 +37,8 @@ export const departureBoatSafetySnapshots = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    boatId: uuid("boat_id")
-      .notNull()
-      .references(() => boats.id),
+    tripId: uuid("trip_id").notNull(),
+    boatId: uuid("boat_id").notNull(),
     /** The hull's name then: a boat renamed later still reads as it sailed. */
     boatName: text("boat_name").notNull(),
     /** The departure's own local day the notices were judged on. */

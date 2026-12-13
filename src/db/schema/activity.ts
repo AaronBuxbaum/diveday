@@ -49,14 +49,10 @@ export const internalNotes = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
-    bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
+    bookingId: uuid("booking_id"),
     body: text("body").notNull(),
-    createdByPersonId: uuid("created_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    createdByPersonId: uuid("created_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     /**
      * Soft delete (ADR 20260820-every-delete-is-soft): a deleted
@@ -65,13 +61,13 @@ export const internalNotes = pgTable(
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** The staffer who deleted it. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
+    deletedByPersonId: uuid("deleted_by_person_id"),
   },
   (table) => [
     index("internal_notes_shop_person_idx").on(table.shopId, table.personId, table.createdAt),
     index("internal_notes_booking_idx").on(table.bookingId, table.createdAt),
     check("internal_notes_body_not_blank", sql`length(trim(${table.body})) > 0`),
-    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.bookingId, bookings, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.createdByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.deletedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
@@ -98,7 +94,7 @@ export const activityEventsAllAudiences = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id").references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id"),
     bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "set null" }),
     /**
      * Who did it. Null only for a line no account wrote: the system's own (an
@@ -107,7 +103,7 @@ export const activityEventsAllAudiences = pgTable(
      * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEventsAllAudiences.systemReason} says
      * why; the check below holds the two together.
      */
-    actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id),
+    actorPersonId: uuid("actor_person_id"),
     /**
      * **Why the system acted**, as a code from `SYSTEM_REASONS` in
      * `src/lib/records/activity.ts` (`minimum_not_met`), set exactly when there is no
@@ -135,7 +131,7 @@ export const activityEventsAllAudiences = pgTable(
      * erasure destroys" the same set by construction rather than by two
      * functions happening to agree.
      */
-    subjectPersonId: uuid("subject_person_id").references(() => peopleWithRemoved.id),
+    subjectPersonId: uuid("subject_person_id"),
     /**
      * The order a line is about, for the one kind of act that touches neither
      * a departure nor a seat: a refund of a staff order (`order_refunded`).
@@ -226,7 +222,7 @@ export const activityEventsAllAudiences = pgTable(
     check("activity_events_code_not_blank", sql`length(trim(${table.code})) > 0`),
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.subjectPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.orderId, orders),
   ],
@@ -245,9 +241,7 @@ export const tripChangeEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
     kind: tripChangeEventKind("kind").notNull(),
     source: tripChangeEventSource("source").notNull(),
     beforeValue: jsonb("before_value")
@@ -275,7 +269,7 @@ export const tripChangeEvents = pgTable(
       table.seq,
     ),
     sameShopKey(table.shopId, table.actorPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
   ],
 );
 
@@ -316,14 +310,10 @@ export const tripStageEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
     stage: tripStage("stage").notNull(),
     diveSiteId: uuid("dive_site_id").references(() => diveSites.id, { onDelete: "set null" }),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /**
      * On a `home` tap only: how many seats and crew the record named as not
@@ -348,7 +338,7 @@ export const tripStageEvents = pgTable(
       table.seq,
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.diveSiteId, diveSites),
   ],
 );
@@ -378,9 +368,7 @@ export const diveNotMadeEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
     /** The planned dive, 1-based, as its after-dive checkpoint numbers it. */
     diveNumber: integer("dive_number").notNull(),
     /**
@@ -389,9 +377,7 @@ export const diveNotMadeEvents = pgTable(
      */
     meetingDay: integer("meeting_day").notNull(),
     word: diveNotMadeWord("word").notNull(),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /** The final tiebreak when two taps share an instant, as on the stage ledger. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -411,7 +397,7 @@ export const diveNotMadeEvents = pgTable(
       table.seq,
     ),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
   ],
 );
 
@@ -429,9 +415,7 @@ export const formDrafts = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     form: text("form").notNull(),
     fields: jsonb("fields").$type<DraftFields>().notNull(),
     savedAt: appNowTimestamp("saved_at").notNull(),
@@ -439,7 +423,7 @@ export const formDrafts = pgTable(
   (table) => [
     uniqueIndex("form_drafts_person_form_unique").on(table.shopId, table.personId, table.form),
     index("form_drafts_saved_at_idx").on(table.savedAt),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 
@@ -465,20 +449,16 @@ export const tripReadMarks = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
+    personId: uuid("person_id").notNull(),
     lastSeenSeq: bigint("last_seen_seq", { mode: "number" }).notNull().default(0),
     lastSeenAt: appNowTimestamp("last_seen_at").notNull(),
   },
   (table) => [
     uniqueIndex("trip_read_marks_trip_person_unique").on(table.tripId, table.personId),
     index("trip_read_marks_shop_seen_idx").on(table.shopId, table.lastSeenAt),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 
@@ -490,9 +470,7 @@ export const todayReadMarks = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     dayStart: timestamp("day_start", { withTimezone: true }).notNull(),
     lastSeenAt: appNowTimestamp("last_seen_at").notNull(),
   },
@@ -505,7 +483,7 @@ export const todayReadMarks = pgTable(
     index("today_read_marks_person_idx").on(table.personId),
     index("today_read_marks_seen_idx").on(table.lastSeenAt),
     uniqueIndex("today_read_marks_shop_id_id_unique").on(table.shopId, table.id),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 

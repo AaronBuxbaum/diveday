@@ -14,7 +14,7 @@ const MONEY_TABLES = [
 ] as const;
 
 const otherCurrency = () =>
-  sql`(select case when currency = 'eur' then 'gbp' else 'eur' end from shops where id = ${ctx.shop.id})`;
+  sql`(select case when currency = 'eur' then 'gbp' else 'eur' end::currency_code from shops where id = ${ctx.shop.id})`;
 
 describe("a shop's money is in the shop's currency", () => {
   it("keys every money row to the shop's own currency", async () => {

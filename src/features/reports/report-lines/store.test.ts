@@ -20,6 +20,7 @@ import {
   workOrderBills,
   workOrders,
 } from "@/db/schema/index";
+import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
 import { getMonthMoneyDetail } from "./store";
@@ -33,7 +34,7 @@ const JUNE = new Date("2031-06-01T00:00:00Z");
 const JULY = new Date("2031-07-01T00:00:00Z");
 const MID_JUNE = new Date("2031-06-15T15:00:00Z");
 const NOW = new Date("2031-08-01T00:00:00Z");
-const SHOP_MONEY = { currency: "usd", timeZone: "UTC" };
+const SHOP_MONEY = { currency: "usd" as const, timeZone: "UTC" };
 
 // Subjects only read projections; setup inserts literal rows. No commits,
 // constraints, locks or payment transitions are under test in this file.
@@ -118,7 +119,7 @@ async function paidOrder(
       bookingId: options.bookingId ?? null,
       status: refundedCents > 0 ? "partly_refunded" : "paid",
       refundedAt: refundedCents > 0 ? (options.paidAt ?? MID_JUNE) : null,
-      currency: "usd",
+      currency: "usd" as const,
       totalCents,
       taxCents,
       amountPaidCents: totalCents - refundedCents,
@@ -262,7 +263,7 @@ describe("the month's money by line", () => {
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.shopId,
-          currency: "usd",
+          currency: "usd" as const,
           tripId,
           status: "completed",
           stripeAccountId: "acct_lines",
@@ -327,7 +328,7 @@ describe("what left the month's money", () => {
     await db.insert(checkoutsOfEitherPurpose).values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
-      currency: "usd",
+      currency: "usd" as const,
       tripId: reef,
       status: "completed",
       stripeAccountId: "acct_lines",
@@ -350,7 +351,7 @@ describe("what left the month's money", () => {
       stripeAccountId: "acct_lines",
       stripePayoutId: values.id,
       amountCents: 100_000,
-      currency: "usd",
+      currency: "usd" as const,
       status: values.status ?? "paid",
       arrivalDate: values.arrivalDate,
       feeCents: values.feeCents === undefined ? 1_000 : values.feeCents,
@@ -509,7 +510,7 @@ describe("money taken outside Stripe", () => {
           bookingId,
           status: "paid",
           amountCents: 9_000,
-          currency: "usd",
+          currency: "usd" as const,
           provider: null,
           ...values,
         }),
@@ -542,7 +543,7 @@ describe("money taken outside Stripe", () => {
       occurredOn: string,
       direction: "payment" | "refund",
       amountCents: number | null,
-      currency: string | null = "usd",
+      currency: ShopCurrency | null = "usd",
     ) {
       seq += 1;
       await db.insert(importedPaymentHistory).values({

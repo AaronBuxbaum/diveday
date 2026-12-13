@@ -28,7 +28,7 @@ import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import type { TripDefaults } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp, sameShopKey } from "./columns";
-import { knownCurrency } from "./currency";
+import { currencyCode } from "./currency";
 
 /**
  * The tenant and the person: `shops`, `people` and their roles, the login on
@@ -95,7 +95,7 @@ export const shops = pgTable(
      * connected account and stays advisory: settings surfaces a mismatch
      * rather than silently overriding what the shop declared here.
      */
-    currency: text("currency").notNull().default("usd"),
+    currency: currencyCode("currency").notNull().default("usd"),
     /** Starting values copied onto newly scheduled departures. */
     tripDefaults: jsonb("trip_defaults").$type<TripDefaults | null>(),
     /** Whether new Stripe charges should calculate and collect tax. Off by default. */
@@ -469,7 +469,6 @@ export const shops = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    knownCurrency(table.currency),
     uniqueIndex("shops_id_currency_unique").on(table.id, table.currency),
     uniqueIndex("shops_inbound_email_token_unique").on(table.inboundEmailToken),
     uniqueIndex("shops_bookkeeper_confirm_token_hash_unique").on(table.bookkeeperConfirmTokenHash),

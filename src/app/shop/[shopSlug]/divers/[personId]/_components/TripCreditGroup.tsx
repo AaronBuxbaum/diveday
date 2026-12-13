@@ -3,6 +3,7 @@ import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { getDb } from "@/db/client";
 import { readTripCredit, tripCreditBookingOptions } from "@/features/money/trip-credit";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { ShopCurrency } from "@/lib/money/money";
 import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { TripCreditForms, type TripCreditWords } from "./TripCreditForms";
@@ -20,7 +21,7 @@ export async function TripCreditGroup({
 }: {
   shopId: string;
   personId: string;
-  currency: string;
+  currency: ShopCurrency;
   timezone: string;
   locale: string;
   canGrant: boolean;

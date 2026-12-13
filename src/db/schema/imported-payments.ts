@@ -52,9 +52,7 @@ export const importedPaymentHistory = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     /** Shop-local calendar day the source says this payment/refund occurred. */
     occurredOn: date("occurred_on").notNull(),
     /** Source-derived direction, never a local payment or order status. */

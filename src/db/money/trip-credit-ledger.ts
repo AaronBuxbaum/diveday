@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookings, peopleWithRemoved, tripCreditEntries } from "@/db/schema";
+import type { ShopCurrency } from "@/lib/money/money";
 import { safeTripCreditBalance } from "@/lib/money/trip-credit";
 import { isUuid } from "@/lib/platform/uuid";
 import { getBookingPayment } from "./payments";
@@ -28,7 +29,7 @@ export async function tripCreditBalance(
   db: DbExecutor,
   shopId: string,
   personId: string,
-  currency: string,
+  currency: ShopCurrency,
 ): Promise<number | null> {
   const [row] = await db
     .select({

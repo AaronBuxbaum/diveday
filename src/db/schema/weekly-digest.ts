@@ -33,9 +33,7 @@ export const weeklyDigestSends = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     weekOf: date("week_of", { mode: "string" }).notNull(),
     status: notificationDeliveryStatus("status"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -44,6 +42,6 @@ export const weeklyDigestSends = pgTable(
     uniqueIndex("weekly_digest_sends_person_week_unique").on(table.personId, table.weekOf),
     // Retention prunes by age, across shops.
     index("weekly_digest_sends_created_at_idx").on(table.createdAt),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );

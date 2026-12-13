@@ -1,11 +1,12 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { type SQL, sql } from "drizzle-orm";
 import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { describe, onTestFinished } from "vitest";
 import type { AppDb } from "@/db/client";
 import { readEnv } from "../lib/platform/env";
-import { prepareScratchDatabase } from "./postgres-cleanup";
+import { drainedBackends, prepareScratchDatabase } from "./postgres-cleanup";
 import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
 
 /**
@@ -119,7 +120,69 @@ export type PostgresTestDatabase = {
  * tracking drizzle's own signature across upgrades.
  */
 export async function applyMigrations(db: AppDb, migrationsFolder: string): Promise<void> {
-  await migrate(db as unknown as Parameters<typeof migrate>[0], { migrationsFolder });
+  await inMigrationTurn(() =>
+    migrate(db as unknown as Parameters<typeof migrate>[0], { migrationsFolder }),
+  );
+}
+
+const MIGRATION_TURN = 5301;
+type TurnHolder = {
+  query: (text: string, values?: unknown[]) => Promise<{ rowCount: number | null }>;
+};
+
+async function inMigrationTurn<T>(work: (holder: TurnHolder) => Promise<T>): Promise<T> {
+  const idleErrors: Error[] = [];
+  const turns = fixturePool(POSTGRES_TEST_URL, idleErrors);
+  try {
+    const holder = await turns.pool.connect();
+    try {
+      await holder.query("select pg_advisory_lock($1)", [MIGRATION_TURN]);
+      return await work(holder);
+    } finally {
+      holder.release(true);
+    }
+  } finally {
+    await turns.close();
+  }
+}
+
+function migratedTemplateName(): string {
+  const history = createHash("sha256");
+  for (const migration of readdirSync("drizzle").sort()) {
+    history.update(migration);
+    history.update(readFileSync(`drizzle/${migration}/migration.sql`));
+  }
+  return `diveday_template_${history.digest("hex").slice(0, 16)}`;
+}
+
+let migratedTemplate: Promise<string> | undefined;
+
+async function buildMigratedTemplate(): Promise<string> {
+  const template = migratedTemplateName();
+  const building = `${template}_building`;
+  await inMigrationTurn(async (holder) => {
+    const made = await holder.query("select 1 from pg_database where datname = $1", [template]);
+    if (made.rowCount) return;
+    await holder.query(`DROP DATABASE IF EXISTS "${building}" WITH (FORCE)`);
+    await holder.query(`CREATE DATABASE "${building}"`);
+    const idleErrors: Error[] = [];
+    const builder = fixturePool(withDatabase(POSTGRES_TEST_URL, building), idleErrors);
+    try {
+      await migrate(drizzleNodePostgres({ client: builder.pool }), { migrationsFolder: "drizzle" });
+    } finally {
+      await builder.close();
+    }
+    const stranded = await adminOperation(
+      POSTGRES_TEST_URL,
+      idleErrors,
+      "template drain",
+      (admin, deadline) => drainedBackends(admin, building, deadline),
+    );
+    if (stranded > 0)
+      throw new Error(`postgres fixture: ${stranded} connection(s) still on ${building}`);
+    await holder.query(`ALTER DATABASE "${building}" RENAME TO "${template}"`);
+  });
+  return template;
 }
 
 /** Postgres folds unquoted identifiers to lower case; keep the name unambiguous. */
@@ -159,6 +222,8 @@ export async function postgresTestDb(
     return drizzleNodePostgres({ client: managed.pool }) as unknown as AppDb;
   };
 
+  if (options.migrations !== false) migratedTemplate ??= buildMigratedTemplate();
+  const template = options.migrations === false ? undefined : await migratedTemplate;
   await prepareScratchDatabase(
     name,
     pools,
@@ -166,11 +231,10 @@ export async function postgresTestDb(
     (label, work) => adminOperation(POSTGRES_TEST_URL, idleErrors, label, work),
     // Same existing 30s budget: pool close <=5s, drain <=10s, DROP <=10s.
     (cleanup) => onTestFinished(cleanup, 30_000),
+    template,
   );
 
-  const db = connect();
-  if (options.migrations !== false) await applyMigrations(db, "drizzle");
-  return { db, url, connect };
+  return { db: connect(), url, connect };
 }
 
 /**

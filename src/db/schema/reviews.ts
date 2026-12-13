@@ -36,12 +36,8 @@ export const recapPhotos = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    bookingId: uuid("booking_id").notNull(),
+    tripId: uuid("trip_id").notNull(),
     imageUrl: text("image_url").notNull(),
     caption: text("caption"),
     /**
@@ -75,13 +71,9 @@ export const tripRecapPhotos = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     imageUrl: text("image_url").notNull(),
-    uploadedByPersonId: uuid("uploaded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    uploadedByPersonId: uuid("uploaded_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -114,15 +106,9 @@ export const tripReviews = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    bookingId: uuid("booking_id").notNull(),
+    tripId: uuid("trip_id").notNull(),
+    personId: uuid("person_id").notNull(),
     rating: integer("rating").notNull(),
     comment: text("comment"),
     /** Staff curation flag for the public review selection. */
@@ -139,7 +125,7 @@ export const tripReviews = pgTable(
      * Revising the review replaces it, and a revision naming nobody takes it
      * back.
      */
-    crewThanksPersonId: uuid("crew_thanks_person_id").references(() => peopleWithRemoved.id),
+    crewThanksPersonId: uuid("crew_thanks_person_id"),
     crewThanks: text("crew_thanks"),
     /**
      * Staff's ruling on the thanks: `passed` reaches the crew member, `held`
@@ -150,9 +136,7 @@ export const tripReviews = pgTable(
     crewThanksRuling: crewThanksRuling("crew_thanks_ruling"),
     crewThanksRuledAt: timestamp("crew_thanks_ruled_at", { withTimezone: true }),
     /** The staffer who ruled (null while waiting, or once that staffer is erased). */
-    crewThanksRuledByPersonId: uuid("crew_thanks_ruled_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    crewThanksRuledByPersonId: uuid("crew_thanks_ruled_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -207,14 +191,10 @@ export const reviewReplies = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    reviewId: uuid("review_id")
-      .notNull()
-      .references(() => tripReviews.id),
+    reviewId: uuid("review_id").notNull(),
     body: text("body").notNull(),
     /** Who wrote or last edited the reply. Not shown publicly. */
-    writtenByPersonId: uuid("written_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    writtenByPersonId: uuid("written_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -274,17 +254,13 @@ export const reviewModerationEvents = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    reviewId: uuid("review_id")
-      .notNull()
-      .references(() => tripReviews.id),
+    reviewId: uuid("review_id").notNull(),
     action: reviewModerationAction("action").notNull(),
     /** Null on a publish: releasing a review states no case. */
     reason: reviewModerationReason("reason"),
     /** The shop's own words, required when `reason` is `other`. */
     reasonNote: text("reason_note"),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     occurredAt: appNowTimestamp("occurred_at").notNull(),
   },
   (table) => [
@@ -352,15 +328,9 @@ export const recapPulses = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    bookingId: uuid("booking_id").notNull(),
+    tripId: uuid("trip_id").notNull(),
+    personId: uuid("person_id").notNull(),
     /** One or more category codes — the jsonb-array shape `trip_requirements.required_specialties` uses. */
     categories: jsonb("categories")
       .$type<(typeof recapPulseCategory.enumValues)[number][]>()
@@ -370,7 +340,7 @@ export const recapPulses = pgTable(
     note: text("note"),
     /** Stamped when a staffer marks it dealt with. Null is the open state. */
     addressedAt: timestamp("addressed_at", { withTimezone: true }),
-    addressedByPersonId: uuid("addressed_by_person_id").references(() => peopleWithRemoved.id),
+    addressedByPersonId: uuid("addressed_by_person_id"),
     /**
      * **The diver's way back.** Clearing every category takes the pulse back,
      * and that delete is soft like every other (ADR

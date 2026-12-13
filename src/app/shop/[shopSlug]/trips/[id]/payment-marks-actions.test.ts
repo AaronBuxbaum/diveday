@@ -222,7 +222,7 @@ describe("marking a party paid", () => {
       shopId: shop.id,
       bookingId: friends[1] as string,
       status: "deposit_paid",
-      currency: "usd",
+      currency: "usd" as const,
       amountCents: 2_000,
       provider: "stripe",
       providerRef: "pi_party_online",
@@ -324,7 +324,7 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "deposit_paid",
       amountCents: 5_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
@@ -355,7 +355,7 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "paid",
       amountCents: 12_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
@@ -393,7 +393,7 @@ describe("a Paid mark the server refuses", () => {
         bookingId,
         status: "paid",
         amountCents: 12_000,
-        currency: "usd",
+        currency: "usd" as const,
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
@@ -438,7 +438,7 @@ describe("a Paid mark the server refuses", () => {
         manualHeldCents: 7_000,
         provider: "mixed",
         providerRef: "cs_card_already_returned",
-        currency: "usd",
+        currency: "usd" as const,
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
@@ -474,7 +474,7 @@ describe("a Paid mark the server refuses", () => {
       status: "paid",
       amountCents: 12_000,
       manualHeldCents: 7_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
       provider: "mixed",
       providerRef: "cs_partial",
@@ -489,7 +489,7 @@ describe("a Paid mark the server refuses", () => {
       status: "partly_refunded",
       amountCents: 9_000,
       manualHeldCents: 4_000,
-      currency: "usd",
+      currency: "usd" as const,
       provider: "mixed",
       providerRef: "cs_partial",
       method: "cash",
@@ -515,7 +515,7 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "paid",
       amountCents: 12_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
@@ -580,7 +580,7 @@ describe("a Paid mark the server refuses", () => {
       bookingId,
       status: "paid",
       amountCents: 12_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
@@ -610,7 +610,7 @@ describe("a Paid mark the server refuses", () => {
         bookingId,
         status: "paid",
         amountCents: 12_000,
-        currency: "usd",
+        currency: "usd" as const,
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
@@ -637,7 +637,7 @@ describe("a Paid mark the server refuses", () => {
       status: "partly_refunded",
       amountCents: 7_000,
       manualHeldCents: 7_000,
-      currency: "usd",
+      currency: "usd" as const,
       method: "cash",
       provider: "mixed",
       providerRef: "cs_returned",
@@ -648,7 +648,7 @@ describe("a Paid mark the server refuses", () => {
     ).toContain("notice=payment");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
-      currency: "usd",
+      currency: "usd" as const,
       manualHeldCents: 0,
       provider: "mixed",
       providerRef: "cs_returned",
@@ -711,7 +711,7 @@ describe("promotional credit remains a source-owned payment", () => {
         shopId: shop.id,
         personId: booking.personId,
         actorPersonId: owner,
-        currency: "usd",
+        currency: "usd" as const,
       };
       expect(
         (

@@ -275,7 +275,7 @@ export async function seedOrders(
         personId: person.id,
         createdByPersonId: ctx.createdByPersonId,
         status: plan.status,
-        currency: "usd",
+        currency: "usd" as const,
         totalCents: plan.totalCents,
         // Zero once it is all back, because that is the invariant `refundOrder`
         // maintains and the order tests assert: a fully refunded order holds

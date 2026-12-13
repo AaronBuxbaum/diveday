@@ -15,7 +15,10 @@ export async function buildSnapshot(variant: TemplateVariant): Promise<Buffer> {
     const db = drizzle({ client });
     await migrate(db, { migrationsFolder: "drizzle" });
     // Empty is migrated only; history adds the back-fill reporting tests need.
-    if (variant !== "empty") await seedDemo(db, variant);
+    if (variant !== "empty") {
+      await seedDemo(db, variant);
+      await client.exec("analyze");
+    }
     const dump = await client.dumpDataDir("none");
     return Buffer.from(await dump.arrayBuffer());
   } finally {

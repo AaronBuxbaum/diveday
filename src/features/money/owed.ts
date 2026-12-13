@@ -22,19 +22,20 @@ import type { DbExecutor } from "@/db/client";
 import { owedSeatsAfterSailing } from "@/db/money/seat-payments";
 import { queryAll } from "@/db/platform/query-helpers";
 import { orders } from "@/db/schema/index";
+import type { ShopCurrency } from "@/lib/money/money";
 
 export type Owed = {
-  currency: string;
+  currency: ShopCurrency;
   orders: { count: number; cents: number; oldestAt: Date | null };
   seats: { count: number; cents: number };
 };
 
 export async function readOwed(
   db: DbExecutor,
-  shop: { id: string; currency: string },
+  shop: { id: string; currency: ShopCurrency },
   now: Date,
 ): Promise<Owed> {
-  const currency = shop.currency.toLowerCase();
+  const currency = shop.currency;
   const [[openOrders], seats] = await queryAll(db, [
     () =>
       db
@@ -45,11 +46,7 @@ export async function readOwed(
         })
         .from(orders)
         .where(
-          and(
-            eq(orders.shopId, shop.id),
-            eq(orders.status, "open"),
-            eq(sql`lower(${orders.currency})`, currency),
-          ),
+          and(eq(orders.shopId, shop.id), eq(orders.status, "open"), eq(orders.currency, currency)),
         ),
     () => owedSeatsAfterSailing(db, shop.id, now),
   ]);

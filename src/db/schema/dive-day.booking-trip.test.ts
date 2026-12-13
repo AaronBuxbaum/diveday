@@ -8,8 +8,8 @@ const ctx = fileScopedShopContext({ history: true });
 
 const anotherTrip = (table: string) =>
   sql.raw(`(select trips.id from trips
-    join ${table} row on row.shop_id = trips.shop_id and row.trip_id <> trips.id
-    where row.booking_id is not null limit 1)`);
+    where trips.shop_id = ${table}.shop_id and trips.id <> ${table}.trip_id
+    order by trips.id limit 1)`);
 
 async function noteOnASeat() {
   const [seat] = await ctx.db
@@ -41,7 +41,7 @@ describe("a dive-day row names a seat on its own trip", () => {
         `${table}_booking_on_trip_fk`,
         sql`update ${sql.raw(table)} set trip_id = ${anotherTrip(table)}
           where id = (select id from ${sql.raw(table)}
-            where shop_id = ${ctx.shop.id} and booking_id is not null limit 1)`,
+            where shop_id = ${ctx.shop.id} and booking_id is not null order by id limit 1)`,
       );
     });
   }

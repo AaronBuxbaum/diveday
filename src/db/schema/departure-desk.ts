@@ -46,11 +46,9 @@ export const lostItems = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
-    bookingId: uuid("booking_id").references(() => bookings.id),
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    tripId: uuid("trip_id").notNull(),
+    bookingId: uuid("booking_id"),
+    personId: uuid("person_id"),
     description: text("description").notNull(),
     status: lostItemStatus("status").notNull().default("open"),
     recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id, {
@@ -110,9 +108,7 @@ export const departureNotes = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id),
+    tripId: uuid("trip_id").notNull(),
     body: text("body").notNull(),
     sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
@@ -180,15 +176,13 @@ export const boardingObservations = pgTable(
     tripId: uuid("trip_id").notNull(),
     bookingId: uuid("booking_id").notNull(),
     clientKey: text("client_key").notNull(),
-    recordedByPersonId: uuid("recorded_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     observedAt: appNowTimestamp("observed_at").notNull(),
     state: boardingObservationState("state").notNull().default("pending"),
     /** Why the departure cannot take the diver back, while `conflict`. A code, never a sentence. */
     conflictCode: text("conflict_code"),
     settledAt: timestamp("settled_at", { withTimezone: true }),
-    dismissedByPersonId: uuid("dismissed_by_person_id").references(() => peopleWithRemoved.id),
+    dismissedByPersonId: uuid("dismissed_by_person_id"),
   },
   (table) => [
     uniqueIndex("boarding_observations_client_key_unique").on(table.shopId, table.clientKey),

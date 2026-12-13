@@ -80,9 +80,7 @@ export const accountSessions = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),

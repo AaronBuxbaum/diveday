@@ -876,8 +876,8 @@ describe("money on the trip page", () => {
   it("lets a captain record counter cash but not write a seat off", async () => {
     const { db, shop, tripId, captain } = await context();
     signIn(shop, captain);
-    const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
-    if (!booking) throw new Error("seeded trip has no bookings");
+    const first = { fullName: "Rafael Okoye", email: "rafael.okoye@example.com" };
+    const booking = { id: await unpaidSeatAt120(db, shop.id, tripId, first) };
 
     const form = (status: string) => {
       const data = new FormData();

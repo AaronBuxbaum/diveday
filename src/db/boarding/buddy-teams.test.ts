@@ -445,18 +445,16 @@ describe("buddy teams (in-memory PGlite)", () => {
   it("records every act on the append-only trail, and the trail outlives the team", async () => {
     const { db, shop, trip, a, b, c, staff } = await buddyContext();
     const base = { shopId: shop.id, tripId: trip.id, recordedByPersonId: staff.id };
+    const at = (minute: number) => ({ ...base, now: new Date(Date.UTC(2026, 6, 21, 12, minute)) });
     const formed = await formBuddyTeam(db, {
-      ...base,
+      ...at(0),
       members: [diver(a.booking.id), diver(b.booking.id)],
     });
     if (!formed.ok) throw new Error("expected a team");
-    await addBuddyTeamMember(db, { ...base, teamId: formed.teamId, member: diver(c.booking.id) });
-    await removeBuddyTeamMember(db, {
-      ...base,
-      teamId: formed.teamId,
-      member: diver(c.booking.id),
-    });
-    await dissolveBuddyTeam(db, { ...base, teamId: formed.teamId });
+    const third = { teamId: formed.teamId, member: diver(c.booking.id) };
+    await addBuddyTeamMember(db, { ...at(1), ...third });
+    await removeBuddyTeamMember(db, { ...at(2), ...third });
+    await dissolveBuddyTeam(db, { ...at(3), teamId: formed.teamId });
 
     // The membership rows are gone…
     expect(await listTripBuddyTeams(db, shop.id, trip.id)).toEqual([]);

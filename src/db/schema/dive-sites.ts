@@ -325,9 +325,7 @@ export const diveSites = pgTable(
      */
     planningNote: text("planning_note"),
     planningNoteAt: timestamp("planning_note_at", { withTimezone: true }),
-    planningNoteByPersonId: uuid("planning_note_by_person_id").references(
-      () => peopleWithRemoved.id,
-    ),
+    planningNoteByPersonId: uuid("planning_note_by_person_id"),
     /**
      * **A site closed for a while** (glossary "Site closure"):
      * a shop-local calendar window, both ends inclusive, and the shop's one-line
@@ -485,9 +483,7 @@ export const diveSiteCreatures = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    diveSiteId: uuid("dive_site_id")
-      .notNull()
-      .references(() => diveSites.id),
+    diveSiteId: uuid("dive_site_id").notNull(),
     /**
      * Which species this is: a `MARINE_LIFE_CATALOG` slug, and the key its
      * words are held under in every locale's bundle. Nullable in the column
@@ -537,9 +533,7 @@ export const marineLifeRequests = pgTable(
       .notNull()
       .references(() => shops.id),
     /** Whoever was at the form; the person to ask what they meant. */
-    requestedByPersonId: uuid("requested_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    requestedByPersonId: uuid("requested_by_person_id").notNull(),
     /**
      * What the staffer typed into the picker, verbatim and trimmed. Free text
      * because that is the point — a common name, a Latin binomial, or a

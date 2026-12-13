@@ -69,9 +69,7 @@ export const privatePersonPhotoUploads = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     state: text("state", { enum: ["staged", "active", "retired"] }).notNull(),
     putFinished: boolean("put_finished").notNull().default(false),
     cleanAfterPut: boolean("clean_after_put").notNull().default(false),
@@ -108,7 +106,7 @@ export const mediaDeletionAttempts = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    personId: uuid("person_id"),
     kind: mediaDeletionKind("kind").notNull(),
     url: text("url").notNull(),
     purgeVersions: boolean("purge_versions").notNull().default(true),
@@ -201,9 +199,7 @@ export const processorErasureObligations = pgTable(
      * so this is provenance ("which erasure still owes work"), never a way back
      * to who the diver was.
      */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     target: processorErasureTarget("target").notNull(),
     externalId: text("external_id").notNull(),
     /**
@@ -227,7 +223,7 @@ export const processorErasureObligations = pgTable(
      * and also null on a `stripe_customer` row discharged by a successful API
      * delete, which is DiveDay's own act rather than anyone's attestation.
      */
-    dischargedByPersonId: uuid("discharged_by_person_id").references(() => peopleWithRemoved.id),
+    dischargedByPersonId: uuid("discharged_by_person_id"),
   },
   (table) => [
     // One obligation per processor record per shop, ever. A second erasure that

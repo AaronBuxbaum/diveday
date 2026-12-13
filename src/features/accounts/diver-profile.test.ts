@@ -101,7 +101,7 @@ describe("readDiverProfile", () => {
     const profile = await readDiverProfile(db, {
       shopId: shop.id,
       personId: own.personId,
-      currency: "USD",
+      currency: "usd",
     });
     expect(profile?.upcoming.map((row) => row.bookingId)).toEqual([own.bookingId]);
     expect(profile?.past).toEqual([]);

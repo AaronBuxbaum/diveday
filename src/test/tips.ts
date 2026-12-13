@@ -6,6 +6,7 @@ import {
   checkoutsOfEitherPurpose,
   tipCheckouts,
 } from "@/db/schema";
+import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -23,7 +24,7 @@ export type TipFixture = {
   stripeCustomerId?: string | null;
   stripePaymentIntentId?: string | null;
   checkoutUrl?: string | null;
-  currency?: string;
+  currency?: ShopCurrency;
   amountCents: number;
   expiresAt?: Date;
   completedAt?: Date | null;

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { redeemOwnTripCredit } from "@/features/money/trip-credit";
 import { defineTokenAction, go } from "@/features/platform/token-action";
+import { SHOP_CURRENCIES } from "@/lib/money/money";
 import { base } from "./action-helpers";
 import { readyWriteDoor } from "./ready-doors";
 
@@ -13,7 +14,7 @@ import { readyWriteDoor } from "./ready-doors";
  */
 export const spendTripCreditFromReady = defineTokenAction({
   door: {
-    bound: z.tuple([z.string(), z.string(), z.string(), z.number()]),
+    bound: z.tuple([z.string(), z.string(), z.enum(SHOP_CURRENCIES), z.number()]),
     open: async ([token, attemptId, currency, expectedFareCents]) => {
       const opening = await readyWriteDoor.open(token);
       if (!opening.ok) return opening;

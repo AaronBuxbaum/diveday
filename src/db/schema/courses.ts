@@ -289,17 +289,11 @@ export const courseSessionProgress = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
-    courseId: uuid("course_id")
-      .notNull()
-      .references(() => courses.id),
+    personId: uuid("person_id").notNull(),
+    courseId: uuid("course_id").notNull(),
     stepTitle: text("step_title").notNull(),
     doneAt: appNowTimestamp("done_at").notNull(),
-    doneByPersonId: uuid("done_by_person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    doneByPersonId: uuid("done_by_person_id").notNull(),
   },
   (t) => [
     uniqueIndex("course_session_progress_step_unique").on(
@@ -311,7 +305,7 @@ export const courseSessionProgress = pgTable(
     index("course_session_progress_course_idx").on(t.courseId),
     check("course_session_progress_step_named", sql`length(btrim(${t.stepTitle})) > 0`),
     sameShopKey(t.shopId, t.doneByPersonId, peopleWithRemoved),
-    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved, { onDelete: "cascade" }),
     sameShopKey(t.shopId, t.courseId, courses),
   ],
 );
@@ -330,16 +324,14 @@ export const courseElearningCodes = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    courseId: uuid("course_id")
-      .notNull()
-      .references(() => courses.id),
+    courseId: uuid("course_id").notNull(),
     code: text("code").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     /** The enrollment holding this code; null while it is still in stock. */
-    bookingId: uuid("booking_id").references(() => bookings.id),
+    bookingId: uuid("booking_id"),
     assignedAt: timestamp("assigned_at", { withTimezone: true }),
     /** The staffer who handed it out; null when the confirmation did it. */
-    assignedByPersonId: uuid("assigned_by_person_id").references(() => peopleWithRemoved.id),
+    assignedByPersonId: uuid("assigned_by_person_id"),
     /** Set when the shop removes an unused code; a handed-out code is never removed. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },

@@ -129,7 +129,7 @@ export async function seedReturningDivers(
           personId: person.id,
           createdByPersonId: actorId,
           status: "paid" as const,
-          currency: "usd",
+          currency: "usd" as const,
           totalCents: trip.priceCents + taxCents,
           amountPaidCents: trip.priceCents + taxCents,
           taxCents,

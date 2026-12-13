@@ -15,6 +15,7 @@ import {
   enqueueCheckoutIntegrationEvent,
   enqueueTipIntegrationEvent,
 } from "@/db/shop-setup/integration-events";
+import type { ShopCurrency } from "@/lib/money/money";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { log } from "@/lib/platform/log";
@@ -622,7 +623,7 @@ export async function refreshCheckoutFromStripe(
 export async function recheckCollectionReview(
   db: DbExecutor,
   shopId: string,
-  currency: string,
+  currency: ShopCurrency,
   checkout: Pick<CheckoutProvider, "retrieveCheckoutSession">,
 ): Promise<number> {
   const held = await db

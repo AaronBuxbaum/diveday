@@ -19,7 +19,12 @@ export function moneyForm(bookingId: string, status: string, amount: string, met
 }
 
 /** A fresh unpaid seat on a $120 departure, so every balance is known. */
-export async function unpaidSeatAt120(db: AppDb, shopId: string, tripId: string) {
+export async function unpaidSeatAt120(
+  db: AppDb,
+  shopId: string,
+  tripId: string,
+  diver = { fullName: "Ines Calloway", email: "ines.calloway@example.com" },
+) {
   await db
     .update(tripsWithDeleted)
     .set({ priceCents: 12_000 })
@@ -28,8 +33,7 @@ export async function unpaidSeatAt120(db: AppDb, shopId: string, tripId: string)
     actor: "staff",
     shopId,
     tripId,
-    fullName: "Ines Calloway",
-    email: "ines.calloway@example.com",
+    ...diver,
   });
   if (!seated.ok) throw new Error("seat not booked");
   return seated.bookingId;

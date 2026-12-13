@@ -10,6 +10,7 @@ import {
   shops,
   tripsWithDeleted,
 } from "@/db/schema";
+import type { ShopCurrency } from "@/lib/money/money";
 import { unseededTestDb } from "@/test/db";
 import {
   billableWindow,
@@ -78,7 +79,7 @@ async function fixture() {
     month: { year: number; month: number },
     basisPoints = 300,
     freeUntil: Date | null = null,
-    currency = "usd",
+    currency: ShopCurrency = "usd",
   ) {
     vi.stubEnv("DIVEDAY_CLOCK", "2031-10-02T12:00:00Z");
     return closePricingMonth(db, {

@@ -334,7 +334,7 @@ describe("the unanswered count and the inbox", () => {
       locale: "en-US",
       sentByPersonId: staffer.id,
       delivery: { status: "sent", providerMessageId: "ses-reply-1" },
-      sentAt: NOW,
+      sentAt: new Date(NOW.getTime() + 60_000),
     });
     expect(await countUnansweredMessages(db, shop.id)).toBe(before);
 

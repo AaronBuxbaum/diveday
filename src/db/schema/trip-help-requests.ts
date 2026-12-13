@@ -33,12 +33,8 @@ export const tripHelpRequests = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").notNull(),
+    bookingId: uuid("booking_id").notNull(),
     kind: tripHelpRequestKind("kind").notNull(),
     /** Monotonic form token; changes even when status/helper return to earlier values. */
     revision: integer("revision").notNull().default(0),
@@ -61,8 +57,8 @@ export const tripHelpRequests = pgTable(
     index("trip_help_requests_shop_status_idx").on(table.shopId, table.status, table.createdAt),
     index("trip_help_requests_trip_idx").on(table.tripId, table.createdAt),
     index("trip_help_requests_helper_person_idx").on(table.helperPersonId),
-    sameShopKey(table.shopId, table.tripId, tripsWithDeleted),
-    sameShopKey(table.shopId, table.bookingId, bookings),
+    sameShopKey(table.shopId, table.tripId, tripsWithDeleted, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.bookingId, bookings, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.helperPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.resolvedByPersonId, peopleWithRemoved),
   ],

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DbExecutor } from "@/db/client";
 import { owesAnything, readOwed } from "@/features/money/owed";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { FACT_SEPARATOR } from "./notice-rows";
@@ -27,7 +28,7 @@ export async function OwedLine({
   t,
 }: {
   db: DbExecutor;
-  shop: { id: string; slug: string; currency: string; timezone: string };
+  shop: { id: string; slug: string; currency: ShopCurrency; timezone: string };
   locale: string;
   t: StaffTranslator;
 }) {

@@ -75,7 +75,7 @@ async function pay(
       bookingId,
       status: "paid",
       amountCents,
-      currency: "usd",
+      currency: "usd" as const,
       ...source,
     }),
   );
@@ -111,7 +111,7 @@ describe("each departure's net", () => {
         completedAt: nowDate(),
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_ledger_party",
-        currency: "usd",
+        currency: "usd" as const,
         amountPerDiverCents: 15_000,
         totalCents: 30_000,
         taxEnabled: true,
@@ -147,7 +147,7 @@ describe("each departure's net", () => {
         isDeposit: true,
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_ledger_deposit",
-        currency: "usd",
+        currency: "usd" as const,
         amountPerDiverCents: 5_000,
         totalCents: 5_000,
         settledTotalCents: 5_000,
@@ -169,7 +169,7 @@ describe("each departure's net", () => {
       createdByPersonId: divers[4],
       status: "paid" as const,
       collection: "cash" as const,
-      currency: "usd",
+      currency: "usd" as const,
       totalCents: 9_000,
       amountPaidCents: 9_000,
       paidAt: new Date("2026-06-23T15:00:00Z"),
@@ -203,14 +203,14 @@ describe("each departure's net", () => {
       statusLabel: "Settled",
       amountLabel: "$25",
       amountCents: 2_500,
-      currency: "usd",
+      currency: "usd" as const,
       sourceLabel: "Prior shop",
       dedupeKey: "imported-ledger",
       importedAt: new Date("2026-06-01T00:00:00Z"),
     });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START, {
-      currency: "usd",
+      currency: "usd" as const,
       timeZone: "UTC",
     });
     const net = (title: string) => report.trips.find((trip) => trip.title === title)?.netCents;

@@ -15,6 +15,7 @@ import {
 } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips/trips";
 import type { Role } from "@/lib/accounts/authz";
+import type { ShopCurrency } from "@/lib/money/money";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -50,7 +51,7 @@ async function addImportedFinancialHistory(
     occurredOn: string;
     direction: "payment" | "refund" | "unknown";
     amountCents: number | null;
-    currency: string | null;
+    currency: ShopCurrency | null;
   },
 ): Promise<void> {
   seq += 1;

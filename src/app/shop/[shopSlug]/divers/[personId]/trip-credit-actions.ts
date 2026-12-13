@@ -7,14 +7,19 @@ import {
   type TripCreditResult,
 } from "@/features/money/trip-credit";
 import { defineAnswer } from "@/features/platform/server-action";
-import { currencyFractionDigits, majorToMinor } from "@/lib/money/money";
+import {
+  currencyFractionDigits,
+  majorToMinor,
+  SHOP_CURRENCIES,
+  type ShopCurrency,
+} from "@/lib/money/money";
 import { STAFF_TRIP_CREDIT_REASONS } from "@/lib/money/trip-credit";
 
 const fields = z.object({
   kind: z.enum(["grant", "redeem"]),
   personId: z.uuid(),
   attemptId: z.uuid(),
-  currency: z.string().regex(/^[a-z]{3}$/),
+  currency: z.enum(SHOP_CURRENCIES),
   amount: z.string().max(100).optional(),
   reason: z.enum(STAFF_TRIP_CREDIT_REASONS).optional(),
   bookingId: z.uuid().optional(),
@@ -29,7 +34,7 @@ export type TripCreditActionState =
       kind: "grant" | "redeem";
       amountCents: number;
       balanceCents: number;
-      currency: string;
+      currency: ShopCurrency;
     };
 
 export const tripCreditAction = defineAnswer({

@@ -22,9 +22,7 @@ export const computerImportBatches = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     requestKey: text("request_key").notNull(),
     selectionHash: text("selection_hash").notNull(),
     importedCount: integer("imported_count").notNull(),
@@ -34,7 +32,7 @@ export const computerImportBatches = pgTable(
   (t) => [
     uniqueIndex("computer_import_request_unique").on(t.shopId, t.personId, t.requestKey),
     index("computer_import_person_idx").on(t.personId),
-    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved, { onDelete: "cascade" }),
     uniqueIndex("computer_import_batches_shop_id_id_unique").on(t.shopId, t.id),
   ],
 );
@@ -46,12 +44,8 @@ export const computerDives = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
-    batchId: uuid("batch_id")
-      .notNull()
-      .references(() => computerImportBatches.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
     fingerprint: text("fingerprint").notNull(),
     record: jsonb("record").$type<Omit<ParsedComputerDive, "samples">>().notNull(),
     annotation: text("annotation").notNull().default(""),
@@ -62,8 +56,8 @@ export const computerDives = pgTable(
     uniqueIndex("computer_dives_fingerprint_unique").on(t.shopId, t.personId, t.fingerprint),
     index("computer_dives_person_idx").on(t.personId),
     check("computer_dives_annotation_bounded", sql`length(${t.annotation}) <= 2000`),
-    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
-    sameShopKey(t.shopId, t.batchId, computerImportBatches),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved, { onDelete: "cascade" }),
+    sameShopKey(t.shopId, t.batchId, computerImportBatches, { onDelete: "cascade" }),
     uniqueIndex("computer_dives_shop_id_id_unique").on(t.shopId, t.id),
   ],
 );
@@ -75,12 +69,8 @@ export const computerDiveProfiles = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
-    diveId: uuid("dive_id")
-      .notNull()
-      .references(() => computerDives.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
+    diveId: uuid("dive_id").notNull(),
     samples: jsonb("samples")
       .$type<Array<{ seconds: number; depthMeters: number; temperatureC?: number }>>()
       .notNull(),
@@ -89,7 +79,7 @@ export const computerDiveProfiles = pgTable(
     uniqueIndex("computer_dive_profile_unique").on(t.diveId),
     index("computer_profile_person_idx").on(t.personId),
     check("computer_profile_samples_bounded", sql`jsonb_array_length(${t.samples}) <= 10000`),
-    sameShopKey(t.shopId, t.personId, peopleWithRemoved),
-    sameShopKey(t.shopId, t.diveId, computerDives),
+    sameShopKey(t.shopId, t.personId, peopleWithRemoved, { onDelete: "cascade" }),
+    sameShopKey(t.shopId, t.diveId, computerDives, { onDelete: "cascade" }),
   ],
 );

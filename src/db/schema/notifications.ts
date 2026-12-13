@@ -152,9 +152,7 @@ export const notificationDeliveries = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    bookingId: uuid("booking_id")
-      .notNull()
-      .references(() => bookings.id),
+    bookingId: uuid("booking_id").notNull(),
     kind: notificationKind("kind").notNull(),
     channel: notificationChannel("channel").notNull().default("email"),
     status: notificationDeliveryStatus("status").notNull(),
@@ -438,7 +436,7 @@ export const inboundMessages = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The diver the address matched, or null for an unknown sender. */
-    personId: uuid("person_id").references(() => peopleWithRemoved.id),
+    personId: uuid("person_id"),
     channel: inboundChannel("channel").notNull(),
     /** The bare address as the provider gave it: a lowercased email, or WhatsApp's digits-only number. */
     fromAddress: text("from_address").notNull(),
@@ -477,7 +475,7 @@ export const inboundMessages = pgTable(
      * its booking. Null on every message that arrived by email or WhatsApp,
      * whose seat is still read off the diver's open bookings.
      */
-    bookingId: uuid("booking_id").references(() => bookings.id),
+    bookingId: uuid("booking_id"),
     /**
      * Whether the channel vouched for `from_address`: WhatsApp
      * always, email only when SES's DMARC or aligned SPF check passed — the
@@ -570,9 +568,7 @@ export const staffReplies = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id),
+    personId: uuid("person_id").notNull(),
     /** The message this answers; null once that message is gone, or for a reply started cold. */
     inboundMessageId: uuid("inbound_message_id").references(() => inboundMessages.id, {
       onDelete: "set null",
@@ -589,7 +585,7 @@ export const staffReplies = pgTable(
      * name on a sentence nobody wrote; the record says "sent automatically"
      * instead.
      */
-    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id),
+    sentByPersonId: uuid("sent_by_person_id"),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     sendErrorCode: text("send_error_code"),
@@ -731,9 +727,7 @@ export const pushSubscriptions = pgTable(
       .notNull()
       .references(() => shops.id),
     /** The staff member this device belongs to: whose departures it follows. */
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull(),
     /** The push service's URL for this device. Re-subscribing updates in place. */
     endpoint: text("endpoint").notNull(),
     p256dh: text("p256dh").notNull(),
@@ -756,7 +750,7 @@ export const pushSubscriptions = pgTable(
     // The send path reads a shop's devices by person (crew and owners).
     index("push_subscriptions_shop_person_idx").on(table.shopId, table.personId),
     index("push_subscriptions_confirmed_at_idx").on(table.confirmedAt),
-    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );
 
