@@ -191,6 +191,8 @@
   "src/db/waivers/waivers-completion.ts": 90.39,
   "src/db/waivers/waivers-delivery-status.ts": 97.77,
   "src/db/waivers/waivers-in-person.ts": 87.69,
+  "src/db/waivers/waivers-medical-holds.ts": 100,
+  "src/db/waivers/waivers-medical-types.ts": 100,
   "src/db/waivers/waivers-medical.ts": 89.47,
   "src/db/waivers/waivers-requests.ts": 94.17,
   "src/db/waivers/waivers-templates.ts": 78.43,

@@ -267,7 +267,6 @@
         "files": {
           "src/db/training/course-forms.ts": "2006 -> 2012",
           "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
-          "src/db/waivers/waivers-medical.ts": "1109 -> 1114",
           "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
         }
       },
@@ -327,7 +326,6 @@
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
-    "src/db/waivers/waivers-medical.ts": 1114,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/people/divers/store.test.ts": 2768,

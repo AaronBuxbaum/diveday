@@ -25,7 +25,8 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { listSignedWaiversByPerson } from "./waivers-audit";
 import { completeWaiver } from "./waivers-completion";
-import { getMedicalClearanceDocument, hasUnansweredMedicalHold } from "./waivers-medical";
+import { getMedicalClearanceDocument } from "./waivers-medical";
+import { hasUnansweredMedicalHold } from "./waivers-medical-holds";
 import { issueWaiverRequest } from "./waivers-requests";
 import { getCurrentWaiverTemplate } from "./waivers-templates";
 
