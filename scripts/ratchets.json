@@ -251,9 +251,7 @@
           "src/db/waivers/waiver-issue.test.ts": "1083 -> 1096",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
           "src/db/waivers/waivers-medical.test.ts": "1001 -> 1008",
-          "src/features/after-the-dive/reviews/store.ts": "1151 -> 1161",
           "src/features/money/checkout-recovery/store.test.ts": "916 -> 925",
-          "src/features/people/divers/store.ts": "1304 -> 1308",
           "src/features/records/import/store.ts": "1057 -> 1059",
           "src/features/sites/dive-sites/dive-site-import.store.test.ts": "0 -> 902"
         }
@@ -272,8 +270,6 @@
           "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.test.ts": "1096 -> 1100",
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445",
-          "src/features/after-the-dive/reviews/store.test.ts": "998 -> 1002",
-          "src/features/after-the-dive/reviews/store.ts": "1161 -> 1173",
           "src/features/money/checkout-recovery/store.test.ts": "925 -> 928",
           "src/features/reports/reporting/store.ts": "1501 -> 1527"
         }
@@ -301,9 +297,7 @@
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
           "src/db/trips/trips-record.ts": "1552 -> 1553",
           "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
-          "src/features/after-the-dive/reviews/store.ts": "1173 -> 1181",
           "src/features/boarding/check-in/store.ts": "950 -> 952",
-          "src/features/people/divers/store.ts": "1308 -> 1317",
           "src/features/reports/reporting/store.ts": "1544 -> 1545"
         }
       },
@@ -320,8 +314,7 @@
           "src/db/trips/trips-crew.ts": "1544 -> 1546",
           "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
           "src/db/waivers/waivers-medical.ts": "1109 -> 1114",
-          "src/features/bookings/seat-claims/store.ts": "1182 -> 1183",
-          "src/features/people/divers/store.ts": "1317 -> 1321"
+          "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
         }
       },
       {
@@ -417,8 +410,6 @@
     "src/db/waivers/waivers-completion.ts": 1507,
     "src/db/waivers/waivers-medical.test.ts": 1008,
     "src/db/waivers/waivers-medical.ts": 1114,
-    "src/features/after-the-dive/reviews/store.test.ts": 1002,
-    "src/features/after-the-dive/reviews/store.ts": 1181,
     "src/features/boarding/check-in/store.test.ts": 1205,
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/no-show.test.ts": 1167,
@@ -433,7 +424,6 @@
     "src/features/messages/reminders.test.ts": 913,
     "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/features/people/divers/store.ts": 1321,
     "src/features/records/anonymize.test.ts": 1556,
     "src/features/records/import/store.test.ts": 1088,
     "src/features/records/import/store.ts": 1059,
