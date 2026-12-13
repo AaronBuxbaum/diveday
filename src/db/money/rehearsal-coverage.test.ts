@@ -304,6 +304,8 @@ const SENDERS: Record<string, string> = {
     "calls `pushManifestChanged`, which reads with `notRehearsal()`",
   "src/features/messages/reminders.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
+  "src/features/messages/reminder-delivery.ts":
+    "delivers only the candidates `reminders.ts` scanned with `notRehearsal()`, and passes the chokepoint",
   "src/db/safety/fly-safe-correction.ts":
     "correction email passes through sendNotification and notificationHeldForRehearsal",
   "src/features/after-the-dive/recap/recap-send.store.ts":
