@@ -1,46 +1,12 @@
 import { createBookingParty } from "@/db/bookings/bookings";
-import { askAnytime } from "@/db/bookings/interests";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import type {
   CheckoutSessionLookupResult,
   CheckoutSessionSnapshot,
 } from "@/lib/money/payments/checkout";
 import { type fileScopedShopContext, seededShopContext } from "@/test/db";
-import { sendDeal } from "@/test/deal";
-import { fakePromotions } from "@/test/fakes";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
-
-/**
- * A live trip-scoped last-minute deal on `tripId`, minted the way a shop really
- * mints one — someone on the last-minute list, a real offer with a discount, then
- * the diver's typed code resolved back through `getActiveTripPromoByCode`. That
- * whole path leaves both shop-promo columns null on the checkout, which is
- * exactly the condition PAY-M3's last flavor lives in.
- */
-export async function sentTripDeal(
-  db: Awaited<ReturnType<typeof seededShopContext>>["db"],
-  shopId: string,
-  tripId: string,
-  discountPercent: number,
-) {
-  await askAnytime(db, {
-    shopId,
-    fullName: "Nora Quinn",
-    email: "nora@example.com",
-    declaration: { level: "open_water" as const, noCertification: false, nitrox: false },
-  });
-  const blast = await sendDeal(
-    db,
-    { shopId, shopSlug: "blue-mantis", tripId, discountPercent },
-    fakePromotions(),
-  );
-  if (!blast.ok) throw new Error(`last-minute blast failed: ${blast.reason}`);
-  const promo = await getActiveTripPromoByCode(db, { shopId, tripId, code: blast.code });
-  if (!promo) throw new Error("last-minute code did not resolve");
-  return promo;
-}
 
 export function retrieved(session: Partial<CheckoutSessionSnapshot>): CheckoutSessionLookupResult {
   return {

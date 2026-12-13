@@ -1,16 +1,42 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
+import { askAnytime } from "@/db/bookings/interests";
 import { boats, bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import { setShopPassThroughFee } from "@/db/shop-setup/shops";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { sendDeal } from "@/test/deal";
 import { fakeCheckout, fakePromotions, recordingCheckout } from "@/test/fakes";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
-import { checkoutContextFor, sentTripDeal, startInput } from "./checkouts.test-support";
+import { checkoutContextFor, startInput } from "./checkouts.test-support";
 import { getBookingPayment } from "./payments";
 import { createShopPromoCode } from "./shop-promos";
+
+async function sentTripDeal(
+  db: Awaited<ReturnType<typeof seededShopContext>>["db"],
+  shopId: string,
+  tripId: string,
+  discountPercent: number,
+) {
+  await askAnytime(db, {
+    shopId,
+    fullName: "Nora Quinn",
+    email: "nora@example.com",
+    declaration: { level: "open_water" as const, noCertification: false, nitrox: false },
+  });
+  const blast = await sendDeal(
+    db,
+    { shopId, shopSlug: "blue-mantis", tripId, discountPercent },
+    fakePromotions(),
+  );
+  if (!blast.ok) throw new Error(`last-minute blast failed: ${blast.reason}`);
+  const promo = await getActiveTripPromoByCode(db, { shopId, tripId, code: blast.code });
+  if (!promo) throw new Error("last-minute code did not resolve");
+  return promo;
+}
 
 const ctx = fileScopedShopContext();
 const checkoutContext = checkoutContextFor(ctx);
