@@ -1,10 +1,7 @@
 import { compareDeckCount, type DeckCountComparison } from "@/features/boarding/deck-counts";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
-import {
-  type RollCallCheckpoint,
-  rollCallRowState,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { type RollCallCheckpoint, rollCallRowState } from "@/lib/boarding/manifests";
 
 /**
  * **The count on deck beside the screen's**: the newest count

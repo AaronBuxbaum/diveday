@@ -12,6 +12,8 @@ const GATES = [
   "src/lib/public-site/referrals.ts",
   "src/db/boarding/readiness/load.ts",
   "src/db/waivers/waivers-medical.ts",
+  "src/db/waivers/waivers-medical-holds.ts",
+  "src/db/waivers/waivers-medical-types.ts",
 ];
 
 describe("adviceNeverGates", () => {

@@ -85,12 +85,9 @@ import {
   validateBoat,
   validateDiveSites,
 } from "./trips-create";
-import {
-  getTripCrewAssignments,
-  getTripCrewAssignmentsByTrip,
-  seatStandingCrew,
-  setTripCrew,
-} from "./trips-crew";
+import { setTripCrew } from "./trips-crew";
+import { getTripCrewAssignments, getTripCrewAssignmentsByTrip } from "./trips-crew-reads";
+import { seatStandingCrew } from "./trips-crew-standing";
 import {
   boatCertifiedPassengers,
   boatServiceWindowOf,

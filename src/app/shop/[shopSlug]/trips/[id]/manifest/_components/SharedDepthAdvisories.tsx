@@ -2,7 +2,7 @@ import { StatusMark } from "@/components/ui/StatusMark";
 import { depthWarningText } from "@/i18n/depth-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { depthAdvisoryIn } from "@/lib/boarding/findings";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { SHARED_FACT_MIN } from "../../_components/shared-facts";
 

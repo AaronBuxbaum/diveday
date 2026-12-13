@@ -20,7 +20,8 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import { buildTripManifest, type ManifestDiverInput, type RollCallRecord } from "./manifests";
+import type { ManifestDiverInput } from "./manifest-types";
+import { buildTripManifest, type RollCallRecord } from "./manifests";
 
 /** A result at this checkpoint: none yet, aboard, stated ashore, or ashore carried from the dock. */
 type Result = "none" | "boarded" | "not_boarded" | "implied";

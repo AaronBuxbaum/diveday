@@ -47,7 +47,7 @@ import {
   seatNotCancelled,
   sellableCapacity,
 } from "@/db/trips/trips-queries";
-import { getTripWithBooked } from "@/db/trips/trips-record";
+import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { offerMailClass } from "@/lib/bookings/interests";
 import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";

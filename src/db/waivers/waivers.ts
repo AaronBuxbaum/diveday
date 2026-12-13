@@ -13,7 +13,7 @@
  * | `./waivers-completion.ts` | the bearer's side: token, draft, guardian, emergency contact, completion |
  * | `./waivers-delivery-status.ts` | how a request reached the diver, per channel |
  * | `./waivers-in-person.ts` | a release signed at the counter |
- * | `./waivers-medical.ts` | a physician's evaluation, the medical hold, retiring a refusal |
+ * | `./waivers-medical.ts`, `./waivers-medical-holds.ts`, `./waivers-medical-types.ts` | a physician's evaluation, the medical hold, retiring a refusal |
  * | `./waivers-trip-status.ts` | each booking's waiver status on a departure |
  *
  * Adding a function to a sibling does not publish it — name it here too. The
@@ -79,8 +79,6 @@ export {
 export {
   attachDiverMedicalForm,
   contactOnFile,
-  type DoctorReferral,
-  type DoctorReferralAnswers,
   diverMedicalFormOpen,
   doctorPageOpen,
   earlierReferralForOpenHold,
@@ -88,17 +86,21 @@ export {
   getDiverMedicalFormForHold,
   getDoctorReferral,
   getMedicalClearanceDocument,
-  hasUnansweredMedicalHold,
-  type MedicalEvaluationOutcome,
-  type MedicalEvaluationResult,
-  type ReadContact,
-  type RejectDiverMedicalFormResult,
-  type RetireMedicalRefusalResult,
   recordMedicalEvaluation,
   rejectDiverMedicalForm,
   retireMedicalRefusal,
   revealDoctorReferral,
 } from "./waivers-medical";
+export { hasUnansweredMedicalHold } from "./waivers-medical-holds";
+export type {
+  DoctorReferral,
+  DoctorReferralAnswers,
+  MedicalEvaluationOutcome,
+  MedicalEvaluationResult,
+  ReadContact,
+  RejectDiverMedicalFormResult,
+  RetireMedicalRefusalResult,
+} from "./waivers-medical-types";
 export {
   hasLivePersonWaiverRequest,
   type IssueWaiverOutcome,

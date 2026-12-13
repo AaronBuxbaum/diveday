@@ -23,8 +23,9 @@ import {
 // Direct, not through the `./trips` barrel: the outcome-carrying door is read
 // by the trip page's crew panel and by this file, and both name the module
 // that owns the transaction.
-import { changeTripCrewOutcome, getTripCrewAssignmentsByTrip } from "./trips-crew";
+import { changeTripCrewOutcome } from "./trips-crew";
 import { FOREIGN_SHOP_ID } from "./trips-crew.test-support";
+import { getTripCrewAssignmentsByTrip } from "./trips-crew-reads";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 /** `{ personId, tripRole }` as a Map entry, so a role assertion reads as one object. */

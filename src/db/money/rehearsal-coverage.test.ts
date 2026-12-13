@@ -21,7 +21,7 @@ import {
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
-import { tripExistsForShop } from "@/db/trips/trips-record";
+import { tripExistsForShop } from "@/db/trips/trips-record-reads";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -127,7 +127,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "an edit can never price a rehearsal or make it public",
   },
   {
-    file: "src/db/trips/trips-record.ts",
+    file: "src/db/trips/trips-record-reads.ts",
     holds: "notRehearsal(trips)",
     why: "`tripExistsForShop`: the edge refuses a rehearsal's public URL",
   },

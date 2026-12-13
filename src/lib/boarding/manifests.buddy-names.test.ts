@@ -4,13 +4,8 @@ import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  buildTripManifest,
-  type ManifestBuddyTeam,
-  type ManifestDiverInput,
-  type RollCallRecord,
-  splitBuddyTeamIds,
-} from "./manifests";
+import type { ManifestBuddyTeam, ManifestDiverInput } from "./manifest-types";
+import { buildTripManifest, type RollCallRecord, splitBuddyTeamIds } from "./manifests";
 
 const trip = {
   ...MANIFEST_TRIP_FACTS,

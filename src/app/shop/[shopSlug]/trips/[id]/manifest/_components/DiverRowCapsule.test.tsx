@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
-import { buddyAlertFor, type TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { buddyAlertFor } from "@/lib/boarding/manifests";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import {
   boardedAt,

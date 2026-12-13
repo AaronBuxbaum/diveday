@@ -5,12 +5,8 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  buildTripManifest,
-  isTurnedAwayOffBoat,
-  type ManifestDiverInput,
-  type RollCallRecord,
-} from "./manifests";
+import type { ManifestDiverInput } from "./manifest-types";
+import { buildTripManifest, isTurnedAwayOffBoat, type RollCallRecord } from "./manifests";
 
 /**
  * **A seat the desk turned away is off the boat for every head count**. The desk stood in front of

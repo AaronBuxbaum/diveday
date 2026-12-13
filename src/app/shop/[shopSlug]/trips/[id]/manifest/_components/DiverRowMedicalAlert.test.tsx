@@ -5,7 +5,7 @@ import {
   forgetRevealedMedicalAlerts,
   type MedicalAlertResult,
 } from "@/features/boarding/medical-alert-reveal";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowPanel } from "./DiverRowPanel";
 import { DiverRowPrint } from "./DiverRowPrint";

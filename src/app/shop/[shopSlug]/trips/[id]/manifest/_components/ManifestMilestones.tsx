@@ -1,7 +1,8 @@
 import { MilestoneHaptics } from "@/components/MilestoneHaptics";
 import { SubSurfaceRipple } from "@/components/SubSurfaceRipple";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 
 /**
  * The checkpoint's milestones, felt rather than read: a buzz as the head count

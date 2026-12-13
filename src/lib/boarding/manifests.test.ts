@@ -6,13 +6,13 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import type { ManifestDiverInput } from "./manifest-types";
 import {
   blockedAtDock,
   buildTripManifest,
   carryForwardNotBoarded,
   isNotBackAboard,
   isRollCallCheckpoint,
-  type ManifestDiverInput,
   manifestAtCheckpoint,
   maxRecordedDiveNumber,
   rollCallCheckpoints,

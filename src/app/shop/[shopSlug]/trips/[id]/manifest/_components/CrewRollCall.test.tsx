@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint, RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallCheckpoint, RollCallRecord } from "@/lib/boarding/manifests";
 import { CrewRollCall } from "./CrewRollCall";
 import type { MissingReportAction } from "./MissingReportButton";
 

@@ -6,7 +6,8 @@ import { bookings, people, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
 import { HOUR_MS } from "@/lib/time/clock";
-import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";
+import { hasArrivals, listCheckInQueue } from "./store";
+import type { CheckInQueueRow } from "./types";
 
 /** How many people the fall-through names: a lookup, not a directory. */
 const ELSEWHERE_LIMIT = 3;

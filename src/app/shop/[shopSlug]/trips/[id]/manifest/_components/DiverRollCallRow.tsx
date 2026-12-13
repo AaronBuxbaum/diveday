@@ -1,7 +1,8 @@
 import { RollCallMark } from "@/components/RollCallMark";
 import { rollCallRowTone } from "@/components/row-tones";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { rollCallLabel, type TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { rollCallLabel } from "@/lib/boarding/manifests";
 import { diverRowId, scopedId } from "@/lib/trips/element-id";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import { DiverRowPanel } from "./DiverRowPanel";

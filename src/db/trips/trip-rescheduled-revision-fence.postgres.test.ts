@@ -21,7 +21,8 @@ import { holdRescheduleNotice, sendRescheduleNotices } from "./trip-rescheduled"
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { createTrip, moveTrip } from "./trips";
 import { cancelDeparturesBelowMinimum } from "./trips-minimum";
-import { editTrip, setTripStatus } from "./trips-record";
+import { editTrip } from "./trips-record";
+import { setTripStatus } from "./trips-record-status";
 
 function barrier() {
   let resolve!: () => void;

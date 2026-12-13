@@ -6,7 +6,8 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import { buildTripManifest, type ManifestDiverInput } from "./manifests";
+import type { ManifestDiverInput } from "./manifest-types";
+import { buildTripManifest } from "./manifests";
 
 function boardedPassenger(
   bookingId: string,

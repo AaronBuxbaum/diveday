@@ -7,7 +7,7 @@ import { setBookingNitrox } from "@/db/gear/nitrox";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { boats, bookings, cards, interests, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
-import { listStaff } from "@/db/trips/trips-crew";
+import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
