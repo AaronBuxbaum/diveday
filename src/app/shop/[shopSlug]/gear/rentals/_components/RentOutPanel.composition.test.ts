@@ -21,6 +21,24 @@ const ctx = fileScopedShopContext();
 
 vi.mock("next/headers", () => nextHeadersStub());
 
+const forced = vi.hoisted(() => ({ signed: false }));
+
+vi.mock("@/features/gear/counter-rental-reads", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/features/gear/counter-rental-reads")>();
+  return {
+    ...real,
+    counterRentalWaiverStandings: async (
+      ...args: Parameters<typeof real.counterRentalWaiverStandings>
+    ) => {
+      const standings = await real.counterRentalWaiverStandings(...args);
+      if (!forced.signed) return standings;
+      return new Map(
+        [...standings].map(([id, standing]) => [id, { ...standing, state: "signed" }]),
+      );
+    },
+  };
+});
+
 type Props = Record<string, unknown>;
 
 async function panelFor(personId: string): Promise<unknown> {
@@ -78,6 +96,14 @@ async function cardHolderWithWaiver() {
   return { personId, standing: standings.get(personId) };
 }
 
+function waiverSaid(tree: unknown): string | undefined {
+  const said = propsOf(tree)
+    .filter(([type]) => type === CounterRentalWaiverLine)
+    .map(([, props]) => (props.status as { state: string } | undefined)?.state);
+  expect(said).toHaveLength(1);
+  return said[0];
+}
+
 function propsOf(node: unknown, found: Array<[unknown, Props]> = []): Array<[unknown, Props]> {
   if (node === null || typeof node !== "object") return found;
   if (Array.isArray(node)) {
@@ -116,13 +142,31 @@ describe("the new-rental form", () => {
   it("still offers the rental to a person whose waiver is not signed", async () => {
     const personId = await cardHolderWithoutSignedWaiver();
     const tree = await panelFor(personId);
-    const lines = findElements<Props>(tree, CounterRentalWaiverLine);
-    expect(lines[0]?.props.status).not.toMatchObject({ state: "signed" });
+    expect(waiverSaid(tree)).not.toBe("signed");
     const forms = propsOf(tree).filter(([type]) => type === "form");
     expect(forms).toHaveLength(1);
     expect(findElements(tree, CounterRentalCart)).toHaveLength(1);
     const disabled = propsOf(forms[0]?.[1]).filter(([, props]) => props.disabled === true);
     expect(disabled).toEqual([]);
+  });
+
+  it("hands the cart the same gear, payments and nitrox answer whatever the waiver says", async () => {
+    const personId = await cardHolderWithoutSignedWaiver();
+    const offered = async () => {
+      const tree = await panelFor(personId);
+      const [cart] = findElements<Props>(tree, CounterRentalCart);
+      const { groups, payments, canUseNitrox, coreKinds, step } = cart?.props ?? {};
+      return { said: waiverSaid(tree), groups, payments, canUseNitrox, coreKinds, step };
+    };
+    const unsigned = await offered();
+    forced.signed = true;
+    const signed = await offered().finally(() => {
+      forced.signed = false;
+    });
+    expect(unsigned.groups).toBeDefined();
+    expect(unsigned.said).not.toBe("signed");
+    expect(signed.said).toBe("signed");
+    expect({ ...unsigned, said: null }).toEqual({ ...signed, said: null });
   });
 
   it("hands the cart the shop's own nitrox fill method", async () => {
