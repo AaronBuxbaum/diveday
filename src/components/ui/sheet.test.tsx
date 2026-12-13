@@ -22,7 +22,11 @@ const SHEETS = [
           todayLabel="Today"
           noTodayEventsLabel="No roll-call events recorded yet."
           closeLabel="Close person details"
-        />,
+          buddyLabel="Buddy team"
+          triggerClassName="person-trigger"
+        >
+          <p>Emergency contact</p>
+        </PersonSheet>,
       );
       fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
       return screen.getByRole("dialog");
