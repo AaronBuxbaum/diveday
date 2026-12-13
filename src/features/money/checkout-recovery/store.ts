@@ -166,7 +166,8 @@ export async function sendDueCheckoutRecoveries(
           and extract(hour from (${now.toISOString()}::timestamptz at time zone ${shops.timezone})) < ${DEFAULT_SEND_WINDOW.endHour}`,
       ),
     )
-    .orderBy(asc(fareCheckouts.createdAt))
+    // biome-ignore lint/plugin/timeIdOrder: a batch nobody is shown.
+    .orderBy(asc(fareCheckouts.createdAt), asc(fareCheckouts.id))
     .limit(options.batchLimit ?? BATCH_LIMIT);
 
   const summary: CheckoutRecoveryRunSummary = {

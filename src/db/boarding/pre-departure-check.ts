@@ -51,7 +51,12 @@ export async function listChecklistItems(db: DbExecutor, shopId: string): Promis
         isNull(preDepartureChecklistItems.deletedAt),
       ),
     )
-    .orderBy(asc(preDepartureChecklistItems.sortOrder), asc(preDepartureChecklistItems.createdAt));
+    .orderBy(
+      asc(preDepartureChecklistItems.sortOrder),
+      asc(preDepartureChecklistItems.createdAt),
+      asc(preDepartureChecklistItems.label),
+      asc(preDepartureChecklistItems.id),
+    );
 }
 
 /**
@@ -98,7 +103,12 @@ export async function listChecklistItemsForTrip(
         ),
       ),
     )
-    .orderBy(asc(preDepartureChecklistItems.sortOrder), asc(preDepartureChecklistItems.createdAt));
+    .orderBy(
+      asc(preDepartureChecklistItems.sortOrder),
+      asc(preDepartureChecklistItems.createdAt),
+      asc(preDepartureChecklistItems.label),
+      asc(preDepartureChecklistItems.id),
+    );
 }
 
 /**
@@ -130,7 +140,12 @@ export async function listChecklistItemsAsOf(
         ),
       ),
     )
-    .orderBy(asc(preDepartureChecklistItems.sortOrder), asc(preDepartureChecklistItems.createdAt));
+    .orderBy(
+      asc(preDepartureChecklistItems.sortOrder),
+      asc(preDepartureChecklistItems.createdAt),
+      asc(preDepartureChecklistItems.label),
+      asc(preDepartureChecklistItems.id),
+    );
 }
 
 export type CreateChecklistItemOutcome =

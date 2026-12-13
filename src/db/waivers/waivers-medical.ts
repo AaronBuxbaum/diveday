@@ -3,7 +3,7 @@
  * evaluation, the hold an unanswered one keeps, and retiring a refusal.
  * Imported through the `./waivers` barrel.
  */
-import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -251,7 +251,11 @@ async function heldReferrals(db: DbExecutor, shopId: string, personId: string) {
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.completedAt));
+    .orderBy(
+      desc(waiverRecords.completedAt),
+      asc(waiverRecords.templateTitle),
+      asc(waiverRecords.id),
+    );
 }
 
 /**
@@ -838,7 +842,8 @@ export async function getDiverMedicalFormForHold(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.diverMedicalFormSentAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
+    .orderBy(desc(waiverRecords.diverMedicalFormSentAt), desc(waiverRecords.id))
     .limit(1);
   return row?.sentAt ? { recordId: row.recordId, sentAt: row.sentAt } : null;
 }

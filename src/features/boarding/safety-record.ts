@@ -66,7 +66,7 @@ export async function readSafetyRecord(
         lte(trips.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const home = candidates.filter((trip) => hasReturned(trip.endsAt, now));
   if (home.length === 0) return null;
 

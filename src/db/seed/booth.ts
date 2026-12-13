@@ -380,6 +380,7 @@ async function seedLostMask(
       personId: bookings.personId,
     })
     .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(
@@ -393,7 +394,12 @@ async function seedLostMask(
         ),
       ),
     )
-    .orderBy(desc(trips.startsAt), asc(bookings.createdAt))
+    .orderBy(
+      desc(trips.startsAt),
+      asc(bookings.createdAt),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    )
     .limit(40);
   for (const row of recent) {
     const diver = ctx.cohort.find((candidate) => candidate.id === row.personId);
@@ -920,7 +926,7 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
         gt(trips.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!run) return;
   const cohort = await historyCohort(db, shopId);

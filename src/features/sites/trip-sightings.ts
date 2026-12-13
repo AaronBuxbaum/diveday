@@ -221,7 +221,13 @@ export async function listTripSightings(db: DbExecutor, shopId: string, tripId: 
         isNull(tripSightings.deletedAt),
       ),
     )
-    .orderBy(desc(tripSightings.count), desc(tripSightings.recordedAt));
+    .orderBy(
+      desc(tripSightings.count),
+      desc(tripSightings.recordedAt),
+      asc(tripSightings.speciesSlug),
+      asc(tripSightings.customName),
+      asc(tripSightings.id),
+    );
 }
 
 /**

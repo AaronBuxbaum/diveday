@@ -215,7 +215,7 @@ export async function listTripIdsInOfflineManifestWindow(
         lte(trips.startsAt, until),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   return rows.map((row) => row.id);
 }
 
@@ -1143,7 +1143,7 @@ export async function listUpcomingSessionsForCourse(
       ),
     )
     .groupBy(tripsWithDeleted.id, diveSites.id)
-    .orderBy(asc(tripsWithDeleted.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(
     ({ trip, siteName, booked, certifiedPassengers, boatCapacity, assignedCrewCount }) => ({
@@ -1249,7 +1249,7 @@ async function nextSellableSessionByCourse(
     )
     .groupBy(tripsWithDeleted.id)
     .having(hasSpaceHaving(true))
-    .orderBy(asc(tripsWithDeleted.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const next = new Map<string, Date>();
   for (const row of rows) {
     if (row.courseId && !next.has(row.courseId)) next.set(row.courseId, row.startsAt);

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
@@ -249,7 +249,11 @@ export async function latestShopPayouts(
     .select(SHOP_PAYOUT_COLUMNS)
     .from(stripePayouts)
     .where(and(eq(stripePayouts.shopId, shopId), isNull(stripePayouts.deletedAt)))
-    .orderBy(desc(stripePayouts.arrivalDate), desc(stripePayouts.createdAt))
+    .orderBy(
+      desc(stripePayouts.arrivalDate),
+      desc(stripePayouts.createdAt),
+      asc(stripePayouts.stripePayoutId),
+    )
     .limit(10);
   const paid = rows.find((row) => row.status === "paid") ?? null;
   const failed =

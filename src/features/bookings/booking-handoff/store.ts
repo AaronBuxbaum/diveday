@@ -286,7 +286,7 @@ export async function offerBookingHandoffByEmail(
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, people.shopId))
     .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!match?.personEmail) return "skipped";
   // A public departure only: the mail names the trip, and a private one is

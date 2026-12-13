@@ -608,7 +608,7 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
     .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, tripId))
-    .orderBy(asc(tripScheduleDays.startsAt));
+    .orderBy(asc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber));
   const projection = await rollCallProjectionForDb(
     db,
     loaded.map((row) => ({

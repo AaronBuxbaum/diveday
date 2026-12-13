@@ -267,7 +267,8 @@ export async function medicalAlertPrefill(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    .orderBy(desc(waiverRecords.signedAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest signed waiver; nobody is shown a list.
+    .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
     .limit(1);
   return latest?.hasAlert ? { draft: null, earlierAlert: true } : nothing;
 }

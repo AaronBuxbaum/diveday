@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import {
   hasLiveDeliveredReadinessLink,
@@ -247,7 +247,7 @@ async function sendLatestLogEntry(
         isNull(people.anonymizedAt),
       ),
     )
-    .orderBy(desc(people.createdAt))
+    .orderBy(desc(people.createdAt), asc(people.fullName), asc(people.id))
     .limit(1);
   const personId = matches[0]?.personId;
   if (!personId) return;

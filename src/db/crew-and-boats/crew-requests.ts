@@ -350,7 +350,11 @@ export async function listCrewAssignmentRequests(
       eq(peopleWithRemoved.id, crewAssignmentRequests.personId),
     )
     .where(and(eq(crewAssignmentRequests.shopId, shopId), isNull(crewAssignmentRequests.deletedAt)))
-    .orderBy(asc(crewAssignmentRequests.requestedAt));
+    .orderBy(
+      asc(crewAssignmentRequests.requestedAt),
+      asc(peopleWithRemoved.fullName),
+      asc(crewAssignmentRequests.id),
+    );
   const wanted = new Set(tripIds);
   const live = rows.filter((row) => wanted.has(row.request.tripId));
   // What each requester would be worth in the water, for the person answering

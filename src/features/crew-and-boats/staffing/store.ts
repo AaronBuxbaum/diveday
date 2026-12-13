@@ -210,7 +210,7 @@ export async function getStaffingView(
           gt(staffShifts.endsAt, from),
         ),
       )
-      .orderBy(asc(staffShifts.startsAt)),
+      .orderBy(asc(staffShifts.startsAt), asc(staffShifts.note), asc(staffShifts.id)),
     // Trip + course + booked count, independent of who (if anyone) crews it —
     // `courseCrewGap` needs the course's ratio inputs (agency,
     // minimumCertificationLevel) and the booked count on every trip in the

@@ -129,7 +129,11 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
           lt(tripsWithDeleted.startsAt, now),
         ),
       )
-      .orderBy(desc(tripsWithDeleted.startsAt))
+      .orderBy(
+        desc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      )
       .limit(1);
     // A departure whose title matches but which sailed before the window has no
     // reader here, and seeding it would leave the demo's denominator
@@ -220,7 +224,7 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
         ]),
       ),
     )
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(24);
   // A sighting is the crew's tap after a dive at that site, so only departures
   // with a logged dive and an assigned crew member can carry one.

@@ -129,7 +129,11 @@ export async function matchPersonByAddress(
           sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`,
         ),
       )
-      .orderBy(asc(peopleWithRemoved.createdAt))
+      .orderBy(
+        asc(peopleWithRemoved.createdAt),
+        asc(peopleWithRemoved.fullName),
+        asc(peopleWithRemoved.id),
+      )
       .limit(1)
       .for("key share");
     return row?.id ?? null;
@@ -150,7 +154,11 @@ export async function matchPersonByAddress(
         sql`right(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
       ),
     )
-    .orderBy(asc(peopleWithRemoved.createdAt))
+    .orderBy(
+      asc(peopleWithRemoved.createdAt),
+      asc(peopleWithRemoved.fullName),
+      asc(peopleWithRemoved.id),
+    )
     .for("key share");
   return (
     candidates.find((row) => phoneMatches(row.phone, normalizedAddress, shop?.country))?.id ?? null
@@ -571,6 +579,7 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
         .orderBy(
           sql`case when ${inboundMessages.answeredAt} is null then 0 else 1 end`,
           desc(inboundMessages.receivedAt),
+          desc(inboundMessages.threadSeq),
         )
         .offset(offset)
         .limit(limit),
@@ -610,7 +619,7 @@ export async function personThread(
         .select()
         .from(inboundMessages)
         .where(and(liveMessage(shopId), eq(inboundMessages.personId, personId)))
-        .orderBy(asc(inboundMessages.receivedAt)),
+        .orderBy(asc(inboundMessages.receivedAt), asc(inboundMessages.threadSeq)),
     () =>
       db
         .select({ reply: staffReplies, sentByName: peopleWithRemoved.fullName })
@@ -634,7 +643,7 @@ export async function personThread(
             isNull(staffReplies.deletedAt),
           ),
         )
-        .orderBy(asc(staffReplies.sentAt)),
+        .orderBy(asc(staffReplies.sentAt), asc(staffReplies.threadSeq)),
   ]);
   const entries: ThreadEntry[] = [
     ...inbound.map((message) => ({ direction: "inbound" as const, message })),
@@ -646,7 +655,9 @@ export async function personThread(
   ];
   const at = (entry: ThreadEntry) =>
     entry.direction === "inbound" ? entry.message.receivedAt : entry.reply.sentAt;
-  return entries.sort((a, b) => at(a).getTime() - at(b).getTime());
+  const writtenAt = (entry: ThreadEntry) =>
+    entry.direction === "inbound" ? entry.message.threadSeq : entry.reply.threadSeq;
+  return entries.sort((a, b) => at(a).getTime() - at(b).getTime() || writtenAt(a) - writtenAt(b));
 }
 
 /** One live message by id, inside the shop. */
@@ -679,7 +690,7 @@ export async function lastInboundAt(
         eq(inboundMessages.channel, channel),
       ),
     )
-    .orderBy(desc(inboundMessages.receivedAt))
+    .orderBy(desc(inboundMessages.receivedAt), desc(inboundMessages.threadSeq))
     .limit(1);
   return row?.receivedAt ?? null;
 }

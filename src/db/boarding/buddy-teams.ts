@@ -1098,13 +1098,7 @@ export async function listTripBuddyTeams(
     .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
     .innerJoin(recordedBy, eq(recordedBy.id, buddyTeamMembers.pairedByPersonId))
     .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
-    // `created_at` only. The trailing `asc(pair_id)` that used to be here did
-    // no work the `Map` below does not already do — every row of a team shares
-    // a `pair_id`, so it never separated two teams — and it was the random
-    // uuid the whole order fell through to. What this key still buys is the
-    // fallback below: with no `formed` event to read, the *first* row seen for
-    // a team is its earliest. The order of the teams themselves is decided
-    // after the grouping, on their members' names.
+    // biome-ignore lint/plugin/timeLastOrder: with no formed event, a team's first row seen is its earliest; members and teams are ordered on names after grouping
     .orderBy(asc(buddyTeamMembers.createdAt));
   // One query for the whole trip, not one per team. A team's formation is a
   // fact about the team, and the only row that holds it is its `formed` event:
@@ -1135,7 +1129,7 @@ export async function listTripBuddyTeams(
         eq(buddyTeamEvents.action, "formed"),
       ),
     )
-    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.createdAt));
+    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
   const formedByTeam = new Map<string, { occurredAt: Date; recordedByName: string }>();
   for (const row of formations) {
     // Earliest wins. A team is formed once, but the trail is append-only and
@@ -1295,6 +1289,6 @@ export async function listTripBuddyTeamEvents(
       eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
     )
     .where(and(eq(buddyTeamEvents.shopId, shopId), eq(buddyTeamEvents.tripId, tripId)))
-    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.createdAt));
+    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
   return rows.map((row) => ({ ...row, memberNames: row.memberNames ?? [] }));
 }

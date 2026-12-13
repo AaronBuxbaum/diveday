@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
@@ -110,7 +110,7 @@ export async function getDisputeSheet(
         })
         .from(orderLineItems)
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
-        .orderBy(orderLineItems.createdAt),
+        .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
     // The diver's newest signature at or before the departure. A diver signs
     // once per shop (`effectiveWaiverForBooking`), so this is person-scoped,
     // not booking-scoped; one signed after the boat left proves nothing about
@@ -138,7 +138,8 @@ export async function getDisputeSheet(
                 lte(waiverRecords.signedAt, seat.startsAt),
               ),
             )
-            .orderBy(desc(waiverRecords.signedAt))
+            // biome-ignore lint/plugin/timeIdOrder: picks the newest signature; nobody is shown a list.
+            .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
             .limit(1),
     () =>
       db

@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   desc,
   eq,
   inArray,
@@ -86,7 +87,7 @@ export async function listRecapPhotosForBooking(
             : eq(recapPhotos.bookingId, bookingId),
         ),
       )
-      .orderBy(desc(recapPhotos.createdAt)),
+      .orderBy(desc(recapPhotos.createdAt), asc(recapPhotos.imageUrl), asc(recapPhotos.id)),
     tripId
       ? db
           .select({
@@ -96,7 +97,11 @@ export async function listRecapPhotosForBooking(
           })
           .from(tripRecapPhotos)
           .where(and(eq(tripRecapPhotos.shopId, shopId), eq(tripRecapPhotos.tripId, tripId)))
-          .orderBy(desc(tripRecapPhotos.createdAt))
+          .orderBy(
+            desc(tripRecapPhotos.createdAt),
+            asc(tripRecapPhotos.imageUrl),
+            asc(tripRecapPhotos.id),
+          )
       : Promise.resolve([]),
   ]);
   const own = diverRows.filter((row) => row.bookingId === bookingId);
@@ -316,7 +321,7 @@ export async function listRecapPhotosForTrips(
     .innerJoin(bookings, eq(bookings.id, recapPhotos.bookingId))
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(recapPhotos.shopId, shopId), inArray(recapPhotos.tripId, [...tripIds])))
-    .orderBy(desc(recapPhotos.createdAt));
+    .orderBy(desc(recapPhotos.createdAt), asc(recapPhotos.imageUrl), asc(recapPhotos.id));
 }
 
 export type DeleteRecapPhotoResult =
@@ -492,7 +497,11 @@ export async function listCrewRecapPhotosForTrips(
     })
     .from(tripRecapPhotos)
     .where(and(eq(tripRecapPhotos.shopId, shopId), inArray(tripRecapPhotos.tripId, [...tripIds])))
-    .orderBy(desc(tripRecapPhotos.createdAt));
+    .orderBy(
+      desc(tripRecapPhotos.createdAt),
+      asc(tripRecapPhotos.imageUrl),
+      asc(tripRecapPhotos.id),
+    );
 }
 
 export type DeleteCrewRecapPhotoResult = { deleted: true; imageUrl: string } | { deleted: false };

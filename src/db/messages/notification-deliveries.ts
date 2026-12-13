@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   desc,
   eq,
   gte,
@@ -277,7 +278,11 @@ export async function listNotificationDeliveryIssues(
         window.until ? lte(tripsWithDeleted.startsAt, window.until) : undefined,
       ),
     )
-    .orderBy(desc(notificationDeliveries.attemptedAt));
+    .orderBy(
+      desc(notificationDeliveries.attemptedAt),
+      asc(notificationDeliveries.kind),
+      asc(notificationDeliveries.id),
+    );
 }
 
 /**

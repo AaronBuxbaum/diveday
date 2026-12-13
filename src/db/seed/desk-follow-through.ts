@@ -3,8 +3,10 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   includingDeleted,
+  includingRemoved,
   interestReplies,
   interests,
+  peopleWithRemoved,
   recapPulses,
   seatMarks,
   tripsWithDeleted,
@@ -26,6 +28,7 @@ export async function seedDeskFollowThrough(
       endedAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
       seatMarks,
@@ -41,7 +44,12 @@ export async function seedDeskFollowThrough(
         eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(asc(tripsWithDeleted.startsAt), asc(bookings.createdAt))
+    .orderBy(
+      asc(tripsWithDeleted.startsAt),
+      asc(bookings.createdAt),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    )
     .limit(2);
   if (sailed.length)
     await db.insert(recapPulses).values(

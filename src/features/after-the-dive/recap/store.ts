@@ -602,7 +602,8 @@ async function loadRecapPageData(
               isNull(cards.deletedAt),
             ),
           )
-          .orderBy(desc(cards.issuedByShopAt))
+          // biome-ignore lint/plugin/timeIdOrder: picks the newest card; nobody is shown a list.
+          .orderBy(desc(cards.issuedByShopAt), desc(cards.id))
           .limit(1)
       : Promise.resolve([]),
     // Who wrote the next step, for the name under the words. Read only when

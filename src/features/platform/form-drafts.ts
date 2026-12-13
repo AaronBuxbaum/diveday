@@ -1,4 +1,4 @@
-import { and, eq, gt, lte } from "drizzle-orm";
+import { and, asc, eq, gt, lte } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { formDrafts } from "@/db/schema/index";
 import {
@@ -128,6 +128,6 @@ export async function listFreshFormDrafts(
         gt(formDrafts.savedAt, new Date(now.getTime() - FORM_DRAFT_TTL_MS)),
       ),
     )
-    .orderBy(formDrafts.savedAt);
+    .orderBy(formDrafts.savedAt, asc(formDrafts.form));
   return rows.map((row) => ({ form: row.form as FormDraftKind, savedAt: row.savedAt }));
 }

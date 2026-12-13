@@ -319,7 +319,7 @@ export async function sameNameHeldSeats(
         eq(trips.shopId, shopId),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   for (const seat of named) {
     const candidates = held
       .filter(

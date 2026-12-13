@@ -24,7 +24,8 @@ export async function latestCheckoutForBookingIds(
         inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     )
-    .orderBy(desc(fareCheckouts.createdAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the one newest checkout; nobody is shown a list.
+    .orderBy(desc(fareCheckouts.createdAt), desc(fareCheckouts.id))
     .limit(1);
   return row?.checkout ?? null;
 }

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
@@ -158,7 +158,11 @@ export const POST = defineTestRoute(async (request) => {
       .select({ id: peopleWithRemoved.id })
       .from(includingRemoved(peopleWithRemoved))
       .where(eq(peopleWithRemoved.shopId, shop.id))
-      .orderBy(peopleWithRemoved.createdAt)
+      .orderBy(
+        peopleWithRemoved.createdAt,
+        asc(peopleWithRemoved.fullName),
+        asc(peopleWithRemoved.id),
+      )
       .limit(1);
     if (!actor) return NextResponse.json({ error: "not_seeded" }, { status: 409 });
     try {

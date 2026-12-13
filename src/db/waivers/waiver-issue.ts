@@ -207,7 +207,8 @@ async function seatsWhoseTextFailed(
         inArray(notificationDeliveries.bookingId, [...bookingIds]),
       ),
     )
-    .orderBy(asc(notificationDeliveries.attemptedAt));
+    // biome-ignore lint/plugin/timeIdOrder: only the latest attempt per seat is kept; nobody is shown this order.
+    .orderBy(asc(notificationDeliveries.attemptedAt), asc(notificationDeliveries.id));
   const latest = new Map<string, string | null>();
   for (const row of rows) latest.set(row.bookingId, row.providerStatus);
   return new Set([...latest].filter(([, status]) => status === "failed").map(([id]) => id));

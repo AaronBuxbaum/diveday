@@ -203,7 +203,7 @@ async function overlappingCrewDepartures(
         or(...windows.map((day) => windowsOverlap(legWindow(tripScheduleDays, trips), day))),
       ),
     )
-    .orderBy(asc(people.fullName), asc(trips.startsAt));
+    .orderBy(asc(people.fullName), asc(trips.startsAt), asc(trips.title), asc(trips.id));
 }
 
 /**
@@ -314,6 +314,8 @@ export async function crewClashesByTrip(
       asc(tripsWithDeleted.startsAt),
       asc(tripsWithDeleted.id),
       asc(sql`coalesce(${subjectDay.startsAt}, ${subject.startsAt})`),
+      asc(subject.title),
+      asc(subject.id),
     );
 
   // **One line per person per other departure, per subject**, and the id is

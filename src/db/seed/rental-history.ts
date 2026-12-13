@@ -1,6 +1,14 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, gearItems, gearReservations, seatMarks, trips } from "@/db/schema";
+import {
+  bookings,
+  gearItems,
+  gearReservations,
+  includingRemoved,
+  peopleWithRemoved,
+  seatMarks,
+  trips,
+} from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
@@ -25,13 +33,14 @@ export async function seedRentalHistory(
         eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(12);
   if (!days.length) return;
   const ids = days.map((day) => day.id);
   const seats = await db
     .select({ id: bookings.id, tripId: bookings.tripId, createdAt: bookings.createdAt })
     .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(
       seatMarks,
       and(
@@ -48,7 +57,7 @@ export async function seedRentalHistory(
         eq(bookings.status, "booked"),
       ),
     )
-    .orderBy(asc(bookings.createdAt));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   const units = await db
     .select({ id: gearItems.id, label: gearItems.label })
     .from(gearItems)

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { emailBounces, includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
@@ -117,7 +117,7 @@ export async function listEmailBounces(
       eq(peopleWithRemoved.id, emailBounces.sentByPersonId),
     )
     .where(inRange)
-    .orderBy(desc(emailBounces.occurredAt))
+    .orderBy(desc(emailBounces.occurredAt), asc(emailBounces.recipient), asc(emailBounces.id))
     .limit(limit);
   return {
     total,

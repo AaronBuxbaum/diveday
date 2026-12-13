@@ -12,7 +12,10 @@ export const SHOP_SCOPED = "shop_id";
 export const EXCLUDED_COLUMNS: Record<string, string[]> = {
   recovery_activity_events: ["request_hash", "result_revision"], // durable retry machinery, not the shop’s activity evidence
 
-  inbound_messages: ["email_message_id", "in_reply_to_delivery_id", "assisted_at"], // threading plumbing
+  inbound_messages: ["email_message_id", "in_reply_to_delivery_id", "assisted_at", "thread_seq"], // threading plumbing
+  staff_replies: ["thread_seq"],
+  internal_notes: ["seq"],
+  buddy_team_events: ["seq"],
   // Capture generations are local database authority, not portable evidence of a restored target.
   roll_call_events: [
     ...ROLL_CALL_SPLIT,

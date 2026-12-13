@@ -40,6 +40,8 @@ export async function withDemoCrewEvidence(
       asc(staffCredentials.kind),
       asc(staffCredentials.issuedAt),
       asc(staffCredentials.renewsAt),
+      asc(staffCredentials.name),
+      asc(staffCredentials.identifier),
     );
   return events.map((event) => {
     if (

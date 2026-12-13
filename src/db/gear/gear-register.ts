@@ -468,7 +468,12 @@ export async function getGearItemDetail(
           eq(priorGearAssignments.gearItemId, gearItemId),
         ),
       )
-      .orderBy(desc(priorGearAssignments.assignedFrom), desc(priorGearAssignments.createdAt)),
+      .orderBy(
+        desc(priorGearAssignments.assignedFrom),
+        desc(priorGearAssignments.createdAt),
+        asc(priorGearAssignments.dedupeKey),
+        asc(priorGearAssignments.id),
+      ),
   ]);
   return {
     item,
@@ -517,7 +522,12 @@ async function listItemReservationHistory(
         isNull(gearReservations.releasedAt),
       ),
     )
-    .orderBy(desc(gearReservations.reservedFrom), desc(gearReservations.createdAt))
+    .orderBy(
+      desc(gearReservations.reservedFrom),
+      // biome-ignore lint/plugin/timeIdOrder: one unit's reservations cannot overlap, so the id only settles a released row against its replacement.
+      desc(gearReservations.createdAt),
+      desc(gearReservations.id),
+    )
     .limit(20);
   return rows;
 }

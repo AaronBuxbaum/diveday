@@ -140,7 +140,8 @@ export async function shopFirstBooking(
             eq(waiverRecords.status, "completed"),
           ),
         )
-        .orderBy(desc(waiverRecords.createdAt))
+        // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
+        .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
         .limit(1),
   ]);
   const payment = paymentRows[0];

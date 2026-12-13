@@ -286,7 +286,7 @@ export async function markPersonRunningLate(
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .orderBy(asc(tripsWithDeleted.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
   return pingWhenMarked(
@@ -330,7 +330,7 @@ export async function markPhoneRunningLate(
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .orderBy(asc(tripsWithDeleted.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(1);
   if (!next) return { status: "closed" };
   const outcome = await stampWithParty(db, next.shopId, next.bookingId, input.now);
