@@ -20,7 +20,7 @@ import {
 } from "@/db/schema";
 import { listNonBoatOfferOptions } from "@/db/trips/blowout-alternatives";
 import { readRecoveryActivities } from "@/db/trips/recovery-activities";
-import { listStaff } from "@/db/trips/trips-crew";
+import { listStaff } from "@/db/trips/trips-crew-reads";
 import { getTripRoster } from "@/db/trips/trips-manifest";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { rollCallStartedOn } from "@/db/trips/trips-record";

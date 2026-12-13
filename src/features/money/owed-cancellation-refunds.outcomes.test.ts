@@ -9,7 +9,7 @@ import {
 } from "@/db/money/payments";
 import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
-import { listStaff } from "@/db/trips/trips-crew";
+import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 

@@ -1,4 +1,4 @@
-# `src/db/trips/trips-crew.ts`: the long form of its comments
+# `src/db/trips/trips-crew.ts`, `trips-crew-clashes.ts` and `trips-crew-standing.ts`: the long form of their comments
 
 Each section is the reasoning that sat in the comment above the named declaration, moved here so the code reads in one screen. The code keeps the first paragraph and points here. Read a section before you change what it describes; delete one when its code goes.
 

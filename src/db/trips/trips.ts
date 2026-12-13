@@ -14,7 +14,7 @@
  * | `./trips-schedule.ts` | the schedule builder's move / copy / remove and their refusals |
  * | `./trips-live.ts` | `notRehearsal(trips)`, the where-clause every outward read carries |
  * | `./trips-minimum.ts` | the minimum-head-count sweep: cancel what did not fill by its own deadline |
- * | `./trips-crew.ts`, `./trips-crew-clashes.ts` | who is working it, the guards on changing that, and crew booked on two at once |
+ * | `./trips-crew.ts`, `./trips-crew-reads.ts`, `./trips-crew-standing.ts`, `./trips-crew-clashes.ts` | who is working it, the guards on changing that, and crew booked on two at once |
  * | `./trips-clashes.ts` | two departures in each other's way: the overlap rule, and one hull on two at once |
  * | `./trips-manifest.ts` | who is on it: bookings, wait list, contacts |
  * | `./trip-primary-site.ts` | `tripPrimarySiteId`, the one projection of `trip_dives` to "the trip's site" |
@@ -53,15 +53,10 @@ export {
 export {
   changeTripCrew,
   changeTripCrewOutcome,
-  countCrewDeparturesNotHome,
-  getTripCrewAssignments,
   listCrewMoveTargets,
-  listStaff,
   moveTripCrewMember,
-  type StaffPerson,
   setTripCrew,
   type TripCrewChange,
-  tripCrewByTrip,
 } from "./trips-crew";
 export {
   type CrewClash,
@@ -70,6 +65,13 @@ export {
   crewMoveConflicts,
   getTripCrewIds,
 } from "./trips-crew-clashes";
+export {
+  countCrewDeparturesNotHome,
+  getTripCrewAssignments,
+  listStaff,
+  type StaffPerson,
+  tripCrewByTrip,
+} from "./trips-crew-reads";
 export { livePublicTripForShop, notRehearsal } from "./trips-live";
 export {
   getTripRoster,
