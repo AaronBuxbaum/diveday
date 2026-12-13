@@ -248,6 +248,7 @@
   "src/lib/people/guardian.ts": 100,
   "src/lib/boarding/manifest-change-review.ts": 96.42,
   "src/lib/boarding/manifest-person-counts.ts": 100,
+  "src/lib/boarding/manifest-types.ts": 100,
   "src/lib/boarding/manifests.ts": 97.26,
   "src/lib/safety/medical-alert.ts": 100,
   "src/lib/waivers/medical.ts": 90,

@@ -1,10 +1,6 @@
 import type { Certification, WaiverRecord } from "@/db/schema/index";
-import {
-  buildTripManifest,
-  type ManifestCrewMember,
-  rollCallCheckpoints,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { ManifestCrewMember, TripManifest } from "@/lib/boarding/manifest-types";
+import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import type { IncidentExportInput } from "@/lib/safety/incident-export";
 import {
   MANIFEST_TRIP_FACTS,

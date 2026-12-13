@@ -8,11 +8,10 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import type { ManifestBuddyTeam, ManifestDiverInput } from "./manifest-types";
 import {
   buddyAlertFor,
   buildTripManifest,
-  type ManifestBuddyTeam,
-  type ManifestDiverInput,
   type RollCallRecord,
   splitBuddyTeamIds,
 } from "./manifests";

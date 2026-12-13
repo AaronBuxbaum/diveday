@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
 import { afterEach, expect, it } from "vitest";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { CheckpointSwitch } from "./CheckpointSwitch";
 import { t } from "./diver-roll-call-test-fixtures";
 import { tripManifest } from "./manifest-page-test-fixtures";

@@ -1,9 +1,5 @@
-import type {
-  MedicalHoldCode,
-  RollCallCheckpoint,
-  RollCallLabel,
-  TrainingMarkCleared,
-} from "@/lib/boarding/manifests";
+import type { TrainingMarkCleared } from "@/lib/boarding/manifest-types";
+import type { MedicalHoldCode, RollCallCheckpoint, RollCallLabel } from "@/lib/boarding/manifests";
 import type { MedicalWarningDays } from "@/lib/waivers/waivers";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

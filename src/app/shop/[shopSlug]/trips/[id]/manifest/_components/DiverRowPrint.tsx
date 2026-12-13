@@ -8,11 +8,8 @@ import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { depthAdvisoryIn } from "@/lib/boarding/findings";
-import {
-  type RollCallCheckpoint,
-  rollCallLabel,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { type RollCallCheckpoint, rollCallLabel } from "@/lib/boarding/manifests";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRowState } from "./diver-row-state";

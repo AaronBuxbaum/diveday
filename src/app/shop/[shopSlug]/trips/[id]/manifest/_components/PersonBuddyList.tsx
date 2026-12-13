@@ -1,12 +1,7 @@
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import {
-  type BuddyTeammate,
-  type RollCallCheckpoint,
-  rollCallLabel,
-  rollCallRowState,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { BuddyTeammate, TripManifest } from "@/lib/boarding/manifest-types";
+import { type RollCallCheckpoint, rollCallLabel, rollCallRowState } from "@/lib/boarding/manifests";
 
 /**
  * The small buddy section in a person sheet. Teammates are resolved by their

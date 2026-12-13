@@ -12,12 +12,8 @@ import { buddyAlertText } from "@/i18n/buddy-labels";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffJobWithRatings } from "@/i18n/staff-role-labels";
-import {
-  type ManifestBuddyTeam,
-  type RollCallCheckpoint,
-  rollCallLabel,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { ManifestBuddyTeam, TripManifest } from "@/lib/boarding/manifest-types";
+import { type RollCallCheckpoint, rollCallLabel } from "@/lib/boarding/manifests";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { crewRowId, scopedId } from "@/lib/trips/element-id";

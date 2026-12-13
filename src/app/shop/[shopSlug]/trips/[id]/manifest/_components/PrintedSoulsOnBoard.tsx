@@ -1,7 +1,7 @@
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isTurnedAwayOffBoat } from "@/lib/boarding/manifests";
 
 /**

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { deckCopy } from "@/features/boarding/manifest-deck/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { DiverRollCall } from "./DiverRollCall";
 import { rollCallScrollMargin } from "./RollCallControls";

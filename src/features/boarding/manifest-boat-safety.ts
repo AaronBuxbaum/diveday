@@ -1,6 +1,7 @@
 import type { DbExecutor } from "@/db/client";
 import { type DepartureBoatSafety, departureBoatSafetyFor } from "@/db/safety/boat-safety";
-import { manifestPhysicalCounts, type TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
 import { departureCrewCount } from "@/lib/safety/boat-safety";
 
 export function departureBoatSafetyOfManifest(

@@ -1,9 +1,5 @@
-import {
-  isNotBackAboard,
-  type RollCallCheckpoint,
-  rollCallCheckpointOrdinal,
-  type TripManifest,
-} from "./manifests";
+import type { TripManifest } from "./manifest-types";
+import { isNotBackAboard, type RollCallCheckpoint, rollCallCheckpointOrdinal } from "./manifests";
 import { inAfterDivePopulation, type RollCallState } from "./roll-call-population";
 
 /**

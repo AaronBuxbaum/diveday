@@ -19,19 +19,17 @@ import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips/trips-crew-clashes";
 import { getTripRoster } from "@/db/trips/trips-manifest";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
+import type { BuddyTeammate, ManifestBuddyTeam, TripManifest } from "@/lib/boarding/manifest-types";
 import {
-  type BuddyTeammate,
   boardedBefore,
   buildTripManifest,
   carryForwardNotBoarded,
   isTurnedAwaySeat,
-  type ManifestBuddyTeam,
   manifestAtCheckpoint,
   RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
   type RollCallRecord,
   rollCallCheckpoints,
-  type TripManifest,
 } from "@/lib/boarding/manifests";
 import { foldRollCallEvidence } from "@/lib/boarding/roll-call-causality";
 import { runningLateShown } from "@/lib/boarding/running-late";

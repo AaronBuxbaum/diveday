@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   BLOCKER_CATEGORY,
   type ReadinessBlocker,
