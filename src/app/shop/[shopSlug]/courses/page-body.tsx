@@ -8,9 +8,9 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
-import { SearchField } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 import type { CourseListView } from "@/features/training/courses";
 import {
   COURSE_LIST_VIEWS,

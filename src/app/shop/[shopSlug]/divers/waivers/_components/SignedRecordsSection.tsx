@@ -4,9 +4,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { Pager, staffPagerWords } from "@/components/Pager";
 import { buttonClass } from "@/components/ui/button";
 import { type FilterChip, FilterChips } from "@/components/ui/FilterChips";
-import { SearchField } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 import type {
   SignedRecordView,
   SignedWaiverEntry,

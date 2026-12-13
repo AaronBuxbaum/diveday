@@ -2,9 +2,9 @@ import Link from "next/link";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { filterChipClass } from "@/components/ui/FilterChips";
-import { SearchField } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 import {
   SITE_DIFFICULTY_FILTERS,
   SITE_NEED_FILTERS,

@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
-import { ChoiceFieldset, controlClass, Field, FormStatus, PriceField } from "@/components/ui/form";
+import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
 import { formatMoneyCents } from "@/lib/time/format";
 import { tripCreditAction } from "../trip-credit-actions";

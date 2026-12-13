@@ -11,60 +11,12 @@ import {
   DateField,
   Field,
   legendClass,
-  PriceField,
   radioClass,
   radioRingClass,
-  SearchField,
   textareaClassFor,
 } from "./form";
 
 afterEach(cleanup);
-
-const COPY = { typedAs: "typed as \u201c{raw}\u201d" };
-
-/**
- * The two halves of "a refusal belongs where the work is": `Field`'s `error`
- * puts it on the control, `FormStatus` puts it in the action row. Both are
- * wired for assistive tech, which is the part a screenshot cannot check.
- */
-describe("SearchField", () => {
-  it("is a named searchbox with the magnifier inset and no caption or button", () => {
-    const { container } = render(
-      <SearchField id="site-search" name="q" label="Find a site" placeholder="Name or location" />,
-    );
-    const box = screen.getByRole("searchbox", { name: "Find a site" });
-    // The name is there for a screen reader and nowhere else: the glyph and
-    // the placeholder already say "search" to a sighted reader.
-    expect(screen.getByText("Find a site")).toHaveClass("sr-only");
-    expect(box).toHaveAttribute("type", "search");
-    expect(box).toHaveClass("ps-9");
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("passes every native prop through, so a surface never spells the box by hand", () => {
-    render(
-      <SearchField
-        id="orders-search"
-        name="q"
-        label="Search orders"
-        defaultValue="reef"
-        data-hydrated="true"
-      />,
-    );
-    const box = screen.getByRole("searchbox", { name: "Search orders" });
-    expect(box).toHaveValue("reef");
-    expect(box).toHaveAttribute("data-hydrated", "true");
-    expect(box).toHaveAttribute("name", "q");
-  });
-
-  it("stands at the one 48px control height, level with an md button", () => {
-    render(<SearchField id="orders-search" label="Search orders" />);
-    const box = screen.getByRole("searchbox", { name: "Search orders" });
-    expect(box).toHaveClass("min-h-12", "ps-9");
-    expect(box).not.toHaveClass("min-h-11");
-  });
-});
 
 /** The px a Tailwind spacing step names: `min-h-12` is 48, `py-2.5` is 10. */
 function stepPx(tokens: string[], prefix: string): number {
@@ -402,51 +354,6 @@ describe("DateField", () => {
     expect(box).toHaveAttribute("max", "2026-08-31");
     expect(box).toHaveClass("tabular-nums");
     expect(focused).toBe(box);
-  });
-});
-
-/**
- * **One currency symbol, and the box on its caption's edge.** PriceField used
- * to print the symbol in a prefix beside a money box that already settles to
- * "$45", so a price read "$ $45", and the prefix pushed the box 17px right of
- * its label where every other control starts on its own (settings-payments at
- * 1280: prefix ink 450–456, box border at 466, caption at 449; K-90).
- */
-describe("PriceField", () => {
-  it("prints the symbol once, in the box, with the box as the field's own control", () => {
-    render(
-      <PriceField
-        id="price"
-        name="priceCents"
-        label="Price"
-        cents={4500}
-        currency="USD"
-        locale="en-US"
-        copy={COPY}
-      />,
-    );
-    const box = screen.getByLabelText("Price");
-    expect(box).toHaveValue("$45");
-    // Field's control slot holds the forgiving box itself — no prefix span, no
-    // flex row beside it.
-    const slot = box.closest("span.grid");
-    expect(slot?.textContent).not.toMatch(/^\$/);
-    expect(slot?.querySelectorAll("span.text-muted")).toHaveLength(0);
-    expect(screen.queryByText("$")).toBeNull();
-  });
-
-  it("carries the symbol in an empty box's placeholder", () => {
-    render(
-      <PriceField
-        name="depositCents"
-        label="Deposit"
-        cents={null}
-        currency="EUR"
-        locale="en-US"
-        copy={COPY}
-      />,
-    );
-    expect(screen.getByLabelText("Deposit")).toHaveAttribute("placeholder", "€");
   });
 });
 

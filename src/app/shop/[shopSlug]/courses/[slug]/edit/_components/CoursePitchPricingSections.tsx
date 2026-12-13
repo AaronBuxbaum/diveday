@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { PriceField } from "@/components/PriceField";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
-import { controlClass, Field, FieldGrid, PriceField, textareaClassFor } from "@/components/ui/form";
+import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ShopCurrency } from "@/lib/money/money";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";

@@ -1,10 +1,11 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
+import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
-import { ChoicePill, controlClass, Field, FieldGrid, PriceField } from "@/components/ui/form";
+import { ChoicePill, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
 import { minorToMajor } from "@/lib/money/money";
 import {

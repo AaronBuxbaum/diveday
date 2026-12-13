@@ -1,6 +1,7 @@
+import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { ChoiceFieldset, ChoicePill, PriceField } from "@/components/ui/form";
+import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { minorToMajor } from "@/lib/money/money";
 import { MANUAL_PAYMENT_METHODS } from "@/lib/money/payment-marks";

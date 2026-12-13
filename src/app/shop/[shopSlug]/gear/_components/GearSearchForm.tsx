@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
-import { SearchField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** The register's search box: a unit by its tag, serial or brand, keeping the kind chip. */

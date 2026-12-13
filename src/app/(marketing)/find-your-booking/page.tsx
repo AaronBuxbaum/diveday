@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { buttonClass } from "@/components/ui/button";
-import { SearchField } from "@/components/ui/form";
+import { SearchField } from "@/components/ui/search-field";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
 import { listShopsForDiverPicker } from "@/db/shop-setup/shops";

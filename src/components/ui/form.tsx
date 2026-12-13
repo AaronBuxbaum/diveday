@@ -12,9 +12,8 @@ import {
 import { ErrorToast, Toast } from "@/components/Toast";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { type NoticeTone, noticeRole } from "@/components/ui/tone";
-import { currencySymbol, minorToMajor } from "@/lib/money/money";
 import { DateInput } from "./DateInput";
-import { type ForgivingCopy, ForgivingInput } from "./ForgivingInput";
+import { ForgivingInput } from "./ForgivingInput";
 import { StatusMark } from "./StatusMark";
 import { StickyActionsInset } from "./StickyActionsInset";
 import { toneMark } from "./tone";
@@ -83,63 +82,6 @@ export function textareaClassFor(rows: TextareaRows): string {
  * input props and refs pass through; Enter submits, while type-to-apply callers
  * may handle `onInput` (ADR 20260827-clearwater-surface-language, decision 7).
  * See docs/design/forms-and-controls.md.
- */
-
-export function SearchField({
-  id,
-  label,
-  className = "",
-  ...input
-}: {
-  id: string;
-  /** The accessible name — "Search divers", "Scan or search diver". */
-  label: string;
-  /** Sizes the box. `controlClass` already sets `w-full`; the wrapper decides the width. */
-  className?: string;
-} & Omit<ComponentPropsWithRef<"input">, "id" | "type" | "className" | "children" | "size">) {
-  return (
-    // An empty search box prints as an empty rectangle with a magnifier in
-    // it, so it stays off the paper; one holding a query keeps it, because
-    // the list beneath is that query's answer.
-    <div className={`relative ${className}`.trim()}>
-      <label className="sr-only" htmlFor={id}>
-        {label}
-      </label>
-      {/* The same magnifier the ⌘K trigger draws, so a search box and the
-          search door share one face. Positioned on the input's own inset and
-          inert, so a tap on it lands in the box. */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-      <input
-        id={id}
-        type="search"
-        inputMode="search"
-        autoComplete="off"
-        maxLength={120}
-        {...input}
-        className={`${controlClass} ps-9`}
-      />
-    </div>
-  );
-}
-
-/**
- * Native temporal input with a decorative trailing glyph. Native props and
- * refs pass through. Keep the browser picker indicator transparent rather than
- * hidden so its hit target remains usable beneath the glyph; Firefox's extra
- * native glyph is an accepted platform difference. See
- * docs/design/forms-and-controls.md.
  */
 
 export function DateField({
@@ -905,52 +847,5 @@ export function FormStatus({
       </p>
       {tone === "danger" ? null : <StatusInView />}
     </>
-  );
-}
-
-/**
- * A price box in the shop's currency, prefilled from stored minor units. An
- * empty box means unpriced — the one price-entry pattern every form uses, so a
- * shop never sees `type="number"` inputs in one place and free-text decimals
- * in another.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "PriceField".
- */
-export function PriceField({
-  id,
-  name,
-  label,
-  hint,
-  cents,
-  currency,
-  locale,
-  copy,
-  onCanonicalChange,
-}: {
-  id?: string;
-  name: string;
-  label: string;
-  hint?: string;
-  cents: number | null;
-  currency: string;
-  locale: string;
-  /** Words for the reading line under the box (`forgivingCopy`). */
-  copy: ForgivingCopy;
-  onCanonicalChange?: (canonical: string) => void;
-}) {
-  return (
-    <Field label={label} hint={hint}>
-      <ForgivingInput
-        kind="money"
-        id={id}
-        name={name}
-        locale={locale}
-        currency={currency}
-        copy={copy}
-        defaultValue={cents === null ? "" : String(minorToMajor(cents, currency))}
-        placeholder={currencySymbol(currency, locale)}
-        onCanonicalChange={onCanonicalChange}
-      />
-    </Field>
   );
 }

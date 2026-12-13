@@ -29,7 +29,6 @@ const UI = "src/components/ui";
 const UI_IMPORTS_DOMAIN = new Set<string>([
   "src/components/ui/ForgivingInput.tsx",
   "src/components/ui/forgiving-copy.ts",
-  "src/components/ui/form.tsx",
 ]);
 
 /** `ui/` modules with no test beside them today (rule 2). */

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { controlClass, DateField, SearchField } from "@/components/ui/form";
+import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { SearchField } from "@/components/ui/search-field";
 
 /**
  * **The ledger's toolbar** — ADR 20260827-clearwater-surface-language,
