@@ -368,7 +368,6 @@
     "src/db/demo/demo-refresh.test.ts": 907,
     "src/db/export/index.test.ts": 938,
     "src/db/export/index.ts": 1638,
-    "src/db/gear/rental-fit.test.ts": 1250,
     "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
     "src/db/money/orders.test.ts": 3150,
