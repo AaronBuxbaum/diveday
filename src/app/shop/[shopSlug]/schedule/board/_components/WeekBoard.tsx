@@ -227,6 +227,24 @@ function AllUnpricedNotice({ children, className = "" }: { children: string; cla
 }
 
 /**
+ * The staff board as a **week** — seven columns, one per day, at `xl` (1280px)
+ * and up only. Below that the vertical day stream renders instead, unchanged
+ * (H-20260827-clearwater-week-board-roadmap).
+ *
+ * **This component must not drift from ADR
+ * 20260827-clearwater-surface-language, decision 5**, which is what it exists
+ * to satisfy: a week of departures read as seven columns rather than as
+ * ~2,700px of scroll, a multi-day course drawn once as a spanning bar rather
+ * than once per day it covers, today marked, past days set down. The
+ * cursor-paged stream underneath is a different reading of the same rows and
+ * keeps its own contract; this pages by `?week=` (`src/lib/crew-and-boats/week-board.ts`) and
+ * the two deliberately never mix.
+ *
+ * Nothing here holds state. The disclosures a cell opens — the day's add
+ * panel, a departure's move/copy/remove — are the board's own, keyed by kind
+ * and trip so a control in this grid hands focus back to itself.
+ */
+/**
  * **The week, as a run of days.** ADR 20260919-one-idea, decision I · Tide,
  * slice 23f: "the week is a pinch". Each day is a row holding its boats, and
  * each boat a time, a bar that fills with the seats sold, and the count.
