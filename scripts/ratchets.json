@@ -351,7 +351,6 @@
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/people/divers/store.test.ts": 2768,
     "src/features/reports/reporting/store.ts": 1545,
-    "src/i18n/label-maps.test.ts": 1216,
     "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/waivers/waivers.ts": 1307

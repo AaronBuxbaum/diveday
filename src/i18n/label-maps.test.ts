@@ -1,36 +1,15 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { MediaDeletionKind, PaymentOperationKind, WorkOrderLineKindValue } from "@/db/schema";
-import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
+import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
 import {
   DIVER_DIVE_INTENT_KEYS,
   DIVER_RE_ENTRY_KEYS,
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import type { RollCallLabel } from "@/lib/boarding/manifests";
-import {
-  BLOCKER_CATEGORY,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "@/lib/boarding/readiness";
-import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
-import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
-import {
-  GEAR_ITEM_STATUSES,
-  type GearItemKind,
-  type GearReservationPhase,
-  type GearServiceKind,
-} from "@/lib/gear/gear";
-import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
-import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
-import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
-import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
-import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
@@ -41,41 +20,21 @@ import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
 import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
-import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import { stripComments } from "@/test/source";
 import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
-import { boatSafetyNoticeText } from "./boat-safety-labels";
-import {
-  CARD_STATUS_KEYS,
-  CERTIFICATION_ROW_STATE_BADGE,
-  HELD_CARD_STATUS_KEYS,
-} from "./card-labels";
 import {
   CLOSEOUT_STATUS_KEYS,
   closeoutDepartureDetailText,
   planChangeText,
 } from "./closeout-labels";
-import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
-import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
 import { diveSiteDifficultyLabel } from "./dive-site-labels";
-import {
-  gearItemKindLabel,
-  gearPhaseLabel,
-  gearServiceKindLabel,
-  gearStatusLabel,
-} from "./gear-labels";
-import {
-  DIVER_GUARDIAN_RELATIONSHIP_KEYS,
-  guardianRelationshipText,
-  staffGuardianRelationshipOptions,
-} from "./guardian-labels";
-import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
+import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
+import { GEAR_LABEL_MAP_CASES } from "./label-maps-gear-test-fixtures";
 import { PLACE_LABEL_MAP_CASES, PLACE_SAME_IN_BOTH } from "./label-maps-place-test-fixtures";
-import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import {
   DIVER_CERT_LEVEL_KEYS,
@@ -83,43 +42,9 @@ import {
   RECAP_PULSE_CATEGORY_KEYS,
   STAFF_PULSE_CATEGORY_KEYS,
 } from "./next-dive-labels";
-import {
-  ORDER_COLLECTION_KEYS,
-  ORDER_PAID_AT_COUNTER_KEYS,
-  ORDER_STATUS_KEYS,
-} from "./order-labels";
-import { RENTAL_ITEM_KEYS } from "./packing-labels";
-import {
-  DIVER_PARTICIPANT_CHOICE_KEYS,
-  DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
-  DIVER_PARTICIPANT_TYPE_KEYS,
-  STAFF_JOINED_DIVING_KEYS,
-  STAFF_LEFT_DIVING_KEYS,
-  STAFF_PARTICIPANT_TYPE_KEYS,
-  STAFF_PASSENGER_COUNT_KEYS,
-  staffJoinedDivingLabel,
-  staffLeftDivingLabel,
-  staffParticipantTypeLabel,
-} from "./participant-labels";
-import {
-  CERTIFICATION_LEVEL_KEYS,
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-  DIVER_DIVE_RECENCY_KEYS,
-  DIVER_SPECIALTY_KEYS,
-  READINESS_STATUS_KEYS,
-  readinessBlockerText,
-  readinessStatusText,
-  SPECIALTY_KEYS,
-  STAFF_DIVE_RECENCY_KEYS,
-} from "./readiness-labels";
-import { CHECKLIST_DETAIL_KEYS } from "./readiness-summary-labels";
-import { reminderActionText } from "./reminder-labels";
-import { rentalItemLabel } from "./rental-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
 import { STAFF_ROLE_LABEL_KEYS, staffRoleLabel } from "./staff-role-labels";
-import { suitChoiceLabel } from "./suit-choice-labels";
 import {
   CERTIFICATION_NEXT_KEYS,
   SIGN_NEXT_KEYS,
@@ -141,12 +66,6 @@ import {
   temperatureText,
   windText,
 } from "./unit-labels";
-import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
-import {
-  workOrderLineKindLabel,
-  workOrderOutcomeLabel,
-  workOrderStatusLabel,
-} from "./work-order-labels";
 
 /**
  * **Every code-to-message-key map in this directory, rendered**.
@@ -213,111 +132,11 @@ import {
  * the counted sentences below are rendered at one representative count.
  */
 
-const BOAT_WORK_CODES = everyCodeOf<BoatWorkCode>({
-  missing_sizes: true,
-  ungated_nitrox: true,
-  missing_contact: true,
-  open_orders: true,
-});
-
-const WAIVER_ROW_STATES = everyCodeOf<WaiverRowState>({
-  none: true,
-  signed: true,
-  lapsed: true,
-  guardian_missing: true,
-  medical_review: true,
-  medical_not_cleared: true,
-  failed: true,
-  seal_failed: true,
-});
-
-const WORK_ORDER_LINE_KINDS = everyCodeOf<WorkOrderLineKindValue>({
-  part: true,
-  labor: true,
-});
-
-const ROLL_CALL_LABELS = everyCodeOf<RollCallLabel>({
-  awaiting: true,
-  boarded: true,
-  not_boarded: true,
-  not_boarded_carried: true,
-  not_back_aboard: true,
-});
-
-/**
- * The register's kinds. `GEAR_KIND_ORDER` is a display order typed
- * `readonly GearItemKind[]`, which the compiler cannot hold exhaustive — a
- * kind added to the union and forgotten there would drop out of this table
- * silently, so the codes are spelled here instead.
- */
-const GEAR_ITEM_KINDS = everyCodeOf<GearItemKind>({
-  bcd: true,
-  regulator: true,
-  wetsuit: true,
-  boots: true,
-  mask: true,
-  fins: true,
-  weights: true,
-  dive_computer: true,
-  gopro: true,
-  tank: true,
-  drysuit: true,
-  hood: true,
-  gloves: true,
-  torch: true,
-  dpv: true,
-  smb: true,
-  reel: true,
-  camera: true,
-  nitrox_analyzer: true,
-  o2_kit: true,
-  aed: true,
-  first_aid_kit: true,
-  flares: true,
-  other: true,
-});
-
-const GEAR_SERVICE_KINDS = everyCodeOf<GearServiceKind>({
-  service: true,
-  hydro_test: true,
-  visual_inspection: true,
-  o2_clean: true,
-  aed_pads: true,
-  aed_battery: true,
-  expiry: true,
-  note: true,
-});
-
-const GEAR_RESERVATION_PHASES = everyCodeOf<GearReservationPhase>({
-  reserved: true,
-  out: true,
-  due_back_today: true,
-  overdue: true,
-  never_picked_up: true,
-  returned: true,
-});
-
-const RENTAL_ITEM_KINDS = everyCodeOf<RentalItemKind>({
-  bcd: true,
-  regulator: true,
-  wetsuit: true,
-  boots: true,
-  mask: true,
-  fins: true,
-  weights: true,
-  dive_computer: true,
-  gopro: true,
-  drysuit: true,
-  hood: true,
-  gloves: true,
-  torch: true,
-  smb: true,
-});
-
 const REVIEW_MODERATION_LINES = everyCodeOf<ReviewModerationLineCode>({
   published: true,
   hidden: true,
 });
+
 const TRIP_CHANGE_LINES = everyCodeOf<TripChangeLineCode>({
   meeting_point: true,
   conditions: true,
@@ -359,22 +178,6 @@ const MEDIA_DELETION_KINDS = everyCodeOf<MediaDeletionKind>({
   payment_receipt: true,
 });
 
-/**
- * The params the readiness engine attaches to the five blockers whose sentence
- * interpolates. A code that grows a placeholder and no params throws here
- * rather than printing a brace on a roster row — which is assertion 1 above,
- * and the reason this table plumbs the real resolver instead of the map.
- */
-const BLOCKER_PARAMS: Partial<Record<ReadinessBlockerCode, ReadinessBlockerParams>> = {
-  certification_insufficient: { requiredLevel: "advanced_open_water" },
-  certification_in_training: { requiredLevel: "advanced_open_water" },
-  certification_not_yet: { requiredLevel: "advanced_open_water" },
-  specialty_missing: { specialty: "wreck" },
-  specialty_pending: { specialty: "wreck" },
-  specialty_import_unconfirmed: { specialty: "wreck" },
-  under_minimum_age: { age: 14, minimumAge: 15 },
-};
-
 /** Every fact a next-dive reason sentence can name, so one object covers all five. */
 const NEXT_DIVE_FACTS = { site: "Blue Hole", course: "Advanced Open Water", lens: "drift" };
 
@@ -410,88 +213,8 @@ const CASES: readonly LabelMapCase[] = [
       staffTranslator(locale)(SHOP_ACTIVITY_KIND_KEYS[kind]),
     ),
   },
-  {
-    module: "boat-safety-labels.ts",
-    map: "KIT_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, clock) =>
-      [false, true]
-        .map((expired) =>
-          boatSafetyNoticeText(staffTranslator(locale), locale, {
-            code: "kit_clock",
-            gearItemId: "unit",
-            label: "AED",
-            kind: "aed",
-            clock,
-            dueOn: "2026-10-21",
-            expired,
-            days: 2,
-          }),
-        )
-        .join(" / "),
-    ),
-  },
-  {
-    module: "boat-safety-labels.ts",
-    map: "PAPER_KEYS",
-    rows: codeRows(BOAT_PAPERS, (locale, paper) =>
-      [false, true]
-        .map((expired) =>
-          boatSafetyNoticeText(staffTranslator(locale), locale, {
-            code: "paper",
-            paper,
-            dueOn: "2026-10-21",
-            expired,
-            days: 2,
-          }),
-        )
-        .join(" / "),
-    ),
-  },
-  {
-    module: "boat-safety-labels.ts",
-    map: "MISSING_KEYS",
-    rows: codeRows(MUST_CARRY_KIT_KINDS, (locale, kind) =>
-      boatSafetyNoticeText(staffTranslator(locale), locale, { code: "kit_missing", kind }),
-    ),
-  },
-  {
-    module: "../features/crew-and-boats/boat-work/labels.ts",
-    map: "BOAT_WORK_KEYS",
-    rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
-      boatWorkText(staffTranslator(locale), { code, count: 2, tone: "work" }),
-    ),
-  },
   ...BUDDY_LABEL_MAP_CASES,
   ...PLACE_LABEL_MAP_CASES,
-  {
-    module: "card-labels.ts",
-    map: "CARD_STATUS_KEYS",
-    rows: codeRows(keysOf(CARD_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(CARD_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "card-labels.ts",
-    map: "HELD_CARD_STATUS_KEYS",
-    rows: codeRows(keysOf(HELD_CARD_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(HELD_CARD_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "card-labels.ts",
-    map: "CERTIFICATION_ROW_STATE_BADGE",
-    // `verified` is the design's silence — a green pill down every row of the
-    // file is noise pretending to be information — so it is pinned as null
-    // here rather than skipped.
-    rows: codeRows(
-      keysOf(CERTIFICATION_ROW_STATE_BADGE),
-      (locale, state) => {
-        const badge = CERTIFICATION_ROW_STATE_BADGE[state];
-        return badge ? staffTranslator(locale)(badge.key) : null;
-      },
-      ["verified"] satisfies readonly CertificationCardRowState[],
-    ),
-  },
   {
     module: "closeout-labels.ts",
     map: "CLOSEOUT_STATUS_KEYS",
@@ -550,118 +273,10 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "packing-labels.ts",
-    map: "RENTAL_ITEM_KEYS",
-    rows: codeRows(Object.keys(RENTAL_ITEM_KEYS) as RentableItemKind[], (locale, kind) =>
-      diverTranslator(locale)(RENTAL_ITEM_KEYS[kind]),
-    ),
-  },
-  {
-    module: "customer-gear-labels.ts",
-    map: "PIECE_KEYS",
-    rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
-      customerGearPieceText(diverTranslator(locale), { kind }),
-    ),
-  },
-  {
-    module: "customer-gear-labels.ts",
-    map: "DUE_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, clock) =>
-      customerGearDueText(diverTranslator(locale), {
-        clock,
-        piece: "regulator",
-        date: "2026-08-01",
-      }),
-    ),
-  },
-  {
     module: "dive-site-labels.ts",
     map: "DIFFICULTY_KEYS",
     rows: codeRows(DIVE_SITE_DIFFICULTIES, (locale, difficulty) =>
       diveSiteDifficultyLabel(difficulty, diverTranslator(locale)),
-    ),
-  },
-  {
-    module: "incident-labels.ts",
-    map: "INCIDENT_KIND_KEYS",
-    // `injury` reads "Injury or illness", and `fatality` is its own kind.
-    rows: codeRows(INCIDENT_KINDS, (locale, kind) =>
-      staffTranslator(locale)(INCIDENT_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "incident-labels.ts",
-    map: "INCIDENT_SEVERITY_KEYS",
-    rows: codeRows(INCIDENT_SEVERITIES, (locale, severity) =>
-      staffTranslator(locale)(INCIDENT_SEVERITY_KEYS[severity]),
-    ),
-  },
-  {
-    module: "desk-payment-labels.ts",
-    map: "DESK_PAYMENT_KEYS",
-    rows: codeRows(DESK_PAYMENTS, (locale, code) =>
-      diverTranslator(locale)(DESK_PAYMENT_KEYS[code]),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "KIND_SOURCES",
-    // The one map in the directory whose value is a key *or* a redirection
-    // into `rental-labels.ts`, so the resolver is the only honest door.
-    rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
-      gearItemKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "STATUS_KEYS",
-    rows: codeRows(GEAR_ITEM_STATUSES, (locale, status) =>
-      gearStatusLabel(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "SERVICE_KIND_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, kind) =>
-      gearServiceKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "PHASE_KEYS",
-    rows: codeRows(GEAR_RESERVATION_PHASES, (locale, phase) =>
-      gearPhaseLabel(staffTranslator(locale), phase),
-    ),
-  },
-  {
-    module: "guardian-labels.ts",
-    map: "GUARDIAN_RELATIONSHIP_KEYS",
-    rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) =>
-      guardianRelationshipText(staffTranslator(locale), relationship),
-    ),
-  },
-  {
-    module: "guardian-labels.ts",
-    map: "DIVER_GUARDIAN_RELATIONSHIP_KEYS",
-    rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) =>
-      diverTranslator(locale)(DIVER_GUARDIAN_RELATIONSHIP_KEYS[relationship]),
-    ),
-  },
-  {
-    module: "guardian-labels.ts",
-    map: "GUARDIAN_RELATIONSHIP_OPTION_KEYS",
-    // The `<select>`'s own spelling of the same two codes, private to the
-    // module and reachable only through the options builder.
-    rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) => {
-      const options = staffGuardianRelationshipOptions(staffTranslator(locale));
-      return options.find((option) => option.value === relationship)?.label ?? null;
-    }),
-  },
-  {
-    module: "manifest-labels.ts",
-    map: "ROLL_CALL_STATE_KEYS",
-    rows: codeRows(ROLL_CALL_LABELS, (locale, label) =>
-      rollCallLabelText(staffTranslator(locale), label),
     ),
   },
   {
@@ -693,171 +308,6 @@ const CASES: readonly LabelMapCase[] = [
     map: "STAFF_PULSE_CATEGORY_KEYS",
     rows: codeRows(keysOf(STAFF_PULSE_CATEGORY_KEYS), (locale, category) =>
       staffTranslator(locale)(STAFF_PULSE_CATEGORY_KEYS[category]),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_STATUS_KEYS",
-    rows: codeRows(keysOf(ORDER_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(ORDER_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_COLLECTION_KEYS",
-    rows: codeRows(keysOf(ORDER_COLLECTION_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_COLLECTION_KEYS[collection]),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_PAID_AT_COUNTER_KEYS",
-    rows: codeRows(keysOf(ORDER_PAID_AT_COUNTER_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_PAID_AT_COUNTER_KEYS[collection], { date: "Fri, Oct 9" }),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_PARTICIPANT_TYPE_KEYS",
-    rows: codeRows(keysOf(STAFF_PARTICIPANT_TYPE_KEYS), (locale, type) =>
-      staffParticipantTypeLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_LEFT_DIVING_KEYS",
-    rows: codeRows(keysOf(STAFF_LEFT_DIVING_KEYS), (locale, type) =>
-      staffLeftDivingLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_JOINED_DIVING_KEYS",
-    rows: codeRows(keysOf(STAFF_JOINED_DIVING_KEYS), (locale, type) =>
-      staffJoinedDivingLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_PASSENGER_COUNT_KEYS",
-    rows: codeRows(keysOf(STAFF_PASSENGER_COUNT_KEYS), (locale, type) =>
-      staffTranslator(locale)(STAFF_PASSENGER_COUNT_KEYS[type], { count: 2 }),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_TYPE_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_TYPE_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_TYPE_KEYS[type]),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_CHOICE_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_CHOICE_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_CHOICE_KEYS[type], { price: "$45" }),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS[type]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "READINESS_STATUS_KEYS",
-    rows: codeRows(keysOf(READINESS_STATUS_KEYS), (locale, status) =>
-      readinessStatusText(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "CERTIFICATION_LEVEL_KEYS",
-    rows: codeRows(keysOf(CERTIFICATION_LEVEL_KEYS), (locale, level) =>
-      staffTranslator(locale)(CERTIFICATION_LEVEL_KEYS[level]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_CERTIFICATION_LEVEL_KEYS",
-    rows: codeRows(keysOf(DIVER_CERTIFICATION_LEVEL_KEYS), (locale, level) =>
-      diverTranslator(locale)(DIVER_CERTIFICATION_LEVEL_KEYS[level]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "SPECIALTY_KEYS",
-    rows: codeRows(keysOf(SPECIALTY_KEYS), (locale, specialty) =>
-      staffTranslator(locale)(SPECIALTY_KEYS[specialty]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_DIVE_RECENCY_KEYS",
-    rows: codeRows(keysOf(DIVER_DIVE_RECENCY_KEYS), (locale, band) =>
-      diverTranslator(locale)(DIVER_DIVE_RECENCY_KEYS[band]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "STAFF_DIVE_RECENCY_KEYS",
-    rows: codeRows(keysOf(STAFF_DIVE_RECENCY_KEYS), (locale, band) =>
-      staffTranslator(locale)(STAFF_DIVE_RECENCY_KEYS[band]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_SPECIALTY_KEYS",
-    rows: codeRows(keysOf(DIVER_SPECIALTY_KEYS), (locale, specialty) =>
-      diverTranslator(locale)(DIVER_SPECIALTY_KEYS[specialty]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "READINESS_BLOCKER_KEYS",
-    // Private, twenty-two codes, and the one map in the directory whose
-    // resolver translates a *second* code into the placeholder it fills.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      readinessBlockerText(staffTranslator(locale), { code, params: BLOCKER_PARAMS[code] }),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_CERTIFICATION_AGENCY_KEYS",
-    rows: codeRows(keysOf(DIVER_CERTIFICATION_AGENCY_KEYS), (locale, agency) =>
-      diverTranslator(locale)(DIVER_CERTIFICATION_AGENCY_KEYS[agency]),
-    ),
-  },
-  {
-    module: "readiness-summary-labels.ts",
-    map: "CHECKLIST_DETAIL_KEYS",
-    rows: codeRows(keysOf(CHECKLIST_DETAIL_KEYS), (locale, detail) =>
-      diverTranslator(locale)(CHECKLIST_DETAIL_KEYS[detail]),
-    ),
-  },
-  {
-    module: "reminder-labels.ts",
-    map: "REMINDER_ACTION_KEYS",
-    rows: codeRows(REMINDER_ACTION_CODES, (locale, code) =>
-      reminderActionText(diverTranslator(locale), code),
-    ),
-  },
-  {
-    module: "rental-labels.ts",
-    map: "RENTAL_ITEM_LABEL_KEYS",
-    // Keyed by dive-prep's packing alphabet, which is the superset — the
-    // register and the shop catalog both index this one map.
-    rows: codeRows(RENTAL_ITEM_KINDS, (locale, kind) =>
-      rentalItemLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "suit-choice-labels.ts",
-    map: "SUIT_CHOICE_KEYS",
-    rows: codeRows(SUIT_CHOICES, (locale, choice) =>
-      suitChoiceLabel(staffTranslator(locale), choice),
     ),
   },
   {
@@ -992,34 +442,8 @@ const CASES: readonly LabelMapCase[] = [
     map: "WIND_STATE_DETAIL_KEYS",
     rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).detail),
   },
-  {
-    module: "waiver-labels.ts",
-    map: "WAIVER_STATUS_KEYS",
-    rows: codeRows(WAIVER_ROW_STATES, (locale, state) =>
-      waiverRowStateText(staffTranslator(locale), state),
-    ),
-  },
-  {
-    module: "work-order-labels.ts",
-    map: "STATUS_KEYS",
-    rows: codeRows(WORK_ORDER_STATUSES, (locale, status) =>
-      workOrderStatusLabel(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "work-order-labels.ts",
-    map: "LINE_KIND_KEYS",
-    rows: codeRows(WORK_ORDER_LINE_KINDS, (locale, kind) =>
-      workOrderLineKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "work-order-labels.ts",
-    map: "OUTCOME_KEYS",
-    rows: codeRows(WORK_ORDER_OUTCOMES, (locale, outcome) =>
-      workOrderOutcomeLabel(staffTranslator(locale), outcome),
-    ),
-  },
+  ...BOARDING_LABEL_MAP_CASES,
+  ...GEAR_LABEL_MAP_CASES,
 ];
 
 /** `Object.keys` that keeps the key type, for a map the domain layer proved exhaustive. */
