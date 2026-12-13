@@ -1,6 +1,6 @@
 ---
 name: backlog-routine
-description: Work the ready-for-agent backlog unattended, one ticket at a time. Use when asked to run the backlog or keep building unattended.
+description: Work the ready-for-agent backlog unattended, one ticket at a time. Use when asked to run the backlog.
 ---
 
 # Work the backlog, ticket after ticket

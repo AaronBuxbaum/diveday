@@ -1,6 +1,6 @@
 ---
 name: commercial-outreach
-description: Draft pilot and founding-shop outreach — the design-partner one-pager, case-study prep, DEMA/media pitch notes, cold messages. Use when a task touches docs/product/rollout.md's recruiting or asks for a pitch.
+description: "Draft pilot and founding-shop outreach: the design-partner one-pager, case studies, DEMA or media pitches, cold messages."
 ---
 
 # Commercial outreach and sales collateral

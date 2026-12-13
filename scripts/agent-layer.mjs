@@ -72,6 +72,11 @@ export const VENDORED_SKILL_OVERRIDES = [
     fix: "set the description to: Writing step 2 (exploit), picking among next beats: walk a fragments file as a journey of beats, each term grounded first. Or writing-shape.",
   },
   {
+    phrase: "Manages stacked PRs and splits multi-part work into reviewable branches",
+    skills: ["gh-stack"],
+    fix: 'set the description to: "Stacked PRs with the gh-stack CLI: create, view, edit, push, submit, sync, rebase, merge or check out a stack, or split work into reviewable branches."',
+  },
+  {
     phrase: "or recording or editing an ADR.",
     fix: "set the description to: Build and sharpen a project's domain model. Use when discussing codebase terminology or writing or editing a GLOSSARY.md. Recording an ADR: adr.",
   },

@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Record an architecture decision. Use for any hard-to-reverse choice (runtime dependency, storage, auth, external service, data-model spine) or when superseding one.
+description: "Record an architecture decision: any hard-to-reverse choice (runtime dependency, storage, auth, external service, data-model spine), or superseding one."
 ---
 
 # Write an ADR

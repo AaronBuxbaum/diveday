@@ -1,6 +1,6 @@
 ---
 name: brand-voice
-description: Create or review DiveDay brand, visual, merch, or promotional collateral, or any run of user-facing prose, against the identity, the claims policy, and the tells of machine-written copy.
+description: Create or review DiveDay brand, merch or promotional collateral, or any run of user-facing prose, against the identity, the claims policy and machine-written tells.
 ---
 
 # Brand and voice
