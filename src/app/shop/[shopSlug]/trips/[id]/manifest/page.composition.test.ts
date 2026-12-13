@@ -8,7 +8,7 @@ import { routeSource } from "@/test/route-source";
  * its source rather than render it. Only the two wiring invariants stay here;
  * the page's layout is the visual suite's to photograph.
  */
-const SOURCE = routeSource(import.meta.dirname, "page.tsx");
+const SOURCE = routeSource(import.meta.dirname, "page-body.tsx");
 const READS = routeSource(import.meta.dirname, "_components/manifest-reads.ts");
 /** The view the Boat tab and the packet's manifest sheet both read. */
 const VIEW = routeSource(import.meta.dirname, "_components/manifest-view.ts");

@@ -38,7 +38,7 @@ import { PayoutLines } from "./_components/PayoutLines";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as ../settings/SettingsPage.test.tsx: the page is invoked
+// Same mocking shape as ../settings/page-body.test.tsx: the page is invoked
 // directly, outside Next's request scope, so the three things that only exist
 // inside one (the db handle, better-auth, and request headers) are stubbed and
 // nothing else.

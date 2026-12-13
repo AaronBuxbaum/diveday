@@ -456,7 +456,7 @@ export function CoursePageFallback({ locale }: { locale: DiverLocale }) {
 
 /**
  * **One day of orders** — the Orders index under Money
- * (`src/app/shop/[shopSlug]/orders/page.tsx`, `_components/OrdersLedger.tsx`):
+ * (`src/app/shop/[shopSlug]/orders/page-body.tsx`, `_components/OrdersLedger.tsx`):
  * the page's title and "New order", then today's group with its count and
  * subtotal, and one row per order: the diver, what they bought, a status badge
  * only where the status is the exception (paid says nothing), and the amount.

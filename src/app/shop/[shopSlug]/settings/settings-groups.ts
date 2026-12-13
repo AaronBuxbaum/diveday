@@ -19,7 +19,7 @@ import { FEATURE_ROWS, type FeatureRowGate } from "./features/feature-rows";
  * calendar feed, email) is **My account** in the identity menu, not here; the
  * shop's registers (dive sites, boats, trip tags, the checklist) are doors in
  * Shop; Export, Backups, Import and Integrations are the four pages of Your data.
- * `SettingsPage.tsx` renders its sections from this one list. It remains a
+ * `page-body.tsx` renders its sections from this one list. It remains a
  * registry rather than local constants so a new section cannot drift from the
  * hub's section order or its test coverage.
  *
@@ -386,7 +386,7 @@ export const SETTINGS_RAIL_ROWS: readonly SettingsRailRow[] = RAIL_ROWS;
  * redirect to their own page with a plain `?notice=`.
  *
  * **Derived, not listed**: a section is a `section` row of `SETTINGS_RAIL_ROWS`, so the
- * rail and the hub's vocabulary cannot drift. It lives here rather than in `SettingsPage.tsx`
+ * rail and the hub's vocabulary cannot drift. It lives here rather than in `page-body.tsx`
  * because the rail below needs
  * the same vocabulary, and two lists of section ids is exactly the drift ADR
  * 20260827-clearwater-surface-language's decision 6 would otherwise produce.
@@ -427,7 +427,7 @@ export function settingsRailGatesFor(reader: {
   if (reader.hasBoatDiving) gates.add("boats");
   if (reader.selfRegistrationEnabled) gates.add("selfRegistration");
   if (reader.embedsEnabled) gates.add("embeds");
-  // The hub's own condition for its Billing door (`SettingsPage.tsx`).
+  // The hub's own condition for its Billing door (`page-body.tsx`).
   if (!reader.isDemo && reader.canBilling) gates.add("billing");
   return gates;
 }

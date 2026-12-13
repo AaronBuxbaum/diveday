@@ -8,7 +8,7 @@ import { formatMoneyCents } from "@/lib/time/format";
 /**
  * `src/lib/gear/rentals.ts` returns item codes, never rendered words (see the
  * domain-strings-common notes on a domain function rendered on both a staff
- * and a diver page) — `SettingsPage.tsx`/`RentalFit.tsx` resolve the same
+ * and a diver page) — `settings/page-body.tsx`/`RentalFit.tsx` resolve the same
  * codes against the staff bundle (`src/i18n/rental-labels.ts`). This is the
  * diver-facing counterpart, kept local rather than shared with that staff
  * resolver so a diver's client bundle never pulls in the staff bundle.

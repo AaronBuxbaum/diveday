@@ -21,8 +21,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  *
  * ### A plain refusal
  *
- * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails. A half
- * marked `plain` reads no section of `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
+ * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as does
+ * any staff page that is not a `staffPage` declaration. A half marked `plain` reads no section of
+ * `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -370,21 +371,10 @@ async function walk(relativeDirectory, wanted = (name) => name === "page.tsx") {
 
 const posix = (file) => file.split(path.sep).join("/");
 
-export function compareDeclarations(counts, baseline) {
-  const violations = [];
-  for (const [root, undeclared] of counts) {
-    const allowed = baseline[root] ?? 0;
-    if (undeclared > allowed) {
-      violations.push(
-        `${root}: ${undeclared} staff pages are not declarations, ${allowed} allowed. ${DECLARATION_ADVICE.over}`,
-      );
-    } else if (undeclared < allowed) {
-      violations.push(
-        `${root}: down to ${undeclared} undeclared staff pages from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    }
-  }
-  return violations;
+export function compareDeclarations(counts) {
+  return [...counts]
+    .filter(([, undeclared]) => undeclared > 0)
+    .map(([file]) => `${file}: not a staffPage declaration. ${DECLARATION_ADVICE.over}`);
 }
 
 export function isStaffPageDeclaration(source) {
@@ -392,11 +382,12 @@ export function isStaffPageDeclaration(source) {
 }
 
 async function measureDeclarations() {
-  let undeclared = 0;
+  const undeclared = new Map();
   for (const file of await walk(STAFF_ROOT)) {
-    if (!isStaffPageDeclaration(await readFile(path.join(ROOT, file), "utf8"))) undeclared++;
+    const source = await readFile(path.join(ROOT, file), "utf8");
+    undeclared.set(posix(file), isStaffPageDeclaration(source) ? 0 : 1);
   }
-  return new Map([[STAFF_ROOT, undeclared]]);
+  return undeclared;
 }
 
 async function measurePages() {
@@ -479,9 +470,9 @@ const HALVES = {
     limit: 0,
     measure: measureDeclarations,
     compare: compareDeclarations,
-    note: "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
-    refusal: "A staff page is a staffPage declaration",
-    noun: "staff page groups",
+    plain: true,
+    ok: (counts) => `all ${counts.size} staff pages are staffPage declarations`,
+    noun: "staff pages",
   },
   surfaces: {
     guard: SURFACE_GUARD,
@@ -536,15 +527,16 @@ function report(half, counts, baseline) {
     console.error(`${half.guard} violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
     return 1;
   }
-  const near = nearLimit(counts, baseline, half.limit);
+  const near = half.limit > 0 ? nearLimit(counts, baseline, half.limit) : [];
   if (near.length > 0) {
     console.warn(`${half.guard}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
   }
   const over = Object.keys(baseline).length;
   if (half.plain) {
-    console.log(
-      `${half.guard}: all ${counts.size} ${half.noun} within ${half.limit} ${half.unit ?? "lines"}`,
-    );
+    const ok =
+      half.ok?.(counts) ??
+      `all ${counts.size} ${half.noun} within ${half.limit} ${half.unit ?? "lines"}`;
+    console.log(`${half.guard}: ${ok}`);
     return 0;
   }
   if (half.limit === 0) {

@@ -495,7 +495,7 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
  * your records any day", which `/pricing` had been arguing in a paragraph.
  *
  * Every element mirrors the real surface
- * (`src/app/shop/[shopSlug]/settings/export/page.tsx`): its eyebrow and title,
+ * (`src/app/shop/[shopSlug]/settings/export/page-body.tsx`): its eyebrow and title,
  * the one download button in its header, the "What's in the bundle" row with the
  * file count on it, file cards carrying a real `EXPORT_FILE_NOTES` note and a row
  * count each, and the "Not included, on purpose:" line.

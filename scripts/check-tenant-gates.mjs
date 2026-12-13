@@ -28,19 +28,6 @@ export function asksTheGate(source) {
   return GATE.test(code) || declaredBody(code) !== null;
 }
 
-/**
- * The bare re-export a page may be (`export { default } from "./SettingsPage"`),
- * as the sibling module's name, or null. Followed one hop; a shim of a shim is
- * not a shape this tree has.
- */
-export function reexportTarget(source) {
-  return (
-    stripComments(source).match(
-      /export\s*\{[^}]*\bdefault\b[^}]*\}\s*from\s*"\.\/([\w.-]+)"/,
-    )?.[1] ?? null
-  );
-}
-
 async function walkPages(directory, found = []) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const full = path.join(directory, entry.name);
@@ -50,31 +37,14 @@ async function walkPages(directory, found = []) {
   return found;
 }
 
-/** The module a page renders: itself, or the sibling it re-exports. */
-async function renderingSource(file) {
-  const raw = await readFile(file, "utf8");
-  const target = reexportTarget(raw);
-  if (!target) return { where: file, source: raw };
-  for (const extension of [".tsx", ".ts"]) {
-    const candidate = path.join(path.dirname(file), `${target}${extension}`);
-    try {
-      return { where: candidate, source: await readFile(candidate, "utf8") };
-    } catch {
-      // Try the other extension; a name that resolves to neither falls
-      // through to the shim itself, which then fails with its own path.
-    }
-  }
-  return { where: file, source: raw };
-}
-
-/** Every staff page under `root`, and whether its rendering module asks the gate. */
+/** Every staff page under `root`, and whether it asks the gate. */
 export async function staffPageGates(root = process.cwd()) {
   const app = path.join(root, STAFF_APP);
   const rel = (file) => path.relative(app, file).replaceAll(path.sep, "/");
   const pages = [];
   for (const file of (await walkPages(app)).sort()) {
-    const { where, source } = await renderingSource(file);
-    pages.push({ page: rel(file), where: rel(where), gated: asksTheGate(source) });
+    const source = await readFile(file, "utf8");
+    pages.push({ page: rel(file), gated: asksTheGate(source) });
   }
   return pages;
 }
@@ -84,10 +54,10 @@ export function tenantGateProblems(pages) {
   if (pages.length < 40) {
     problems.push(`found only ${pages.length} staff pages under ${STAFF_APP}; the walk is broken`);
   }
-  for (const { where, gated } of pages) {
+  for (const { page, gated } of pages) {
     if (!gated) {
       problems.push(
-        `${STAFF_APP}/${where}: nothing here compares the URL slug to the session's shop. Call requireShopSurface — the staff shell streams beside this page and cannot make it for you.`,
+        `${STAFF_APP}/${page}: nothing here compares the URL slug to the session's shop. Call requireShopSurface — the staff shell streams beside this page and cannot make it for you.`,
       );
     }
   }

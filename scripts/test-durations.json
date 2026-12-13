@@ -857,7 +857,7 @@
   "src/app/shop/[shopSlug]/schedule/board/builder-notices.test.ts": 269,
   "src/app/shop/[shopSlug]/schedule/board/copy-week-actions.test.ts": 3272,
   "src/app/shop/[shopSlug]/settings/AddressSearch.test.tsx": 6079,
-  "src/app/shop/[shopSlug]/settings/SettingsPage.test.tsx": 5456,
+  "src/app/shop/[shopSlug]/settings/page-body.test.tsx": 5456,
   "src/app/shop/[shopSlug]/settings/_components/BrandColorField.test.tsx": 360,
   "src/app/shop/[shopSlug]/settings/_components/BrandLooks.test.tsx": 435,
   "src/app/shop/[shopSlug]/settings/_components/CertCheckReadiness.test.tsx": 394,

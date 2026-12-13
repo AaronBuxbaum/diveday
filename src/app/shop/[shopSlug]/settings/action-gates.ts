@@ -4,7 +4,7 @@ import type { ActionGate } from "@/features/platform/server-action";
 /* -------------------------------------------------------------------------- *
  * Shop settings mutations
  *
- * Every form on `./SettingsPage.tsx` posts to an action in one of this folder's
+ * Every form on `./page-body.tsx` posts to an action in one of this folder's
  * `*-actions.ts` files, split by the settings group (or sub-page) that owns it:
  * shop, website, messages, money, rentals, boats, team, bookings, data, trip
  * tags and packages. Each is a `defineAction` declaration (`src/features/platform/server-action.ts`):
@@ -12,7 +12,7 @@ import type { ActionGate } from "@/features/platform/server-action";
  * reads the form, and lands where `run` says with `?notice=<code>&saved=<section>`
  * so the page can render the outcome *inside* the section that produced it.
  *
- * The notice codes are matched by `noticeMessages()` in `SettingsPage.tsx` and
+ * The notice codes are matched by `noticeMessages()` in `page-body.tsx` and
  * the section ids by its `SECTION_IDS` — a new action needs a row in both.
  *
  * **Some editors answer on a page of their own**, not in a hub row: boats,

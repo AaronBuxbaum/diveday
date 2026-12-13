@@ -1,16 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FlashParams } from "@/components/FlashParams";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
-import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
-import { shopHasPricedRecords } from "@/db/shop-setup/shops";
-import { requireShopSurface } from "@/features/accounts/session";
-import { countBoatsWithoutRadioIdentity } from "@/features/crew-and-boats/boats";
-import { readShopConnections } from "@/features/shop-setup/connections";
+import { getSettingsHubPage } from "@/features/shop-setup/settings-hub-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -30,6 +24,7 @@ import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/platform/image-limits"
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { isAddressLookupConfigured } from "@/lib/shop-setup/address-lookup";
+import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { BookingsGroup } from "./_components/groups/BookingsGroup";
 import { DataGroup } from "./_components/groups/DataGroup";
 import { FeaturesGroup } from "./_components/groups/FeaturesGroup";
@@ -42,8 +37,6 @@ import { WebsiteGroup } from "./_components/groups/WebsiteGroup";
 import { SettingsSelection } from "./_components/SettingsSelection";
 import { settingsPaneClass } from "./_components/settings-pane";
 import { SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "./settings-groups";
-
-export const metadata: Metadata = { title: "Shop settings — DiveDay" };
 
 /**
  * Built inside the request (not at module scope) because the notice text is
@@ -144,42 +137,14 @@ export { SETTINGS_GROUPS, SettingsGroup };
  * needs once (the shop, the gates, the Stripe account); a group that needs a read
  * of its own (Data) makes it itself under its own `<Suspense>`.
  */
-export default async function SettingsPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ shopSlug: string }>;
-  searchParams: Promise<{
-    notice?: string;
-    saved?: string;
-    count?: string;
-    from?: string;
-    sites?: string;
-  }>;
-}) {
-  const { shopSlug } = await params;
-  const { notice, saved, count, from, sites } = await searchParams;
-  // Every row on this page changes the shop rather than the day, so the page
-  // itself is owner/manager work (src/lib/accounts/authz.ts — canManageShopSettings),
-  // checked against live roles. Bounced to Today with an explanatory notice
-  // rather than teleporting silently, exactly like the export and import pages
-  // below it. The reader's own pages (sign-in, calendar feed, email) are at
-  // `/me`, outside Settings altogether.
-  const { session, db, shop } = await requireShopSurface(shopSlug, {
-    allow: canPersonManageShopSettings,
-    refusal: { notice: "settings-not-authorized" },
-  });
-  const account = await getShopStripeAccount(db, session.user.shopId);
-  const canPayments = await canPersonManagePaymentSettings(
-    db,
-    session.user.shopId,
-    session.user.personId,
-  );
-  // Only asked when the select that needs it will render — the warning below is
-  // about what changing the currency would do, and most staff never see it.
-  const hasPricedRecords = canPayments
-    ? await shopHasPricedRecords(db, session.user.shopId)
-    : false;
+export async function SettingsPageBody({
+  surface: { session, db, shop },
+  params: { shopSlug },
+  searchParams: { notice, saved, count, from, sites },
+}: StaffPageBodyProps<
+  { shopSlug: string },
+  { notice?: string; saved?: string; count?: string; from?: string; sites?: string }
+>) {
   // Asks the same resolvers the Connect flow itself asks, never the raw
   // variables: two of these three are compiled in now (src/lib/platform/configured.ts),
   // so reading `process.env` directly would report "not configured" on a
@@ -190,11 +155,6 @@ export default async function SettingsPage({
       configuredValue(readEnv("STRIPE_CONNECT_CLIENT_ID"), CONNECT_CLIENT_ID) &&
       publicAppUrl(),
   );
-  // The fleet's door names the boats the emergency card still reads off the
-  // shop's vessel line (review B1); a shop with no boat diving has no door.
-  const boatsWithoutRadioIdentity = shop.hasBoatDiving
-    ? await countBoatsWithoutRadioIdentity(db, session.user.shopId)
-    : 0;
   const canImport = canImportShopData(session.user.roles);
   // Hiding the link is convenience; the page itself re-checks against live roles.
   const canManageMessaging = canManageMessagingSettings(session.user.roles);
@@ -209,12 +169,20 @@ export default async function SettingsPage({
   // owner's alone, and a demo shop is never billed (ADR
   // 20261007-subscription-billing). The page re-checks against live roles.
   const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
-  // The sender's state word, for the pill on its door; read only for the roles
-  // who see the door.
-  const whatsappState = canManageMessaging
-    ? (await readShopConnections(db, session.user.shopId)).find((c) => c.provider === "whatsapp")
-        ?.state
-    : undefined;
+  const {
+    account,
+    currencyMismatch,
+    canPayments,
+    hasPricedRecords,
+    boatsWithoutRadioIdentity,
+    whatsappState,
+  } = await getSettingsHubPage(db, {
+    shopId: session.user.shopId,
+    personId: session.user.personId,
+    shopCurrency: toShopCurrency(shop.currency),
+    hasBoatDiving: shop.hasBoatDiving,
+    canManageMessaging,
+  });
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const banner = noticeFromParam(
@@ -261,7 +229,7 @@ export default async function SettingsPage({
           view={view}
           canPayments={canPayments}
           hasPricedRecords={hasPricedRecords}
-          currencyMismatch={stripeCurrencyMismatch(toShopCurrency(shop.currency), account)}
+          currencyMismatch={currencyMismatch}
           addressLookupEnabled={isAddressLookupConfigured()}
           boatsWithoutRadioIdentity={boatsWithoutRadioIdentity}
         />

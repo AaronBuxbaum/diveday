@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
+import { canPersonManageShopSettings } from "@/features/shop-setup/settings-hub-page";
+import { staffPage } from "../_components/declare-staff-page";
+import { SettingsPageBody } from "./page-body";
+
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
 // Since the staff shell became synchronous that holds for a cold,
@@ -7,4 +12,9 @@
 // 20260804-instant-navigation.
 export const instant = true;
 
-export { default, metadata } from "./SettingsPage";
+export const metadata: Metadata = { title: "Shop settings — DiveDay" };
+
+export default staffPage(SettingsPageBody, {
+  allow: canPersonManageShopSettings,
+  refusal: { notice: "settings-not-authorized" },
+});

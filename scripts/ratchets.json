@@ -544,10 +544,6 @@
     "src/db/seed/trips.ts#seedTrips": 327,
     "src/lib/records/import/contacts.ts#prepareContactImport": 429
   },
-  "staff-page-declarations": {
-    "//": "Staff page.tsx files that are not yet a staffPage declaration. Written by `node scripts/check-page-length.mjs --write`. The number may only go down — see scripts/check-page-length.mjs.",
-    "src/app/shop": 9
-  },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [

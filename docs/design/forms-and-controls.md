@@ -480,7 +480,7 @@ The page resolves the notice once, hands each form its own with `noticeForForm`
 (`src/lib/platform/staff-notices.ts`), and keeps whatever is left for the page banner — including anything
 homed to a section this staffer's role means the page never rendered. Worked examples: the trip
 Overview and guest lists (`resolveTripNotice`), and Settings, which got there first with its own
-`?saved=<section>` (`SettingsPage.tsx`'s `SectionNotice`).
+`?saved=<section>` (`page-body.tsx`'s `SectionNotice`).
 
 ### Moving the cursor to the refusal
 
@@ -1158,7 +1158,7 @@ weight.
 The "several independent sections can have several primaries" carve-out above fits a page built
 from two or three genuinely separate workflows — a trip page's roster tab beside its prep tab, say.
 It does not fit a **settings hub**: a page whose only job is to list many independent, fully
-reversible preference forms, with no section more urgent than any other (`SettingsPage.tsx` is the
+reversible preference forms, with no section more urgent than any other (`page-body.tsx` is the
 one today — nine "Save" forms from timezone to rental pricing, each behind its row's summary-first
 disclosure, so at most a few are ever open at once — and the rule still holds for the ones that
 are). Nine

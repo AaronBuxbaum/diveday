@@ -33,12 +33,12 @@ describe("fileProblems", () => {
 
   it("lets an allowlisted measure stand, and no more of them", () => {
     const one = '<p className="mt-2 max-w-3xl text-sm" />';
-    expect(fileProblems("orders/page.tsx", one)).toEqual([]);
-    expect(fileProblems("orders/page.tsx", one + one)).toHaveLength(1);
+    expect(fileProblems("orders/page-body.tsx", one)).toEqual([]);
+    expect(fileProblems("orders/page-body.tsx", one + one)).toHaveLength(1);
   });
 
   it("asks for the allowlist to shrink when a measure goes", () => {
-    expect(fileProblems("orders/page.tsx", "<p />")[0]).toContain("shrink");
+    expect(fileProblems("orders/page-body.tsx", "<p />")[0]).toContain("shrink");
   });
 });
 

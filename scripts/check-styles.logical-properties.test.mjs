@@ -97,7 +97,6 @@ describe("physicalUtilitiesInTree", () => {
     ]);
   });
 
-
   it("still throws on a read error that is not a missing file", async () => {
     const read = async () => {
       throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });

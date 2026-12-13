@@ -62,9 +62,12 @@ export const BLOCKING_LAYOUTS = new Set([
 
 /** Every in-page `max-w-<n>xl` a staff page or skeleton may spell: path under `SHOP` → count and why. */
 export const ALLOWED = new Map([
-  ["orders/page.tsx", { count: 1, why: "a paragraph's measure under the orders ledger" }],
-  ["settings/export/page.tsx", { count: 4, why: "four paragraphs' measure" }],
-  ["dive-sites/[id]/page.tsx", { count: 1, why: "the delete confirmation's paragraph measure" }],
+  ["orders/page-body.tsx", { count: 1, why: "a paragraph's measure under the orders ledger" }],
+  ["settings/export/page-body.tsx", { count: 4, why: "four paragraphs' measure" }],
+  [
+    "dive-sites/[id]/page-body.tsx",
+    { count: 1, why: "the delete confirmation's paragraph measure" },
+  ],
   [
     "trips/[id]/manifest/loading.tsx",
     { count: 1, why: "the stage strip's five taps, as the manifest draws them" },

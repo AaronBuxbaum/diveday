@@ -55,17 +55,22 @@ describe("a staff page declaration", () => {
 });
 
 describe("compareDeclarations", () => {
-  it("refuses a new hand-written staff page and names the declaration", () => {
-    const [refusal] = compareDeclarations(new Map([["src/app/shop", 25]]), { "src/app/shop": 24 });
-    expect(refusal).toContain("25 staff pages are not declarations, 24 allowed");
+  it("refuses a hand-written staff page by name and names the declaration", () => {
+    const [refusal, ...rest] = compareDeclarations(
+      new Map([
+        ["src/app/shop/[shopSlug]/gear/page.tsx", 0],
+        ["src/app/shop/[shopSlug]/orders/page.tsx", 1],
+      ]),
+    );
+    expect(rest).toEqual([]);
+    expect(refusal).toContain(
+      "src/app/shop/[shopSlug]/orders/page.tsx: not a staffPage declaration",
+    );
     expect(refusal).toContain("export default staffPage(Body");
   });
 
-  it("asks for a conversion to be banked, and leaves an unchanged count alone", () => {
-    expect(
-      compareDeclarations(new Map([["src/app/shop", 23]]), { "src/app/shop": 24 })[0],
-    ).toContain("bank it in this change");
-    expect(compareDeclarations(new Map([["src/app/shop", 24]]), { "src/app/shop": 24 })).toEqual(
+  it("leaves a tree of declarations alone", () => {
+    expect(compareDeclarations(new Map([["src/app/shop/[shopSlug]/gear/page.tsx", 0]]))).toEqual(
       [],
     );
   });

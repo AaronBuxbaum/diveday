@@ -152,7 +152,7 @@ describe("the Boat tab's sheet", () => {
  * print-only copies the sheet now holds.
  */
 describe("the Boat tab's wiring", () => {
-  const PAGE = routeSource(import.meta.dirname, "../page.tsx");
+  const PAGE = routeSource(import.meta.dirname, "../page-body.tsx");
   const PAPER = routeSource(import.meta.dirname, "BoatTabPaper.tsx");
   const screenStart = PAGE.indexOf('<div className="boat-mode"');
 

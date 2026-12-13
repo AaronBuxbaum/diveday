@@ -53,7 +53,7 @@ describe("the print with medical alerts", () => {
       /@media screen\s*\{\s*\.paper-sheet-frame\[data-paper-print-only\]\s*\{\s*display:\s*none !important;/,
     );
     // The day packet shows its sheets.
-    for (const packet of ["app/shop/[shopSlug]/print/page.tsx"]) {
+    for (const packet of ["app/shop/[shopSlug]/print/page-body.tsx"]) {
       expect(readFileSync(path.join(SRC, packet), "utf8")).not.toContain("printOnly");
     }
   });
@@ -103,7 +103,7 @@ describe("the print with medical alerts", () => {
       "app/shop/[shopSlug]/trips/[id]/_components/MedicalAlertsPacketSheet.tsx",
     ]);
     // The day's paper never passes any.
-    for (const other of ["app/shop/[shopSlug]/print/page.tsx"]) {
+    for (const other of ["app/shop/[shopSlug]/print/page-body.tsx"]) {
       expect(readFileSync(path.join(SRC, other), "utf8")).not.toContain("printedMedicalAlerts");
     }
   });
@@ -145,10 +145,10 @@ describe("the departure's print states (issue 2736)", () => {
 
   it("is reached from the trip id the page has already parsed, never a route of its own", () => {
     const page = readFileSync(path.join(import.meta.dirname, "../page.tsx"), "utf8");
-    const parses = page.indexOf("if (!uuidParam(tripId)) notFound();");
-    const dispatches = page.indexOf("await departureStateOf(");
-    expect(parses).toBeGreaterThan(-1);
-    expect(dispatches).toBeGreaterThan(parses);
-    expect(page.indexOf("requireShopSurface(")).toBeGreaterThan(dispatches);
+    const body = readFileSync(path.join(import.meta.dirname, "../page-body.tsx"), "utf8");
+    expect(page).toContain('staffPage(ManageTripPageBody, { uuids: ["id"] })');
+    const dispatches = body.indexOf("await departureStateOf(");
+    expect(dispatches).toBeGreaterThan(-1);
+    expect(body.indexOf("readTripPage(")).toBeGreaterThan(dispatches);
   });
 });

@@ -22,7 +22,7 @@ import { MY_ACCOUNT_DESTINATION_IDS, STAFF_DESTINATIONS } from "@/lib/platform/s
  * The rule runs **both ways**: a destination with a section of its own in the
  * nav does not also get a door here, or Settings grows back into a second nav.
  */
-const SETTINGS_PAGE = path.join(import.meta.dirname, "SettingsPage.tsx");
+const SETTINGS_PAGE = path.join(import.meta.dirname, "page-body.tsx");
 /** The hub draws each group from its own component (`_components/groups/`). */
 const SETTINGS_GROUPS_DIR = path.join(import.meta.dirname, "_components", "groups");
 

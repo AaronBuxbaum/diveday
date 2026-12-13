@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  asksTheGate,
-  reexportTarget,
-  staffPageGates,
-  tenantGateProblems,
-} from "./check-tenant-gates.mjs";
+import { asksTheGate, staffPageGates, tenantGateProblems } from "./check-tenant-gates.mjs";
 
 describe("asksTheGate", () => {
   it("reads the helper, and nothing else", () => {
@@ -21,27 +16,17 @@ describe("asksTheGate", () => {
   });
 });
 
-describe("reexportTarget", () => {
-  it("follows a bare re-export of default to its sibling", () => {
-    expect(reexportTarget('export { default } from "./SettingsPage";')).toBe("SettingsPage");
-    expect(reexportTarget("export default function Page() {}")).toBeNull();
-  });
-});
-
 describe("tenantGateProblems", () => {
   const pages = (extra) =>
     Array.from({ length: 40 }, (_, index) => ({
       page: `p${index}/page.tsx`,
-      where: `p${index}/page.tsx`,
       gated: true,
     })).concat(extra);
 
-  it("refuses a page with no gate, naming the module it renders", () => {
-    const problems = tenantGateProblems(
-      pages([{ page: "x/page.tsx", where: "x/XPage.tsx", gated: false }]),
-    );
+  it("refuses a page with no gate, naming it", () => {
+    const problems = tenantGateProblems(pages([{ page: "x/page.tsx", gated: false }]));
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("x/XPage.tsx");
+    expect(problems[0]).toContain("x/page.tsx");
   });
 
   it("refuses a walk that found almost nothing, so an empty tree is never green", () => {
