@@ -79,7 +79,7 @@ refusal already had.
 - `CreateOrderOutcome` gains a `not_authorized` reason. Callers that surface reasons to staff should
   route it to the same landing the gate uses.
 - `createOrder`'s `createdByPersonId` must be a real, active staff member of the shop with the role —
-  `src/db/money/orders.test.ts` fixtures now bill *from* the seeded owner rather than from the diver being
+  `src/db/money/orders.test-support.ts` fixtures now bill *from* the seeded owner rather than from the diver being
   billed, which is what they did when nothing checked.
 - `src/app/shop/[shopSlug]/orders/new/actions.ts` + `actions.authz.test.ts` make the gate testable
   without the page; `e2e/invoicing.spec.ts`'s captain case is now the refusal.
