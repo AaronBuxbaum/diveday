@@ -104,6 +104,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
+    .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
     .limit(1);
   if (!recorder) return;
 
@@ -113,8 +114,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     const [site] = await db
       .select({ id: diveSites.id, name: diveSites.name })
       .from(diveSites)
-      .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, entry.site)))
-      .limit(1);
+      .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, entry.site)));
     if (!site) continue;
     // The most recent departure by that name that has already sailed — the
     // same title is on today's board, and a sighting on a boat that has not
@@ -202,8 +202,7 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
   const [shop] = await db
     .select({ timezone: shops.timezone })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop) return;
   const month = sql`extract(month from ${trips.startsAt} at time zone ${shop.timezone}) = extract(month from ${now.toISOString()}::timestamptz at time zone ${shop.timezone})`;
   const candidates = await db

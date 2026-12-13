@@ -657,8 +657,7 @@ async function seedCrewConditions(
   const [shopUnits] = await db
     .select({ depthUnit: shops.depthUnit })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   const depthUnit = shopUnits?.depthUnit ?? "meters";
   const visibility = (feet: number, meters: number) =>
     depthToMeters(depthUnit === "feet" ? feet : meters, depthUnit);

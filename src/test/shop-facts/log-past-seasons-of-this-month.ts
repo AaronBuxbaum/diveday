@@ -12,6 +12,7 @@ import { HOUR_MS } from "@/lib/time/clock";
  * nurse sharks on three: the shelf's three lines, in order. Idempotent by title.
  */
 const PAST_SEASON_TITLE = "Two-Tank Reef — past season";
+const PAST_SEASON_SITE = "Christ of the Abyss";
 const PAST_SEASON_SPECIES = (season: number) => [
   "green-sea-turtle",
   ...(season < 6 ? ["southern-stingray"] : []),
@@ -33,8 +34,13 @@ export async function logPastSeasonsOfThisMonth(
   const [site] = await db
     .select({ id: diveSites.id, name: diveSites.name })
     .from(diveSites)
-    .where(and(eq(diveSites.shopId, shopId), isNull(diveSites.deletedAt)))
-    .limit(1);
+    .where(
+      and(
+        eq(diveSites.shopId, shopId),
+        eq(diveSites.name, PAST_SEASON_SITE),
+        isNull(diveSites.deletedAt),
+      ),
+    );
   if (!site) return null;
   const today = calendarDateInTimezone(now, timeZone);
   for (let season = 0; season < 8; season += 1) {

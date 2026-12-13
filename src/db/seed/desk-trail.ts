@@ -109,8 +109,7 @@ export async function seedDeskTrail(
   const [actor] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, ctx.actorPersonId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, ctx.actorPersonId));
   if (!actor) return;
   const tripRoster = ctx.roster.filter((booking) => booking.tripId === ctx.trip.id);
   const diverName = (personId: string) =>

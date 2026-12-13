@@ -30,8 +30,7 @@ export async function seedDawnPayments(
         eq(tripsWithDeleted.shopId, shopId),
         eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
       ),
-    )
-    .limit(1);
+    );
   if (!trip || trip.priceCents === null) return;
   const boarded = await db
     .select({ id: bookings.id, personId: bookings.personId })

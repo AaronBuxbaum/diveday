@@ -28,8 +28,7 @@ export async function giveTheFirstBoatAPhoto(db: AppDb, shop: { id: string }) {
   const [boat] = await db
     .select({ id: boats.id, name: boats.name })
     .from(boats)
-    .where(and(eq(boats.shopId, shop.id), eq(boats.name, "Mantis I"), isNull(boats.deletedAt)))
-    .limit(1);
+    .where(and(eq(boats.shopId, shop.id), eq(boats.name, "Mantis I"), isNull(boats.deletedAt)));
   if (!boat) throw new FactRefused("not_available", 404);
   const [trip] = await db
     .select({ id: trips.id })

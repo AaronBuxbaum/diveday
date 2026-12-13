@@ -255,6 +255,7 @@ export async function seedMoreTrips(
     .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
+    .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
     .limit(1);
   let scenarioCharterIndex = 0;
   await shopCrew(db, shopId).values(
@@ -531,8 +532,7 @@ async function seedDawnBoatRecord(
   const [dawnHull] = await db
     .select({ id: boats.id })
     .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")))
-    .limit(1);
+    .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")));
   if (dawnHull) {
     await db
       .update(tripsWithDeleted)

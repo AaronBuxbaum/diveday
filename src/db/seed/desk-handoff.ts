@@ -109,6 +109,7 @@ export async function seedDeskHandoff(
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
     .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .orderBy(people.fullName, people.id)
     .limit(1);
   if (!reader || reader.id === ctx.actorPersonId) return;
 
@@ -253,8 +254,7 @@ async function checkIn(
   const [diver] = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, booking.personId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, booking.personId));
   if (!diver) return;
   await db
     .update(bookingsTable)

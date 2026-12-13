@@ -75,8 +75,7 @@ export async function askForAnIntroSessionPastItsRatio(
         eq(peopleWithRemoved.shopId, shopId),
         eq(peopleWithRemoved.email, DEV_STAFF_LOGINS.divemaster.email),
       ),
-    )
-    .limit(1);
+    );
   const [kept, relief] = instructors;
   if (!kept || !relief || !asker) return null;
 

@@ -60,6 +60,7 @@ export const POST = defineTestRoute(async (request) => {
           : eq(people.phone, parsed.data.from),
       ),
     )
+    .orderBy(people.fullName, people.id)
     .limit(1);
   if (!diver) return NextResponse.json({ error: "diver_not_found" }, { status: 404 });
 

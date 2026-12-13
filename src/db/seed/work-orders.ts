@@ -48,8 +48,7 @@ export async function seedWorkOrders(
   const [benchUnit] = await db
     .select({ id: gearItems.id, status: gearItems.status, serviceNote: gearItems.serviceNote })
     .from(gearItems)
-    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "Reg #4")))
-    .limit(1);
+    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "Reg #4")));
 
   const pieces = await db
     .insert(customerGearItems)

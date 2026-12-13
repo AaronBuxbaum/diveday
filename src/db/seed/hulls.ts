@@ -79,10 +79,9 @@ export async function freeHull(
   window: { startsAt: Date; endsAt: Date },
 ): Promise<string | null> {
   for (const hull of await liveFleet(db, shopId)) {
-    const [clash] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(
+    const clash =
+      (await db.$count(
+        trips,
         and(
           eq(trips.shopId, shopId),
           eq(trips.boatId, hull.id),
@@ -90,8 +89,7 @@ export async function freeHull(
           lt(trips.startsAt, window.endsAt),
           gt(trips.endsAt, window.startsAt),
         ),
-      )
-      .limit(1);
+      )) > 0;
     if (!clash) return hull.id;
   }
   return null;

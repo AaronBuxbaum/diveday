@@ -49,8 +49,7 @@ export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promi
     .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Nadia Petrov")),
-    )
-    .limit(1);
+    );
   if (nadia) {
     await db.delete(cards).where(and(eq(cards.kind, "nitrox"), eq(cards.personId, nadia.id)));
     await db.delete(cards).where(and(eq(cards.kind, "specialty"), eq(cards.personId, nadia.id)));
@@ -199,8 +198,7 @@ export async function runGearOverdue(
   const [overdueUnit] = await db
     .select({ id: gearItems.id })
     .from(gearItems)
-    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "BCD #2")))
-    .limit(1);
+    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "BCD #2")));
   // The whole kit that went out with BCD #2 (its regulator and wetsuit ride the
   // same booking) comes back late together: three units on the register, one
   // combined row on Today.
@@ -209,6 +207,7 @@ export async function runGearOverdue(
         .select({ bookingId: gearReservations.bookingId })
         .from(gearReservations)
         .where(eq(gearReservations.gearItemId, overdueUnit.id))
+        .orderBy(gearReservations.bookingId)
         .limit(1)
     : [];
   if (overdueKit?.bookingId) {
@@ -225,8 +224,7 @@ export async function runGearOverdue(
   const [lapsedTank] = await db
     .select({ id: gearItems.id })
     .from(gearItems)
-    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "AL80-03")))
-    .limit(1);
+    .where(and(eq(gearItems.shopId, shopId), eq(gearItems.label, "AL80-03")));
   if (lapsedTank) {
     await db
       .update(gearServiceEvents)

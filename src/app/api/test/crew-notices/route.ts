@@ -37,8 +37,7 @@ export const POST = defineTestRoute(async (request) => {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, parsed.data.personName)))
-    .limit(1);
+    .where(and(eq(people.shopId, shop.id), eq(people.fullName, parsed.data.personName)));
   if (!person) return NextResponse.json({ error: "person_not_found" }, { status: 404 });
 
   const [pending, notification] = await Promise.all([

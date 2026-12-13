@@ -133,6 +133,7 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .orderBy(people.fullName, people.id)
     .limit(1);
   if (!owner) return;
   await db

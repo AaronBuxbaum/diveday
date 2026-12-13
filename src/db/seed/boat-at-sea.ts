@@ -146,8 +146,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
   const [shop] = await db
     .select({ depthUnit: shops.depthUnit })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   const depthUnit = shop?.depthUnit ?? "meters";
   const depthOf = (depth: { feet: number; meters: number }) =>
     depthToMeters(depthUnit === "feet" ? depth.feet : depth.meters, depthUnit);
@@ -160,8 +159,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
         eq(tripLenses.name, plan.afterDark ? "After dark" : "Easygoing reef"),
         isNull(tripLenses.deletedAt),
       ),
-    )
-    .limit(1);
+    );
 
   const [trip] = await db
     .insert(tripsWithDeleted)
@@ -501,8 +499,7 @@ async function writeTheRecord(
   const [guide] = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.id, guideId))
-    .limit(1);
+    .where(eq(peopleWithRemoved.id, guideId));
   for (const [index, seats] of TEAMS.entries()) {
     const members = seats.flatMap((seat) => (divers[seat] ? [divers[seat]] : []));
     if (members.length < 2) continue;
@@ -632,8 +629,7 @@ async function writeTheRecord(
     const [plannedSecond] = await db
       .select({ diveSiteId: tripDives.diveSiteId })
       .from(tripDives)
-      .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)))
-      .limit(1);
+      .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)));
     executed.push({
       shopId,
       tripId: trip.id,
@@ -728,20 +724,19 @@ async function bringBoatHome(
         isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .limit(1)
     .for("update");
   if (!locked) return false;
   const [logged] = await db
     .select({ id: executedDives.id })
     .from(executedDives)
-    .where(and(eq(executedDives.tripId, trip.id), eq(executedDives.diveNumber, 2)))
-    .limit(1);
+    .where(and(eq(executedDives.tripId, trip.id), eq(executedDives.diveNumber, 2)));
   if (logged) return false;
 
   const [captain] = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
     .where(and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.tripRole, "captain")))
+    .orderBy(tripAssignments.personId)
     .limit(1);
   if (!captain) return false;
 
@@ -828,8 +823,7 @@ async function bringBoatHome(
   const [planned] = await db
     .select({ diveSiteId: tripDives.diveSiteId })
     .from(tripDives)
-    .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)))
-    .limit(1);
+    .where(and(eq(tripDives.tripId, trip.id), eq(tripDives.diveNumber, 2)));
   const secondDive = atSeaDives(trip.title === AT_SEA_DUSK_TITLE)[1];
   const unit = trip.depthUnit ?? "meters";
   await db.insert(executedDives).values({

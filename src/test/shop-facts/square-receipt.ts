@@ -19,6 +19,7 @@ export async function seedDisconnectedSquareReceipt({ db, shop, actorId, now }: 
         eq(userAccounts.status, "active"),
       ),
     )
+    .orderBy(people.fullName, people.id)
     .limit(1);
   if (!owner) throw new FactRefused("not_available");
   const purchase = await recordCounterOrder(db, {

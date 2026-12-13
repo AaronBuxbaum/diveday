@@ -111,11 +111,7 @@ const DEMO_WAIVER_TEMPLATE_VERSION = SUPERSEDED_RELEASES.length + 1;
 const CURRENT_RELEASE_SAVED_AT = () => at(-16, 11);
 
 export async function seedWaiverVersions(db: DbExecutor, shopId: string): Promise<void> {
-  const [shop] = await db
-    .select({ name: shops.name })
-    .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+  const [shop] = await db.select({ name: shops.name }).from(shops).where(eq(shops.id, shopId));
   if (!shop) return;
   const existing = await db
     .select({ id: waiverTemplates.id, title: waiverTemplates.title })

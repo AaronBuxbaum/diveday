@@ -36,8 +36,9 @@ export async function seatSomebodyOffTheNamePrompt(
   const [diver] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Zoe Bennett")))
-    .limit(1);
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Zoe Bennett")),
+    );
   if (!diver) return null;
   // The boat the counter is pointed at: the next scheduled departure that has
   // not sailed, ordered by its own start so the answer does not depend on a

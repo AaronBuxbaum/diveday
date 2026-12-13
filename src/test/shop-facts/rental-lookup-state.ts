@@ -23,8 +23,7 @@ export async function seedRentalLookupFleet(
   const [renter] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
-    .limit(1);
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")));
   if (!renter) throw new Error("rental lookup fixture requires the seeded renter");
 
   const tanks = Array.from({ length: 100 }, (_, index) => ({

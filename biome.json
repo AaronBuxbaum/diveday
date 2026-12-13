@@ -805,6 +805,16 @@
       ]
     },
     {
+      "includes": [
+        "src/test/shop-facts/**/*.ts",
+        "src/db/seed/**/*.ts",
+        "src/app/api/test/**/*.ts",
+        "e2e/**/*.ts",
+        "!**/*.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/statedPick.grit"]
+    },
+    {
       "includes": ["scripts/**/*.mjs", "scripts/**/*.ts", "!**/*.test.mjs", "!**/*.test.ts"],
       "plugins": ["./scripts/lint-rules/demoIdentity.grit"]
     },

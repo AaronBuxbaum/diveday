@@ -52,8 +52,7 @@ async function recapBooking(db: AppDb, shopId: string) {
         eq(bookings.shopId, shopId),
         eq(tripsWithDeleted.shopId, shopId),
       ),
-    )
-    .limit(1);
+    );
   if (!booking) throw new FactRefused("no_booking", 404);
   return booking;
 }
@@ -68,8 +67,7 @@ async function plannedFirstSite(db: AppDb, tripId: string) {
   const [planned] = await db
     .select({ diveSiteId: tripDives.diveSiteId })
     .from(tripDives)
-    .where(and(eq(tripDives.tripId, tripId), eq(tripDives.diveNumber, 1)))
-    .limit(1);
+    .where(and(eq(tripDives.tripId, tripId), eq(tripDives.diveNumber, 1)));
   return planned?.diveSiteId ?? null;
 }
 
@@ -86,8 +84,7 @@ export async function certifyTheRecapDiver(db: AppDb, shopId: string) {
   const [course] = await db
     .select({ id: courses.id })
     .from(courses)
-    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Advanced Open Water Diver")))
-    .limit(1);
+    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Advanced Open Water Diver")));
   if (!course) throw new FactRefused("no_course", 404);
   await db
     .update(tripsWithDeleted)
@@ -256,6 +253,7 @@ export async function findTheOtherSharedPhoto(db: AppDb, shopId: string) {
         isNotNull(recapPhotos.sharedWithBoatAt),
       ),
     )
+    .orderBy(recapPhotos.bookingId)
     .limit(1);
   if (!photo) throw new FactRefused("no_secondary_photo", 404);
   return { bookingId: photo.bookingId };

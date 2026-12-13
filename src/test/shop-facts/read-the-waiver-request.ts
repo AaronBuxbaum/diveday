@@ -43,8 +43,7 @@ export async function readTheWaiverRequest(
         isNotNull(bookingCapabilities.keyVersion),
         gt(bookingCapabilities.expiresAt, now),
       ),
-    )
-    .limit(1);
+    );
   if (!row || row.keyVersion === null) throw new FactRefused("not_sent", 404);
   const token = bookingLinkToken({ id: row.id, keyVersion: row.keyVersion, purpose: row.purpose });
   return { path: readinessWaiverLinkPath(token) };

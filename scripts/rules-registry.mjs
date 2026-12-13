@@ -122,6 +122,7 @@ export const RULE_FILES = {
     "db-concurrency",
     "timeIdOrder",
     "timeLastOrder",
+    "statedPick",
     "db-mocks",
     "migrations",
     "migration-graph",

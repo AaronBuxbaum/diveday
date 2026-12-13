@@ -223,8 +223,7 @@ async function seedTheBoard(
   const [owner] = await db
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, OWNER_NAME)))
-    .limit(1);
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, OWNER_NAME)));
   if (!owner) throw new Error("seed: owner missing from stable staff");
 
   // **Reset-owned, not settings.** A blackout is a fact about one week, and the
@@ -243,8 +242,7 @@ async function seedTheBoard(
   const [shopRow] = await db
     .select({ slug: shops.slug, timezone: shops.timezone, isDemo: shops.isDemo })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
 
   // Before anything issues a waiver: the release's own version history, so the
   // shop's current text is version 3 with two superseded wordings behind it,
@@ -332,19 +330,20 @@ async function seedTheWeeklyRun(db: DbExecutor, c: SeedContext): Promise<void> {
         eq(people.id, c.staff.owner.id),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
-    )
-    .limit(1);
+    );
   const [assistant] = await db
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
     .where(and(eq(people.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
+    .orderBy(people.fullName, people.id)
     .limit(1);
   const [divemaster] = await db
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
     .where(and(eq(people.shopId, shopId), eq(personRoles.role, "divemaster")))
+    .orderBy(people.fullName, people.id)
     .limit(1);
   // Everyone else on the crew, for a date a standing member is out on a
   // longer boat; the owner skippers, so she is not a relief.

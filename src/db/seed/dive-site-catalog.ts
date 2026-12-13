@@ -98,7 +98,6 @@ export async function publishedTemplateId(
   const [row] = await db
     .select({ id: globalDiveSites.id })
     .from(globalDiveSites)
-    .where(eq(globalDiveSites.slug, slug))
-    .limit(1);
+    .where(eq(globalDiveSites.slug, slug));
   return row?.id;
 }

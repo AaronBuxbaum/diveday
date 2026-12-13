@@ -39,8 +39,7 @@ export async function askForAPieceTheShopNoLongerRents(
   const [diver] = await db
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)))
-    .limit(1);
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)));
   if (!diver) return null;
   const updated = await db
     .update(rentalFitProfiles)

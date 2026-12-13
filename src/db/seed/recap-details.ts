@@ -40,8 +40,7 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
   const [shop] = await db
     .select({ timezone: shops.timezone })
     .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
+    .where(eq(shops.id, shopId));
   if (!shop) return;
   const notes = [
     "A lovely morning on the reef. Thanks for sharing it with us!",
@@ -90,17 +89,15 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
     const photos = ["crew-boat.webp", "crew-rinse.webp", "crew-reef.webp"];
     if (index < photos.length) {
       const imageUrl = `/demo-recaps/${photos[index]}`;
-      const [existing] = await db
-        .select({ id: tripRecapPhotos.id })
-        .from(tripRecapPhotos)
-        .where(
+      const existing =
+        (await db.$count(
+          tripRecapPhotos,
           and(
             eq(tripRecapPhotos.shopId, shopId),
             eq(tripRecapPhotos.tripId, trip.id),
             eq(tripRecapPhotos.imageUrl, imageUrl),
           ),
-        )
-        .limit(1);
+        )) > 0;
       if (!existing)
         await db.insert(tripRecapPhotos).values({
           shopId,

@@ -23,17 +23,12 @@ import { at, DEMO_SHOP_TIMEZONE } from "./clock";
  */
 export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<void> {
   // Only a freshly created demo gets this rota. Existing rows may be staff edits.
-  const existingShift = await db
-    .select({ id: staffShifts.id })
-    .from(staffShifts)
-    .where(eq(staffShifts.shopId, shopId))
-    .limit(1);
-  const existingAway = await db
-    .select({ id: crewAvailabilityBlocks.id })
-    .from(crewAvailabilityBlocks)
-    .where(eq(crewAvailabilityBlocks.shopId, shopId))
-    .limit(1);
-  if (existingShift.length > 0 || existingAway.length > 0) return;
+  const shifts = await db.$count(staffShifts, eq(staffShifts.shopId, shopId));
+  const awayBlocks = await db.$count(
+    crewAvailabilityBlocks,
+    eq(crewAvailabilityBlocks.shopId, shopId),
+  );
+  if (shifts > 0 || awayBlocks > 0) return;
   const staff = await db
     .selectDistinct({ id: people.id, fullName: people.fullName })
     .from(people)

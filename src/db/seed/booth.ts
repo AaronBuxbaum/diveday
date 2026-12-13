@@ -159,21 +159,20 @@ async function busy(
   personId: string,
   window: { startsAt: Date; endsAt: Date },
 ): Promise<boolean> {
-  const [row] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.personId, personId),
-        seatNotCancelled,
-        lt(trips.startsAt, window.endsAt),
-        gt(trips.endsAt, window.startsAt),
-      ),
-    )
-    .limit(1);
-  return !!row;
+  const overlapping = db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(and(lt(trips.startsAt, window.endsAt), gt(trips.endsAt, window.startsAt)));
+  const seats = await db.$count(
+    bookings,
+    and(
+      eq(bookings.shopId, shopId),
+      eq(bookings.personId, personId),
+      seatNotCancelled,
+      inArray(bookings.tripId, overlapping),
+    ),
+  );
+  return seats > 0;
 }
 
 async function firstFree(
@@ -253,8 +252,7 @@ async function seedDiveCard(
         eq(divePackages.name, DIVE_CARD_PACKAGE),
         isNull(divePackages.deletedAt),
       ),
-    )
-    .limit(1);
+    );
   const boat = await tomorrowsBoat(db, shopId);
   if (!card || !boat) return;
   // The regular: most boats sailed with the shop, ties by name.
@@ -459,15 +457,13 @@ async function siteAndLens(db: DbExecutor, shopId: string, site: string, lens: s
   const [siteRow] = await db
     .select({ id: diveSites.id })
     .from(diveSites)
-    .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, site)))
-    .limit(1);
+    .where(and(eq(diveSites.shopId, shopId), eq(diveSites.name, site)));
   const [lensRow] = await db
     .select({ id: tripLenses.id })
     .from(tripLenses)
     .where(
       and(eq(tripLenses.shopId, shopId), eq(tripLenses.name, lens), isNull(tripLenses.deletedAt)),
-    )
-    .limit(1);
+    );
   return { diveSiteId: siteRow?.id ?? null, lensId: lensRow?.id ?? null };
 }
 
@@ -674,14 +670,12 @@ async function seedShopCertified(
   const [course] = await db
     .select()
     .from(courses)
-    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Rescue Diver")))
-    .limit(1);
+    .where(and(eq(courses.shopId, shopId), eq(courses.title, "Rescue Diver")));
   if (!course) return;
   const [hull] = await db
     .select({ id: boats.id })
     .from(boats)
-    .where(and(eq(boats.shopId, shopId), eq(boats.name, SHOP_CERTIFIED_HULL)))
-    .limit(1);
+    .where(and(eq(boats.shopId, shopId), eq(boats.name, SHOP_CERTIFIED_HULL)));
   if (!hull) return;
   // The latest weekend the instructor and the hull had free, at least a week back.
   let back = 0;
@@ -692,26 +686,24 @@ async function seedShopCertified(
       lt(tripsWithDeleted.startsAt, span.endsAt),
       gt(tripsWithDeleted.endsAt, span.startsAt),
     );
-    const [clash] = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripAssignments)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
-      .where(
-        and(
-          eq(tripAssignments.personId, ctx.instructorId),
-          overlapping,
-          isNull(tripsWithDeleted.deletedAt),
+    const clashes = await db.$count(
+      tripAssignments,
+      and(
+        eq(tripAssignments.personId, ctx.instructorId),
+        inArray(
+          tripAssignments.tripId,
+          db
+            .select({ id: tripsWithDeleted.id })
+            .from(tripsWithDeleted)
+            .where(and(overlapping, isNull(tripsWithDeleted.deletedAt))),
         ),
-      )
-      .limit(1);
-    const [hullOut] = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(
-        and(eq(tripsWithDeleted.boatId, hull.id), overlapping, isNull(tripsWithDeleted.deletedAt)),
-      )
-      .limit(1);
-    if (!clash && !hullOut) {
+      ),
+    );
+    const hullOuts = await db.$count(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.boatId, hull.id), overlapping, isNull(tripsWithDeleted.deletedAt)),
+    );
+    if (clashes === 0 && hullOuts === 0) {
       back = candidate;
       break;
     }
