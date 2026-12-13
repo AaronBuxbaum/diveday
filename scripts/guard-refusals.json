@@ -191,11 +191,6 @@
       "lastRefused": "2026-12-04",
       "refusals": 17
     },
-    "tenant-gates": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "text": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,

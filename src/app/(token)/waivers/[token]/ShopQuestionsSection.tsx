@@ -122,7 +122,7 @@ function ShopQuestionControl({
         aria-describedby={errorId}
         className="rounded-lg"
       >
-        <legend className="float-left mb-2 w-full p-0 text-base font-medium text-pretty">
+        <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
           {question.prompt}
           {hint ? <span className="font-normal text-muted"> {hint}</span> : null}
         </legend>

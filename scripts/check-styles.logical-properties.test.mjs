@@ -123,4 +123,43 @@ describe("the logical-properties rule", () => {
   it("leaves the logical twins alone", () => {
     expect(rule.find('<div className="mt-3 ms-1 border-s-2 ps-4" />')).toEqual([]);
   });
+
+  it.each([
+    ["border-l-4", "border-s"],
+    ["md:border-r-2", "border-e"],
+    ["border-l", "border-s"],
+    ["rounded-l-lg", "rounded-s"],
+    ["rounded-r", "rounded-e"],
+    ["rounded-tl-md", "rounded-ss"],
+    ["rounded-tr-lg", "rounded-se"],
+    ["rounded-bl-none", "rounded-es"],
+    ["rounded-br-[3px]", "rounded-ee"],
+    ["float-left", "float-start"],
+    ["float-right", "float-end"],
+    ["clear-left", "clear-start"],
+    ["clear-right", "clear-end"],
+    ["scroll-ml-4", "scroll-ms-"],
+    ["scroll-pr-2", "scroll-pe-"],
+  ])("refuses %s, naming %s", (utility, logical) => {
+    expect(rule.find(`<div className="mt-3 ${utility}" />`)).toEqual([
+      { line: 1, text: `${utility} → ${logical}` },
+    ]);
+  });
+
+  it.each([
+    "rounded-lg",
+    "rounded-t-lg",
+    "rounded-b-md",
+    "border-lime-400",
+    "border-rose-500",
+    "border-s-4",
+    "rounded-ss-md",
+    "rounded-ee-lg",
+    "float-start",
+    "clear-end",
+    "scroll-ms-4",
+    "scroll-mt-4",
+  ])("leaves %s alone", (utility) => {
+    expect(rule.find(`<div className="${utility}" />`)).toEqual([]);
+  });
 });

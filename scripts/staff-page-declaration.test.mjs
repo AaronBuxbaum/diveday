@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { compareDeclarations, isStaffPageDeclaration } from "./check-page-length.mjs";
-import { asksTheGate } from "./check-tenant-gates.mjs";
+import {
+  compareDeclarations,
+  declarationProblems,
+  isStaffPageDeclaration,
+} from "./check-page-length.mjs";
 import { bodySpecifier, declaredBody, declaredUuids } from "./staff-page-declaration.mjs";
 
 const DECLARED = `import { canPersonManageGear } from "@/features/gear";
@@ -36,13 +39,12 @@ describe("a staff page declaration", () => {
     expect(declaredUuids(`${HAND_WRITTEN}\nconst uuids = ["id"];`)).toEqual([]);
   });
 
-  it("is the gate for the tenant check, since staffPage calls requireShopSurface itself", () => {
-    expect(asksTheGate(DECLARED)).toBe(true);
-    expect(
-      asksTheGate(
-        `// export default staffPage(GearPageBody)\n${HAND_WRITTEN.replace("requireShopSurface", "readShop")}`,
-      ),
-    ).toBe(false);
+  it("does not take a declaration inside a comment for the declaration", () => {
+    const commented = (declaration) => `${declaration}\n${HAND_WRITTEN}`;
+    expect(isStaffPageDeclaration(commented(`/*\n${DECLARED}*/`))).toBe(false);
+    expect(isStaffPageDeclaration(commented(`// export default staffPage(GearPageBody)`))).toBe(
+      false,
+    );
   });
 
   it("is only the declared shape when its body comes from ./page-body", () => {
@@ -73,5 +75,26 @@ describe("compareDeclarations", () => {
     expect(compareDeclarations(new Map([["src/app/shop/[shopSlug]/gear/page.tsx", 0]]))).toEqual(
       [],
     );
+  });
+});
+
+describe("declarationProblems", () => {
+  const declared = (count) =>
+    new Map(Array.from({ length: count }, (_, index) => [`src/app/shop/p${index}/page.tsx`, 0]));
+
+  it("refuses a walk that found almost nothing, so an empty tree is never green", () => {
+    expect(declarationProblems(new Map())).toEqual([
+      "found only 0 staff pages under src/app/shop; the walk is broken",
+    ]);
+  });
+
+  it("refuses a hand-written page in a full tree", () => {
+    const counts = declared(40).set("src/app/shop/x/page.tsx", 1);
+    expect(declarationProblems(counts)).toEqual(compareDeclarations(counts));
+    expect(declarationProblems(counts)).toHaveLength(1);
+  });
+
+  it("leaves a full tree of declarations alone", () => {
+    expect(declarationProblems(declared(40))).toEqual([]);
   });
 });

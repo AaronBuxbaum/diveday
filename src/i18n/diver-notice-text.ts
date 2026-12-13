@@ -84,7 +84,7 @@ export function resolveDiverNotice({
                 ? t("divers.notices.mergeBookingConflictOn", { departure: conflictDeparture })
                 : t(banner.key as StaffMessageKey, banner.values),
     code: notice,
-    link: notice === undefined ? undefined : NOTICE_LINKS[notice],
+    link: noticeFromParam(notice, NOTICE_LINKS),
     field: banner.field,
     // Only ever paired with a `field`: an id on a notice that names no box has
     // nothing to compare against and would read as one that does.

@@ -77,7 +77,6 @@
   "scripts/check-scroll-preservation.test.mjs": 67,
   "scripts/check-source-text.test.mjs": 212,
   "scripts/check-stories.test.mjs": 64,
-  "scripts/check-tenant-gates.test.mjs": 97,
   "scripts/check-uuid-segments.test.mjs": 339,
   "scripts/check-vocabulary.en-US.test.mjs": 65,
   "scripts/check-vocabulary.es-ES.test.mjs": 84,

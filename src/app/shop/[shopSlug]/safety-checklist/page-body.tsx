@@ -12,7 +12,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { listChecklistItems } from "@/db/boarding/pre-departure-check";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/platform/staff-notices";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { registerPaneClass } from "../_components/register-pane";
 import {
@@ -54,7 +54,7 @@ export async function SafetyChecklistPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const items = await listChecklistItems(db, shop.id);
-  const message = notice ? noticeMessages(t)[notice] : undefined;
+  const message = noticeFromParam(notice, noticeMessages(t));
 
   return (
     <main className={registerPaneClass()}>

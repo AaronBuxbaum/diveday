@@ -369,6 +369,16 @@ async function walk(relativeDirectory, wanted = (name) => name === "page.tsx") {
 
 const posix = (file) => file.split(path.sep).join("/");
 
+const STAFF_PAGE_FLOOR = 40;
+
+export function declarationProblems(counts) {
+  const brokenWalk =
+    counts.size < STAFF_PAGE_FLOOR
+      ? [`found only ${counts.size} staff pages under ${STAFF_ROOT}; the walk is broken`]
+      : [];
+  return [...brokenWalk, ...compareDeclarations(counts)];
+}
+
 export function compareDeclarations(counts) {
   return [...counts]
     .filter(([, undeclared]) => undeclared > 0)
@@ -376,7 +386,8 @@ export function compareDeclarations(counts) {
 }
 
 export function isStaffPageDeclaration(source) {
-  return declaredBody(source) !== null && bodySpecifier(source) === "./page-body";
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  return declaredBody(code) !== null && bodySpecifier(code) === "./page-body";
 }
 
 async function measureDeclarations() {
@@ -465,7 +476,7 @@ const HALVES = {
     guard: DECLARATION_GUARD,
     limit: 0,
     measure: measureDeclarations,
-    compare: compareDeclarations,
+    compare: declarationProblems,
     plain: true,
     ok: (counts) => `all ${counts.size} staff pages are staffPage declarations`,
     noun: "staff pages",

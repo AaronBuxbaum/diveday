@@ -85,23 +85,6 @@ import reader on purpose: dependency-cruiser found the same violations, but it c
 with TypeScript 7 and cannot check the feature README or run the ratchet (ADR
 20261012-architecture-guard-stays-hand-written).
 
-## Read time through the clock
-
-`src/lib`, `src/db`, and `src/features` never call `new Date()` / `Date.now()` directly — use
-`nowDate()` / `nowMs()` from `src/lib/time/clock.ts` (default a `now` parameter to it). This is what lets
-the e2e fleet freeze one instant so the clock-anchored seed and every render stay pixel-stable for
-visual regression; in production the clock is the native call, unchanged. Biome's `clock` rule
-enforces it. Never stabilise a visual test by masking moving text — freeze the clock at the
-Playwright harness boundary.
-
-## Trips late-arrival and departure buffer
-
-Because trips often run late, every check deciding whether a departure has sailed, ended, or is
-"in the past" allows a **1-hour buffer** on the scheduled time. Ask it through `hasSailed()` /
-`hasReturned()` (`src/lib/trips/trips.ts`), never a second `*_BUFFER_MS` and never the comparison by
-hand: stated in prose alone the hour reached fifteen spellings, and `pnpm check:repo` refuses the
-sixteenth ([docs/agents/repo-checks.md](../repo-checks.md)).
-
 ## Codes, not sentences
 
 `src/lib` and `src/db` return **codes, not sentences**; the UI picks the words (ADR
@@ -116,8 +99,6 @@ unexempted prose literal.
 The `src/lib/time/format.ts` formatters take `timeZone` as a **required** parameter so a missing zone is
 a compile error rather than a wrong time. A value with no instant in it (a date-only calendar date,
 a wall-clock time of day) says `timeZone: "UTC"` explicitly — see `src/lib/time/calendar-date.ts`.
-Every `Intl` formatter is built through `src/lib/time/intl-cache.ts`, never a bare `new Intl.*` at the
-call site (constructing one costs ~12x reusing it; Biome's `intlCache` rule).
 
 A formatted date or time is one unit on the line: every formatter in `format.ts` and
 `calendar-date.ts` that prints one joins its parts through `keepUnitsWhole`

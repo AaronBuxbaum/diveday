@@ -196,7 +196,9 @@ describe("the thread's adopters", () => {
     // The set, not the count: this test's job is to stop the shell leaking onto
     // a page that is not a bearer page, which holds at three as well as four.
     expect(adopters).toEqual([...THREAD_SHELL_COMPONENTS].sort());
-    expect(read("app/(token)/ready/[token]/page.tsx")).toContain("<ReadyThreadPage");
+    expect(read("app/(token)/ready/[token]/_components/DiverReadinessPage.tsx")).toContain(
+      "<ReadyThreadPage",
+    );
   });
 
   it("no longer spell the thread's column themselves", () => {
@@ -223,7 +225,7 @@ describe("the thread's adopters", () => {
    * where the move could have dropped one.
    */
   it("keep their one-shot query-param contracts", () => {
-    expect(read("app/(token)/ready/[token]/page.tsx")).toContain(
+    expect(read("app/(token)/ready/[token]/_components/DiverReadinessPage.tsx")).toContain(
       'params={["saved", "error", "pay", "booked"]}',
     );
     expect(read("app/(token)/waivers/[token]/WaiverSigningForm.tsx")).toContain(

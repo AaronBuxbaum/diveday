@@ -109,7 +109,7 @@ export function StepList({ steps }: { steps: { title: string; detail: string }[]
 /** A phase's honest caveats — footnotes on a rule, not another bordered box. */
 export function PhaseNotes({ notes }: { notes: string[] }) {
   return (
-    <ul className="mt-8 max-w-2xl space-y-2 border-l-2 border-border ps-4 text-sm leading-6 text-muted">
+    <ul className="mt-8 max-w-2xl space-y-2 border-s-2 border-border ps-4 text-sm leading-6 text-muted">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}

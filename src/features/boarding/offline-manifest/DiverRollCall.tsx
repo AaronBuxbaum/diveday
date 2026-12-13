@@ -72,7 +72,7 @@ export function OfflineDiverRow({
       // counter" block does: no pink wash and red rule on top of red words.
       // Aboard over a block is never the calm boarded green, so it takes the
       // awaiting slate; the words still say Blocked.
-      className={`scroll-mt-24 border-l-4 p-4 sm:p-5 ${offlineRowTone(recordedTone, blockedAtDock)}`}
+      className={`scroll-mt-24 border-s-4 p-4 sm:p-5 ${offlineRowTone(recordedTone, blockedAtDock)}`}
     >
       {/* **A name and a mark** at rest, as on the live roll call: the
         circle on the trailing edge is the row's one tap, and the

@@ -10,7 +10,7 @@ import { filesUnder } from "./files-under.mjs";
  *
  * tsc holds the emitters: `noticeUrl`'s second argument, and every helper that forwards to it
  * through `NoticeArg` (src/lib/platform/staff-notices.ts); the `noticeParam` lint rule refuses a
- * hand-set `searchParams.set("notice", …)`. This scan reads what no type reaches:
+ * hand-built notice param anywhere in src. This scan reads what no type reaches:
  *
  * 1. **`notice=<literal>`** in source, tests and e2e URLs. An interpolated `notice=${…}` is a
  *    runtime value that `noticeCode` normalises.

@@ -25,9 +25,9 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  *   `src/components/ui/typography.ts`; a bare `text-{lg…4xl}` beside `font-{semibold,bold}` under
  *   `src/app` or `src/components` is refused, as are an `<h2>` at `ITEM_TITLE_CLASS` and
  *   `LEAD_TITLE_CLASS` on a staff page.
- * - **logical-properties**: `ml-`/`mr-`/`pl-`/`pr-`/`left-`/`right-`/`text-left`/`text-right`/
- *   `border-l`/`border-r`/`rounded-l`/`rounded-r` under `src/app`, `src/components` and
- *   `src/features` are refused. This is not a claim of RTL support.
+ * - **logical-properties**: every physical horizontal utility Tailwind has a logical twin for
+ *   (`PHYSICAL`), with any value (`border-l-4`, `rounded-tl-lg`), under `src/app`,
+ *   `src/components` and `src/features` is refused. This is not a claim of RTL support.
  * - **exit-curves**: every exit animation in `src/app/globals.css` (a keyframe or selector with
  *   `out` or `dismiss` as a hyphen-separated word) runs on `--ease-in-soft`, and an exit written
  *   as the `animation-name:` longhand is refused.
@@ -323,16 +323,30 @@ const PHYSICAL = [
   ["right-", "end-"],
   ["text-left", "text-start"],
   ["text-right", "text-end"],
+  ["float-left", "float-start"],
+  ["float-right", "float-end"],
+  ["clear-left", "clear-start"],
+  ["clear-right", "clear-end"],
   ["border-l", "border-s"],
   ["border-r", "border-e"],
   ["rounded-l", "rounded-s"],
   ["rounded-r", "rounded-e"],
+  ["rounded-tl", "rounded-ss"],
+  ["rounded-tr", "rounded-se"],
+  ["rounded-bl", "rounded-es"],
+  ["rounded-br", "rounded-ee"],
+  ["scroll-ml-", "scroll-ms-"],
+  ["scroll-mr-", "scroll-me-"],
+  ["scroll-pl-", "scroll-ps-"],
+  ["scroll-pr-", "scroll-pe-"],
 ];
 
-/** A utility with its variants (`sm:ml-2`, `-ml-1`), anchored so `border-r` misses `border-red-500`. */
+const UTILITY_VALUE = "[\\w./\\[\\]%-]+";
+
+/** A utility with its variants (`sm:ml-2`, `-ml-1`) and value (`border-l-4`), anchored so `border-r` misses `border-red-500`. */
 const patternFor = (utility) =>
   new RegExp(
-    `(?<![\\w-])-?(?:[a-z-]+:)*${utility}${utility.endsWith("-") ? "[\\w./\\[\\]%-]+" : ""}(?![\\w-])`,
+    `(?<![\\w-])-?(?:[a-z-]+:)*${utility}${utility.endsWith("-") ? UTILITY_VALUE : `(?:-${UTILITY_VALUE})?`}(?![\\w-])`,
     "g",
   );
 
