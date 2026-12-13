@@ -15,11 +15,9 @@ reasoning no refusal message carries is in
 AGENTS.md and [the route map](../../docs/agents/route-map.md) say where (capacity, dates, payments,
 Today, notifications, offline manifests, auth). What they do not say:
 
-- **Admission is weaker than readiness**: `src/lib/bookings/trip-admission.ts` (booking-time) never refuses
-  someone `src/lib/boarding/readiness/` (boarding-time) would clear.
 - **Codes and deals** both resolve in `bookSpot`, and Stripe owns the arithmetic.
 - **Today and the close-out are a feature**, `src/features/day/today` (issue #2756): they read every
-  other module, so nothing in `src/lib`, `src/db` or `src/i18n` imports them. Closing the day is a
+  other module, so nothing in `src/lib`, `src/db` or `src/i18n` imports them (held: architecture). Closing the day is a
   recorded act, never a gate, and the open head counts have one detector, `src/features/boarding/roll-call-gaps.ts`
   (ADR 20260804-day-closeout). What a substrate module needs from Today is a small file below it:
   `today-kinds.ts`, `today-urgency.ts`, `today-job.ts`, `roll-call-gaps.ts`, `closeout-kinds.ts`,
@@ -27,14 +25,13 @@ Today, notifications, offline manifests, auth). What they do not say:
 - **Offline manifests**: two `no-store` routes read through the response types in
   `src/lib/boarding/offline-manifests.ts` (ADR 20260726-shopwide-offline-manifest-priming); the
   device store is `src/features/boarding/offline/`, its screens `src/features/boarding/offline-manifest/`.
-- **Dive-site difficulty** is one of three codes in `src/lib/sites/dive-site-difficulty.ts`, never free
-  text (ADR 20260813-dive-site-difficulty-is-a-code).
 - **Course depth** is a marker (`{depth18}`) resolved by the shop's unit; a broken marker is
-  refused at save (ADR 20260814-course-depth-markers).
+  refused at save (ADR 20260814-course-depth-markers) (held: src/lib/training/courses.test.ts, src/app/shop/[shopSlug]/courses/[slug]/edit/actions.test.ts).
 - **`src/proxy.ts` is convenience, not the auth boundary.**
 - **Optional features**: `src/lib/shop-setup/shop-features.ts` (the switches) and
   `src/lib/shop-setup/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
-  `core` reason). A new feature a shop could run without gets a switch, default on.
+  `core` reason) (held: src/lib/shop-setup/feature-coverage.test.ts). A new feature a shop could
+  run without gets a switch, default on.
 - **Staff destinations** are one registry, `src/lib/platform/staff-destinations.ts` (ADR 20261001-logbook) (held: staffDestination).
 - **A page reads its `?notice=`** through `noticeFromParam` (`src/lib/platform/staff-notices.ts`),
   never a bare map lookup a `?notice=constructor` walks off (held: noticeLookup).
@@ -103,7 +100,8 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   action; a diver who is already clear produces no action; an action is never a dead end.
 - **Bookings**: a cancelled or past trip accepts no booking; every staff door that seats a diver
   goes through `seatDiver`.
-- **Auth**: the edge proxy stays DB-free (cookie-cache reads only); actions and queries authorize
+- **Auth**: the edge proxy authorizes from the session cookie cache alone, and reads the database
+  only to ask whether a public path exists (ADR 20260912-the-public-namespace-refuses-at-the-edge); actions and queries authorize
   on their own, whatever the route gate did; dev credentials never become production behavior.
 - **Payments** (ADR 20260723-payment-operation-intents): every Stripe-mutating call carries an
   Idempotency-Key from a `payment_operation_intents` row written first; paid state comes only from

@@ -249,7 +249,7 @@ second, and it holds for an ordinary rewrite exactly as for this one. Left alone
 headers: `REQUEST_PATH_HEADER` came back as the literal string `/_not-found` and the refused shop
 came back empty, so decision 3's frame silently reverted to DiveDay's sales-page 404 — green in the
 unit tests, wrong in a real build. The second pass carries those two values forward instead of
-re-deriving them; `src/proxy.ts` holds the reasoning and `src/proxy.test.ts` the regression guard.
+re-deriving them; `src/proxy.ts` holds the reasoning and `src/proxy.public-namespace.test.ts` the regression guard.
 Every other rewrite the proxy makes has to be right on both kinds of server too; ADR
 20260726-schedule-embed's 2026-09-25 amendment is the second one, and it judges its second pass
 from the URL instead of carrying anything.
@@ -265,7 +265,7 @@ results may be cached, negative ones never. Measured against `next build` + `nex
 max-age=0, must-revalidate`, Next's default for a response it did not prerender, and so did a live
 storefront — so nothing was leaking. What was missing is that the promise belonged to the framework's
 default and to no test: `src/proxy.ts` now stamps `Cache-Control: no-store` on the refusal itself, on
-both passes, and `src/proxy.test.ts` fails if it is removed. `/s/<shop>/availability.json` is the one
+both passes, and `src/proxy.public-namespace.test.ts` fails if it is removed. `/s/<shop>/availability.json` is the one
 route in the namespace that had stated the intent for itself — its handler answers its own 404
 `no-store` deliberately — and for a shop that does not exist the edge refuses before that handler
 runs, so the edge is where the intent has to be restated.

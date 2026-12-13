@@ -36,8 +36,6 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   may hold at most 300 lines. The fix for red is to move the long half into `docs/` or a scoped
   rule, or split the page, and leave a pointer. A guard's write-up is its own
   `docs/agents/repo-checks/<guard>.md`, which `check:repo` prints when the guard fails.
-- **A skill linked in from `.agents/skills/`** has its source there and an entry in
-  `skills-lock.json`; adding or removing one touches all three.
 - **CI** (`.github/workflows/ci.yml`) runs the whole suites; read the CI-change-detection write-up
   before touching `scripts/check-ci-change-detection.mjs`. Only the top stack layer runs the gate
   (ADR 20261105-ci-runs-on-the-top-of-the-stack).

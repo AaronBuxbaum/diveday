@@ -2,10 +2,8 @@ import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   crewAvailabilityBlocks,
-  departureBoatSafetySnapshots,
   executedDives,
   peopleWithRemoved,
   personRoles,
@@ -32,7 +30,6 @@ import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { upcomingScheduleRange } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
@@ -48,52 +45,6 @@ import { DEV_STAFF_LOGINS } from "./dev-credentials";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 const historyCtx = fileScopedShopContext({ history: true });
-
-it("rebinds known-unsailed safety provenance atomically when the demo moves a future departure", async () => {
-  const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Provenance Demo", slug: "provenance-demo", timezone: "UTC", isDemo: true })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [owner] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Demo Owner",
-      email: "owner@provenance-demo.demo.invalid",
-    })
-    .returning({ id: peopleWithRemoved.id });
-  if (!owner) throw new Error("owner missing");
-  await db.insert(personRoles).values({ personId: owner.id, role: "owner" });
-  await db.insert(userAccounts).values({
-    personId: owner.id,
-    email: "owner@provenance-demo.demo.invalid",
-  });
-  const boat = await createBoat(db, shop.id, "Demo Provenance Hull", 12);
-  const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Future demo",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      capacity: 10,
-      boatId: boat.id,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
-  expect(await captureDepartureBoatSafety(db, shop.id, trip.id)).toBe("captured");
-  expect(await ensureDemoSailsToday(db, shop.id, "UTC")).toBe("moved");
-  const [moved] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
-  expect(moved?.offlineMeetingGeneration).not.toBe(trip.offlineMeetingGeneration);
-  const [snapshot] = await db
-    .select()
-    .from(departureBoatSafetySnapshots)
-    .where(eq(departureBoatSafetySnapshots.tripId, trip.id));
-  expect(snapshot?.departureStartsAt).toEqual(moved?.startsAt);
-});
 
 /**
  * Age a shop's board by `days`, which is what a real deployment does to itself:

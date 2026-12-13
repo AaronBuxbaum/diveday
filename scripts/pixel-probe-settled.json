@@ -94,7 +94,7 @@
       "container": "div.bg-surface border border-border flex gap-2 has-[input:checked]:bg-primary-tint has-[input:checked]:border-primary has-[input:checked]:font-semibold has-[input:focus-visible]:focus-ring items-center min-h-11 not-has-[input:checked]:hover:bg-surface-sunken pe-4 rounded-lg text-base transition-colors",
       "classes": ["size-4", "shrink-0", "focus-visible:outline-none"],
       "reason": "The public package picker's native radio leaves its own outline off because focus is drawn around ChoicePill's rounded aside wrapper. That wrapper carries has-[input:focus-visible]:focus-ring from radioRingClass; the visible ring follows the whole option rather than the 16px dot. The probe reads the input's own outline. This entry requires the captured ring-bearing wrapper, not every outline-none radio.",
-      "pointer": "src/components/ui/form.tsx, radioClass/radioRingClass and ChoicePill's aside wrapper; src/components/ui/form.test.tsx:594-612; src/app/s/[shopSlug]/packages/_components/PackagePurchaseForm.tsx:63-75; docs/design/settled-questions.md"
+      "pointer": "src/components/ui/form.tsx, radioClass/radioRingClass and ChoicePill's aside wrapper; src/components/ui/form.test.tsx:457-506; src/app/s/[shopSlug]/packages/_components/PackagePurchaseForm.tsx:63-75; docs/design/settled-questions.md"
     },
     {
       "check": "ragged-edges",

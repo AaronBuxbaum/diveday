@@ -1,0 +1,9 @@
+language js
+
+`$rows.offset($at)` as $skip where {
+  $skip <: not within or {
+    `offsetPage($_)`,
+    `offsetPage<$_>($_)`
+  },
+  register_diagnostic(span=$skip, message="pagedOffset: page a list through offsetPage({ page, pageSize, countRows, fetchRows }) from src/db/platform/paging.ts and write the offset inside its fetchRows (ADR 20260803-one-pagination-model). It clamps a page below 1, fractional or NaN to page 1, lands a page past the end on the last real page instead of an empty table under Page 9 of 4, and runs the count beside the rows; an offset computed anywhere else answers none of those. Render the answer with src/components/Pager.tsx, and give the count the row query's exact scope.", severity="error")
+}

@@ -45,7 +45,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A site briefing** is written in `SiteFields.tsx`, every sentence off the site row.
 - **Tokens and wrappers**: `src/app/globals.css`, `src/components/ui/`; readiness words in
   `src/i18n/readiness-labels.ts`; heading levels in `src/components/ui/typography.ts`.
-- **Paging**: `src/components/Pager.tsx` + `offsetPage`; a count shares the row query's exact scope.
+- **Paging**: `src/components/Pager.tsx` + `offsetPage`; a count shares the row query's exact scope
+  (held: pagedOffset).
 - **Link previews**: `allowSvgRasterization()` before every `ImageResponse`; no root metadata
   module imports `next/og` (`src/app/_og/card.test.tsx`); every `openGraph` block spreads
   `openGraphSite` (`pnpm check:repo`).
