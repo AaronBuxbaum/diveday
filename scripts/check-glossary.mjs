@@ -29,13 +29,13 @@
 // refusal (`scripts/check-vocabulary.mjs` for most rows). A row that names a glossary `term` must
 // name one that exists, so the table and the entries cannot drift apart.
 
-import { execFileSync } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { VOCABULARY } from "../config/vocabulary.mjs";
+import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..");
 export const GLOSSARY_DIR = "docs/product/glossary";
@@ -172,15 +172,12 @@ async function readDomains(root) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const repoFiles = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard"],
-    {
-      cwd: ROOT,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  ).split("\n");
+  const repoFiles = readBounded("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    timeoutMs: SUBPROCESS_TIMEOUTS.git,
+  }).split("\n");
   const seconds = secondGlossaries(repoFiles);
   if (seconds.length > 0) {
     console.error(seconds.join("\n"));
