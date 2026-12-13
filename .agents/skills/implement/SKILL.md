@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implement the work described by the user in the spec or tickets.
 
-Use the `tdd` skill where possible, at pre-agreed seams.
+Follow `.agents/skills/tdd/SKILL.md` where possible, at pre-agreed seams.
 
 Run typechecking regularly, and one focused test file per change; CI runs the full suite.
 

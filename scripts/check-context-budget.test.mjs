@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   docLineProblems,
+  frontmatterDescription,
+  installedSkillFiles,
   isPathScoped,
   isUserOnly,
   LINE_WORD_CAP,
@@ -14,6 +16,7 @@ import {
   overlongLines,
   providerProfiles,
   rules,
+  skillInstallingPackages,
 } from "./check-context-budget.mjs";
 
 /**
@@ -77,7 +80,7 @@ describe("what counts as always-loaded context", () => {
       path.join("..", "..", ".agents/skills/imported"),
       path.join(root, ".claude/skills/imported"),
     );
-    // pnpm writes `pnpm-<package>-<skill>` here on install; it is ignored by git and not ours.
+    // pnpm writes `pnpm-<package>-<skill>` here on install; installedSkillFiles counts it.
     await mkdir(path.join(root, ".claude/skills/pnpm-drizzle-kit-drizzle"), { recursive: true });
     // A dangling link is not a skill and must not throw.
     await symlink(path.join(root, "nowhere"), path.join(root, ".claude/skills/broken"));
@@ -85,6 +88,39 @@ describe("what counts as always-loaded context", () => {
     expect(await listDirs(root, ".claude/skills")).toEqual(["example", "imported"]);
     const measured = await measure(root);
     expect(measured[".claude/skills/*/SKILL.md (description lines)"]).toBe(7);
+  });
+
+  it("counts a skill a dependency installs, which every session lists like one of ours", async () => {
+    const root = await fixture({ skill: SKILL, agent: AGENT });
+    await writeFile(
+      path.join(root, "pnpm-workspace.yaml"),
+      "permissions:\n  esbuild:\n    build: true\n  drizzle-kit:\n    skills: true\n",
+    );
+    await expect(measure(root)).rejects.toThrow("node_modules/drizzle-kit/skills is missing");
+    await mkdir(path.join(root, "node_modules/drizzle-kit/skills/drizzle"), { recursive: true });
+    await writeFile(
+      path.join(root, "node_modules/drizzle-kit/skills/drizzle/SKILL.md"),
+      "---\nname: drizzle\ndescription: five words from a dependency\n---\n",
+    );
+    expect(await installedSkillFiles(root)).toHaveLength(1);
+    expect((await measure(root))[".claude/skills/*/SKILL.md (description lines)"]).toBe(8);
+    await mkdir(path.join(root, ".agents/skills"), { recursive: true });
+    expect((await providerProfiles(root)).codex).toBe(5);
+  });
+
+  it("reads which packages may install skills from pnpm-workspace.yaml", () => {
+    const yaml =
+      "patchedDependencies:\n  next@16.5.1: patches/next.patch\n\npermissions:\n  '@scope/kit':\n    build: true\n    skills: true\n  esbuild:\n    build: true\n  drizzle-kit:\n    skills: true\n";
+    expect(skillInstallingPackages(yaml)).toEqual(["@scope/kit", "drizzle-kit"]);
+    expect(skillInstallingPackages("")).toEqual([]);
+  });
+
+  it("counts a description written as a YAML block scalar", () => {
+    expect(
+      frontmatterDescription("---\ndescription: |\n    four words in block\nname: x\n---\n"),
+    ).toBe("four words in block");
+    expect(frontmatterDescription("---\ndescription: >-\n  two\n  lines\n---\n")).toBe("two lines");
+    expect(frontmatterDescription("---\ndescription: inline\n---\n")).toBe("inline");
   });
 
   it("leaves out a user-only skill, whose description never reaches the model", async () => {

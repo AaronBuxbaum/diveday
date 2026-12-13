@@ -23,7 +23,7 @@
       "CLAUDE.md": 62,
       "AGENTS.md": 1027,
       ".claude/rules/*.md (without paths: frontmatter)": 0,
-      ".claude/skills/*/SKILL.md (description lines)": 785,
+      ".claude/skills/*/SKILL.md (description lines)": 783,
       ".claude/agents/*.md (description lines)": 156
     },
     "raises": [
@@ -210,8 +210,7 @@
   "e2e-long-literals": {
     "//": "getByText/toContainText string literals of 40+ characters in e2e/, per file, written before the ratchet (testing review decision 8). A count may only fall. Written by `node scripts/check-e2e-hygiene.mjs --write`.",
     "e2e/guardian-co-signature.spec.ts": 1,
-    "e2e/promo-codes.spec.ts": 1,
-    "e2e/recap.spec.ts": 1
+    "e2e/promo-codes.spec.ts": 1
   },
   "file-length": {
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",

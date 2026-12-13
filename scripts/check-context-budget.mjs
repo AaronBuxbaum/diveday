@@ -59,12 +59,58 @@ function words(text) {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-/** The `description:` line of a skill or agent — the part a session loads without asking. */
-function frontmatterDescription(contents) {
+/**
+ * The `description:` of a skill or agent — the part a session loads without asking. A YAML
+ * block scalar (`description: |` or `>`) carries its text on the indented lines below the key.
+ */
+export function frontmatterDescription(contents) {
   const block = contents.match(/^---\n([\s\S]*?)\n---/);
   if (!block) return "";
-  const line = block[1].match(/^description:\s*(.*)$/m);
-  return line ? line[1] : "";
+  const lines = block[1].split("\n");
+  const at = lines.findIndex((line) => /^description:/.test(line));
+  if (at === -1) return "";
+  const inline = lines[at].replace(/^description:\s*/, "");
+  if (!/^[|>][-+]?$/.test(inline)) return inline;
+  const continued = [];
+  for (const line of lines.slice(at + 1)) {
+    if (!/^\s/.test(line)) break;
+    continued.push(line.trim());
+  }
+  return continued.join(" ");
+}
+
+/** The packages `pnpm-workspace.yaml` lets install agent skills (`skills: true`). */
+export function skillInstallingPackages(workspaceYaml) {
+  const found = [];
+  let current = null;
+  for (const line of workspaceYaml.split("\n")) {
+    const key = line.match(/^ {2}(['"]?)([^'"\s][^'"]*?)\1:\s*$/);
+    if (key) current = key[2];
+    else if (!line.startsWith("    ")) current = null;
+    if (current && /^ {4}skills:\s*true\s*$/.test(line)) found.push(current);
+  }
+  return found;
+}
+
+/**
+ * The SKILL.md files of every skill a dependency installs on `pnpm install`. pnpm links each into
+ * `.claude/skills/pnpm-<package>-<skill>`, gitignored, and every session lists its description
+ * like one of ours. A package allowed to install skills but absent from node_modules throws: a
+ * checkout without dependencies would otherwise measure light and bank the wrong number.
+ */
+export async function installedSkillFiles(root = ROOT) {
+  const workspace = await readFile(path.join(root, "pnpm-workspace.yaml"), "utf8").catch(() => "");
+  const files = [];
+  for (const name of skillInstallingPackages(workspace)) {
+    const dir = path.join(root, "node_modules", name, "skills");
+    const skills = await readdir(dir).catch(() => {
+      throw new Error(
+        `context-budget: pnpm-workspace.yaml lets ${name} install skills, but ${path.relative(root, dir)} is missing — run \`pnpm install\` first, or set its \`skills: true\` to false`,
+      );
+    });
+    for (const skill of skills.sort()) files.push(path.join(dir, skill, "SKILL.md"));
+  }
+  return files;
 }
 
 /** Whether a skill is invocable only by a human typing its name. */
@@ -83,7 +129,8 @@ export function isPathScoped(contents) {
  * The directories under `relative`, following symlinks. Many of `.claude/skills/` are links into
  * `.agents/skills/`, and a `Dirent` reports a link as a link, not a directory — filtering on
  * `isDirectory()` alone left every imported skill's description out of the count. A `pnpm-*`
- * directory is one pnpm wrote on install for a dependency's skills; it is gitignored and not ours.
+ * directory is one pnpm wrote on install for a dependency's skills; `installedSkillFiles` reads
+ * those from node_modules.
  */
 export async function listDirs(root, relative) {
   const entries = await readdir(path.join(root, relative), { withFileTypes: true });
@@ -147,10 +194,10 @@ export async function measure(root = ROOT) {
   measured[".claude/rules/*.md (without paths: frontmatter)"] = unscopedRules;
 
   let skillDescriptions = 0;
-  for (const dir of await listDirs(root, ".claude/skills")) {
-    // Installed from dependencies by `pnpm install` and gitignored: not this repo's context.
-    if (dir.startsWith("pnpm-")) continue;
-    const file = path.join(root, ".claude/skills", dir, "SKILL.md");
+  const skillFiles = (await listDirs(root, ".claude/skills")).map((dir) =>
+    path.join(root, ".claude/skills", dir, "SKILL.md"),
+  );
+  for (const file of [...skillFiles, ...(await installedSkillFiles(root))]) {
     const contents = await readFile(file, "utf8");
     // A user-only skill (`disable-model-invocation: true`) is kept out of the model's listing
     // entirely: only a human typing its name reaches it, so its description costs no session.
@@ -174,8 +221,11 @@ export async function measure(root = ROOT) {
 export async function providerProfiles(root = ROOT) {
   const measured = await measure(root);
   let canonical = 0;
-  for (const dir of await listDirs(root, ".agents/skills")) {
-    const contents = await readFile(path.join(root, ".agents/skills", dir, "SKILL.md"), "utf8");
+  const canonicalFiles = (await listDirs(root, ".agents/skills")).map((dir) =>
+    path.join(root, ".agents/skills", dir, "SKILL.md"),
+  );
+  for (const file of [...canonicalFiles, ...(await installedSkillFiles(root))]) {
+    const contents = await readFile(file, "utf8");
     // Other hosts may list user-only skills; include all descriptions conservatively.
     canonical += words(frontmatterDescription(contents));
   }

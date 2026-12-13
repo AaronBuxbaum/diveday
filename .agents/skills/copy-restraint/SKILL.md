@@ -1,6 +1,6 @@
 ---
 name: copy-restraint
-description: Decide whether a user-facing sentence deserves to exist. Use when writing, editing, or reviewing any label, hint, empty state, error, or subtitle, or sweeping a surface for words that earn nothing.
+description: Decide whether a user-facing sentence deserves to exist. Use when writing, editing or reviewing any label, hint, empty state, error or subtitle.
 ---
 
 # Only two kinds of sentence earn their place

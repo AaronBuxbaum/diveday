@@ -30,8 +30,14 @@ export function linkedSkillProblems(linked, locked) {
  * local wording that replaced it. A sync from `skills-lock.json`'s source rewrites the files
  * under `.agents/skills/` and brings the upstream line back; this refusal is what notices.
  * `skills` limits an entry to the named skills; without it the phrase is refused everywhere.
+ * An entry with `required` instead of `phrase` names a line its skills must keep.
  */
 export const VENDORED_SKILL_OVERRIDES = [
+  {
+    required: "disable-model-invocation: true",
+    skills: ["wizard", "tdd"],
+    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
+  },
   {
     phrase: "/setup-matt-pocock-skills",
     fix: 'point at the "Agent skills" section of CLAUDE.md and docs/agents/issue-tracker.md instead — this repository has no such command',
@@ -66,6 +72,16 @@ export const VENDORED_SKILL_OVERRIDES = [
     fix: "set the description to: Writing step 2 (exploit), picking among next beats: walk a fragments file as a journey of beats, each term grounded first. Or writing-shape.",
   },
   {
+    phrase: "Manages stacked PRs and splits multi-part work into reviewable branches",
+    skills: ["gh-stack"],
+    fix: 'set the description to: "Stacked PRs with the gh-stack CLI: create, view, edit, push, submit, sync, rebase, merge or check out a stack, or split work into reviewable branches."',
+  },
+  {
+    phrase: "If no `GLOSSARY.md` exists, create one when the first term is resolved.",
+    skills: ["domain-modeling"],
+    fix: "say that the glossary is `docs/product/glossary/`, one file per domain, and that `pnpm check:glossary` refuses a GLOSSARY.md, GLOSSARY-MAP.md or CONTEXT.md",
+  },
+  {
     phrase: "or recording or editing an ADR.",
     fix: "set the description to: Build and sharpen a project's domain model. Use when discussing codebase terminology or writing or editing a GLOSSARY.md. Recording an ADR: adr.",
   },
@@ -82,7 +98,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     phrase: "calls the Skill tool with `tdd`",
     skills: ["implement-spec"],
-    fix: "load the `tdd` skill by the host's mechanism and run one focused test file per cycle (#3302)",
+    fix: "follow `.agents/skills/tdd/SKILL.md`, an owner-typed skill no session can load by itself, and run one focused test file per cycle (#3302)",
   },
   {
     phrase: "This allows for maximum concurrency.",
@@ -122,7 +138,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     phrase: "Use /tdd",
     skills: ["implement"],
-    fix: "name the `tdd` skill, not a slash command (#3302)",
+    fix: "point at `.agents/skills/tdd/SKILL.md`, not a slash command (#3302)",
   },
 ];
 
@@ -130,9 +146,13 @@ export const VENDORED_SKILL_OVERRIDES = [
 export function vendoredSkillProblems(contentsByName) {
   const problems = [];
   for (const [name, contents] of Object.entries(contentsByName))
-    for (const { phrase, fix, skills } of VENDORED_SKILL_OVERRIDES)
-      if ((!skills || skills.includes(name)) && contents.includes(phrase))
+    for (const { phrase, required, fix, skills } of VENDORED_SKILL_OVERRIDES) {
+      if (skills && !skills.includes(name)) continue;
+      if (phrase && contents.includes(phrase))
         problems.push(`.agents/skills/${name}/SKILL.md: names \`${phrase}\`; ${fix}`);
+      if (required && !contents.includes(required))
+        problems.push(`.agents/skills/${name}/SKILL.md: lacks \`${required}\`; ${fix}`);
+    }
   return problems;
 }
 
