@@ -63,6 +63,7 @@ export const GUARDS = [
   ["intl-providers", "check-intl-providers.mjs"],
   ["assist-prompts", "check-assist-prompts.mjs"],
   ["db-mocks", "check-db-mocks.mjs"],
+  ["source-reading-tests", "check-source-reading-tests.mjs"],
 ];
 
 /**
@@ -101,6 +102,7 @@ export const RULE_FILES = {
     "shopReadMemo",
     "shopReadInAction",
     "critical-text",
+    "source-reading-tests",
   ],
   db: [
     "buddyTeamWrite",
