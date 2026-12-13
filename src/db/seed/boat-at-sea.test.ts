@@ -13,7 +13,7 @@ import {
   tripStageEvents,
   tripsWithDeleted,
 } from "@/db/schema";
-import { crewClashes } from "@/db/trips/trips-crew";
+import { crewClashes } from "@/db/trips/trips-crew-clashes";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { AT_SEA_ABOARD, AT_SEA_DAY_TITLE, AT_SEA_STILL_DOWN } from "./boat-at-sea";

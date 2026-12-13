@@ -297,7 +297,7 @@ describe("seeded history crew", () => {
     );
     expect(current.crewCredentialStates.every(({ credentialed }) => credentialed)).toBe(true);
 
-    const { crewBusyElsewhere } = await import("@/db/trips/trips-crew");
+    const { crewBusyElsewhere } = await import("@/db/trips/trips-crew-clashes");
     const extras = await db
       .select({
         tripId: tripsTable.id,

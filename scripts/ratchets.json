@@ -246,7 +246,6 @@
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/trips/blowouts.test.ts": "0 -> 911",
           "src/db/trips/trips-crew.test.ts": "1429 -> 1436",
-          "src/db/trips/trips-crew.ts": "1517 -> 1525",
           "src/db/trips/trips-series.test.ts": "1265 -> 1284",
           "src/db/waivers/waiver-issue.test.ts": "1083 -> 1096",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
@@ -264,7 +263,6 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-crew.ts": "1525 -> 1541",
           "src/db/trips/trips-queries.test.ts": "1176 -> 1194",
           "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
@@ -311,7 +309,6 @@
         "why": "timeLastOrder: an order now names the key that breaks a same-instant tie, and a wrapped orderBy or its ignore line costs one to five lines",
         "files": {
           "src/db/training/course-forms.ts": "2006 -> 2012",
-          "src/db/trips/trips-crew.ts": "1544 -> 1546",
           "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
           "src/db/waivers/waivers-medical.ts": "1109 -> 1114",
           "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
@@ -398,7 +395,7 @@
     "src/db/trips/blowouts.test.ts": 911,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.test.ts": 1436,
-    "src/db/trips/trips-crew.ts": 1546,
+    "src/db/trips/trips-crew.ts": 1161,
     "src/db/trips/trips-queries.test.ts": 1194,
     "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.test.ts": 902,

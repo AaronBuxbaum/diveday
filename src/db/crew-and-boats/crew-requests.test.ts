@@ -13,7 +13,8 @@ import {
   staffCredentials,
 } from "@/db/schema";
 import { createTrip, setTripCrew } from "@/db/trips/trips";
-import { changeTripCrew, getTripCrewIds, listStaff } from "@/db/trips/trips-crew";
+import { changeTripCrew, listStaff } from "@/db/trips/trips-crew";
+import { getTripCrewIds } from "@/db/trips/trips-crew-clashes";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";

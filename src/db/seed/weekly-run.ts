@@ -11,7 +11,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { createTripSeries, deleteTrip } from "@/db/trips/trips";
-import { crewBusyElsewhere } from "@/db/trips/trips-crew";
+import { crewBusyElsewhere } from "@/db/trips/trips-crew-clashes";
 import {
   type CalendarDate,
   calendarDateInTimezone,
