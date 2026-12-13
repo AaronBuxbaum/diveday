@@ -1,5 +1,6 @@
 import { and, eq, gte, notInArray } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { AppDb } from "@/db/client";
 import { seatMarks } from "@/db/schema";
 import { bookings, people, trips } from "@/db/schema/index";
@@ -121,7 +122,7 @@ export async function leaveASeatUncounted(
     .select({ recorderId: seatMarks.recordedByPersonId })
     .from(seatMarks)
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, trip.id)))
-    .orderBy(seatMarks.recordedByPersonId)
+    .orderBy(...oldestMarkFirst(seatMarks))
     .limit(1);
   // Through the desk before the boat left: the arrival trail, never a seat
   // status. Only when someone on this boat's record can have

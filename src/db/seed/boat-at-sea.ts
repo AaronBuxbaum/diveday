@@ -735,8 +735,9 @@ async function bringBoatHome(
   const [captain] = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
+    .innerJoin(people, eq(people.id, tripAssignments.personId))
     .where(and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.tripRole, "captain")))
-    .orderBy(tripAssignments.personId)
+    .orderBy(people.fullName, tripAssignments.personId)
     .limit(1);
   if (!captain) return false;
 
