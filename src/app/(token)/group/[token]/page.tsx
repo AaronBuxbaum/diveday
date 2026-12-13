@@ -78,9 +78,12 @@ export default async function LeaderPage({
     return <DeadLink t={t} next={t("groupList.deadLinkNext")} />;
   }
   const { list, divers, summary, joinUrl, nudgeable } = data;
-  const doneKey = done && done in DONE_KEYS ? DONE_KEYS[done as keyof typeof DONE_KEYS] : null;
+  const doneKey =
+    done && Object.hasOwn(DONE_KEYS, done) ? DONE_KEYS[done as keyof typeof DONE_KEYS] : null;
   const refusedKey =
-    done && done in REFUSED_KEYS ? REFUSED_KEYS[done as keyof typeof REFUSED_KEYS] : null;
+    done && Object.hasOwn(REFUSED_KEYS, done)
+      ? REFUSED_KEYS[done as keyof typeof REFUSED_KEYS]
+      : null;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">
       <FormStatus tone="success" occurrenceKey={done}>

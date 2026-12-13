@@ -40,7 +40,7 @@ const NOTICE_TONE = {
 type NoticeCode = keyof typeof NOTICE_TONE;
 
 function noticeFrom(value: string | undefined): NoticeCode | null {
-  return value && value in NOTICE_TONE ? (value as NoticeCode) : null;
+  return value && Object.hasOwn(NOTICE_TONE, value) ? (value as NoticeCode) : null;
 }
 
 /**

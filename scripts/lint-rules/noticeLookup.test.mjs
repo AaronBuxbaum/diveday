@@ -11,6 +11,7 @@ describe("noticeLookup", () => {
     ["a map built by a call", "const banner = noticeMessages(t)[notice];"],
     ["a search param", "const banner = AUTH_NOTICES[params.notice];"],
     ["a named notice", "const banner = notices[pageNotice];"],
+    ["an in guard", "const known = value in NOTICE_TONE;"],
   ])("refuses %s", (_name, body) => {
     expect(lint(body).length).toBe(1);
   });
@@ -25,6 +26,7 @@ describe("noticeLookup", () => {
     ["noticeFromParam", "const banner = noticeFromParam(notice, NOTICES);"],
     ["another map", "const key = LINE_ADD_REFUSAL_KEYS[notice];"],
     ["another key", "const banner = NOTICES[code];"],
+    ["an own-property guard", "const known = Object.hasOwn(NOTICE_TONE, value);"],
   ])("leaves %s alone", (_name, body) => {
     expect(lint(body)).toEqual([]);
   });
