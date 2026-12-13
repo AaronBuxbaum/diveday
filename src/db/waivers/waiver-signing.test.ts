@@ -67,6 +67,7 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
       .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
       .limit(1);
     if (!person) throw new Error("seed has no person");
 

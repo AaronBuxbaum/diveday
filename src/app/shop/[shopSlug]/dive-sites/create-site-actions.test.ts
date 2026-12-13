@@ -139,6 +139,7 @@ describe("createDiveSiteAction", () => {
       .select({ name: diveSites.name })
       .from(diveSites)
       .where(eq(diveSites.shopId, shop.id))
+      .orderBy(diveSites.name, diveSites.id)
       .limit(1);
     if (!existing) throw new Error("seeded shop has no dive site");
 

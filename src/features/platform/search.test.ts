@@ -195,6 +195,7 @@ describe("searchShop", () => {
           eq(tripsWithDeleted.title, "Wreck Trip — Spiegel Grove"),
         ),
       )
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("seed trip missing");
 
@@ -410,7 +411,12 @@ describe("searchShop", () => {
 
   it("finds a course by a substring of its title", async () => {
     const { db, shop } = ctx;
-    const [course] = await db.select().from(courses).where(eq(courses.shopId, shop.id)).limit(1);
+    const [course] = await db
+      .select()
+      .from(courses)
+      .where(eq(courses.shopId, shop.id))
+      .orderBy(courses.title, courses.id)
+      .limit(1);
     if (!course) throw new Error("seed course missing");
 
     const result = await searchShop(db, shop.id, course.title, "America/New_York", "en-US");

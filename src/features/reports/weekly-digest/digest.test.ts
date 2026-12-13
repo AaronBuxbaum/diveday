@@ -630,11 +630,13 @@ describe("the emergency reads in the Monday email", () => {
       })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id)
       .limit(1);
     const [diver] = await db
       .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
       .from(peopleWithRemoved)
       .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, owner.personId)))
+      .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id)
       .limit(1);
     if (!departure || !diver) throw new Error("expected a seeded departure and diver");
     const actor = { id: captain.personId, name: "Sal Captain" };

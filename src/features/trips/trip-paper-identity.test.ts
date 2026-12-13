@@ -11,6 +11,7 @@ describe("packet identity reader", () => {
       .select()
       .from(trips)
       .where(and(eq(trips.shopId, shop.id), isNotNull(trips.boatId)))
+      .orderBy(trips.startsAt, trips.title, trips.id)
       .limit(1);
     const before = await readTripPaperIdentity(db, shop.id, trip.id);
     expect(before).not.toBeNull();

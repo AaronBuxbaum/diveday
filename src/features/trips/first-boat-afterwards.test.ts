@@ -13,6 +13,7 @@ async function session(title: string) {
     .from(tripsWithDeleted)
     .innerJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .where(eq(tripsWithDeleted.title, title))
+    .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.id)
     .limit(1);
   if (!row) throw new Error(`no seeded session ${title}`);
   return { endsAt: row.trip.endsAt, course: row.course };

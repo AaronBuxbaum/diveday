@@ -74,6 +74,7 @@ describe("the demo's trip tags", () => {
           eq(tripsWithDeleted.title, "Morning Two-Tank — Molasses Reef"),
         ),
       )
+      .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.id)
       .limit(1);
 
     expect(unlensed).toBeDefined();

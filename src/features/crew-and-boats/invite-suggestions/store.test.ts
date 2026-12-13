@@ -165,6 +165,7 @@ async function fixture() {
       .select()
       .from(waiverTemplates)
       .where(eq(waiverTemplates.shopId, shop.id))
+      .orderBy(waiverTemplates.version, waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
     await db.insert(waiverRecords).values({
