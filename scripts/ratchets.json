@@ -301,7 +301,6 @@
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
           "src/db/bookings/interest-offers.ts": "1123 -> 1127",
           "src/db/messages/notifications.test.ts": "1861 -> 1867",
-          "src/db/people/diver-merge.ts": "1324 -> 1333",
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/trips/blowouts.test.ts": "0 -> 911",
@@ -326,7 +325,6 @@
         "files": {
           "src/db/bookings/interest-offers.optout.test.ts": "905 -> 912",
           "src/db/demo/demo-refresh.test.ts": "0 -> 907",
-          "src/db/people/diver-merge.ts": "1333 -> 1344",
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
@@ -363,7 +361,6 @@
         "files": {
           "src/db/boarding/buddy-teams.ts": "1281 -> 1295",
           "src/db/export/index.ts": "1639 -> 1641",
-          "src/db/people/diver-merge.ts": "1344 -> 1346",
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
           "src/db/trips/trips-queries.ts": "1610 -> 1614",
@@ -445,7 +442,7 @@
     "src/db/money/orders.test.ts": 3150,
     "src/db/money/refunds.test.ts": 1111,
     "src/db/people/diver-merge.test.ts": 1197,
-    "src/db/people/diver-merge.ts": 1346,
+    "src/db/people/diver-merge.ts": 1186,
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
     "src/db/safety/fly-safe-correction.ts": 1162,
@@ -529,15 +526,8 @@
         "files": {
           "src/lib/records/import/contacts.ts#prepareContactImport": "0 -> 429"
         }
-      },
-      {
-        "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
-        "files": {
-          "src/db/people/diver-merge.ts#mergeDiverRecords": "0 -> 301"
-        }
       }
     ],
-    "src/db/people/diver-merge.ts#mergeDiverRecords": 301,
     "src/db/seed/dive-sites.ts#seedDiveSites": 440,
     "src/db/seed/history.ts#seedHistory": 631,
     "src/db/seed/more-trips.ts#seedMoreTrips": 607,

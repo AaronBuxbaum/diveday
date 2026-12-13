@@ -32,12 +32,12 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  DIVER_HISTORY_TABLES,
   DIVER_MERGE_COUNT_GROUPS,
   getDiverMergePreview,
   listDiverMergeCandidates,
   mergeDiverRecords,
 } from "./diver-merge";
+import { DIVER_HISTORY_TABLES } from "./diver-merge-repoint";
 import { survivingPersonNames } from "./people";
 
 async function mergeFixtures() {
