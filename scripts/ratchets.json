@@ -217,14 +217,6 @@
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "booking_checkouts exports renamed to say their purpose; the longer names re-wrap lines",
-        "files": {
-          "src/db/export/index.ts": "1633 -> 1634",
-          "src/db/export/tables.ts": "951 -> 954",
-          "src/features/reports/reporting/store.ts": "1498 -> 1501"
-        }
-      },
-      {
         "why": "activity_events export renamed activityEventsAllAudiences; the longer name re-wraps lines",
         "files": {
           "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "1103 -> 1115",
@@ -402,7 +394,6 @@
     "src/db/export/index.test.ts": 938,
     "src/db/export/index.ts": 1641,
     "src/db/export/shared-files.ts": 2052,
-    "src/db/export/shop-files.ts": 2822,
     "src/db/export/tables.ts": 957,
     "src/db/gear/rental-fit.test.ts": 1250,
     "src/db/messages/notifications.test.ts": 1867,
