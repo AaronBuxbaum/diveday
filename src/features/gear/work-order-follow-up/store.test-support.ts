@@ -5,7 +5,7 @@ import {
   recordWorkOrder,
   setWorkOrderStatus,
 } from "@/features/gear/work-orders";
-import { createDiver } from "@/features/people/divers/store";
+import { createDiver } from "@/features/people/divers";
 import type {
   CreateInvoiceRequest,
   CreateInvoiceResult,
