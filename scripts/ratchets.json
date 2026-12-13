@@ -409,7 +409,6 @@
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/no-show.test.ts": 1167,
     "src/features/boarding/offline/store.test.ts": 994,
-    "src/features/boarding/ready.ts": 1046,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
