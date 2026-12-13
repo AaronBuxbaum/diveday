@@ -1,6 +1,6 @@
 # Agent efficiency implementation — 2026-10-21
 
-Disposition of the [assessment](../product/archive/assessments/agent-efficiency-20261021.md).
+Disposition of the [assessment](agent-efficiency-20261021.md).
 This describes implemented mechanisms and bounded pilots, not measured improvements in cost or
 landing time. Hosted CI, visual acceptance and comparable task cohorts must supply those outcomes.
 The structural pilot reported six files / 116 tests and typecheck passing; that is local evidence,
@@ -28,7 +28,7 @@ is unknown rather than zero.
 
 The CI evidence producer runs inside CI with its environment; it is not a local replacement for
 fetching a run. Visual capture flags require a real changed-content selector. See the
-[provider contract](provider-contract.md) for state fields and manual host responsibilities.
+[provider contract](../../../agents/provider-contract.md) for state fields and manual host responsibilities.
 
 ## Context and provider findings
 
