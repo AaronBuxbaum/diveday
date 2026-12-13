@@ -230,7 +230,6 @@
           "src/db/messages/notifications.test.ts": "1861 -> 1867",
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
-          "src/db/trips/trips-series.test.ts": "1265 -> 1284",
           "src/db/waivers/waiver-issue.ts": "1416 -> 1436"
         }
       },
@@ -346,7 +345,6 @@
     "src/db/trips/trips-crew.ts": 1161,
     "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.ts": 1553,
-    "src/db/trips/trips-series.test.ts": 1284,
     "src/db/trips/trips-series.ts": 1793,
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
