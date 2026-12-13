@@ -122,6 +122,7 @@ export const RULE_FILES = {
     "timeIdOrder",
     "timeLastOrder",
     "statedPick",
+    "pagedOffset",
     "db-mocks",
     "migrations",
     "migration-graph",

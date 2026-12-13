@@ -393,14 +393,7 @@ function publicReviewFromRow(row: {
   };
 }
 
-async function fetchPublicReviewRows(
-  db: DbExecutor,
-  shopId: string,
-  options: { limit?: number; offset?: number; includeBareRatings?: boolean } = {},
-) {
-  const scope = options.includeBareRatings
-    ? publishedReviewScope(shopId)
-    : publicWrittenReviewScope(shopId);
+function publicReviewRows(db: DbExecutor, shopId: string) {
   return db
     .select({
       id: tripReviews.id,
@@ -420,10 +413,9 @@ async function fetchPublicReviewRows(
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripReviews.tripId))
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     .leftJoin(reviewReplies, liveReplyJoin())
-    .where(scope)
+    .where(publicWrittenReviewScope(shopId))
     .orderBy(...publicReviewOrder())
-    .limit(options.limit ?? Number.MAX_SAFE_INTEGER)
-    .offset(options.offset ?? 0);
+    .$dynamic();
 }
 
 /**
@@ -436,7 +428,7 @@ export async function listPublishedShopReviews(
   shopId: string,
   limit: number = PUBLIC_REVIEW_PAGE_SIZE,
 ): Promise<PublicReview[]> {
-  const rows = await fetchPublicReviewRows(db, shopId, { limit });
+  const rows = await publicReviewRows(db, shopId).limit(limit);
   return rows.flatMap((row) => {
     const review = publicReviewFromRow(row);
     return review ? [review] : [];
@@ -559,12 +551,7 @@ export async function listPublishedShopReviewsPage(
       const [row] = await db.select({ total: count() }).from(tripReviews).where(scope);
       return row?.total ?? 0;
     },
-    fetchRows: async (offset, limit) =>
-      fetchPublicReviewRows(db, shopId, {
-        limit,
-        offset,
-        includeBareRatings: false,
-      }),
+    fetchRows: async (offset, limit) => publicReviewRows(db, shopId).limit(limit).offset(offset),
   });
   return {
     reviews: paged.rows.flatMap((row) => {
