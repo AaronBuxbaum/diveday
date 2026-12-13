@@ -6,12 +6,12 @@ import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/mon
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
+import { getCounterRentalTicket } from "@/features/gear/counter-rental-reads";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
   counterRentalPerson,
   createCounterRental,
-  getCounterRentalTicket,
   linkCounterRentalOrder,
   recordCounterRentalCardSighting,
   releaseCounterRental,

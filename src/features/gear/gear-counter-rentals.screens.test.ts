@@ -30,10 +30,10 @@ import {
   TODAY,
   unit,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { counterRentalWaiverStandings } from "./counter-rental-reads";
 import {
   checkOutCounterRental,
   counterRentalsHeldDuring,
-  counterRentalWaiverStandings,
   createCounterRental,
   linkCounterRentalOrder,
   recordCounterRentalCardSighting,

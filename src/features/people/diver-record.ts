@@ -20,7 +20,7 @@ import { offsetUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { countComputerDives } from "@/features/after-the-dive/computer-dives";
 import { assistsAvailable } from "@/features/ai/assists";
 import { openLostItemsByPerson } from "@/features/day/lost-items";
-import { listOpenCounterRentalsForPerson } from "@/features/gear/gear-counter-rentals";
+import { listOpenCounterRentalsForPerson } from "@/features/gear/counter-rental-reads";
 import { serviceReminderStates } from "@/features/gear/work-order-follow-up";
 import { listCustomerGearItems, listWorkOrdersForPerson } from "@/features/gear/work-orders";
 import { personSentMessages } from "@/features/messages/person-sent-messages";

@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CounterRentalUnit } from "@/features/gear/gear-counter-rentals";
+import type { CounterRentalUnit } from "@/features/gear/counter-rental-reads";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { TankGas, TankGasCorrections } from "./TankGas";
 

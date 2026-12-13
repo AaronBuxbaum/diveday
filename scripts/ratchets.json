@@ -428,7 +428,6 @@
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/crew-and-boats/staffing-week/rules.test.ts": 1125,
     "src/features/crew-and-boats/staffing/store.test.ts": 936,
-    "src/features/gear/gear-counter-rentals.ts": 1117,
     "src/features/gear/work-order-follow-up/store.test.ts": 1174,
     "src/features/gear/work-orders.ts": 1464,
     "src/features/messages/reminders.test.ts": 913,

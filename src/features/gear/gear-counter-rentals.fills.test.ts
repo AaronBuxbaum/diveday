@@ -13,11 +13,11 @@ import {
   unit,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
+import { getCounterRentalTicket } from "./counter-rental-reads";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
   counterRentalHasNitroxFillCard,
-  getCounterRentalTicket,
   returnCounterRental,
 } from "./gear-counter-rentals";
 
