@@ -153,7 +153,7 @@ export function rollCallScrollMargin(isDeparture: boolean): string {
  * printed page break. On a sheet the stripe is drawn as nothing
  * (`.paper-sheet` in globals.css): the row's word carries its state.
  */
-export const ROLL_CALL_ROW_CLASS = "border-l-4 break-inside-avoid";
+export const ROLL_CALL_ROW_CLASS = "border-s-4 break-inside-avoid";
 
 /**
  * The person row's disclosure: the whole name column is the summary, and one

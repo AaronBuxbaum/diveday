@@ -2,7 +2,7 @@ import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
 
 /**
  * The person-row state tones — one vocabulary for the surfaces that render
- * "a person's line wearing its state" as a `border-l-4` left rule plus a
+ * "a person's line wearing its state" as a `border-s-4` left rule plus a
  * tinted fill. Two surfaces speak it, and they are the *boat's*: the
  * manifest's roll call (`trips/[id]/manifest/_components/`) and the offline
  * boat-mode manifest (`src/features/boarding/offline-manifest/OfflineManifestView.tsx`). They are read

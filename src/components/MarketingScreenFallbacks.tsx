@@ -221,7 +221,7 @@ export function CaptainRollCallFallback({
               return (
                 <div
                   key={name}
-                  className={`marketing-roll-call-row border-l-4 ${
+                  className={`marketing-roll-call-row border-s-4 ${
                     isAboard ? ROLL_CALL_ROW_TONE.boarded : ROLL_CALL_ROW_TONE.awaiting
                   }`}
                 >

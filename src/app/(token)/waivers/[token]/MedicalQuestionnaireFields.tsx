@@ -68,7 +68,7 @@ function RadioQuestion({
        * pretty wrap reaches paragraphs, not a legend, and a prompt ended
        * "…within the past 12 / months." (K-534): line breaks only, never words.
        */}
-      <legend className="float-left mb-2 w-full p-0 text-base font-medium text-pretty">
+      <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
         {question.prompt}
       </legend>
       {/* `size="md"`: the diver reads this form at 16px, the answers too. */}

@@ -84,7 +84,7 @@ export default function ManifestLoading() {
             {[0, 1, 2, 3, 4, 5, 6].map((i) => (
               <li
                 key={i}
-                className={`flex h-19 items-center gap-3 border-l-4 ${ROLL_CALL_ROW_TONE.awaiting} ps-4 pe-3`}
+                className={`flex h-19 items-center gap-3 border-s-4 ${ROLL_CALL_ROW_TONE.awaiting} ps-4 pe-3`}
               >
                 <Bone shape="control" className="size-8 shrink-0" />
                 <Bone className="h-4 w-40 max-w-full flex-1" />

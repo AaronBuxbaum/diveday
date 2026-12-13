@@ -1694,15 +1694,7 @@ select:not([multiple]):not([size]):dir(rtl) {
  * word carries its state. The one exception is critical safety information
  * (`data-print-critical`, below), which is drawn as an outline instead.
  */
-.paper-sheet
-  :where(
-    [class*="border-l-2"],
-    [class*="border-l-4"],
-    [class*="border-l-8"],
-    [class*="border-s-2"],
-    [class*="border-s-4"],
-    [class*="border-s-8"]
-  ) {
+.paper-sheet :where([class*="border-s-2"], [class*="border-s-4"], [class*="border-s-8"]) {
   border-inline-start-width: 0;
 }
 

@@ -33,7 +33,7 @@ line.
 2. **A filled background**, even pale grey: a tinted row, a status pill's wash, a "well", a sunken
    panel, a zebra stripe, a table-header fill.
 3. **White on dark**: light text on any dark ground (a reversed band, an inverted badge or avatar).
-4. **A block**: a one-sided or uneven border over a hairline (1px), such as a `border-l-4` row bar or
+4. **A block**: a one-sided or uneven border over a hairline (1px), such as a `border-s-4` row bar or
    a heavy rule. A bar repeated down a list is a strip of solid ink. (A hollow box with the same
    line on all four sides, up to 2px, such as a checkbox or marker ring, is an outline and fine.)
 5. **A shadow or ring**: `shadow-*`, `ring-*` (both are `box-shadow`) and text shadows.
