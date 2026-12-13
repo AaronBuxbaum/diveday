@@ -1,6 +1,6 @@
 ---
 name: dependency-maintenance
-description: Upgrade dependencies with compatibility evidence.
+description: Upgrade, add or pin a dependency. Use when a change edits package.json versions.
 ---
 
 # Update a dependency with bounded evidence

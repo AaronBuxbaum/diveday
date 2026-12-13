@@ -27,7 +27,7 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
 - **Ratchets turn one way**: `--write` banks a fall, `--absorb "<why>"` records a rise with its
   reason. `locale` refuses any es-ES value identical to the English; name a deliberate one in
   `DELIBERATELY_IDENTICAL`.
-- **The agent layer is checked** by `scripts/check-agents.mjs`: skill frontmatter, the skill index,
+- **The agent layer is checked** by `scripts/check-agents.mjs`: skill frontmatter, the hooks table,
   every backticked path in `AGENTS.md`, these rules, `docs/agents/`, the local skills, the
   reviewer agents and each feature area and concept `README.md`, hook and allowlist commands, and
   `.mcp.json` launches.

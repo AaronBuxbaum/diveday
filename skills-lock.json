@@ -232,11 +232,6 @@
       "sourceType": "local",
       "skillPath": ".agents/skills/debug/SKILL.md"
     },
-    "ci-triage": {
-      "source": "AaronBuxbaum/diveday",
-      "sourceType": "local",
-      "skillPath": ".agents/skills/ci-triage/SKILL.md"
-    },
     "dependency-maintenance": {
       "source": "AaronBuxbaum/diveday",
       "sourceType": "local",

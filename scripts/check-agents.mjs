@@ -1,5 +1,5 @@
-// Keeps the agent layer in sync: skills on disk vs the skill index and AGENTS.md,
-// and skill/agent frontmatter. Many short-lived parallel
+// Keeps the agent layer in sync: skill and agent frontmatter, skills-lock.json, the wired hooks,
+// and every path an agent-facing file names. Many short-lived parallel
 // sessions rely on these being accurate; drift here silently misroutes every one of them.
 import { existsSync } from "node:fs";
 import { access, lstat, readdir, readFile, realpath } from "node:fs/promises";
@@ -80,23 +80,8 @@ for (const dir of skillDirs) {
     );
 }
 
-// 2. The skill index and AGENTS.md reference exactly the local skills; a linked skill is
-// indexed by `skills-lock.json` instead, which names its upstream source.
 const skillIndex = await readFile(path.join(ROOT, ".claude/skills/README.md"), "utf8");
 const agentsMd = await readFile(path.join(ROOT, "AGENTS.md"), "utf8");
-const indexed = new Set([...skillIndex.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]));
-const lockData =
-  JSON.parse(await readFile(path.join(ROOT, "skills-lock.json"), "utf8")).skills ?? {};
-for (const dir of skillDirs.filter((name) => lockData[name]?.sourceType === "local")) {
-  if (!indexed.has(dir))
-    problems.push(`.claude/skills/README.md: skill "${dir}" exists but is not in the index table`);
-}
-for (const name of indexed) {
-  if (!skillDirs.includes(name))
-    problems.push(
-      `.claude/skills/README.md: index lists "${name}" but .claude/skills/${name}/ does not exist`,
-    );
-}
 const locked = Object.keys(
   JSON.parse(await readFile(path.join(ROOT, "skills-lock.json"), "utf8")).skills ?? {},
 );

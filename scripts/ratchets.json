@@ -23,7 +23,7 @@
       "CLAUDE.md": 62,
       "AGENTS.md": 1027,
       ".claude/rules/*.md (without paths: frontmatter)": 0,
-      ".claude/skills/*/SKILL.md (description lines)": 793,
+      ".claude/skills/*/SKILL.md (description lines)": 785,
       ".claude/agents/*.md (description lines)": 156
     },
     "raises": [
