@@ -11,7 +11,7 @@ import {
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { getTripWithBooked } from "@/db/trips/trips-record";
+import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";

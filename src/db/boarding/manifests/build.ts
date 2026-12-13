@@ -18,7 +18,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips/trips-crew-clashes";
 import { getTripRoster } from "@/db/trips/trips-manifest";
-import { getTripWithBooked } from "@/db/trips/trips-record";
+import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import {
   type BuddyTeammate,
   boardedBefore,

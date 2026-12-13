@@ -14,7 +14,7 @@ import { tripHasFinalHome } from "@/db/trips/trip-editability";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { setTripStatus } from "@/db/trips/trips-record";
+import { setTripStatus } from "@/db/trips/trips-record-status";
 import { nowDate } from "@/lib/time/clock";
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { hasSailed } from "@/lib/trips/trips";

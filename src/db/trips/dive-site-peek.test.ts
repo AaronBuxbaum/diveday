@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
-import { getTripDiveSitesPeek } from "./trips-record";
+import { getTripDiveSitesPeek } from "./trips-record-reads";
 
 const ctx = fileScopedShopContext();
 

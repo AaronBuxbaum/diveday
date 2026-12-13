@@ -8,7 +8,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripDetailsAreEditable } from "./trip-editability";
 import { createTrip, deleteTrip, editTripSection, listStaff, moveTrip } from "./trips";
-import { editTripConditions, setTripParticipantTerms } from "./trips-record";
+import { editTripConditions, setTripParticipantTerms } from "./trips-record-status";
 
 const ctx = fileScopedShopContext();
 const HOUR = 3_600_000;

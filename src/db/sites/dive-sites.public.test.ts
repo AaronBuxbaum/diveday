@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
-import { getTripWithBooked } from "@/db/trips/trips-record";
+import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   countGlobalDiveSiteTemplates,

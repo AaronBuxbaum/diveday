@@ -10,7 +10,7 @@
  * | --- | --- |
  * | `./trips-create.ts` | materializing a departure — dives, meeting windows, readiness requirements |
  * | `./trips-series.ts` | recurring series: create, extend the horizon, apply details across, cancel the run |
- * | `./trips-record.ts` | one departure's own record: read it, edit details/dives/conditions/status |
+ * | `./trips-record.ts`, `./trips-record-reads.ts`, `./trips-record-status.ts` | one departure's own record: read it, edit details/dives/conditions/status |
  * | `./trips-schedule.ts` | the schedule builder's move / copy / remove and their refusals |
  * | `./trips-live.ts` | `notRehearsal(trips)`, the where-clause every outward read carries |
  * | `./trips-minimum.ts` | the minimum-head-count sweep: cancel what did not fill by its own deadline |
@@ -102,10 +102,13 @@ export {
   upcomingScheduleStats,
 } from "./trips-queries";
 export {
-  bookedDiverLanguages,
   editTrip,
-  editTripConditions,
   editTripSection,
+  type TripPatch,
+  type UpdateTripOutcome,
+} from "./trips-record";
+export {
+  bookedDiverLanguages,
   getShopTripTitle,
   getTripDiveSitesPeek,
   getTripMeetingPointFields,
@@ -115,15 +118,12 @@ export {
   listTripScheduleDays,
   offlineSyncTripsBelongToShop,
   type PublicCrewMember,
-  setTripParticipantTerms,
-  setTripStatus,
-  type TripPatch,
   type TripSitePeek,
   tripCrewSpokenLanguages,
   tripExistsForShop,
   tripPublicCrew,
-  type UpdateTripOutcome,
-} from "./trips-record";
+} from "./trips-record-reads";
+export { editTripConditions, setTripParticipantTerms, setTripStatus } from "./trips-record-status";
 export {
   copyWeekFromYearBefore,
   countRollCallEvidence,
