@@ -369,7 +369,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/manifest/page.composition.test.ts": 6,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/page.emergency-reference.test.ts": 3,
     "src/app/shop/[shopSlug]/trips/[id]/page.composition.test.ts": 3,
-    "src/app/shop/[shopSlug]/trips/[id]/payment-marks-actions.test.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/prep/_components/RentalTicketSheet.composition.test.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/seats-on-sale.test.ts": 1,
     "src/app/tap-highlight.test.ts": 1,
