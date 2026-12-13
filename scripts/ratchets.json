@@ -219,7 +219,6 @@
         "why": "activity_events export renamed activityEventsAllAudiences; the longer name re-wraps lines",
         "files": {
           "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "1103 -> 1115",
-          "src/db/boarding/participant-types.test.ts": "1191 -> 1196",
           "src/db/people/diver-merge.test.ts": "1154 -> 1158",
           "src/features/boarding/no-show.test.ts": "1150 -> 1159",
           "src/features/people/divers/store.test.ts": "2761 -> 2767"
@@ -229,7 +228,6 @@
         "why": "roll_call_events export renamed rollCallEventsBothSubjects and the seat/crew mark views added; the longer name re-wraps lines",
         "files": {
           "src/features/boarding/no-show.test.ts": "1159 -> 1167",
-          "src/features/records/anonymize.test.ts": "1542 -> 1547",
           "src/features/records/import/store.test.ts": "1075 -> 1083"
         }
       },
@@ -261,7 +259,6 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-queries.test.ts": "1176 -> 1194",
           "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.test.ts": "1096 -> 1100",
@@ -356,7 +353,6 @@
     "src/db/boarding/buddy-teams.test.ts": 990,
     "src/db/boarding/buddy-teams.ts": 1294,
     "src/db/boarding/manifests.test.ts": 3593,
-    "src/db/boarding/participant-types.test.ts": 1205,
     "src/db/boarding/readiness.test.ts": 1322,
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
@@ -377,7 +373,6 @@
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
     "src/db/safety/fly-safe-correction.ts": 1162,
-    "src/db/safety/incident-reports.test.ts": 969,
     "src/db/safety/incident-reports.ts": 1614,
     "src/db/schema/payments.ts": 1509,
     "src/db/shop-setup/shops.ts": 932,
@@ -388,7 +383,6 @@
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.test.ts": 1436,
     "src/db/trips/trips-crew.ts": 1161,
-    "src/db/trips/trips-queries.test.ts": 1194,
     "src/db/trips/trips-queries.ts": 1614,
     "src/db/trips/trips-record.test.ts": 902,
     "src/db/trips/trips-record.ts": 1553,
@@ -409,7 +403,6 @@
     "src/features/messages/reminders.test.ts": 913,
     "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/features/records/anonymize.test.ts": 1556,
     "src/features/records/import/store.test.ts": 1088,
     "src/features/records/retention/store.test.ts": 1020,
     "src/features/reports/reporting/store.ts": 1545,
