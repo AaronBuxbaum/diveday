@@ -37,7 +37,7 @@ describe("the refusals that land on Today", () => {
   }
 });
 
-const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key: StaffMessageKey }>> = {
+const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key?: StaffMessageKey }>> = {
   "not-authorized": TRIP_NOTICE_KEYS,
   "dispute-not-authorized": ORDER_DETAIL_NOTICES,
   "refund-not-authorized": BLOWOUT_NOTICES,
@@ -52,7 +52,7 @@ describe("the refusals that name a landing", () => {
       for (const code of LANDED_REFUSAL_NOTICES) {
         const entry = LANDED_ON[code][code];
         expect([code, entry === undefined]).toEqual([code, false]);
-        const words = entry ? t(entry.key) : "";
+        const words = entry?.key ? t(entry.key) : "";
         expect([code, locale, words.length > 10, words === entry?.key]).toEqual([
           code,
           locale,
