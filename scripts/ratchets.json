@@ -333,6 +333,17 @@
   },
   "source-reading-tests": {
     "//": "Tests under src that read a product source file as text, with how many reads each. Written by `node scripts/check-source-reading-tests.mjs --write`. A file may only leave the list or read less — see scripts/check-source-reading-tests.mjs.",
+    "//absorbed": [
+      {
+        "why": "detection widened to reader helpers found under src/test, imported by alias or relative path",
+        "files": {
+          "src/db/records/erasure-coverage.test.ts": "0 -> 1",
+          "src/test/cross-shop/cross-shop.test.ts": "0 -> 1",
+          "src/test/route-source.test.ts": "1 -> 8",
+          "src/test/stylesheet.test.ts": "0 -> 1"
+        }
+      }
+    ],
     "src/app/_components/walk-still-css.test.ts": 1,
     "src/app/_fonts/fonts.test.ts": 3,
     "src/app/_og/card.test.tsx": 4,
@@ -409,6 +420,7 @@
     "src/db/platform/lock-bounds.test.ts": 1,
     "src/db/platform/search-indexes.test.ts": 5,
     "src/db/platform/shop-by-slug-cache.test.ts": 2,
+    "src/db/records/erasure-coverage.test.ts": 1,
     "src/features/money/invoice-door.test.ts": 1,
     "src/features/platform/cron-auth.test.ts": 1,
     "src/features/records/retention/store.windows.test.ts": 1,
@@ -436,10 +448,12 @@
     "src/lib/public-site/embed-loader.test.ts": 1,
     "src/lib/public-site/marketing.test.ts": 1,
     "src/lib/shop-setup/brand.test.ts": 1,
+    "src/test/cross-shop/cross-shop.test.ts": 1,
     "src/test/next-config.test.ts": 1,
     "src/test/projects.test.ts": 3,
     "src/test/relocated-test-origins.test.ts": 1,
-    "src/test/route-source.test.ts": 1
+    "src/test/route-source.test.ts": 8,
+    "src/test/stylesheet.test.ts": 1
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
