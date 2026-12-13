@@ -225,6 +225,7 @@
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
           "src/db/bookings/booking-capabilities.ts": "1453 -> 1459",
+          "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
           "src/db/bookings/interest-offers.ts": "1123 -> 1127",
           "src/db/messages/notifications.test.ts": "1861 -> 1867",
           "src/db/platform/operations.ts": "1126 -> 1143",
@@ -238,6 +239,7 @@
       {
         "why": "the trips table export became tripsWithDeleted (the live_trips view took the old name) and the shared trip SQL helpers take the trip source; Biome re-wrapped lines around the longer name",
         "files": {
+          "src/db/bookings/interest-offers.optout.test.ts": "905 -> 912",
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
@@ -327,6 +329,7 @@
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
     "src/db/bookings/bookings.test.ts": 3550,
+    "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 1129,
     "src/db/bookings/interests.ts": 1223,
     "src/db/certifications/self-declared-cards.test.ts": 1889,
