@@ -950,7 +950,7 @@ export async function mergeDiverRecords(input: {
       await forgetTrainingPlanPeople(tx, input.shopId, [source.id]);
       const mergedAt = nowDate();
       // A photo on the removed record cannot silently become the survivor's.
-      await retireMergedPhoto(tx, input.shopId, source);
+      await retireMergedPhoto(tx, input.shopId, source.id, source.diverPhotoPath);
       const mergedSpokenLanguages = [
         ...new Set([...survivor.spokenLanguages, ...source.spokenLanguages]),
       ];

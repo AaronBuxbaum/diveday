@@ -77,23 +77,21 @@ export function mergePurposes(merge: "follows" | "refuse") {
 export async function retireMergedPhoto(
   tx: DbExecutor,
   shopId: string,
-  source: { id: string; diverPhotoPath: string | null },
+  personId: string,
+  url: string | null,
 ) {
-  if (source.diverPhotoPath) {
+  if (url) {
     await tx
       .update(privatePersonPhotoUploads)
       .set({ state: "retired" })
       .where(
-        and(
-          eq(privatePersonPhotoUploads.shopId, shopId),
-          eq(privatePersonPhotoUploads.url, source.diverPhotoPath),
-        ),
+        and(eq(privatePersonPhotoUploads.shopId, shopId), eq(privatePersonPhotoUploads.url, url)),
       );
     await queueMediaDeletion(tx, {
       shopId,
-      personId: source.id,
+      personId,
       kind: "staff_profile",
-      url: source.diverPhotoPath,
+      url,
       purgeVersions: true,
     });
   }
@@ -102,20 +100,20 @@ export async function retireMergedPhoto(
 export async function makeRoomForSingletons(
   tx: DbExecutor,
   shopId: string,
-  sourceId: string,
-  survivorId: string,
+  fromPersonId: string,
+  toPersonId: string,
   sourceSizesChosen: boolean,
 ) {
   for (const tableName of SINGLETON_PER_PERSON_TABLES) {
     const singleton = { table: tableName, column: "person_id" };
-    const survivorHasOne = await hasPersonRow(tx, singleton, shopId, survivorId);
+    const survivorHasOne = await hasPersonRow(tx, singleton, shopId, toPersonId);
     if (!survivorHasOne) continue;
     const sourceWins =
       tableName === "rental_fit_profiles" &&
       sourceSizesChosen &&
-      (await hasPersonRow(tx, singleton, shopId, sourceId));
+      (await hasPersonRow(tx, singleton, shopId, fromPersonId));
     await tx.execute(
-      sql`delete from ${sql.raw(quotedTable(tableName))} where "shop_id" = ${shopId} and "person_id" = ${sourceWins ? survivorId : sourceId}`,
+      sql`delete from ${sql.raw(quotedTable(tableName))} where "shop_id" = ${shopId} and "person_id" = ${sourceWins ? toPersonId : fromPersonId}`,
     );
   }
 }
@@ -123,11 +121,11 @@ export async function makeRoomForSingletons(
 export async function mergeInterests(
   tx: DbExecutor,
   shopId: string,
-  sourceId: string,
-  survivorId: string,
+  fromPersonId: string,
+  toPersonId: string,
 ) {
   await tx.execute(
-    sql`delete from "interests" where "shop_id" = ${shopId} and "person_id" = ${sourceId} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${survivorId} and "scope" = 'departure')`,
+    sql`delete from "interests" where "shop_id" = ${shopId} and "person_id" = ${fromPersonId} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${toPersonId} and "scope" = 'departure')`,
   );
   // The last-minute list is one interest per person: the source's goes. Before
   // it does, what it carries moves to the kept record's interest. Both
@@ -136,8 +134,8 @@ export async function mergeInterests(
   // the source's `unsubscribed` close unless it is unsubscribed already. The
   // links already mailed, and the offer rows the list made, point at the
   // kept interest, so an old link still unsubscribes and still stops them.
-  const survivorList = sql`(select "id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${survivorId} and "scope" = 'anytime')`;
-  const sourceList = sql`(select "id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${sourceId} and "scope" = 'anytime')`;
+  const survivorList = sql`(select "id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${toPersonId} and "scope" = 'anytime')`;
+  const sourceList = sql`(select "id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${fromPersonId} and "scope" = 'anytime')`;
   await tx.execute(
     sql`update "interests" as kept set "closed_at" = gone."closed_at", "closed_as" = 'unsubscribed' from "interests" as gone where kept."id" = ${survivorList} and gone."id" = ${sourceList} and gone."closed_as" = 'unsubscribed' and kept."closed_as" is distinct from 'unsubscribed'`,
   );
@@ -148,15 +146,19 @@ export async function mergeInterests(
     sql`update "interests" set "parent_interest_id" = ${survivorList} where "shop_id" = ${shopId} and "parent_interest_id" = ${sourceList} and exists ${survivorList}`,
   );
   await tx.execute(
-    sql`delete from "interests" where "shop_id" = ${shopId} and "person_id" = ${sourceId} and "scope" = 'anytime' and exists (select 1 from "interests" where "shop_id" = ${shopId} and "person_id" = ${survivorId} and "scope" = 'anytime')`,
+    sql`delete from "interests" where "shop_id" = ${shopId} and "person_id" = ${fromPersonId} and "scope" = 'anytime' and exists (select 1 from "interests" where "shop_id" = ${shopId} and "person_id" = ${toPersonId} and "scope" = 'anytime')`,
   );
 }
 
-export async function revokeTransferredSeatLinks(tx: DbExecutor, shopId: string, sourceId: string) {
+export async function revokeTransferredSeatLinks(
+  tx: DbExecutor,
+  shopId: string,
+  fromPersonId: string,
+) {
   const transferredBookings = await tx
     .select({ id: bookings.id })
     .from(bookings)
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, sourceId)));
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, fromPersonId)));
   if (transferredBookings.length > 0) {
     const transferredAt = nowDate();
     await tx
@@ -178,8 +180,8 @@ export async function revokeTransferredSeatLinks(tx: DbExecutor, shopId: string,
 export async function repointDiverHistory(
   tx: DbExecutor,
   shopId: string,
-  sourceId: string,
-  survivorId: string,
+  fromPersonId: string,
+  toPersonId: string,
   seatsLeftBehind: readonly string[],
 ) {
   for (const tableName of DIVER_HISTORY_TABLES) {
@@ -214,7 +216,7 @@ export async function repointDiverHistory(
     const followsOnly =
       tableName === "capabilities" ? sql` and "purpose" in (${mergePurposes("follows")})` : sql``;
     await tx.execute(
-      sql`update ${sql.raw(quotedTable(tableName))} set "person_id" = ${survivorId}${systemArchive}${assignmentGeneration} where "shop_id" = ${shopId} and "person_id" = ${sourceId}${leftBehind}${followsOnly}`,
+      sql`update ${sql.raw(quotedTable(tableName))} set "person_id" = ${toPersonId}${systemArchive}${assignmentGeneration} where "shop_id" = ${shopId} and "person_id" = ${fromPersonId}${leftBehind}${followsOnly}`,
     );
   }
 }
