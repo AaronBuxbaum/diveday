@@ -249,3 +249,15 @@ Refuses a `.offset(…)` anywhere in production `src` that is not written inside
 ## settingsPane
 
 Refuses a `<main>` under `src/app/shop/[shopSlug]/settings/` (pages and skeletons, tests excluded) that is anything but `<main className={settingsPaneClass()}>`. Each settings page once spelled its own width and padding, so the column started at a different x and the eyebrow sat at a different height on each, and the back link and title jumped with every click in the rail. One pane class (`settings/_components/settings-pane.ts`) holds the column still; a change to it is a change to every settings page at once. It does not require a page to have a `<main>`. Tests: `scripts/lint-rules/settingsPane.test.mjs`.
+
+## marketingEyebrow
+
+Refuses a string, JSX string or template chunk anywhere in `src` (`.ts` and `.tsx`, tests included) that spells `font-semibold tracking-widest text-primary uppercase`, except in `src/components/ui/typography.ts`, where `MARKETING_EYEBROW_CLASS` is its one spelling. The legal pages once drew their eyebrow at 12px beside twenty others at 14px in eight files, each typing its own copy. It does not read comments. Tests: `scripts/lint-rules/marketingEyebrow.test.mjs`.
+
+## emptyStateActionGap
+
+Refuses an `mt-` class in a string, JSX string or template chunk inside the `action` attribute of an `<EmptyState>` in production `src` `.tsx` (tests excluded). The card already puts its action `mt-4` under the body, so an action that brought its own margin doubled the gap (35px where the card's rhythm is 16px on the schedule builder's empty board). Tests: `scripts/lint-rules/emptyStateActionGap.test.mjs`.
+
+## statusMarkColumn
+
+Refuses a `<span className="shrink-0">` whose first child is a `<StatusMark …>` in production `src` `.tsx` (tests and `src/components/ui/StatusMark.tsx` excluded). That hand-rolled column is what `StatusMarkColumn` names: a block holding one line of the row's text with the mark centred in it, so the row keeps a real baseline. A second hand copy is how the roster's rows ended up with bare marks. Tests: `scripts/lint-rules/statusMarkColumn.test.mjs`.

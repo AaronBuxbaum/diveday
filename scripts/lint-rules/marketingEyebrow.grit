@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $eyebrow where {
+  $eyebrow <: r"(?s).*font-semibold tracking-widest text-primary uppercase.*",
+  register_diagnostic(span=$eyebrow, message="marketingEyebrow: the marketing eyebrow is spelled once, as MARKETING_EYEBROW_CLASS in src/components/ui/typography.ts. A page that types its own copy drifts from the others (the legal pages drew theirs at 12px beside twenty at 14px). Use MARKETING_EYEBROW_CLASS.", severity="error")
+}

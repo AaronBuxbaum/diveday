@@ -733,6 +733,18 @@
       "plugins": ["./scripts/lint-rules/settingsPane.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!src/components/ui/typography.ts"],
+      "plugins": ["./scripts/lint-rules/marketingEyebrow.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/emptyStateActionGap.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/StatusMark.tsx"],
+      "plugins": ["./scripts/lint-rules/statusMarkColumn.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

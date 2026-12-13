@@ -1,0 +1,19 @@
+language js
+
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $card where {
+  $card <: r"(?s)<\s*EmptyState\b.*",
+  $card <: contains JsxAttribute(name=$name, initializer=$action) where {
+    $name <: "action",
+    $action <: contains or {
+      JsStringLiteralExpression(),
+      JsxString(),
+      JsTemplateChunkElement()
+    } as $gap where {
+      $gap <: r"(?s)(?:[\"'`]|.*[\s\"'`])?mt-.*"
+    }
+  },
+  register_diagnostic(span=$gap, message="emptyStateActionGap: the gap above an EmptyState's action is the card's own (mt-4 under the body); an mt- on the action doubles it. Drop the margin from the action and let EmptyState space it.", severity="error")
+}
