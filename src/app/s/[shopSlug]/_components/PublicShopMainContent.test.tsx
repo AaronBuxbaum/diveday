@@ -1,14 +1,47 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { REFUSED_SHOP_SLUG_HEADER } from "@/lib/public-site/embed-routes";
+import { findElements } from "@/test/jsx-inspect";
+import { nextHeadersStub } from "@/test/next-headers";
 import { PublicShopMainContent } from "./PublicShopMainContent";
+
+vi.mock("next/headers", () =>
+  nextHeadersStub({ headers: { [REFUSED_SHOP_SLUG_HEADER]: "blue-mantis" } }),
+);
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/app/actions/demo", () => ({
+  dismissDemoStartsAction: vi.fn(),
+  switchDemoRoleAction: vi.fn(),
+}));
+vi.mock("@/app/actions/set-locale", () => ({ setLocaleAction: vi.fn() }));
+vi.mock("@/app/actions/divers", () => ({ createDiverFromSearchAction: vi.fn() }));
+
+const { default: PublicShopLayout } = await import("../layout");
+const { default: NotFound } = await import("../../../not-found");
 
 afterEach(cleanup);
 
-const SHOP_SEGMENT = path.join(import.meta.dirname, "..");
-const APP = path.join(SHOP_SEGMENT, "..", "..");
+async function unwrapped(element: ReactElement<{ children?: ReactElement }>) {
+  const inner = element.props.children as ReactElement<object>;
+  const framed = (await (inner.type as () => Promise<ReactElement<object>>)()) as ReactElement<object>;
+  return (framed.type as (props: object) => ReactElement)(framed.props);
+}
+
+function idsIn(node: unknown, found: string[] = []): string[] {
+  if (node === null || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    for (const child of node) idsIn(child, found);
+    return found;
+  }
+  if ("props" in node) {
+    const element = node as ReactElement<{ id?: unknown; children?: unknown }>;
+    if (typeof element.props?.id === "string") found.push(element.props.id);
+    idsIn(element.props?.children, found);
+  }
+  return found;
+}
 
 /**
  * **The shop's main region is a column, so a page inside it can fill it.**
@@ -38,11 +71,20 @@ describe("the public shop's main region", () => {
    * composes the same frame for a dead link the edge refused. The region was
    * spelled in each, which is how a fix to one would have missed the other.
    */
-  it("is spelled once, and both frames render it", () => {
-    for (const file of [path.join(SHOP_SEGMENT, "layout.tsx"), path.join(APP, "not-found.tsx")]) {
-      const source = readFileSync(file, "utf8");
-      expect(source, file).toContain("<PublicShopMainContent>");
-      expect(source, file).not.toContain('id="public-shop-main-content"');
+  it("is spelled once, and both frames render it", async () => {
+    const frames = [
+      [
+        "layout",
+        PublicShopLayout({
+          children: <main>page</main>,
+          params: Promise.resolve({ shopSlug: "blue-mantis" }),
+        }),
+      ],
+      ["not-found", await unwrapped(NotFound())],
+    ] as const;
+    for (const [name, frame] of frames) {
+      expect(findElements(frame, PublicShopMainContent), name).toHaveLength(1);
+      expect(idsIn(frame), name).not.toContain("public-shop-main-content");
     }
   });
 });
