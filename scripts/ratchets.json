@@ -451,9 +451,7 @@
     "src/db/schema/payments.ts": 1509,
     "src/db/schema/trips.ts": 983,
     "src/db/seed/booth.ts": 1030,
-    "src/db/seed/history.ts": 1232,
     "src/db/seed/index.ts": 1101,
-    "src/db/seed/more-trips.ts": 1017,
     "src/db/shop-setup/shops.ts": 932,
     "src/db/sites/dive-sites.test.ts": 1154,
     "src/db/sites/dive-sites.ts": 1858,
@@ -519,11 +517,7 @@
     "src/proxy.test.ts": 1068
   },
   "function-length": {
-    "//": "Code lines (blank and comment lines left out) of the top-level functions under src/app, src/components, src/features, src/db, src/lib still over 300, keyed <file>#<name>. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
-    "src/db/seed/dive-sites.ts#seedDiveSites": 440,
-    "src/db/seed/history.ts#seedHistory": 631,
-    "src/db/seed/more-trips.ts#seedMoreTrips": 607,
-    "src/db/seed/trips.ts#seedTrips": 327
+    "//": "Code lines (blank and comment lines left out) of the top-level functions under src/app, src/components, src/features, src/db, src/lib still over 300, keyed <file>#<name>. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs."
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",

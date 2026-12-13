@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /**
  * Buddy teams on today's reef trip (ADR 20260804-buddy-teams): Keiko groups

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { seatMarks } from "@/db/schema";
 import { bookings, people, trips } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
-import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { HOUR_MS } from "@/lib/time/clock";

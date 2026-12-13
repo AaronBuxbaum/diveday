@@ -11,7 +11,7 @@ import { advanceClock } from "@/test/clock";
 import { seededShopContext, unseededTestDb } from "@/test/db";
 import { seedDemo } from ".";
 import { at, DEMO_SHOP_TIMEZONE, withinDeskHours } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 import { seedWaiverEvidence, signedBeforeDeparture } from "./waiver-evidence";
 
 /**

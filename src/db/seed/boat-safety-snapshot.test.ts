@@ -5,7 +5,7 @@ import { boats, departureBoatSafetySnapshots, tripsWithDeleted } from "@/db/sche
 import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/safety/boat-safety";
 import { seededShopContext } from "@/test/db";
 import { dateAt } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /**
  * **The finished dawn boat's departure log has its papers on file**: the demo's one sailed

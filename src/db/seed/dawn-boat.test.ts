@@ -18,7 +18,7 @@ import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seededShopContext } from "@/test/db";
 import { seedDawnBuddyTeams } from "./buddy-teams";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /**
  * **The finished dawn boat reads as a crew that did its job**. Its departure log, "Ready to print

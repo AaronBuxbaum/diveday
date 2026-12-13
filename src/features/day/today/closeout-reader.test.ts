@@ -12,7 +12,7 @@ import {
   tripAssignments,
   tripsWithDeleted as tripsTable,
 } from "@/db/schema";
-import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trip-defs";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/recap-photos.store";

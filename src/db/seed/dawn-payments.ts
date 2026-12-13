@@ -13,7 +13,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
-import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
+import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
 /** Most divers on the first-light boat paid the desk before they sailed. */
 export async function seedDawnPayments(
