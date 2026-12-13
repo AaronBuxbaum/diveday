@@ -24,6 +24,10 @@ describe("sourceReads", () => {
     ],
     ["a raw import of a module", 'import source from "./RentOutPanel.tsx?raw";'],
     [
+      "a read of each file the repository's walker hands back",
+      'import { sourceFiles } from "../../scripts/source-tree.mjs";\nfor (const file of sourceFiles("src/components")) seen.push(readFileSync(file, "utf8"));',
+    ],
+    [
       "a renamed read",
       'import { readFileSync as load } from "node:fs";\nconst source = load(join(import.meta.dirname, "page.tsx"), "utf8");',
     ],

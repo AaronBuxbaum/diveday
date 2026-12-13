@@ -66,9 +66,11 @@ function moduleId(specifier, file) {
     : resolved;
 }
 
+const SOURCE_WALKER = /from\s+["'][^"']*scripts\/source-tree(?:\.mjs)?["']/;
+
 export function sourceReads(source, { helpers = new Set(), file } = {}) {
   const code = withoutComments(source);
-  const mentionsCode = CODE_FILE.test(code.replace(IMPORT_FROM, ""));
+  const mentionsCode = CODE_FILE.test(code.replace(IMPORT_FROM, "")) || SOURCE_WALKER.test(code);
   const fileRead = new RegExp(`\\b(?:${fsReaderNames(code).join("|")})\\s*\\(`, "g");
   let reads = 0;
   for (const match of code.matchAll(fileRead)) {
