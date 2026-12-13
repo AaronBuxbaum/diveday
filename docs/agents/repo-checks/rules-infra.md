@@ -1,6 +1,6 @@
 # The infra rules
 
-For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themselves are in `.claude/rules/infra.md`. This is their longer form as it stood on 2026-10-12, when the rule file was cut under 500 words.
+For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themselves are in `.claude/rules/infra.md`. This is the reasoning and the incidents behind them.
 
 
 - **Environment variables — adding one, or asking who supplies one**: one registry,

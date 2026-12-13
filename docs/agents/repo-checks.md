@@ -91,7 +91,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 
 ## The path-scoped rules, in full
 
-Each `.claude/rules/<area>.md` is a short list of rules, each naming the guard or hook that enforces it and pointing here. What those files used to carry in full (the reasoning, the incidents, and the longer route-map entries) is kept below as it stood on 2026-10-07, one section per area, so a session that needs the *why* finds it without every session paying for it.
+Each `.claude/rules/<area>.md` is a short list of rules, each naming the guard or hook that enforces it and pointing here. What those files used to carry in full (the reasoning, the incidents, and the longer route-map entries) is kept below, one page per area, so a session that needs the *why* finds it without every session paying for it; a section whose guard or lint rule already says the reason and the fix in its refusal is deleted, because the refusal reaches the session that needs it.
 
 - [The surfaces rules](repo-checks/rules-surfaces.md)
 - [The db rules](repo-checks/rules-db.md)
