@@ -156,7 +156,7 @@ async function arrivalTrail(db: Awaited<ReturnType<typeof context>>["db"], booki
 /**
  * A solo-instructor Discover Scuba session on a hull with room to spare, so the
  * only limit that can ever refuse a seat here is the 2:1 intro ratio. Far out
- * on the calendar for the reason `src/db/bookings/bookings.test.ts` gives its twin: it
+ * on the calendar for the reason `src/db/bookings/bookings.restore.test.ts` gives its twin: it
  * must not land among the seeded board the other tests read.
  */
 const INTRO_SESSION_OFFSET_MS = 180 * 24 * 60 * 60 * 1000;

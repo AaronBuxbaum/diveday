@@ -321,7 +321,6 @@
     "src/db/boarding/buddy-teams.ts": 1294,
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
-    "src/db/bookings/bookings.test.ts": 3550,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 1129,
     "src/db/bookings/interests.ts": 1223,
