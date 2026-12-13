@@ -219,7 +219,7 @@ test("sitemap.xml lists the marketing pages, excludes the demo shop, and never l
  * (measured 2026-09-12). It is here because the promise — a negative answer is
  * never pinned to a URL that later becomes real — is DiveDay's rather than the
  * framework's, and this is the only assertion in the repository that reads it
- * off the wire. `src/proxy.test.ts` is what goes red if the stamp is removed.
+ * off the wire. `src/proxy.public-namespace.test.ts` is what goes red if the stamp is removed.
  */
 test("an unknown URL under /s/** answers 404, not 200 with the not-found page", {
   tag: READ_ONLY,

@@ -26,7 +26,7 @@ Today, notifications, offline manifests, auth). What they do not say:
   `src/lib/boarding/offline-manifests.ts` (ADR 20260726-shopwide-offline-manifest-priming); the
   device store is `src/features/boarding/offline/`, its screens `src/features/boarding/offline-manifest/`.
 - **Course depth** is a marker (`{depth18}`) resolved by the shop's unit; a broken marker is
-  refused at save (ADR 20260814-course-depth-markers) (held: src/lib/training/courses.test.ts).
+  refused at save (ADR 20260814-course-depth-markers) (held: src/lib/training/courses.test.ts, src/app/shop/[shopSlug]/courses/[slug]/edit/actions.test.ts).
 - **`src/proxy.ts` is convenience, not the auth boundary.**
 - **Optional features**: `src/lib/shop-setup/shop-features.ts` (the switches) and
   `src/lib/shop-setup/feature-coverage.ts` (every destination and `shops` boolean, a switch or a written
