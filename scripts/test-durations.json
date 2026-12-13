@@ -482,7 +482,7 @@
   "src/app/s/[shopSlug]/_components/OurYear.test.tsx": 862,
   "src/app/s/[shopSlug]/_components/PromotedDateAsk.test.ts": 1455,
   "src/app/s/[shopSlug]/_components/PublicShopMainContent.test.tsx": 292,
-  "src/app/s/[shopSlug]/_components/PublicShopShell.staff-bar.test.ts": 59,
+  "src/app/s/[shopSlug]/_components/PublicStaffPreviewBar.ring.test.tsx": 59,
   "src/app/s/[shopSlug]/_components/PublicStaffPreviewBar.test.tsx": 458,
   "src/app/s/[shopSlug]/_components/SafetyRecord.test.tsx": 804,
   "src/app/s/[shopSlug]/_components/ScheduleFilters.test.tsx": 325,
