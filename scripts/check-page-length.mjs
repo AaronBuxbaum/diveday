@@ -21,9 +21,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  *
  * ### A plain refusal
  *
- * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as does
- * any staff page that is not a `staffPage` declaration. A half marked `plain` reads no section of
- * `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
+ * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as do
+ * any staff page that is not a `staffPage` declaration and any function over its limit. A half
+ * marked `plain` reads no section of `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -34,11 +34,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * found the weight had gone into `_components/*.tsx` and `actions.ts`, where the first half of
  * this guard cannot see it — `PrepBody` was one 1,322-line render function, `RosterRow` 1,142,
  * `OfflineManifestView` 1,083, each a safety surface an agent could not read whole. So the same
- * ratchet also counts every top-level function under {@link FUNCTION_ROOTS} (tests excluded)
- * and banks the ones over {@link FUNCTION_LINE_LIMIT} in the `function-length` section, keyed
- * `<file>#<name>`. Same mechanics: a new one over the limit fails, a banked one may only shrink,
- * a shrink is banked with `--write`, and `--absorb "<why>"` records a rise from a merge — all
- * through this file, which runs every half (`main(["functions"])` runs the second alone).
+ * guard also measures every top-level function under {@link FUNCTION_ROOTS} (tests excluded),
+ * keyed `<file>#<name>`, and refuses one over {@link FUNCTION_LINE_LIMIT}
+ * (`main(["functions"])` runs that half alone).
  *
  * A function is measured off the formatter's layout rather than a parse: TypeScript 7 no longer
  * exports a parser to JavaScript (see `scripts/check-db-concurrency.mjs`'s header), and Biome
@@ -449,9 +447,7 @@ const HALVES = {
     limit: FUNCTION_LINE_LIMIT,
     measure: measureFunctionsInRoots,
     compare: compareFunctionLengths,
-    note: `Code lines (blank and comment lines left out) of the top-level functions under ${FUNCTION_ROOTS.join(", ")} still over ${FUNCTION_LINE_LIMIT}, keyed <file>#<name>. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal:
-      'A function only gets shorter — split it along its sections (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
+    plain: true,
     noun: "functions",
     unit: "code lines",
   },
