@@ -1,8 +1,25 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hasSailed } from "@/lib/trips/trips";
+import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn() };
+});
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+
+const { getDb } = await import("@/db/client");
+const { requireStaffSession } = await import("@/features/accounts/session");
+
+const SHOP_SLUG = "blue mantis";
+const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 
 const NOW = new Date("2026-08-27T18:00:00.000Z");
 
@@ -26,20 +43,24 @@ describe("counterQueuePath", () => {
 });
 
 describe("the counter's redirects", () => {
-  /**
-   * The pin the composition rests on: **every** notice redirect on this
-   * surface goes through `counterQueuePath`, so none of them can quietly build
-   * a path of its own and land a refusal on some other page. Counted against
-   * the actions in the file rather than a literal, so a new door is held to it
-   * the day it is added.
-   */
-  it("build every back-path through counterQueuePath", () => {
-    const source = readFileSync(path.join(import.meta.dirname, "actions.ts"), "utf8");
-    const actions = [...source.matchAll(/^export const \w+ = define(?:Action|Answer)\(/gm)];
-    const backAssignments = [...source.matchAll(/const back = (.+);/g)].map(([, value]) => value);
-    expect(backAssignments.length).toBe(actions.length);
-    for (const assignment of backAssignments) {
-      expect(assignment).toBe("counterQueuePath(ctx.shopSlug, tripId)");
-    }
+  it("build every back-path through counterQueuePath", async () => {
+    const actions = await import("./actions");
+    vi.mocked(getDb).mockResolvedValue(unreachableDb("an empty form lands before any read"));
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: "shop-1", shopSlug: SHOP_SLUG, personId: "person-1" }),
+    );
+    const landings = await Promise.all(
+      Object.entries(actions).map(async ([name, action]) => [
+        name,
+        await redirectedTo(() =>
+          (action as (tripId: string, form: FormData) => Promise<unknown>)(TRIP_ID, new FormData()),
+        ),
+      ]),
+    );
+    expect(landings.length).toBeGreaterThan(5);
+    const back = `${counterQueuePath(SHOP_SLUG, TRIP_ID)}?notice=invalid`;
+    expect(Object.fromEntries(landings)).toEqual(
+      Object.fromEntries(landings.map(([name]) => [name, back])),
+    );
   });
 });

@@ -1,7 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { staffSession } from "@/test/staff-session";
+import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
  * **Every door on the counter takes a session first, and something notices if
@@ -64,29 +63,25 @@ describe("who may run each action at the counter", () => {
     "offerAnotherDayAction",
   ];
 
-  /** Every export, filed by the gate its declaration names, or `HAND_WRITTEN`. */
-  function exportedGates(): Map<string, string> {
-    const source = readFileSync(
-      new URL("./actions.ts", import.meta.url).pathname.replace(/%5B/g, "[").replace(/%5D/g, "]"),
-      "utf8",
+  it("files every exported action under the gate its declaration names", async () => {
+    const actions = await import("./actions");
+    expect(Object.keys(actions).sort()).toEqual([...STAFF].sort());
+    vi.mocked(getDb).mockResolvedValue(unreachableDb("the staff gate asks the database nothing"));
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({ shopId: "shop-1", shopSlug: SHOP_SLUG, personId: "person-1" }),
     );
-    const gates = new Map<string, string>();
-    for (const match of source.matchAll(/^export (?:async function|const) (\w+)/gm)) {
-      const name = match[1];
-      if (!name || match.index === undefined) continue;
-      const head = source.slice(match.index, source.indexOf("\n  run:", match.index));
-      gates.set(
-        name,
-        /= define(?:Action|Answer)\(\{\n {2}gate: "staff",/.test(head) ? "STAFF" : "HAND_WRITTEN",
+    for (const [name, action] of Object.entries(actions)) {
+      const to = await redirectedTo(() =>
+        (action as (tripId: string, form: FormData) => Promise<unknown>)(
+          FOCUS_TRIP_ID,
+          new FormData(),
+        ),
       );
+      expect([name, to]).toEqual([
+        name,
+        `/shop/${SHOP_SLUG}/trips/${FOCUS_TRIP_ID}?notice=invalid`,
+      ]);
     }
-    return gates;
-  }
-
-  it("files every exported action under the gate its declaration names", () => {
-    expect(Object.fromEntries(exportedGates())).toEqual(
-      Object.fromEntries(STAFF.map((name) => [name, "STAFF"])),
-    );
   });
 });
 
