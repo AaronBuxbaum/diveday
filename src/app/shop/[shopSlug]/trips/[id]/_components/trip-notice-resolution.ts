@@ -31,7 +31,7 @@ import { TRIP_UNDO_NOTICES } from "./trip-undo-notices";
  * fallback that any of a dozen actions can emit (those pass an explicit
  * `?form=` so they land home anyway — see `tripNoticeForm`).
  */
-const NOTICE_KEYS: Record<
+export const TRIP_NOTICE_KEYS: Record<
   string,
   {
     form: string;
@@ -782,7 +782,7 @@ const NOTICE_KEYS: Record<
   },
 };
 
-/** Every form name `NOTICE_KEYS` (or an action's `?form=`) may point at. */
+/** Every form name `TRIP_NOTICE_KEYS` (or an action's `?form=`) may point at. */
 const TRIP_FORMS = new Set([
   ...EDIT_TRIP_FORMS,
   ...ROSTER_FORMS,
@@ -856,7 +856,7 @@ export function resolveTripNotice({
   on,
   roster,
 }: TripNoticeInput): FormNotice | undefined {
-  const banner = noticeFromParam(notice, NOTICE_KEYS);
+  const banner = noticeFromParam(notice, TRIP_NOTICE_KEYS);
   if (!banner) return undefined;
   if (banner.named) {
     const diverName = roster?.find(({ booking }) => booking.id === bid)?.person.fullName;

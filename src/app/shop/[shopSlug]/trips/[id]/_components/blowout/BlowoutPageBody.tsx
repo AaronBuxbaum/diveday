@@ -26,7 +26,7 @@ import { nonBoatPickerCopy, nonBoatPickerOptions } from "./non-boat-picker-copy"
 import { RecoveryGroups } from "./RecoveryGroups";
 import { blowoutTitleKey } from "./title";
 
-const NOTICES: Record<string, { tone: "success" | "danger"; key: StaffMessageKey }> = {
+export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: StaffMessageKey }> = {
   called: { tone: "success", key: "blowout.notices.called" },
   resumed: { tone: "success", key: "blowout.notices.resumed" },
   departed: { tone: "danger", key: "blowout.notices.departed" },
@@ -71,7 +71,7 @@ export async function BlowoutPageBody({
     can: { callDay: canCallDay, refund: mayRefund },
   } = page;
   const t = staffTranslator(locale);
-  const banner = noticeFromParam(notice, NOTICES);
+  const banner = noticeFromParam(notice, BLOWOUT_NOTICES);
 
   const header = (
     <ShopPageHeader
