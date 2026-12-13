@@ -7,7 +7,7 @@ import { bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
-import { getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";

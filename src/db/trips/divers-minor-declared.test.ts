@@ -6,7 +6,7 @@ import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schem
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
-import { getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { calledOffColumns } from "@/test/called-off";

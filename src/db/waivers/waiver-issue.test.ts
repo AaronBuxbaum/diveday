@@ -28,7 +28,7 @@ import {
 import { signCourseForm } from "@/db/training/course-forms.test-support";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";

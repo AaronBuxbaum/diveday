@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cards } from "@/db/schema";
-import { createDiver, getDiverProfile } from "@/features/people/divers/store";
+import { getDiverProfile } from "@/features/people/divers/diver-profile";
+import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
