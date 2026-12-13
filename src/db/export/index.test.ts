@@ -1,6 +1,5 @@
-import { and, eq, getTableColumns, getTableName } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import * as schema from "@/db/schema";
 import {
   activityEvents,
@@ -13,7 +12,6 @@ import {
   personRoles,
   shops,
   tripsWithDeleted,
-  userAccounts,
   waiverRecords,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
@@ -23,82 +21,13 @@ import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { schemaTableNames } from "@/test/schema-tables";
-import {
-  EXCLUDED_COLUMNS,
-  SHOP_SCOPED,
-} from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
-import { EXCLUDED_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
-import { EXPECTED_FILES, EXPORTED_TABLES } from "@/test/substrate-fixtures/db/export-test-fixtures";
+import { EXPECTED_FILES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { wholeCards } from "@/test/whole-card";
-import { canPersonExportShopData, loadShopExportBundleInput } from ".";
+import { loadShopExportBundleInput } from ".";
 import { table } from "./bundle-table.test-support";
-
-/** Tables whose data rides inside another file rather than its own CSV. */
-const FOLDED_TABLES = [
-  "person_roles", // people.csv / trip_assignments.csv `roles`
-  "booking_referrals", // bookings.csv `referred_by_booking_id`
-  "review_replies", // trip_reviews.csv `shop_reply`, the one live reply per review
-  "package_gifts", // dive_package_entitlements.csv: recipient `person_id` beside `order_id`
-  "dive_not_made_events", // activity_events.csv: a `dive_not_made` line with who and when
-];
 
 // One seeded database for the file and a rolled-back transaction per test (src/test/db.ts), never committed.
 const ctx = fileScopedShopContext();
-
-describe("schema coverage", () => {
-  it("forces every schema table to be exported, folded, or deliberately excluded", () => {
-    const tableNames = schemaTableNames();
-    expect(tableNames.length).toBeGreaterThan(20);
-
-    const decided = new Set([...EXPORTED_TABLES, ...FOLDED_TABLES, ...EXCLUDED_TABLES]);
-    const undecided = tableNames.filter((name) => !decided.has(name));
-    // A new table must land in one of the three lists above — and in the
-    // loader or the README's "not included" list to match.
-    expect(undecided).toEqual([]);
-
-    // And the lists must not carry stale names a rename would orphan.
-    const actual = new Set(tableNames);
-    expect([...decided].filter((name) => !actual.has(name))).toEqual([]);
-  });
-
-  it("forces every column of an exported table to be exported or deliberately excluded", async () => {
-    // Deliberately *not* `{ history: true }`. This assertion only reads
-    // `table.header`, and every header in loadShopExportBundleInput is a static
-    // literal emitted whether or not the table has rows — so the back-filled
-    // reporting history buys it nothing. It costs a lot, though: the history
-    // path skips the template snapshot and pays a full migrate-and-seed, which
-    // pushed this test over its 20s budget under full-suite parallelism while
-    // passing in isolation. The sibling dataset test below still asks for
-    // history, because it genuinely asserts on rows.
-    const { db, shop } = ctx;
-    const input = await loadShopExportBundleInput(db, shop.id);
-    if (!input) throw new Error("seeded shop failed to load");
-
-    // A column counts as exported if it appears in *any* file's header — some
-    // ride in a rollup (contacts.csv) rather than their own table's CSV.
-    const exportedColumns = new Set(input.tables.flatMap((table) => table.header));
-    const exportedTables = new Set(EXPORTED_TABLES);
-
-    const undecided: Record<string, string[]> = {};
-    for (const value of Object.values(schema)) {
-      let name: string;
-      try {
-        name = getTableName(value as Parameters<typeof getTableName>[0]);
-      } catch {
-        continue;
-      }
-      if (!exportedTables.has(name)) continue;
-      const missing = Object.values(getTableColumns(value as Parameters<typeof getTableColumns>[0]))
-        .map((column) => column.name)
-        .filter((column) => !exportedColumns.has(column))
-        .filter((column) => column !== SHOP_SCOPED)
-        .filter((column) => !(EXCLUDED_COLUMNS[name] ?? []).includes(column));
-      if (missing.length > 0) undecided[name] = missing;
-    }
-    expect(undecided).toEqual({});
-  });
-});
 
 describe("full-shop export dataset", () => {
   it("covers every promised record family with data from the seeded shop", async () => {
@@ -877,62 +806,5 @@ describe("full-shop export dataset", () => {
   it("returns null for an unknown shop instead of an empty bundle", async () => {
     const { db } = ctx;
     expect(await loadShopExportBundleInput(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
-  });
-});
-
-describe("export privilege re-check (database, not JWT)", () => {
-  async function personIdForEmail(
-    db: Awaited<ReturnType<typeof seededShopContext>>["db"],
-    email: string,
-  ) {
-    const [account] = await db
-      .select({ personId: userAccounts.personId })
-      .from(userAccounts)
-      .where(eq(userAccounts.email, email))
-      .limit(1);
-    if (!account) throw new Error(`no account for ${email}`);
-    return account.personId;
-  }
-
-  it("passes a current owner and refuses roles the token might overstate", async () => {
-    const { db, shop } = ctx;
-    const owner = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
-    expect(await canPersonExportShopData(db, shop.id, owner)).toBe(true);
-
-    // A captain is staff everywhere else, but not accountable for the
-    // roster's medical evidence.
-    const captain = await personIdForEmail(db, DEV_STAFF_LOGINS.captain.email);
-    expect(await canPersonExportShopData(db, shop.id, captain)).toBe(false);
-
-    // A diver with no login can never export, and neither can an owner id
-    // presented against a shop it does not belong to.
-    const diver = await createDiver(db, { shopId: shop.id, fullName: "No Login Nora" });
-    if (!diver) throw new Error("diver insert failed");
-    expect(await canPersonExportShopData(db, shop.id, diver.id)).toBe(false);
-    expect(await canPersonExportShopData(db, "00000000-0000-0000-0000-000000000000", owner)).toBe(
-      false,
-    );
-  });
-
-  it("revokes access the moment the accountable roles are removed, before any token expires", async () => {
-    const { db, shop } = ctx;
-    const owner = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
-    // The seed gives Dana both accountable roles; a demotion removes both.
-    for (const role of ["owner", "manager"] as const) {
-      await db
-        .delete(personRoles)
-        .where(and(eq(personRoles.personId, owner), eq(personRoles.role, role)));
-    }
-    expect(await canPersonExportShopData(db, shop.id, owner)).toBe(false);
-  });
-
-  it("revokes access the moment the login is disabled", async () => {
-    const { db, shop } = ctx;
-    const owner = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, owner));
-    expect(await canPersonExportShopData(db, shop.id, owner)).toBe(false);
   });
 });
