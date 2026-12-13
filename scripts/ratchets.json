@@ -340,21 +340,29 @@
           "src/features/gear/work-order-follow-up/store.ts": "996 -> 1001",
           "src/features/people/divers/store.ts": "1317 -> 1321"
         }
+      },
+      {
+        "why": "e2e-long-literals: a sentence read from the message bundle by key and parameters takes a few more lines than the literal it replaces",
+        "files": {
+          "e2e/agency-check-extension.spec.ts": "1040 -> 1045",
+          "e2e/visual-staff-divers.spec.ts": "917 -> 924",
+          "e2e/visual-staff-trips.spec.ts": "1102 -> 1104"
+        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
-    "e2e/agency-check-extension.spec.ts": 1040,
-    "e2e/dive-sites.spec.ts": 1205,
+    "e2e/agency-check-extension.spec.ts": 1045,
+    "e2e/dive-sites.spec.ts": 1199,
     "e2e/fixtures.ts": 1088,
     "e2e/helpers.ts": 1506,
-    "e2e/marketing.spec.ts": 2277,
+    "e2e/marketing.spec.ts": 2275,
     "e2e/schedule-builder.spec.ts": 906,
     "e2e/staff-nav.spec.ts": 1052,
     "e2e/visual-front-door.spec.ts": 1192,
     "e2e/visual-harness.ts": 2709,
-    "e2e/visual-staff-divers.spec.ts": 917,
+    "e2e/visual-staff-divers.spec.ts": 924,
     "e2e/visual-staff-today.spec.ts": 1029,
-    "e2e/visual-staff-trips.spec.ts": 1102,
+    "e2e/visual-staff-trips.spec.ts": 1104,
     "scripts/check-voice.mjs": 1645,
     "scripts/dev-server.mjs": 1177,
     "scripts/e2e-affected.mjs": 954,
