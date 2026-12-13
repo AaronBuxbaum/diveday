@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cardSummaryClass } from "./card";
@@ -13,8 +10,6 @@ import {
   DisclosureRowMessage,
   SummaryCaret,
 } from "./disclosure";
-
-const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 afterEach(cleanup);
 
@@ -124,25 +119,6 @@ describe("DangerDisclosure", () => {
     const details = container.querySelector("details");
     expect(details).toHaveAttribute("open");
     expect(details).toHaveClass("mt-4");
-  });
-
-  it("is the only danger band a <details> wears anywhere", () => {
-    function files(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) return files(full);
-        return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [full] : [];
-      });
-    }
-    const offenders = files(SRC_DIR)
-      .filter((file) => !file.endsWith(join("ui", "disclosure.tsx")))
-      .filter((file) =>
-        [...readFileSync(file, "utf8").matchAll(/<details\b[^>]*>/g)].some(([tag]) =>
-          /\bborder-danger\b|\bbg-danger\//.test(tag),
-        ),
-      )
-      .map((file) => relative(SRC_DIR, file).split(/[\\/]/).join("/"));
-    expect(offenders).toEqual([]);
   });
 });
 

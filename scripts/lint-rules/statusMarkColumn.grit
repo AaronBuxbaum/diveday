@@ -1,0 +1,6 @@
+language js
+
+JsxElement() as $column where {
+  $column <: r"(?s)<span className=\"shrink-0\">\s*<StatusMark\b.*",
+  register_diagnostic(span=$column, message="statusMarkColumn: a mark heading a row is StatusMarkColumn from src/components/ui/StatusMark.tsx, never a hand-rolled shrink-0 span around a StatusMark. The column holds one line of the row's text with the mark centred in it, so the row keeps a real baseline.", severity="error")
+}

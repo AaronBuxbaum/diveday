@@ -1043,6 +1043,7 @@
   "src/app/shop/[shopSlug]/trips/[id]/_components/wrapped-close-out.test.ts": 278,
   "src/app/shop/[shopSlug]/trips/[id]/_components/wrapped-records.test.ts": 67,
   "src/app/shop/[shopSlug]/trips/[id]/_lib/seat-request.test.ts": 1631,
+  "src/app/shop/[shopSlug]/trips/[id]/actions.authz.gates.test.ts": 6000,
   "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 7650,
   "src/app/shop/[shopSlug]/trips/[id]/actions.identity-gear.test.ts": 1227,
   "src/app/shop/[shopSlug]/trips/[id]/actions.ids.test.ts": 1254,

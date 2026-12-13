@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $band where {
+  $band <: r"(?s)<\s*details\b.*",
+  $band <: r"(?s).*(?:\bborder-danger\b|\bbg-danger/).*",
+  register_diagnostic(span=$band, message="dangerDisclosure: a danger band on a <details> is DangerDisclosure from src/components/ui/disclosure.tsx, never a border-danger or bg-danger/ spelled on the tag. One band keeps every destructive disclosure the same shape and the same outcome.", severity="error")
+}

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StatusMark, StatusMarkColumn, type StatusMarkVariant } from "./StatusMark";
@@ -74,31 +72,5 @@ describe("StatusMark", () => {
     expect(column).toHaveClass("shrink-0");
     expect(line).toHaveClass("inline-flex", "h-lh", "items-center", "align-top");
     expect(line?.querySelector("svg")).toHaveClass("size-4", "shrink-0", "text-danger");
-  });
-
-  it("is the only spelling of that column: no hand-rolled wrapper around an inline mark", () => {
-    // `ShopNotice` wrapped `<StatusMark inline />` in its own `shrink-0` span
-    // before the column had a name; a second copy is how the roster's rows
-    // ended up with bare marks instead.
-    const root = join(process.cwd(), "src");
-    const handCopy = /<span className="shrink-0">\s*<StatusMark\b/;
-    const offenders: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (statSync(path).isDirectory()) walk(path);
-        else if (
-          path.endsWith(".tsx") &&
-          !path.endsWith(".test.tsx") &&
-          !path.endsWith(join("ui", "StatusMark.tsx")) &&
-          handCopy.test(readFileSync(path, "utf8"))
-        ) {
-          offenders.push(relative(process.cwd(), path));
-        }
-      }
-    };
-    walk(root);
-
-    expect(offenders).toEqual([]);
   });
 });

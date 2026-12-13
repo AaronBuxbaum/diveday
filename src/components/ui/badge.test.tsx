@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Badge, type BadgeSize, type BadgeTone } from "./badge";
@@ -81,9 +78,6 @@ describe("Badge geometry", () => {
   });
 });
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = join(HERE, "..", "..");
-
 /** The three tones that carry a drawn mark by default. */
 const MARKED: BadgeTone[] = ["success", "warning", "danger"];
 
@@ -127,45 +121,5 @@ describe("Badge", () => {
     );
     expect(count.querySelector("svg")).toBeNull();
     expect(count.firstElementChild).toHaveClass("items-baseline");
-  });
-});
-
-/**
- * The tree half: a drawn mark a caller passes into a pill (the day spine's
- * boat in its stage chip) is an item the pill now aligns on its baseline, and
- * a mark's baseline is its bottom edge. Left alone it would stand 2-3px above
- * the word and push the pill taller, so it centres itself as StatusMark does.
- */
-describe("a drawn mark inside a Badge", () => {
-  function files(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) return files(full);
-      return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [full] : [];
-    });
-  }
-
-  const MARK_TAG = /<(svg|SiteMark|StatusMark|[A-Z]\w*Icon)\b[^>]*>/g;
-
-  it("centers itself", () => {
-    const offenders: string[] = [];
-    for (const file of files(SRC_DIR)) {
-      const text = readFileSync(file, "utf8");
-      for (const badge of text.matchAll(/<Badge\b[^>]*?>([\s\S]*?)<\/Badge>/g)) {
-        for (const mark of (badge[1] ?? "").matchAll(MARK_TAG)) {
-          if (/\bself-center\b/.test(mark[0])) continue;
-          const at = (badge.index ?? 0) + badge[0].indexOf(mark[0]);
-          const line = text.slice(0, at).split("\n").length;
-          offenders.push(`${relative(SRC_DIR, file).split(/[\\/]/).join("/")}:${line}`);
-        }
-      }
-    }
-    // No caller passes a mark today (the Logbook Today dropped the stage
-    // chip's boat, ADR 20261001-logbook), so the sweep proves it can see one
-    // on a sample instead of passing by matching nothing.
-    const sample = '<Badge tone="primary"><SiteMark mark="reef" />Aboard</Badge>';
-    const inner = /<Badge\b[^>]*?>([\s\S]*?)<\/Badge>/.exec(sample)?.[1] ?? "";
-    expect([...inner.matchAll(MARK_TAG)]).toHaveLength(1);
-    expect(offenders).toEqual([]);
   });
 });

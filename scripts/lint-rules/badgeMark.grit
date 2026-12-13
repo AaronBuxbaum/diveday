@@ -1,0 +1,13 @@
+language js
+
+JsxElement() as $badge where {
+  $badge <: r"(?s)<\s*Badge\b.*",
+  $badge <: contains or {
+    JsxOpeningElement(),
+    JsxSelfClosingElement()
+  } as $mark where {
+    $mark <: r"(?s)<\s*(?:svg|SiteMark|StatusMark|[A-Z]\w*Icon)\b.*",
+    $mark <: not r"(?s).*\bself-center\b.*"
+  },
+  register_diagnostic(span=$mark, message="badgeMark: a drawn mark inside a Badge takes self-center. The pill aligns its items on their baselines, and a mark's baseline is its bottom edge, so an uncentred mark stands above the word and makes the pill taller. Add self-center to the mark's className.", severity="error")
+}

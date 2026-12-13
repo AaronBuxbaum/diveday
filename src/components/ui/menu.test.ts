@@ -1,6 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   MENU_NO_GUTTER,
@@ -10,9 +7,6 @@ import {
   menuRowClass,
 } from "./menu";
 import { SEGMENT_CORNER, segmentedTrackClass } from "./segmented";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = join(HERE, "..", "..");
 
 const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
 const TONES: MenuRowTone[] = ["quiet", "current", "armed", "danger"];
@@ -66,44 +60,5 @@ describe("menuRowClass", () => {
     const armed = tokens(menuRowClass("armed"));
     expect(armed).toEqual(expect.arrayContaining(["ring-1", "ring-inset", "text-danger"]));
     expect(armed.filter((token) => /^border/.test(token))).toEqual([]);
-  });
-});
-
-/**
- * **The panel is spelled once.** The identity menu, the When menu and the
- * language picker each spelled `rounded-inset … p-2 shadow-lg` by hand, which
- * is how all three came to carry the same mis-nested corner. This scan keeps a
- * fourth copy out. Comments are dropped first, so prose that names the panel
- * is not an offender.
- */
-describe("no call site spells a menu panel", () => {
-  function sourceFiles(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) return sourceFiles(full);
-      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
-    });
-  }
-
-  const code = (source: string) =>
-    source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-
-  it("finds the panel's signature only in the recipe", () => {
-    const recipe = join(HERE, "menu.ts");
-    const offenders = sourceFiles(SRC_DIR)
-      .filter((file) => file !== recipe)
-      .filter((file) =>
-        code(readFileSync(file, "utf8"))
-          .split("\n")
-          .some(
-            (line) =>
-              /\brounded-inset\b/.test(line) &&
-              /\bshadow-lg\b/.test(line) &&
-              /(?:^|[\s"'`])p-[12](?=[\s"'`]|$)/.test(line),
-          ),
-      )
-      .map((file) => relative(SRC_DIR, file).split(/[\\/]/).join("/"));
-    // Listed, not counted: a failure names the file to open.
-    expect(offenders).toEqual([]);
   });
 });

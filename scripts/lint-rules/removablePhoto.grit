@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $photo where {
+  $photo <: r"(?s)<\s*(?:StoredPhoto|img)\b.*",
+  $photo <: within JsModule() as $file,
+  $file <: contains JsxAttribute() as $tick where { $tick <: r"type=\"checkbox\"" },
+  register_diagnostic(span=$photo, message="removablePhoto: a stored photo beside a checkbox is RemovablePhoto from src/components/RemovablePhoto.tsx. A hand copy of the cell leaves the tick, the caption or the focus ring behind (the dive-site editor and the shop logo did). Use RemovablePhoto.", severity="error")
+}
