@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { physicalUtilitiesInTree } from "./check-styles.mjs";
+import { physicalUtilitiesInTree, RULES } from "./check-styles.mjs";
 
 /**
  * The check's judgement, not its plumbing: which strings are a directional
@@ -108,5 +108,20 @@ describe("physicalUtilitiesInTree", () => {
     await expect(
       physicalUtilitiesInTree(["src/components"], listing({ "src/components": ["A.tsx"] }), read),
     ).rejects.toThrow(/EACCES/);
+  });
+});
+
+describe("the logical-properties rule", () => {
+  const rule = RULES.find(({ id }) => id === "logical-properties");
+
+  it("refuses any physical utility, naming its logical twin", () => {
+    expect(rule.find('<div className="mt-3 ml-1 pl-4" />')).toEqual([
+      { line: 1, text: "ml-1 → ms-" },
+      { line: 1, text: "pl-4 → ps-" },
+    ]);
+  });
+
+  it("leaves the logical twins alone", () => {
+    expect(rule.find('<div className="mt-3 ms-1 border-s-2 ps-4" />')).toEqual([]);
   });
 });
