@@ -353,7 +353,6 @@
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 921,
-    "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1125,
     "src/components/ui/button.test.ts": 966,
     "src/components/ui/form.tsx": 956,
