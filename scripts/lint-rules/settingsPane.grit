@@ -1,6 +1,9 @@
 language js
 
-or { JsxOpeningElement(), JsxSelfClosingElement() } as $main where {
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $main where {
   $main <: r"(?s)<\s*main\b.*",
   $main <: not r"<main className=\{settingsPaneClass\(\)\}>",
   register_diagnostic(span=$main, message="settingsPane: every <main> under settings, page and skeleton alike, is <main className={settingsPaneClass()}> from settings/_components/settings-pane.ts, with no other attribute. One pane keeps the column still as the rail changes the page: a width or padding spelled here moves the back link and the title sideways with every click. Change the pane in settingsPaneClass, for every page at once.", severity="error")
