@@ -5,7 +5,7 @@ import {
   canPersonManageShopSettings,
   canPersonManageStaffAccounts,
 } from "@/db/accounts/authz";
-import { setShopSwitches } from "@/db/shop-setup/shops";
+import { setShopSwitches } from "@/db/shop-setup/shop-switches";
 import { defineAction, land } from "@/features/platform/server-action";
 import type { FeatureRowGate } from "./feature-rows";
 import { planFeatureSave } from "./save-plan";

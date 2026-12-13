@@ -1,4 +1,4 @@
-import { shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import type { ActionGate } from "@/features/platform/server-action";
 
 /**

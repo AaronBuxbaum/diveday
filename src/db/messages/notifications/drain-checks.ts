@@ -10,7 +10,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
 } from "@/db/schema";
-import { shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { LOCK_GRACE_MS, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";

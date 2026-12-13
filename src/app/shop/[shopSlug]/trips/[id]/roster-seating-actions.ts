@@ -20,7 +20,7 @@ import type { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getBookingPayment } from "@/db/money/payments";
 import { seatClashesAfterMove } from "@/db/people/person-clashes";
-import { shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { sendBookingCancelledNotice } from "@/features/bookings/booking-cancelled-notice";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { type MoveSeatRefusal, moveParty, moveSeat } from "@/features/bookings/seat-diver";
