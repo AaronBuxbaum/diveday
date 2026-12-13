@@ -231,8 +231,7 @@
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/trips/trips-series.test.ts": "1265 -> 1284",
-          "src/db/waivers/waiver-issue.ts": "1416 -> 1436",
-          "src/features/money/checkout-recovery/store.test.ts": "916 -> 925"
+          "src/db/waivers/waiver-issue.ts": "1416 -> 1436"
         }
       },
       {
@@ -245,7 +244,6 @@
           "src/db/trips/trips-queries.ts": "1579 -> 1604",
           "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445",
-          "src/features/money/checkout-recovery/store.test.ts": "925 -> 928",
           "src/features/reports/reporting/store.ts": "1501 -> 1527"
         }
       },
@@ -356,7 +354,6 @@
     "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
-    "src/features/money/checkout-recovery/store.test.ts": 928,
     "src/features/people/divers/store.test.ts": 2768,
     "src/features/reports/reporting/store.ts": 1545,
     "src/i18n/label-maps.test.ts": 1216,

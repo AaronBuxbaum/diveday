@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { startBookingCheckout } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
@@ -12,157 +11,34 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { setShopTimezone } from "@/db/shop-setup/shops";
-import { setShopFeature, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
-import { editTrip } from "@/db/trips/trips";
-import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { sendDueCheckoutRecoveries } from "./store";
+import {
+  alreadyPaid,
+  alreadyPaidWithTax,
+  fakeCheckoutProvider,
+  HOUR_MS,
+  NOW,
+  startPendingCheckout,
+  stillOpen,
+} from "./store.test-support";
 
 const ctx = fileScopedShopContext();
 
-const NOW = new Date("2026-08-01T12:00:00Z");
-const HOUR_MS = 60 * 60 * 1000;
-
-/** The shared checkout stub; sessions expire relative to this file's `NOW`, where the scan runs. */
-function fakeCheckoutProvider(
-  retrieve: CheckoutProvider["retrieveCheckoutSession"],
-): CheckoutProvider {
-  const stub = fakeCheckout({ retrieveCheckoutSession: retrieve });
-  return fakeCheckout({
-    retrieveCheckoutSession: retrieve,
-    async createCheckoutSession(request) {
-      const session = await stub.createCheckoutSession(request);
-      if (session.status !== "created") return session;
-      return { ...session, expiresAt: new Date(NOW.getTime() + 24 * HOUR_MS) };
-    },
-  });
-}
-
-const stillOpen: CheckoutProvider["retrieveCheckoutSession"] = async () => ({
-  status: "ok",
-  session: {
-    stripeSessionId: "cs_1",
-    stripeStatus: "open",
-    paymentStatus: "unpaid",
-    checkoutUrl: "https://checkout.stripe.com/c/pay/cs_1",
-    amountTotalCents: 18_000,
-    taxAmountCents: null,
-    // An open session has no Customer: Stripe mints one only `if_required`.
-    stripeCustomerId: null,
-    expiresAt: new Date(NOW.getTime() + 24 * HOUR_MS),
-  },
-});
-
-const alreadyPaid: CheckoutProvider["retrieveCheckoutSession"] = async () => ({
-  status: "ok",
-  session: {
-    stripeSessionId: "cs_1",
-    stripeStatus: "complete",
-    paymentStatus: "paid",
-    checkoutUrl: null,
-    amountTotalCents: 18_000,
-    taxAmountCents: null,
-    stripeCustomerId: "cus_recovered",
-    expiresAt: NOW,
-  },
-});
-
-const alreadyPaidWithTax: CheckoutProvider["retrieveCheckoutSession"] = async () => ({
-  status: "ok",
-  session: {
-    stripeSessionId: "cs_1",
-    stripeStatus: "complete",
-    paymentStatus: "paid",
-    checkoutUrl: null,
-    amountTotalCents: 19_800,
-    taxAmountCents: 1_800,
-    stripeCustomerId: "cus_recovered_with_tax",
-    expiresAt: NOW,
-  },
-});
-
 /** A connected shop, one priced future trip, one pending checkout `hoursAgo` old. */
 async function pendingCheckoutContext(hoursAgo: number, partySize: 1 | 2 = 1, taxEnabled = false) {
-  const { db, shop } = ctx;
-  await upsertShopStripeAccount(db, shop.id, "acct_test");
-  await setShopStripeAccountStatus(db, "acct_test", {
-    chargesEnabled: true,
-    payoutsEnabled: true,
-    detailsSubmitted: true,
-  });
-  const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
-  const reef = upcoming.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
-  if (!reef) throw new Error("demo reef trip missing");
-  // Pinned safely after NOW regardless of the seed's own (real-clock-relative)
-  // dates — the departed-trip check below needs a trip that's still upcoming
-  // by default, with individual tests free to backdate it themselves.
-  await editTrip(db, shop.id, reef.id, {
-    title: reef.title,
-    startsAt: new Date(NOW.getTime() + 48 * HOUR_MS),
-    endsAt: new Date(NOW.getTime() + 48 * HOUR_MS + 3 * HOUR_MS),
-    capacity: reef.capacity,
-    plannedDives: reef.plannedDives,
-    priceCents: 18_000,
-  });
-  if (taxEnabled) await setShopTaxEnabled(db, shop.id, true);
-  const party = await createBookingParty(
-    db,
-    partySize === 2
-      ? [
-          {
-            actor: "staff" as const,
-            shopId: shop.id,
-            tripId: reef.id,
-            fullName: "Casey Cart",
-            email: "casey-cart@example.com",
-          },
-          {
-            actor: "staff" as const,
-            shopId: shop.id,
-            tripId: reef.id,
-            fullName: "Robin Cart",
-            email: "robin-cart@example.com",
-          },
-        ]
-      : [
-          {
-            actor: "staff" as const,
-            shopId: shop.id,
-            tripId: reef.id,
-            fullName: "Casey Cart",
-            email: "casey-cart@example.com",
-          },
-        ],
-  );
-  if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-  const bookingIds = party.bookings.map((b) => b.bookingId);
-
-  const started = await startBookingCheckout(
-    db,
-    {
-      shopId: shop.id,
-      tripId: reef.id,
-      bookingIds,
-      customerEmail: "casey-cart@example.com",
-      successUrl: "https://diveday.example/return",
-      cancelUrl: "https://diveday.example/cancel",
-      describeLine: ({ tripTitle }) => tripTitle,
-    },
-    fakeCheckoutProvider(stillOpen),
-  );
-  if (!started.ok) throw new Error(`checkout start failed: ${started.reason}`);
-
+  const context = await startPendingCheckout(ctx, partySize, taxEnabled);
   // Backdate creation so the recovery delay has (or hasn't) elapsed.
-  await db
+  await context.db
     .update(checkoutsOfEitherPurpose)
     .set({ createdAt: new Date(NOW.getTime() - hoursAgo * HOUR_MS) })
-    .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
-
-  return { db, shop, tripId: reef.id, checkoutId: started.checkout.id, bookingIds };
+    .where(eq(checkoutsOfEitherPurpose.id, context.checkoutId));
+  return context;
 }
 
 describe("sendDueCheckoutRecoveries", () => {
@@ -385,95 +261,6 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(statusOf(paidId)).toMatchObject({ status: "completed", sentAt: null });
     expect(statusOf(staleId)).toMatchObject({ status: "expired", sentAt: null });
     expect(statusOf(openId)).toMatchObject({ status: "pending", sentAt: null });
-  });
-
-  /**
-   * The consent half of ADR 20260814-checkout-recovery-is-commercial. The
-   * recipient here is an address on a checkout row, not a booking's diver, so
-   * the opt-out has to be resolved through that address — and where it cannot
-   * be resolved, the mail does not go.
-   */
-  describe("as a commercial send", () => {
-    it("never nudges someone who has opted out of courtesy email", async () => {
-      const { db, shop } = await pendingCheckoutContext(3);
-      await db
-        .update(peopleWithRemoved)
-        .set({ courtesyEmailOptOutAt: new Date(NOW.getTime() - 24 * HOUR_MS) })
-        .where(
-          and(
-            eq(peopleWithRemoved.shopId, shop.id),
-            eq(peopleWithRemoved.email, "casey-cart@example.com"),
-          ),
-        );
-
-      const email = fakeEmail();
-      const summary = await sendDueCheckoutRecoveries(db, {
-        now: NOW,
-        emailProvider: email.provider,
-        checkoutProvider: fakeCheckoutProvider(stillOpen),
-      });
-
-      expect(summary).toMatchObject({ sent: 0, optedOut: 1 });
-      expect(email.sent).toHaveLength(0);
-      // Left unsent, not marked sent: an opt-out is not a delivery, and the row
-      // must not carry a dedup stamp claiming this person was emailed.
-      const [row] = await db
-        .select()
-        .from(checkoutsOfEitherPurpose)
-        .where(eq(checkoutsOfEitherPurpose.shopId, shop.id));
-      expect(row?.abandonedRecoverySentAt).toBeNull();
-    });
-
-    it("does not send to an address no person in the shop answers to", async () => {
-      // The checkout's own address, changed to one nobody holds — the case a
-      // party checkout can produce, where the submitter is not a diver on it.
-      const { db, checkoutId } = await pendingCheckoutContext(3);
-      await db
-        .update(checkoutsOfEitherPurpose)
-        .set({ customerEmail: "someone-else@example.com" })
-        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
-
-      const email = fakeEmail();
-      const summary = await sendDueCheckoutRecoveries(db, {
-        now: NOW,
-        emailProvider: email.provider,
-        checkoutProvider: fakeCheckoutProvider(stillOpen),
-      });
-
-      // There is no opt-out to honour and no token to mint against, and a
-      // commercial mail with no way out of it does not go. Counted rather than
-      // silently dropped, and never counted as a passed consent check.
-      expect(summary).toMatchObject({ sent: 0, unaddressable: 1, optedOut: 0 });
-      expect(email.sent).toHaveLength(0);
-      const [row] = await db
-        .select()
-        .from(checkoutsOfEitherPurpose)
-        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
-      // Deliberately still pending: a person row can appear later, and the
-      // session ages out of the scan on its own expiry either way.
-      expect(row?.status).toBe("pending");
-      expect(row?.abandonedRecoverySentAt).toBeNull();
-    });
-
-    it("matches the address case-insensitively, like every other people lookup", async () => {
-      const { db, checkoutId } = await pendingCheckoutContext(3);
-      await db
-        .update(checkoutsOfEitherPurpose)
-        .set({ customerEmail: "Casey-Cart@Example.com" })
-        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
-
-      const email = fakeEmail();
-      const summary = await sendDueCheckoutRecoveries(db, {
-        now: NOW,
-        emailProvider: email.provider,
-        checkoutProvider: fakeCheckoutProvider(stillOpen),
-      });
-
-      // A capitalised address is the same person — resolving it as "nobody"
-      // would silently turn the opt-out check into a no-op for that recipient.
-      expect(summary).toMatchObject({ sent: 1, unaddressable: 0 });
-      expect(email.sent).toHaveLength(1);
-    });
   });
 
   it("does not fire before the recovery delay has elapsed", async () => {
