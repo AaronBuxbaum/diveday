@@ -342,6 +342,13 @@ for (const { event, command } of hookCommands) {
     );
   }
 }
+for (const script of ["guard-bash.mjs", "guard-read.mjs", "save-review-receipt.mjs"]) {
+  if (!wiredScripts.has(script)) {
+    problems.push(
+      `scripts/${script} is a session hook the rules rest on, but .claude/settings.json does not wire it`,
+    );
+  }
+}
 problems.push(
   ...hookTableProblems(
     await readFile(path.join(ROOT, "docs/agents/session-hooks.md"), "utf8"),
