@@ -1,17 +1,15 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
+import { BUDDY_PAIRS_CSV, ROLL_CALL_EVENTS_CSV } from "./shared-boarding-files";
+import { BOOKING_ARRIVAL_EVENTS_CSV } from "./shared-booking-files";
 import {
-  BOOKING_ARRIVAL_EVENTS_CSV,
-  BUDDY_PAIRS_CSV,
   CARDS_CSV,
   CERTIFICATION_JUNIOR_REVIEWS_CSV,
   COMPUTER_DIVE_PROFILES_CSV,
   COMPUTER_DIVES_CSV,
   COMPUTER_IMPORT_BATCHES_CSV,
   COURSE_SESSION_PROGRESS_CSV,
-  CUSTOMER_GEAR_ITEMS_CSV,
-  GEAR_RESERVATIONS_CSV,
   IMPORTED_PAYMENT_HISTORY_CSV,
   INBOUND_MESSAGES_CSV,
   LOST_ITEMS_CSV,
@@ -19,20 +17,25 @@ import {
   ORDER_LINE_ITEMS_CSV,
   ORDERS_CSV,
   PRIOR_VISITS_CSV,
-  RECAP_PHOTOS_CSV,
-  RECAP_PULSES_CSV,
-  RENTAL_FIT_CSV,
-  REVIEW_MODERATION_EVENTS_CSV,
-  ROLL_CALL_EVENTS_CSV,
   STAFF_REPLIES_CSV,
   shopFile,
   TIPS_CSV,
   TRIP_CREDIT_CSV,
-  TRIP_REVIEWS_CSV,
+} from "./shared-files";
+import {
+  CUSTOMER_GEAR_ITEMS_CSV,
+  GEAR_RESERVATIONS_CSV,
+  RENTAL_FIT_CSV,
   WORK_ORDER_CARE_CSV,
   WORK_ORDER_LINES_CSV,
   WORK_ORDERS_CSV,
-} from "./shared-files";
+} from "./shared-gear-files";
+import {
+  RECAP_PHOTOS_CSV,
+  RECAP_PULSES_CSV,
+  REVIEW_MODERATION_EVENTS_CSV,
+  TRIP_REVIEWS_CSV,
+} from "./shared-review-files";
 import { BOOKING_FILES } from "./shop-booking-files";
 import { CATALOG_FILES, DIVE_SITE_FILES } from "./shop-catalog-files";
 import { CREW_FILES } from "./shop-crew-files";

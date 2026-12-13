@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_EXPORT_FILES } from "./diver-files";
+import { ROLL_CALL_EVENTS_CSV } from "./shared-boarding-files";
+import { BOOKING_PAYMENT_EVENTS_CSV, BOOKINGS_CSV } from "./shared-booking-files";
 import {
-  BOOKING_PAYMENT_EVENTS_CSV,
-  BOOKINGS_CSV,
   diverFile,
   INBOUND_MESSAGES_CSV,
   ORDER_LINE_ITEMS_CSV,
   ORDERS_CSV,
-  RENTAL_FIT_CSV,
-  ROLL_CALL_EVENTS_CSV,
   type SharedExportFile,
   shopFile,
-  WAIVER_RECORDS_CSV,
-  WORK_ORDERS_CSV,
 } from "./shared-files";
+import { WAIVER_RECORDS_CSV } from "./shared-form-files";
+import { RENTAL_FIT_CSV, WORK_ORDERS_CSV } from "./shared-gear-files";
 import { SHOP_EXPORT_FILES } from "./shop-files";
 
 /**

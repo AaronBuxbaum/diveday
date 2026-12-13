@@ -5,8 +5,8 @@ import {
   BOOKING_PAYMENT_EVENTS_CSV,
   BOOKINGS_CSV,
   INTERESTS_CSV,
-  shopFile,
-} from "./shared-files";
+} from "./shared-booking-files";
+import { shopFile } from "./shared-files";
 import type { ExportFileSpec } from "./tables";
 
 export const BOOKING_FILES: ExportFileSpec<ShopExportContext>[] = [
