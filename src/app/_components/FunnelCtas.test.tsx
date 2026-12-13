@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const { ClosingCta, FunnelCtas } = await import("./FunnelCtas");
+const { ClosingCta: GuideClosingCta } = await import("../(marketing)/switching/_components/guide");
 
 afterEach(cleanup);
 
@@ -98,12 +97,23 @@ describe("the funnel's two doors", () => {
    * The column takes the band's width on a phone, as the pair does.
    */
   it("sits in a guide's closing column as wide as the band on a phone", () => {
-    const guide = readFileSync(
-      path.join(import.meta.dirname, "..", "(marketing)", "switching", "_components", "guide.tsx"),
-      "utf8",
+    const pair = render(<FunnelCtas locale="en-US" source="switching-eve-close" setUp={false} />)
+      .container.firstElementChild?.className;
+    cleanup();
+    const { container } = render(
+      <GuideClosingCta
+        locale="en-US"
+        source="switching-eve-close"
+        title="Switch"
+        body="Bring your list."
+        backLabel="Back"
+      />,
     );
-    const closing = guide.slice(guide.indexOf("export function ClosingCta"));
-    const column = closing.match(/<div className="([^"]*)">\s*<FunnelCtas/)?.[1] ?? "";
+    const worn = Array.from(container.querySelectorAll("div")).filter(
+      (element) => element.className === pair,
+    );
+    expect(worn).toHaveLength(1);
+    const column = worn[0]?.parentElement?.className ?? "";
     expect(column.split(" ")).toEqual(expect.arrayContaining(["w-full", "sm:w-auto"]));
   });
 });
