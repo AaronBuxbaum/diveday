@@ -44,11 +44,13 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import type { NoticeOf } from "@/features/platform/server-action";
 import { type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { formatMonthDay, formatTime, formatWeekday } from "@/lib/time/format";
 import { utcToWallTime } from "@/lib/time/zoned";
+import type * as shopHomeActions from "../../actions";
 import { AUTH_NOTICES } from "../auth-notices";
 
 // A notice param maps to a message key, never a sentence (ADR 20260730-staff-copy-localization).
@@ -63,7 +65,10 @@ type EveningNotice = { key: StaffMessageKey; values?: Record<string, string>; to
 type FitKeepRefusalCode = NoticeCodeOf<Exclude<ConfirmRentalFitOutcome, "saved">>;
 
 /** Loose in the keys it accepts, exact in the ones it demands. */
-type EveningNoticeMap = Record<string, EveningNotice> & Record<FitKeepRefusalCode, EveningNotice>;
+type ShopHomeAction = (typeof shopHomeActions)[keyof typeof shopHomeActions];
+
+type EveningNoticeMap = Record<string, EveningNotice> &
+  Record<FitKeepRefusalCode | NoticeOf<ShopHomeAction>, EveningNotice>;
 
 /**
  * The evening's own `?notice=` codes (H-20260827-close-out-remain-own). The refusals are why this is a tone

@@ -815,7 +815,6 @@
         "src/app/shop/[shopSlug]/orders/page.demo.test.tsx": 4321,
         "src/app/shop/[shopSlug]/orders/page.test.tsx": 7103,
         "src/app/shop/[shopSlug]/orders/purchase-actions.authz.test.ts": 3089,
-        "src/app/shop/[shopSlug]/page.notices.test.ts": 236,
         "src/app/shop/[shopSlug]/print/_components/SheetCode.test.tsx": 2800,
         "src/app/shop/[shopSlug]/print/_components/ShopSheet.test.tsx": 869,
         "src/app/shop/[shopSlug]/promos/_components/PromoLedger.test.tsx": 332,
