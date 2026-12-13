@@ -86,5 +86,5 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
   `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the
-  session's shop; personal or medical data, export/import and token flows get a
+  session's shop (held: src/db/platform/cross-shop.sweep.test.ts, src/db/schema/tenant-keys.test.ts); personal or medical data, export/import and token flows get a
   `security-reviewer` review.
