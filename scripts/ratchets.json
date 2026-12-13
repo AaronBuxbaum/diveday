@@ -219,7 +219,6 @@
         "why": "activity_events export renamed activityEventsAllAudiences; the longer name re-wraps lines",
         "files": {
           "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": "1103 -> 1115",
-          "src/db/people/diver-merge.test.ts": "1154 -> 1158",
           "src/features/boarding/no-show.test.ts": "1150 -> 1159",
           "src/features/people/divers/store.test.ts": "2761 -> 2767"
         }
@@ -241,7 +240,6 @@
           "src/db/messages/notifications.test.ts": "1861 -> 1867",
           "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
-          "src/db/trips/blowouts.test.ts": "0 -> 911",
           "src/db/trips/trips-crew.test.ts": "1429 -> 1436",
           "src/db/trips/trips-series.test.ts": "1265 -> 1284",
           "src/db/waivers/waiver-issue.test.ts": "1083 -> 1096",
@@ -274,12 +272,6 @@
           "src/db/trips/trips-queries.ts": "1604 -> 1610",
           "src/db/trips/trips-record.ts": "1547 -> 1552",
           "src/features/reports/reporting/store.ts": "1527 -> 1544"
-        }
-      },
-      {
-        "why": "the trips table export became tripsWithDeleted (the live_trips view took the old name); Biome re-wrapped lines around the longer name",
-        "files": {
-          "src/db/trips/trips-record.test.ts": "0 -> 902"
         }
       },
       {
@@ -368,7 +360,6 @@
     "src/db/money/checkouts.test.ts": 2897,
     "src/db/money/orders.test.ts": 3150,
     "src/db/money/refunds.test.ts": 1111,
-    "src/db/people/diver-merge.test.ts": 1197,
     "src/db/people/diver-merge.ts": 1186,
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
@@ -379,12 +370,10 @@
     "src/db/sites/dive-sites.ts": 1858,
     "src/db/training/course-forms.test.ts": 1227,
     "src/db/training/course-forms.ts": 2012,
-    "src/db/trips/blowouts.test.ts": 911,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-crew.test.ts": 1436,
     "src/db/trips/trips-crew.ts": 1161,
     "src/db/trips/trips-queries.ts": 1614,
-    "src/db/trips/trips-record.test.ts": 902,
     "src/db/trips/trips-record.ts": 1553,
     "src/db/trips/trips-series.test.ts": 1284,
     "src/db/trips/trips-series.ts": 1793,
