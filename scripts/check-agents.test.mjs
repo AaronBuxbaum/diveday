@@ -178,6 +178,7 @@ describe("local overrides of vendored skills", () => {
     const problems = vendoredSkillProblems({ wizard: "---\nname: wizard\ndescription: d\n---\n" });
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("lacks `disable-model-invocation: true`");
+    expect(vendoredSkillProblems({ tdd: "---\nname: tdd\n---\n" })).toHaveLength(1);
     expect(vendoredSkillProblems({ grilling: "---\nname: grilling\n---\n" })).toEqual([]);
   });
 

@@ -35,8 +35,8 @@ export function linkedSkillProblems(linked, locked) {
 export const VENDORED_SKILL_OVERRIDES = [
   {
     required: "disable-model-invocation: true",
-    skills: ["wizard"],
-    fix: "put `disable-model-invocation: true` back in its frontmatter: nothing here sends a session to it, so its description would cost every session for nothing",
+    skills: ["wizard", "tdd"],
+    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
   },
   {
     phrase: "/setup-matt-pocock-skills",
@@ -88,7 +88,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     phrase: "calls the Skill tool with `tdd`",
     skills: ["implement-spec"],
-    fix: "load the `tdd` skill by the host's mechanism and run one focused test file per cycle (#3302)",
+    fix: "follow `.agents/skills/tdd/SKILL.md`, an owner-typed skill no session can load by itself, and run one focused test file per cycle (#3302)",
   },
   {
     phrase: "This allows for maximum concurrency.",
@@ -128,7 +128,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     phrase: "Use /tdd",
     skills: ["implement"],
-    fix: "name the `tdd` skill, not a slash command (#3302)",
+    fix: "point at `.agents/skills/tdd/SKILL.md`, not a slash command (#3302)",
   },
 ];
 
