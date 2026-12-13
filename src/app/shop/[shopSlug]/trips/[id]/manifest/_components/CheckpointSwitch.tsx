@@ -4,11 +4,8 @@ import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { rollCallCheckpointShortText, rollCallCheckpointText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { previousCheckpointGaps } from "@/lib/boarding/checkpoint-gaps";
-import {
-  type RollCallCheckpoint,
-  rollCallCheckpointOrdinal,
-  type TripManifest,
-} from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 import { CheckpointGapGuard, type CheckpointGapPrompt } from "./CheckpointGapGuard";
 
 function checkpointHref(shopSlug: string, tripId: string, checkpoint: RollCallCheckpoint): string {

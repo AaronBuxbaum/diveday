@@ -14,7 +14,8 @@ import {
 } from "./blowouts";
 import { blowoutSends, HOUR, ORIGIN } from "./blowouts.test-support";
 import { createTrip } from "./trips";
-import { changeTripCrew, listStaff } from "./trips-crew";
+import { changeTripCrew } from "./trips-crew";
+import { listStaff } from "./trips-crew-reads";
 
 const fileCtx = fileScopedShopContext();
 

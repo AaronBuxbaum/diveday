@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
-import { isTurnedAwayOffBoat, rollCallLabel, type TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { isTurnedAwayOffBoat, rollCallLabel } from "@/lib/boarding/manifests";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";

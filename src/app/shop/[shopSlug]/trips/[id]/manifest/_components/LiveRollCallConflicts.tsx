@@ -5,7 +5,7 @@ import {
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 
 export function LiveRollCallConflicts({
   manifest,

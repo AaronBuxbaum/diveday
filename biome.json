@@ -877,6 +877,8 @@
         "src/lib/public-site/referrals.ts",
         "src/db/boarding/readiness/**/*.ts",
         "src/db/waivers/waivers-medical.ts",
+        "src/db/waivers/waivers-medical-holds.ts",
+        "src/db/waivers/waivers-medical-types.ts",
         "!**/*.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/adviceNeverGates.grit"]

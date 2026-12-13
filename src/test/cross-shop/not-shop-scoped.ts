@@ -240,7 +240,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "Reads by an id its caller has already matched to the signed-in shop; the caller is what keeps shops apart",
     functions: [
       "boarding/readiness/load.ts:getBookingReadinessDetail",
-      "trips/trips-record.ts:getTripDiveSitesPeek",
+      "trips/trips-record-reads.ts:getTripDiveSitesPeek",
     ],
   },
 ];

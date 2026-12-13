@@ -1,8 +1,8 @@
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   isRollCallCheckpoint,
   manifestAtCheckpoint,
   type RollCallCheckpoint,
-  type TripManifest,
 } from "@/lib/boarding/manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 

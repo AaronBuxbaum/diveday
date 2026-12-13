@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { DiverFacts } from "./DiverFacts";
 import { diver, renderList, t } from "./diver-roll-call-test-fixtures";
 

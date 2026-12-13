@@ -11,7 +11,7 @@ import { hasSailed } from "@/lib/trips/trips";
 import { medicalWarningDays } from "@/lib/waivers/waivers";
 // Dependency-free, like `./roll-call` below — see the note there.
 import { type ArrivalStatus, latestArrival } from "./arrival";
-import type { TrainingMarkCleared, TripManifest } from "./manifests";
+import type { TrainingMarkCleared, TripManifest } from "./manifest-types";
 import { offlineStoredInstant } from "./offline-events";
 import type { PreDepartureCheckStatus } from "./pre-departure-check";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";

@@ -1,4 +1,4 @@
-import type { BuddyAlert } from "@/lib/boarding/manifests";
+import type { BuddyAlert } from "@/lib/boarding/manifest-types";
 import type { PartyLeftReason } from "@/lib/boarding/party-teams";
 import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";

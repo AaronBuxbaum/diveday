@@ -6,7 +6,7 @@ import { MedicalAlertReveal } from "@/features/boarding/medical-alert-reveal";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { depthAdvisoryIn } from "@/lib/boarding/findings";
-import type { TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { DiveParticipationControl } from "./DiveParticipationControl";

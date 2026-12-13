@@ -1,4 +1,5 @@
-import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 
 /**
  * **One checkpoint's manifest, assembled by hand** — the fixture the page's

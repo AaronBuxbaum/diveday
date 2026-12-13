@@ -239,15 +239,13 @@
           "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/trips/trips-record.ts": "1527 -> 1547",
           "src/db/waivers/waiver-issue.ts": "1436 -> 1445"
         }
       },
       {
         "why": "grouped reads of trips stay on tripsWithDeleted with an explicit deleted_at filter (Postgres cannot group a view's columns by its id), and the predicates that build SQL over a trip take the trip source",
         "files": {
-          "src/db/sites/dive-sites.ts": "1849 -> 1858",
-          "src/db/trips/trips-record.ts": "1547 -> 1552"
+          "src/db/sites/dive-sites.ts": "1849 -> 1858"
         }
       },
       {
@@ -255,9 +253,7 @@
         "files": {
           "src/db/training/course-forms.ts": "1999 -> 2004",
           "src/db/trips/trip-rescheduled.ts": "902 -> 903",
-          "src/db/trips/trips-record.ts": "1552 -> 1553",
-          "src/db/waivers/waiver-issue.ts": "1445 -> 1447",
-          "src/features/boarding/check-in/store.ts": "950 -> 952"
+          "src/db/waivers/waiver-issue.ts": "1445 -> 1447"
         }
       },
       {
@@ -271,7 +267,6 @@
         "files": {
           "src/db/training/course-forms.ts": "2006 -> 2012",
           "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
-          "src/db/waivers/waivers-medical.ts": "1109 -> 1114",
           "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
         }
       },
@@ -327,17 +322,12 @@
     "src/db/sites/dive-sites.ts": 1858,
     "src/db/training/course-forms.ts": 2012,
     "src/db/trips/trip-rescheduled.ts": 906,
-    "src/db/trips/trips-crew.ts": 1161,
-    "src/db/trips/trips-record.ts": 1553,
-    "src/db/trips/trips-series.ts": 1793,
+    "src/db/trips/trips-series.ts": 1790,
     "src/db/waivers/waiver-issue.ts": 1448,
     "src/db/waivers/waivers-completion.ts": 1507,
-    "src/db/waivers/waivers-medical.ts": 1114,
-    "src/features/boarding/check-in/store.ts": 953,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1183,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/waivers/waivers.ts": 1307
   },

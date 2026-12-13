@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ShopStat } from "@/components/ShopPageHeader";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { TripPageHeaderSkeleton } from "../../_components/TripPageHeader";
 import TripPrepLoading from "../loading";
 import { PrepBodySkeleton } from "./PrepBodySkeleton";
+import { PrepTanks } from "./PrepTanks";
+import { prepFor, t, viewOf } from "./prep-test-fixtures";
 
 afterEach(cleanup);
 
@@ -31,10 +31,12 @@ describe("PrepBodySkeleton", () => {
     // The line box of the heading it stands in for, read off the list's tanks
     // section (`PrepTanks`, which `PrepBody` draws first), so a
     // change to the list's section titles that is not made here goes red.
-    const list = readFileSync(join(__dirname, "PrepTanks.tsx"), "utf8");
-    expect(list).toMatch(
-      /id=\{scopedId\(idPrefix, "tanks-heading"\)\} className=\{SECTION_TITLE_CLASS\}/,
+    const { unmount } = render(<PrepTanks view={viewOf(prepFor())} showNitrox={false} />);
+    const listHeading = screen.getByRole("heading", { name: t("tripPrep.tanksHeading") });
+    expect(listHeading.className.split(/\s+/).sort()).toEqual(
+      SECTION_TITLE_CLASS.split(" ").sort(),
     );
+    unmount();
     expect(heading).toHaveClass("h-lh", ...SECTION_TITLE_CLASS.split(" "));
     // `PrepBody`'s `mt-1 text-sm` line: two lines on a phone, one from `sm`.
     expect(basis).toHaveClass("mt-1");

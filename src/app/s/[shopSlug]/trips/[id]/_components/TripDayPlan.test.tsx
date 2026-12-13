@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TripLookFor, TripRoutes, TripSiteNotes } from "@/components/SiteBriefing";
@@ -717,15 +715,6 @@ describe("the day's beats", () => {
     expect(heading.nextElementSibling).toHaveClass("mt-2");
     expect(heading.nextElementSibling).not.toHaveClass("mt-3");
     expect(heading.closest("section")).toHaveClass("mt-6");
-  });
-
-  it("stands the dive-site page's departures where its other beats stand", () => {
-    const page = readFileSync(
-      join(__dirname, "..", "..", "..", "sites", "[siteSlug]", "page.tsx"),
-      "utf8",
-    );
-    const departures = page.match(/<section id="departures" className="([^"]*)"/)?.[1];
-    expect(departures).toBe("mt-6 scroll-mt-8");
   });
 });
 

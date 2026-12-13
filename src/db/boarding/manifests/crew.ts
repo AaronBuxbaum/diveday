@@ -9,7 +9,7 @@ import {
   trips,
 } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import type { ManifestCrewMember } from "@/lib/boarding/manifests";
+import type { ManifestCrewMember } from "@/lib/boarding/manifest-types";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-and-boats/crew-roles";
 
 /**

@@ -514,7 +514,7 @@
         "src/app/s/[shopSlug]/_components/OurYear.test.tsx": 771,
         "src/app/s/[shopSlug]/_components/PromotedDateAsk.test.ts": 1473,
         "src/app/s/[shopSlug]/_components/PublicShopMainContent.test.tsx": 371,
-        "src/app/s/[shopSlug]/_components/PublicShopShell.staff-bar.test.ts": 65,
+        "src/app/s/[shopSlug]/_components/PublicStaffPreviewBar.ring.test.tsx": 65,
         "src/app/s/[shopSlug]/_components/PublicStaffPreviewBar.test.tsx": 401,
         "src/app/s/[shopSlug]/_components/SafetyRecord.test.tsx": 797,
         "src/app/s/[shopSlug]/_components/schedule-reads.test.ts": 1702,

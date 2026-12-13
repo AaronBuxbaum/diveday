@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PrintedStage } from "./PrintedStage";
@@ -98,12 +96,38 @@ describe("StageStrip", () => {
   });
 
   it("carries no drawing, no coral and no motion", () => {
-    // The path walk in `illustration.test.ts` covers the import; this covers
-    // the tokens and the animation class, which no import would show.
-    const source = readFileSync(path.join(__dirname, "StageStrip.tsx"), "utf8");
-    expect(source).not.toMatch(/SiteMark|Swell/);
-    expect(source).not.toMatch(/accent/);
-    expect(source).not.toMatch(/animate-|boat-leaves|settle-in|rise-in/);
+    const every: StageStripCopy = {
+      ...copy,
+      recordedLine: "Keiko Tanaka · 7:04 AM",
+      earlyLine: "Saved early; shows from Saturday.",
+      homeNotCounted: "Home with 2 not counted",
+      rollCallOpen: {
+        line: "2 people not marked after dive 2.",
+        openLabel: "Open roll call",
+        href: "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2",
+        plan: { label: "Change the plan", href: "/shop/blue-mantis/trips/trip-1?view=edit#dives" },
+      },
+      homeConfirm: { question: "2 not counted.", confirmLabel: "Mark home", backLabel: "Not yet" },
+    };
+    const drawn: string[] = [];
+    for (const current of [null, ...copy.taps.map((tap) => tap.stage)]) {
+      const { container, unmount } = render(
+        <StageStrip action={noop} copy={every} current={current} />,
+      );
+      if (current !== "home") fireEvent.click(screen.getByRole("button", { name: "Home" }));
+      if (current !== "home")
+        expect(screen.getByRole("button", { name: "Mark home" })).toBeVisible();
+      expect(container.querySelectorAll("svg, img, canvas")).toHaveLength(0);
+      for (const element of Array.from(container.querySelectorAll("[class]"))) {
+        drawn.push(...(element.getAttribute("class") ?? "").split(/\s+/));
+      }
+      unmount();
+    }
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter((token) => /accent/.test(token))).toEqual([]);
+    expect(drawn.filter((token) => /animate-|boat-leaves|settle-in|rise-in/.test(token))).toEqual(
+      [],
+    );
   });
 });
 

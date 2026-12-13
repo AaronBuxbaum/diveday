@@ -1,9 +1,9 @@
 import { depthAdvisoryIn } from "@/lib/boarding/findings";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   blockedAtRail,
   medicalHoldAfterDive,
   type RollCallCheckpoint,
-  type TripManifest,
 } from "@/lib/boarding/manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
 import { medicalWarningDays } from "@/lib/waivers/waivers";

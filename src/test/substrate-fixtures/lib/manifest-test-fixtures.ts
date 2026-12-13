@@ -1,4 +1,5 @@
-import type { ManifestCrewMember, RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
+import type { ManifestCrewMember, TripManifest } from "@/lib/boarding/manifest-types";
+import type { RollCallRecord } from "@/lib/boarding/manifests";
 
 export const boardedAt = (recordedByName = "Dana Reyes"): RollCallRecord => ({
   state: "boarded",

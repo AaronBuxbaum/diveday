@@ -12,11 +12,8 @@ import {
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { completeWaiver } from "./waivers-completion";
 import { recordInPersonWaiver } from "./waivers-in-person";
-import {
-  hasUnansweredMedicalHold,
-  recordMedicalEvaluation,
-  retireMedicalRefusal,
-} from "./waivers-medical";
+import { recordMedicalEvaluation, retireMedicalRefusal } from "./waivers-medical";
+import { hasUnansweredMedicalHold } from "./waivers-medical-holds";
 import { issueWaiverRequest } from "./waivers-requests";
 
 // One seeded database for the file and a rolled-back transaction per test

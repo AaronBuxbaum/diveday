@@ -7,7 +7,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
-import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
+import { getDoctorReferral } from "@/db/waivers/waivers-medical";
+import type { DoctorReferral } from "@/db/waivers/waivers-medical-types";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import {
   guardianSignatureMissing,

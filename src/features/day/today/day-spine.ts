@@ -1,6 +1,6 @@
 import { countsAsJob } from "@/features/day/today-job";
 import type { HandledHelpRequest } from "@/features/messages/help-requests";
-import type { CrewIncompleteReason } from "@/lib/boarding/manifests";
+import type { CrewIncompleteReason } from "@/lib/boarding/manifest-types";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { KIND_SEVERITY } from "@/lib/day/today-kinds";

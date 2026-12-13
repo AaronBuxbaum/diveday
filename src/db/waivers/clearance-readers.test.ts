@@ -18,7 +18,8 @@ import {
 import { commitContactImport } from "@/test/words-wiring";
 import { listWaiverIntegrityAudit } from "./waivers-audit";
 import { completeWaiver, getWaiverForToken } from "./waivers-completion";
-import { attachDiverMedicalForm, contactOnFile, hasUnansweredMedicalHold } from "./waivers-medical";
+import { attachDiverMedicalForm, contactOnFile } from "./waivers-medical";
+import { hasUnansweredMedicalHold } from "./waivers-medical-holds";
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**

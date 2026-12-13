@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
+import TripLayout from "../layout";
 import { TRIP_SHELL_CLASS } from "./trip-shell";
 
 /**
@@ -9,9 +9,7 @@ import { TRIP_SHELL_CLASS } from "./trip-shell";
  * packet is a run of sheets a sheet keeps its own margin, and
  * the shell only has to hold the tabs.
  */
-const SHOP = path.join(import.meta.dirname, "..", "..", "..");
-
-const WEARERS = ["trips/[id]/layout.tsx"] as const;
+const WEARERS = [["trips/[id]/layout.tsx", TripLayout]] as const;
 
 describe("the trip shell", () => {
   it("is a full-width staff page, with no face for paper", () => {
@@ -22,8 +20,12 @@ describe("the trip shell", () => {
     }
   });
 
-  it.each(WEARERS)("is the <main> %s renders", (file) => {
-    const source = readFileSync(path.join(SHOP, file), "utf8");
-    expect(source).toMatch(/<main className=\{TRIP_SHELL_CLASS\}>/);
+  it.each(WEARERS)("is the <main> %s renders", async (_file, Layout) => {
+    const shell = (await Layout({
+      children: null,
+      params: Promise.resolve({ shopSlug: "blue-mantis", id: crypto.randomUUID() }),
+    })) as ReactElement<{ className?: string }>;
+    expect(shell.type).toBe("main");
+    expect(shell.props.className).toBe(TRIP_SHELL_CLASS);
   });
 });

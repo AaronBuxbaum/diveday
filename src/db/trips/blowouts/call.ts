@@ -34,7 +34,8 @@ import { textBlowoutSeat } from "@/db/trips/blowout-texts";
 import { type DepartureCallChannels, departureCallTexter } from "@/db/trips/departure-call-texts";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { rollCallStartedOn, setTripStatus } from "@/db/trips/trips-record";
+import { rollCallStartedOn } from "@/db/trips/trips-record";
+import { setTripStatus } from "@/db/trips/trips-record-status";
 import {
   departureCallMoney,
   type Notification,

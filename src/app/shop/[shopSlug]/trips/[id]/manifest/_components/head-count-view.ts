@@ -1,10 +1,10 @@
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   blockedAtDock,
   type RollCallCheckpoint,
   rollCallRowState,
   splitBuddyTeamIds,
-  type TripManifest,
 } from "@/lib/boarding/manifests";
 import {
   passengersAboveCertificateAboard,

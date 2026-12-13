@@ -1,16 +1,38 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { PersonSheet } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PersonSheet";
 import { SHEET_PANEL_CLASS, SheetHeader } from "./sheet";
 
 afterEach(cleanup);
 
-const SRC = join(import.meta.dirname, "..", "..");
-
-/** The bottom sheets: a person from the manifest. */
-const SHEETS = ["app/shop/[shopSlug]/trips/[id]/manifest/_components/PersonSheet.tsx"];
+/** The bottom sheets, each opened: a person from the manifest. */
+const SHEETS = [
+  {
+    name: "PersonSheet",
+    open: () => {
+      render(
+        <PersonSheet
+          name="Meera Iyer"
+          trigger={<span>Meera Iyer</span>}
+          triggerLabel="Open details for Meera Iyer"
+          subtitle="Diver · age 27"
+          status={{ text: "Not back aboard", tone: "danger" }}
+          trail={[]}
+          todayLabel="Today"
+          noTodayEventsLabel="No roll-call events recorded yet."
+          closeLabel="Close person details"
+          buddyLabel="Buddy team"
+          triggerClassName="person-trigger"
+        >
+          <p>Emergency contact</p>
+        </PersonSheet>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
+      return screen.getByRole("dialog");
+    },
+  },
+];
 
 /**
  * **One sheet, one shell** (pixel-craft classes 6 and 12). The manifest's
@@ -25,10 +47,14 @@ describe("SHEET_PANEL_CLASS", () => {
   });
 
   it("is the one shell every sheet wears", () => {
-    for (const file of SHEETS) {
-      const source = readFileSync(join(SRC, file), "utf8");
-      expect(source, file).toContain("SHEET_PANEL_CLASS");
-      expect(source, file).not.toMatch(/rounded-t-\[/);
+    for (const sheet of SHEETS) {
+      const classes = sheet.open().className.split(/\s+/);
+      expect(classes, sheet.name).toEqual(expect.arrayContaining(SHEET_PANEL_CLASS.split(/\s+/)));
+      expect(
+        classes.filter((token) => /^rounded-/.test(token)),
+        sheet.name,
+      ).toEqual(SHEET_PANEL_CLASS.split(/\s+/).filter((token) => /^rounded-/.test(token)));
+      cleanup();
     }
   });
 });
@@ -94,10 +120,18 @@ describe("SheetHeader", () => {
   });
 
   it("is the one header both sheets wear", () => {
-    for (const file of SHEETS) {
-      const source = readFileSync(join(SRC, file), "utf8");
-      expect(source, file).toMatch(/<SheetHeader\b/);
-      expect(source, file).not.toMatch(/<header\b/);
+    renderHeader();
+    const shape = (header: Element) => [
+      header.className,
+      Array.from(header.children, (child) => `${child.tagName}.${child.className}`),
+    ];
+    const worn = shape(screen.getByRole("banner"));
+    cleanup();
+    for (const sheet of SHEETS) {
+      const headers = sheet.open().querySelectorAll("header");
+      expect(headers, sheet.name).toHaveLength(1);
+      expect(shape(headers[0] as Element), sheet.name).toEqual(worn);
+      cleanup();
     }
   });
 });
