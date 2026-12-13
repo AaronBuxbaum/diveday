@@ -12,7 +12,7 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
-import type { WorkOrderDetail } from "@/features/gear/work-orders";
+import type { WorkOrderDetail } from "@/features/gear/work-order-reads";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {

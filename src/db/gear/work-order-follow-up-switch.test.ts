@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema";
-import { sendDueServiceReminders, sendWorkOrderReadyNotice } from "@/features/gear/work-order-follow-up/store";
+import {
+  sendDueServiceReminders,
+  sendWorkOrderReadyNotice,
+} from "@/features/gear/work-order-follow-up/store";
 import {
   addCustomerGearItem,
   createWorkOrder,

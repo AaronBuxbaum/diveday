@@ -1,10 +1,7 @@
 import type { AppDb } from "@/db/client";
 import { listStaff } from "@/db/trips/trips";
-import {
-  listBenchUnits,
-  listCustomerGearItems,
-  searchWorkOrderCustomers,
-} from "@/features/gear/work-orders";
+import { listBenchUnits, searchWorkOrderCustomers } from "@/features/gear/work-order-reads";
+import { listCustomerGearItems } from "@/features/gear/work-orders";
 import { getDiverProfile } from "@/features/people/divers";
 
 /**

@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getWorkOrderDetail } from "@/features/gear/work-orders";
+import { getWorkOrderDetail } from "@/features/gear/work-order-reads";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";

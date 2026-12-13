@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { CustomerGearItem } from "@/db/schema";
 import type { ServiceReminderState } from "@/features/gear/work-order-follow-up";
-import type { DiverWorkOrderRow } from "@/features/gear/work-orders";
+import type { DiverWorkOrderRow } from "@/features/gear/work-order-reads";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";

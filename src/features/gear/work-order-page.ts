@@ -2,7 +2,7 @@ import type { AppDb } from "@/db/client";
 import { latestServiceClocks } from "@/db/gear/gear";
 import { listStaff } from "@/db/trips/trips";
 import { assistsAvailable } from "@/features/ai/assists";
-import { getWorkOrderDetail } from "@/features/gear/work-orders";
+import { getWorkOrderDetail } from "@/features/gear/work-order-reads";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**

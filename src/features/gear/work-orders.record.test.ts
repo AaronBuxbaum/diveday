@@ -24,17 +24,14 @@ import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { addWorkOrderLine, deleteWorkOrderLine, editWorkOrderLine } from "./work-order-lines";
+import { getWorkOrderDetail, listWorkOrdersForPerson } from "./work-order-reads";
+import { recordWorkOrderWork } from "./work-order-work-done";
 import {
   addCustomerGearItem,
-  addWorkOrderLine,
   createWorkOrder,
   deleteWorkOrder,
-  deleteWorkOrderLine,
-  editWorkOrderLine,
-  getWorkOrderDetail,
   listCustomerGearItems,
-  listWorkOrdersForPerson,
-  recordWorkOrderWork,
   restoreWorkOrder,
   setWorkOrderStatus,
 } from "./work-orders";
