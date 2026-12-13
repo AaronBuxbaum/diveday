@@ -21,7 +21,7 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
-import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export";
+import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
 import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./columns";

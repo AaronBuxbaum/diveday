@@ -35,7 +35,6 @@ import {
   buildIncidentExport,
   type IncidentBuddyTeamEventInput,
   type IncidentBuddyTeamInput,
-  type IncidentExportDocument,
   type IncidentRosterChangeInput,
   type IncidentTimelineEventInput,
   ROSTER_CHANGE_CODES,
@@ -43,6 +42,7 @@ import {
   rosterCutoff,
   seatBoardingInstants,
 } from "@/lib/safety/incident-export";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
 import { nowDate } from "@/lib/time/clock";
 
 /** The newest departure mark owns its capture; a correction never reuses an earlier one. */

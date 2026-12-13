@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IncidentWaiverStatus } from "@/lib/safety/incident-export";
+import type { IncidentWaiverStatus } from "@/lib/safety/incident-export-document";
 import { matchesWaiverHeader, sharedWaiverHeader } from "./waiver-evidence";
 
 function signed(overrides: Partial<IncidentWaiverStatus> = {}): IncidentWaiverStatus {
