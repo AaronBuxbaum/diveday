@@ -56,3 +56,6 @@ export async function signCourseForm(
       : "0".repeat(64);
   return signCourseFormForLink(db, { ...input, token: issued?.token ?? "", displayedDigest });
 }
+
+export const BODY =
+  "I understand the course's in-water sessions follow the instructor's plan, and I will tell the instructor before any session if anything about my health changes.";
