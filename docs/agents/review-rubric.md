@@ -35,7 +35,7 @@ Verdict: ISSUES
     confirmed finding. Each finding cites the line it violates (glossary entry, ADR, rule) and says
     why it is wrong for a real diver or shop.
   - `referee-reviewer`: one bullet per rule change, **loosened**, **neutral** or **tightened**,
-    with the test or check that still catches the old case as proof. `PASS` is "ok to merge" and
+    with the test or check that still catches the old case, run, as proof. `PASS` is "ok to merge" and
     carries no loosened change.
 - **Dropped** closes the report: each finding considered and not proved, with why (no failing
   test, a guard already holds it, out of scope), or `none`.
