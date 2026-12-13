@@ -325,7 +325,6 @@
     "src/db/bookings/interest-offers.ts": 1129,
     "src/db/bookings/interests.ts": 1223,
     "src/db/export/index.ts": 1638,
-    "src/db/money/checkouts.test.ts": 2897,
     "src/db/people/diver-merge.ts": 1186,
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
