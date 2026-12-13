@@ -83,7 +83,7 @@ export async function seedTripStage(
         lte(trips.startsAt, new Date(now.getTime() + BOARDING_OPENS_BEFORE_MS)),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
 
   for (const departure of departures) {
     const taps = demoStageTaps(departure.startsAt, departure.endsAt, now);

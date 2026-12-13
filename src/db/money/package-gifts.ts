@@ -144,7 +144,8 @@ export async function sendDuePackageGifts(
         packageOrderStillBacks(),
       ),
     )
-    .orderBy(asc(packageGifts.sendOn), asc(packageGifts.createdAt));
+    // biome-ignore lint/plugin/timeIdOrder: the order gifts go out in, shown to nobody.
+    .orderBy(asc(packageGifts.sendOn), asc(packageGifts.createdAt), asc(packageGifts.id));
 
   const provider = notificationProviderForDb(options.emailProvider);
   const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;

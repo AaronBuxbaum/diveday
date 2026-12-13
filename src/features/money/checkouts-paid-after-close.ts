@@ -83,7 +83,11 @@ export async function listPaidAfterCloseCheckouts(
     .where(
       and(eq(fareCheckouts.shopId, shopId), isNotNull(fareCheckouts.paidAfterCloseAt), stillOwed),
     )
-    .orderBy(asc(fareCheckouts.paidAfterCloseAt))
+    .orderBy(
+      asc(fareCheckouts.paidAfterCloseAt),
+      asc(tripsWithDeleted.title),
+      asc(fareCheckouts.id),
+    )
     .limit(QUEUE_LIMIT);
   if (rows.length === 0) return [];
 

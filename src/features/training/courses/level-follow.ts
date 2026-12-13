@@ -83,7 +83,7 @@ export async function studentsBelowSessionLevel(
     .where(
       and(eq(trips.shopId, shopId), eq(trips.courseId, courseId), gt(trips.startsAt, nowDate())),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const startsAt = new Map(sessions.map((session) => [session.tripId, session.startsAt]));
   const roster = await listTripsReadiness(db, shopId, [...startsAt.keys()]);
   const below = roster.flatMap((row) => {

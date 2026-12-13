@@ -73,7 +73,8 @@ export async function issuedCardsForTrip(
           isNull(cards.deletedAt),
         ),
       )
-      .orderBy(asc(cards.createdAt));
+      // biome-ignore lint/plugin/timeIdOrder: only the first card per person is kept; nobody is shown this order.
+      .orderBy(asc(cards.createdAt), asc(cards.id));
     for (const row of rows) {
       if (!row.issuedAt || byPerson.has(row.personId)) continue;
       byPerson.set(row.personId, {

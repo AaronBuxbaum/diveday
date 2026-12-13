@@ -43,7 +43,7 @@ export async function paletteAnswerFacts(
             gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
           ),
         )
-        .orderBy(asc(trips.startsAt))
+        .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
         .limit(1);
       if (!next) {
         return { kind: "diver", personId: naming.personId, fullName: naming.fullName, next: null };

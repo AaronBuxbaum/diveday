@@ -423,7 +423,7 @@ export async function diverReplyLanguage(
         sql`${inboundMessages.assistLanguage} is not null`,
       ),
     )
-    .orderBy(desc(inboundMessages.receivedAt))
+    .orderBy(desc(inboundMessages.receivedAt), desc(inboundMessages.threadSeq))
     .limit(1);
   if (!row?.language) return null;
   return row.language === languageOfLocale(row.locale) ? null : row.language;

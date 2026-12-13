@@ -243,7 +243,11 @@ export async function listOpenPaymentDisputes(
         ...(options.orderId ? [eq(paymentDisputes.orderId, options.orderId)] : []),
       ),
     )
-    .orderBy(sql`${paymentDisputes.evidenceDueBy} asc nulls last`, asc(paymentDisputes.openedAt))
+    .orderBy(
+      sql`${paymentDisputes.evidenceDueBy} asc nulls last`,
+      asc(paymentDisputes.openedAt),
+      asc(paymentDisputes.stripeDisputeId),
+    )
     .limit(options.limit ?? 50);
 
   // The trip and a diver's name for checkout disputes, batched: a checkout

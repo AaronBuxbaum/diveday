@@ -91,7 +91,11 @@ async function gatherPlannedFlySafe(
             diveDay(tripsWithDeleted),
           ),
         )
-        .orderBy(asc(tripsWithDeleted.startsAt))
+        .orderBy(
+          asc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        )
         .limit(1),
   ]);
   const row = tripRows[0];

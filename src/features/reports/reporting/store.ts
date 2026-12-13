@@ -895,7 +895,7 @@ export async function earliestReportedTripStart(
     .select({ startsAt: trips.startsAt })
     .from(trips)
     .where(and(eq(trips.shopId, shopId), ne(trips.status, "cancelled"), notRehearsal(trips)))
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   return row?.startsAt ?? null;
 }

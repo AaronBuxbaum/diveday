@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   accountPasskeys,
@@ -331,7 +331,7 @@ async function listAccountSessions(db: DbExecutor, userAccountId: string) {
         gt(accountSessions.expiresAt, nowDate()),
       ),
     )
-    .orderBy(accountSessions.createdAt);
+    .orderBy(accountSessions.createdAt, asc(accountSessions.userAgent), asc(accountSessions.id));
 }
 
 export async function revokeAccountSession(

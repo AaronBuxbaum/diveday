@@ -285,7 +285,7 @@ async function ensureDemoSailsTodayInTransaction(
         isNull(trips.seriesId),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!candidate) return "no_candidate";
 

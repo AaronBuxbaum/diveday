@@ -187,17 +187,20 @@ export async function claimHeldSend(
 
 /** Every held row of every shop whose hold has drained, oldest first. */
 export function dueHeldIds(db: AppDb, now: Date) {
-  return db
-    .select({ id: notificationSendQueue.id })
-    .from(notificationSendQueue)
-    .where(
-      and(
-        isNotNull(notificationSendQueue.intent),
-        eq(notificationSendQueue.status, "queued"),
-        lte(notificationSendQueue.nextAttemptAt, now),
-      ),
-    )
-    .orderBy(asc(notificationSendQueue.nextAttemptAt));
+  return (
+    db
+      .select({ id: notificationSendQueue.id })
+      .from(notificationSendQueue)
+      .where(
+        and(
+          isNotNull(notificationSendQueue.intent),
+          eq(notificationSendQueue.status, "queued"),
+          lte(notificationSendQueue.nextAttemptAt, now),
+        ),
+      )
+      // biome-ignore lint/plugin/timeIdOrder: a drain order, never shown to anyone.
+      .orderBy(asc(notificationSendQueue.nextAttemptAt), asc(notificationSendQueue.id))
+  );
 }
 
 /** A claim whose lock lapsed died mid-send. It may have reached some divers, so it is not sent again. */

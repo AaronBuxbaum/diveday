@@ -58,7 +58,7 @@ export async function noteCancelByText(
         lte(trips.startsAt, new Date(now.getTime() + CANCEL_LOOKAHEAD_MS)),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const origin = publicAppUrl();
   let filed = 0;
   for (const seat of seats) {

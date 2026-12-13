@@ -140,7 +140,7 @@ export async function sailedRebooking(
           gt(trips.startsAt, now),
         ),
       )
-      .orderBy(bookings.personId, asc(trips.startsAt)),
+      .orderBy(bookings.personId, asc(trips.startsAt), asc(trips.title), asc(trips.id)),
     pagedUpcomingTripsWithCounts(db, shopId, { now, limit: 50, hasSpace: true, publicOnly: true }),
   ]);
   const laterByPerson = new Map(later.map((row) => [row.personId, row]));

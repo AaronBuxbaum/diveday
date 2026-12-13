@@ -57,7 +57,11 @@ export async function readDiverProfile(
           when === "upcoming" ? gt(trips.startsAt, now) : lte(trips.startsAt, now),
         ),
       )
-      .orderBy(when === "upcoming" ? asc(trips.startsAt) : desc(trips.startsAt))
+      .orderBy(
+        when === "upcoming" ? asc(trips.startsAt) : desc(trips.startsAt),
+        asc(trips.title),
+        asc(trips.id),
+      )
       .limit(when === "upcoming" ? 20 : 10);
   const [upcoming, past, cards, credit] = await Promise.all([
     seat("upcoming"),

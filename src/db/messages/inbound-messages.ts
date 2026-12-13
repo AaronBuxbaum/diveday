@@ -129,7 +129,11 @@ export async function matchPersonByAddress(
           sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`,
         ),
       )
-      .orderBy(asc(peopleWithRemoved.createdAt))
+      .orderBy(
+        asc(peopleWithRemoved.createdAt),
+        asc(peopleWithRemoved.fullName),
+        asc(peopleWithRemoved.id),
+      )
       .limit(1)
       .for("key share");
     return row?.id ?? null;
@@ -150,7 +154,11 @@ export async function matchPersonByAddress(
         sql`right(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
       ),
     )
-    .orderBy(asc(peopleWithRemoved.createdAt))
+    .orderBy(
+      asc(peopleWithRemoved.createdAt),
+      asc(peopleWithRemoved.fullName),
+      asc(peopleWithRemoved.id),
+    )
     .for("key share");
   return (
     candidates.find((row) => phoneMatches(row.phone, normalizedAddress, shop?.country))?.id ?? null
@@ -571,6 +579,7 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
         .orderBy(
           sql`case when ${inboundMessages.answeredAt} is null then 0 else 1 end`,
           desc(inboundMessages.receivedAt),
+          desc(inboundMessages.threadSeq),
         )
         .offset(offset)
         .limit(limit),
@@ -681,7 +690,7 @@ export async function lastInboundAt(
         eq(inboundMessages.channel, channel),
       ),
     )
-    .orderBy(desc(inboundMessages.receivedAt))
+    .orderBy(desc(inboundMessages.receivedAt), desc(inboundMessages.threadSeq))
     .limit(1);
   return row?.receivedAt ?? null;
 }

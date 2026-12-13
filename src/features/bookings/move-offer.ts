@@ -126,7 +126,7 @@ export async function strandedMoveOffer(
         sql`(select count(*) from ${bookings} where ${and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld)}) < ${tripSellableSeatsSql(tripsWithDeleted)}`,
       ),
     )
-    .orderBy(asc(tripsWithDeleted.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(MOVE_OFFER_CANDIDATES);
 
   for (const target of candidates) {

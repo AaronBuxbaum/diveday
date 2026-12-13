@@ -637,7 +637,7 @@ export async function settleOpenBoardingObservations(
     )
     // Newest departures first, so boats already home (skipped below) never
     // crowd a running one out of the pass.
-    .orderBy(desc(trips.endsAt))
+    .orderBy(desc(trips.endsAt), asc(boardingObservations.tripId))
     .limit(input.limit ?? 200);
   let applied = 0;
   let busy = 0;

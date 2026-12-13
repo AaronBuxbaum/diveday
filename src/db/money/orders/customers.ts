@@ -104,7 +104,8 @@ export async function openOrdersForBookings(
         inArray(orders.bookingId, bookingIds),
       ),
     )
-    .orderBy(desc(orders.createdAt));
+    // biome-ignore lint/plugin/timeIdOrder: only the newest open order per booking is read; nobody is shown this order.
+    .orderBy(desc(orders.createdAt), desc(orders.id));
   // Newest first, so the first row seen per booking is the one still open.
   for (const row of rows) {
     if (row.bookingId && !byBooking.has(row.bookingId)) byBooking.set(row.bookingId, row);

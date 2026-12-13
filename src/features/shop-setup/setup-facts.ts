@@ -41,7 +41,7 @@ export async function readShopSetupFacts(db: AppDb, shopId: string): Promise<Sho
       .select({ id: trips.id, title: trips.title, isPrivate: trips.isPrivate })
       .from(trips)
       .where(and(eq(trips.shopId, shopId), notRehearsal(trips)))
-      .orderBy(asc(trips.isPrivate), asc(trips.startsAt))
+      .orderBy(asc(trips.isPrivate), asc(trips.startsAt), asc(trips.title), asc(trips.id))
       .limit(1),
     db
       .select({ one: sql`1` })

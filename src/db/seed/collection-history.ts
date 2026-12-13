@@ -13,7 +13,7 @@ export async function seedCollectionHistory(db: DbExecutor, shopId: string): Pro
     .select()
     .from(orders)
     .where(eq(orders.shopId, shopId))
-    .orderBy(asc(orders.createdAt));
+    .orderBy(asc(orders.createdAt), asc(orders.description), asc(orders.id));
   const lots: (typeof collectionEntries.$inferInsert)[] = [];
   const reversals = new Map<
     string,

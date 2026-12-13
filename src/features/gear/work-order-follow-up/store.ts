@@ -132,7 +132,12 @@ async function piecesOnTicket(db: DbExecutor, workOrderId: string): Promise<Cust
     .from(workOrderItems)
     .innerJoin(customerGearItems, eq(customerGearItems.id, workOrderItems.customerGearItemId))
     .where(eq(workOrderItems.workOrderId, workOrderId))
-    .orderBy(asc(workOrderItems.createdAt));
+    .orderBy(
+      asc(workOrderItems.createdAt),
+      asc(customerGearItems.kind),
+      asc(customerGearItems.brandModel),
+      asc(workOrderItems.id),
+    );
   return rows.map((row) => ({
     kind: row.kind,
     ...(row.brandModel?.trim() ? { brandModel: row.brandModel.trim().slice(0, 120) } : {}),
@@ -921,7 +926,7 @@ export async function listWorkOrdersNeedingAttention(
         sql`(${workOrders.promisedOn} < ${input.todayLocal} or ${workOrders.status} = 'ready')`,
       ),
     )
-    .orderBy(asc(workOrders.promisedOn), asc(workOrders.receivedAt));
+    .orderBy(asc(workOrders.promisedOn), asc(workOrders.receivedAt), asc(workOrders.number));
 
   const out: WorkOrderAttentionRow[] = [];
   for (const row of rows) {

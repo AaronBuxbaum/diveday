@@ -599,8 +599,16 @@ export async function listDueIntegrationDeliveries(
     )
     .orderBy(
       ...(order === "newest-first"
-        ? [desc(integrationDeliveries.nextAttemptAt), desc(integrationDeliveries.createdAt)]
-        : [asc(integrationDeliveries.nextAttemptAt), asc(integrationDeliveries.createdAt)]),
+        ? [
+            desc(integrationDeliveries.nextAttemptAt),
+            desc(integrationDeliveries.createdAt),
+            desc(integrationDeliveries.id),
+          ]
+        : [
+            asc(integrationDeliveries.nextAttemptAt),
+            asc(integrationDeliveries.createdAt),
+            asc(integrationDeliveries.id),
+          ]),
     )
     .limit(limit);
 }

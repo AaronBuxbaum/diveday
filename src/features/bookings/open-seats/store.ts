@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, lt, max, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, max, notInArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
@@ -84,7 +84,7 @@ export async function comparableDepartures(
     )
     .groupBy(tripsWithDeleted.id)
     .having(sql`count(${bookings.id}) >= ${tripsWithDeleted.capacity}`)
-    .orderBy(desc(tripsWithDeleted.endsAt));
+    .orderBy(desc(tripsWithDeleted.endsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 
   for (const trip of departures) {
     const match = candidates.find(

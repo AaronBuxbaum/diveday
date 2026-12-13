@@ -133,7 +133,7 @@ export async function tipsByDeparture(
       ),
     )
     .groupBy(tripsWithDeleted.id, tripsWithDeleted.startsAt, tripsWithDeleted.title, boats.name)
-    .orderBy(asc(tripsWithDeleted.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   return rows
     .map((row) => ({
       tripId: row.tripId,

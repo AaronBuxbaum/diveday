@@ -77,7 +77,7 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
         isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!seat) return;
 

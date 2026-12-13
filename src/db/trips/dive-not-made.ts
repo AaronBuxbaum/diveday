@@ -184,7 +184,11 @@ async function meetingDayAt(db: DbExecutor, tripId: string, now: Date): Promise<
     .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, tripId))
-    .orderBy(asc(tripScheduleDays.startsAt));
+    .orderBy(
+      asc(tripScheduleDays.startsAt),
+      asc(tripScheduleDays.dayNumber),
+      asc(tripScheduleDays.id),
+    );
   if (windows.length < 2) return 0;
   return rollCallDayOf(rollCallDayStarts(windows), now);
 }

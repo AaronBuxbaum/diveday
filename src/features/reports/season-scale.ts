@@ -145,7 +145,7 @@ export async function seasonScale(
             lt(trips.startsAt, to),
           ),
         )
-        .orderBy(asc(trips.startsAt))
+        .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
         .limit(1),
   ]);
 

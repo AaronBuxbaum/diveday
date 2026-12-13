@@ -1,4 +1,16 @@
-import { type AnyColumn, and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import {
+  type AnyColumn,
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  min,
+  or,
+} from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { fareCheckouts } from "@/db/schema";
@@ -200,17 +212,15 @@ export async function pricingMonthsToClose(
   let start = latestMonth ? addMonths(latestMonth, 1) : last;
   if (!latest) {
     const [first] = await db
-      .select({ at: collectionEntries.recordedAt })
+      .select({ at: min(collectionEntries.recordedAt) })
       .from(collectionEntries)
-      .where(and(eq(collectionEntries.shopId, shopId), eq(collectionEntries.currency, currency)))
-      .orderBy(asc(collectionEntries.recordedAt))
-      .limit(1);
+      .where(and(eq(collectionEntries.shopId, shopId), eq(collectionEntries.currency, currency)));
     const receiptWhere = and(
       eq(fareCheckouts.shopId, shopId),
       eq(fareCheckouts.currency, currency),
     );
     const [completed] = await db
-      .select({ at: fareCheckouts.completedAt })
+      .select({ at: min(fareCheckouts.completedAt) })
       .from(fareCheckouts)
       .where(
         and(
@@ -218,15 +228,11 @@ export async function pricingMonthsToClose(
           eq(fareCheckouts.status, "completed"),
           isNotNull(fareCheckouts.completedAt),
         ),
-      )
-      .orderBy(asc(fareCheckouts.completedAt))
-      .limit(1);
+      );
     const [late] = await db
-      .select({ at: fareCheckouts.paidAfterCloseAt })
+      .select({ at: min(fareCheckouts.paidAfterCloseAt) })
       .from(fareCheckouts)
-      .where(and(receiptWhere, isNotNull(fareCheckouts.paidAfterCloseAt)))
-      .orderBy(asc(fareCheckouts.paidAfterCloseAt))
-      .limit(1);
+      .where(and(receiptWhere, isNotNull(fareCheckouts.paidAfterCloseAt)));
     const dates = [first?.at, completed?.at, late?.at].filter(
       (at): at is Date => at instanceof Date,
     );

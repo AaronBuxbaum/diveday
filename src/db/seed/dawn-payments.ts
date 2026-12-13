@@ -6,6 +6,7 @@ import {
   bookings,
   cards,
   includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   seatMarks,
   tripDives,
@@ -35,6 +36,7 @@ export async function seedDawnPayments(
   const boarded = await db
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(
       seatMarks,
       and(
@@ -44,7 +46,7 @@ export async function seedDawnPayments(
       ),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id)))
-    .orderBy(asc(bookings.createdAt));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   // Leave one balance for the desk to follow up, instead of an entire boat
   // that sailed without paying. These are cash-like marks, not Stripe charges.
   const paid = boarded.slice(0, Math.max(0, boarded.length - 1));

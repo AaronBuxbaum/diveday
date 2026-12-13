@@ -1553,7 +1553,7 @@ export async function listUpcomingTripsForSite(
         gte(trips.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   return rows;
 }
 
@@ -1616,7 +1616,7 @@ export async function listUpcomingDeparturesForSite(
       ),
     )
     .groupBy(tripsWithDeleted.id)
-    .orderBy(asc(tripsWithDeleted.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(({ certifiedPassengers, ...row }) => ({
     ...row,

@@ -25,7 +25,7 @@ export async function seedSailedRecords(db: DbExecutor, shopId: string): Promise
         eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   if (!history.length) return;
   const tripIds = history.map((trip) => trip.id);
   const sites = await db

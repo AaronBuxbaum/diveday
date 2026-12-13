@@ -702,7 +702,7 @@ export async function listBookingNotes(db: AppDb, shopId: string, tripId: string
         isNull(internalNotes.deletedAt),
       ),
     )
-    .orderBy(asc(internalNotes.createdAt));
+    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
 }
 
 /**
@@ -740,7 +740,7 @@ export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: 
         isNull(internalNotes.deletedAt),
       ),
     )
-    .orderBy(asc(internalNotes.createdAt));
+    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
 }
 
 /**
@@ -771,7 +771,7 @@ export async function listDiverNotesForTrip(db: AppDb, shopId: string, tripId: s
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    .orderBy(asc(internalNotes.createdAt));
+    .orderBy(asc(internalNotes.createdAt), asc(internalNotes.seq));
 }
 
 /**

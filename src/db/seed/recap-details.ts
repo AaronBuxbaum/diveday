@@ -21,7 +21,7 @@ import { nowDate } from "@/lib/time/clock";
 /** Add a little of the crew's closeout to returned demo departures. */
 export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: string) {
   const returned = await db
-    .selectDistinct({ id: trips.id, endsAt: trips.endsAt })
+    .selectDistinct({ id: trips.id, title: trips.title, endsAt: trips.endsAt })
     .from(trips)
     .innerJoin(
       executedDives,
@@ -35,7 +35,7 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
         notRehearsal(trips),
       ),
     )
-    .orderBy(desc(trips.endsAt))
+    .orderBy(desc(trips.endsAt), asc(trips.title), asc(trips.id))
     .limit(6);
   const [shop] = await db
     .select({ timezone: shops.timezone })

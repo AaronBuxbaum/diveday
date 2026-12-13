@@ -153,7 +153,8 @@ export async function getDiverWaiverChannelStates(
         isNull(waiverRecords.supersededAt),
       ),
     )
-    .orderBy(desc(waiverRecords.createdAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
+    .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
     .limit(1);
   if (!record) return NO_WAIVER_CHANNEL_STATES;
 
@@ -222,7 +223,8 @@ export async function getDiverWaiverRequestStatus(
         isNull(waiverRecords.supersededAt),
       ),
     )
-    .orderBy(desc(waiverRecords.createdAt))
+    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
+    .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
     .limit(1);
 
   if (!row) return "not_sent";

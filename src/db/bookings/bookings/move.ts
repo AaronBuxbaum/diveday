@@ -709,7 +709,7 @@ export async function listSeatMoveTargets(
       ),
     )
     .groupBy(tripsWithDeleted.id)
-    .orderBy(asc(tripsWithDeleted.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(limit);
   return rows.map(
     ({

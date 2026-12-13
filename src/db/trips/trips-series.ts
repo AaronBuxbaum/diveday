@@ -186,7 +186,7 @@ async function loadTemplate(
       and(eq(tripRequirements.tripId, trips.id), eq(tripRequirements.shopId, trips.shopId)),
     )
     .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!row) return null;
   const { trip } = row;
@@ -388,7 +388,7 @@ async function weeksOnBoardInYard(
         lte(trips.seriesOccurrenceDate, range.through),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   if (instances.length === 0) return [];
   const days = await db
     .select({
@@ -1072,7 +1072,7 @@ export async function listRunningPublicSeries(
         gt(trips.startsAt, now),
       ),
     )
-    .orderBy(trips.seriesId, desc(trips.startsAt));
+    .orderBy(trips.seriesId, desc(trips.startsAt), asc(trips.title), asc(trips.id));
   const bySeries = new Map<string, RunningPublicSeries>();
   // Soonest-running first, as the board's end lists them.
   for (const row of rows.sort((a, b) => a.soonest.getTime() - b.soonest.getTime())) {
@@ -1112,7 +1112,7 @@ async function seriesTemplatesThatCanRoll(
     .from(trips)
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
     .where(and(inArray(trips.seriesId, seriesIds), eq(trips.shopId, shopId)))
-    .orderBy(trips.seriesId, desc(trips.startsAt));
+    .orderBy(trips.seriesId, desc(trips.startsAt), asc(trips.title), asc(trips.id));
   return new Set(
     templates
       .filter((template) => template.courseId === null || template.courseActive === true)
@@ -1136,7 +1136,7 @@ export async function getLatestSeriesInstance(db: AppDb, shopId: string, seriesI
     .select()
     .from(trips)
     .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   return row ?? null;
 }
@@ -1207,7 +1207,7 @@ export async function listOffCadenceSeriesTrips(
       ),
     )
     .groupBy(tripsWithDeleted.id)
-    .orderBy(asc(tripsWithDeleted.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const cadence = {
     anchorDate: series.anchorDate,
     pattern: { intervalWeeks: series.intervalWeeks, weekdays: series.weekdayMask },
@@ -1425,7 +1425,7 @@ export async function cancelFutureSeriesTrips(
         gte(trips.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const stopped = await setSeriesRepeat(db, input.shopId, input.seriesId, false, now);
   if (!stopped) return null;
   return callOffSeriesDates(db, input, upcoming, now);
@@ -1515,7 +1515,7 @@ export async function setSeriesStandingCrew(
         ne(trips.id, input.sourceTripId),
       ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const wanted = crewKey(crew);
   // Every date's crew in one read, not one per date; the writes stay one at a
   // time, each through `setTripCrew`.
