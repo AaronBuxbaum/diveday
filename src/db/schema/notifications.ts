@@ -1,11 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
   integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   text,
   timestamp,
@@ -428,6 +430,11 @@ export const inboundKeywordIntent = pgEnum("inbound_keyword_intent", [
  *
  * Why, at length: `docs/engineering/code-notes/db-schema-notifications.md`, "inboundMessages".
  */
+export const messageThreadSeq = pgSequence("message_thread_seq");
+
+const messageThreadPosition = () =>
+  bigint("thread_seq", { mode: "number" }).notNull().default(sql`nextval('message_thread_seq')`);
+
 export const inboundMessages = pgTable(
   "inbound_messages",
   {
@@ -449,6 +456,7 @@ export const inboundMessages = pgTable(
      */
     mediaCount: integer("media_count").notNull().default(0),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    threadSeq: messageThreadPosition(),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     providerMessageId: text("provider_message_id").notNull(),
     /**
@@ -591,6 +599,7 @@ export const staffReplies = pgTable(
     sendErrorCode: text("send_error_code"),
     sendError: text("send_error"),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    threadSeq: messageThreadPosition(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
   },

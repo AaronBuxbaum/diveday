@@ -54,6 +54,7 @@ export const internalNotes = pgTable(
     body: text("body").notNull(),
     createdByPersonId: uuid("created_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
+    seq: bigserial("seq", { mode: "number" }).notNull(),
     /**
      * Soft delete (ADR 20260820-every-delete-is-soft): a deleted
      * note keeps its row, so its Undo names the note by id and never carries

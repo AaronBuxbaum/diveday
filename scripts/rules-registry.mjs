@@ -121,6 +121,7 @@ export const RULE_FILES = {
     "waiverWrite",
     "db-concurrency",
     "timeIdOrder",
+    "timeLastOrder",
     "db-mocks",
     "migrations",
     "migration-graph",

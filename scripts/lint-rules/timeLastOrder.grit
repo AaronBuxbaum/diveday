@@ -1,0 +1,6 @@
+language js
+
+`$_.orderBy($keys)` where {
+  $keys <: r"(?s).*\.\w+At\b[^.]*",
+  register_diagnostic(span=$keys, message="timeLastOrder: this order ends on a timestamp, so rows that share one instant come back in whatever order the planner picks, and a list re-orders itself between runs. End on a key that cannot tie: for an append-only trail where what came first is the meaning, the table's sequence column after the time (like `activity_events.seq`); otherwise a key a person could predict (a name, a title, a code) and then the id. A read whose instant a where clause already makes unique takes the id last anyway; only where a tiebreak would be a lie, `// biome-ignore lint/plugin/timeLastOrder: <why>` on the line above the timestamp key.", severity="error")
+}

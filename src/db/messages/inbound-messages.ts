@@ -610,7 +610,7 @@ export async function personThread(
         .select()
         .from(inboundMessages)
         .where(and(liveMessage(shopId), eq(inboundMessages.personId, personId)))
-        .orderBy(asc(inboundMessages.receivedAt)),
+        .orderBy(asc(inboundMessages.receivedAt), asc(inboundMessages.threadSeq)),
     () =>
       db
         .select({ reply: staffReplies, sentByName: peopleWithRemoved.fullName })
@@ -634,7 +634,7 @@ export async function personThread(
             isNull(staffReplies.deletedAt),
           ),
         )
-        .orderBy(asc(staffReplies.sentAt)),
+        .orderBy(asc(staffReplies.sentAt), asc(staffReplies.threadSeq)),
   ]);
   const entries: ThreadEntry[] = [
     ...inbound.map((message) => ({ direction: "inbound" as const, message })),
@@ -646,7 +646,9 @@ export async function personThread(
   ];
   const at = (entry: ThreadEntry) =>
     entry.direction === "inbound" ? entry.message.receivedAt : entry.reply.sentAt;
-  return entries.sort((a, b) => at(a).getTime() - at(b).getTime());
+  const writtenAt = (entry: ThreadEntry) =>
+    entry.direction === "inbound" ? entry.message.threadSeq : entry.reply.threadSeq;
+  return entries.sort((a, b) => at(a).getTime() - at(b).getTime() || writtenAt(a) - writtenAt(b));
 }
 
 /** One live message by id, inside the shop. */
