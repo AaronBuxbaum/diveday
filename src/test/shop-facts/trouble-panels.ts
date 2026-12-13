@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
@@ -206,8 +206,14 @@ export async function runGearOverdue(
     ? await db
         .select({ bookingId: gearReservations.bookingId })
         .from(gearReservations)
-        .where(eq(gearReservations.gearItemId, overdueUnit.id))
-        .orderBy(gearReservations.bookingId)
+        .where(
+          and(
+            eq(gearReservations.gearItemId, overdueUnit.id),
+            isNull(gearReservations.returnedAt),
+            isNull(gearReservations.releasedAt),
+          ),
+        )
+        .orderBy(gearReservations.reservedFrom, gearReservations.bookingId)
         .limit(1)
     : [];
   if (overdueKit?.bookingId) {
