@@ -1,0 +1,9 @@
+language js
+
+JsTemplateExpression() as $title where {
+  or {
+    $title <: r"(?s).*\$\{SUB_TITLE_CLASS\}[^`]*\btext-(?:balance|pretty|wrap|nowrap)\b.*",
+    $title <: r"(?s).*\btext-(?:balance|pretty)\b[^`]*\$\{SUB_TITLE_CLASS\}.*"
+  },
+  register_diagnostic(span=$title, message="subTitleWrap: SUB_TITLE_CLASS owns its wrap (text-pretty). A second text-wrap utility beside it is decided by stylesheet order, not by the order written, so the call site's choice is a coin flip. Drop the extra text- wrap class; change the rung in typography.ts if every sub-title should wrap differently.", severity="error")
+}

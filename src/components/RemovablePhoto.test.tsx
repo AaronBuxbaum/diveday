@@ -1,24 +1,9 @@
 // @vitest-environment jsdom
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RemovablePhoto } from "./RemovablePhoto";
 
 afterEach(cleanup);
-
-const ROOT = path.join(import.meta.dirname, "..", "..");
-
-async function sourceFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(path.join(ROOT, directory), { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    const relative = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await sourceFiles(relative)));
-    else if (entry.name.endsWith(".tsx") && !entry.name.includes(".test.")) files.push(relative);
-  }
-  return files;
-}
 
 /**
  * **Taking a stored photo back off is one drawing.** It was three: the course
@@ -113,24 +98,5 @@ describe("RemovablePhoto", () => {
     expect(photo).not.toHaveClass("w-full");
     expect(photo?.nextElementSibling).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText("Remove current logo")).toHaveClass("text-balance");
-  });
-
-  /**
-   * The drift started as a copy: the dive-site editor re-drew the course
-   * gallery's cell by hand and left the tick behind. A stored photo — a
-   * `StoredPhoto` or a raw `<img>` — beside a checkbox anywhere else is the
-   * next copy. The last known one, the shop settings' logo and cover photo
-   * (a raw `<img>` beside a visible checkbox), moved onto this component.
-   */
-  it("is the only place a stored photo sits beside a checkbox", async () => {
-    const offenders: string[] = [];
-    for (const file of await sourceFiles("src")) {
-      if (file === path.join("src", "components", "RemovablePhoto.tsx")) continue;
-      const source = await readFile(path.join(ROOT, file), "utf8");
-      if (/<(StoredPhoto|img)\b/.test(source) && /type="checkbox"/.test(source)) {
-        offenders.push(file);
-      }
-    }
-    expect(offenders).toEqual([]);
   });
 });

@@ -1,0 +1,14 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateExpression(),
+  JsCallExpression(),
+  JsxAttribute()
+} as $panel where {
+  $panel <: r"(?s).*\brounded-inset\b.*",
+  $panel <: r"(?s).*\bshadow-lg\b.*",
+  $panel <: r"(?s)(?:.*[\s\"'`])?p-[12](?:[\s\"'`].*)?",
+  register_diagnostic(span=$panel, message="menuPanel: a menu panel is MENU_PANEL from src/components/ui/menu.ts, never rounded-inset with shadow-lg and p-1 or p-2 spelled by hand. Three hand copies carried the same mis-nested corner. Use MENU_PANEL.", severity="error")
+}

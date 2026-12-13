@@ -261,3 +261,19 @@ Refuses an `mt-` class in a string, JSX string or template chunk inside the `act
 ## statusMarkColumn
 
 Refuses a `<span className="shrink-0">` whose first child is a `<StatusMark …>` in production `src` `.tsx` (tests and `src/components/ui/StatusMark.tsx` excluded). That hand-rolled column is what `StatusMarkColumn` names: a block holding one line of the row's text with the mark centred in it, so the row keeps a real baseline. A second hand copy is how the roster's rows ended up with bare marks. Tests: `scripts/lint-rules/statusMarkColumn.test.mjs`.
+
+## dangerDisclosure
+
+Refuses a `<details>` tag in production `src` `.tsx` (tests and `src/components/ui/disclosure.tsx` excluded) whose attributes carry `border-danger` or `bg-danger/`. A destructive disclosure is `DangerDisclosure`, one band with one outcome; a hand copy on the tag drifts from it. Tests: `scripts/lint-rules/dangerDisclosure.test.mjs`.
+
+## menuPanel
+
+Refuses a string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/menu.ts` excluded) that holds `rounded-inset`, `shadow-lg` and `p-1` or `p-2` together. That is the menu panel, spelled once as `MENU_PANEL`; the identity menu, the When menu and the language picker each spelled it by hand and carried the same mis-nested corner. Tests: `scripts/lint-rules/menuPanel.test.mjs`.
+
+## removablePhoto
+
+Refuses an `<img>` or `<StoredPhoto>` in a production `src` `.tsx` file (tests and `src/components/RemovablePhoto.tsx` excluded) that also has a `type="checkbox"` attribute anywhere. A stored photo beside a checkbox is `RemovablePhoto`; the dive-site editor and the shop's logo each re-drew the cell and left the tick, caption or focus ring behind. Tests: `scripts/lint-rules/removablePhoto.test.mjs`.
+
+## subTitleWrap
+
+Refuses a template in production `src` (`.ts` and `.tsx`, tests excluded) that puts `text-balance`, `text-pretty`, `text-wrap` or `text-nowrap` after `${SUB_TITLE_CLASS}`, or `text-balance`/`text-pretty` before it. The rung owns its wrap (`text-pretty`), and two wrap utilities on one element are decided by stylesheet order, not by the order written. Tests: `scripts/lint-rules/subTitleWrap.test.mjs`.

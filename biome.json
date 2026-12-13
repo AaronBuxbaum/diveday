@@ -745,6 +745,28 @@
       "plugins": ["./scripts/lint-rules/statusMarkColumn.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/ui/disclosure.tsx"],
+      "plugins": ["./scripts/lint-rules/dangerDisclosure.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/components/ui/menu.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/menuPanel.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/RemovablePhoto.tsx"],
+      "plugins": ["./scripts/lint-rules/removablePhoto.grit"]
+    },
+    {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/subTitleWrap.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",
