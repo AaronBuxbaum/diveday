@@ -925,7 +925,7 @@
         "src/app/shop/[shopSlug]/settings/layout.test.tsx": 410,
         "src/app/shop/[shopSlug]/settings/money-actions.buddy-credit.test.ts": 581,
         "src/app/shop/[shopSlug]/settings/money-actions.pass-through.test.ts": 621,
-        "src/app/shop/[shopSlug]/settings/settings-doors.test.ts": 58,
+        "src/app/shop/[shopSlug]/settings/settings-doors.test.tsx": 58,
         "src/app/shop/[shopSlug]/settings/settings-pane.test.ts": 79,
         "src/app/shop/[shopSlug]/settings/settings-shortcuts.test.ts": 290,
         "src/app/shop/[shopSlug]/settings/page-body.test.tsx": 6432,
