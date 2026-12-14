@@ -1,5 +1,5 @@
 {
-  "scannedThrough": "2026-12-07T15:56:43Z",
+  "scannedThrough": "2026-12-13T22:32:52Z",
   "guards": {
     "action-pins": {
       "firstSeen": "2026-10-15",
@@ -43,8 +43,8 @@
     },
     "comments": {
       "firstSeen": "2026-12-04",
-      "lastRefused": null,
-      "refusals": 0
+      "lastRefused": "2026-12-10",
+      "refusals": 1
     },
     "context-budget": {
       "firstSeen": "2026-10-15",
@@ -71,6 +71,11 @@
       "lastRefused": "2026-11-25",
       "refusals": 1
     },
+    "db-mocks": {
+      "firstSeen": "2026-12-12",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "design-canvases": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-12",
@@ -90,6 +95,11 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-21",
       "refusals": 13
+    },
+    "effects": {
+      "firstSeen": "2026-12-10",
+      "lastRefused": null,
+      "refusals": 0
     },
     "env": {
       "firstSeen": "2026-10-15",
@@ -168,8 +178,8 @@
     },
     "page-length": {
       "firstSeen": "2026-10-15",
-      "lastRefused": "2026-12-05",
-      "refusals": 134
+      "lastRefused": "2026-12-10",
+      "refusals": 136
     },
     "route-coverage": {
       "firstSeen": "2026-10-15",
@@ -178,6 +188,11 @@
     },
     "scroll-preservation": {
       "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "source-reading-tests": {
+      "firstSeen": "2026-12-13",
       "lastRefused": null,
       "refusals": 0
     },
