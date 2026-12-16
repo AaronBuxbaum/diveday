@@ -1,79 +1,251 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { routeSource } from "@/test/route-source";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { bookings, tripsWithDeleted } from "@/db/schema";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { nextHeadersStub } from "@/test/next-headers";
+import { redirectedTo } from "@/test/staff-session";
+import { TripPacket } from "../_components/packet/TripPacket";
+import { RollCallButton } from "../_components/RollCallButton";
+import { BoatTabPaper } from "./_components/BoatTabPaper";
+import { CancelledRollCallBanner } from "./_components/CancelledRollCallBanner";
+import { CrewRollCall } from "./_components/CrewRollCall";
+import { DeckCountPanel } from "./_components/DeckCount";
+import { DeckRollCall } from "./_components/DeckRollCall";
+import { DiverRollCall } from "./_components/DiverRollCall";
+import { DockDesk } from "./_components/DockDesk";
+import { ManifestPaper } from "./_components/ManifestPaper";
+import {
+  type Context,
+  type Element,
+  elementsOf,
+  everyElement,
+  expand,
+  manifestPage,
+  ownerSurface,
+  type Props,
+} from "./page.test-support";
 
-/**
- * The manifest is a Server Component over the roll call's reads, so these read
- * its source rather than render it. Only the two wiring invariants stay here;
- * the page's layout is the visual suite's to photograph.
- */
-const SOURCE = routeSource(import.meta.dirname, "page-body.tsx");
-const READS = routeSource(import.meta.dirname, "_components/manifest-reads.ts");
-/** The view the Boat tab and the packet's manifest sheet both read. */
-const VIEW = routeSource(import.meta.dirname, "_components/manifest-view.ts");
-const PACKET = routeSource(import.meta.dirname, "../_components/packet/TripPacket.tsx");
+const ctx = fileScopedShopContext();
 
-/**
- * **A held seat's particulars stay withheld on every reader** (`held-seat.ts`,
- * `open-checkpoint.ts`). `openCheckpoint` returns the manifest with
- * `withholdHeldSeatParticulars` applied; `departureManifest` is the raw one.
- * The dock desk's found-aboard picker lists seats by name, so it must read
- * the withheld manifest, or a held seat shows the matched person's name
- * instead of the booked-as name.
- */
+vi.mock("next/headers", () => nextHeadersStub());
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+  notFound: vi.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
+}));
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn(async () => ctx.db) };
+});
+
+async function crewedTripDaysAway(ctx: Context): Promise<string> {
+  const rows = await ctx.db.execute<{ id: string }>(sql`
+    select t.id from trips t
+    where t.shop_id = ${ctx.shop.id}
+      and t.status = 'scheduled'
+      and t.deleted_at is null
+      and t.starts_at > ${new Date(nowDate().getTime() + 3 * 24 * 60 * 60 * 1000)}
+      and exists (select 1 from trip_assignments a where a.trip_id = t.id)
+      and (select count(*) from bookings b where b.trip_id = t.id and b.status <> 'cancelled') >= 2
+    order by t.starts_at, t.id
+    limit 1`);
+  const id = rows.rows[0]?.id;
+  if (!id) throw new Error("the seed has no crewed trip with two guests three days out");
+  return id;
+}
+
+async function cancelTrip(ctx: Context, tripId: string) {
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set({ status: "cancelled", cancelledAt: nowDate() })
+    .where(eq(tripsWithDeleted.id, tripId));
+}
+
+async function holdSeat(ctx: Context, bookingId: string, bookedAs: string) {
+  await ctx.db
+    .update(bookings)
+    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: bookedAs })
+    .where(eq(bookings.id, bookingId));
+}
+
+const PAPER = new Set<unknown>([BoatTabPaper, ManifestPaper]);
+
+type Seat = {
+  bookingId: string;
+  fullName: string;
+  email: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  identityWithheld?: boolean;
+};
+
+async function packetPaper(tripId: string) {
+  const surface = await ownerSurface(ctx);
+  const sheets = await TripPacket({
+    shop: surface.shop,
+    session: surface.session,
+    shopSlug: surface.shop.slug,
+    tripId,
+    locale: "en-US",
+    t: staffTranslator("en-US"),
+  });
+  if (!sheets) throw new Error("the packet found no departure");
+  return expand(sheets(null), PAPER);
+}
+
+function one(tree: unknown, type: unknown): Element {
+  const found = elementsOf(tree, type);
+  expect(found).toHaveLength(1);
+  return found[0] as Element;
+}
+
+async function heldSeatOn(tripId: string) {
+  const [seat] = await ctx.db
+    .select({ bookingId: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.tripId, tripId), ne(bookings.status, "cancelled")))
+    .orderBy(bookings.id)
+    .limit(1);
+  if (!seat) throw new Error("the trip has no guest");
+  const bookedAs = "Walk Up Guest";
+  await holdSeat(ctx, seat.bookingId, bookedAs);
+  return { ...seat, bookedAs };
+}
+
 describe("the dock desk's seat list", () => {
-  it("reads the withheld manifest, never the raw departure one", () => {
-    // One prop set, from the shared view, for the live dock desk and the sheet.
-    expect(SOURCE).toContain("<DockDesk {...dockDesk} />");
-    expect(PACKET).toContain("dockDesk={manifest.dockDesk}");
-    const dockDesk = VIEW.slice(
-      VIEW.indexOf("const dockDesk = {"),
-      VIEW.indexOf("};", VIEW.indexOf("const dockDesk = {")),
-    );
-    expect(dockDesk).toContain("seats: manifest.divers");
-    expect(dockDesk).not.toContain("departureManifest.divers");
+  it("reads the withheld manifest, never the raw departure one", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const held = await heldSeatOn(tripId);
+    const page = await manifestPage(ctx, tripId);
+    const desks = elementsOf(expand(page, PAPER), DockDesk);
+    expect(desks.map((desk) => desk.props.paper === true)).toEqual([true, false]);
+    const packet = one(await packetPaper(tripId), DockDesk);
+    expect(packet.props.paper).toBe(true);
+
+    const view = one(page, DeckRollCall).props.view as {
+      departureManifest: { divers: Seat[] };
+    };
+    const raw = view.departureManifest.divers.filter((seat) => seat.bookingId === held.bookingId);
+    expect(raw).toHaveLength(1);
+    const matched = raw[0] as Seat;
+    expect(matched.identityWithheld).not.toBe(true);
+    const particulars = [
+      matched.email,
+      matched.emergencyContactName,
+      matched.emergencyContactPhone,
+    ].filter((value): value is string => typeof value === "string" && value !== "");
+    expect(particulars.length).toBeGreaterThan(0);
+
+    for (const desk of [...desks, packet]) {
+      const seats = desk.props.seats as Seat[];
+      expect(seats.map((seat) => seat.bookingId).sort()).toEqual(
+        view.departureManifest.divers.map((seat) => seat.bookingId).sort(),
+      );
+      const mine = seats.filter((seat) => seat.bookingId === held.bookingId);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({
+        fullName: held.bookedAs,
+        identityWithheld: true,
+        email: null,
+        emergencyContactName: null,
+        emergencyContactPhone: null,
+      });
+      const shown = JSON.stringify(mine[0]);
+      for (const value of particulars) expect(shown).not.toContain(value);
+      for (const seat of seats) {
+        expect(withholdHeldSeatParticulars(seat as never)).toEqual(seat);
+      }
+    }
   });
 });
 
-/**
- * **A stale `?checkpoint=` leaves the address bar**: the page sends it
- * to the manifest's canonical URL instead of rendering the dock under the
- * stale address. `openCheckpoint` decides; the page only acts on it.
- */
 describe("a stale checkpoint in the URL", () => {
-  it("redirects to the manifest without it", () => {
-    expect(VIEW).toContain('if ("stale" in opened) return { status: "stale" as const };');
-    const at = SOURCE.indexOf('view.status === "stale"');
-    expect(at, "the page reads the view's stale answer").toBeGreaterThan(-1);
-    const branch = SOURCE.slice(at, SOURCE.indexOf(";", at));
-    expect(branch).toContain('redirect(shopPath(shopSlug, "trips", tripId, "manifest"))');
+  it("redirects to the manifest without it", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const manifest = `/shop/${ctx.shop.slug}/trips/${tripId}/manifest`;
+    for (const stale of ["after_dive_9", "nonsense", ""]) {
+      expect(await redirectedTo(() => manifestPage(ctx, tripId, { checkpoint: stale }))).toBe(
+        manifest,
+      );
+    }
+    const dock = await manifestPage(ctx, tripId, { checkpoint: "departure" });
+    expect(elementsOf(dock, DeckRollCall)).toHaveLength(1);
   });
 });
 
-/**
- * **A cancelled departure nobody counted on reads closed**: the page
- * reads the writers' own gate and hands the answer to both roll-call lists
- * and the banner, so neither list can draw a control the writer refuses.
- */
+function recordsOn(deck: Element) {
+  const drawn = DeckRollCall(deck.props as Parameters<typeof DeckRollCall>[0]) as Element;
+  const people = drawn.props.people as Array<{ role: string; record: unknown }>;
+  const t = staffTranslator("en-US");
+  const notCounted = t("manifest.deck.notCounted");
+  return people.map((person) => ({
+    role: person.role,
+    buttons: elementsOf(person.record, RollCallButton).length,
+    notCounted: everyElement(person.record).some(
+      (element) => element.props.children === notCounted,
+    ),
+  }));
+}
+
+async function rollCallFaces(tripId: string) {
+  const page = await manifestPage(ctx, tripId);
+  const screen = expand(page, PAPER);
+  const deck = one(page, DeckRollCall);
+  const view = deck.props.view as { cancelled: unknown; rollCall: Record<string, Props> };
+  const packet = await packetPaper(tripId);
+  const lists = [screen, packet].flatMap((tree) => [
+    ...elementsOf(tree, DiverRollCall).map((list) => (list.props.context as Props).rollCallClosed),
+    ...elementsOf(tree, CrewRollCall).map((list) => list.props.rollCallClosed),
+  ]);
+  return {
+    viewCancelled: view.cancelled,
+    viewLists: [view.rollCall.divers?.rollCallClosed, view.rollCall.crew?.rollCallClosed],
+    banners: [screen, packet].flatMap((tree) =>
+      elementsOf(tree, CancelledRollCallBanner).map((banner) => banner.props.state),
+    ),
+    lists,
+    countPanels: elementsOf(page, DeckCountPanel).length,
+    records: recordsOn(deck),
+  };
+}
+
 describe("a cancelled departure's roll call", () => {
-  it("reads the writers' gate and closes both lists and the banner on it", () => {
-    expect(READS).toMatch(/cancelledRollCall\(\{[^}]*rollCallOpen/s);
-    expect(SOURCE).toContain("    cancelled,\n");
-    // One set of props per list, read by the screen and the packet's paper alike.
-    expect(VIEW).toContain('rollCallClosed: read.cancelled === "closed",');
-    expect(SOURCE).toContain("<DeckRollCall");
-    expect(SOURCE).toContain("view={view}");
-    const deck = routeSource(import.meta.dirname, "_components/DeckRollCall.tsx");
-    // Both named recording paths retain the same server-read closure, after
-    // recorded evidence: a closed row is not counted, never missing.
-    expect(deck.match(/\) : view\.cancelled === "closed" \? \(/g)).toHaveLength(2);
-    expect(PACKET).toContain("rollCall={manifest.rollCall}");
-    const props = readFileSync(
-      path.join(import.meta.dirname, "_components/roll-call-props.ts"),
-      "utf8",
-    );
-    expect(props.match(/^ {6}rollCallClosed,$/gm)).toHaveLength(2);
-    expect(SOURCE).toContain("<CancelledRollCallBanner state={cancelled}");
+  it("reads the writers' gate and closes both lists and the banner on it", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const open = await rollCallFaces(tripId);
+    await cancelTrip(ctx, tripId);
+    const closed = await rollCallFaces(tripId);
+
+    expect(open.viewCancelled).toBeNull();
+    expect(closed.viewCancelled).toBe("closed");
+    expect(open.viewLists).toEqual([false, false]);
+    expect(closed.viewLists).toEqual([true, true]);
+    expect(open.banners).toEqual([null, null, null]);
+    expect(closed.banners).toEqual(["closed", "closed", "closed"]);
+    expect(open.lists).toEqual([false, false, false, false]);
+    expect(closed.lists).toEqual([true, true, true, true]);
+    expect(open.countPanels).toBe(1);
+    expect(closed.countPanels).toBe(0);
+
+    const guest = staffTranslator("en-US")("manifest.deck.guest");
+    const crew = staffTranslator("en-US")("manifest.deck.crew");
+    const roles = closed.records.map((record) => record.role);
+    expect(roles).toContain(guest);
+    expect(roles).toContain(crew);
+    expect(open.records.map((record) => record.role)).toEqual(roles);
+    for (const record of closed.records) {
+      expect(record).toEqual({ role: record.role, buttons: 0, notCounted: true });
+    }
+    for (const record of open.records) expect(record.notCounted).toBe(false);
+    expect(
+      open.records.filter((record) => record.role === crew).every((record) => record.buttons === 1),
+    ).toBe(true);
   });
 });
