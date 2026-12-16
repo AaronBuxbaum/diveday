@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { sourceFiles } from "@/test/source";
 import { DOOR_GLYPH_IDS, type DoorGlyphId, EntryDone } from "./EntryShell";
 
 /**
@@ -51,13 +50,6 @@ function withSiblingDoors(relativePath: string): string {
   return [source, ...extras].join("\n");
 }
 
-/**
- * Anything Unicode calls a picture — the emoji and the older dingbats that a
- * platform renders as a colour glyph anyway (the hourglass this component used
- * to wear is one of those). The same shape as the tinted-ink guards: a regex
- * over the file, because what this catches is a character typed into a source,
- * and no rendering test can see a character nobody has rendered yet.
- */
 const PICTOGRAPH = /\p{Extended_Pictographic}/u;
 
 /**
@@ -123,22 +115,6 @@ describe("the terminal mark is drawn, never typed", () => {
     expect([...DOOR_GLYPH_IDS]).not.toContain(typed);
   });
 });
-
-describe("no door types a picture", () => {
-  it("holds across every component under account/", () => {
-    const offenders = sourceFiles(HERE)
-      .filter((file) => PICTOGRAPH.test(readFileSync(file, "utf8")))
-      .map((file) => relative(SRC_DIR, file));
-    // Listed, not counted — nothing on screen will name the file.
-    expect(offenders).toEqual([]);
-  });
-
-  it("holds across every door page", () => {
-    const offenders = DOORS.filter((door) => PICTOGRAPH.test(read(door)));
-    expect(offenders).toEqual([]);
-  });
-});
-
 /**
  * **One primary per door** (ADR 20260827-first-light, decision 1). A door asks
  * one thing; a second filled button beside it is the page asking the reader to

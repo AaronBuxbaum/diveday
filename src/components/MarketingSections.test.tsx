@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { FEATURE_PAGES, FEATURE_PHASES, featurePagePath } from "@/lib/public-site/feature-pages";
@@ -10,16 +7,7 @@ import { CaptainPhoneFrame, FeatureDirectory, MarketingMockup } from "./Marketin
 
 afterEach(cleanup);
 
-const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
-
 const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
-
-/** Every `.tsx` under `dir` that is not a test. */
-function sourcesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && /\.tsx$/.test(entry.name) && !/\.test\./.test(entry.name))
-    .map((entry) => join(entry.parentPath, entry.name));
-}
 
 describe("MarketingMockup", () => {
   it("takes its accessible name from the caller, verbatim", () => {
@@ -65,32 +53,6 @@ describe("MarketingMockup", () => {
         frame,
       ).toHaveLength(0);
     }
-  });
-
-  it("is never handed a corner, a border or a shadow by its caller", () => {
-    const offenders: string[] = [];
-    let callers = 0;
-    for (const file of [
-      ...sourcesUnder(join(SRC_DIR, "app")),
-      ...sourcesUnder(join(SRC_DIR, "components")),
-    ]) {
-      const source = readFileSync(file, "utf8");
-      for (const [, attributes] of source.matchAll(/<MarketingMockup\b([^>]*)>/g)) {
-        callers++;
-        const where = relative(SRC_DIR, file);
-        if (/className=\{/.test(attributes)) {
-          offenders.push(`${where}: a computed className cannot be checked; pass a literal`);
-          continue;
-        }
-        const className = /className="([^"]*)"/.exec(attributes)?.[1] ?? "";
-        for (const token of tokens(className)) {
-          const utility = token.split(":").at(-1) ?? token;
-          if (/^(rounded|border|shadow)(-|$)/.test(utility)) offenders.push(`${where}: ${token}`);
-        }
-      }
-    }
-    expect(callers, "the scan found the mockup's callers").toBeGreaterThan(0);
-    expect(offenders).toEqual([]);
   });
 });
 

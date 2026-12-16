@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateExpression(),
+  JsxText()
+} as $overlay where {
+  $overlay <: r"(?s).*\bfixed inset-0\b.*",
+  register_diagnostic(span=$overlay, message="fullScreenOverlay: a full-screen fixed inset-0 overlay is drawn only by src/components/ui/layer.tsx, which owns the scrim's layer above the chrome bar. Render through layer.tsx instead of spelling the overlay here.", severity="error")
+}

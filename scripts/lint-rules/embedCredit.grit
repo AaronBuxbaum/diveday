@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString()
+} as $credit where {
+  $credit <: r"[\"']shopChrome\.credit[\"']",
+  $program <: not r"(?s).*<EmbedCredit\b.*",
+  register_diagnostic(span=$credit, message="embedCredit: a frame draws 'Bookings by DiveDay' through <EmbedCredit> from src/components/EmbedCredit.tsx, the 44px target on the 16px line. The frames each drew the credit by hand as a 15px-tall text-xs link. Render <EmbedCredit> here.", severity="error")
+}

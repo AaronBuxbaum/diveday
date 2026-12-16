@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsModuleSource(),
+  JsImportCallExpression()
+} as $source where {
+  $source <: r"(?s).*[\"']@/(?:db|i18n|lib)[^\"']*[\"'].*",
+  $source <: not r"(?s).*[\"']@/lib/platform/motion[\"'].*",
+  register_diagnostic(span=$source, message="uiPrimitives: src/components/ui/ is the primitive set and imports no domain: nothing from @/db, @/i18n or @/lib beyond @/lib/platform/motion. Take the words, the data or the rule as a prop from the caller, or move the component out of ui/.", severity="error")
+}

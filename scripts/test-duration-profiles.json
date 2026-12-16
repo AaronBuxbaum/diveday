@@ -3632,7 +3632,17 @@
         "src/worker/offline-shell-cache.test.ts": 135,
         "src/worker/ready-page-cache-clock.test.ts": 147,
         "src/worker/ready-page-cache-invalidation.test.ts": 182,
-        "src/worker/ready-page-cache.test.ts": 216
+        "src/worker/ready-page-cache.test.ts": 216,
+        "scripts/lint-rules/mockupFrame.test.mjs": 2000,
+        "scripts/lint-rules/embedCredit.test.mjs": 2000,
+        "scripts/lint-rules/uiPrimitives.test.mjs": 2000,
+        "scripts/lint-rules/fullScreenOverlay.test.mjs": 2000,
+        "scripts/lint-rules/headerLayer.test.mjs": 2000,
+        "scripts/lint-rules/segmentedTrack.test.mjs": 2000,
+        "scripts/lint-rules/typedCross.test.mjs": 2000,
+        "scripts/lint-rules/shellTitleClass.test.mjs": 2000,
+        "scripts/lint-rules/doorPictograph.test.mjs": 2000,
+        "scripts/lint-rules/tripActionGates.test.mjs": 2000
       },
       "validation": {
         "heldOutRun": "49172660443",

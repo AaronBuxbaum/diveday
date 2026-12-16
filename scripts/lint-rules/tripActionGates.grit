@@ -16,6 +16,6 @@ or {
   },
   JsPropertyObjectMember() as $gates where {
     $gates <: r"(?s)gate\s*:\s*\[.*",
-    register_diagnostic(span=$gates, message="tripActionGates: a trip page action takes its gate from ./trip-config (gate: tripConfigGate, or gate: \"staff\" with asks: or weighs:), never a gate list spelled in the action file, so actions.authz.test.ts can name the rule each declaration carries.", severity="error")
+    register_diagnostic(span=$gates, message="tripActionGates: a trip page action takes its gate from ./trip-config (gate: tripConfigGate, or gate: 'staff' with asks: or weighs:), never a gate list spelled in the action file, so actions.authz.test.ts can name the rule each declaration carries.", severity="error")
   }
 }

@@ -285,3 +285,40 @@ Refuses a drawn mark (`<svg>`, `<SiteMark>`, `<StatusMark>` or any `<…Icon>`) 
 ## tripActionGates
 
 Holds who may run each action on a departure's page. Scoped to the fifteen action files `actions.authz.test.ts` reads by import (the roster's four, details, conditions, terms, series, crew, print, notes, course, departure note, the dock rider, and `src/app/actions/lost-items.ts`), it refuses: an import of `@/db/accounts/authz` or `@/lib/accounts/authz` (static or `import()`), any `canPerson…` identifier, a `"not-authorized"` string inside a `defineAction`/`defineAnswer` call, and a `gate: [ … ]` list anywhere. A declaration names its rule instead: `gate: tripConfigGate`, or `gate: "staff"` with `asks:` (a gate `run` may refuse on, through `ctx.allowed()` and `ctx.refuse()`) or `weighs:` (a gate `run` may only read, through `ctx.allowed()`), each a gate from `trips/[id]/trip-config.ts`. `defineAction` keeps what was declared (`declarationOf`), and `actions.authz.test.ts` files each export under the list its declaration puts it in, against the lists written in the test; `actions.authz.gates.test.ts` runs every gate for every seeded staffer. A `ctx.refuse()` in an action that declares no `asks:` does not type-check. Tests: `scripts/lint-rules/tripActionGates.test.mjs`.
+
+## mockupFrame
+
+Refuses a `<MarketingMockup>` in production `src/app` or `src/components` `.tsx` (tests excluded) whose `className` is computed (`className={…}`) or names a `rounded`, `border` or `shadow` utility, behind any variant. The mockup owns its frame (`frame="panel"` or `"screen"`): a second radius passed beside `rounded-panel` lost to stylesheet order and nested a 20px screen corner in a 40px bezel. Tests: `scripts/lint-rules/mockupFrame.test.mjs`.
+
+## embedCredit
+
+Refuses the `"shopChrome.credit"` key in a file under an `embed/` folder or named `Embed….tsx` (tests excluded) that does not render `<EmbedCredit>`. Every frame draws "Bookings by DiveDay" through `src/components/EmbedCredit.tsx`, the 44px target on its 16px line; the frames each drew it by hand as a 15px `text-xs` link. Tests: `scripts/lint-rules/embedCredit.test.mjs`.
+
+## uiPrimitives
+
+Refuses an import, re-export, side-effect import or `import()` of `@/db…`, `@/i18n…` or `@/lib…` (other than `@/lib/platform/motion`) in a module directly under `src/components/ui/` (tests excluded, and the two that still do: `ForgivingInput.tsx` and `forgiving-copy.ts`). `ui/` takes words, data and rules as props. Tests: `scripts/lint-rules/uiPrimitives.test.mjs`.
+
+## fullScreenOverlay
+
+Refuses `fixed inset-0` in a string, template or JSX text in production `src/app` or `src/components` `.tsx` (tests and `src/components/ui/layer.tsx` excluded). The full-screen scrim is drawn by `layer.tsx` alone, which owns its layer above the chrome bar. Tests: `scripts/lint-rules/fullScreenOverlay.test.mjs`.
+
+## headerLayer
+
+Refuses a string, template or JSX text in production `src/app` or `src/components` `.tsx` (tests, `src/components/chrome/` and `src/components/DemoBanner.tsx` excluded) that holds `absolute` or `sticky` beside a `z-30` or higher. In-page popovers and pinned panels stay under the chrome bar's `z-30`; the specialty panel at `z-30` painted over the shop's navigation. A `fixed` element is refused too when the same class list also says `absolute` or `sticky`. Tests: `scripts/lint-rules/headerLayer.test.mjs`.
+
+## segmentedTrack
+
+Refuses `rounded-inset`, `bg-surface-sunken` and `p-1` together in one string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/segmented.ts` excluded). The segmented track is the recipe in `segmented.ts`; three hand copies carried the same mis-nested corner. Tests: `scripts/lint-rules/segmentedTrack.test.mjs`.
+
+## typedCross
+
+Refuses a typed multiplication sign used as a remove control in production `src` `.tsx` (tests excluded): JSX text that is only the sign, between two tags; `pendingLabel` set to it; or markup in a string with it alone between two tags. A remove control draws the close glyph (`DiveDayIcon` with `name="close"`). Tests: `scripts/lint-rules/typedCross.test.mjs`.
+
+## shellTitleClass
+
+Refuses `text-3xl font-bold tracking-tight` in a string, JSX string or template chunk in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/typography.ts` excluded). The thread shell's title is `SHELL_TITLE_CLASS`, spelled once. Tests: `scripts/lint-rules/shellTitleClass.test.mjs`.
+
+## doorPictograph
+
+Refuses an `Extended_Pictographic` character (emoji and the dingbats a platform paints in colour) in a string, template, JSX text or regex in `src/components/account/` and the seven doors (`sign-in`, `onboard`, `forgot-password`, and the `verify`, `invite`, `reset-password` and `unsubscribe` token pages), tests excluded. A door's mark is drawn. Tests: `scripts/lint-rules/doorPictograph.test.mjs`.
+

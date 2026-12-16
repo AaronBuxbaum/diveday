@@ -791,6 +791,90 @@
       "plugins": ["./scripts/lint-rules/tripActionGates.grit"]
     },
     {
+      "includes": ["src/app/**/*.tsx", "src/components/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/mockupFrame.grit"]
+    },
+    {
+      "includes": [
+        "src/**/embed/**/*.ts",
+        "src/**/embed/**/*.tsx",
+        "src/**/Embed*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/embedCredit.grit"]
+    },
+    {
+      "includes": [
+        "src/components/ui/*.ts",
+        "src/components/ui/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/components/ui/ForgivingInput.tsx",
+        "!src/components/ui/forgiving-copy.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/uiPrimitives.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/*.tsx",
+        "src/components/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/components/ui/layer.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/fullScreenOverlay.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/*.tsx",
+        "src/components/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/components/chrome/**",
+        "!src/components/DemoBanner.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/headerLayer.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/components/ui/segmented.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/segmentedTrack.grit"]
+    },
+    {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/typedCross.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/components/ui/typography.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/shellTitleClass.grit"]
+    },
+    {
+      "includes": [
+        "src/components/account/**/*.ts",
+        "src/components/account/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "src/app/sign-in/page.tsx",
+        "src/app/onboard/page.tsx",
+        "src/app/forgot-password/page.tsx",
+        "src/app/(token)/verify/\\[token\\]/page.tsx",
+        "src/app/(token)/invite/\\[token\\]/page.tsx",
+        "src/app/(token)/reset-password/\\[token\\]/page.tsx",
+        "src/app/(token)/unsubscribe/\\[token\\]/page.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/doorPictograph.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

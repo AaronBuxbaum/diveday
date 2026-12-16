@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { sourceFiles } from "@/test/source";
 import { EmbedCredit } from "./EmbedCredit";
 
 afterEach(cleanup);
-
-const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * **"Bookings by DiveDay" at the foot of a frame is a 44px target** (pixel-craft
@@ -58,23 +52,5 @@ describe("EmbedCredit", () => {
       "rel",
       "noopener",
     );
-  });
-
-  /**
-   * One credit line, "Bookings by DiveDay":
-   * the frames say what the shopfront footer says. The footer draws its own
-   * line in the page's chrome; every frame (an `embed` path, or the embed
-   * footer) draws it through this component.
-   */
-  it("is how every frame draws the credit", () => {
-    const readers = sourceFiles(SRC_DIR).filter(
-      (file) =>
-        /[\\/]embed[\\/]|Embed[A-Z]\w*\.tsx$/.test(file) &&
-        !file.endsWith(".test.tsx") &&
-        readFileSync(file, "utf8").includes('"shopChrome.credit"'),
-    );
-    expect(readers.length).toBeGreaterThan(0);
-    const handDrawn = readers.filter((file) => !/<EmbedCredit\b/.test(readFileSync(file, "utf8")));
-    expect(handDrawn.map((file) => relative(SRC_DIR, file))).toEqual([]);
   });
 });
