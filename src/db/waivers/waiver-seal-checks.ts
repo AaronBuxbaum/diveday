@@ -1,9 +1,25 @@
-import { and, gt, inArray, isNotNull, isNull, lt, ne, or, type SQLWrapper, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQLWrapper,
+  sql,
+} from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { waiverRecords } from "@/db/schema";
+import { shops, waiverRecords } from "@/db/schema";
 import { recordKeyOf, recordWaiverSealVerdict } from "@/db/waivers/waiver-records";
 import { log } from "@/lib/platform/log";
-import { waiverIntegrityVerdict } from "@/lib/waivers/waiver-integrity";
+import {
+  computeWaiverIntegrityHash,
+  isWaiverIntegrityVersion,
+  waiverIntegrityVerdict,
+} from "@/lib/waivers/waiver-integrity";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
 import { acknowledgedWaiverSeals } from "./waiver-seal-acknowledgements";
 
@@ -24,6 +40,7 @@ export type WaiverSealCheckSummary = {
   acknowledged: number;
   /** Of those, how many passed (or had never been checked) the last time: a seal that broke since. */
   newlyInvalid: number;
+  resealedDemo: number;
   /** True when the pass stopped at its limit with sealed releases still unchecked tonight. */
   capped: boolean;
 };
@@ -81,6 +98,7 @@ export async function recheckWaiverSeals(
     invalid: 0,
     acknowledged: 0,
     newlyInvalid: 0,
+    resealedDemo: 0,
     capped: false,
   };
   const unsealed = or(isNull(waiverRecords.integrityHash), isNull(waiverRecords.integrityVersion));
@@ -114,9 +132,11 @@ export async function recheckWaiverSeals(
         .select({
           record: WAIVER_SEALED_COLUMNS,
           shopId: waiverRecords.shopId,
+          shopIsDemo: shops.isDemo,
           previousVerdict: waiverRecords.integrityValid,
         })
         .from(waiverRecords)
+        .innerJoin(shops, eq(shops.id, waiverRecords.shopId))
         .where(due)
         .orderBy(
           sql`coalesce(${waiverRecords.integrityCheckedAt} > ${options.now}, false) desc`,
@@ -125,19 +145,33 @@ export async function recheckWaiverSeals(
           waiverRecords.id,
         )
         .limit(take)
-        .for("update");
+        .for("update", { of: waiverRecords });
 
       const verdicts = rows.map((row) => {
         const { integrityHash, integrityVersion } = row.record;
         const sealed = Boolean(integrityHash && integrityVersion);
-        const verdict = sealed
+        let verdict = sealed
           ? waiverIntegrityVerdict(row.record, options.now)
           : { integrityValid: false, integrityCheckedAt: options.now };
+        let resealed = false;
+        if (
+          !verdict.integrityValid &&
+          row.shopIsDemo &&
+          isWaiverIntegrityVersion(integrityVersion)
+        ) {
+          const again = {
+            ...row.record,
+            integrityHash: computeWaiverIntegrityHash(row.record, integrityVersion),
+          };
+          verdict = waiverIntegrityVerdict(again, options.now);
+          resealed = verdict.integrityValid === true;
+          if (resealed) row.record = again;
+        }
         // A sealed row always verifies to a verdict; one that somehow read
         // otherwise stops the pass rather than being selected again forever.
         if (verdict.integrityValid === null)
           throw new Error("recheckWaiverSeals: a due row read as unsealed");
-        return { row, sealed, verdict };
+        return { row, sealed, verdict, resealed };
       });
       // Read in the batch's transaction, after the rows are locked, so the
       // state an acknowledgement is matched against is the state judged.
@@ -145,7 +179,14 @@ export async function recheckWaiverSeals(
         tx,
         verdicts.filter(({ verdict }) => !verdict.integrityValid).map(({ row }) => row),
       );
-      for (const { row, sealed, verdict } of verdicts) {
+      for (const { row, sealed, verdict, resealed } of verdicts) {
+        if (resealed) {
+          await tx
+            .update(waiverRecords)
+            .set({ integrityHash: row.record.integrityHash })
+            .where(eq(waiverRecords.id, row.record.id));
+          summary.resealedDemo += 1;
+        }
         await recordWaiverSealVerdict(tx, recordKeyOf(row.record), verdict);
         summary.checked += 1;
         if (!verdict.integrityValid) {

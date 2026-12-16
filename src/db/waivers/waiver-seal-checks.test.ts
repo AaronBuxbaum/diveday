@@ -29,6 +29,7 @@ const later = new Date("2099-01-01T00:00:00.000Z");
 async function signedRelease() {
   const ctx = await waiverContext();
   const { db, shop, booking, person } = ctx;
+  await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
   const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
   if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
   const done = await completeWaiver(db, issued.key, {
@@ -142,6 +143,18 @@ describe("recheckWaiverSeals", () => {
     expect(summary.invalid).toBeGreaterThanOrEqual(1);
     expect(summary.newlyInvalid).toBeGreaterThanOrEqual(1);
     expect(await inUncheckedView(db, shop.id, recordId)).toBe(true);
+  });
+
+  it("seals a demo shop's changed release again instead of alarming, and keeps raising it elsewhere", async () => {
+    const { db, shop, recordId } = await signedRelease();
+    await tamper(db, recordId);
+    await db.update(shops).set({ isDemo: true }).where(eq(shops.id, shop.id));
+    const summary = await recheckWaiverSeals(db, { now: later });
+    expect(summary.resealedDemo).toBeGreaterThanOrEqual(1);
+    expect(await verdictOf(db, recordId)).toMatchObject({ valid: true, checkedAt: later });
+    const again = await recheckWaiverSeals(db, { now: new Date(later.getTime() + 1000) });
+    expect(again.invalid).toBe(0);
+    expect(await inUncheckedView(db, shop.id, recordId)).toBe(false);
   });
 
   it("re-checks a verdict dated in the future, which would otherwise never come due", async () => {
@@ -313,7 +326,14 @@ describe("recheckWaiverSeals", () => {
   });
 
   it("calls a pass unhealthy while any release it checked is broken, capped or not", () => {
-    const quiet = { checked: 10, invalid: 0, acknowledged: 0, newlyInvalid: 0, capped: true };
+    const quiet = {
+      checked: 10,
+      invalid: 0,
+      acknowledged: 0,
+      newlyInvalid: 0,
+      resealedDemo: 0,
+      capped: true,
+    };
     expect(waiverSealPassHealthy(quiet)).toBe(true);
     expect(waiverSealPassHealthy({ ...quiet, invalid: 1 })).toBe(false);
   });
