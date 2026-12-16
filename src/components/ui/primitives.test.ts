@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
  *    only `motion`: the `uiPrimitives` lint rule.
  * 2. A `ui/` module has a test beside it (`name.test.ts(x)`).
  *
- * Text scans, like `stacking-layers.test.ts`: the rules are about who imports
+ * Rule 1 is a lint rule and rule 2 a file check: the rules are about who imports
  * whom, which needs no render.
  */
 

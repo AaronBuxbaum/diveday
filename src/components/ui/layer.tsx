@@ -55,7 +55,7 @@ export const LAYER_LOCK_CLASS = "fixed inset-0 z-50 grid place-items-center bg-s
 /**
  * **`layer.tsx` is where an overlay is drawn.** `Dialog` is the centred face; the
  * scrim spelling (`fixed inset-0 z-50`) lives only here, and
- * `stacking-layers.test.ts` refuses it elsewhere, with.
+ * the `fullScreenOverlay` lint rule refuses it elsewhere.
  *
  * A small centered dialog for collecting input — distinct from `InlineConfirm`,
  * which principle 7 reserves for a genuinely irreversible action or a send.
