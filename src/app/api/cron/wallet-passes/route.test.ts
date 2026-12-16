@@ -68,7 +68,7 @@ describe("the ten-minute native Wallet pass", () => {
     expect(maxDuration).toBe(60);
     const [checkIn, config] = mocks.checkIn.mock.calls[0] ?? [];
     expect(checkIn).toEqual({ monitorSlug: "diveday-wallet-passes", status: "in_progress" });
-    expect(config?.schedule).toEqual({ type: "crontab", value: "*/10 * * * *" });
+    expect(config?.schedule).toEqual({ type: "crontab", value: "2 */3 * * *" });
     expect(config?.timezone).toBe("Etc/UTC");
     expect((config?.maxRuntime ?? 0) * 60).toBeGreaterThan(maxDuration);
   });

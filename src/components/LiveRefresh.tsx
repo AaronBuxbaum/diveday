@@ -6,7 +6,7 @@ import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 /** How often a visible page re-reads itself. */
-export const LIVE_REFRESH_INTERVAL_MS = MINUTE_MS;
+export const LIVE_REFRESH_INTERVAL_MS = 5 * MINUTE_MS;
 /** A focus straight after a refresh does not ask again. */
 export const LIVE_REFRESH_MIN_GAP_MS = 30 * 1000;
 /**
@@ -28,7 +28,7 @@ export function isTyping(active: Element | null): boolean {
  * the check-in queue are left open on a counter tablet all morning, and a page
  * that only changes when someone pulls it reads as the morning it was opened
  * in. This re-reads the server's render when the tab comes back into view or
- * the window takes focus, and once a minute while it is visible.
+ * the window takes focus, and every five minutes while it is visible.
  *
  * It never fires while a field has focus, so a refresh does not land in the
  * middle of a name being typed, and a hidden tab costs nothing. The page's own

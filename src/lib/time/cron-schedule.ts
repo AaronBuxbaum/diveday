@@ -33,16 +33,16 @@ const DAILY_TICK_UTC_MINUTE = 7;
 export const DAILY_TICK_CRONTAB = `${DAILY_TICK_UTC_MINUTE} ${DAILY_TICK_UTC_HOUR} * * *`;
 
 /**
- * **The shop tick: hourly, at `:00`** (`/api/cron/shop-tick`).
+ * **The shop tick: every three hours, at `:00`** (`/api/cron/shop-tick`).
  * Every shop cadence is one of its scans (`src/features/platform/shop-tick`), so this
  * is the one schedule a shop's day is served on: platform cadences are UTC
  * routes of their own, shop cadences are this tick. `:00` because the
- * minimum-head-count decision is printed on the booking page to the minute,
- * and the top of the hour is the closest an hourly pass gets to it (ADR
+ * minimum-head-count decision is printed on the booking page, and the tick
+ * lands on it to within three hours (ADR
  * 20260813-minimum-head-count-departures). Mirrors config/crons.json;
  * `cron-schedule.test.ts` fails if the two drift.
  */
-export const SHOP_TICK_CRONTAB = "0 * * * *";
+export const SHOP_TICK_CRONTAB = "0 */3 * * *";
 
 /** Milliseconds between two consecutive daily ticks. */
 export const DAILY_TICK_INTERVAL_MS = 24 * 60 * 60 * 1_000;

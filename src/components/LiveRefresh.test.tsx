@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("LiveRefresh", () => {
-  it("re-reads the page once a minute while it is visible", () => {
+  it("re-reads the page every five minutes while it is visible", () => {
     render(<LiveRefresh />);
     expect(refresh).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));

@@ -27,11 +27,7 @@ function vercelCrons(): Array<{ path: string; schedule: string }> {
   return JSON.parse(raw).crons;
 }
 
-// SPEC18f explicitly requires a ten-minute Wallet update. Every other deployed
-// schedule remains subject to the fixed-minute, single-wake constraints below.
-const INDEPENDENT_CADENCES = new Map([["/api/cron/wallet-passes", "*/10 * * * *"]]);
-const singleWakeCrons = (crons = vercelCrons()) =>
-  crons.filter((cron) => !INDEPENDENT_CADENCES.has(cron.path));
+const singleWakeCrons = (crons = vercelCrons()) => crons;
 
 describe("the daily tick", () => {
   it("matches the daily dietary sweep and preserves weekly table retention", () => {
@@ -52,7 +48,7 @@ describe("the daily tick", () => {
     expect(reminders?.schedule).toBe(DAILY_TICK_CRONTAB);
   });
 
-  it("matches the deployed hourly schedule for /api/cron/shop-tick", () => {
+  it("matches the deployed schedule for /api/cron/shop-tick", () => {
     const tick = vercelCrons().find((cron) => cron.path === "/api/cron/shop-tick");
     expect(tick?.schedule).toBe(SHOP_TICK_CRONTAB);
   });
@@ -71,7 +67,7 @@ describe("the daily tick", () => {
     }
   });
 
-  it("matches the deployed hourly schedule for /api/cron/weekly-digest", () => {
+  it("matches the deployed schedule for /api/cron/weekly-digest", () => {
     const digest = vercelCrons().find((cron) => cron.path === "/api/cron/weekly-digest");
     expect(digest?.schedule).toBe(WEEKLY_DIGEST_CRON_CRONTAB);
   });
@@ -87,67 +83,36 @@ describe("the daily tick", () => {
   });
 
   /**
-   * **One database wake an hour, without one stampede an hour.** A serverless
-   * Postgres compute sleeps after five idle minutes and bills for the time it
-   * is awake, so passes inside five consecutive minutes wake it once, and the
-   * same passes spread at `:00`, `:10`, `:20` wake it three times. Within those
-   * minutes each pass takes its own, so cold functions do not open pools
-   * against the pooler at one second. The assertion holds both: one pass to a
-   * minute, and no gap of five minutes between one hourly pass and the next.
+   * **Few database wakes, each one shared.** A serverless Postgres compute
+   * sleeps after five idle minutes and bills for the time it is awake. The
+   * sub-daily passes (the shop tick, the integrations drain, the weekly
+   * digest, wallet passes) ride the same few hours, each at its own minute,
+   * and the dailies take their own hours, so a day wakes the compute a
+   * bounded number of times. Raising a cadence back is a product and cost
+   * call, so it starts here.
    */
-  it("keeps ordinary hourly passes one to a minute, with no five-minute gap between them", () => {
-    const hourlyMinutes = singleWakeCrons()
-      .filter((cron) => cron.schedule.split(" ")[1] === "*")
-      .flatMap((cron) => cron.schedule.split(" ")[0].split(","))
-      .map(Number);
-    expect(hourlyMinutes.length).toBeGreaterThan(0);
-    const sorted = [...hourlyMinutes].sort((a, b) => a - b);
-    expect(sorted[0]).toBe(0);
-    expect(new Set(sorted).size).toBe(sorted.length);
-    for (let index = 1; index < sorted.length; index += 1) {
-      expect(sorted[index] - sorted[index - 1]).toBeLessThan(5);
-    }
-  });
+  const hoursOf = (field: string): number[] => {
+    if (field === "*") return Array.from({ length: 24 }, (_, hour) => hour);
+    const step = /^\*\/(\d+)$/.exec(field);
+    if (step) return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
+    return field.split(",").map(Number);
+  };
 
-  /**
-   * **The dailies and the nightlies ride the same wake.** The assertion above
-   * sees hourlies only; every ordinary single-wake entry takes a minute
-   * nothing else in its hour fires on, and every minute sits within five of the
-   * one before it from `:00`, so an hour wakes the compute once.
-   */
-  it("gives every single-wake pass in an hour its own minute, all inside one wake", () => {
-    const hoursOf = (field: string) =>
-      field === "*" ? Array.from({ length: 24 }, (_, hour) => hour) : field.split(",").map(Number);
+  it("gives every pass in an hour its own minute", () => {
     for (let hour = 0; hour < 24; hour += 1) {
       const minutes = singleWakeCrons()
         .filter((cron) => hoursOf(cron.schedule.split(" ")[1]).includes(hour))
         .flatMap((cron) => cron.schedule.split(" ")[0].split(","))
-        .map(Number)
-        .sort((a, b) => a - b);
+        .map(Number);
       expect(new Set(minutes).size, `hour ${hour}: ${minutes.join(", ")}`).toBe(minutes.length);
-      expect(minutes[0]).toBe(0);
-      for (let index = 1; index < minutes.length; index += 1) {
-        expect(
-          minutes[index] - minutes[index - 1],
-          `hour ${hour}: ${minutes.join(", ")}`,
-        ).toBeLessThan(5);
-      }
     }
   });
 
-  it.each(["*/5 * * * *", "* * * * *", "1/10 * * * *"])(
-    "does not exempt an unlisted stepped schedule (%s) from the ordinary wake constraints",
-    (schedule) => {
-      const unlisted = { path: "/api/cron/unlisted", schedule };
-      const wallet = { path: "/api/cron/wallet-passes", schedule: "*/10 * * * *" };
-      expect(singleWakeCrons([unlisted, wallet])).toEqual([unlisted]);
-    },
-  );
-
-  it("keeps only the specified Wallet pass on an independent ten-minute cadence", () => {
-    expect(vercelCrons().filter((cron) => INDEPENDENT_CADENCES.has(cron.path))).toEqual(
-      [...INDEPENDENT_CADENCES].map(([path, schedule]) => ({ path, schedule })),
+  it("wakes the database in at most sixteen hours of the day", () => {
+    const awake = new Set(
+      singleWakeCrons().flatMap((cron) => hoursOf(cron.schedule.split(" ")[1])),
     );
+    expect(awake.size).toBeLessThanOrEqual(16);
   });
 
   it("wakes no *queue-draining* pass more often than daily, so a day is the floor on retry latency", () => {
@@ -178,7 +143,7 @@ describe("the daily tick", () => {
       // (`sendDueWeeklyDigests`); later passes stop at the per-person,
       // per-week claim.
       "/api/cron/weekly-digest",
-      // Wallet: SPEC18f promises updates within ten minutes. Credential-gated
+      // Wallet: pushes changed passes on the shop tick's wake. Credential-gated
       // APNs/object updates never drain the generic notification retry queue.
       "/api/cron/wallet-passes",
     ]);

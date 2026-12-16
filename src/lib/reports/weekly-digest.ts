@@ -434,7 +434,7 @@ export const WEEKLY_DIGEST_SECTION_PATHS: Record<WeeklyDigestSectionKind, readon
  * the database on the Sunday and Tuesday hours that are outside every zone's
  * Monday too (`weeklyDigestMayBeDueSomewhere`).
  */
-export const WEEKLY_DIGEST_CRON_CRONTAB = "4 * * * 0-2";
+export const WEEKLY_DIGEST_CRON_CRONTAB = "4 */3 * * 0-2";
 
 /** How far ahead of UTC the earliest zone runs (Kiribati, +14:00), in minutes. */
 const EARLIEST_ZONE_AHEAD_MINUTES = 14 * 60;

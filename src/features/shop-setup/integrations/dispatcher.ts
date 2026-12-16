@@ -20,25 +20,25 @@ export const INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS = 1_000;
 const MINIMUM_USEFUL_DELIVERY_SLICE_MS = 1_000;
 
 /**
- * **The outbox drain runs hourly, at `:03`.**
+ * **The outbox drain runs every six hours, at `:03`.**
  *
  * A poll on a short interval keeps the serverless Postgres compute awake all
- * month, whether or not a delivery is due. Hourly at `:03` falls inside the
- * five minutes the other hourly passes already keep the database awake, so the
+ * month, whether or not a delivery is due. Every six hours at `:03` falls inside the
+ * five minutes the shop tick already keeps the database awake, so the
  * drain adds no wake-up of its own. The `:03` offset keeps it off the shared
  * `:00` tick (ADR 20260919-integration-delivery-is-write-driven, amended).
  *
  * A first attempt is dispatched on write, not on this cron. The cron is the
  * retry path: `markIntegrationDeliveryFailed` (`src/db/shop-setup/integration-events.ts`)
- * backs off `min(60, 2 ** (attempt - 1))` minutes, and the hourly pass is the
+ * backs off `min(60, 2 ** (attempt - 1))` minutes, and the six-hour pass is the
  * real floor under every rung. The trade-off is that a failed delivery retries
- * at the next hour, or at the next write that drains, so the dead-letter
+ * at the next pass, or at the next write that drains, so the dead-letter
  * horizon is longer than a shorter poll would give.
  *
  * Mirrors `config/crons.json`; `src/lib/time/cron-schedule.test.ts` fails if the two
  * drift.
  */
-export const INTEGRATIONS_CRON_CRONTAB = "3 * * * *";
+export const INTEGRATIONS_CRON_CRONTAB = "3 */6 * * *";
 
 export type IntegrationDispatchSummary = {
   scanned: number;

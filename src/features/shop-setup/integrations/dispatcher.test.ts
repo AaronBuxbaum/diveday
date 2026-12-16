@@ -409,7 +409,7 @@ describe("the outbox drain's cadence", () => {
     // amendment). Never slower than the ladder's top rung of sixty minutes,
     // and never outside the hour's first five minutes, where it would wake the
     // database on its own.
-    expect(INTEGRATIONS_CRON_CRONTAB).toBe("3 * * * *");
+    expect(INTEGRATIONS_CRON_CRONTAB).toBe("3 */6 * * *");
   });
 });
 

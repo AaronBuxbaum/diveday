@@ -22,7 +22,7 @@ import { log } from "@/lib/platform/log";
 import { sweepMinimumSeats } from "./minimum-seats";
 
 /**
- * **The shop tick: every shop cadence, once an hour**.
+ * **The shop tick: every shop cadence, every three hours**.
  *
  * Seven hourly routes used to wake at seven minutes of every hour, each with
  * its own monitor, its own `maxDuration` and its own crontab constant tested
