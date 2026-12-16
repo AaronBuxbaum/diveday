@@ -424,7 +424,6 @@
     "src/lib/certifications/cert-check-extension.test.ts": 6,
     "src/lib/certifications/certification-levels.test.ts": 1,
     "src/lib/money/payments/stripe-api-version.test.ts": 1,
-    "src/lib/money/payments/stripe-client.test.ts": 2,
     "src/lib/money/payments/stripe-keys.server-only.test.ts": 2,
     "src/lib/people/forgiving-fields.never-list.test.ts": 1,
     "src/lib/people/forgiving-fields.test.ts": 1,

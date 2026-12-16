@@ -3643,7 +3643,8 @@
         "scripts/lint-rules/shellTitleClass.test.mjs": 2000,
         "scripts/lint-rules/doorPictograph.test.mjs": 2000,
         "scripts/lint-rules/tripActionGates.test.mjs": 2000,
-        "scripts/lint-rules/safetySurfaceHand.test.mjs": 2000
+        "scripts/lint-rules/safetySurfaceHand.test.mjs": 2000,
+        "scripts/lint-rules/stripeDoor.test.mjs": 2000
       },
       "validation": {
         "heldOutRun": "49172660443",

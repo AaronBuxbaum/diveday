@@ -220,6 +220,7 @@
   "scripts/lint-rules/staffDestination.test.mjs": 3153,
   "scripts/lint-rules/statedPick.test.mjs": 5251,
   "scripts/lint-rules/statusMarkColumn.test.mjs": 1915,
+  "scripts/lint-rules/stripeDoor.test.mjs": 2000,
   "scripts/lint-rules/stripeWordWriter.test.mjs": 2644,
   "scripts/lint-rules/subTitleWrap.test.mjs": 3159,
   "scripts/lint-rules/subprocessImports.test.mjs": 2947,

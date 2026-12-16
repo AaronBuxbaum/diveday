@@ -886,6 +886,10 @@
       "plugins": ["./scripts/lint-rules/safetySurfaceHand.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/stripeDoor.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

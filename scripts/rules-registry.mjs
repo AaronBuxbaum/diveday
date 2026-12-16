@@ -162,6 +162,7 @@ export const RULE_FILES = {
     "shopCurrencyWrite",
     "orderStatusWrite",
     "stripeWordWriter",
+    "stripeDoor",
     "unknownCast",
     "architecture",
     "assist-prompts",

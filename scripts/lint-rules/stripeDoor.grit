@@ -1,0 +1,20 @@
+language js
+
+or {
+  or { JsModuleSource(), JsImportCallExpression() } as $sdk where {
+    $sdk <: r"(?s).*[\"']stripe[\"'].*",
+    $filename <: not r"(?s)(?:.*/)?src/(?:lib/money/payments/stripe-client|features/money/payments/webhook)\.ts",
+    register_diagnostic(span=$sdk, message="stripeDoor: Stripe is reached only through src/lib/money/payments/stripe-client.ts, which carries the key per call, the timeout and the idempotency rules; the webhook's signature check is the one other file that loads the SDK. Call stripe-client.ts instead of loading the SDK here.", severity="error")
+  },
+  or { JsStringLiteralExpression(), JsTemplateExpression() } as $host where {
+    $host <: r"(?s).*(?:api|connect)\.stripe\.com.*",
+    $program <: r"(?s).*\b\w*[fF]etch\w*\s*\(.*",
+    $filename <: not r"(?s)(?:.*/)?src/lib/money/payments/stripe-client\.ts",
+    register_diagnostic(span=$host, message="stripeDoor: no file fetches a Stripe host by hand. A request built here skips stripe-client.ts's per-call key, timeout and no-resend rules, so a reset could charge twice. Call stripe-client.ts.", severity="error")
+  },
+  JsNewExpression() as $client where {
+    $client <: r"(?s)new\s+Stripe\s*\(.*",
+    $filename <: r"(?s)(?:.*/)?src/features/money/payments/webhook\.ts",
+    register_diagnostic(span=$client, message="stripeDoor: the webhook loads the SDK only to check a signature and builds no client. A client built here would skip stripe-client.ts's per-call key and request rules; call stripe-client.ts.", severity="error")
+  }
+}
