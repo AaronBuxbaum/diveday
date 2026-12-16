@@ -367,7 +367,7 @@
     "src/app/shop/[shopSlug]/divers/_components/DiverList.test.tsx": 1,
     "src/app/shop/[shopSlug]/divers/[personId]/_lib/record-primaries.test.ts": 2,
     "src/app/shop/[shopSlug]/gear/rentals/[ticketId]/page.composition.test.ts": 2,
-    "src/app/shop/[shopSlug]/orders/[id]/print/dispute/page.composition.test.ts": 2,
+    "src/app/shop/[shopSlug]/orders/[id]/print/dispute/page.composition.test.ts": 1,
     "src/app/shop/[shopSlug]/settings/page-body.test.tsx": 1,
     "src/app/shop/[shopSlug]/settings/settings-frame.test.ts": 1,
     "src/app/shop/[shopSlug]/settings/waivers/print/page.composition.test.ts": 1,
