@@ -482,7 +482,8 @@
   `invalid` means staff must stop and investigate. The signed records' **Unsealed or changed** view
   lists the `unsealed` ones and every one whose **seal verdict** is `invalid`, the `invalid` ones first: the cached result
   (`integrity_valid`, `integrity_checked_at`) written beside each seal and re-checked nightly by
-  `/api/cron/waiver-seals`, so a release edited after signing reaches the view by the next night.
+  `/api/cron/waiver-seals`, so a release edited after signing reaches the view by the next night. A demo shop's changed release
+  is sealed again by that pass instead, since demo evidence is the seed's own.
   An `invalid` verdict also holds the diver: readiness raises `waiver_seal_failed` ("Waiver changed
   after signing") on every departure, the ones that ask no waiver included, because the seal covers
   the medical answers; a never-sealed release is unchanged (issue #3885). The hold is on the
