@@ -13,7 +13,11 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { shops, waiverRecords } from "@/db/schema";
-import { recordKeyOf, recordWaiverSealVerdict } from "@/db/waivers/waiver-records";
+import {
+  recordKeyOf,
+  recordWaiverSealVerdict,
+  sealWaiverRecord,
+} from "@/db/waivers/waiver-records";
 import { log } from "@/lib/platform/log";
 import {
   computeWaiverIntegrityHash,
@@ -181,13 +185,11 @@ export async function recheckWaiverSeals(
       );
       for (const { row, sealed, verdict, resealed } of verdicts) {
         if (resealed) {
-          await tx
-            .update(waiverRecords)
-            .set({ integrityHash: row.record.integrityHash })
-            .where(eq(waiverRecords.id, row.record.id));
+          await sealWaiverRecord(tx, recordKeyOf(row.record), row.record, options.now);
           summary.resealedDemo += 1;
+        } else {
+          await recordWaiverSealVerdict(tx, recordKeyOf(row.record), verdict);
         }
-        await recordWaiverSealVerdict(tx, recordKeyOf(row.record), verdict);
         summary.checked += 1;
         if (!verdict.integrityValid) {
           const newly = row.previousVerdict !== false;

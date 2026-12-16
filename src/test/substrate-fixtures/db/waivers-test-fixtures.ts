@@ -56,6 +56,7 @@ export async function recordMedicalEvaluationForShop(
 export function waiverContextFor(fileCtx: ReturnType<typeof fileScopedShopContext>) {
   return async ({ fresh = false } = {}) => {
     const { db, shop } = fresh ? await seededShopContext() : fileCtx;
+    await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title === "Two-Tank Reef — Molasses & French");
     if (!trip) throw new Error("demo trip missing");

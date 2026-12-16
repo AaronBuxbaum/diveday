@@ -29,7 +29,6 @@ const later = new Date("2099-01-01T00:00:00.000Z");
 async function signedRelease() {
   const ctx = await waiverContext();
   const { db, shop, booking, person } = ctx;
-  await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
   const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
   if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
   const done = await completeWaiver(db, issued.key, {
