@@ -1,55 +1,72 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
+import { fileScopedShopContext } from "@/test/db";
+import { nextHeadersStub } from "@/test/next-headers";
+import { BoatTabPaper } from "./_components/BoatTabPaper";
+import { DeckRollCall } from "./_components/DeckRollCall";
+import { ManifestPaper } from "./_components/ManifestPaper";
+import {
+  PrintedBoatPaper,
+  PrintedKitBlanks,
+  PrintedMissingProcedure,
+} from "./_components/PrintedBoatProcedure";
+import {
+  crewedTripDaysAway,
+  type Element,
+  elementsOf,
+  expand,
+  manifestPage,
+} from "./page.test-support";
 
-/**
- * **The emergency reference is on the manifest wherever the crew read it.**
- *
- * The manifest renders the card in Deck Details on phones and desktops, and
- * in the print copy, which carries the
- * missing-diver procedure. Both copies carry the same operational reference.
- *
- * Read off the source because this is a server page: there is no render to
- * inspect without a database, a request and a shop. The paper copy lives in
- * `PrintedBoatPaper`, which the page's sheet (`BoatTabPaper`) renders once.
- */
-const PAGE = readFileSync(join(__dirname, "page-body.tsx"), "utf8");
-const SHEET = readFileSync(join(__dirname, "_components", "BoatTabPaper.tsx"), "utf8");
-const SOURCE = `${PAGE}${SHEET}`;
-const PAPER = readFileSync(join(__dirname, "_components", "PrintedBoatProcedure.tsx"), "utf8");
+const ctx = fileScopedShopContext();
 
-const CARDS = `${SOURCE}${PAPER}`
-  .split("<EmergencyReferenceCard")
-  .slice(1)
-  .map((rest) => rest.slice(0, rest.indexOf("/>")));
+vi.mock("next/headers", () => nextHeadersStub());
+vi.mock("next/server", () => ({ after: vi.fn() }));
+
+async function drawnManifest() {
+  const page = await manifestPage(ctx, await crewedTripDaysAway(ctx));
+  const view = elementsOf(page, DeckRollCall)[0]?.props.view as {
+    emergencyReference: unknown;
+  };
+  expect(view).toBeDefined();
+  const paper = elementsOf(page, BoatTabPaper);
+  expect(paper).toHaveLength(1);
+  const deck = elementsOf(page, DeckRollCall);
+  expect(deck).toHaveLength(1);
+  return {
+    page,
+    view,
+    deck: deck[0] as Element,
+    sheet: expand(paper[0], new Set([BoatTabPaper, ManifestPaper])),
+    drawn: expand(page, new Set([BoatTabPaper, ManifestPaper, PrintedBoatPaper])),
+  };
+}
 
 describe("the manifest's emergency reference", () => {
-  it("is available in Deck Details and on paper", () => {
-    expect(CARDS).toHaveLength(2);
-    expect(SOURCE.split("<PrintedBoatPaper")).toHaveLength(2);
+  it("is available in Deck Details and on paper", async () => {
+    const { view, deck, sheet, drawn } = await drawnManifest();
+    const onDeck = elementsOf(deck.props.details, EmergencyReferenceCard);
+    expect(onDeck).toHaveLength(1);
+    const printed = elementsOf(sheet, PrintedBoatPaper);
+    expect(printed).toHaveLength(1);
+    const cards = elementsOf(drawn, EmergencyReferenceCard);
+    expect(cards).toHaveLength(2);
+    for (const card of cards) expect(card.props.reference).toEqual(view.emergencyReference);
+    expect(view.emergencyReference).toBeTruthy();
   });
 
-  /**
-   * The trip packet and the day's paper both compose this page, so the paper
-   * copy here is where the cut boat card's missing-diver procedure and kit
-   * blanks print. The procedure ends "call for help on the
-   * numbers below", so it sits above the card it points at.
-   */
-  it("prints the missing-diver procedure above the numbers and the kit blanks below", () => {
-    const wrapper = PAPER.match(/<div\s+className="break-inside-avoid"[^>]*>/);
-    expect(wrapper).not.toBeNull();
-    const printOnly = wrapper?.index ?? -1;
-    const block = PAPER.slice(printOnly, PAPER.indexOf("</div>", printOnly));
-    const procedure = block.indexOf("<PrintedMissingProcedure");
-    const numbers = block.indexOf("emergency-reference-print-heading");
-    const blanks = block.indexOf("<PrintedKitBlanks");
-    expect(procedure).toBeGreaterThan(-1);
-    expect(blanks).toBeGreaterThan(-1);
-    expect(procedure).toBeLessThan(numbers);
-    expect(numbers).toBeLessThan(blanks);
-    expect(PAPER.split("<PrintedMissingProcedure")).toHaveLength(2);
-    expect(PAPER.split("<PrintedKitBlanks")).toHaveLength(2);
-    expect(SOURCE).not.toContain("<PrintedMissingProcedure");
-    expect(SOURCE).not.toContain("<PrintedKitBlanks");
+  it("prints the missing-diver procedure above the numbers and the kit blanks below", async () => {
+    const { page, sheet, drawn } = await drawnManifest();
+    expect(elementsOf(page, PrintedMissingProcedure)).toHaveLength(0);
+    expect(elementsOf(page, PrintedKitBlanks)).toHaveLength(0);
+    expect(elementsOf(drawn, PrintedMissingProcedure)).toHaveLength(1);
+    expect(elementsOf(drawn, PrintedKitBlanks)).toHaveLength(1);
+    const [paper] = elementsOf(sheet, PrintedBoatPaper);
+    const block = PrintedBoatPaper(paper?.props as Parameters<typeof PrintedBoatPaper>[0]);
+    expect(block.props.className).toBe("break-inside-avoid");
+    const order = (block.props.children as Element[]).map((child) => child.type);
+    expect(order).toEqual([PrintedMissingProcedure, EmergencyReferenceCard, PrintedKitBlanks]);
+    const card = (block.props.children as Element[])[1];
+    expect(String(card?.props.headingId)).toMatch(/emergency-reference-print-heading$/);
   });
 });
