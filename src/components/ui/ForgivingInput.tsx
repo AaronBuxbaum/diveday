@@ -40,7 +40,7 @@ export type ForgivingCopy = {
  * label — the value that lands is the one shown.
  *
  * Never on a field from `NEVER_FORGIVING_FIELD_NAMES`;
- * `forgiving-fields.never-list.test.ts` scans every use.
+ * the Biome rule `forgivingNeverList` reads every use.
  */
 export function ForgivingInput({
   kind,

@@ -86,3 +86,23 @@ Holds ADR 20260901-diveday-reimagined, decision 1, over production `src/app` and
 
 Holds the one door to Stripe over production `src` (`.ts`, `.tsx`, tests excluded). It refuses an import or `import()` of `stripe` outside `src/lib/money/payments/stripe-client.ts` and the webhook's signature check (`src/features/money/payments/webhook.ts`); a string or template naming `api.stripe.com` or `connect.stripe.com` in a file that calls anything named `…fetch…(`, outside the client; and `new Stripe(` in the webhook. The client carries the key per call, the timeout and the no-resend rules a hand-built request skips. Tests: `scripts/lint-rules/stripeDoor.test.mjs`.
 
+
+## cronGate
+
+Holds every cron route (`src/app/api/cron/**/route.ts`) behind the shared gate. It refuses an export in a route that calls neither `cronRoute(...)` (`src/features/platform/cron-route.ts`) nor `requireCronSecret(...)` (`src/features/platform/cron-auth.ts`), and any string, template chunk, identifier or member name that spells `authorization` in any case: the gate compares the bearer secret in constant time, and two routes once compared the header with `!==` and leaked the secret's length. A route file that exports nothing is not read for the first part. Tests: `scripts/lint-rules/cronGate.test.mjs`.
+
+## medicalAlertsHand
+
+Holds the printed medical alerts to paper over production `src` (`.ts`, `.tsx`, tests excluded). It refuses an object member or type member `printedMedicalAlerts: printed…` or `printedMedicalAlerts: read.printed…` outside `MedicalAlertsPacketSheet.tsx` (the trip's `_components/`), the one caller that hands a packet the words; and, in the day's paper (`src/app/shop/[shopSlug]/print/page-body.tsx`), any name or string spelling `printedMedicalAlerts`. A shorthand pass-through (`{ printedMedicalAlerts }`) elsewhere is how the manifest threads the prop and is left alone. Tests: `scripts/lint-rules/medicalAlertsHand.test.mjs`.
+
+## seatsOnSale
+
+Holds H-20261009-certificate-caps-seats on the departure page and its roster (`trips/[id]/page.tsx`, `trips/[id]/_components/TripRosterContent.tsx`). It refuses `isFull(trip)` and an object member or conditional that spells `…capacity: trip.capacity`: seats left are counted against `seatsOnSale(trip)` or `trip.sellableCapacity`, the stated capacity capped at the boat's certificate. A departure stating 14 on a hull certified for 12 once offered "Add diver" at 12 aboard and then refused the seat. Tests: `scripts/lint-rules/seatsOnSale.test.mjs`.
+
+## bookingLinkDoor
+
+Holds ADR 20261104-derived-booking-link-tokens over production `src` (`.ts`, `.tsx`, tests and the door `src/db/bookings/booking-capabilities.ts` excluded): a booking link reaches its row only through the door, because a link carries its row's id in the clear. It refuses `bookingCapabilities.id` (bare or `schema.`) anywhere but a projection (`{ id: bookingCapabilities.id }`) or a sort key (`orderBy(bookingCapabilities.id)`); the table indexed (`bookingCapabilities[…]`), passed to `alias(` or `getTableColumns(`, destructured, or re-bound after `=` or `:` (the retention prune in `src/features/records/retention/store.ts` excepted, which hands it to generic machinery); and the SQL name `booking_capabilities` in a string, template, regex, JSX text or identifier, unless it is the whole string (`"booking_capabilities"`, `"booking_capabilities_live_link_idx"`) or an object key. Tests: `scripts/lint-rules/bookingLinkDoor.test.mjs`.
+
+## forgivingNeverList
+
+Holds ADR 20260906-before-you-ask, decision 3, over production `.tsx` in `src` (tests excluded): no `<ForgivingInput>` carries a `name` (or a hyphenated `…-name`), as a string or a string in braces, from `NEVER_FORGIVING_FIELD_NAMES` in `src/lib/people/forgiving-fields.ts`, or one starting `medical` or `questionnaire` in any case. A guess on a card number, a count, a pressure, a mix, a depth, a medical answer or the emergency contact is a wrong number on a safety document. The rule spells the list; its test imports the list and the predicate and fails when the two part. A name passed through a prop is not read. Tests: `scripts/lint-rules/forgivingNeverList.test.mjs`.
