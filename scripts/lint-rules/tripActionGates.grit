@@ -1,0 +1,21 @@
+language js
+
+or {
+  or { JsModuleSource(), JsStringLiteralExpression() } as $authz where {
+    $authz <: r"(?s)[\"'][^\"']*accounts/authz[\"']",
+    register_diagnostic(span=$authz, message="tripActionGates: a trip page action file imports no role predicate. The action names its rule in its declaration: gate: tripConfigGate, or asks: or weighs: a gate from ./trip-config, read in run through ctx.allowed() and ctx.refuse(). actions.authz.test.ts reads each action's rule off its declaration, so a role check written in a body is one it cannot see.", severity="error")
+  },
+  or { JsReferenceIdentifier(), JsName() } as $role where {
+    $role <: r"canPerson\w*",
+    register_diagnostic(span=$role, message="tripActionGates: a trip page action asks no role predicate in its body. Declare the rule instead: gate: tripConfigGate, or asks: or weighs: a gate from ./trip-config, read in run through ctx.allowed() and ctx.refuse(). actions.authz.test.ts reads each action's rule off its declaration.", severity="error")
+  },
+  JsStringLiteralExpression() as $notice where {
+    $notice <: r"[\"']not-authorized[\"']",
+    $notice <: within r"(?s)define(?:Action|Answer)\(.*",
+    register_diagnostic(span=$notice, message="tripActionGates: a trip page action lands no not-authorized notice by hand. A refusal is ctx.refuse(), on the gate the declaration asks: (a gate from ./trip-config), so the rule the action refuses on is the one actions.authz.test.ts reads off the declaration.", severity="error")
+  },
+  JsPropertyObjectMember() as $gates where {
+    $gates <: r"(?s)gate\s*:\s*\[.*",
+    register_diagnostic(span=$gates, message="tripActionGates: a trip page action takes its gate from ./trip-config (gate: tripConfigGate, or gate: \"staff\" with asks: or weighs:), never a gate list spelled in the action file, so actions.authz.test.ts can name the rule each declaration carries.", severity="error")
+  }
+}

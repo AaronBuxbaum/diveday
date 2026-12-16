@@ -94,6 +94,7 @@ export const RULE_FILES = {
     "redirectInTry",
     "redirectSlugs",
     "serverExport",
+    "tripActionGates",
     "staffDestination",
     "timezone",
     "tokenNotFound",

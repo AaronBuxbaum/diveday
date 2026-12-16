@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
 import { deliverWaiverBatch } from "@/db/waivers/waiver-issue";
 import { recordInPersonWaiver, retireMedicalRefusal } from "@/db/waivers/waivers";
 import { text } from "@/features/platform/form-parse";
@@ -11,7 +10,7 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { uuidParam } from "@/lib/platform/uuid";
 import { PAPER_WAIVER_IDLE, type PaperWaiverFormState } from "@/lib/waivers/paper-waiver-form";
 import { isRosterBooking, requireRosterBooking } from "./roster-booking";
-import { tripBound, tripPage } from "./trip-config";
+import { medicalRefusalGate, tripBound, tripPage } from "./trip-config";
 
 /**
  * **"Send a new waiver" on a seat a physician refused**.
@@ -30,6 +29,7 @@ const rosterBookingForm = z.object({ bookingId: text() });
 
 export const sendNewWaiverAction = defineAction({
   gate: "staff",
+  asks: medicalRefusalGate,
   bound: tripBound,
   input: rosterBookingForm,
   run: async (ctx, { bookingId }, tripId) => {
@@ -38,9 +38,7 @@ export const sendNewWaiverAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
     await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-    if (!(await canPersonRetireMedicalRefusal(dbi, s.user.shopId, s.user.personId))) {
-      return land(back, "not-authorized");
-    }
+    if (!(await ctx.allowed())) return ctx.refuse();
     // A fresh link is an email to someone outside the shop; bound how many one
     // staff member can fire in an hour before anything is retired or sent.
     const sendAllowed = await checkRateLimit(
@@ -56,9 +54,7 @@ export const sendNewWaiverAction = defineAction({
     // A refusal recorded on another of the diver's seats has nothing to retire
     // here: this seat simply never had a release of its own, and the new one is
     // sent all the same. The refusal still outranks everything older than it.
-    if (!retired.ok && retired.reason === "not_authorized") {
-      return land(back, "not-authorized");
-    }
+    if (!retired.ok && retired.reason === "not_authorized") return ctx.refuse();
     const delivered = await deliverWaiverBatch(dbi, s.user.shopId, {
       bookingIds: [bookingId],
       channel: "email",

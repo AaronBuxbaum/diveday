@@ -117,8 +117,9 @@ const seasonStartForm = z.object({ seasonStartMonth: formValue(), seasonStartDay
  */
 export const saveUnitsAction = defineAction({
   gate: [SETTINGS_GATE],
+  asks: () => PAYMENT_SETTINGS_GATE,
   input: unitsForm,
-  async run({ db, shopId, path, demand }, units) {
+  async run({ db, shopId, path, allowed, refuse }, units) {
     const settings = path("settings");
     const depthUnit = z.enum(["meters", "feet"]).safeParse(units.depthUnit);
     const temperatureUnit = z.enum(["celsius", "fahrenheit"]).safeParse(units.temperatureUnit);
@@ -131,7 +132,7 @@ export const saveUnitsAction = defineAction({
     const submittedCurrency = units.currency;
     let currency: ShopCurrency | null = null;
     if (submittedCurrency !== null) {
-      await demand(PAYMENT_SETTINGS_GATE);
+      if (!(await allowed())) refuse();
       // Not `toShopCurrency`: that coerces anything unknown to usd, which would
       // silently save dollars for a shop that submitted a typo. An unrecognized
       // value is a refusal.
