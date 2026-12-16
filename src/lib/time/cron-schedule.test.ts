@@ -94,7 +94,8 @@ describe("the daily tick", () => {
   const hoursOf = (field: string): number[] => {
     if (field === "*") return Array.from({ length: 24 }, (_, hour) => hour);
     const step = /^\*\/(\d+)$/.exec(field);
-    if (step) return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
+    if (step)
+      return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
     return field.split(",").map(Number);
   };
 
@@ -108,11 +109,11 @@ describe("the daily tick", () => {
     }
   });
 
-  it("wakes the database in at most sixteen hours of the day", () => {
+  it("wakes the database in in at most thirteen hours of the day", () => {
     const awake = new Set(
       singleWakeCrons().flatMap((cron) => hoursOf(cron.schedule.split(" ")[1])),
     );
-    expect(awake.size).toBeLessThanOrEqual(16);
+    expect(awake.size).toBeLessThanOrEqual(13);
   });
 
   it("wakes no *queue-draining* pass more often than daily, so a day is the floor on retry latency", () => {

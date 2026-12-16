@@ -36,7 +36,7 @@ const request = (token = "wallet-test-cron") =>
     headers: { Authorization: `Bearer ${token}` },
   });
 
-describe("the ten-minute native Wallet pass", () => {
+describe("the native Wallet pass", () => {
   it("requires the cron credential before any read or Sentry check-in", async () => {
     expect((await GET(request("wrong"))).status).toBe(401);
     expect(mocks.getDb).not.toHaveBeenCalled();
