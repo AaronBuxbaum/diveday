@@ -94,6 +94,7 @@ export const RULE_FILES = {
     "typedCross",
     "shellTitleClass",
     "doorPictograph",
+    "safetySurfaceHand",
     "formEncType",
     "noticeLookup",
     "noticeParam",

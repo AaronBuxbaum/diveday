@@ -322,3 +322,7 @@ Refuses `text-3xl font-bold tracking-tight` in a string, JSX string or template 
 
 Refuses an `Extended_Pictographic` character (emoji and the dingbats a platform paints in colour) in a string, template, JSX text or regex in `src/components/account/` and the seven doors (`sign-in`, `onboard`, `forgot-password`, and the `verify`, `invite`, `reset-password` and `unsubscribe` token pages), tests excluded. A door's mark is drawn. Tests: `scripts/lint-rules/doorPictograph.test.mjs`.
 
+## safetySurfaceHand
+
+Holds ADR 20260901-diveday-reimagined, decision 1, over production `src/app` and `src/components` (`.ts`, `.tsx`, tests excluded) whose path names a safety or payment surface (`manifest`, `roll-call`, `rollcall`, `cert`, `waiver`, `order`, `payment`, `checkout` or `refund`, any case). It refuses an import, `import()` or string naming `components/illustration/` (files inside that folder excepted), and a coral token in a string, JSX string or template: a `bg-`, `text-`, `border-`, `fill-`, `stroke-`, `from-`, `via-`, `to-`, `ring-`, `outline-`, `decoration-` or `shadow-accent` utility (with or without a shade), or `var(--accent`. `accent-primary` and `accent-current`, the checkbox `accent-color`, pass. Tests: `scripts/lint-rules/safetySurfaceHand.test.mjs`.
+

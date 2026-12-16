@@ -203,6 +203,7 @@
   "scripts/lint-rules/personInsert.test.mjs": 2161,
   "scripts/lint-rules/removablePhoto.test.mjs": 2241,
   "scripts/lint-rules/removedRowsRead.test.mjs": 9712,
+  "scripts/lint-rules/safetySurfaceHand.test.mjs": 2000,
   "scripts/lint-rules/schemaClock.test.mjs": 526,
   "scripts/lint-rules/screenshotMask.test.mjs": 1597,
   "scripts/lint-rules/seatLock.test.mjs": 3463,

@@ -876,6 +876,17 @@
     },
     {
       "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/safetySurfaceHand.grit"]
+    },
+    {
+      "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",
         "!src/app/(token)/**/*.test.tsx"
