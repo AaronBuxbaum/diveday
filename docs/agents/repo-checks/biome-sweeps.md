@@ -1,0 +1,88 @@
+# Biome rules lifted from source-reading tests
+
+Each rule below replaced a test under `src` that walked the tree reading product source as text ([source-reading-tests.md](source-reading-tests.md)). They are GritQL plugins like the rest ([biome.md](biome.md)): `scripts/lint-rules/<rule>.grit`, scoped by an `overrides` entry in `biome.json`, each with a test beside it carrying the walk's cases.
+
+## settingsPane
+
+Refuses a `<main>` under `src/app/shop/[shopSlug]/settings/` (pages and skeletons, tests excluded) that is anything but `<main className={settingsPaneClass()}>`. Each settings page once spelled its own width and padding, so the column started at a different x and the eyebrow sat at a different height on each, and the back link and title jumped with every click in the rail. One pane class (`settings/_components/settings-pane.ts`) holds the column still; a change to it is a change to every settings page at once. It does not require a page to have a `<main>`. Tests: `scripts/lint-rules/settingsPane.test.mjs`.
+
+## marketingEyebrow
+
+Refuses a string, JSX string or template chunk anywhere in `src` (`.ts` and `.tsx`, tests included) that spells `font-semibold tracking-widest text-primary uppercase`, except in `src/components/ui/typography.ts`, where `MARKETING_EYEBROW_CLASS` is its one spelling. The legal pages once drew their eyebrow at 12px beside twenty others at 14px in eight files, each typing its own copy. It does not read comments. Tests: `scripts/lint-rules/marketingEyebrow.test.mjs`.
+
+## emptyStateActionGap
+
+Refuses an `mt-` class in a string, JSX string or template chunk inside the `action` attribute of an `<EmptyState>` in production `src` `.tsx` (tests excluded). The card already puts its action `mt-4` under the body, so an action that brought its own margin doubled the gap (35px where the card's rhythm is 16px on the schedule builder's empty board). Tests: `scripts/lint-rules/emptyStateActionGap.test.mjs`.
+
+## statusMarkColumn
+
+Refuses a `<span className="shrink-0">` whose first child is a `<StatusMark …>` in production `src` `.tsx` (tests and `src/components/ui/StatusMark.tsx` excluded). That hand-rolled column is what `StatusMarkColumn` names: a block holding one line of the row's text with the mark centred in it, so the row keeps a real baseline. A second hand copy is how the roster's rows ended up with bare marks. Tests: `scripts/lint-rules/statusMarkColumn.test.mjs`.
+
+## dangerDisclosure
+
+Refuses a `<details>` tag in production `src` `.tsx` (tests and `src/components/ui/disclosure.tsx` excluded) whose attributes carry `border-danger` or `bg-danger/`. A destructive disclosure is `DangerDisclosure`, one band with one outcome; a hand copy on the tag drifts from it. Tests: `scripts/lint-rules/dangerDisclosure.test.mjs`.
+
+## menuPanel
+
+Refuses a string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/menu.ts` excluded) that holds `rounded-inset`, `shadow-lg` and `p-1` or `p-2` together. That is the menu panel, spelled once as `MENU_PANEL`; the identity menu, the When menu and the language picker each spelled it by hand and carried the same mis-nested corner. Tests: `scripts/lint-rules/menuPanel.test.mjs`.
+
+## removablePhoto
+
+Refuses an `<img>` or `<StoredPhoto>` in a production `src` `.tsx` file (tests and `src/components/RemovablePhoto.tsx` excluded) that also has a `type="checkbox"` attribute anywhere. A stored photo beside a checkbox is `RemovablePhoto`; the dive-site editor and the shop's logo each re-drew the cell and left the tick, caption or focus ring behind. Tests: `scripts/lint-rules/removablePhoto.test.mjs`.
+
+## subTitleWrap
+
+Refuses a template in production `src` (`.ts` and `.tsx`, tests excluded) that puts `text-balance`, `text-pretty`, `text-wrap` or `text-nowrap` after `${SUB_TITLE_CLASS}`, or `text-balance`/`text-pretty` before it. The rung owns its wrap (`text-pretty`), and two wrap utilities on one element are decided by stylesheet order, not by the order written. Tests: `scripts/lint-rules/subTitleWrap.test.mjs`.
+
+## badgeMark
+
+Refuses a drawn mark (`<svg>`, `<SiteMark>`, `<StatusMark>` or any `<…Icon>`) inside a `<Badge>…</Badge>` in production `src` `.tsx` (tests excluded) whose tag does not carry `self-center`. The pill aligns its items on their baselines, and a mark's baseline is its bottom edge, so an uncentred mark stands 2-3px above the word and makes the pill taller. Tests: `scripts/lint-rules/badgeMark.test.mjs`.
+
+## tripActionGates
+
+Holds who may run each action on a departure's page. Scoped to the fifteen action files `actions.authz.test.ts` reads by import (the roster's four, details, conditions, terms, series, crew, print, notes, course, departure note, the dock rider, and `src/app/actions/lost-items.ts`), it refuses: an import of `@/db/accounts/authz` or `@/lib/accounts/authz` (static or `import()`), any `canPerson…` identifier, a `"not-authorized"` string inside a `defineAction`/`defineAnswer` call, and a `gate: [ … ]` list anywhere. A declaration names its rule instead: `gate: tripConfigGate`, or `gate: "staff"` with `asks:` (a gate `run` may refuse on, through `ctx.allowed()` and `ctx.refuse()`) or `weighs:` (a gate `run` may only read, through `ctx.allowed()`), each a gate from `trips/[id]/trip-config.ts`. `defineAction` keeps what was declared (`declarationOf`), and `actions.authz.test.ts` files each export under the list its declaration puts it in, against the lists written in the test; `actions.authz.gates.test.ts` runs every gate for every seeded staffer. A `ctx.refuse()` in an action that declares no `asks:` does not type-check. Tests: `scripts/lint-rules/tripActionGates.test.mjs`.
+
+## mockupFrame
+
+Refuses a `<MarketingMockup>` in production `src/app` or `src/components` `.tsx` (tests excluded) whose `className` is computed (`className={…}`) or names a `rounded`, `border` or `shadow` utility, behind any variant. The mockup owns its frame (`frame="panel"` or `"screen"`): a second radius passed beside `rounded-panel` lost to stylesheet order and nested a 20px screen corner in a 40px bezel. Tests: `scripts/lint-rules/mockupFrame.test.mjs`.
+
+## embedCredit
+
+Refuses the `"shopChrome.credit"` key in a file under an `embed/` folder or named `Embed….tsx` (tests excluded) that does not render `<EmbedCredit>`. Every frame draws "Bookings by DiveDay" through `src/components/EmbedCredit.tsx`, the 44px target on its 16px line; the frames each drew it by hand as a 15px `text-xs` link. Tests: `scripts/lint-rules/embedCredit.test.mjs`.
+
+## uiPrimitives
+
+Refuses an import, re-export, side-effect import or `import()` of `@/db…`, `@/i18n…` or `@/lib…` (other than `@/lib/platform/motion`) in a module directly under `src/components/ui/` (tests excluded, and the two that still do: `ForgivingInput.tsx` and `forgiving-copy.ts`). `ui/` takes words, data and rules as props. Tests: `scripts/lint-rules/uiPrimitives.test.mjs`.
+
+## fullScreenOverlay
+
+Refuses `fixed inset-0` in a string, template or JSX text in production `src/app` or `src/components` `.tsx` (tests and `src/components/ui/layer.tsx` excluded). The full-screen scrim is drawn by `layer.tsx` alone, which owns its layer above the chrome bar. Tests: `scripts/lint-rules/fullScreenOverlay.test.mjs`.
+
+## headerLayer
+
+Refuses a string, template or JSX text in production `src/app` or `src/components` `.tsx` (tests, `src/components/chrome/` and `src/components/DemoBanner.tsx` excluded) that holds `absolute` or `sticky` beside a `z-30` or higher. In-page popovers and pinned panels stay under the chrome bar's `z-30`; the specialty panel at `z-30` painted over the shop's navigation. A `fixed` element is refused too when the same class list also says `absolute` or `sticky`. Tests: `scripts/lint-rules/headerLayer.test.mjs`.
+
+## segmentedTrack
+
+Refuses `rounded-inset`, `bg-surface-sunken` and `p-1` together in one string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/segmented.ts` excluded). The segmented track is the recipe in `segmented.ts`; three hand copies carried the same mis-nested corner. Tests: `scripts/lint-rules/segmentedTrack.test.mjs`.
+
+## typedCross
+
+Refuses a typed multiplication sign used as a remove control in production `src` `.tsx` (tests excluded): JSX text that is only the sign, between two tags; `pendingLabel` set to it; or markup in a string with it alone between two tags. A remove control draws the close glyph (`DiveDayIcon` with `name="close"`). Tests: `scripts/lint-rules/typedCross.test.mjs`.
+
+## shellTitleClass
+
+Refuses `text-3xl font-bold tracking-tight` in a string, JSX string or template chunk in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/typography.ts` excluded). The thread shell's title is `SHELL_TITLE_CLASS`, spelled once. Tests: `scripts/lint-rules/shellTitleClass.test.mjs`.
+
+## doorPictograph
+
+Refuses an `Extended_Pictographic` character (emoji and the dingbats a platform paints in colour) in a string, template, JSX text or regex in `src/components/account/` and the seven doors (`sign-in`, `onboard`, `forgot-password`, and the `verify`, `invite`, `reset-password` and `unsubscribe` token pages), tests excluded. A door's mark is drawn. Tests: `scripts/lint-rules/doorPictograph.test.mjs`.
+
+## safetySurfaceHand
+
+Holds ADR 20260901-diveday-reimagined, decision 1, over production `src/app` and `src/components` (`.ts`, `.tsx`, tests excluded) whose path names a safety or payment surface (`manifest`, `roll-call`, `rollcall`, `cert`, `waiver`, `order`, `payment`, `checkout` or `refund`, any case). It refuses an import, `import()` or string naming `components/illustration/` (files inside that folder excepted), and a coral token in a string, JSX string or template: a `bg-`, `text-`, `border-`, `fill-`, `stroke-`, `from-`, `via-`, `to-`, `ring-`, `outline-`, `decoration-` or `shadow-accent` utility (with or without a shade), or `var(--accent`. `accent-primary` and `accent-current`, the checkbox `accent-color`, pass. Tests: `scripts/lint-rules/safetySurfaceHand.test.mjs`.
+
+## stripeDoor
+
+Holds the one door to Stripe over production `src` (`.ts`, `.tsx`, tests excluded). It refuses an import or `import()` of `stripe` outside `src/lib/money/payments/stripe-client.ts` and the webhook's signature check (`src/features/money/payments/webhook.ts`); a string or template naming `api.stripe.com` or `connect.stripe.com` in a file that calls anything named `…fetch…(`, outside the client; and `new Stripe(` in the webhook. The client carries the key per call, the timeout and the no-resend rules a hand-built request skips. Tests: `scripts/lint-rules/stripeDoor.test.mjs`.
+
