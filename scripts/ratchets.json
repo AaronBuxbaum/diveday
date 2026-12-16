@@ -372,7 +372,7 @@
     "src/app/shop/[shopSlug]/print/_components/SheetCode.test.tsx": 1,
     "src/app/shop/[shopSlug]/settings/page-body.test.tsx": 1,
     "src/app/shop/[shopSlug]/settings/settings-frame.test.ts": 1,
-    "src/app/shop/[shopSlug]/settings/waivers/print/page.composition.test.ts": 2,
+    "src/app/shop/[shopSlug]/settings/waivers/print/page.composition.test.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/MedicalAlertsPacketSheet.composition.test.ts": 9,
     "src/app/shop/[shopSlug]/trips/[id]/_components/TripRosterContent.test.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1,
