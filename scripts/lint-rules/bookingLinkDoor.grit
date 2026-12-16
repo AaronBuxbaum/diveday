@@ -63,5 +63,17 @@ or {
       $whole <: r"`booking_capabilities(?:_\w+)?`"
     },
     register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities SQL name appears outside src/db/bookings/booking-capabilities.ts only as a plain name (a whole string, or an object key), never in raw SQL (ADR 20261104-derived-booking-link-tokens). Raw SQL on that table filters by id where the door never sees it; call the door's lookup instead.", severity="error")
+  },
+  or {
+    JsStaticMemberExpression(),
+    JsCallExpression(),
+    JsVariableDeclarator(),
+    JsAssignmentExpression()
+  } as $use where {
+    or {
+      $use <: r"(?s).*(?:\*/|//[^\n]*\n)\s*\.?\s*(?:[\w$]+\s*\.\s*)*bookingCapabilities\b.*",
+      $use <: r"(?s).*\bbookingCapabilities\s*\.?\s*(?:/\*|//).*"
+    },
+    register_diagnostic(span=$use, message="bookingLinkDoor: no comment sits inside an expression that names the booking_capabilities table outside src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens). A comment between the table and its column hides a filter on the id from this rule; write the expression plainly, or call the door's lookup.", severity="error")
   }
 }
