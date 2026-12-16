@@ -35,6 +35,8 @@ describe("bookingLinkDoor", () => {
     ["q.where(eq(bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id).limit(1)"],
     ["q.orderBy(bookingCapabilities.id, eq(bookingCapabilities.id, rowId))"],
     ["q.where(byId(bookingCapabilities.id))"],
+    ["q.where(eq(db.bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id)"],
+    ["q.where(eq(t.schema.bookingCapabilities.id, rowId)).orderBy(schema.bookingCapabilities.id)"],
     ["q.where(eq(rowId, cond ? rowId : bookingCapabilities.id)).orderBy(bookingCapabilities.id)"],
     ["q.where(and({ id: cond ? rowId : bookingCapabilities.id })).orderBy(bookingCapabilities.id)"],
     ["q.where(eq(cond ? rowId : bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id)"],

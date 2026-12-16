@@ -10,7 +10,7 @@ or {
       $sorted <: r"(?s)(?:.*\.)?orderBy",
       $key <: r"\(\s*(?:schema\.)?bookingCapabilities\.id\s*\)",
       not $sorted <: contains JsStaticMemberExpression() as $other where {
-        $other <: r"(?:schema\.)?bookingCapabilities\.id",
+        $other <: r"(?s)(?:.*\.)?bookingCapabilities\.id",
         not $other <: within JsPropertyObjectMember() as $picked where {
           $picked <: r"[\w$]+\s*:\s*(?:schema\.)?bookingCapabilities\.id"
         }
