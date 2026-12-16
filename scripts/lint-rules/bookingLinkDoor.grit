@@ -6,8 +6,10 @@ or {
     not $use <: within JsPropertyObjectMember() as $projection where {
       $projection <: r"(?s)[\w$]+\s*:\s*(?:schema\.)?bookingCapabilities\.id"
     },
-    not $use <: within JsCallArguments() as $sort where {
-      $sort <: r"\(\s*(?:schema\.)?bookingCapabilities\.id\s*\)"
+    not $use <: within JsCallExpression(callee=$sorted, arguments=$key) where {
+      $sorted <: r"(?s)(?:.*\.)?orderBy",
+      $key <: r"\(\s*(?:schema\.)?bookingCapabilities\.id\s*\)",
+      not $sorted <: r"(?s).*[^:\s.]\s*(?:schema\.)?bookingCapabilities\.id.*"
     },
     register_diagnostic(span=$use, message="bookingLinkDoor: a booking link reaches its row only through src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens). A link carries its row's id in the clear, so a filter on bookingCapabilities.id outside that door makes any id a key. Outside it the id is read only as a projection ({ id: bookingCapabilities.id }) or a sort key (orderBy(bookingCapabilities.id)); call the door's lookup instead.", severity="error")
   },

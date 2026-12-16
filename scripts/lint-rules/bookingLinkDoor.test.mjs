@@ -34,6 +34,11 @@ describe("bookingLinkDoor", () => {
     ["q.where(eq(bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id)"],
     ["q.where(eq(bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id).limit(1)"],
     ["q.orderBy(bookingCapabilities.id, eq(bookingCapabilities.id, rowId))"],
+    ["q.where(byId(bookingCapabilities.id))"],
+    ["q.where(byId(bookingCapabilities.id)).orderBy(bookingCapabilities.id)"],
+    ["q.where(eq(identity(bookingCapabilities.id), rowId))"],
+    ["q.where(isNull(schema.bookingCapabilities.id)).orderBy(schema.bookingCapabilities.id)"],
+    ["q.where(sql`${sql.raw(String(bookingCapabilities.id))} = ${rowId}`)"],
   ])("refuses %s", (body) => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
@@ -42,6 +47,10 @@ describe("bookingLinkDoor", () => {
     ["a projection", "tx.select({ id: bookingCapabilities.id }).from(bookingCapabilities)"],
     ["a sort key", "q.orderBy(bookingCapabilities.id)"],
     ["a qualified sort key", "q.orderBy(schema.bookingCapabilities.id)"],
+    [
+      "a projection and a sort key in one chain",
+      "tx.select({ id: schema.bookingCapabilities.id }).from(bookingCapabilities).where(eq(bookingCapabilities.bookingId, b)).orderBy(schema.bookingCapabilities.id)",
+    ],
     ["the SQL name as a whole string", 'const name = "booking_capabilities";'],
     ["a constraint name", "const name = 'booking_capabilities_live_link_idx';"],
     ["the SQL name as a key", "({ booking_capabilities: 90 })"],
