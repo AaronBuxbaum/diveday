@@ -1,12 +1,18 @@
 language js
 
 or {
-  or { JsModuleSource(), JsImportCallExpression() } as $sdk where {
+  or {
+    JsModuleSource(),
+    JsImportCallExpression()
+  } as $sdk where {
     $sdk <: r"(?s).*[\"']stripe[\"'].*",
     $filename <: not r"(?s)(?:.*/)?src/(?:lib/money/payments/stripe-client|features/money/payments/webhook)\.ts",
     register_diagnostic(span=$sdk, message="stripeDoor: Stripe is reached only through src/lib/money/payments/stripe-client.ts, which carries the key per call, the timeout and the idempotency rules; the webhook's signature check is the one other file that loads the SDK. Call stripe-client.ts instead of loading the SDK here.", severity="error")
   },
-  or { JsStringLiteralExpression(), JsTemplateExpression() } as $host where {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $host where {
     $host <: r"(?s).*(?:api|connect)\.stripe\.com.*",
     $program <: r"(?s).*\b\w*[fF]etch\w*\s*\(.*",
     $filename <: not r"(?s)(?:.*/)?src/lib/money/payments/stripe-client\.ts",
