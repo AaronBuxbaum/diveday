@@ -350,7 +350,6 @@
     "src/app/(marketing)/switching/[competitor]/page.shell.test.ts": 1,
     "src/app/(marketing)/switching/spreadsheet/page.columns.test.ts": 1,
     "src/app/(token)/ready/[token]/page.composition.test.ts": 1,
-    "src/app/(token)/waivers/[token]/page.composition.test.ts": 2,
     "src/app/api/test/shop/depart-trip.test.ts": 1,
     "src/app/api/wallet/routes.composition.test.ts": 1,
     "src/app/disclosure-motion.test.ts": 1,

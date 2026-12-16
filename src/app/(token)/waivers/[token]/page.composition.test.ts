@@ -1,157 +1,488 @@
-import { describe, expect, it } from "vitest";
-import { routeSource } from "@/test/route-source";
+import { eq } from "drizzle-orm";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { createPerson } from "@/db/people/people";
+import { bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver as completeWaiverDirectly } from "@/db/waivers/waivers-completion";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
+import { fileScopedShopContext } from "@/test/db";
+import {
+  claimedDevice,
+  clearAnswers,
+  draftsOf,
+  issueCounterLink,
+  medicalReferralAnswers,
+  now,
+  openOnDevice,
+  waiverContextFor,
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
-/**
- * **What the waiver page is, and what it stopped being** — ADR
- * 20260827-the-divers-thread, decision 5 (slice 7e), pinned as rules.
- *
- * Only the rules about what the page reads and records stay here: the medical
- * hold, the emergency contact pair, the release and signature semantics, the
- * held seat and the locale. Its layout is the visual suite's to photograph.
- *
- * It reads the route's source because the thing being pinned is a *server*
- * page's composition: there is no render to inspect without a database, a
- * request, a shop and a live capability token, and an e2e spec that scrolls the
- * real page cannot say *why* a section is where it is. Same shape as
- * `src/app/(token)/ready/[token]/page.composition.test.ts`, for the same reason.
- */
+const ctx = fileScopedShopContext();
+const context = waiverContextFor(ctx);
 
-const SOURCE = component("page.tsx");
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((path: string) => {
+    throw new Error(`REDIRECT:${path}`);
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
+});
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn() };
+});
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
+  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
+});
+vi.mock("@/i18n/request", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/i18n/request")>();
+  return {
+    ...actual,
+    requestFirstHandLocale: vi.fn(async () => "es-ES"),
+    requestLocale: vi.fn(async () => "en-US"),
+  };
+});
+vi.mock("@/features/platform/render-connection", () => ({
+  connectionForRoute: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/waivers/waivers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
+  return {
+    ...actual,
+    recordWaiverDraft: vi.fn(actual.recordWaiverDraft),
+    completeWaiver: vi.fn(actual.completeWaiver),
+  };
+});
+vi.mock("@/db/waivers/waiver-signing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-signing")>();
+  return { ...actual, getWaiverSignerOnFile: vi.fn(actual.getWaiverSignerOnFile) };
+});
+const cookieJar = new Map<string, string>();
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: (name: string) => {
+      const value = cookieJar.get(name);
+      return value === undefined ? undefined : { name, value };
+    },
+    set: (name: string, value: string) => cookieJar.set(name, value),
+    delete: ({ name }: { name: string }) => cookieJar.delete(name),
+  })),
+}));
 
-/**
- * The source of a file the page composes, read by name: beside the page, or
- * under `src/components/`. A section that moves out of the page moves its pins
- * with it by changing only the name passed here; the gates themselves (the
- * hold, the rail's progress, the held seat's early return) stay in the page.
- */
-function component(file: string): string {
-  return routeSource(import.meta.dirname, file);
+const { getDb } = await import("@/db/client");
+const { recordWaiverDraft, completeWaiver } = await import("@/db/waivers/waivers");
+const { getWaiverSignerOnFile } = await import("@/db/waivers/waiver-signing");
+const { completeWaiverAction, saveWaiverDraftAction } = await import("./actions");
+const { default: WaiverPage } = await import("./page");
+const { default: ThreadWaiverPage } = await import("../../ready/[token]/waiver/page");
+
+afterEach(() => {
+  cookieJar.clear();
+  vi.clearAllMocks();
+});
+
+async function redirectedTo(run: () => Promise<unknown>): Promise<string> {
+  try {
+    await run();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
+    throw error;
+  }
+  throw new Error("action returned without redirecting");
 }
 
-/**
- * The signing form's two acts, which moved out of the page into the route's
- * `signing.ts`: shared by the waiver link and the diver's thread.
- */
-const ACTIONS = component("signing.ts");
-/** The form both doors draw (`waiverSigningForm`). */
-const FORM = component("WaiverSigningForm.tsx");
-/** The thread's own door onto the same form. */
-const THREAD = routeSource(`${import.meta.dirname}/../../ready/[token]/waiver`, "page.tsx");
-const RELEASE = component("WaiverRelease.tsx");
-const COMPLETED = component("WaiverCompleted.tsx");
+const renderWaiverPage = async (token: string) =>
+  renderToStaticMarkup(
+    await WaiverPage({ params: Promise.resolve({ token }), searchParams: Promise.resolve({}) }),
+  );
 
-function positionOf(marker: string): number {
-  return SOURCE.indexOf(marker);
+const renderThreadWaiverPage = async (token: string) =>
+  renderToStaticMarkup(
+    await ThreadWaiverPage({
+      params: Promise.resolve({ token }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
+
+async function openLink() {
+  const { db, shop } = ctx;
+  vi.mocked(getDb).mockResolvedValue(db);
+  const person = await createPerson(db, {
+    shopId: shop.id,
+    fullName: "Jordan Waiver",
+    email: `jordan-waiver.${crypto.randomUUID().slice(0, 6)}@example.test`,
+    phone: null,
+    origin: "waitlist",
+  });
+  const issued = await issueWaiverRequest(db, { shopId: shop.id, personId: person.id });
+  if (!issued.ok) throw new Error(`waiver request refused: ${issued.reason}`);
+  if (issued.key.kind !== "release") throw new Error("expected a release link");
+  return { db, shop, person, token: issued.key.token, recordId: issued.recordId };
+}
+
+async function bookedSeat(fullName: string) {
+  const { db, shop } = ctx;
+  vi.mocked(getDb).mockResolvedValue(db);
+  const [trip] = await upcomingTripsWithCounts(db, shop.id);
+  if (!trip) throw new Error("seeded shop has no upcoming trip");
+  const slug = `${fullName.toLowerCase().replace(/\W+/g, ".")}.${crypto.randomUUID().slice(0, 6)}`;
+  const party = await createBookingParty(db, [
+    { actor: "public", shopId: shop.id, tripId: trip.id, fullName, email: `${slug}@example.com` },
+  ]);
+  if (!party.ok || !party.bookings[0]) throw new Error("booking failed");
+  const bookingId = party.bookings[0].bookingId;
+  const readiness = await issueBookingCapability(db, {
+    shopId: shop.id,
+    bookingId,
+    purpose: "readiness",
+  });
+  if (!readiness) throw new Error("readiness link missing");
+  const hold = () =>
+    db.update(bookings).set({ identityUnconfirmedAt: now }).where(eq(bookings.id, bookingId));
+  return { db, shop, bookingId, readiness: readiness.token, hold };
+}
+
+function signedForm(
+  shop: { jurisdiction: Parameters<typeof questionnaireForJurisdiction>[0] },
+  fields: Record<string, string>,
+  skip: (questionId: string) => boolean = () => false,
+): FormData {
+  const form = new FormData();
+  const questionnaire = questionnaireForJurisdiction(shop.jurisdiction);
+  for (const question of questionnaire.questions) {
+    if (!question.parentId && !skip(question.id)) form.set(medicalQuestionField(question.id), "no");
+  }
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  return form;
+}
+
+async function personOnFile(personId: string) {
+  const [row] = await ctx.db
+    .select({
+      name: peopleWithRemoved.emergencyContactName,
+      phone: peopleWithRemoved.emergencyContactPhone,
+      locale: peopleWithRemoved.locale,
+    })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
+  if (!row) throw new Error("person missing");
+  return row;
+}
+
+async function recordStatus(recordId: string) {
+  const [row] = await ctx.db
+    .select({ status: waiverRecords.status })
+    .from(waiverRecords)
+    .where(eq(waiverRecords.id, recordId));
+  return row?.status;
+}
+
+function railStep(html: string, step: string): string {
+  const start = html.indexOf(`data-rail-step="${step}"`);
+  expect(start).toBeGreaterThan(-1);
+  return html.slice(start, html.indexOf("</li>", start));
 }
 
 describe("the waiver's pacing", () => {
-  it("does not close Medical on a record the shop is still holding", () => {
-    expect(SOURCE).toContain("const needsReview = isUnresolvedMedicalHold(state.record)");
-    expect(SOURCE).toContain("completedWaiverRail(needsReview, !!state.record.shopAnswers)");
-    expect(positionOf("const needsReview")).toBeLessThan(positionOf("completedWaiverRail("));
-    expect(SOURCE).toContain("signedRail={signedRail}");
-    expect(COMPLETED).toContain("medicalStillOpen: needsReview");
-    expect(COMPLETED.split("waiverRailProgress(").length - 1).toBe(1);
+  it("does not close Medical on a record the shop is still holding", async () => {
+    const rails = new Map<string, string>();
+    for (const [name, answers] of [
+      ["held", medicalReferralAnswers],
+      ["clear", clearAnswers],
+    ] as const) {
+      const fixture = await context();
+      vi.mocked(getDb).mockResolvedValue(fixture.db);
+      const issued = await issueWaiverRequest(fixture.db, {
+        shopId: fixture.shop.id,
+        personId: fixture.booking.personId,
+        now,
+      });
+      if (!issued.ok || issued.key.kind !== "release") throw new Error("expected a release link");
+      const signed = await completeWaiverDirectly(fixture.db, issued.key, {
+        signerName: fixture.person.fullName,
+        agreed: true,
+        medicalAnswers: answers,
+        now,
+      });
+      expect(signed).toMatchObject({ ok: true });
+      rails.set(name, railStep(await renderWaiverPage(issued.key.token), "medical"));
+      expect(rails.get(name)).toMatch(/^data-rail-step="medical"/);
+    }
+    expect(rails.get("held")).not.toContain("data-rail-done");
+    expect(rails.get("clear")).toContain("data-rail-done");
   });
 });
 
-/**
- * **The emergency contact's two boxes move together** — the one rule on this
- * page that no markup can express, so what is asserted here is that the page
- * reads it (`readEmergencyContact`, whose docblock in `src/lib/messages/contact.ts` is
- * where the rule and the hazard behind it are written out) on both submits and
- * refuses where the diver can see it.
- */
 describe("the emergency contact's two boxes", () => {
-  it("refuses a half-filled pair rather than sending half of it to a writer", () => {
-    // Both submits read the pair through the one rule, and the complete path
-    // refuses on it alongside the medical answers and the signature.
-    const actionsCount = (marker: string) => ACTIONS.split(marker).length - 1;
-    expect(actionsCount("refusedContactField(submittedContact)")).toBe(2);
-    // One refusal, with the shop's own questions and the medical alert's
-    // shape beside it (glossary *Shop question*, *Medical alert for the
-    // crew*); read with its line breaks folded, as the formatter wraps it.
-    expect(ACTIONS.replace(/\s+/g, " ")).toContain(
-      "if ( !parsed.success || !answers || (guardian && !guardian.success) || refusedContact || refusedShop || refusedAlert ) {",
+  it("refuses a half-filled pair rather than sending half of it to a writer", async () => {
+    const half = { emergencyContactName: "Robin Shore", emergencyContactPhone: "" };
+
+    const signing = await openLink();
+    const signTarget = await redirectedTo(() =>
+      completeWaiverAction(
+        signing.token,
+        signedForm(signing.shop, {
+          signerName: signing.person.fullName,
+          acknowledged: "on",
+          ...half,
+        }),
+      ),
     );
-    // Every write of the contact — the draft save, the signature, and the
-    // re-save after a refused signature — is gated on a complete pair.
-    expect(actionsCount('submittedContact?.kind === "pair"')).toBe(3);
+    expect(signTarget).toMatch(
+      new RegExp(`^/waivers/${signing.token}\\?error=invalid&field=emergencyContactPhone&at=\\w+#`),
+    );
+    expect(vi.mocked(completeWaiver)).not.toHaveBeenCalled();
+    expect(await recordStatus(signing.recordId)).toBe("pending");
+    expect(await personOnFile(signing.person.id)).toMatchObject({ name: null, phone: null });
+
+    const drafting = await openLink();
+    const draftTarget = await redirectedTo(() =>
+      saveWaiverDraftAction(
+        drafting.token,
+        signedForm(drafting.shop, { signerName: "Half Way", ...half }),
+      ),
+    );
+    expect(draftTarget).toMatch(
+      new RegExp(
+        `^/waivers/${drafting.token}\\?error=invalid&field=emergencyContactPhone&at=\\w+#`,
+      ),
+    );
+    const [draft] = await draftsOf(drafting.db, drafting.recordId);
+    expect(draft?.signerName).toBe("Half Way");
+    expect(await personOnFile(drafting.person.id)).toMatchObject({ name: null, phone: null });
+  });
+
+  it("writes a whole pair on the draft, the signature and the re-save after a refused signature", async () => {
+    const pair = { emergencyContactName: "Robin Shore", emergencyContactPhone: "+1 305 555 0101" };
+    const written = { name: pair.emergencyContactName, phone: pair.emergencyContactPhone };
+
+    const drafting = await openLink();
+    expect(
+      await redirectedTo(() =>
+        saveWaiverDraftAction(
+          drafting.token,
+          signedForm(drafting.shop, { signerName: "Half Way", ...pair }),
+        ),
+      ),
+    ).toBe(`/waivers/${drafting.token}?saved=1`);
+    expect(await personOnFile(drafting.person.id)).toMatchObject(written);
+
+    const signing = await openLink();
+    expect(
+      await redirectedTo(() =>
+        completeWaiverAction(
+          signing.token,
+          signedForm(signing.shop, {
+            signerName: signing.person.fullName,
+            acknowledged: "on",
+            ...pair,
+          }),
+        ),
+      ),
+    ).toBe(`/waivers/${signing.token}`);
+    expect(await personOnFile(signing.person.id)).toMatchObject(written);
+
+    const mismatched = await openLink();
+    expect(
+      await redirectedTo(() =>
+        completeWaiverAction(
+          mismatched.token,
+          signedForm(mismatched.shop, {
+            signerName: "Somebody Else Entirely",
+            acknowledged: "on",
+            ...pair,
+          }),
+        ),
+      ),
+    ).toMatch(
+      new RegExp(`^/waivers/${mismatched.token}\\?error=invalid&field=signerNameMismatch&`),
+    );
+    expect(await recordStatus(mismatched.recordId)).toBe("pending");
+    expect(await personOnFile(mismatched.person.id)).toMatchObject(written);
   });
 });
 
 describe("what this slice was forbidden to touch", () => {
-  it("presents the release in full", () => {
-    // "Presenting the full text is part of what typed consent means here" —
-    // the ADR rejected collapsing it behind a disclosure outright. No details
-    // element, no clamp, no scroll box around the template body.
-    expect(RELEASE).toContain("{record.templateBody}");
-    for (const source of [SOURCE, RELEASE]) {
-      expect(source).not.toContain("AutoOpenDetails");
-      expect(source).not.toMatch(/line-clamp|max-h-\d+\s+overflow-y-auto/);
-    }
-  });
-
-  it("leaves the signature and medical semantics where it found them", () => {
-    // `readFormMedicalAnswers` is the `FormData` adapter over
-    // `readMedicalAnswers`, which moved to src/lib/waivers/medical.ts in issue #1135 —
-    // it is the one function deciding what enters a signed medical record, it
-    // is written by three callers that have to agree, and it had no test at all
-    // while it was a private helper in this file. What this line guards is
-    // unchanged: the complete path still reads the questionnaire, and reads it
-    // without `allowIncomplete`.
-    for (const guard of [
-      "completeSignatureSchema",
-      "readFormMedicalAnswers(formData, questionnaire)",
-      "refusedSubmitPath",
-      "questionnaireForJurisdiction(shop.jurisdiction)",
-      "name_mismatch",
-      "invalid_medical",
+  it("presents the release in full", async () => {
+    const { token, db, recordId } = await openLink();
+    const [record] = await db
+      .select({ body: waiverRecords.templateBody })
+      .from(waiverRecords)
+      .where(eq(waiverRecords.id, recordId));
+    const body = record?.body ?? "";
+    expect(body.length).toBeGreaterThan(200);
+    const html = await renderWaiverPage(token);
+    const opens = html.indexOf("<div data-waiver-template-body");
+    expect(opens).toBeGreaterThan(-1);
+    const bodyTag = html.slice(opens, html.indexOf(">", opens) + 1);
+    const section = html.lastIndexOf("<section", opens);
+    expect(section).toBeGreaterThan(-1);
+    const around = html.slice(section, html.indexOf("</section>", opens));
+    const text = renderToStaticMarkup(body);
+    expect(html.slice(opens + bodyTag.length).startsWith(`${text}</div>`)).toBe(true);
+    expect(bodyTag).toContain("whitespace-pre-wrap");
+    for (const pattern of [
+      /<details/,
+      /<summary/,
+      /line-clamp/,
+      /max-h-/,
+      /overflow-y-(auto|scroll)/,
     ]) {
-      expect(ACTIONS).toContain(guard);
+      expect(around).not.toMatch(pattern);
     }
   });
-});
 
-/**
- * **A held seat's link names nobody**. The signer hint is the
- * matched person's full name and the guardian section says whether they are a
- * minor, so no key reaches a held seat's release and the thread redirects
- * before either is read.
- */
-describe("a held seat's release", () => {
-  it("draws no form before the signer on file is read", () => {
-    // The signer is read only inside the form. No key reaches a held seat's
-    // release (`getWaiverForToken` answers it as unavailable), and the thread
-    // redirects every state but "available" and "completed" before the form.
-    expect(FORM).toContain("getWaiverSignerOnFile(");
-    expect(FORM).toContain("guardianSignatureRequired(");
-    const gate = THREAD.indexOf('state.state !== "available" && state.state !== "completed"');
-    expect(gate).toBeGreaterThan(-1);
-    expect(gate).toBeLessThan(THREAD.indexOf("waiverSigningForm({"));
-    for (const page of [SOURCE, THREAD]) expect(page).not.toContain("getWaiverSignerOnFile(");
+  it("leaves the signature and medical semantics where it found them", async () => {
+    const unacknowledged = await openLink();
+    expect(
+      await redirectedTo(() =>
+        completeWaiverAction(
+          unacknowledged.token,
+          signedForm(unacknowledged.shop, { signerName: unacknowledged.person.fullName }),
+        ),
+      ),
+    ).toMatch(new RegExp(`^/waivers/${unacknowledged.token}\\?error=invalid&field=acknowledged&`));
+
+    const questionnaire = questionnaireForJurisdiction(unacknowledged.shop.jurisdiction);
+    const firstPrimary = questionnaire.questions.find((question) => !question.parentId)?.id;
+    expect(firstPrimary).toBeDefined();
+    const incomplete = await openLink();
+    expect(
+      await redirectedTo(() =>
+        completeWaiverAction(
+          incomplete.token,
+          signedForm(
+            incomplete.shop,
+            { signerName: incomplete.person.fullName, acknowledged: "on" },
+            (id) => id === firstPrimary,
+          ),
+        ),
+      ),
+    ).toMatch(new RegExp(`^/waivers/${incomplete.token}\\?error=invalid&field=medical&at=\\w+$`));
+    expect(vi.mocked(completeWaiver)).not.toHaveBeenCalled();
+    for (const { recordId } of [unacknowledged, incomplete])
+      expect(await recordStatus(recordId)).toBe("pending");
+
+    const writerRefuses = await openLink();
+    vi.mocked(completeWaiver).mockResolvedValueOnce({ ok: false, reason: "invalid_medical" });
+    expect(
+      await redirectedTo(() =>
+        completeWaiverAction(
+          writerRefuses.token,
+          signedForm(writerRefuses.shop, {
+            signerName: writerRefuses.person.fullName,
+            acknowledged: "on",
+          }),
+        ),
+      ),
+    ).toMatch(
+      new RegExp(`^/waivers/${writerRefuses.token}\\?error=invalid&field=medical&at=\\w+$`),
+    );
+    const [call] = vi.mocked(completeWaiver).mock.calls;
+    expect(call?.[2]).toMatchObject({ agreed: true, signerName: writerRefuses.person.fullName });
+    expect(call?.[2].medicalAnswers?.questionnaireId).toBe(questionnaire.id);
   });
 });
 
-/**
- * **A refused submit records nothing about the person**. The diver's own language is first-hand
- * evidence only once the
- * writer accepted the form; recorded before it, a held or dead link wrote a
- * locale onto the matched person's record. The held branch returns before any
- * form renders, so the page keeps no held-seat branches of its own.
- */
+describe("a held seat's release", () => {
+  it("draws no form before the signer on file is read", async () => {
+    const open = await bookedSeat("Morgan Open");
+    const counter = await issueCounterLink(open.db, {
+      shopId: open.shop.id,
+      bookingId: open.bookingId,
+    });
+    await openOnDevice(open.db, counter.token);
+    const device = claimedDevice(counter.token);
+    if (!device) throw new Error("counter link not claimed");
+    cookieJar.set("diveday_counter_device", device);
+    expect(await renderWaiverPage(counter.token)).toContain("Morgan Open");
+    expect(vi.mocked(getWaiverSignerOnFile)).toHaveBeenCalled();
+    expect(await renderThreadWaiverPage(open.readiness)).toContain("Morgan Open");
+
+    vi.mocked(getWaiverSignerOnFile).mockClear();
+    await open.hold();
+    expect(await renderWaiverPage(counter.token)).not.toContain("Morgan Open");
+    expect(await redirectedTo(() => renderThreadWaiverPage(open.readiness))).toBe(
+      `/ready/${open.readiness}`,
+    );
+    expect(vi.mocked(getWaiverSignerOnFile)).not.toHaveBeenCalled();
+  });
+
+  it("sends every thread state but an open or signed release back before the form", async () => {
+    const seat = await bookedSeat("Casey Between");
+    await issueCounterLink(seat.db, { shopId: seat.shop.id, bookingId: seat.bookingId });
+    expect(await renderThreadWaiverPage(seat.readiness)).toContain("Casey Between");
+    vi.mocked(getWaiverSignerOnFile).mockClear();
+    const waivers = await import("@/db/waivers/waivers");
+    const actualKey = waivers.threadWaiverKey;
+    const keys: unknown[] = [];
+    const spy = vi.spyOn(waivers, "threadWaiverKey").mockImplementationOnce(async (...args) => {
+      const key = await actualKey(...args);
+      keys.push(key);
+      await seat.hold();
+      return key;
+    });
+    expect(await redirectedTo(() => renderThreadWaiverPage(seat.readiness))).toBe(
+      `/ready/${seat.readiness}`,
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(keys).toEqual([expect.objectContaining({ bookingId: seat.bookingId })]);
+    expect(vi.mocked(getWaiverSignerOnFile)).not.toHaveBeenCalled();
+  });
+});
+
 describe("the diver's own locale", () => {
-  it("is recorded only after the draft or the signature is taken", () => {
-    // Both draft saves (Save and finish later, and each step's) go through one core.
-    const draft = ACTIONS.slice(ACTIONS.indexOf("async function recordDraftFrom"));
-    expect(draft.indexOf('if (!savedDraft) return { status: "unavailable" };')).toBeGreaterThan(-1);
-    expect(draft.indexOf("recordDiverOwnLocale(")).toBeGreaterThan(
-      draft.indexOf('if (!savedDraft) return { status: "unavailable" };'),
+  it("is recorded only after the draft or the signature is taken", async () => {
+    const refusedDraft = await openLink();
+    vi.mocked(recordWaiverDraft).mockResolvedValueOnce(false);
+    expect(
+      await redirectedTo(() =>
+        saveWaiverDraftAction(
+          refusedDraft.token,
+          signedForm(refusedDraft.shop, { signerName: "Half Way" }),
+        ),
+      ),
+    ).toBe(`/waivers/${refusedDraft.token}?error=unavailable`);
+    expect((await personOnFile(refusedDraft.person.id)).locale).toBeNull();
+
+    const refusedSignature = await openLink();
+    await redirectedTo(() =>
+      completeWaiverAction(
+        refusedSignature.token,
+        signedForm(refusedSignature.shop, {
+          signerName: "Somebody Else Entirely",
+          acknowledged: "on",
+        }),
+      ),
     );
-    const complete = ACTIONS.slice(ACTIONS.indexOf("export async function completeWaiverThrough"));
-    expect(complete.indexOf("recordDiverOwnLocale(")).toBeGreaterThan(
-      complete.indexOf("if (!outcome.ok) {"),
+    expect(await recordStatus(refusedSignature.recordId)).toBe("pending");
+    expect((await personOnFile(refusedSignature.person.id)).locale).toBeNull();
+
+    const draft = await openLink();
+    await redirectedTo(() =>
+      saveWaiverDraftAction(draft.token, signedForm(draft.shop, { signerName: "Half Way" })),
     );
-    expect(SOURCE).not.toContain("identityHeld");
+    expect((await personOnFile(draft.person.id)).locale).toBe("es-ES");
+
+    const signature = await openLink();
+    await redirectedTo(() =>
+      completeWaiverAction(
+        signature.token,
+        signedForm(signature.shop, { signerName: signature.person.fullName, acknowledged: "on" }),
+      ),
+    );
+    expect(await recordStatus(signature.recordId)).not.toBe("pending");
+    expect((await personOnFile(signature.person.id)).locale).toBe("es-ES");
   });
 });
