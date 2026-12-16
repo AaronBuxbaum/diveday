@@ -24,9 +24,8 @@ vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shopByIdCached }));
 
-const { actionContext, defineAction, defineAnswer, land, reasonNotice } = await import(
-  "./server-action"
-);
+const { actionContext, declarationOf, defineAction, defineAnswer, land, reasonNotice } =
+  await import("./server-action");
 type ActionGate = import("./server-action").ActionGate;
 
 const SHOP = { shopId: "shop-1", shopSlug: "reef life", personId: "person-1" };
@@ -202,14 +201,15 @@ describe("defineAction", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
   });
 
-  it("refuses mid-run through `demand` exactly as a declared gate does", async () => {
+  it("refuses mid-run on the gate it asks, exactly as a declared gate does", async () => {
     const write = vi.fn();
     const action = defineAction({
       gate: [GATE_OPEN],
-      run: async ({ path, demand }) => {
-        await demand(GATE_SHUT);
+      asks: () => GATE_SHUT,
+      run: async (ctx) => {
+        if (!(await ctx.allowed())) return ctx.refuse();
         write();
-        return land(path("settings"), "saved");
+        return land(ctx.path("settings"), "saved");
       },
     });
 
@@ -217,6 +217,47 @@ describe("defineAction", () => {
       "/shop/reef%20life?notice=settings-not-authorized",
     );
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it("weighs a gate without refusing on it", async () => {
+    const action = defineAction({
+      gate: "staff",
+      weighs: () => GATE_SHUT,
+      run: async (ctx) => land(ctx.path("settings"), (await ctx.allowed()) ? "saved" : "queued"),
+    });
+
+    expect(await redirectedTo(() => action())).toBe("/shop/reef%20life/settings?notice=queued");
+    expect(deny).toHaveBeenCalledWith({ db: "pool" }, "shop-1", "person-1");
+  });
+
+  it("asks the gate the bound value names", async () => {
+    const asks = vi.fn(() => GATE_OPEN);
+    const action = defineAction({
+      gate: "staff",
+      bound: z.string(),
+      asks,
+      run: async (ctx, _input, id) =>
+        land(ctx.path("trips", id), (await ctx.allowed()) ? "saved" : "x"),
+    });
+
+    expect(await redirectedTo(() => action("t-1"))).toBe(
+      "/shop/reef%20life/trips/t-1?notice=saved",
+    );
+    expect(asks).toHaveBeenCalledWith("t-1");
+  });
+
+  it("keeps what it declared, for a test to compare against a written table", () => {
+    const asks = () => GATE_SHUT;
+    const weighs = () => GATE_OPEN;
+    const gate = [GATE_OPEN] as const;
+    const asking = defineAction({ gate, asks, run: async (ctx) => land(ctx.path()) });
+    const answering = defineAnswer({ gate: "staff", weighs, run: async () => 1 });
+
+    expect(declarationOf(asking)).toEqual({ gate, asks, weighs: undefined });
+    expect(declarationOf(asking)?.asks).toBe(asks);
+    expect(declarationOf(answering)?.weighs).toBe(weighs);
+    expect(declarationOf(answering)?.gate).toBe("staff");
+    expect(declarationOf(() => undefined)).toBeUndefined();
   });
 });
 

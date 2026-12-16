@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/accounts/authz";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
@@ -22,7 +21,7 @@ import {
 import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking } from "./roster-booking";
-import { tripBound, tripPage } from "./trip-config";
+import { refundGate, tripBound, tripPage } from "./trip-config";
 
 /**
  * Whether a payment status *records* money or *decides about* it — a free seat
@@ -56,6 +55,7 @@ const markPaymentForm = z.object({
 
 export const markPaymentAction = defineAction({
   gate: "staff",
+  asks: refundGate,
   bound: tripBound,
   input: markPaymentForm,
   invalid: (ctx, _refused, tripId) => land(tripPage(ctx, tripId), "invalid"),
@@ -193,16 +193,13 @@ export const markPaymentAction = defineAction({
       (await paymentMarkFactsForTrip(db, s.user.shopId, tripId)).get(bookingId),
     );
     const writesOff = markNeedsWriteOffRight(mark, submitted, balanceOwedCents);
-    if (
-      (decidesAboutMoney || writesOff) &&
-      !(await canPersonRefund(db, s.user.shopId, s.user.personId))
-    ) {
+    if ((decidesAboutMoney || writesOff) && !(await ctx.allowed())) {
       // A Paid mark left blank by someone who may not write a seat off is far
       // more often a missed field than an attempted comp, so it is asked for
       // again rather than called a permission problem; a short one is told what
       // it is and what crew may do instead. Either way nothing lands.
       return decidesAboutMoney
-        ? land(back, "not-authorized")
+        ? ctx.refuse()
         : land(back, mark.kind === "money" ? "payment-short" : "payment-amount", {
             extra: { bid: bookingId, ...retry },
           });

@@ -1,0 +1,27 @@
+language js
+
+pattern safety_surface() {
+  r"(?s)(?:.*/)?src/(?:app|components)/.*(?i:manifest|roll-call|rollcall|cert|waiver|order|payment|checkout|refund).*"
+}
+
+or {
+  or {
+    JsModuleSource(),
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $hand where {
+    $filename <: safety_surface(),
+    $filename <: not r"(?s)(?:.*/)?src/components/illustration/.*",
+    $hand <: r"(?s).*components/illustration/.*",
+    register_diagnostic(span=$hand, message="safetySurfaceHand: no drawing appears on a manifest, roll call, cert, waiver, order or payment surface (ADR 20260901-diveday-reimagined, decision 1), and this file's path names one. Draw nothing from src/components/illustration/ here; say it in words and the status marks.", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateExpression()
+  } as $coral where {
+    $filename <: safety_surface(),
+    $coral <: r"(?s).*(?:(?:^|[^\w-])(?:bg|text|border|fill|stroke|from|via|to|ring|outline|decoration|shadow)-accent(?:-[a-z]+)?(?:$|[^\w-])|var\(--accent).*",
+    register_diagnostic(span=$coral, message="safetySurfaceHand: coral never reaches a manifest, roll call, cert, waiver, order or payment surface (ADR 20260901-diveday-reimagined, decision 1), and this file's path names one. Use the status tones; accent-primary and accent-current (a checkbox's accent-color) are the only accent spellings allowed here.", severity="error")
+  }
+}

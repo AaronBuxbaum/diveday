@@ -1,0 +1,14 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateExpression(),
+  JsCallExpression(),
+  JsxAttribute()
+} as $track where {
+  $track <: r"(?s).*\brounded-inset\b.*",
+  $track <: r"(?s).*\bbg-surface-sunken\b.*",
+  $track <: r"(?s)(?:.*[\s\"'`])?p-1(?:[\s\"'`].*)?",
+  register_diagnostic(span=$track, message="segmentedTrack: a segmented track is the recipe in src/components/ui/segmented.ts, never rounded-inset with bg-surface-sunken and p-1 spelled by hand. Three hand copies carried the same mis-nested segment corner, and the fix had to be made three times. Use the segmented recipe.", severity="error")
+}

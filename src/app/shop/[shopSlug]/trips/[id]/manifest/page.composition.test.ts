@@ -1,6 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, tripsWithDeleted } from "@/db/schema";
+import { recordCrewRollCall } from "@/db/boarding/manifests";
+import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { nowDate } from "@/lib/time/clock";
@@ -247,5 +248,36 @@ describe("a cancelled departure's roll call", () => {
     expect(
       open.records.filter((record) => record.role === crew).every((record) => record.buttons === 1),
     ).toBe(true);
+  });
+
+  it("keeps every control when the count had begun before the cancel", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const [crewed] = await ctx.db
+      .select({ personId: tripAssignments.personId })
+      .from(tripAssignments)
+      .where(eq(tripAssignments.tripId, tripId))
+      .orderBy(tripAssignments.personId)
+      .limit(1);
+    if (!crewed) throw new Error("the crewed trip has no crew");
+    const counted = await recordCrewRollCall(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId,
+      personId: crewed.personId,
+      recordedByPersonId: (await ownerSurface(ctx)).session.user.personId,
+      status: "not_boarded",
+    });
+    expect(counted.ok).toBe(true);
+    const open = await rollCallFaces(tripId);
+    await cancelTrip(ctx, tripId);
+    const counting = await rollCallFaces(tripId);
+
+    expect(counting.viewCancelled).toBe("still_counting");
+    expect(counting.viewLists).toEqual([false, false]);
+    expect(counting.banners).toEqual(["still_counting", "still_counting", "still_counting"]);
+    expect(counting.lists).toEqual([false, false, false, false]);
+    expect(counting.countPanels).toBe(open.countPanels);
+    expect(counting.records.length).toBeGreaterThan(0);
+    expect(counting.records).toEqual(open.records);
+    expect(counting.records.some((record) => record.buttons > 0)).toBe(true);
   });
 });

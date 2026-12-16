@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $title where {
+  $title <: r"(?s).*text-3xl font-bold tracking-tight.*",
+  register_diagnostic(span=$title, message="shellTitleClass: the thread shell's title is spelled once, as SHELL_TITLE_CLASS in src/components/ui/typography.ts. A second copy pasted somewhere nobody looks reopens the closed type ramp. Use SHELL_TITLE_CLASS.", severity="error")
+}

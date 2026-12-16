@@ -20,7 +20,7 @@ import { CHROME_BAR_CLASS } from "./ChromeBar";
  * beneath it, and this file refuses the numeric literal that started it.
  *
  * A text scan rather than a rendered assertion, for the same reason
- * `stacking-layers.test.ts` is one: the defect is a class token in a file that
+ * the `headerLayer` lint rule holds: the defect is a class token in a file that
  * needs no props or data to be wrong, and no jsdom render can compare a day
  * header in one route against a bar that lives in a different layout. The e2e
  * counterpart — that the pinned header actually lands flush under the actual

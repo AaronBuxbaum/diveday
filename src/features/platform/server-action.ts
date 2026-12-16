@@ -92,12 +92,6 @@ export type ActionContext = {
   /** A path under this session's shop, every segment escaped (`shopPath`). */
   readonly path: (...segments: (string | number)[]) => string;
   /**
-   * Asks one more gate mid-run, for a write only some submissions make (a
-   * currency field only payment managers are shown). Refuses exactly as a
-   * declared gate does: it lands on the gate's refusal and never returns.
-   */
-  readonly demand: (gate: ActionGate) => Promise<void>;
-  /**
    * The session's shop row (its zone, its languages), read once. A session
    * whose shop row is gone is a 404, as `requireShopSurface` answers it.
    */
@@ -188,7 +182,41 @@ export type NoticeOf<Action> = Action extends { readonly [landsWith]?: infer Cod
 /** `"staff"`: any live staff member. Otherwise every gate, asked in order. */
 export type ActionGates = "staff" | readonly [ActionGate, ...ActionGate[]];
 
-type PipelineSpec<Schema extends z.ZodType, Bound extends BoundSchema> = {
+export type GateOnBound<Bound extends BoundSchema> = (bound: BoundValue<Bound>) => ActionGate;
+
+export type WeighingContext = { readonly allowed: () => Promise<boolean> };
+export type AskingContext = WeighingContext & { readonly refuse: () => never };
+
+type ContextFor<Asks, Weighs> = ActionContext &
+  (Asks extends GateOnBound<never> ? AskingContext : unknown) &
+  (Weighs extends GateOnBound<never> ? WeighingContext : unknown);
+
+export type Declaration = {
+  readonly gate: unknown;
+  readonly asks: unknown;
+  readonly weighs: unknown;
+};
+
+const DECLARATIONS = new WeakMap<object, Declaration>();
+
+export function declarationOf(action: object): Declaration | undefined {
+  return DECLARATIONS.get(action);
+}
+
+function declare<Action extends object>(
+  action: Action,
+  spec: { gate: unknown; asks?: unknown; weighs?: unknown },
+): Action {
+  DECLARATIONS.set(action, { gate: spec.gate, asks: spec.asks, weighs: spec.weighs });
+  return action;
+}
+
+type PipelineSpec<
+  Schema extends z.ZodType,
+  Bound extends BoundSchema,
+  Asks extends GateOnBound<Bound> | undefined = undefined,
+  Weighs extends GateOnBound<Bound> | undefined = undefined,
+> = {
   /**
    * The gates, or the gates as the bound value names them (a refusal that
    * lands back on the departure it was posted from). A gate that reads the
@@ -200,13 +228,17 @@ type PipelineSpec<Schema extends z.ZodType, Bound extends BoundSchema> = {
   readonly bound?: Bound;
   /** The posted form, read through `formFields`. Absent: the action reads no field. */
   readonly input?: Schema;
+  readonly asks?: Asks;
+  readonly weighs?: Weighs;
 };
 
 export type ActionSpec<
   Schema extends z.ZodType,
   Code extends string,
   Bound extends BoundSchema = undefined,
-> = PipelineSpec<Schema, Bound> & {
+  Asks extends GateOnBound<Bound> | undefined = undefined,
+  Weighs extends GateOnBound<Bound> | undefined = undefined,
+> = PipelineSpec<Schema, Bound, Asks, Weighs> & {
   /**
    * Where a form the schema refuses lands. Absent, a refusal throws as
    * `readForm` does: the schema reads raw values (`formValue`, `text`) and
@@ -220,7 +252,7 @@ export type ActionSpec<
     bound: BoundValue<Bound>,
   ) => Landing<Code>;
   readonly run: (
-    ctx: ActionContext,
+    ctx: ContextFor<Asks, Weighs>,
     input: z.infer<Schema>,
     bound: BoundValue<Bound>,
   ) => Promise<Landing<Code>>;
@@ -239,7 +271,9 @@ export function defineAction<
   Schema extends z.ZodType = typeof noFields,
   Code extends string = never,
   Bound extends BoundSchema = undefined,
->(spec: ActionSpec<Schema, Code, Bound>): DeclaredAction<Code, Bound> {
+  Asks extends GateOnBound<Bound> | undefined = undefined,
+  Weighs extends GateOnBound<Bound> | undefined = undefined,
+>(spec: ActionSpec<Schema, Code, Bound, Asks, Weighs>): DeclaredAction<Code, Bound> {
   const action = async (...args: unknown[]): Promise<never> => {
     const { ctx, bound, form } = await openPipeline(spec, args, args[spec.bound ? 1 : 0]);
     const parsed = parseForm(spec.input ?? noFields, form);
@@ -247,9 +281,10 @@ export function defineAction<
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       return settle(ctx, spec.invalid(ctx, { fields: parsed.fields, form }, bound));
     }
-    return settle(ctx, await spec.run(ctx, parsed.data as z.infer<Schema>, bound));
+    const run = spec.run as (...a: unknown[]) => Promise<Landing<Code>>;
+    return settle(ctx, await run(ctx, parsed.data, bound));
   };
-  return action as DeclaredAction<Code, Bound>;
+  return declare(action as DeclaredAction<Code, Bound>, spec);
 }
 
 /**
@@ -287,12 +322,14 @@ export type AnswerSpec<
   Answer,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
-> = PipelineSpec<Schema, Bound> & {
+  Asks extends GateOnBound<Bound> | undefined = undefined,
+  Weighs extends GateOnBound<Bound> | undefined = undefined,
+> = PipelineSpec<Schema, Bound, Asks, Weighs> & {
   readonly takes?: T;
   /** The answer for a form the schema refuses. Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (ctx: ActionContext, refused: InvalidForm, bound: BoundValue<Bound>) => Answer;
   readonly run: (
-    ctx: ActionContext,
+    ctx: ContextFor<Asks, Weighs>,
     input: z.infer<Schema>,
     bound: BoundValue<Bound>,
   ) => Promise<Answer>;
@@ -308,7 +345,11 @@ export function defineAnswer<
   Schema extends z.ZodType = typeof noFields,
   Bound extends BoundSchema = undefined,
   T extends Takes = "form",
->(spec: AnswerSpec<Schema, Answer, Bound, T>): AnswerAction<Answer, Bound, T, Schema> {
+  Asks extends GateOnBound<Bound> | undefined = undefined,
+  Weighs extends GateOnBound<Bound> | undefined = undefined,
+>(
+  spec: AnswerSpec<Schema, Answer, Bound, T, Asks, Weighs>,
+): AnswerAction<Answer, Bound, T, Schema> {
   const action = async (...args: unknown[]): Promise<Answer> => {
     const last = args.at(-1);
     const { ctx, bound, form } = await openPipeline(
@@ -326,11 +367,12 @@ export function defineAnswer<
       flush(ctx);
       return answer;
     }
-    const answer = await spec.run(ctx, parsed.data as z.infer<Schema>, bound);
+    const run = spec.run as (...a: unknown[]) => Promise<Answer>;
+    const answer = await run(ctx, parsed.data, bound);
     flush(ctx);
     return answer;
   };
-  return action as AnswerAction<Answer, Bound, T, Schema>;
+  return declare(action as AnswerAction<Answer, Bound, T, Schema>, spec);
 }
 
 type Pipeline<Bound extends BoundSchema> = {
@@ -341,7 +383,12 @@ type Pipeline<Bound extends BoundSchema> = {
 
 /** Session, gates, then the bound value: a bound value the schema refuses names nothing. */
 async function openPipeline<Bound extends BoundSchema>(
-  spec: PipelineSpec<z.ZodType, Bound>,
+  spec: PipelineSpec<
+    z.ZodType,
+    Bound,
+    GateOnBound<Bound> | undefined,
+    GateOnBound<Bound> | undefined
+  >,
   args: unknown[],
   posted: unknown,
 ): Promise<Pipeline<Bound>> {
@@ -362,7 +409,15 @@ async function openPipeline<Bound extends BoundSchema>(
     bound = readBound();
   }
   const form = posted instanceof FormData ? posted : new FormData();
-  return { ctx: { ...opened, form }, bound: bound as BoundValue<Bound>, form };
+  const asked = spec.asks?.(bound as BoundValue<Bound>);
+  const weighed = asked ?? spec.weighs?.(bound as BoundValue<Bound>);
+  const asking = {
+    ...(weighed && {
+      allowed: () => weighed.allow(opened.db, opened.shopId, opened.personId),
+    }),
+    ...(asked && { refuse: () => opened.refuseOn(asked) }),
+  };
+  return { ctx: { ...opened, ...asking, form }, bound: bound as BoundValue<Bound>, form };
 }
 
 /**
@@ -376,20 +431,25 @@ export async function actionContext(gate: ActionGates): Promise<ActionContext> {
 }
 
 type Stale = [path: string, type?: "layout" | "page"];
-type OpenContext = ActionContext & { readonly stale: Stale[] };
+type OpenContext = ActionContext & {
+  readonly stale: Stale[];
+  readonly refuseOn: (gate: ActionGate) => never;
+};
 
 async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<OpenContext> {
   const session = signedIn ?? (await requireStaffSession());
   const db = await getDb();
   const { shopId, personId, shopSlug } = session.user;
   const path = (...segments: (string | number)[]) => shopPath(shopSlug, ...segments);
-  const demand = async ({ allow, refusal }: ActionGate): Promise<void> => {
-    if (await allow(db, shopId, personId)) return;
+  const refuseOn = ({ refusal }: ActionGate): never => {
     const to = path(...(refusal.landing ?? []));
-    revalidateAndRedirect(to, refusal.notice === undefined ? to : noticeUrl(to, refusal.notice));
+    return revalidateAndRedirect(
+      to,
+      refusal.notice === undefined ? to : noticeUrl(to, refusal.notice),
+    );
   };
   if (gate !== "staff") {
-    for (const each of gate) await demand(each);
+    for (const each of gate) if (!(await each.allow(db, shopId, personId))) refuseOn(each);
   }
   const shop = async (): Promise<ActionShop> => {
     const row = await shopByIdCached(db, shopId);
@@ -407,7 +467,7 @@ async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<
     personId,
     shopSlug,
     path,
-    demand,
+    refuseOn,
     shop,
     form: new FormData(),
     revalidate,

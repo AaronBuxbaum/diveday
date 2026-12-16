@@ -1,0 +1,12 @@
+language js
+
+or {
+  JsxText(),
+  JsxString(),
+  JsStringLiteralExpression(),
+  JsTemplateChunkElement(),
+  JsRegexLiteralExpression()
+} as $door where {
+  $door <: r"(?s).*\p{Extended_Pictographic}.*",
+  register_diagnostic(span=$door, message="doorPictograph: a door and the account components type no picture (emoji or dingbat). A terminal door's mark is drawn, and a platform paints a typed pictograph in its own colour font. Use a drawn mark (EntryDone in src/components/account/EntryShell.tsx, or DiveDayIcon).", severity="error")
+}

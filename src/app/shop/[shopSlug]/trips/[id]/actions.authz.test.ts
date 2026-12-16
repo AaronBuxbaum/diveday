@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { and, eq, isNotNull, isNull, not } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
@@ -14,6 +13,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
+import { declarationOf } from "@/features/platform/server-action";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -24,7 +24,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { TRIP_CONFIG_ACTIONS } from "./action-gate-test-fixtures";
 import type { SeededContext } from "./actions.authz.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -74,6 +73,9 @@ const { removeBookingAction, setParticipantTypeAction } = await import("./roster
 const { reinstateTripAction } = await import("./details-actions");
 const { saveRequirementsAction } = await import("./terms-actions");
 const { certifyDiverFromRosterAction } = await import("./course-actions");
+const { certBlockGate, medicalRefusalGate, refundGate, tripConfigGate } = await import(
+  "./trip-config"
+);
 
 async function requirementsOf(db: AppDb, tripId: string) {
   const [row] = await db.select().from(tripRequirements).where(eq(tripRequirements.tripId, tripId));
@@ -485,7 +487,21 @@ describe("removing a paid diver from the manifest", () => {
  */
 describe("who may run each action on the trip page", () => {
   /** The dive itself and who it admits — never the crew's to change. */
-  const TRIP_CONFIG = TRIP_CONFIG_ACTIONS;
+  const TRIP_CONFIG = [
+    "saveDetails",
+    "correctDiveSafetyRecord",
+    "saveDetailsSection",
+    "saveRequirementsAction",
+    "reinstateTripAction",
+    "applySeriesDetailsAction",
+    "cancelSeriesAction",
+    "setSeriesRepeatAction",
+    "updateSeriesCadenceAction",
+    "cancelOffCadenceSeriesAction",
+    // A snorkeler's and a rider's price and the divers-only limit are trip
+    // definition, beside the diver's own price in `saveDetails`.
+    "saveParticipantTermsAction",
+  ];
 
   /** Money: what a dive costs, and writing off what it earned. */
   const MONEY = ["markPaymentAction"];
@@ -602,89 +618,47 @@ describe("who may run each action on the trip page", () => {
     "lostItemRowAction",
   ];
 
-  /**
-   * Every exported action's source, sliced from its `export` to its closing brace, across the
-   * departure's action files, one per tab or concern: the roster's four by what each changes
-   * (seating, payments, waivers, identity), the Details tab's, the course roster, the notes, the desk's.
-   */
-  function actionBodies(): Map<string, string> {
-    const bodies = new Map<string, string>();
-    for (const file of [
-      "./roster-seating-actions.ts",
-      "./roster-payment-actions.ts",
-      "./roster-waiver-actions.ts",
-      "./roster-identity-actions.ts",
-      "./details-actions.ts",
-      "./conditions-actions.ts",
-      "./terms-actions.ts",
-      "./series-actions.ts",
-      "./crew-actions.ts",
-      "./print-actions.ts",
-      "./notes-actions.ts",
-      "./course-actions.ts",
-      "./departure-note-actions.ts",
-      "./manifest/dock-rider-actions.ts",
-      // Shared with the shop's list, but run from this departure's Boat tab.
-      "../../../../actions/lost-items.ts",
-    ]) {
-      for (const [name, body] of bodiesIn(file)) bodies.set(name, body);
-    }
-    return bodies;
+  const WEIGHS_REFUNDS = [
+    "removeBookingAction",
+    "cancelSeriesAction",
+    "cancelOffCadenceSeriesAction",
+  ];
+
+  async function declaredActions(): Promise<Map<string, object>> {
+    const modules = [
+      await import("./roster-seating-actions"),
+      await import("./roster-payment-actions"),
+      await import("./roster-waiver-actions"),
+      await import("./roster-identity-actions"),
+      await import("./details-actions"),
+      await import("./conditions-actions"),
+      await import("./terms-actions"),
+      await import("./series-actions"),
+      await import("./crew-actions"),
+      await import("./print-actions"),
+      await import("./notes-actions"),
+      await import("./course-actions"),
+      await import("./departure-note-actions"),
+      await import("./manifest/dock-rider-actions"),
+      await import("../../../../actions/lost-items"),
+    ];
+    return new Map(modules.flatMap((module) => Object.entries(module)));
   }
 
-  function bodiesIn(file: string): Map<string, string> {
-    const source = readFileSync(
-      new URL(file, import.meta.url).pathname.replace(/%5B/g, "[").replace(/%5D/g, "]"),
-      "utf8",
-    );
-    const bodies = new Map<string, string>();
-    const exported = /^export (?:async function (\w+)|const (\w+) = define(?:Action|Answer)\b)/gm;
-    for (const match of source.matchAll(exported)) {
-      const name = match[1] ?? match[2];
-      if (!name || match.index === undefined) continue;
-      // A top-level body closes at the only `}` (a declaration's `});`) at column zero after it,
-      // because everything nested is indented. Brace-counting is wrong here: a return type of
-      // `Promise<{ ok: boolean }>` opens a brace before the body does, as `updateTripCrewAction`'s.
-      const end = source.indexOf(match[1] ? "\n}\n" : "\n});\n", match.index);
-      bodies.set(name, source.slice(match.index, end === -1 ? undefined : end));
-    }
-    return bodies;
+  function listOf(action: unknown): string {
+    const declared = typeof action === "function" ? declarationOf(action) : undefined;
+    if (!declared) return "NOT_A_DECLARATION";
+    const { gate, asks } = declared;
+    if (gate === tripConfigGate && asks === undefined) return "TRIP_CONFIG";
+    if (gate !== "staff") return "REFUSES_SOMEBODY_UNACCOUNTED_FOR";
+    if (asks === refundGate) return "MONEY";
+    if (asks === medicalRefusalGate) return "MEDICAL";
+    if (asks === certBlockGate) return "CERT_CALL";
+    if (asks === undefined) return "OPEN_TO_ALL_STAFF";
+    return "REFUSES_SOMEBODY_UNACCOUNTED_FOR";
   }
 
-  /**
-   * Which list an action's *body* puts it in, read from the source.
-   *
-   * The three answers are distinguished by how the action refuses somebody,
-   * which is the only thing that makes them different:
-   *
-   * - **`TRIP_CONFIG`** — the preamble is `tripConfigGate`, which re-reads
-   *   live roles and bounces anyone `canPersonConfigureTrips` refuses.
-   * - **`MONEY`** — somebody is refused on a money predicate. The last-minute
-   *   deal's gate now lives on its held send (`holdSendAction`, tested beside
-   *   it); here it is `markPaymentAction`, whose gate is further down: it takes the
-   *   ordinary preamble and then refuses on `canPersonRefund`, because its gate
-   *   is on the *transition* — recording cash at the dock is crew work, marking
-   *   a booking written off is not. A check that only read preambles would call
-   *   that entry wrong.
-   * - **`OPEN_TO_ALL_STAFF`** — the ordinary preamble, and **nobody is refused
-   *   at all**. `removeBookingAction` is the case that makes this the right
-   *   test rather than "mentions no money predicate": it calls
-   *   `canPersonRefund` and never refuses on it — a captain may free a seat,
-   *   and the refund that would otherwise fire is handed up to an owner.
-   */
-  function gateInBody(body: string): string {
-    if (/^ {2}gate: tripConfigGate,$/m.test(body)) return "TRIP_CONFIG";
-    // A declaration refuses through a gate list or `demand`; `gate: "staff"` alone refuses nobody.
-    const refuses = body.includes('"not-authorized"') || /\bgate: \[|\.demand\(/.test(body);
-    const weighsMoney = /canPerson(?:Refund|ManagePaymentSettings)\b/.test(body);
-    if (refuses && weighsMoney) return "MONEY";
-    if (refuses && /canPersonRetireMedicalRefusal\b/.test(body)) return "MEDICAL";
-    if (refuses && /canPersonOverrideCertBlock\b/.test(body)) return "CERT_CALL";
-    if (refuses) return "REFUSES_SOMEBODY_UNACCOUNTED_FOR";
-    return "OPEN_TO_ALL_STAFF";
-  }
-
-  it("files every exported action under the gate its own body carries", () => {
+  it("files every exported action under the gate its declaration carries", async () => {
     const recorded = new Map<string, string>([
       ...TRIP_CONFIG.map((name) => [name, "TRIP_CONFIG"] as const),
       ...MONEY.map((name) => [name, "MONEY"] as const),
@@ -692,23 +666,21 @@ describe("who may run each action on the trip page", () => {
       ...CERT_CALL.map((name) => [name, "CERT_CALL"] as const),
       ...OPEN_TO_ALL_STAFF.map((name) => [name, "OPEN_TO_ALL_STAFF"] as const),
     ]);
-    const bodies = actionBodies();
+    const actions = await declaredActions();
 
-    // Read off the file rather than off the module's exports: a `const` arrow
-    // export would slip past the latter, and the point is that *nothing* new
-    // lands here without an answer.
-    expect([...bodies.keys()].filter((name) => !recorded.has(name))).toEqual([]);
-    expect([...recorded.keys()].filter((name) => !bodies.has(name))).toEqual([]);
+    expect([...actions.keys()].filter((name) => !recorded.has(name))).toEqual([]);
+    expect([...recorded.keys()].filter((name) => !actions.has(name))).toEqual([]);
 
-    // **The half the name-only version could not see.** Both of these were
-    // already wrong when it was written: `reinstateTripAction` was
-    // filed open and calls `tripConfigGate`, and `updateTripCrewAction` was
-    // filed as trip configuration and gates nobody. The first is harmless as
-    // shipped and dangerous as documentation — a reader reconciling the code to
-    // the roster removes a working gate. The second was two sources of truth
-    // disagreeing with nothing to notice.
-    const actual = Object.fromEntries([...bodies].map(([name, body]) => [name, gateInBody(body)]));
+    const actual = Object.fromEntries([...actions].map(([name, action]) => [name, listOf(action)]));
     expect(actual).toEqual(Object.fromEntries(recorded));
+  });
+
+  it("weighs the refund right only where a removal or a call-off hands the refund up", async () => {
+    const actions = await declaredActions();
+    const weighing = [...actions]
+      .filter(([, action]) => declarationOf(action)?.weighs !== undefined)
+      .map(([name, action]) => [name, declarationOf(action)?.weighs === refundGate]);
+    expect(weighing.sort()).toEqual(WEIGHS_REFUNDS.map((name) => [name, true]).sort());
   });
 
   it("keeps the money actions apart from the trip-config ones", () => {

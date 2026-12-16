@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/accounts/authz";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
   applyDetailsToFutureSeries,
@@ -22,7 +21,7 @@ import {
   MIN_INTERVAL_WEEKS,
   weekdaySetFrom,
 } from "@/lib/trips/recurrence";
-import { tripConfigGate } from "./trip-config";
+import { refundGate, tripConfigGate } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips
 // (20260719-recurring-trip-series); these iterate that instance set so staff
@@ -103,6 +102,7 @@ export const applySeriesDetailsAction = defineAction({
  */
 export const cancelSeriesAction = defineAction({
   gate: tripConfigGate,
+  weighs: refundGate,
   bound: seriesBound,
   run: async (ctx, _input, series) => {
     const { tripId, seriesId } = series;
@@ -111,9 +111,7 @@ export const cancelSeriesAction = defineAction({
     const db = ctx.db;
     const now = nowDate();
     // An instructor may call a run off; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
-    const refunds = (await canPersonRefund(db, s.user.shopId, s.user.personId))
-      ? "release"
-      : "queue";
+    const refunds = (await ctx.allowed()) ? "release" : "queue";
     const result = await cancelFutureSeriesTrips(db, {
       shopId: s.user.shopId,
       seriesId,
@@ -241,6 +239,7 @@ export const updateSeriesCadenceAction = defineAction({
  */
 export const cancelOffCadenceSeriesAction = defineAction({
   gate: tripConfigGate,
+  weighs: refundGate,
   bound: seriesBound,
   run: async (ctx, _input, series) => {
     const { tripId, seriesId } = series;
@@ -251,7 +250,7 @@ export const cancelOffCadenceSeriesAction = defineAction({
       shopId: s.user.shopId,
       seriesId,
       calledByPersonId: s.user.personId,
-      refunds: (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue",
+      refunds: (await ctx.allowed()) ? "release" : "queue",
     });
     ctx.revalidate(ctx.path("schedule", "board"));
     ctx.revalidate(ctx.path());

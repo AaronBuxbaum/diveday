@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkoutProviderFromEnvironment,
@@ -402,42 +400,5 @@ describe("what an error status after a mutation means", () => {
     for (const [, answer] of notRefusals)
       expect(stripeRefused(await errorOf(answer()))).toBe(false);
     expect(stripeRefused(new Error("silence"))).toBe(false);
-  });
-});
-
-/** Source files under `src` that load the SDK, or name a Stripe host. */
-function stripeSources(dir: string): { sdk: string[]; host: string[] } {
-  const found = { sdk: [] as string[], host: [] as string[] };
-  for (const name of readdirSync(dir)) {
-    const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) {
-      const inner = stripeSources(full);
-      found.sdk.push(...inner.sdk);
-      found.host.push(...inner.host);
-    } else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) {
-      const source = readFileSync(full, "utf8");
-      const file = path.relative(process.cwd(), full);
-      if (/from "stripe"/.test(source)) found.sdk.push(file);
-      if (/(api|connect)\.stripe\.com/.test(source) && /\b\w*[fF]etch\w*\s*\(/.test(source)) {
-        found.host.push(file);
-      }
-    }
-  }
-  return { sdk: found.sdk.sort(), host: found.host.sort() };
-}
-
-describe("every Stripe adapter", () => {
-  it("reaches Stripe only through stripe-client.ts", () => {
-    const { sdk, host } = stripeSources(path.join(process.cwd(), "src"));
-    // The client, and the webhook's signature check. A third file loading the
-    // SDK would be a client built without the policies above.
-    expect(sdk).toEqual(
-      ["src/lib/money/payments/stripe-client.ts", "src/features/money/payments/webhook.ts"].sort(),
-    );
-    // No file fetches a Stripe host by hand: only the client names one beside
-    // a fetch, and that fetch is the SDK's transport.
-    expect(host).toEqual(["src/lib/money/payments/stripe-client.ts"]);
-    const webhook = readFileSync("src/features/money/payments/webhook.ts", "utf8");
-    expect(webhook).not.toMatch(/new Stripe\(/);
   });
 });

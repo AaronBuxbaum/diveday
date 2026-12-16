@@ -1,0 +1,12 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateExpression(),
+  JsxText()
+} as $layer where {
+  $layer <: r"(?s).*\b(?:absolute|sticky)\b.*",
+  $layer <: r"(?s).*\bz-(?:[3-9]\d|[1-9]\d{2,})\b.*",
+  register_diagnostic(span=$layer, message="headerLayer: an in-page popover or pinned panel stays under the chrome bar's z-30. A positioned element at z-30 or above ties or beats the bar and paints over the shop's own navigation (the specialty panel at z-30 did, one character from its z-20 sibling). Use z-20 or below; a full-screen overlay goes through src/components/ui/layer.tsx.", severity="error")
+}

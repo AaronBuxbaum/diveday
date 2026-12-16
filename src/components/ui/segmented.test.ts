@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SEGMENT_CORNER, SEGMENT_RAISED, segmentClass, segmentedTrackClass } from "./segmented";
@@ -92,55 +92,5 @@ describe("segmentClass", () => {
     for (const selected of [true, false]) {
       expect(tokens(segmentClass({ selected }))).toContain("font-semibold");
     }
-  });
-});
-
-/**
- * **The track is spelled once.** The party-size picker and the embed page's
- * look toggle each hand-rolled `rounded-inset … bg-surface-sunken p-1` with
- * `rounded-lg` segments, which is how all three tracks came to carry the same
- * mis-nested corner; the fix had to be made three times because the shape had
- * been written three times. A radio group cannot be `SegmentedControl` (that is
- * a `<nav>` of links, and a radio's value has to reach `FormData`), so it takes
- * the recipe instead — and this is what keeps a fourth copy out.
- */
-describe("no call site spells the segmented track", () => {
-  function sourceFiles(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) return sourceFiles(full);
-      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
-    });
-  }
-
-  /**
-   * Code only: block comments (JSX's `{/* … *\/}` included) and line comments
-   * are dropped first, so prose that names the track is not an offender. Not
-   * a string-literal match — backticks in a doc comment pair up with the wrong
-   * ones and swallow the class list after them, which is how a first draft of
-   * this scan found one of the three copies and passed over the other two.
-   */
-  const code = (source: string) =>
-    source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-
-  it("finds the track's signature only in the recipe", () => {
-    const recipe = join(HERE, "segmented.ts");
-    const offenders = sourceFiles(SRC_DIR)
-      .filter((file) => file !== recipe)
-      .filter((file) =>
-        // One line holds a class list's tokens, even where a template string
-        // wraps around an interpolation.
-        code(readFileSync(file, "utf8"))
-          .split("\n")
-          .some(
-            (line) =>
-              /\brounded-inset\b/.test(line) &&
-              /\bbg-surface-sunken\b/.test(line) &&
-              /(?:^|[\s"'`])p-1(?=[\s"'`]|$)/.test(line),
-          ),
-      )
-      .map((file) => relative(SRC_DIR, file).split(/[\\/]/).join("/"));
-    // Listed, not counted — a failure names the file to open.
-    expect(offenders).toEqual([]);
   });
 });

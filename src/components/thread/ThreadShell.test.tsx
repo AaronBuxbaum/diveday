@@ -154,16 +154,6 @@ describe("ThreadShell", () => {
  * copy cannot be pasted somewhere nobody is looking.
  */
 describe("the shell's title spelling is single-sourced", () => {
-  it("is declared in src/components/ui/typography.ts and nowhere else", () => {
-    const declaring = join(SRC_DIR, "components", "ui", "typography.ts");
-    const offenders = sourceFiles(SRC_DIR)
-      .filter((file) => file !== declaring)
-      .filter((file) => readFileSync(file, "utf8").includes(SHELL_TITLE_CLASS))
-      .map((file) => relative(SRC_DIR, file));
-    // Listed, not counted — nothing on screen will name the file.
-    expect(offenders).toEqual([]);
-  });
-
   it("is not spelled inline at any thread page", () => {
     for (const page of THREAD_PAGES) {
       expect(read(page)).not.toContain("text-3xl");
@@ -174,15 +164,6 @@ describe("the shell's title spelling is single-sourced", () => {
 describe("TokenPageHeader is gone", () => {
   it("no longer exists", () => {
     expect(existsSync(join(SRC_DIR, "components", "TokenPageHeader.tsx"))).toBe(false);
-  });
-
-  it("is imported by no file under src/", () => {
-    const offenders = sourceFiles(SRC_DIR)
-      // The import path, not the word: this component's own doc comment names
-      // the header it replaced, which is the point of the doc comment.
-      .filter((file) => readFileSync(file, "utf8").includes("components/TokenPageHeader"))
-      .map((file) => relative(SRC_DIR, file));
-    expect(offenders).toEqual([]);
   });
 });
 

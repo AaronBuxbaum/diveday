@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsxOpeningElement(),
+  JsxSelfClosingElement()
+} as $mockup where {
+  $mockup <: r"(?s)<\s*MarketingMockup\b.*",
+  $mockup <: contains JsxAttribute() as $class where {
+    $class <: or {
+      r"(?s)className\s*=\s*\{.*",
+      r"(?s)className\s*=\s*\"(?:[^\"]*\s)?(?:[^\s\"]*:)?(?:rounded|border|shadow)(?:-[^\s\"]*)?(?:\s[^\"]*)?\""
+    }
+  },
+  register_diagnostic(span=$class, message="mockupFrame: MarketingMockup owns its frame. A caller hands it no corner, border or shadow (a second radius beside rounded-panel lost to stylesheet order and nested a 20px screen in a 40px bezel), and passes className as a literal string of layout utilities only. Pick the frame with frame='panel' or frame='screen'.", severity="error")
+}

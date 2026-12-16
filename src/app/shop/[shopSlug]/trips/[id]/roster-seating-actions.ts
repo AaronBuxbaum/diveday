@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonOverrideCertBlock, canPersonRefund } from "@/db/accounts/authz";
 import {
   type RestoreBookingOutcome,
   restoreBooking,
@@ -49,7 +48,7 @@ import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import { refundNotice } from "./refund-notice";
 import { removeSeat, requireRosterBooking } from "./roster-booking";
-import { tripBound, tripPage } from "./trip-config";
+import { certBlockGate, refundGate, tripBound, tripPage } from "./trip-config";
 
 /**
  * Wait-listing still parses its own submission here: it is a different
@@ -266,6 +265,7 @@ async function bookingRefundMayBeOwed(
 
 export const removeBookingAction = defineAction({
   gate: "staff",
+  weighs: refundGate,
   bound: tripBound,
   input: rosterBookingForm,
   run: async (ctx, { bookingId }, tripId) => {
@@ -285,7 +285,7 @@ export const removeBookingAction = defineAction({
     // refund. When they can't, the seat is still freed and a paid booking hands
     // the refund up to an owner/manager instead of quietly refunding under a role
     // that isn't allowed to.
-    if (!(await canPersonRefund(dbi, s.user.shopId, s.user.personId))) {
+    if (!(await ctx.allowed())) {
       const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
       if (owed) {
         await markCancellationRefundOwed(dbi, {
@@ -369,6 +369,7 @@ const participantTypeForm = z.object({
 
 export const setParticipantTypeAction = defineAction({
   gate: "staff",
+  asks: certBlockGate,
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const back = tripPage(ctx, tripId);
@@ -379,12 +380,7 @@ export const setParticipantTypeAction = defineAction({
     const confirmCertBlock = parsed.data.confirmCertBlock === "1";
     const dbi = ctx.db;
     await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-    if (
-      confirmCertBlock &&
-      !(await canPersonOverrideCertBlock(dbi, s.user.shopId, s.user.personId))
-    ) {
-      return land(back, "not-authorized");
-    }
+    if (confirmCertBlock && !(await ctx.allowed())) return ctx.refuse();
     const outcome = await setBookingParticipantType(dbi, {
       shopId: s.user.shopId,
       tripId,

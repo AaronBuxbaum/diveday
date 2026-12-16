@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsxText() as $cross where {
+    $cross <: r"\s*\x{00D7}\s*",
+    $program <: r"(?s).*>\s*\x{00D7}\s*<.*"
+  },
+  JsxAttribute() as $cross where { $cross <: r"pendingLabel=\"\x{00D7}\"" },
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $cross where { $cross <: r"(?s).*>\s*\x{00D7}\s*<.*" }
+} where {
+  register_diagnostic(span=$cross, message="typedCross: a remove control draws the close glyph (DiveDayIcon with name close, src/components/DiveDayIcon.tsx), never the typed multiplication sign. A typed cross sits on the text baseline at the font's weight, so removing a person was drawn two ways. Render the glyph.", severity="error")
+}

@@ -246,38 +246,6 @@ Refuses a query chain that ends in `.limit(1)` with no `.orderBy(` in it, or wit
 
 Refuses a `.offset(…)` anywhere in production `src` that is not written inside an `offsetPage(…)` call (typed or not), tests excluded. ADR 20260803-one-pagination-model ended four paging grammars that had grown side by side, and the dive-site library later clamped `?page=` by hand with no answer for a page past the end, so a bookmarked `?page=9` drew an empty table under "Page 9 of 4". `offsetPage` (`src/db/platform/paging.ts`) is where the clamp, the last-real-page landing and the count beside the rows live, so the offset belongs in its `fetchRows`. A helper that took an offset from its caller is refused too, because the rule cannot see who calls it: return the query with `.$dynamic()` and page it inside `fetchRows` (the public reviews archive, `src/features/after-the-dive/reviews/store.ts`, was that shape and was the one live case). It does not see keyset cursors or a list that is never paged. Tests: `scripts/lint-rules/pagedOffset.test.mjs`.
 
-## settingsPane
+## Rules lifted from source-reading tests
 
-Refuses a `<main>` under `src/app/shop/[shopSlug]/settings/` (pages and skeletons, tests excluded) that is anything but `<main className={settingsPaneClass()}>`. Each settings page once spelled its own width and padding, so the column started at a different x and the eyebrow sat at a different height on each, and the back link and title jumped with every click in the rail. One pane class (`settings/_components/settings-pane.ts`) holds the column still; a change to it is a change to every settings page at once. It does not require a page to have a `<main>`. Tests: `scripts/lint-rules/settingsPane.test.mjs`.
-
-## marketingEyebrow
-
-Refuses a string, JSX string or template chunk anywhere in `src` (`.ts` and `.tsx`, tests included) that spells `font-semibold tracking-widest text-primary uppercase`, except in `src/components/ui/typography.ts`, where `MARKETING_EYEBROW_CLASS` is its one spelling. The legal pages once drew their eyebrow at 12px beside twenty others at 14px in eight files, each typing its own copy. It does not read comments. Tests: `scripts/lint-rules/marketingEyebrow.test.mjs`.
-
-## emptyStateActionGap
-
-Refuses an `mt-` class in a string, JSX string or template chunk inside the `action` attribute of an `<EmptyState>` in production `src` `.tsx` (tests excluded). The card already puts its action `mt-4` under the body, so an action that brought its own margin doubled the gap (35px where the card's rhythm is 16px on the schedule builder's empty board). Tests: `scripts/lint-rules/emptyStateActionGap.test.mjs`.
-
-## statusMarkColumn
-
-Refuses a `<span className="shrink-0">` whose first child is a `<StatusMark …>` in production `src` `.tsx` (tests and `src/components/ui/StatusMark.tsx` excluded). That hand-rolled column is what `StatusMarkColumn` names: a block holding one line of the row's text with the mark centred in it, so the row keeps a real baseline. A second hand copy is how the roster's rows ended up with bare marks. Tests: `scripts/lint-rules/statusMarkColumn.test.mjs`.
-
-## dangerDisclosure
-
-Refuses a `<details>` tag in production `src` `.tsx` (tests and `src/components/ui/disclosure.tsx` excluded) whose attributes carry `border-danger` or `bg-danger/`. A destructive disclosure is `DangerDisclosure`, one band with one outcome; a hand copy on the tag drifts from it. Tests: `scripts/lint-rules/dangerDisclosure.test.mjs`.
-
-## menuPanel
-
-Refuses a string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/menu.ts` excluded) that holds `rounded-inset`, `shadow-lg` and `p-1` or `p-2` together. That is the menu panel, spelled once as `MENU_PANEL`; the identity menu, the When menu and the language picker each spelled it by hand and carried the same mis-nested corner. Tests: `scripts/lint-rules/menuPanel.test.mjs`.
-
-## removablePhoto
-
-Refuses an `<img>` or `<StoredPhoto>` in a production `src` `.tsx` file (tests and `src/components/RemovablePhoto.tsx` excluded) that also has a `type="checkbox"` attribute anywhere. A stored photo beside a checkbox is `RemovablePhoto`; the dive-site editor and the shop's logo each re-drew the cell and left the tick, caption or focus ring behind. Tests: `scripts/lint-rules/removablePhoto.test.mjs`.
-
-## subTitleWrap
-
-Refuses a template in production `src` (`.ts` and `.tsx`, tests excluded) that puts `text-balance`, `text-pretty`, `text-wrap` or `text-nowrap` after `${SUB_TITLE_CLASS}`, or `text-balance`/`text-pretty` before it. The rung owns its wrap (`text-pretty`), and two wrap utilities on one element are decided by stylesheet order, not by the order written. Tests: `scripts/lint-rules/subTitleWrap.test.mjs`.
-
-## badgeMark
-
-Refuses a drawn mark (`<svg>`, `<SiteMark>`, `<StatusMark>` or any `<…Icon>`) inside a `<Badge>…</Badge>` in production `src` `.tsx` (tests excluded) whose tag does not carry `self-center`. The pill aligns its items on their baselines, and a mark's baseline is its bottom edge, so an uncentred mark stands 2-3px above the word and makes the pill taller. Tests: `scripts/lint-rules/badgeMark.test.mjs`.
+The rules that replaced a test reading product source as text (settingsPane onward) are in [biome-sweeps.md](biome-sweeps.md).

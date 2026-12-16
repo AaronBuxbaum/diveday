@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
-import type { ActionContext, ActionGates } from "@/features/platform/server-action";
+import {
+  canPersonConfigureTrips,
+  canPersonOverrideCertBlock,
+  canPersonRefund,
+  canPersonRetireMedicalRefusal,
+} from "@/db/accounts/authz";
+import type { ActionContext, ActionGate, ActionGates } from "@/features/platform/server-action";
 
 /** The departure a page binds in front of every action on it. Each action checks the id its own way. */
 export const tripBound = z.string();
@@ -23,12 +28,25 @@ export function tripPage({ path }: Pick<ActionContext, "path">, tripId: string):
  * cancellation — stay open to any staff member, as do the roster/booking/recap
  * actions. Only trip definition and bulk schedule management take this gate.
  */
-export function tripConfigGate(bound: string | { readonly tripId: string }): ActionGates {
+export function tripConfigGate(bound: TripBound): ActionGates {
+  return [onTrip(canPersonConfigureTrips, bound)];
+}
+
+type TripBound = string | { readonly tripId: string };
+
+function onTrip(allow: ActionGate["allow"], bound: TripBound): ActionGate {
   const tripId = typeof bound === "string" ? bound : bound.tripId;
-  return [
-    {
-      allow: canPersonConfigureTrips,
-      refusal: { notice: "not-authorized", landing: ["trips", tripId] },
-    },
-  ];
+  return { allow, refusal: { notice: "not-authorized", landing: ["trips", tripId] } };
+}
+
+export function refundGate(bound: TripBound): ActionGate {
+  return onTrip(canPersonRefund, bound);
+}
+
+export function medicalRefusalGate(bound: TripBound): ActionGate {
+  return onTrip(canPersonRetireMedicalRefusal, bound);
+}
+
+export function certBlockGate(bound: TripBound): ActionGate {
+  return onTrip(canPersonOverrideCertBlock, bound);
 }
