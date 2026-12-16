@@ -96,20 +96,37 @@ describe("the daily tick", () => {
     const step = /^\*\/(\d+)$/.exec(field);
     if (step)
       return Array.from({ length: 24 }, (_, hour) => hour).filter((h) => h % +step[1] === 0);
+    if (!/^\d+(,\d+)*$/.test(field)) throw new Error(`cannot read the hour field "${field}"`);
     return field.split(",").map(Number);
   };
 
+  const minutesIn = (hour: number) =>
+    singleWakeCrons()
+      .filter((cron) => hoursOf(cron.schedule.split(" ")[1]).includes(hour))
+      .flatMap((cron) => cron.schedule.split(" ")[0].split(","))
+      .map(Number)
+      .sort((a, b) => a - b);
+
   it("gives every pass in an hour its own minute", () => {
     for (let hour = 0; hour < 24; hour += 1) {
-      const minutes = singleWakeCrons()
-        .filter((cron) => hoursOf(cron.schedule.split(" ")[1]).includes(hour))
-        .flatMap((cron) => cron.schedule.split(" ")[0].split(","))
-        .map(Number);
+      const minutes = minutesIn(hour);
       expect(new Set(minutes).size, `hour ${hour}: ${minutes.join(", ")}`).toBe(minutes.length);
     }
   });
 
-  it("wakes the database in in at most thirteen hours of the day", () => {
+  it("keeps every pass in an hour within five minutes of the one before, so one wake serves them", () => {
+    for (let hour = 0; hour < 24; hour += 1) {
+      const minutes = minutesIn(hour);
+      for (let index = 1; index < minutes.length; index += 1) {
+        expect(
+          minutes[index] - minutes[index - 1],
+          `hour ${hour}: ${minutes.join(", ")}`,
+        ).toBeLessThan(5);
+      }
+    }
+  });
+
+  it("wakes the database in at most thirteen hours of the day", () => {
     const awake = new Set(
       singleWakeCrons().flatMap((cron) => hoursOf(cron.schedule.split(" ")[1])),
     );
