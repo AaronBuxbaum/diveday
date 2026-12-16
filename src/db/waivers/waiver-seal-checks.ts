@@ -168,8 +168,8 @@ export async function recheckWaiverSeals(
             integrityHash: computeWaiverIntegrityHash(row.record, integrityVersion),
           };
           verdict = waiverIntegrityVerdict(again, options.now);
-          resealed = verdict.integrityValid === true;
-          if (resealed) row.record = again;
+          row.record = again;
+          resealed = true;
         }
         // A sealed row always verifies to a verdict; one that somehow read
         // otherwise stops the pass rather than being selected again forever.

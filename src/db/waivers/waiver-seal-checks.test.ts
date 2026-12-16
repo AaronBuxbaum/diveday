@@ -149,10 +149,11 @@ describe("recheckWaiverSeals", () => {
     await tamper(db, recordId);
     await db.update(shops).set({ isDemo: true }).where(eq(shops.id, shop.id));
     const summary = await recheckWaiverSeals(db, { now: later });
-    expect(summary.resealedDemo).toBeGreaterThanOrEqual(1);
+    expect(summary.resealedDemo).toBe(1);
     expect(await verdictOf(db, recordId)).toMatchObject({ valid: true, checkedAt: later });
     const again = await recheckWaiverSeals(db, { now: new Date(later.getTime() + 1000) });
     expect(again.invalid).toBe(0);
+    expect(again.resealedDemo).toBe(0);
     expect(await inUncheckedView(db, shop.id, recordId)).toBe(false);
   });
 
