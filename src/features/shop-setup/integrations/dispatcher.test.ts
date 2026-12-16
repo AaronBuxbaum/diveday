@@ -406,7 +406,7 @@ describe("the outbox drain's cadence", () => {
     // minutes, so the cron is the real floor under every rung: a failed
     // delivery retries at the next six-hour pass. Accepted for the compute it
     // saves while there are no users (ADR 20260919-integration-delivery-is-write-driven's
-    // amendment); #5333 raises it back.
+    // amendment).
     expect(INTEGRATIONS_CRON_CRONTAB).toBe("3 */6 * * *");
   });
 });
