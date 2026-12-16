@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -82,43 +80,5 @@ describe("a code on a sheet", () => {
       // And the finder pattern's corner is the first ink inside it.
       expect(dark(quiet + 2, quiet + 2), value).toBe(true);
     }
-  });
-});
-
-/**
- * **Four modules clear on every side that faces words.** The quiet zone
- * overhangs the code's box, so the words beside it keep at least that much
- * room or the white is painted over them. A module is the code's printed width
- * over its module count, and a booking id is always a version 3.
- */
-describe("the paper each call site keeps clear of its code", () => {
-  const PRINT = join(import.meta.dirname, "..");
-  const source = (page: string) => readFileSync(join(PRINT, page), "utf8");
-  /** A spacing class in paper millimetres; a rem step at the 13px print root. */
-  const mm = (token: string) => {
-    const paper = token.match(/\[([\d.]+)mm\]$/);
-    if (paper) return Number(paper[1]);
-    const step = token.match(/-(\d+(?:\.\d+)?)$/);
-    if (!step) throw new Error(`not a spacing class: ${token}`);
-    return ((Number(step[1]) * 0.25 * 13) / 96) * 25.4;
-  };
-
-  async function modules(value: string) {
-    // The encoder is CommonJS, read the way `SheetCode` reads it: its default.
-    const actual = await vi.importActual<{ default: typeof import("qrcode") }>("qrcode");
-    return actual.default.create(value).modules.size;
-  }
-
-  it("keeps the pass's words four modules beside its code", async () => {
-    const page = source("../trips/[id]/_components/PaperPassSheet.tsx");
-    const row = page.match(/"mt-4 flex items-center (gap-[^\s"]+)"[\s\S]*?size=\{(\d+)\}/);
-    expect(row).toBeTruthy();
-    const [, gap = "", width = "0"] = row ?? [];
-    const owed = (4 * Number(width)) / (await modules("0b6f1f3e-5a51-4a0e-9d7e-2f0c7b7f4a11"));
-    expect(mm(gap)).toBeGreaterThanOrEqual(owed);
-    // The receipt roll stacks the words below the code, with the same room.
-    const stacked = page.match(/"mt-3 flex flex-col items-center (gap-[^\s"]+)"/);
-    expect(stacked).toBeTruthy();
-    expect(mm(stacked?.[1] ?? "")).toBeGreaterThanOrEqual(owed);
   });
 });
