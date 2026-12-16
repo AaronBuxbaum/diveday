@@ -177,7 +177,7 @@ export function parsePricingPlanArgs(
 }
 
 /**
- * The monthly close (`/api/cron/pricing-volume`): 14:08, 18:08 and 22:08 UTC
+ * The monthly close (`/api/cron/pricing-volume`): 14:08 UTC
  * from the 2nd to the month's end. By the 2nd every zone's month has ended and
  * a late refund recorded on the 1st is in. The 2nd's later runs retry a lost
  * answer inside Stripe's 24-hour identifier window; later runs ask the meter
@@ -187,4 +187,4 @@ export function parsePricingPlanArgs(
  * (evaluation 2026-12, money-ai-03); a reported month costs one read. Restated
  * in config/crons.json, and `src/lib/time/cron-schedule.test.ts` holds the two together.
  */
-export const PRICING_CLOSE_CRONTAB = "8 14,18,22 2-31 * *";
+export const PRICING_CLOSE_CRONTAB = "8 14 2-31 * *";

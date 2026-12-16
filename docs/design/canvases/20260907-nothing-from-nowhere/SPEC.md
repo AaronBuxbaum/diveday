@@ -163,7 +163,7 @@ Routes (`src/app/`), all thin:
 | `GET /api/wallet/v1/devices/[deviceLibraryIdentifier]/registrations/[passTypeIdentifier]?passesUpdatedSince=` | serials updated since (`204` when none) |
 | `GET /api/wallet/v1/passes/[passTypeIdentifier]/[serialNumber]` | the latest pass, `304` on `If-Modified-Since`, `Last-Modified` set |
 | `POST /api/wallet/v1/log` | Apple's device log lines → `log()` at info, always `200` |
-| `GET /api/cron/wallet-passes` | `pushChangedWalletPasses`, `CRON_SECRET`-gated like `trip-series`, with a Sentry cron monitor; `*/10 * * * *` in `vercel.json` |
+| `GET /api/cron/wallet-passes` | `pushChangedWalletPasses`, `CRON_SECRET`-gated like `trip-series`, with a Sentry cron monitor; `2 */3 * * *` in `config/crons.json` |
 
 The `/ready/[token]/wallet*` paths are capability URLs: `redactCapabilityUrl` already covers the
 `/ready/[token]` prefix, so nothing new is needed for telemetry, but the routes must never log the

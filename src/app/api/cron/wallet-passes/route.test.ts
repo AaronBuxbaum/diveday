@@ -36,7 +36,7 @@ const request = (token = "wallet-test-cron") =>
     headers: { Authorization: `Bearer ${token}` },
   });
 
-describe("the ten-minute native Wallet pass", () => {
+describe("the native Wallet pass", () => {
   it("requires the cron credential before any read or Sentry check-in", async () => {
     expect((await GET(request("wrong"))).status).toBe(401);
     expect(mocks.getDb).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe("the ten-minute native Wallet pass", () => {
     expect(maxDuration).toBe(60);
     const [checkIn, config] = mocks.checkIn.mock.calls[0] ?? [];
     expect(checkIn).toEqual({ monitorSlug: "diveday-wallet-passes", status: "in_progress" });
-    expect(config?.schedule).toEqual({ type: "crontab", value: "*/10 * * * *" });
+    expect(config?.schedule).toEqual({ type: "crontab", value: "2 */3 * * *" });
     expect(config?.timezone).toBe("Etc/UTC");
     expect((config?.maxRuntime ?? 0) * 60).toBeGreaterThan(maxDuration);
   });

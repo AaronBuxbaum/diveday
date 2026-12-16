@@ -10,7 +10,7 @@ import { sentry } from "@/features/platform/sentry-server";
 export const maxDuration = 60;
 const monitorSlug = "diveday-wallet-passes";
 const monitorConfig = {
-  schedule: { type: "crontab", value: "*/10 * * * *" },
+  schedule: { type: "crontab", value: "2 */3 * * *" },
   checkinMargin: 10,
   // Sentry timeout grace only; the execution ceiling above remains sixty seconds.
   maxRuntime: 2,

@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 /** How often the wall reads the day again. */
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 5 * 60_000;
 
 /** Three missed refreshes: past this the wall says it is behind. */
-export const STALE_AFTER_MS = 3 * 60_000;
+export const STALE_AFTER_MS = 15 * 60_000;
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
 type WakeLockLike = { request: (type: "screen") => Promise<WakeLockSentinelLike> };

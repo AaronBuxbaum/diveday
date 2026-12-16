@@ -8,7 +8,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useFocusTrap } from "@/components/useFocusTrap";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 
-const INPUT_GAP_MS = 10_000;
+const INPUT_GAP_MS = 60_000;
 
 /** Input renews only this session. Background reads never do. */
 export function StaffActivity({

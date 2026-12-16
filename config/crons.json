@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/shop-tick",
-      "schedule": "0 * * * *"
+      "schedule": "0 */3 * * *"
     },
     {
       "path": "/api/cron/usage",
@@ -42,7 +42,7 @@
     },
     {
       "path": "/api/cron/integrations",
-      "schedule": "3 * * * *"
+      "schedule": "3 */6 * * *"
     },
     {
       "path": "/api/cron/founder-metrics",
@@ -50,7 +50,7 @@
     },
     {
       "path": "/api/cron/weekly-digest",
-      "schedule": "4 * * * 0-2"
+      "schedule": "4 */3 * * 0-2"
     },
     {
       "path": "/api/cron/bookkeeper",
@@ -58,11 +58,11 @@
     },
     {
       "path": "/api/cron/pricing-volume",
-      "schedule": "8 14,18,22 2-31 * *"
+      "schedule": "8 14 2-31 * *"
     },
     {
       "path": "/api/cron/wallet-passes",
-      "schedule": "*/10 * * * *"
+      "schedule": "2 */3 * * *"
     }
   ]
 }

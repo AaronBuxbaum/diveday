@@ -73,7 +73,7 @@ describe("GET /api/cron/weekly-digest", () => {
     expect(Sentry.captureCheckIn).toHaveBeenNthCalledWith(
       1,
       { monitorSlug: "diveday-weekly-digest", status: "in_progress" },
-      expect.objectContaining({ schedule: { type: "crontab", value: "4 * * * 0-2" } }),
+      expect.objectContaining({ schedule: { type: "crontab", value: "4 */3 * * 0-2" } }),
     );
     expect(Sentry.captureCheckIn).toHaveBeenNthCalledWith(2, {
       checkInId: "check-in-id",
