@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { refusals } from "./lint-fixtures.mjs";
@@ -33,4 +35,13 @@ describe("uiPrimitives", () => {
     expect(lint(body, "src/components/ui/forgiving-copy.ts")).toEqual([]);
     expect(lint(body, "src/components/SiteMark.tsx")).toEqual([]);
   });
+
+  it.each(["src/components/ui/ForgivingInput.tsx", "src/components/ui/forgiving-copy.ts"])(
+    "still needs the listing for %s",
+    (listed) => {
+      const real = readFileSync(new URL(`../../${listed}`, import.meta.url), "utf8");
+      expect(lint(real, listed)).toEqual([]);
+      expect(lint(real).length).toBeGreaterThan(0);
+    },
+  );
 });

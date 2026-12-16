@@ -34,6 +34,15 @@ describe("tripActionGates", () => {
       "a gate list spelled in a body",
       OPEN("    await actionContext({ gate: [{ allow, refusal }] }.gate);"),
     ],
+    ["a second action context", OPEN("    const other = await actionContext(tripConfigGate);")],
+    [
+      "a gate asked by hand in an open action's body",
+      OPEN("    if (!(await refundGate(tripId).allow(ctx))) return land(back);"),
+    ],
+    [
+      "a gate asked by hand without a call",
+      OPEN("    if (!(await tripConfigGate.allow(ctx))) return land(back);"),
+    ],
     [
       "a gate list spelled at the top of a declaration",
       'export const a = defineAction({ gate: [{ allow, refusal }], run: async () => land("/") });',
