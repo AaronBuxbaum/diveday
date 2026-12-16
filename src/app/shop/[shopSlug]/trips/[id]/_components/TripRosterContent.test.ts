@@ -6,7 +6,6 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
-import { CLOCK_PHASES } from "@/lib/trips/trip-clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -108,7 +107,7 @@ describe("the Fill the last N card", () => {
     const open = await rosterContext(tripId);
     expect(open.guests.cancelled).toBe(false);
     expect(open.phase).toBe("filling");
-    for (const phase of CLOCK_PHASES) {
+    for (const phase of ["filling", "ready", "checkin", "listed"] as const) {
       expect(fillCards({ ...open, phase }), phase).toHaveLength(phase === "filling" ? 1 : 0);
     }
     await ctx.db

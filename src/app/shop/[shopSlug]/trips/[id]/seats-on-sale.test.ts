@@ -88,6 +88,8 @@ function onHull(context: TripRosterContentContext, booked: number): TripRosterCo
       carryWaitlistAction: context.actions.carryWaitlistAction ?? (() => undefined),
       moveSeat: {
         action: () => undefined,
+        departed: false,
+        started: false,
         targets: [
           {
             id: "another-departure",
