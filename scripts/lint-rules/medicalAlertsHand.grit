@@ -1,0 +1,23 @@
+language js
+
+or {
+  or {
+    JsPropertyObjectMember(),
+    TsPropertySignatureTypeMember()
+  } as $hand where {
+    $hand <: r"(?s)printedMedicalAlerts\??\s*:\s*(?:read\.)?printed.*",
+    register_diagnostic(span=$hand, message="medicalAlertsHand: the printed medical alerts' words reach a packet from one caller, MedicalAlertsPacketSheet.tsx in src/app/shop/[shopSlug]/trips/[id]/_components/, whose sheets go to paper only. Another caller handing them prints a diver's medical answers where nobody asked for them; render that sheet instead of passing the words here.", severity="error")
+  },
+  or {
+    JsReferenceIdentifier(),
+    JsIdentifierBinding(),
+    JsName(),
+    JsLiteralMemberName(),
+    JsStringLiteralExpression(),
+    JsxString()
+  } as $name where {
+    $filename <: r"(?s)(?:.*/)?src/app/shop/\[shopSlug\]/print/page-body\.tsx",
+    $name <: r"(?s).*printedMedicalAlerts.*",
+    register_diagnostic(span=$name, message="medicalAlertsHand: the day's paper (src/app/shop/[shopSlug]/print/page-body.tsx) never carries the printed medical alerts. They print only from the trip's MedicalAlertsPacketSheet, whose sheets are paper-only.", severity="error")
+  }
+}

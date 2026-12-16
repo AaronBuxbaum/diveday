@@ -404,7 +404,6 @@
     "src/db/platform/shop-by-slug-cache.test.ts": 2,
     "src/db/records/erasure-coverage.test.ts": 1,
     "src/features/money/invoice-door.test.ts": 1,
-    "src/features/platform/cron-auth.test.ts": 1,
     "src/features/records/retention/store.windows.test.ts": 1,
     "src/features/shop-setup/integrations/dispatch-on-write.test.ts": 1,
     "src/i18n/label-maps.test.ts": 2,

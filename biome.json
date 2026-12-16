@@ -890,6 +890,27 @@
       "plugins": ["./scripts/lint-rules/stripeDoor.grit"]
     },
     {
+      "includes": ["src/app/api/cron/**/route.ts"],
+      "plugins": ["./scripts/lint-rules/cronGate.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/MedicalAlertsPacketSheet.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/medicalAlertsHand.grit"]
+    },
+    {
+      "includes": [
+        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/page.tsx",
+        "src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/TripRosterContent.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/seatsOnSale.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

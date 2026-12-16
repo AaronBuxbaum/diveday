@@ -1,0 +1,25 @@
+language js
+
+or {
+  JsExport() as $route where {
+    $route <: within JsModule() as $file,
+    not $file <: contains or {
+      `cronRoute($_)`,
+      `requireCronSecret($_)`,
+      `$_.cronRoute($_)`,
+      `$_.requireCronSecret($_)`
+    },
+    register_diagnostic(span=$route, message="cronGate: every cron route opens with the shared gate, cronRoute({...}) from @/features/platform/cron-route or requireCronSecret(request) from @/features/platform/cron-auth, which compares the bearer secret in constant time and fails closed when none is configured. This route.ts exports a handler but calls neither; wrap the handler in cronRoute.", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateChunkElement(),
+    JsReferenceIdentifier(),
+    JsIdentifierBinding(),
+    JsName(),
+    JsLiteralMemberName()
+  } as $header where {
+    $header <: r"(?is).*authorization.*",
+    register_diagnostic(span=$header, message="cronGate: a cron route never reads the authorization header itself. Two routes once compared it with !== and leaked the secret's length through timing; cronRoute or requireCronSecret is the one place that comparison lives.", severity="error")
+  }
+}

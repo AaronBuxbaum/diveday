@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsCallExpression() as $count where {
+    $count <: r"(?s)isFull\(\s*trip\s*,?\s*\)",
+    register_diagnostic(span=$count, message="seatsOnSale: every seats-left a staffer reads on a departure is measured against the seats on sale (H-20261009-certificate-caps-seats), the stated capacity capped at the boat's certificate. Ask isFull(seatsOnSale(trip)) from @/lib/trips/trips, not isFull(trip).", severity="error")
+  },
+  or {
+    JsPropertyObjectMember(),
+    JsConditionalExpression()
+  } as $count where {
+    $count <: r"(?s).*capacity\s*:\s*trip\.capacity\b.*",
+    register_diagnostic(span=$count, message="seatsOnSale: every seats-left a staffer reads on a departure is measured against the seats on sale (H-20261009-certificate-caps-seats). A departure stating 14 on a hull certified for 12 offered Add diver at 12 aboard and then refused the seat. Count against trip.sellableCapacity or seatsOnSale(trip) from @/lib/trips/trips, never trip.capacity.", severity="error")
+  }
+}
