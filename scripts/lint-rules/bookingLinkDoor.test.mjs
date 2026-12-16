@@ -31,6 +31,9 @@ describe("bookingLinkDoor", () => {
     ["sql`select 1 from booking_capabilities where id = ${rowId}`"],
     ["db.execute(sql.raw('delete from booking_capabilities where id = ' + id))"],
     ["const booking_capabilities = 1;"],
+    ["q.where(eq(bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id)"],
+    ["q.where(eq(bookingCapabilities.id, rowId)).orderBy(bookingCapabilities.id).limit(1)"],
+    ["q.orderBy(bookingCapabilities.id, eq(bookingCapabilities.id, rowId))"],
   ])("refuses %s", (body) => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
