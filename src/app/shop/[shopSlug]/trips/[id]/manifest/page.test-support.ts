@@ -1,14 +1,11 @@
-import { eq, sql } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { bookings, tripsWithDeleted } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
-import { nowDate } from "@/lib/time/clock";
 import type { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { TripManifestPageBody } from "./page-body";
 
-type Context = ReturnType<typeof fileScopedShopContext>;
+export type Context = ReturnType<typeof fileScopedShopContext>;
 export type Props = Record<string, unknown> & { children?: unknown };
 export type Element = ReactElement<Props>;
 
@@ -35,36 +32,6 @@ export async function manifestPage(
     params: { shopSlug: surface.shop.slug, id: tripId },
     searchParams,
   });
-}
-
-export async function crewedTripDaysAway(ctx: Context): Promise<string> {
-  const rows = await ctx.db.execute<{ id: string }>(sql`
-    select t.id from trips t
-    where t.shop_id = ${ctx.shop.id}
-      and t.status = 'scheduled'
-      and t.deleted_at is null
-      and t.starts_at > ${new Date(nowDate().getTime() + 3 * 24 * 60 * 60 * 1000)}
-      and exists (select 1 from trip_assignments a where a.trip_id = t.id)
-      and (select count(*) from bookings b where b.trip_id = t.id and b.status <> 'cancelled') >= 2
-    order by t.starts_at, t.id
-    limit 1`);
-  const id = rows.rows[0]?.id;
-  if (!id) throw new Error("the seed has no crewed trip with two guests three days out");
-  return id;
-}
-
-export async function cancelTrip(ctx: Context, tripId: string) {
-  await ctx.db
-    .update(tripsWithDeleted)
-    .set({ status: "cancelled", cancelledAt: nowDate() })
-    .where(eq(tripsWithDeleted.id, tripId));
-}
-
-export async function holdSeat(ctx: Context, bookingId: string, bookedAs: string) {
-  await ctx.db
-    .update(bookings)
-    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: bookedAs })
-    .where(eq(bookings.id, bookingId));
 }
 
 export function everyElement(node: unknown, found: Element[] = []): Element[] {

@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
@@ -10,18 +12,28 @@ import {
   PrintedKitBlanks,
   PrintedMissingProcedure,
 } from "./_components/PrintedBoatProcedure";
-import {
-  crewedTripDaysAway,
-  type Element,
-  elementsOf,
-  expand,
-  manifestPage,
-} from "./page.test-support";
+import { type Context, type Element, elementsOf, expand, manifestPage } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
 vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: vi.fn() }));
+
+async function crewedTripDaysAway(ctx: Context): Promise<string> {
+  const rows = await ctx.db.execute<{ id: string }>(sql`
+    select t.id from trips t
+    where t.shop_id = ${ctx.shop.id}
+      and t.status = 'scheduled'
+      and t.deleted_at is null
+      and t.starts_at > ${new Date(nowDate().getTime() + 3 * 24 * 60 * 60 * 1000)}
+      and exists (select 1 from trip_assignments a where a.trip_id = t.id)
+      and (select count(*) from bookings b where b.trip_id = t.id and b.status <> 'cancelled') >= 2
+    order by t.starts_at, t.id
+    limit 1`);
+  const id = rows.rows[0]?.id;
+  if (!id) throw new Error("the seed has no crewed trip with two guests three days out");
+  return id;
+}
 
 async function drawnManifest() {
   const page = await manifestPage(ctx, await crewedTripDaysAway(ctx));

@@ -1,8 +1,9 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { redirectedTo } from "@/test/staff-session";
@@ -17,13 +18,11 @@ import { DiverRollCall } from "./_components/DiverRollCall";
 import { DockDesk } from "./_components/DockDesk";
 import { ManifestPaper } from "./_components/ManifestPaper";
 import {
-  cancelTrip,
-  crewedTripDaysAway,
+  type Context,
   type Element,
   elementsOf,
   everyElement,
   expand,
-  holdSeat,
   manifestPage,
   ownerSurface,
   type Props,
@@ -45,6 +44,36 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ctx.db) };
 });
+
+async function crewedTripDaysAway(ctx: Context): Promise<string> {
+  const rows = await ctx.db.execute<{ id: string }>(sql`
+    select t.id from trips t
+    where t.shop_id = ${ctx.shop.id}
+      and t.status = 'scheduled'
+      and t.deleted_at is null
+      and t.starts_at > ${new Date(nowDate().getTime() + 3 * 24 * 60 * 60 * 1000)}
+      and exists (select 1 from trip_assignments a where a.trip_id = t.id)
+      and (select count(*) from bookings b where b.trip_id = t.id and b.status <> 'cancelled') >= 2
+    order by t.starts_at, t.id
+    limit 1`);
+  const id = rows.rows[0]?.id;
+  if (!id) throw new Error("the seed has no crewed trip with two guests three days out");
+  return id;
+}
+
+async function cancelTrip(ctx: Context, tripId: string) {
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set({ status: "cancelled", cancelledAt: nowDate() })
+    .where(eq(tripsWithDeleted.id, tripId));
+}
+
+async function holdSeat(ctx: Context, bookingId: string, bookedAs: string) {
+  await ctx.db
+    .update(bookings)
+    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: bookedAs })
+    .where(eq(bookings.id, bookingId));
+}
 
 const PAPER = new Set<unknown>([BoatTabPaper, ManifestPaper]);
 
