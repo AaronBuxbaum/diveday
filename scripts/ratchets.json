@@ -417,7 +417,6 @@
     "src/lib/certifications/certification-levels.test.ts": 1,
     "src/lib/money/payments/stripe-api-version.test.ts": 1,
     "src/lib/money/payments/stripe-keys.server-only.test.ts": 2,
-    "src/lib/people/forgiving-fields.never-list.test.ts": 1,
     "src/lib/people/forgiving-fields.test.ts": 1,
     "src/lib/platform/boat-palette.test.ts": 1,
     "src/lib/platform/night-palette.test.ts": 1,

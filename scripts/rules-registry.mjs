@@ -167,6 +167,7 @@ export const RULE_FILES = {
     "stripeWordWriter",
     "stripeDoor",
     "cronGate",
+    "forgivingNeverList",
     "unknownCast",
     "architecture",
     "assist-prompts",

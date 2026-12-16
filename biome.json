@@ -921,6 +921,10 @@
       "plugins": ["./scripts/lint-rules/bookingLinkDoor.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/forgivingNeverList.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

@@ -1,0 +1,12 @@
+language js
+
+JsxAttribute() as $field where {
+  $field <: r"(?s)(?:[\w:-]*[-:])?name\s*=\s*(?:\{\s*)?[\"'`](?:(?:cardNumber|certificationNumber|certificationLevel|certificationAgency|agency|level|headCount|seats|capacity|tankPressure|o2Percent|nitroxMix|maxDepth|maximumDepth|emergencyContactName|emergencyContactPhone)|(?i:medical|questionnaire)[^\"'`]*)[\"'`]\s*\}?",
+  $field <: within or {
+    JsxOpeningElement(),
+    JsxSelfClosingElement()
+  } as $input where {
+    $input <: r"(?s)<\s*ForgivingInput\b.*"
+  },
+  register_diagnostic(span=$field, message="forgivingNeverList: a ForgivingInput is never wired to a safety field (ADR 20260906-before-you-ask, decision 3): a certification card number, level or agency, a head or seat count, a capacity, a tank pressure, a nitrox mix, a depth, a medical or questionnaire answer, or the emergency contact's name or phone is typed exactly and validated on save, because a helpful guess there is a wrong number on a safety document. Use a plain input for this field. The list is NEVER_FORGIVING_FIELD_NAMES in src/lib/people/forgiving-fields.ts; change it there and here together.", severity="error")
+}

@@ -33,13 +33,13 @@ export type TypedReading<T extends string = string> = {
 };
 
 /**
- * Field names that may never be wired to a forgiving reader. Held by
- * `forgiving-fields.never-list.test.ts`, which scans every `<ForgivingInput`
- * in the tree and fails on a `name` from this list. The list is by *name*
+ * Field names that may never be wired to a forgiving reader. Held by the
+ * Biome rule `forgivingNeverList`, which reads every `<ForgivingInput`
+ * in src and refuses a `name` from this list. The list is by *name*
  * rather than by kind because the kinds are harmless (a phone, a time) and the
  * danger is entirely in which fact the value lands on.
  */
-const NEVER_FORGIVING_FIELD_NAMES = [
+export const NEVER_FORGIVING_FIELD_NAMES = [
   "cardNumber",
   "certificationNumber",
   "certificationLevel",
@@ -66,12 +66,12 @@ const NEVER_FORGIVING_FIELD_NAMES = [
   "emergencyContactPhone",
 ] as const;
 
-const NEVER_FORGIVING_PREFIXES = ["medical", "questionnaire"] as const;
+export const NEVER_FORGIVING_PREFIXES = ["medical", "questionnaire"] as const;
 
 /**
  * Whether a form field name is on the never-list (exact, or a medical prefix).
- * Read by the never-list guard (`forgiving-fields.never-list.test.ts`), which
- * walks every `<ForgivingInput` in the tree: the export is the guard's rule.
+ * The never-list's own predicate; the Biome rule `forgivingNeverList`
+ * spells the same list, and its test checks the two agree.
  */
 export function isNeverForgivingFieldName(name: string): boolean {
   if ((NEVER_FORGIVING_FIELD_NAMES as readonly string[]).includes(name)) return true;
