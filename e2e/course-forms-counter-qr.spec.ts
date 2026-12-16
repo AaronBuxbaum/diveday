@@ -33,7 +33,7 @@ test("a student scans and signs on their phone after the counter closes the code
     await expect(
       phone.getByRole("heading", { level: 1, name: "Course forms signed" }),
     ).toBeVisible();
-    await page.clock.fastForward(61_000);
+    await page.clock.fastForward(301_000);
     await expect(row.locator("[data-course-forms-owed]")).toHaveCount(0);
     await expect(row.getByText(/waiver not signed/i)).toBeVisible();
     // The forms-only capability does not expose the student's Ready page.
