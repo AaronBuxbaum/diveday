@@ -37,7 +37,7 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
  * **Every lookup from a presented token goes through
  * `parseVerifiedCapabilityToken` first** and then requires the row's
  * `purpose` and `key_version` to match (`rowMatchingToken`). A real id under a
- * wrong tag is refused before any query. `booking-capability-door.test.ts`
+ * wrong tag is refused before any query. The Biome rule `bookingLinkDoor`
  * refuses an `eq(bookingCapabilities.id, …)` anywhere else.
  */
 

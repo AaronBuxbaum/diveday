@@ -396,7 +396,6 @@
     "src/db/export/registry.test.ts": 1,
     "src/db/money/rehearsal-coverage.test.ts": 1,
     "src/db/people/erasure-registry.test.ts": 1,
-    "src/db/platform/booking-capability-door.test.ts": 3,
     "src/db/platform/cross-shop.sweep.test.ts": 1,
     "src/db/platform/import-cycles.test.ts": 1,
     "src/db/platform/lock-bounds.test.ts": 1,

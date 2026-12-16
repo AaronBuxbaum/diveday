@@ -1,0 +1,60 @@
+language js
+
+or {
+  JsStaticMemberExpression() as $use where {
+    $use <: r"(?s)(?:.*\.)?bookingCapabilities\.id",
+    not $use <: within JsPropertyObjectMember() as $projection where {
+      $projection <: r"(?s)[\w$]+\s*:\s*(?:schema\.)?bookingCapabilities\.id"
+    },
+    not $use <: within JsCallExpression() as $sort where {
+      $sort <: r"(?s)(?:.*\.)?orderBy\(\s*(?:schema\.)?bookingCapabilities\.id\s*\)"
+    },
+    register_diagnostic(span=$use, message="bookingLinkDoor: a booking link reaches its row only through src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens). A link carries its row's id in the clear, so a filter on bookingCapabilities.id outside that door makes any id a key. Outside it the id is read only as a projection ({ id: bookingCapabilities.id }) or a sort key (orderBy(bookingCapabilities.id)); call the door's lookup instead.", severity="error")
+  },
+  JsComputedMemberExpression(object=$table) as $use where {
+    $table <: r"(?:.*\.)?bookingCapabilities",
+    register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities table is not indexed by name outside src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens); an indexed column is a filter the door never sees. Call the door's lookup instead.", severity="error")
+  },
+  JsCallExpression(callee=$callee, arguments=$args) as $use where {
+    $callee <: r"(?:.*\.)?(?:alias|getTableColumns)",
+    $args <: r"(?s)\(\s*(?:schema\.)?bookingCapabilities\b.*",
+    register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities table is not aliased or taken apart into columns outside src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens); a copy of the table is a filter on its id the door never sees. Call the door's lookup instead.", severity="error")
+  },
+  or {
+    JsVariableDeclarator(),
+    JsAssignmentExpression()
+  } as $use where {
+    $use <: r"(?s).*\}\s*=\s*(?:schema\.)?bookingCapabilities\b.*",
+    register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities table is not destructured outside src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens); a loose id column is a filter the door never sees. Call the door's lookup instead.", severity="error")
+  },
+  or {
+    JsInitializerClause(),
+    JsAssignmentExpression(),
+    JsBinaryExpression(),
+    JsPropertyObjectMember(),
+    JsConditionalExpression()
+  } as $use where {
+    $use <: r"(?s).*[=:]\s*(?:schema\.)?bookingCapabilities",
+    $filename <: not r"(?s)(?:.*/)?src/features/records/retention/store\.ts",
+    register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities table is not re-bound to another name outside src/db/bookings/booking-capabilities.ts (ADR 20261104-derived-booking-link-tokens); a second name for the table is a filter on its id the door never sees. Call the door's lookup instead; the retention prune in src/features/records/retention/store.ts is the one file that hands the table to generic machinery.", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateChunkElement(),
+    JsxText(),
+    JsxString(),
+    JsRegexLiteralExpression(),
+    JsReferenceIdentifier(),
+    JsIdentifierBinding(),
+    JsName(),
+    TsStringLiteralType(),
+    TsIdentifierBinding()
+  } as $use where {
+    $use <: r"(?s).*\bbooking_capabilities\b.*",
+    not $use <: r"(?s)[\"']booking_capabilities(?:_\w+)?[\"']",
+    not $use <: within JsTemplateExpression() as $whole where {
+      $whole <: r"`booking_capabilities(?:_\w+)?`"
+    },
+    register_diagnostic(span=$use, message="bookingLinkDoor: the booking_capabilities SQL name appears outside src/db/bookings/booking-capabilities.ts only as a plain name (a whole string, or an object key), never in raw SQL (ADR 20261104-derived-booking-link-tokens). Raw SQL on that table filters by id where the door never sees it; call the door's lookup instead.", severity="error")
+  }
+}

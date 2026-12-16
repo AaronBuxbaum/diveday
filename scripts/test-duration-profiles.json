@@ -3647,6 +3647,7 @@
         "scripts/lint-rules/tripActionGates.test.mjs": 2000,
         "scripts/lint-rules/safetySurfaceHand.test.mjs": 2000,
         "scripts/lint-rules/stripeDoor.test.mjs": 2000,
+        "scripts/lint-rules/bookingLinkDoor.test.mjs": 2000,
         "scripts/lint-rules/cronGate.test.mjs": 2000,
         "scripts/lint-rules/medicalAlertsHand.test.mjs": 2000,
         "scripts/lint-rules/seatsOnSale.test.mjs": 2000

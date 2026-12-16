@@ -147,6 +147,7 @@ export const RULE_FILES = {
     "timeLastOrder",
     "statedPick",
     "pagedOffset",
+    "bookingLinkDoor",
     "db-mocks",
     "migrations",
     "migration-graph",

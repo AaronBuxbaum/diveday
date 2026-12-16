@@ -164,6 +164,7 @@
   "scripts/label-map-source.test.mjs": 44,
   "scripts/lint-rules/adviceNeverGates.test.mjs": 1937,
   "scripts/lint-rules/badgeMark.test.mjs": 1573,
+  "scripts/lint-rules/bookingLinkDoor.test.mjs": 2500,
   "scripts/lint-rules/buddyTeamWrite.test.mjs": 2834,
   "scripts/lint-rules/capabilityNotFound.test.mjs": 1997,
   "scripts/lint-rules/cookieScope.test.mjs": 2585,

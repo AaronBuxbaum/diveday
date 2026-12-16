@@ -912,6 +912,16 @@
     },
     {
       "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/bookings/booking-capabilities.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/bookingLinkDoor.grit"]
+    },
+    {
+      "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",
         "!src/app/(token)/**/*.test.tsx"
