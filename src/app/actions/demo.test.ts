@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { calledOffColumns } from "@/test/called-off";
@@ -20,11 +21,6 @@ const hoisted = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("next/headers", () =>
   nextHeadersStub({
     headers: {
@@ -47,24 +43,19 @@ vi.mock("@/features/accounts/session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/accounts/session")>();
   return { ...actual, requireStaffSession: hoisted.requireStaffSession };
 });
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { cookies } = await import("next/headers");
-const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("@/features/demo/demo-seat");
-const { resetDemoAction, switchDemoRoleAction } = await import("./demo");
-const {
+import { cookies } from "next/headers";
+import { auth } from "@/db/accounts/auth";
+import {
   boardingObservations,
   bookings,
   peopleWithRemoved,
   personRoles,
   tripsWithDeleted,
   userAccounts,
-} = await import("@/db/schema");
+} from "@/db/schema";
+import { DEMO_SEAT_COOKIE, signDemoSeat } from "@/features/demo/demo-seat";
+import { resetDemoAction, switchDemoRoleAction } from "./demo";
 
 /** Where the action sent the caller, or the error it failed with instead. */
 async function landing(role: string, start?: string): Promise<string> {
@@ -86,9 +77,8 @@ function signedInAt(atShopId: string) {
 }
 
 beforeEach(async () => {
-  const { db, shop } = ctx;
+  const { shop } = ctx;
   shopId = shop.id;
-  vi.mocked(getDb).mockResolvedValue(db);
   hoisted.requireStaffSession.mockReset().mockResolvedValue({
     user: { shopId, shopSlug: "blue-mantis" },
   });

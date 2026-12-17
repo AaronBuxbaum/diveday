@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext, type seededTestDb } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
@@ -12,26 +13,16 @@ const ctx = fileScopedShopContext();
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("next/server", () => ({
   after: vi.fn((task: () => unknown) => {
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("@/db/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: { signInDiveDayCredentials: vi.fn(async () => ({})) },
   })),
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -41,12 +32,11 @@ vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/messages/notifications");
-const { onboardAction } = await import("./actions");
-const { recordSetupRequest } = await import("@/features/reports/funnel");
-const { issueSetupLink } = await import("@/features/shop-setup/setup-links");
+import { sendNotification } from "@/db/messages/notifications";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { issueSetupLink } from "@/features/shop-setup/setup-links";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { onboardAction } from "./actions";
 
 type TestDb = Awaited<ReturnType<typeof seededTestDb>>;
 
@@ -103,7 +93,6 @@ async function signUp(form = onboardForm()): Promise<string> {
  */
 async function useDb(): Promise<TestDb> {
   const db = ctx.db;
-  vi.mocked(getDb).mockResolvedValue(db);
   await mintLink(db);
   return db;
 }

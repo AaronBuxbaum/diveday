@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { describe, expect, it, vi } from "vitest";
 import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
@@ -21,42 +22,24 @@ import {
  * posts that offer, unchanged, to the one `undoAction`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { undoAction } = await import("./undo");
-const { deleteCertificationAction, deleteSpecialtyAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/card-actions"
-);
-const { deleteDiverNoteAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/note-actions"
-);
-const { deletePersonAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/record-actions"
-);
+import {
+  deleteCertificationAction,
+  deleteSpecialtyAction,
+} from "@/app/shop/[shopSlug]/divers/[personId]/card-actions";
+import { deleteDiverNoteAction } from "@/app/shop/[shopSlug]/divers/[personId]/note-actions";
+import { deletePersonAction } from "@/app/shop/[shopSlug]/divers/[personId]/record-actions";
+import { requireStaffSession } from "@/features/accounts/session";
+import { undoAction } from "./undo";
 
 const ctx = fileScopedShopContext();
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   signIn(shop, owner);

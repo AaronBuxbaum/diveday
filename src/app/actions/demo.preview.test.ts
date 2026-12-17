@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoRoleEmail } from "@/db/people/people";
 import {
@@ -35,11 +37,6 @@ const hoisted = vi.hoisted(() => ({
   cookies: {} as Record<string, string>,
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("next/headers", () => nextHeadersStub({ cookies: hoisted.cookies }));
 vi.mock("@/db/accounts/auth", () => ({
@@ -48,10 +45,6 @@ vi.mock("@/db/accounts/auth", () => ({
     api: { signInDiveDayCredentials: hoisted.signInDiveDayCredentials },
   })),
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -62,11 +55,10 @@ vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/messages/notifications");
-const { enterDemoAction, enterPreviewAction } = await import("./demo");
-const { announcePreviewActivity } = await import("./demo-instrumentation");
+import { sendNotification } from "@/db/messages/notifications";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { enterDemoAction, enterPreviewAction } from "./demo";
+import { announcePreviewActivity } from "./demo-instrumentation";
 
 const NOW = nowDate();
 const PROSPECT: PreviewInput = {
@@ -99,7 +91,6 @@ async function enter(id: unknown): Promise<string> {
 beforeEach(() => {
   for (const name of Object.keys(hoisted.cookies)) delete hoisted.cookies[name];
   vi.mocked(getDb).mockReset();
-  vi.mocked(getDb).mockImplementation(async () => ctx.db);
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   vi.mocked(sendNotification).mockReset();
   vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m1" });

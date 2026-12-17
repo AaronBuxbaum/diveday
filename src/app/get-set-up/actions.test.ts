@@ -1,4 +1,5 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
@@ -7,7 +8,6 @@ import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
@@ -18,21 +18,11 @@ const ctx = fileScopedShopContext();
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("next/server", () => ({
   after: vi.fn((task: () => unknown) => {
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
@@ -51,11 +41,10 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, notify: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { trackEvent } = await import("@/lib/platform/analytics");
-const { notify } = await import("@/lib/messages/notifications");
-const { submitSetupRequestAction } = await import("./actions");
+import { notify } from "@/lib/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { submitSetupRequestAction } from "./actions";
 
 let db: AppDb;
 
@@ -94,7 +83,6 @@ async function submit(form: FormData) {
 beforeEach(async () => {
   hoisted.afterTasks.length = 0;
   db = ctx.db;
-  vi.mocked(getDb).mockReset().mockResolvedValue(db);
   vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(trackEvent).mockClear();
   vi.mocked(notify).mockReset().mockResolvedValue({ status: "sent", providerMessageId: "m1" });

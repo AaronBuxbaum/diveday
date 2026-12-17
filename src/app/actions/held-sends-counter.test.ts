@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { describe, expect, it, vi } from "vitest";
 import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
@@ -8,19 +9,13 @@ import { heldRows, insertHeldRow } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
+import { requireStaffSession } from "@/features/accounts/session";
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 /**
  * **Undo and early release of a counter payment ask no step-up**.
@@ -29,7 +24,6 @@ const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends
  */
 async function heldPayment() {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)

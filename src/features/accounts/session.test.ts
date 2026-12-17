@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
@@ -26,17 +28,10 @@ vi.mock("next/navigation", () => ({
     throw new RedirectError(to);
   }),
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { headers } = await import("next/headers");
-const { isLiveShopStaff, requireShopSurface, requireStaffSession } = await import("./session");
+import { headers } from "next/headers";
+import { auth } from "@/db/accounts/auth";
+import { isLiveShopStaff, requireShopSurface, requireStaffSession } from "./session";
 
 const authMock = vi.mocked(auth);
 
@@ -49,7 +44,6 @@ const ctx = fileScopedShopContext();
 beforeEach(async () => {
   vi.clearAllMocks();
   context = ctx;
-  vi.mocked(getDb).mockResolvedValue(context.db);
 });
 
 function signIn(input: { shopId?: string; personId: string; roles?: Role[] }) {
