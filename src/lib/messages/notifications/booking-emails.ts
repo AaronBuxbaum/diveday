@@ -15,8 +15,6 @@ import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/train
 import { emailButton, emailPanel, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
-
 type BookingConfirmationEmailInput = {
   locale: DiverLocale;
   diverName: string;

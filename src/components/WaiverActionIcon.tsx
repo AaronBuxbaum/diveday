@@ -1,4 +1,3 @@
-// i18n-exempt-file: icon names are drawn artwork; labels arrive from callers.
 import {
   DiveDayIcon,
   type WaiverActionIconName,

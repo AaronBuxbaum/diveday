@@ -72,7 +72,6 @@ export type AddPanelBuilder = {
   price: BuilderPriceInput;
   copy: BuilderCopy;
   more: BuilderMoreOptions;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   onAdd: (formData: FormData) => void | Promise<void>;
 };
 

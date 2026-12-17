@@ -5,11 +5,6 @@ import { formatTime, formatWeekday } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for the owner's How it went email,
-// on the same footing as `./desk-emails.ts`: no React component picks words
-// for a sent message, so this resolves its own text through `diverTranslator`
-// in the recipient's locale. Every dynamic value is escaped for the html body.
-
 export type HowItWentEmailInput = {
   locale: DiverLocale;
   recipientName: string;

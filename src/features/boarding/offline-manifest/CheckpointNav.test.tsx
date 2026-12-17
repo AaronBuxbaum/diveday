@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// i18n-exempt-file: test; it reads the English bundle the device falls back to.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { boatSegmentClass } from "@/components/boat-segments";

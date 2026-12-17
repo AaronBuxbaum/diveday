@@ -4,7 +4,7 @@ import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /** Not a named individual's address. */
 export const SUPPORT_EMAIL = "support@dive.day";
 
-export const SWITCH_EMAIL = "switch@dive.day"; // i18n-exempt: a mailbox address
+export const SWITCH_EMAIL = "switch@dive.day";
 
 /** Every shop is opened by hand from this inbox (ADR 20260925-shops-are-set-up-by-hand). */
 export const ONBOARDING_EMAIL = "onboarding@dive.day";

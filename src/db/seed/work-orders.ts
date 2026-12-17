@@ -1,6 +1,3 @@
-// i18n-exempt-file: seeded bench tickets — what a customer said at the counter
-// and what a technician wrote on the card, the shop's own data, never app UI
-// copy.
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {

@@ -1,5 +1,3 @@
-// i18n-exempt-file: test fixture; the readiness text is a stand-in for the resolved copy
-
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,

@@ -1,4 +1,3 @@
-// i18n-exempt-file: every visible label arrives as an already-translated prop.
 "use client";
 
 import { createContext, type ReactNode, useActionState, useContext, useState } from "react";

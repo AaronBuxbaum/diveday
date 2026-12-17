@@ -48,9 +48,9 @@ Today, notifications, offline manifests, auth). What they do not say:
   loader that reads is a `src/db` function or a feature module: `pnpm check:architecture`.
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
   keys: `pnpm check:copy` (ADR 20260731-domain-layer-copy-leaks).
-  A renderer (the page, `src/lib/messages/notifications/**`, the file) is the only module that imports a
-  translator; the rest returns a `Copy` (`src/lib/platform/copy.ts`) it resolves: `pnpm check:architecture`
-  ratchets the files still importing one (issue #2772).
+  A renderer (the page, `src/lib/messages/notifications/**`, the export file, the palette answer) is the
+  only `src/lib` or `src/db` module that value-imports `src/i18n` (`settings` aside); the rest returns a
+  `Copy` (`src/lib/platform/copy.ts`) it resolves: `pnpm check:architecture` refuses any other.
 - **Every formatter takes a required `timeZone`**; a value with no instant says `"UTC"`
   (`src/lib/time/calendar-date.ts`): Biome rule `timezone`. Every `Intl` formatter comes from
   `src/lib/time/intl-cache.ts`: Biome rule `intlCache`.

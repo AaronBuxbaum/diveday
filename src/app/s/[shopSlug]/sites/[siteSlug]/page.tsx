@@ -73,8 +73,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { shopSlug, siteSlug } = await params;
   const resolved = await resolveSite(shopSlug, siteSlug);
-  // i18n-exempt: `generateMetadata` resolves ahead of locale negotiation, the
-  // same reason a static `metadata.title` is exempt.
   if (!resolved) return { title: "Dive site — DiveDay" };
   const { shop, site } = resolved;
   const canonical = publicDiveSitePath(shop.slug, site.slug);

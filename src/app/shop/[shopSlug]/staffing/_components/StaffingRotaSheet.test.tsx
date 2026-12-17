@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// i18n-exempt-file: test; its words are the fixtures' English.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffWeek, type WeekGap } from "@/features/crew-and-boats/staffing-week/rules";

@@ -16,8 +16,6 @@ import {
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
-
 type WaitlistInviteEmailInput = {
   locale: DiverLocale;
   diverName: string;

@@ -21,9 +21,7 @@ import { divePackages } from "@/db/schema";
  */
 export async function seedPackages(db: DbExecutor, shopId: string): Promise<void> {
   await db.insert(divePackages).values([
-    // i18n-exempt: a shop names its own packages, like its packing list.
     { shopId, name: "Five-dive card", diveCount: 5, priceCents: 20_000, scope: "fun_dives" },
-    // i18n-exempt: the shop's own words, not DiveDay's.
     { shopId, name: "Ten-dive card", diveCount: 10, priceCents: 37_500, scope: "fun_dives" },
   ]);
 }

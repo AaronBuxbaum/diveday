@@ -1,7 +1,3 @@
-// i18n-exempt-file: shared text layout for the terminal email/SMS renderers
-// (src/features/messages/reminders.ts) — resolves its own
-// words via diverTranslator rather than handing back a code (docs ADR
-// 20260731-notification-locale).
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { depthText, temperatureText } from "@/i18n/unit-labels";

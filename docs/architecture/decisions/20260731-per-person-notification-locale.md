@@ -122,7 +122,7 @@ the pre-existing behaviour.
 
 - [20260731-notification-locale](20260731-notification-locale.md) is superseded by this record. Its
   localization work — the `Notification.locale` field, `diverTranslator` in `email.ts`, the
-  `REMINDER_ACTION` code list, `Intl.ListFormat`, the `// i18n-exempt-file` markers, the
+  `REMINDER_ACTION` code list, `Intl.ListFormat`, the
   English-only `new_account_alert` — all stands unchanged. Only its "the shop's locale is the only
   signal" premise is replaced.
 - A diver's language is now personal data on `people`, alongside their email, phone, and emergency

@@ -59,13 +59,9 @@ export type BuilderPriceInput = {
 };
 
 export type BuilderActions = {
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   add: (formData: FormData) => void | Promise<void>;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   move: (formData: FormData) => void | Promise<void>;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   duplicate: (formData: FormData) => void | Promise<void>;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   remove: (formData: FormData) => void | Promise<void>;
   /** The add panel's draft, kept and discarded (ADR 20260906-before-you-ask, decision 3). */
   draft: FormDraftActions;

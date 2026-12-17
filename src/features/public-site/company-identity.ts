@@ -10,16 +10,16 @@
  */
 
 /** The company that operates DiveDay. */
-export const COMPANY_LEGAL_NAME = "Pseudorandom LLC"; // i18n-exempt: a registered name
+export const COMPANY_LEGAL_NAME = "Pseudorandom LLC";
 
 /** Its address, on one line as a letter would carry it. */
-export const COMPANY_POSTAL_ADDRESS = "12851 Capital St, Suite 100, Oak Park, MI 48237"; // i18n-exempt: a postal address
+export const COMPANY_POSTAL_ADDRESS = "12851 Capital St, Suite 100, Oak Park, MI 48237";
 
 /** The founder, who signs `/about` and `/hello`. */
-export const FOUNDER_NAME = "Aaron Buxbaum"; // i18n-exempt: a person's name
+export const FOUNDER_NAME = "Aaron Buxbaum";
 
 /** Where `/about` and `/hello` let a reader write to the founder. */
-export const FOUNDER_EMAIL = "aaron@dive.day"; // i18n-exempt: a mailbox address
+export const FOUNDER_EMAIL = "aaron@dive.day";
 
 /** Governing law, confirmed by the owner. */
-export const COMPANY_GOVERNING_LAW = "Massachusetts"; // i18n-exempt: a jurisdiction name
+export const COMPANY_GOVERNING_LAW = "Massachusetts";

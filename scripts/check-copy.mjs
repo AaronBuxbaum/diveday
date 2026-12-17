@@ -28,6 +28,8 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *   key-registry modules in `proseFreeFiles` hold bundle keys and structure only, so any
  *   prose-shaped literal there fails.
  *
+ * Neither walk reads `src/content` (starter content a shop edits as its own words) or a test file.
+ *
  * A line marked `i18n-exempt: why` (on it or the line above) and a file marked
  * `i18n-exempt-file: why` are skipped; both need a reason, so an exemption is reviewable.
  * `--report [prefix]` prints what the scans see.
@@ -225,6 +227,12 @@ export function looksLikeCopy(raw) {
   return true;
 }
 
+/**
+ * A window whose `>` is an arrow's `=>`. No tag ends in `=`, so the text up to the next `<` is an
+ * arrow body (`(name) => asked[name]) ? (`), never a text node.
+ */
+const opensOnArrow = (source, index) => source[index - 1] === "=";
+
 /** Every hard-coded user-facing string in one file, as `{ line, text }`. */
 export function findCopy(source, { isTsx }) {
   const { text: stripped, lineAt } = prepareLinePreservingSource(source);
@@ -242,6 +250,7 @@ export function findCopy(source, { isTsx }) {
 
   if (isTsx) {
     for (const match of stripped.matchAll(textNodePattern)) {
+      if (opensOnArrow(stripped, match.index)) continue;
       if (looksLikeCopy(match[1])) record(match.index + 1, match[1]);
     }
     for (const match of stripped.matchAll(bracedStringPattern)) {

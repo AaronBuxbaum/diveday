@@ -198,7 +198,6 @@ const CUTOVER_SECTION: CutoverSection = {
 
 const eve: MigrationGuide = {
   slug: "eve",
-  // i18n-exempt: competitor product name, rendered as-is in every locale
   competitor: "EVE",
   cardSummary: "marketing.guides.eve.cardSummary",
 
@@ -257,7 +256,6 @@ const eve: MigrationGuide = {
 
 const diveshop360: MigrationGuide = {
   slug: "diveshop360",
-  // i18n-exempt: competitor product name, rendered as-is in every locale
   competitor: "DiveShop360",
   cardSummary: "marketing.guides.diveshop360.cardSummary",
 
@@ -317,7 +315,6 @@ const diveshop360: MigrationGuide = {
 
 const smartwaiver: MigrationGuide = {
   slug: "smartwaiver",
-  // i18n-exempt: competitor product name, rendered as-is in every locale
   competitor: "Smartwaiver",
   cardSummary: "marketing.guides.smartwaiver.cardSummary",
 
@@ -378,7 +375,6 @@ const smartwaiver: MigrationGuide = {
 
 const fareharbor: MigrationGuide = {
   slug: "fareharbor",
-  // i18n-exempt: competitor product name, rendered as-is in every locale
   competitor: "FareHarbor",
   cardSummary: "marketing.guides.fareharbor.cardSummary",
 
@@ -415,7 +411,6 @@ const fareharbor: MigrationGuide = {
       }),
     ),
     sitesNote: "marketing.guides.fareharbor.website.sitesNote",
-    // i18n-exempt: currency figure — FareHarbor's hosted-website rate as third parties report it (the Bókun source below), never restated in a bundle
     offer: {
       heading: "marketing.guides.fareharbor.website.offerHeading",
       body: "marketing.guides.fareharbor.website.offerBody",
@@ -511,7 +506,6 @@ const fareharbor: MigrationGuide = {
 
 const rezdy: MigrationGuide = {
   slug: "rezdy",
-  // i18n-exempt: competitor product name, rendered as-is in every locale
   competitor: "Rezdy",
   cardSummary: "marketing.guides.rezdy.cardSummary",
 

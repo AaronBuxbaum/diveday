@@ -41,7 +41,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   reads says "team"). A team is two or more, a member is a booking **or** a crew person, and
   every act appends to `buddy_team_events` — informs, never gates (ADR 20260804-buddy-teams).
 - **Starting content a shop copies and then owns**: `src/content/dive-site-templates.ts` and
-  `src/content/course-templates.ts`, both `i18n-exempt-file` — picking one **copies** its words onto the
+  `src/content/course-templates.ts`, outside the copy scan (`src/content` is not one of `check-copy.mjs`'s roots) — picking one **copies** its words onto the
   shop's row, and nothing is read back at render, so a later correction never rewrites what a shop
   published. The **opposite** contract is `src/lib/sites/marine-life-catalog.ts`: 148 species as slug +
   Latin binomial + category code and no prose; DiveDay writes the words once in every language

@@ -1,11 +1,5 @@
 import { staffTranslator } from "@/i18n/staff-messages";
 
-// i18n-exempt-file: the terminal renderer for the pushes a staff device shows
-// (the manifest changed, a stale roll call, a missing diver), on the same
-// footing as `./desk-notes.ts`: the service worker shows these words as they
-// arrive, so they are resolved here, per device, in its owner's locale.
-// `src/db/messages/push-subscriptions.ts` and the alert passes decide who is pushed.
-
 export type StaffPushWords = { title: string; body: string };
 
 /** "The manifest changed": the saved copy refreshes, and these words show when no page is open. */

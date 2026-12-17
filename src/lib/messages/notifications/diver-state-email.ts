@@ -1,5 +1,3 @@
-// i18n-exempt-file: a terminal renderer for outbound email, like ./email.ts: it
-// resolves its words through diverTranslator against the recipient's locale.
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { escapeHtml } from "@/lib/platform/html";

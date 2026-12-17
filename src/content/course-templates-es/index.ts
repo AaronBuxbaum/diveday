@@ -1,5 +1,3 @@
-// i18n-exempt-file: Spanish starter course content, the twin of course-templates.ts, not app UI copy.
-
 import { COPY_ES_A1 } from "./part-a1";
 import { COPY_ES_A2 } from "./part-a2";
 import { COPY_ES_A3 } from "./part-a3";

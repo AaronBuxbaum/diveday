@@ -59,7 +59,6 @@ export function MedicalClearanceControl({
   today,
   diverFormRecordId = null,
 }: {
-  // i18n-exempt: type annotation, not copy.
   action: (formData: FormData) => void | Promise<void>;
   copy: MedicalClearanceCopy;
   /**

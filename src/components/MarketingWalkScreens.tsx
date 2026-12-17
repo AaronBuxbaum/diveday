@@ -28,7 +28,6 @@ export function CardCheckFallback({
   const certified = state === "certified";
   const lines = [
     { key: "opened", text: t("fallback.cardCheck.extOpened"), delay: 0 },
-    // i18n-exempt: sample diver name and card number used only in marketing mockups
     {
       key: "found",
       text: t("fallback.cardCheck.extFound", { name: "Priya Sharma", number: "3481926" }),
@@ -46,7 +45,6 @@ export function CardCheckFallback({
           {/* i18n-exempt: sample certification used only in marketing mockups */}
           <p className="text-sm font-semibold">PADI Advanced Open Water</p>
           <p className="mt-1 text-xs text-muted tabular-nums">
-            {/* i18n-exempt: sample card number used only in marketing mockups */}
             {t("fallback.cardCheck.cardNumber", { number: "3481926" })}
           </p>
           {certified ? (

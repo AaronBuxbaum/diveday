@@ -1,4 +1,3 @@
-// i18n-exempt-file: llms.txt is a document a language model reads, English by convention like robots.txt, never rendered to a person on a surface
 import { AVAILABILITY_WINDOW_DAYS } from "@/features/bookings/availability";
 import { REQUIRABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import {

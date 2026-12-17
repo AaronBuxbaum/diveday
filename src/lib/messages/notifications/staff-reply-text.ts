@@ -2,11 +2,6 @@ import { diverTranslator } from "@/i18n/messages";
 import type { WhatsAppReopenMessage } from "@/lib/messages/inbox";
 import { formatMoneyCents } from "@/lib/time/format";
 
-// i18n-exempt-file: the terminal renderer for the words DiveDay itself puts on
-// a staff reply (its emailed subject, and the fixed sentences that reopen a
-// WhatsApp conversation), on the same footing as `./desk-notes.ts`: resolved
-// here in the diver's language. The staffer's own reply is never a template.
-
 const REOPEN_MESSAGE_KEY = {
   answer_ready: "notifications.whatsappReopen.answerReady",
   question: "notifications.whatsappReopen.question",

@@ -276,28 +276,22 @@ export function GearRegisterFallback({ locale }: { locale: DiverLocale }) {
     chip(t("fallback.gearRegister.mask"), 3),
     chip(t("fallback.gearRegister.fins"), 3),
     chip(t("fallback.gearRegister.diveComputer"), 2),
-    // i18n-exempt: a camera brand, the same word in every language
     chip("GoPro", 1),
     chip(t("fallback.gearRegister.tank"), 8),
     t("fallback.gearRegister.serviceDue", { count: 2 }),
   ];
   const units = [
     {
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       tag: "BCD #3",
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       descriptor: "Cressi Start · M",
       fact: (
         <span className="text-sm text-muted">
-          {/* i18n-exempt: sample diver name used only in marketing mockups */}
           {t("fallback.gearRegister.reservedFor", { name: "Tom Okafor" })}
         </span>
       ),
     },
     {
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       tag: "Reg #4",
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       descriptor: "ScubaPro MK11/C370",
       fact: (
         <span className="text-sm font-medium text-warning-strong">
@@ -306,14 +300,11 @@ export function GearRegisterFallback({ locale }: { locale: DiverLocale }) {
       ),
     },
     {
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       tag: "3mm #2",
-      // i18n-exempt: the sample shop's own unit tag and model, used only in marketing mockups
       descriptor: "Bare Reactive 3mm · M",
       fact: null,
     },
     {
-      // i18n-exempt: the sample shop's own unit tag, used only in marketing mockups
       tag: "AL80-03",
       descriptor: t("fallback.gearRegister.sizeOnly", { size: "AL80" }),
       fact: <span className="text-sm text-muted">{t("fallback.gearRegister.visualDue")}</span>,
@@ -393,7 +384,6 @@ export function CoursePageFallback({ locale }: { locale: DiverLocale }) {
           <div className="overflow-hidden rounded-inset border border-border bg-surface">
             <div className="p-4">
               <p className={EYEBROW_CLASS}>
-                {/* i18n-exempt: a training agency's name, the same in every language */}
                 {t("fallback.coursePage.eyebrow", { agency: "PADI" })}
               </p>
               {/* i18n-exempt: sample course name used only in marketing mockups */}
@@ -481,7 +471,6 @@ export function OrdersLedgerFallback({
   const waiting = state === "waiting";
   const allRows = [
     {
-      // i18n-exempt: sample diver name used only in marketing mockups
       diver: "Priya Sharma",
       detail: t("fallback.tripName"),
       status: null,
@@ -489,21 +478,18 @@ export function OrdersLedgerFallback({
       arrives: true,
     },
     {
-      // i18n-exempt: sample diver name used only in marketing mockups
       diver: "Tom Okafor",
       detail: t("fallback.ordersLedger.wreckTrip"),
       status: { word: t("fallback.ordersLedger.open"), tone: "primary" as const },
       amount: t("fallback.ordersLedger.amountWreck"),
     },
     {
-      // i18n-exempt: sample diver name used only in marketing mockups
       diver: "Keiko Tanaka",
       detail: t("fallback.ordersLedger.counterSale"),
       status: { word: t("fallback.ordersLedger.partlyRefunded"), tone: "warning" as const },
       amount: t("fallback.ordersLedger.amountCounter"),
     },
     {
-      // i18n-exempt: sample diver name used only in marketing mockups
       diver: "Diego Alvarez",
       detail: t("fallback.tripName"),
       status: { word: t("fallback.ordersLedger.refunded"), tone: "warning" as const },

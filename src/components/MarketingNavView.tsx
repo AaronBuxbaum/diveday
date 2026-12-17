@@ -36,7 +36,6 @@ export function MarketingNavView({
   locale: DiverLocale;
   /** Static navigation placeholder: the menu must wait for the resolved header. */
   pending?: boolean;
-  // i18n-exempt: type annotation, not copy.
   demoAction: (formData: FormData) => void | Promise<void>;
 }) {
   const t = diverTranslator(locale);

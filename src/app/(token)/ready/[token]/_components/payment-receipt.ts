@@ -21,7 +21,6 @@ import { tripCreditReceipt } from "@/features/money/trip-credit";
  * Stripe call for an abandoned session that is never going to change.
  */
 export async function resolvePaymentReceipt(
-  // i18n-exempt: multi-line type annotation, not copy — the scanner misreads the signature as a string.
   db: Awaited<ReturnType<typeof getDb>>,
   shopId: string,
   bookingId: string,

@@ -1,4 +1,3 @@
-// i18n-exempt-file: the facts a reply draft quotes are written for Claude, never shown on a page
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { personThread } from "@/db/messages/inbound-messages";

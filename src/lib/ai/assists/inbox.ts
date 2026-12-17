@@ -1,4 +1,3 @@
-// i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import type { CallTranscript } from "@/lib/ai/claude/transcript";
