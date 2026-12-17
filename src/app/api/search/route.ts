@@ -20,8 +20,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 /**
  * The command palette's only data source. A GET so the browser can fire one per keystroke without
  * queuing behind Server Actions' per-client POST serialization (or behind an in-flight mutation
- * action) — see ADR-free audit task "Move command-palette search off Server Actions onto a GET
- * route".
+ * action).
  */
 export async function GET(request: Request) {
   const session = await auth();

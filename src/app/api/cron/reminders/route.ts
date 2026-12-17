@@ -98,9 +98,8 @@ export const GET = cronRoute({
     const notificationRetries = await runScan("notificationRetries", () =>
       drainNotificationRetries(db),
     );
-    // **Pre-trip reminders no longer run here.** They moved to their own hourly pass, a scan of
-    // `/api/cron/shop-tick`: a fixed daily UTC hour is 10am in Florida and 03:00 in Fiji, so a shop
-    // in the picker's Asia-Pacific group texted its divers in the middle of the night, every day.
+    // Pre-trip reminders are not here: they run hourly in `/api/cron/shop-tick`, because a fixed
+    // daily UTC hour is 10am in Florida and 03:00 in Fiji.
     const mediaDeletions = await runScan("mediaDeletions", () => retryPendingMediaDeletions(db));
     const privatePhotos = await runScan("privatePhotos", () => cleanupPrivatePersonPhotos(db));
     // The same bounded-retry shape one processor over: a Stripe customer delete that erasure could

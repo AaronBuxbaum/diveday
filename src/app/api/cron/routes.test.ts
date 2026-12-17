@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * **Every `/api/cron/*` route, by behaviour rather than by source text**. No secret, no header, a
  * wrong token: the answer is the gate's 503 or 401, and the database, Sentry, `fetch` and any
- * socket were never touched, neither while the module loaded nor while it answered. - **Admitted,
- * its monitor schedule is the one Vercel runs.**
+ * socket were never touched, neither while the module loaded nor while it answered. Admitted, its
+ * monitor schedule is the one Vercel runs.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {

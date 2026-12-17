@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mocked although the route no longer imports it — that is the point. A future edit that
+// Mocked although the route does not import it — that is the point. A future edit that
 // reintroduces a database read here would reintroduce the cost ADR
 // 20260919-health-check-does-not-wake-the-database removed, silently and with every test still
 // green.

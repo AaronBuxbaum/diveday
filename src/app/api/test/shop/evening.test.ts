@@ -239,10 +239,9 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **The crew half, which the first version of this fact missed entirely.** No seed in the
-   * repository writes a crew mark (`roll_call_events`, `subject_kind = 'crew'`), so a fact that
-   * took "the crew roster is whoever already has a result" found nobody and wrote nothing — while
-   * the demo's departures all have crew *assigned*.
+   * **The crew half.** No seed in the repository writes a crew mark (`roll_call_events`,
+   * `subject_kind = 'crew'`), so the crew roster is the crew *assigned*, never whoever already has
+   * a result.
    */
   it("counts the crew the boat was rostered, so the manifests agree with the home", async () => {
     const { db, shop } = await seededShopContext();

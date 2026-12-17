@@ -212,7 +212,7 @@ describe("GET /api/search", () => {
     expect(body).toEqual({ ...EMPTY_RESULTS, answer: null });
   });
 
-  /** The same window `/api/offline-manifests/identity` and `/upcoming` closed (78ba3c4). */
+  /** The same window `/api/offline-manifests/identity` and `/upcoming` close. */
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop } = await staffContext();

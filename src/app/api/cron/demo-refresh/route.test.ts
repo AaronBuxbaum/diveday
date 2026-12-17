@@ -172,7 +172,6 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
     );
   });
 
-  // The line used to carry `{}`, so a production failure said only that one happened.
   it("says what kind of failure it was, without quoting the error", async () => {
     const failure = Object.assign(new Error("relation divers does not exist"), {
       name: "DrizzleQueryError",
@@ -212,7 +211,6 @@ describe("the deployed schedule", () => {
   });
 
   it("runs before the demo shop's morning, so the boat it moves onto today sails by day", async () => {
-    // Issue #2440.
     const { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } = await import(
       "@/db/seed/clock"
     );

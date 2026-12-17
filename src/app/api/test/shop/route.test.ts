@@ -21,9 +21,8 @@ import { seededShopContext, unseededTestDb } from "@/test/db";
 import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
 
 /**
- * **The one test door**: a shop's state is a list of named facts. It ran on every call, whatever
- * flags the caller passed, so a spec that seeded `?facts=boatSafety` also lost that departure and a
- * capture's picture depended on which spec had seeded first.
+ * **The one test door**: a shop's state is a list of named facts, and a trouble state lands only on
+ * the caller who asked for it.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
