@@ -1,0 +1,8 @@
+language js
+
+or {
+  JsModuleSource() as $renderer where { $renderer <: r"[\"']next/og[\"']" },
+  `import($renderer)` where { $renderer <: r"[\"']next/og[\"']" }
+} as $import where {
+  register_diagnostic(span=$import, message="ogRootRenderer: a metadata image module in the root segment of src/app is attached to every page entry in the app, so its next/og import traces satori, a font and two wasm files into every route. Render DiveDay's card from a route handler (src/app/link-card/route.tsx) and name its URL in src/lib/public-site/site-metadata.ts.", severity="error")
+}

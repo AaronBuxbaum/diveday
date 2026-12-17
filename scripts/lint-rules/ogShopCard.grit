@@ -1,0 +1,31 @@
+language js
+
+pattern card_handler() {
+  r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*"
+}
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsxText(),
+    JsTemplateChunkElement(),
+    JsReferenceIdentifier(),
+    JsIdentifierBinding(),
+    JsName(),
+    JsLiteralMemberName()
+  } as $tagline where {
+    $tagline <: r"(?s).*OG_TAGLINE.*",
+    register_diagnostic(span=$tagline, message="ogShopCard: a shop's link-preview card is the shop's, so it never closes with DiveDay's tagline; credit DiveDay at the foot with ogCredit() from @/app/_og/card.", severity="error")
+  },
+  JsExport() as $card where {
+    $card <: card_handler(),
+    not $program <: contains `ogCredit()`,
+    register_diagnostic(span=$card, message="ogShopCard: a shop's link-preview card credits DiveDay at its foot with ogCredit() from @/app/_og/card, small, after the shop's own words.", severity="error")
+  },
+  JsExport() as $card where {
+    $card <: card_handler(),
+    $program <: r"(?s).*\{OG_WORDMARK\}.*\{OG_WORDMARK\}.*",
+    register_diagnostic(span=$card, message="ogShopCard: a shop's link-preview card draws DiveDay's lockup once at most, on the unknown-shop fallback that names no shop; a second {OG_WORDMARK} puts DiveDay's headline back on the shop's own card.", severity="error")
+  }
+}

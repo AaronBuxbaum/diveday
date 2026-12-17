@@ -126,3 +126,22 @@ Refuses, in `src/components/person/rows.tsx` only, a `new Intl.*` formatter, `ne
 ## bareUnderline
 
 Refuses a JSX `className` that is exactly `underline` (any quote, braces or not) in production `src` `.tsx` (tests excluded). A link inside a sentence that is only underlined looks the same under the pointer as at rest; `proseLinkClass` in `src/components/ui/button.ts` keeps the sentence's ink and repaints on hover. A class list that holds `underline` among others is left alone. Tests: `scripts/lint-rules/bareUnderline.test.mjs`.
+
+## ogCardChrome, ogShopCard, ogOwnCard, ogRootRenderer
+
+The link-preview cards render in someone else's chat window and nowhere else, so no page, screenshot or visual baseline shows a wrong one. A card is `src/app/**/opengraph-image.tsx`, `src/app/**/twitter-image.tsx` or `src/app/link-card/route.tsx`; the must-contain checks report on its handler export (`export default`, or `GET`).
+
+- `ogCardChrome` (every card): imports from `@/app/_og/card` and from `next/og`, calls `await allowSvgRasterization()` (ADR 20260804-og-svg-rasterizer), and names no `borderRadius`, no raw hex colour in a string, template or JSX text, and declares no `WORDMARK` or `CARD_STYLE` of its own. Comments are not read.
+- `ogShopCard` (cards under `src/app/s/`): never names `OG_TAGLINE`, calls `ogCredit()`, and holds `{OG_WORDMARK}` at most once (the unknown-shop fallback; this count reads the whole file text, comments included).
+- `ogOwnCard` (the other cards): renders `{OG_WORDMARK}` as a JSX child.
+- `ogRootRenderer` (`icon`, `apple-icon`, `opengraph-image`, `twitter-image` in the root of `src/app`, any of `.ts`, `.tsx`, `.js`, `.jsx`): no `next/og` import, static, re-export or dynamic. Next attaches a root metadata module to every page entry, so its renderer would be traced into every route; DiveDay's own card is the route handler `src/app/link-card/route.tsx`.
+
+`src/app/_og/card.test.tsx` keeps the mark's geometry and the list of the six cards. Tests: `scripts/lint-rules/ogCardChrome.test.mjs`, `ogShopCard.test.mjs`, `ogOwnCard.test.mjs` (with a real shop card linted under a covered name to show the `!src/app/s/**` exclusion is load-bearing), `ogRootRenderer.test.mjs`.
+
+## phoneJoinsWhole
+
+Refuses a call to `displayStoredPhone` anywhere inside an array literal or a computed member key in production `.ts`/`.tsx` under `src/app` and `src/components`. A list a number is joined into (a contact line, a check-in row, a name-match prompt) reads it with `displayStoredPhoneWhole` (`src/lib/people/forgiving-fields.ts`), whose no-break spaces keep the number on one line; with plain spaces a narrow column broke inside it. A number on its own, in an SMS body or a field's value keeps `displayStoredPhone`. Comments are not read. Tests: `scripts/lint-rules/phoneJoinsWhole.test.mjs`.
+
+## iconLeaf
+
+Scoped to `src/components/DiveDayIcon.tsx`. Refuses an import, re-export or dynamic `import()` whose path ends in `StaffDestinationIcon` or `staff-destinations`. `DiveDayIcon` draws the shared marks the language picker, the info hint and the diver pages use, so it is in every route's first load; the destination artwork and its record stay in `StaffDestinationIcon`. Tests: `scripts/lint-rules/iconLeaf.test.mjs`, which plants each import on the real file.

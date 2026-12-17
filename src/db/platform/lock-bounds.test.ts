@@ -1,14 +1,16 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { lockSeat, lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
+import { claimBookingRefund } from "@/db/money/refunds/cancellation";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { startTipCheckout } from "@/db/money/tips";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout } from "@/test/fakes";
 import * as bounds from "./lock-bounds";
 
 vi.mock("./lock-bounds", async (importOriginal) => {
@@ -22,7 +24,7 @@ async function lockTimeout(db: AppDb): Promise<string> {
   return (rows[0] as { lock_timeout: string }).lock_timeout;
 }
 
-async function seat(db: AppDb, shopId: string) {
+async function seat(db: AppDb, shopId: string, email?: string) {
   const startsAt = new Date(Date.UTC(2031, 5, 3, 13));
   const trip = await createTrip(db, {
     shopId,
@@ -33,7 +35,7 @@ async function seat(db: AppDb, shopId: string) {
   });
   if (!trip) throw new Error("trip not created");
   const party = await createBookingParty(db, [
-    { actor: "staff" as const, shopId, tripId: trip.id, fullName: "Bounded Diver" },
+    { actor: "staff" as const, shopId, tripId: trip.id, fullName: "Bounded Diver", email },
   ]);
   if (!party.ok) throw new Error(`seat refused: ${party.reason}`);
   return party.bookings[0].bookingId;
@@ -90,12 +92,45 @@ describe("boundLockWaits", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("is named in the tip and refund transactions that hold a seat across Stripe", () => {
-    // Both need a connected Stripe account to reach; the call is pinned by name.
-    for (const file of ["money/tips.ts", "money/refunds/cancellation.ts"]) {
-      const source = readFileSync(path.join(process.cwd(), "src/db", file), "utf8");
-      expect(source, file).toMatch(/await boundLockWaits\(tx\);/);
-    }
+  it("is applied by the tip transaction that holds a seat across Stripe", async () => {
+    await upsertShopStripeAccount(ctx.db, ctx.shop.id, "acct_bounded");
+    await setShopStripeAccountStatus(ctx.db, "acct_bounded", {
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      detailsSubmitted: true,
+    });
+    const bookingId = await seat(ctx.db, ctx.shop.id, "bounded-diver@example.com");
+    await ctx.db.execute(sql`set local lock_timeout = 0`);
+    spy.mockClear();
+    const outcome = await startTipCheckout(
+      ctx.db,
+      {
+        shopId: ctx.shop.id,
+        bookingId,
+        amountCents: 1000,
+        successUrl: "https://diveday.example/recap/tok?tip=paid",
+        cancelUrl: "https://diveday.example/recap/tok?tip=cancelled",
+        lineDescription: "Tip",
+      },
+      fakeCheckout(),
+    );
+    expect(outcome.ok).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(await lockTimeout(ctx.db)).toBe("5s");
+  });
+
+  it("is applied by the refund claim that holds a seat across Stripe", async () => {
+    const bookingId = await seat(ctx.db, ctx.shop.id);
+    await ctx.db.execute(sql`set local lock_timeout = 0`);
+    spy.mockClear();
+    const claim = await claimBookingRefund(
+      ctx.db,
+      { shopId: ctx.shop.id, bookingId },
+      async () => ({ proceed: false, outcome: "nothing" }),
+    );
+    expect(claim).toEqual({ status: "refused", outcome: "nothing" });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 });
 

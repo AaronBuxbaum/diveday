@@ -144,9 +144,9 @@ would shadow the per-shop, per-departure and recap cards.
 The three remaining `opengraph-image.tsx` cards — `/recap/[token]`,
 `/s/[shopSlug]`, `/s/[shopSlug]/trips/[id]` — stay convention files. Each
 reaches only its own subtree, which is the cost of the card that subtree
-renders. `src/app/_og/card.test.tsx` refuses a new metadata module in the root
-segment that imports `next/og`, and holds the moved card to the same shared
-chrome as the other three.
+renders. Biome rule `ogRootRenderer` refuses a metadata module in the root
+segment that imports `next/og`, and `ogCardChrome` holds the moved card to the
+same shared chrome as the other three.
 
 The cost this buys is drift: the mark is now bytes in the repository, so a
 change to `src/app/_brand/mark.tsx` or `_brand/colors.ts` does not reach the

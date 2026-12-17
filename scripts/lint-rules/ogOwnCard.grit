@@ -1,0 +1,11 @@
+language js
+
+pattern card_handler() {
+  r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*"
+}
+
+JsExport() as $card where {
+  $card <: card_handler(),
+  not $program <: contains JsxExpressionChild(expression=$mark) where { $mark <: `OG_WORDMARK` },
+  register_diagnostic(span=$card, message="ogOwnCard: a link-preview card DiveDay owns (outside /s/) wears DiveDay's lockup, {OG_WORDMARK} from @/app/_og/card: there, DiveDay is the subject.", severity="error")
+}

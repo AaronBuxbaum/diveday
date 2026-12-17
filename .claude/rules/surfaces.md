@@ -48,7 +48,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **Paging**: `src/components/Pager.tsx` + `offsetPage`; a count shares the row query's exact scope
   (held: pagedOffset).
 - **Link previews**: `allowSvgRasterization()` before every `ImageResponse`; no root metadata
-  module imports `next/og` (`src/app/_og/card.test.tsx`); every `openGraph` block spreads
+  module imports `next/og` (Biome rules `ogCardChrome`, `ogRootRenderer`); every `openGraph` block spreads
   `openGraphSite` (`pnpm check:repo`).
 - **A surface that does not exist yet**: [docs/design/design-artifacts.md](../../docs/design/design-artifacts.md) first.
 

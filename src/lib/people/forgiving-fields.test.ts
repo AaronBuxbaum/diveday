@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   displayStoredPhone,
@@ -195,25 +193,6 @@ describe("displayStoredPhoneWhole", () => {
   it("says nothing for a row with no number on file", () => {
     expect(displayStoredPhoneWhole(null)).toBe("");
     expect(displayStoredPhoneWhole("  ")).toBe("");
-  });
-
-  /**
-   * The diver sheet's subtitle was fixed on its own, and the check-in queue,
-   * the merge prompt and the three name-match prompts kept the same join with
-   * ordinary spaces. Any list a number is joined into takes the whole reading.
-   */
-  it("is what every surface that joins a number to other facts shows", () => {
-    const src = path.join(import.meta.dirname, "..", "..");
-    const files = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) return files(full);
-        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
-      });
-    const offenders = [...files(path.join(src, "app")), ...files(path.join(src, "components"))]
-      .filter((file) => /\[[^\]]*\bdisplayStoredPhone\(/.test(readFileSync(file, "utf8")))
-      .map((file) => path.relative(src, file));
-    expect(offenders).toEqual([]);
   });
 });
 
