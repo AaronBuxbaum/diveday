@@ -2,26 +2,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
-import { NotFound } from "@/test/harness";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { NotFound, redirectedTo } from "@/test/harness";
 import { GET } from "./route";
 
 /** **`/shop` is where the installed app opens** (`start_url` in src/app/manifest.ts). */
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 
-const STAFFER = { user: { personId: "person-1", shopId: "shop-1", shopSlug: "stale-slug" } };
+const signInStaffer = () =>
+  signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: "stale-slug" } });
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(requireStaffSession).mockReset();
   vi.mocked(getShopById).mockReset();
 });
 
 describe("GET /shop", () => {
   it("sends a staffer to their own shop, by the shop row's slug", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue(STAFFER as never);
+    signInStaffer();
     vi.mocked(getShopById).mockResolvedValue({ id: "shop-1", slug: "reef-life" } as never);
 
     const response = await GET();
@@ -37,7 +36,7 @@ describe("GET /shop", () => {
   });
 
   it("escapes the slug it builds the Location from", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue(STAFFER as never);
+    signInStaffer();
     vi.mocked(getShopById).mockResolvedValue({ id: "shop-1", slug: "a?b#c" } as never);
 
     const response = await GET();
@@ -46,15 +45,14 @@ describe("GET /shop", () => {
   });
 
   it("leaves anyone who is not live staff to the session gate's own refusal", async () => {
-    const refusal = new Error("NEXT_REDIRECT /sign-in");
-    vi.mocked(requireStaffSession).mockRejectedValue(refusal);
+    signOutAtFakeGate();
 
-    await expect(GET()).rejects.toBe(refusal);
+    expect(await redirectedTo(GET)).toBe("/sign-in");
     expect(getShopById).not.toHaveBeenCalled();
   });
 
   it("answers not found when the session's shop row is gone", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue(STAFFER as never);
+    signInStaffer();
     vi.mocked(getShopById).mockResolvedValue(undefined as never);
 
     await expect(GET()).rejects.toBeInstanceOf(NotFound);

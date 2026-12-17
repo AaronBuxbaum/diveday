@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
-import "@/test/harness";
+import { requestWith } from "@/test/harness";
 
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(),
-}));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(),
 }));
@@ -25,7 +22,6 @@ vi.mock("@/lib/money/payments/connect", () => ({
   stripeConnectCallbackUrl: vi.fn(() => "https://shop.example.com/api/stripe/connect/callback"),
 }));
 
-import { cookies } from "next/headers";
 import { canPerson } from "@/db/accounts/authz";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -42,10 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
   signInAtFakeGate("captain", { personId: "person_1", shop: { id: "shop_1", slug: "reef" } });
-  vi.mocked(cookies).mockResolvedValue({
-    get: vi.fn(() => ({ value: "nonce_1" })),
-    delete: vi.fn(),
-  } as never);
+  requestWith({ cookies: { stripe_connect_state: "nonce_1" } });
 });
 
 describe("stripe connect callback authorization", () => {

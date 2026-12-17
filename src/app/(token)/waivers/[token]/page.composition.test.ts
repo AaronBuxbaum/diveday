@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
-import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
@@ -11,6 +10,7 @@ import { completeWaiver as completeWaiverDirectly } from "@/db/waivers/waivers-c
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 import {
   claimedDevice,
   clearAnswers,
@@ -58,17 +58,7 @@ vi.mock("@/db/waivers/waiver-signing", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/waivers/waiver-signing")>();
   return { ...actual, getWaiverSignerOnFile: vi.fn(actual.getWaiverSignerOnFile) };
 });
-const cookieJar = new Map<string, string>();
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) => {
-      const value = cookieJar.get(name);
-      return value === undefined ? undefined : { name, value };
-    },
-    set: (name: string, value: string) => cookieJar.set(name, value),
-    delete: ({ name }: { name: string }) => cookieJar.delete(name),
-  })),
-}));
+let cookieJar: ReturnType<typeof requestWith>;
 
 import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
 import { completeWaiver, recordWaiverDraft } from "@/db/waivers/waivers";
@@ -76,8 +66,10 @@ import { default as ThreadWaiverPage } from "../../ready/[token]/waiver/page";
 import { completeWaiverAction, saveWaiverDraftAction } from "./actions";
 import { default as WaiverPage } from "./page";
 
+beforeEach(() => {
+  cookieJar = requestWith({});
+});
 afterEach(() => {
-  cookieJar.clear();
   vi.clearAllMocks();
 });
 

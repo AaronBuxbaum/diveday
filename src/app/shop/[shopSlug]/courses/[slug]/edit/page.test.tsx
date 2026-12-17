@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requireShopSurface } from "@/features/accounts/session";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
 import EditCoursePage from "./page";
 import "@/test/harness";
@@ -52,7 +52,6 @@ vi.mock("@/features/training/courses/store", () => ({
   getCourseTemplateUpdate: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,
@@ -109,12 +108,8 @@ beforeEach(() => {
 
 describe("EditCoursePage template update panel", () => {
   it("shows the diff and both explicit update choices", async () => {
-    // One mock where there were two: the page opens with requireShopSurface,
-    // which resolves the session, the db handle and the shop row together and
-    // 404s a slug that is not this session's shop.
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: { user: { shopId: COURSE.shopId, shopSlug: "blue-mantis", personId: "staff" } },
-      db: {},
+    signInAtFakeGate("owner", {
+      personId: "staff",
       shop: {
         coursesEnabled: true,
         id: COURSE.shopId,
@@ -123,7 +118,7 @@ describe("EditCoursePage template update panel", () => {
         currency: "usd",
         rentalItems: ["bcd"],
       },
-    } as never);
+    });
     vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
     vi.mocked(getCourseTemplateUpdate).mockResolvedValue({
       currentVersion: 1,
@@ -158,9 +153,8 @@ describe("EditCoursePage template update panel", () => {
  */
 describe("EditCoursePage sections", () => {
   async function renderEditor(query: { error?: string; field?: string } = {}) {
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: { user: { shopId: COURSE.shopId, shopSlug: "blue-mantis", personId: "staff" } },
-      db: {},
+    signInAtFakeGate("owner", {
+      personId: "staff",
       shop: {
         coursesEnabled: true,
         id: COURSE.shopId,
@@ -169,7 +163,7 @@ describe("EditCoursePage sections", () => {
         currency: "usd",
         rentalItems: ["bcd"],
       },
-    } as never);
+    });
     vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
     vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
     return render(
@@ -243,9 +237,8 @@ describe("EditCoursePage sections", () => {
 /** **The nitrox box sits with the fields above it and its own hint under it**. */
 describe("EditCoursePage nitrox box", () => {
   it("keeps the section's field gap and carries its hint, wired to the box", async () => {
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: { user: { shopId: COURSE.shopId, shopSlug: "blue-mantis", personId: "staff" } },
-      db: {},
+    signInAtFakeGate("owner", {
+      personId: "staff",
       shop: {
         coursesEnabled: true,
         id: COURSE.shopId,
@@ -254,7 +247,7 @@ describe("EditCoursePage nitrox box", () => {
         currency: "usd",
         rentalItems: ["bcd"],
       },
-    } as never);
+    });
     vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
     vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
     render(

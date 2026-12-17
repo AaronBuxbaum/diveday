@@ -23,10 +23,6 @@ vi.mock("next/server", async (original) => ({
   after: vi.fn(),
   connection: vi.fn(async () => undefined),
 }));
-vi.mock("next/cache", async (original) => ({
-  ...(await original<typeof import("next/cache")>()),
-  cacheLife: vi.fn(),
-}));
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requireShopSurface } from "@/features/accounts/session";
+import { getDb } from "@/db/client";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import IncidentExportPage from "./page";
 import IncidentPrintPage from "./print/page";
@@ -19,7 +20,6 @@ vi.mock("@/features/safety/incident-export", () => ({
 }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: mayExport }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 // An async Server Component with its own read; the trail it prints is its own test's.
 vi.mock("./_components/CrewAwayWorkingLog", () => ({ CrewAwayWorkingLog: () => null }));
 
@@ -61,9 +61,9 @@ const DOC: IncidentExportDocument = {
 };
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { personId: "person-owner" } },
-    db: {},
+  vi.mocked(getDb).mockResolvedValue({} as never);
+  signInAtFakeGate("owner", {
+    personId: "person-owner",
     shop: {
       id: "shop-id",
       slug: "blue-mantis",
@@ -73,7 +73,7 @@ beforeEach(() => {
       brandColor: null,
       brandDisplayFont: null,
     },
-  } as never);
+  });
   mayExport.mockResolvedValue(true);
   exportRead.mockResolvedValue(DOC);
 });

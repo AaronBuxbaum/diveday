@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
@@ -31,9 +32,6 @@ vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
 }));
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
-}));
-vi.mock("@/features/accounts/session", () => ({
-  isLiveShopStaff: vi.fn(async () => false),
 }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: async () => ({
@@ -371,8 +369,7 @@ describe("public course structured data", () => {
   });
 
   it("emits no graph for a hidden course in staff preview", async () => {
-    const { isLiveShopStaff } = await import("@/features/accounts/session");
-    vi.mocked(isLiveShopStaff).mockResolvedValueOnce(true);
+    signInAtFakeGate("captain", { shop: { id: "shop-1", slug: "blue-mantis" } });
     request.locale = "en-US";
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
