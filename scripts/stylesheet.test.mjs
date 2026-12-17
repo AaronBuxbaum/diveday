@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { baseLayerRules, declarations, topLevelBlocks, unlayeredRules } from "./stylesheet";
+import {
+  baseLayerRules,
+  declarations,
+  topLevelBlocks,
+  unlayeredRules,
+  withoutCssComments,
+} from "./stylesheet.mjs";
 
 describe("stylesheet parser helpers", () => {
   it("keeps quoted braces, comment markers and semicolons inside their CSS values", () => {
@@ -78,5 +84,15 @@ describe("stylesheet parser helpers", () => {
     `)[0];
 
     expect(declarations(block?.body ?? "")).toEqual({ "overflow-x": "auto" });
+  });
+
+  it("blanks comments to their line breaks, so each block keeps the line it starts on", () => {
+    const css = '/* one\n   two */\n.a { color: red; }\n.b { content: "/* kept */"; }\n';
+    const stripped = withoutCssComments(css);
+    expect(stripped).toBe('\n\n.a { color: red; }\n.b { content: "/* kept */"; }\n');
+    expect(topLevelBlocks(stripped).map(({ prelude, line }) => [prelude, line])).toEqual([
+      [".a", 3],
+      [".b", 4],
+    ]);
   });
 });

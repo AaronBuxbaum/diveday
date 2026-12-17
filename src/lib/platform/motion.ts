@@ -4,7 +4,7 @@
  *
  * CSS owns motion; JavaScript uses these durations only to keep timers paired
  * with CSS animations through unmount. `globals.css` declares the same three
- * tokens, and `src/app/motion-tokens.test.ts` checks their parity. Timers name
+ * tokens, and `scripts/check-stylesheet.mjs` checks their parity. Timers name
  * a rung instead of repeating its number.
  *
  * The ladder is intentionally not read from computed CSS: it is unavailable

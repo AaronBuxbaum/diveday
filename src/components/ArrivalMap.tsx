@@ -19,7 +19,7 @@ export function ArrivalMap({
   const online = useOnline();
   if (!reachable || !online) return null;
   return (
-    <div className="relative isolate mb-5 aspect-[16/9] overflow-hidden rounded-inset bg-surface-sunken print:hidden">
+    <div className="relative isolate mb-5 aspect-[16/9] overflow-hidden rounded-inset bg-surface-sunken">
       <MapWheelHint hint={zoomHint}>
         <ArrivalMapCanvas title={title} center={center} />
       </MapWheelHint>

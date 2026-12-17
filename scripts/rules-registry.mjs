@@ -67,6 +67,9 @@ export const GUARDS = [
   ["import-cycles", "check-import-cycles.mjs"],
   ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
   ["search-expressions", "check-search-expressions.mjs"],
+  ["stylesheet", "check-stylesheet.mjs"],
+  ["focus-rings", "check-focus-rings.mjs"],
+  ["palette", "check-palette.mjs"],
 ];
 
 /**
@@ -116,6 +119,9 @@ export const RULE_FILES = {
     "timezone",
     "tokenNotFound",
     "styles",
+    "stylesheet",
+    "focus-rings",
+    "palette",
     "page-length",
     "effects",
     "form-controls",
@@ -160,6 +166,7 @@ export const RULE_FILES = {
     "search-expressions",
   ],
   domain: [
+    "importFreeLeaf",
     "adviceNeverGates",
     "clock",
     "cookieScope",

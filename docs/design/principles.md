@@ -219,7 +219,7 @@ stagger cannot survive it.
 decision 2). The tree held ten durations with one token among them, and every JS timer that had to
 outlast a keyframe was that keyframe's number copied into another file under a comment asking the
 next reader to keep the two in step. Three rungs now, declared in `@theme` and stated again in
-`src/lib/platform/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
+`src/lib/platform/motion.ts`, with `scripts/check-stylesheet.mjs` reading the stylesheet to prove they agree:
 
 | Rung | | What takes it |
 | --- | --- | --- |
@@ -560,7 +560,7 @@ Placeholders and empty date/time masks use full-strength `--muted`; editable ren
 use a sunken fill and muted ink instead of dimming the whole field. Do not describe these scoped
 measurements as WCAG conformance, in docs, a page, or a PR description.
 
-**What CI checks.** `src/lib/platform/text-contrast.test.ts` checks the token/fill matrix and empty-field
+**What CI checks.** `scripts/check-palette.mjs` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
 public/staff samples in both schemes. `pnpm check:styles` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.

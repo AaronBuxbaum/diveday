@@ -849,6 +849,10 @@
       "plugins": ["./scripts/lint-rules/typedCross.grit"]
     },
     {
+      "includes": ["src/lib/certifications/certification-levels.ts"],
+      "plugins": ["./scripts/lint-rules/importFreeLeaf.grit"]
+    },
+    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",

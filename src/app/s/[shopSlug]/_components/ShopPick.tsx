@@ -103,7 +103,7 @@ async function ShopPickCard({
     <SectionCard
       as="section"
       aria-label={eyebrow}
-      className={`print:hidden flex flex-col gap-4 md:flex-row md:items-center md:gap-8 ${className}`}
+      className={`flex flex-col gap-4 md:flex-row md:items-center md:gap-8 ${className}`}
     >
       <div className="min-w-0 flex-1">
         <p className={groupLabelClass("primary")}>{eyebrow}</p>

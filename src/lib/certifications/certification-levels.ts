@@ -9,7 +9,7 @@
  * `./course-limits.ts`.
  *
  * `readiness.ts` re-exports everything here, so no caller changes. **Keep this
- * file free of imports**: a guard in `src/lib/certifications/certification-levels.test.ts`
+ * file free of imports**: the lint rule `importFreeLeaf` (scripts/lint-rules/)
  * fails if it grows one, because this edge has been cut before
  * and grew back.
  */

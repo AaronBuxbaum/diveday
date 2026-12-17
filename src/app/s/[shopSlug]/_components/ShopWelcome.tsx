@@ -57,9 +57,7 @@ export function ShopWelcome({
   const line = shop.tagline?.trim() || shop.description?.trim() || null;
   // **The shop's notice**: one line it posts and takes down, above everything else.
   const notice = shop.noticeText?.trim() ? (
-    <p
-      className={`print:hidden rounded-panel border border-border bg-surface px-4 py-3 ${className}`}
-    >
+    <p className={`rounded-panel border border-border bg-surface px-4 py-3 ${className}`}>
       {shop.noticeText}
     </p>
   ) : null;
@@ -70,7 +68,7 @@ export function ShopWelcome({
   return (
     <>
       {notice}
-      <section aria-label={shop.name} className={`print:hidden ${className}`}>
+      <section aria-label={shop.name} className={className}>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:items-center sm:gap-8">
           {shop.brandHeroImageUrl ? (
             <div className="overflow-hidden rounded-panel border border-border bg-surface-sunken">

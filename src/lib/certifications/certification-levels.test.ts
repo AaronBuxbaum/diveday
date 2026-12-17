@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "@/lib/boarding/readiness";
 import {
@@ -8,26 +6,7 @@ import {
   type RequirableCertificationLevel,
 } from "./certification-levels";
 
-/**
- * **This module's job is to import nothing**. A single import
- * would pull `readiness.ts`, and the waiver and medical copy behind it, into
- * the first load of the public diver pages. It is a test because the edge has
- * been cut before and grew back (a `node:crypto` chain), and the
- * failure is bytes on a page rather than a broken feature.
- */
 describe("the certification ladder leaf", () => {
-  it("imports nothing at all", () => {
-    const source = readFileSync(
-      path.join(process.cwd(), "src/lib/certifications/certification-levels.ts"),
-      "utf8",
-    );
-    const imports = [...source.matchAll(/^\s*import[\s{*]/gm)];
-    expect(
-      imports.map((match) => match[0].trim()),
-      "src/lib/certifications/certification-levels.ts must import nothing — see its docblock and issue #718",
-    ).toEqual([]);
-  });
-
   it("is the same list `readiness.ts` hands its callers", () => {
     // The re-export is what keeps every existing caller unchanged, so a
     // divergence here would be a second, silently different ladder.
