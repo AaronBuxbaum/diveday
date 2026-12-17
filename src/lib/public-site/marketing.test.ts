@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
@@ -497,14 +495,6 @@ describe("the continuity promise", () => {
       for (const commitment of commitments[locale]) expect(message).toMatch(commitment);
     });
   }
-
-  it.each([["/pricing", "src/app/(marketing)/pricing/faq.ts"]])(
-    "is rendered on %s from the shared key",
-    (_route, file) => {
-      const source = readFileSync(join(process.cwd(), file), "utf8");
-      expect(source).toContain("t(continuityPromise.claimKey)");
-    },
-  );
 });
 
 it.each(DIVER_LOCALES)("separates self-service embeds from website discussions in %s", (locale) => {

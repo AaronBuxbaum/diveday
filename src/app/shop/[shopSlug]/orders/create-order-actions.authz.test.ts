@@ -42,8 +42,18 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
+  return { ...actual, createOrder: vi.fn(actual.createOrder) };
+});
+vi.mock("@/features/shop-setup/integrations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/shop-setup/integrations")>();
+  return { ...actual, dispatchIntegrationsAfterResponse: vi.fn() };
+});
 
 const { getDb } = await import("@/db/client");
+const { createOrder } = await import("@/db/money/orders");
+const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
 const { requireStaffSession } = await import("@/features/accounts/session");
 const { createOrderAction } = await import("./create-order-actions");
 
@@ -199,5 +209,26 @@ describe("raising an invoice", () => {
 
     expect(to).toBe(`/shop/${shop.slug}/orders?add=1&notice=tax-location-required`);
     expect(await orderCount(db, shop.id)).toBe(before);
+  });
+});
+
+describe("the integrations outbox after raising an invoice", () => {
+  it("is drained after an order is created, and not after a refused one", async () => {
+    const { db, shop, owner } = await context();
+    const customer = await seededCustomer(db, shop.id);
+    signIn(shop, owner);
+    vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
+
+    expect(await redirectedTo(() => createOrderAction(invoiceFor(customer)))).toBe(
+      `/shop/${shop.slug}/orders?add=1&notice=stripe-failed`,
+    );
+    expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
+
+    const orderId = "00000000-0000-4000-8000-0000000000c1";
+    vi.mocked(createOrder).mockResolvedValueOnce({ ok: true, order: { id: orderId } } as never);
+    expect(await redirectedTo(() => createOrderAction(invoiceFor(customer)))).toBe(
+      `/shop/${shop.slug}/orders/${orderId}`,
+    );
+    expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
   });
 });
