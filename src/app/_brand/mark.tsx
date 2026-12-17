@@ -1,26 +1,11 @@
 import { MARK_CORAL, MARK_FOAM, MARK_GROUND } from "./colors";
 
-/**
- * **The bubble-trail mark, at any size, for the bitmaps a browser asks for.**
- *
- * `ImageResponse` runs satori outside the themed component tree, so it cannot
- * read `globals.css`'s custom properties. The values come from `./colors`,
- * which is the one module allowed to hold them literally.
- *
- * Every value is a fraction of `size` rather than a pixel, because the same
- * mark now has to be a 32px favicon and a 512px launcher tile, and the original
- * hand-placed 32px coordinates do not survive being multiplied by sixteen —
- * they were tuned by eye at one size.
- */
+/** **The bubble-trail mark, at any size, for the bitmaps a browser asks for.** */
 
 export function BubbleMark({ size, maskable = false }: { size: number; maskable?: boolean }) {
-  // **Android's safe zone is the inner 80% of the diameter of a circle
-  // inscribed in the icon**, so a maskable icon has to assume everything
-  // outside that is cropped away by whatever shape the launcher uses. The mark
-  // is drawn into that inner square and the brand colour fills the rest, which
-  // is what turns a letterboxed white circle with a shrunken logo into a tile
-  // the launcher can cut any shape out of. `docs/design/brand.md` specifies the
-  // clear space the mark wants; this is that, expressed as the platform's rule.
+  // **Android's safe zone is the inner 80% of the diameter of a circle inscribed in the icon**, so
+  // a maskable icon has to assume everything outside that is cropped away by whatever shape the
+  // launcher uses.
   const inset = maskable ? size * 0.2 : 0;
   const artwork = size - inset * 2;
   const unit = artwork / 32;
@@ -33,8 +18,7 @@ export function BubbleMark({ size, maskable = false }: { size: number; maskable?
         display: "flex",
         position: "relative",
         background: MARK_GROUND,
-        // A maskable icon must bleed to the edge — the launcher supplies the
-        // corner. A favicon keeps the rounded square it has always had, scaled.
+        // A maskable icon must bleed to the edge — the launcher supplies the corner.
         borderRadius: maskable ? 0 : unit * 7,
       }}
     >

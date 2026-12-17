@@ -1,18 +1,4 @@
-/**
- * **The brand's literal hex values, for the four places a CSS token cannot
- * reach.**
- *
- * Everything DiveDay renders styles through semantic tokens (ADR-0004), and
- * this file is the exception the rule needs: a rasterized PNG and a `<meta>`
- * attribute are not stylesheets, so a custom property has nothing to resolve
- * against in either. `scripts/check-styles.mjs` names this exact path in
- * `exemptPaths`, the same arrangement `src/app/_og/card.tsx` already has.
- *
- * One module rather than a literal at each call site, because the mark was
- * already wrong on all four link-preview cards at once (FU-20260812) by exactly
- * that route. `src/app/globals.css` is the source these mirror, and
- * `src/components/Logo.tsx` is the live SVG that reads the tokens properly.
- */
+/** **The brand's literal hex values, for the four places a CSS token cannot reach.** */
 
 /** The mark's ground: flat `--primary`, light mode — Logbook draws no gradients. */
 export const MARK_GROUND = "#0b6e8a";
