@@ -20,10 +20,8 @@ import { crewSafetyValue } from "./crew-safety-value";
 import { safetyMonthTiles } from "./safety-month-tiles";
 
 /**
- * **The Safety report, read once** for the screen and for the sheet printed
- * from it: the month or year `?month=` / `?year=` names, the
- * figures, the month's tiles and the lists behind them. The screen draws them
- * with its stepper; the sheet draws the same values with no control on it.
+ * **The Safety report, read once** for the screen and for the sheet printed from it: the month or
+ * year `?month=` / `?year=` names, the figures, the month's tiles and the lists behind them.
  */
 export async function readSafetyReport({
   shopSlug,
@@ -145,14 +143,8 @@ export async function readSafetyReport({
       detail: crew.detail,
       detailTone: crew.attention ? "attention" : "quiet",
     },
-    // **A boat nobody is recorded driving is a figure, not a silence**
-    //: such a departure never reaches the crew check,
-    // so the tile beside it read "0 of 0" for the emptiest record.
-    // A month with no crew recorded anywhere is a shop that does not roster
-    // crew here, not a fleet that sailed unmanned: one quiet line and no
-    // figure, rather than every boat in attention (review F1). The year sums
-    // its months by that rule and says how many had none (dive-domain F1);
-    // the denominator is boats, as the figure is (N5).
+    // **A boat nobody is recorded driving is a figure, not a silence**: such a departure never
+    // reaches the crew check, so the tile beside it read "0 of 0" for the emptiest record.
     safety.noCrewOnRecord
       ? {
           key: "noCrew",

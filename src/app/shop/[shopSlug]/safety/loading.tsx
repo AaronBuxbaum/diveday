@@ -6,9 +6,8 @@ import { StaffSectionTabsSkeleton } from "../_components/StaffSectionTabs";
 import { figureCellClass } from "../reports/_components/MonthFigures";
 
 /**
- * The Safety page's skeleton, in the page's own order: the page's title, the
- * one-line intro, the month heading and its stepper (as Reports draws
- * it), the six figures, and the three list cards.
+ * The Safety page's skeleton, in the page's own order: the page's title, the one-line intro, the
+ * month heading and its stepper (as Reports draws it), the six figures, and the three list cards.
  */
 export default function SafetyReportLoading() {
   return (

@@ -51,10 +51,9 @@ export function safetyMonthTiles({
       value: String(safety.certOverrides),
       href: activityHref,
     },
-    // A month with no crew recorded on any departure is a shop that does not
-    // roster crew here: the record judged nothing, so it says so in one quiet
-    // line and points at where crew are rostered, never "0 of 0" over a list
-    // that is not drawn (layer 3 review F3; review F1 on the year).
+    // A month with no crew recorded on any departure is a shop that does not roster crew here: the
+    // record judged nothing, so it says so in one quiet line and points at where crew are rostered,
+    // never "0 of 0" over a list that is not drawn.
     !crew
       ? {
           key: "crew",

@@ -14,8 +14,7 @@ const SEVERITY_TONE = { minor: "neutral", moderate: "warning", serious: "danger"
 const ROW = "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2";
 
 /**
- * One list behind a figure, only when it has rows (visual review A05): an
- * empty card restated the tile's zero above it. The id is the tile's door.
+ * One list behind a figure, only when it has rows: an empty card restated the tile's zero above it.
  */
 function ListCard({
   id,
@@ -163,7 +162,6 @@ export function SafetyLists({
         ))}
       </ListCard>
 
-      {/* Each row opens the departure's crew. */}
       <ListCard
         paper={paper}
         id={SAFETY_LIST_IDS.noCrew}
