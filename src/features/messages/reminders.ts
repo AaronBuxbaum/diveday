@@ -63,28 +63,11 @@ export type ReminderRunSummary = {
   sent: number;
   /** Bookings with no cadence due this run. */
   skipped: number;
-  /**
-   * Reminders that *were* due and were not sent, because the shop's civil hours
-   * say so (`src/lib/messages/send-window.ts`). Counted apart from `skipped` because the
-   * two mean opposite things to whoever reads the log line: `skipped` is "there
-   * was nothing to send", `held` is "there was, and it is waiting for morning".
-   */
+  /** Due but waiting for the shop's civil hours; `skipped` means nothing was due. */
   held: number;
-  /**
-   * Reminders that were due on a seat staff have not yet matched to a diver
-   * (`identity_unconfirmed_at`). The address on the matched record may
-   * be somebody else's, so nothing goes until staff confirm who it is; no
-   * delivery row is written, so the cadence re-arms when they do.
-   */
+  /** Due on a seat staff have not matched to a diver; no row is written, so it re-arms. */
   identityHeld: number;
-  /**
-   * Reminders that were due, were sendable, and were not sent because the diver
-   * had nothing left undone (`reminderEarnsItsSend`). A third
-   * meaning again: `skipped` is "no cadence was due", `held` is "one was and it
-   * is waiting for the shop's morning", and this is "one was, and no message
-   * earned its send". Nothing is recorded for these — a falsified delivery row
-   * would stop the nudge re-arming when a fact changes later in the same week.
-   */
+  /** The diver had nothing left undone. No row is written, so the nudge can re-arm. */
   settled: number;
   /** Reminders whose tracked channel failed or was not configured. */
   failed: number;
@@ -97,17 +80,11 @@ type ReminderContent = {
 };
 
 export type SendDueRemindersOptions = {
-  /** Injectable clock; defaults to now. */
   now?: Date;
   emailProvider?: NotificationProvider;
   smsProvider?: SmsProvider;
-  /**
-   * Per-shop WhatsApp senders, keyed by shop id; defaults to whatever the
-   * scanned shops have connected. A shop present here gets the courtesy text on
-   * WhatsApp instead of SMS (docs ADR 20260802-whatsapp-cloud-api-per-shop).
-   */
+  /** Keyed by shop id; defaults to what the scanned shops have connected. */
   whatsAppProviders?: Map<string, CourtesyProvider>;
-  /** Origin for readiness links; defaults to the configured public app URL. */
   appOrigin?: string | null;
 };
 
@@ -121,7 +98,6 @@ function remindersWithIssuedLinks<T extends { row: { booking: { id: string } } }
   return sendable;
 }
 
-/** A pass that has scanned `scanned` bookings and sent nothing yet. */
 function emptyReminderSummary(scanned: number): ReminderRunSummary {
   return { scanned, sent: 0, skipped: 0, held: 0, identityHeld: 0, settled: 0, failed: 0 };
 }
@@ -205,29 +181,8 @@ async function reminderClockAndCorrections(db: AppDb, options: SendDueRemindersO
 }
 
 /**
- * Send every pre-trip reminder that has come due since the last run, across all
- * shops. Idempotent by construction: a booking's reminder is deduped by a
- * `notification_deliveries` row keyed on (booking, cadence kind), so re-running
- * only sends cadences not yet delivered (`src/lib/messages/reminders.ts`). Email is the
- * tracked channel when the diver has one; a phone-only diver is tracked from
- * the courtesy-text result instead. When email is the tracked channel, a
- * textable phone also gets a courtesy text on success — the reminder's dedup row
- * then suppresses both channels next run.
- *
- * That courtesy text goes out over the shop's own WhatsApp when it has connected
- * one, and over platform SMS otherwise — one message either way, never both
- * (`src/lib/messages/notifications/courtesy.ts`).
- *
- * **Due is not the same as worth sending**. Every due cadence is
- * put to `reminderEarnsItsSend` against the diver's own checklist: the 24-hour
- * dock reminder always passes, and the 7-day nudge is held back when the diver
- * has nothing left to do, counted as `settled`. That suppression writes no
- * delivery row, so it re-arms if a card lapses later in the same week.
- *
- * There is no timer in the app: a cron caller drives `now`
- * (docs ADR 20260721-scheduled-reminder-cadence). Fully degradable — with no
- * email or SMS provider configured every send records `not_configured` and the
- * staff notification dashboard surfaces it, exactly like every other channel.
+ * Idempotent: one `notification_deliveries` row per (booking, cadence kind)
+ * suppresses both channels next run (ADR 20260721-scheduled-reminder-cadence).
  */
 export async function sendDueReminders(
   db: AppDb,
@@ -236,11 +191,8 @@ export async function sendDueReminders(
   const { now, emailProvider } = await reminderClockAndCorrections(db, options);
   const smsProvider = options.smsProvider ?? smsProviderFromEnvironment();
   const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
-  // Whether a diver replying to this mail reaches DiveDay at all. The
-  // `Reply-To` is a routable per-shop address only when a receiving domain is
-  // configured (ADR 20260907-two-way-inbox decision 3); without one, replies
-  // go to the shop's front desk and a line offering `C` would be a promise the
-  // app cannot keep.
+  // Without a receiving domain, replies go to the shop's front desk, so a line
+  // offering `C` would be a promise the app cannot keep.
   const inboundEmailOn = Boolean(inboundEmailDomain());
   const horizon = new Date(now.getTime() + MAX_REMINDER_LEAD_HOURS * HOUR_MS);
 
@@ -250,10 +202,7 @@ export async function sendDueReminders(
       person: bookingRecipient(peopleWithRemoved),
       trip: tripsWithDeleted,
       shop: shops,
-      // A course session's learning materials (ADR
-      // 20261008-course-learning-materials); null on a fun dive. Joined on the
-      // shop as well as the id, so a course row can only ever be this trip's
-      // own shop's.
+      // Joined on the shop as well as the id, so it can only be this shop's course.
       courseMaterials: courses.learningMaterials,
     })
     .from(bookings)
@@ -266,8 +215,7 @@ export async function sendDueReminders(
     )
     .where(
       and(
-        // Only a seat the diver still holds: a released one (turned away at
-        // the desk) is not a "see you tomorrow" (layer 3 review, dde-1 F2).
+        // A released seat (turned away at the desk) is not a "see you tomorrow".
         seatHeld,
         isNull(peopleWithRemoved.anonymizedAt),
         and(eq(tripsWithDeleted.status, "scheduled"), notRehearsal(tripsWithDeleted)),
@@ -279,9 +227,6 @@ export async function sendDueReminders(
   const summary = emptyReminderSummary(rows.length);
   if (rows.length === 0) return summary;
 
-  // Resolved once for every shop in this scan rather than per booking — the
-  // cron sweeps all shops at once, so a per-booking lookup would be an N+1
-  // against a table that fits in a single query.
   const whatsAppProviders =
     options.whatsAppProviders ??
     (await whatsAppProvidersForShops(
@@ -289,7 +234,6 @@ export async function sendDueReminders(
       rows.map((row) => row.shop.id),
     ));
 
-  // Which reminder cadences have already landed for these bookings.
   const bookingIds = rows.map((r) => r.booking.id);
   const delivered = await db
     .select({ bookingId: notificationDeliveries.bookingId, kind: notificationDeliveries.kind })
@@ -329,23 +273,14 @@ export async function sendDueReminders(
       summary.skipped += 1;
       continue;
     }
-    // **A held seat waits for staff**. Until someone confirms the
-    // booker is the diver record the seat was matched to, the address on that
-    // record may be somebody else's, and a reminder would hand them this
-    // seat's link. The cadence re-arms the moment the hold clears, because no
-    // delivery row is written for it. Staff are told on the roster's held-seat
-    // row and Today's identity row ("Reminders wait…"), so the
-    // desk can confirm ahead of the day.
+    // A held seat's address may be somebody else's, and a reminder would hand
+    // them this seat's link. No row is written, so it re-arms when the hold clears.
     if (row.booking.identityUnconfirmedAt) {
       summary.identityHeld += 1;
       continue;
     }
-    // **Due is not the same as sendable.** A fixed 14:00 UTC batch reached
-    // Singapore at 22:00, Sydney at midnight and Fiji at 03:00 — every day, to
-    // every diver sailing tomorrow. Held, not dropped: this pass
-    // runs hourly and a cadence bucket is hours wide (the 24-hour reminder is
-    // due from T-24h right up to departure, and any 24-hour span contains a
-    // whole daytime window), so skipping the quiet passes cannot close it.
+    // Held, not dropped: a cadence bucket is hours wide, so an hourly pass
+    // inside the shop's hours still reaches it.
     if (!shopClock(row.shop, now).maySend(cadence.kind)) {
       summary.held += 1;
       continue;
@@ -353,10 +288,8 @@ export async function sendDueReminders(
     dueRows.push({ row, cadence });
   }
 
-  // One batched readiness pass per shop, the same call Today and check-in
-  // make — not a full-roster recompute per booking. The night before a full
-  // boat every seat on it comes due at once, and the per-booking detail read
-  // re-derives the whole trip's readiness (~a dozen queries) each time.
+  // One batched readiness pass per shop: the per-booking read re-derives the
+  // whole trip's readiness each time.
   const dueTripsByShop = new Map<string, Set<string>>();
   for (const { row } of dueRows) {
     const set = dueTripsByShop.get(row.shop.id) ?? new Set<string>();
@@ -375,11 +308,8 @@ export async function sendDueReminders(
     }),
   );
 
-  // A course's learning materials ride the week-out nudge to its students
-  // until marked done. A course student's diver is the one it is for: a
-  // snorkeler or a rider on the session is a passenger, sent neither the
-  // course's words nor its materials. The "done" read is one
-  // query per departure, not per student.
+  // A snorkeler or rider on a course session is a passenger, sent neither the
+  // course's words nor its materials.
   const materialsByBooking = new Map<string, ReturnType<typeof readLearningMaterials>>();
   const materialSeats = new Map<
     string,
@@ -426,34 +356,20 @@ export async function sendDueReminders(
     }),
   );
 
-  // First which reminders send, then every link they carry, then the sends.
   const sending: Array<(typeof dueRows)[number] & ReminderContent> = [];
   for (const {
     row,
     row: { booking, shop },
     cadence,
   } of dueRows) {
-    // The diver's own checklist, from their readiness page's engine, built
-    // first: the rhythm rule decides on it whether this sends.
     const evidence = readinessByBooking.get(booking.id);
     const checklist = evidence ? checklistFor(evidence, booking.participantType) : null;
-    // A course student's learning materials ride the week-out nudge until a
-    // staffer marks them done (ADR 20261008-course-learning-materials). They
-    // are a to-do of their own, so they also keep that nudge from being
-    // suppressed as settled; the night-before brief never repeats them.
-    // "Done" is the person's, across every departure of the course
-    // (`courseMaterialsDoneByPerson`), so a tick on the pool weekend quiets
-    // the open-water weekend's nudge too.
+    // A to-do of their own, so they keep the week-out nudge from settling.
+    // "Done" is the person's, across every departure of the course.
     const materialsDue = materialsByBooking.get(booking.id) ?? [];
 
-    // **Due, sendable, and still not worth sending.** The 7-day nudge carries
-    // the diver's to-do list and nothing else, so with nothing on it there is
-    // no message to send. Checked *before* the links are minted below, so a
-    // suppressed reminder does not mint a readiness token nobody will open, and
-    // before the no-reachable-channel branch, so a settled diver with no email
-    // and no phone is counted settled rather than failed. Nothing is written:
-    // the un-sent cadence is what re-arms the nudge if a card lapses later in
-    // the same week-wide bucket.
+    // Before minting links and before the no-channel branch, so a settled
+    // diver mints no token and is not counted failed.
     if (!seatEarnsItsSend(cadence.kind, checklist, materialsDue.length > 0, shop)) {
       summary.settled += 1;
       continue;
@@ -471,26 +387,16 @@ export async function sendDueReminders(
   } of sendable) {
     const student = Boolean(trip.courseId) && isDiver(booking.participantType);
     const lead = cadence.kind === "trip_reminder_7d" ? "week" : "day";
-    // No request to negotiate `Accept-Language` from at a cron fire: this reads
-    // what the diver's past requests recorded, else the shop's stored locale,
-    // as the calendar feed does (ADR 20260731-per-person-notification-locale).
-    // Email and SMS take this one value, so the channels never differ in language.
+    // ADR 20260731-per-person-notification-locale
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const readinessUrl = links.urlFor(booking.id);
     const phone = smsRecipient(person.phone);
-    // Where to go, on both leads and both channels.
     const meetingPoint = meetingPointForMessage(meetingPointOfRows(shop, trip));
 
-    // Name the diver's own outstanding items from that same checklist, so the
-    // reminder never diverges from the readiness engine — and so the rule above
-    // and the words below cannot be reading two different answers.
     const { outstanding, medicalReview } = checklist
       ? reminderReadiness(checklist)
       : { outstanding: [], medicalReview: false };
 
-    // The night-before (day) lead becomes the full brief: plain-language
-    // conditions from the crew, what to bring, who to text, and a softer voice
-    // for a first-timer. The 7-day nudge carries none of it.
     const isDay = cadence.kind === "trip_reminder_24h";
     const forecast = isDay
       ? reminderForecast(
@@ -501,16 +407,12 @@ export async function sendDueReminders(
             visibilityMeters: trip.visibilityMeters,
             surfaceConditions: trip.surfaceConditions,
           },
-          // Written in the shop's own units, so the brief agrees with the trip
-          // page the diver opens from it (src/lib/sites/temperature-units.ts,
-          // src/lib/sites/depth-units.ts). Storage stays Celsius and metres.
           { temperature: temperatureUnitFor(shop), depth: shop.depthUnit },
         )
       : null;
     const whoToText = isDay ? shop.contactPhone?.trim() || null : null;
 
-    // Both bodies travel together: `sendCourtesyMessage` picks one and may fall
-    // back to SMS after a failed WhatsApp send (ADR 20260909-reply-keywords).
+    // Both bodies: `sendCourtesyMessage` may fall back to SMS after WhatsApp fails.
     const { sms: smsBody, whatsApp: whatsAppBody } = reminderTexts(locale, {
       shopName: shop.name,
       tripTitle: trip.title,
@@ -553,8 +455,7 @@ export async function sendDueReminders(
           tripTitle: trip.title,
           startsAt: trip.startsAt,
           timezone: shop.timezone,
-          // What the sentence says is left: the checklist and
-          // unfinished course materials; the medical review has its own sentence. The thread lists them.
+          // The medical review has its own sentence.
           open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
           dockCallMinutes: shop.dockCallMinutes,
           ...(medicalReview ? { medicalReview: true } : {}),
@@ -579,7 +480,6 @@ export async function sendDueReminders(
         whatsAppBody,
       });
     } else {
-      // No reachable channel — record it so staff can see the gap.
       await recordNotificationDelivery(db, {
         shopId: shop.id,
         bookingId: booking.id,
