@@ -2,11 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiverRecordMenu } from "./DiverRecordMenu";
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => "/",
-}));
+import "@/test/client-navigation";
 
 afterEach(cleanup);
 

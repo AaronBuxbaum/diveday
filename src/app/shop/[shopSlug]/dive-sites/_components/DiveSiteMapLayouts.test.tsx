@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapPin } from "@/components/map/SiteMap";
 import { CatalogMapLayout } from "./CatalogMapLayout";
 import { SiteLibraryLayout } from "./SiteLibraryLayout";
+import "@/test/client-navigation";
 
 vi.mock("@/components/map/LazySiteMap", () => ({
   LazySiteMap: ({
@@ -72,8 +73,6 @@ function installScrollSpy() {
     restore,
   };
 }
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const FOLLOW = {
   followLabel: "Filter by map",
