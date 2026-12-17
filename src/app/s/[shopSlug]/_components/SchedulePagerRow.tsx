@@ -4,12 +4,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import type { schedulePagerHrefs } from "./schedule-view";
 import { WEEK_LEDGER_FOLLOWER_CLASS } from "./WeekLedger";
 
-/**
- * The public schedule's pager row: earlier, later, and back to the next
- * departures. The page decides whether it shows at all (never in the frame);
- * under the week's list it takes `WEEK_LEDGER_FOLLOWER_CLASS`, under an empty
- * state its own margin.
- */
+/** The public schedule's pager row: earlier, later, and back to the next departures. */
 export function SchedulePagerRow({
   pager,
   showsBackToNext,

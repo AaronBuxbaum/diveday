@@ -79,21 +79,11 @@ export function ScheduleFilters({
 }: {
   month: string | null;
   partySize?: number | null;
-  /**
-   * The lens the reader is looking through, or null. Carried as a hidden input
-   * below for the same reason `month` is: this is a GET form, so any parameter
-   * it does not carry is **erased** on submit — and one tap of "Has space"
-   * would otherwise hand back the whole board with the rail reset to "Every
-   * departure" and nothing saying why.
-   */
+  /** The lens the reader is looking through, or null. */
   lens: string | null;
   tripTypeFilter: string | null;
   hasSpaceFilter: boolean;
-  /**
-   * The level the reader has stated, or null for unsaid. A **stated
-   * preference**, never a gate: it dims and counts, and nothing downstream of it
-   * touches admission or readiness.
-   */
+  /** The level the reader has stated, or null for unsaid. */
   canDiveFilter: string | null;
   hideAboveFilter: boolean;
   copy: ScheduleFiltersCopy;
@@ -108,10 +98,7 @@ export function ScheduleFilters({
   useEffect(() => {
     setHydrated(true);
   }, []);
-  // Seeded from the URL, then owned by the reader. `useState` rather than a
-  // derived `open={…}`: a controlled attribute would slam the panel shut the
-  // moment somebody cleared their last filter, which is the one instant they
-  // are most likely to want another.
+  // Seeded from the URL, then owned by the reader.
   const [open, setOpen] = useState(
     Boolean(
       partySize !== null || tripTypeFilter || hasSpaceFilter || canDiveFilter || hideAboveFilter,
@@ -132,13 +119,6 @@ export function ScheduleFilters({
     <QueryForm ref={formRef} className="mb-6">
       {month ? <input type="hidden" name="month" value={month} /> : null}
       {lens ? <input type="hidden" name="lens" value={lens} /> : null}
-      {/* **One filter row**: the shop's
-          chips, then one "More filters" disclosure holding the rest of the
-          controls, then the month link at the row's end. The form is the row,
-          so the list still follows it directly (`form + ul`). The disclosure
-          is a button rather than a `<details>` so its panel can take the
-          row's full width beneath the chips; it wears the diver pages' one
-          disclosure face, the chevron that turns open (B35). */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {chips ? (
           <div
@@ -167,9 +147,6 @@ export function ScheduleFilters({
         {monthRail ? <div className="ms-auto">{monthRail}</div> : null}
       </div>
       <div id={panelId} hidden={!open} className="mt-3">
-        {/* A column below `sm`: wrapped by the selects' own widths, a phone
-              got two selects ending 49px apart and a checkbox riding up beside
-              the second, three ragged rows. */}
         <div className="mt-3 flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">
           <FieldGrid columns={1} className="min-w-40">
             <Field label={copy.tripType}>
@@ -188,10 +165,6 @@ export function ScheduleFilters({
               </select>
             </Field>
           </FieldGrid>
-          {/* The one thing a diver arriving here knows about themselves, and until
-                now the one thing the filters never asked. Unsaid by default: this is
-                an anonymous page, the answer is a fact about a person, and it is
-                carried in the URL and nowhere else. */}
           <FieldGrid columns={1} className="min-w-44">
             <Field label={copy.canDive}>
               <select
@@ -210,12 +183,6 @@ export function ScheduleFilters({
             </Field>
           </FieldGrid>
           <SchedulePartySize value={partySize} copy={copy} submit={submit} />
-          {/* Opt-in, and only once a level is stated. Marking rather than hiding is
-                the default because a shop will happily take an Open Water diver on an
-                Advanced charter as a guided dive, or sell them the specialty — a
-                filter that silently removes those trips costs the shop the sale and
-                the diver the option. This is for the reader who wants the shorter
-                list anyway. */}
           {canDiveFilter ? (
             <ChoiceRow
               type="checkbox"

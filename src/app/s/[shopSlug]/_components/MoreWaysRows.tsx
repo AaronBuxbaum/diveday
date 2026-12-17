@@ -7,13 +7,9 @@ import { FindMyBookingForm } from "./FindMyBookingForm";
 import { LastMinuteListForm } from "./LastMinuteListForm";
 
 /**
- * **The three asks under the board**, as one group of hairline rows (the
- * course FAQ's and the trip briefing's face, B35): ask for a date
- * that is not on the board, be told when a seat goes cheap, recover the link
- * to a booking already made. The page owns the section and its heading, and
- * renders it only when at least one row is left in it, inside the provider
- * that carries these rows' namespaces (`scripts/check-intl-providers.mjs`
- * looks for it in the page).
+ * **The three asks under the board**, as one group of hairline rows (the course FAQ's and the trip
+ * briefing's face, B35): ask for a date that is not on the board, be told when a seat goes cheap,
+ * recover the link to a booking already made.
  */
 export function MoreWaysRows({
   shopSlug,
@@ -49,27 +45,6 @@ export function MoreWaysRows({
 }) {
   return (
     <DisclosureRowList hairline className="mt-4">
-      {/* The date request is the answer to the question this page
-            raises and could not previously answer: the schedule shows the
-            dates that exist and stops, so a diver who wants a two-tank on
-            the Saturday nobody scheduled had nowhere to go. It is
-            deliberately *not* the deal list below it — that one says "tell
-            me when a seat frees on a departure that exists", and this one
-            says "please create a departure".
-
-            Not gated on `contactEmail`. The request lands in
-            a date interest and staff read it at /shop/<slug>/requests,
-            so the shop's email is only needed for the notification — which
-            `submitInquiryAction` already skips when there is none.
-            Guarding the form on it switched off the one conversion a shop
-            with nothing on the books can still make.
-
-            The footer four rows below already carries the shop's email and
-            phone, so omitting them here prevents duplicate contact lines
-            on the same screen. */}
-      {/* Not while the off-season card or the board's-end ask is up: the
-            same composer is already open above, and two of them would render the same
-            `#request-a-date` id twice (N-45). */}
       {/* And not for a shop that switched date requests off (ADR
             20261005-optional-shop-features). */}
       {quiet || promotedAsk || !dateRequestsEnabled ? null : (
@@ -84,18 +59,9 @@ export function MoreWaysRows({
           copy={dateRequestCopy(t, "dive")}
         />
       )}
-      {/* The deal list stands down for a shop that has never had a
-            departure. It asks a diver to be told when a boat needs to fill
-            seats at a discount, and points them at "that trip's own page"
-            — on a shop with no boats it collects addresses it will never
-            mail, about trips that do not exist.
-            `everHadDeparture`, not `hasUpcoming`: see above. */}
-      {/* Nor for a shop that switched the list off. */}
       {everHadDeparture && lastMinuteListEnabled ? (
         <LastMinuteListForm shopSlug={shopSlug} waitlistOn={waitlistEnabled} />
       ) : null}
-      {/* Same gate, same reason: a shop that has never had a departure
-            cannot have a real booking to recover. */}
       {everHadDeparture ? <FindMyBookingForm shopSlug={shopSlug} /> : null}
     </DisclosureRowList>
   );

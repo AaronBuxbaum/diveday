@@ -26,14 +26,8 @@ export function hasShopWelcomeContent(
 }
 
 /**
- * **A short welcome above the timetable** (option B). A returning diver
- * wants the schedule first and still gets it one short scroll down; a first-timer, a parent or a
- * traveler comparing shops learns who these people are before reading departures.
- *
- * Built only from fields the shop has filled in: a photo, one line about the shop (the tagline,
- * else the description clamped to two lines), the rating when it has one, the badges, and two
- * doors. The full story stays lower on the page (`ShopfrontStory`). Screen only: the printed sheet
- * keeps the operational facts.
+ * **A short welcome above the timetable** (option B). Screen only: the printed sheet keeps the
+ * operational facts.
  */
 export function ShopWelcome({
   shop,

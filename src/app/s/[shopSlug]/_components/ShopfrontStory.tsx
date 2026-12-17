@@ -50,8 +50,7 @@ export function ShopfrontStory({
   t: DiverTranslator;
   className: string;
 }) {
-  // The welcome already introduces the shop. Below the board keep its full
-  // description and additional photos, without repeating its rating or cover.
+  // The welcome already introduces the shop.
   const welcomeShown = hasShopWelcomeContent(shop);
   if (welcomeShown && !shop.description?.trim() && shop.shopfrontPhotoUrls.length === 0) {
     return null;

@@ -31,9 +31,6 @@ export function EmbedFooter({
   return (
     <>
       <div className="mt-8 flex flex-col items-center gap-2 border-t border-border pt-6">
-        {/* **The way out of the frame.** The widget shows the next few
-            departures; everything else is one tap away on a real page, which
-            is a better answer than a scrollbar inside somebody else's site. */}
         <Link
           href={publicSchedulePath(shopSlug)}
           target="_blank"

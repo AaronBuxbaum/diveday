@@ -70,30 +70,13 @@ export type WeekLedgerRow = {
   capacityTone: "full" | "quiet";
   /** Already-formatted money, or null for a departure with no price set. */
   price: string | null;
-  /**
-   * The boat left earlier today. The ledger folds a day's departed boats into
-   * one line under its heading, so the list opens at the next boat a diver can
-   * still book.
-   */
+  /** The boat left earlier today. */
   departed?: boolean;
 };
 
 /**
- * **The price's column is as wide as the list's longest price** (pixel-craft
- * class 3), so every row's seat state and chevron end on one x in whatever
- * currency the shop sells in. A fixed width held a four-figure dollar or euro
- * price and nothing longer: "$145.50" (a price with cents keeps them) runs to
- * about 6.25ch, and a rupiah, yen or Egyptian pound shop's ordinary prices
- * ("Rp 1.500.000", "¥15,000", "EGP 2,500") run far past it, so each such row's
- * price set its own column again.
- *
- * A character a `ch`: the price is set in tabular figures, where a digit is
- * exactly 1ch, and its separators are narrower. Half a digit more covers a
- * currency sign a little wider than a digit (€ is about 1.1ch) in a price with
- * no separator to give the difference back ("€95"). The width is a custom
- * property on the list, so `ch` resolves in the price's own face, and each
- * row's column reads it from `lg` up. Null when no row has a price: a list with
- * nothing to charge draws no column at all.
+ * **The price's column is as wide as the list's longest price**, so every row's seat state and
+ * chevron end on one x in whatever currency the shop sells in.
  */
 function priceColumnWidth(rows: readonly WeekLedgerRow[]): string | null {
   const longest = Math.max(0, ...rows.map((row) => (row.price ? [...row.price].length : 0)));
@@ -103,13 +86,8 @@ function priceColumnWidth(rows: readonly WeekLedgerRow[]): string | null {
 type PriceColumnStyle = CSSProperties & { "--price-col": string };
 
 /**
- * **The margin of a row that belongs under the list** — the schedule's pager,
- * "Show later departures". The list hands its last row's lower room back
- * below itself (`-mb-4 sm:-mb-5`, below), so a section after it measures from
- * the last row's words; a row that belongs to the list takes that room back
- * into its own margin, and so sits 20px under the last row's box at every
- * width (16 + 20, and 20 + 20 from `sm`). Spelled here, beside the hand-back
- * it cancels, so the two change together.
+ * **The margin of a row that belongs under the list** — the schedule's pager, "Show later
+ * departures".
  */
 export const WEEK_LEDGER_FOLLOWER_CLASS = "mt-9 sm:mt-10";
 
@@ -145,12 +123,8 @@ export function WeekLedger({
     else days.push({ key: row.dayKey, rows: [row] });
   }
   return (
-    // `-mb-4 sm:-mb-5` hands back the last row's lower room — its `py-4
-    // sm:py-5`, kept for the hover fill and unpainted at rest — so whatever
-    // follows measures from the last row's words. Stacked on the next
-    // section's margin, it put "Courses" 78px under the last meta line at
-    // 1280 against the page's 56px section gap. A row that belongs under the
-    // list takes it back in (`WEEK_LEDGER_FOLLOWER_CLASS`).
+    // `-mb-4 sm:-mb-5` hands back the last row's lower room — its `py-4 sm:py-5`, kept for the
+    // hover fill and unpainted at rest — so whatever follows measures from the last row's words.
     <ul className="-mb-4 flex flex-col sm:-mb-5" aria-label={listLabel} style={style}>
       {days.map((day) => {
         const first = day.rows[0];
@@ -185,12 +159,8 @@ export function WeekLedger({
 }
 
 /**
- * **A day's departed boats, folded into one quiet line**. Boats that
- * left this morning are not a choice any more, and three gray rows each saying
- * "already sailed" filled a phone's first screen. A native `<details>`, so it
- * opens without JavaScript, and the rows stay reachable inside it for the diver
- * looking for their own boat. The day's jump anchor sits here, on the day's
- * first box, because a row inside a closed fold cannot be scrolled to.
+ * **A day's departed boats, folded into one quiet line**. Boats that left this morning are not a
+ * choice any more, and three gray rows each saying "already sailed" filled a phone's first screen.
  */
 function DepartedFold({
   rows,
@@ -220,21 +190,7 @@ function DepartedFold({
   );
 }
 
-/**
- * **The ledger's columns, which its skeleton draws on too** (pixel-craft class
- * 11: 0px of shift on load). `loading.tsx` builds its day rules and rows from
- * these strings, so its hairline, time bar and title start where the loaded
- * ones will by construction. Copied by hand they drifted: the skeleton's rows
- * missed the row's `sm:px-4`, which stood its title 16px left of the loaded
- * one from `sm` up, and its numeral was a fixed 40px block beside the loaded
- * numeral's two tabular digits.
- *
- * The row's box: below `sm` it bleeds `-mx-3` into the gutter so its hover
- * fill has room and its words stay on the column; from `sm` it sits on the
- * column with 16px inside. Its `py-4 sm:py-5` is the room the list hands back
- * below itself. Time and price stay on their own lines until `lg`: at 640px
- * their fixed rails plus a photo left about 41px for the title.
- */
+/** **The ledger's columns, which its skeleton draws on too**. */
 export const WEEK_ROW_BOX_CLASS =
   "-mx-3 flex flex-col gap-2 px-3 py-4 sm:mx-0 lg:flex-row lg:gap-4 sm:px-4 sm:py-5";
 /** The row's time rail, wide enough for an eight-digit range. */
@@ -281,21 +237,12 @@ function DayRule({ parts, stickyTop }: { parts: WeekLedgerRow["dayParts"]; stick
 }
 
 /**
- * **A fact on the meta line is one box** (pixel-craft class 8), so the line
- * breaks at a " · " between facts and a fact moves to the next line whole. As
- * plain inline text it broke at any space: on a phone "Advanced Open / Water or
- * higher" and "Scuba / Refresher" split five times on the schedule at 390.
- * Only a fact longer than the whole line wraps inside itself — never
- * `whitespace-nowrap`, which would run a long site name past the column.
+ * **A fact on the meta line is one box**, so the line breaks at a " · " between facts and a fact
+ * moves to the next line whole.
  */
 const FACT = "inline-block whitespace-normal";
 
-/**
- * Where `DayJumpStrip` lands for one day: the day's first row, never its sticky
- * rule. A stuck rule's box is wherever it is pinned, so a jump measured from it
- * scrolls to the wrong place; the row's `scroll-mt-16` clears the rule that will
- * pin over it, the same inset a focused row keeps.
- */
+/** Where `DayJumpStrip` lands for one day: the day's first row, never its sticky rule. */
 export function dayAnchorId(dayKey: string): string {
   return `day-${dayKey}`;
 }
@@ -354,22 +301,10 @@ function Row({
       </span>,
     );
   }
-  // Quiet, never disabled: the row still navigates and every control stays
-  // reachable. The quiet is *measured* ink — `text-muted` on the title and
-  // time — not a wrapper `opacity-60`, which dimmed every token on the row
-  // below its measured contrast (principles.md's tokens section names exactly
-  // that pattern; a full boat is still the wait-list candidate somebody wants
-  // to read). The Full badge and the "Above your level" word carry the state
-  // for everyone; the ink change is only the visual echo.
+  // Quiet, never disabled: the row still navigates and every control stays reachable.
   const quiet = row.capacityTone === "full" || row.aboveLevel !== null || row.insufficientSeats;
   return (
     <li id={anchorId} className={anchorId ? "scroll-mt-16" : undefined}>
-      {/* `lg:items-baseline`: the seat group centres a 28px badge, taller than
-          the title's 24px line, so top-aligned its price and chevron sat 2–3px
-          below the title. On one baseline — the badge's word's — they share
-          its line. The fill answers the row's own door (`>a`, the overlay
-          link, a direct child), not the course link nested in its meta line,
-          which lit the whole row as if the row had focus. */}
       <div
         className={`${WEEK_ROW_BOX_CLASS} group relative rounded-lg transition-colors hover:bg-surface has-[>a:focus-visible]:bg-surface lg:items-baseline`}
       >
@@ -384,12 +319,6 @@ function Row({
           className="absolute inset-0 z-0 rounded-inset scroll-mt-16 focus-visible:focus-ring-inset"
           aria-label={row.linkLabel}
         />
-        {/* The date lives on the day rule above, so the row carries only its
-            time — `whitespace-nowrap` so a range never breaks at the space
-            before AM/PM and strands "PM" on a line of its own. 176px holds
-            the longest range, eight digits ("10:00 AM – 12:30 PM", about
-            166px); the seed's seven-digit ones sized it at 160, which an
-            eight-digit range overran by 7px toward the title. */}
         <div className={WEEK_TIME_RAIL_CLASS}>
           <p
             className={`text-base font-semibold tabular-nums whitespace-nowrap${quiet ? " text-muted" : ""}`}
@@ -431,29 +360,8 @@ function Row({
             ) : null}
           </div>
         </div>
-        {/* The seat count is one neutral fact in muted text, full or not
-            : no chip, no scarcity colour. The
-            chevron is the row's one at-rest tap cue: with no border, a phone row
-            (where hover does not exist) read as a text listing rather than as a
-            pressable thing. Below `lg` the row is a column and this group is
-            stretched to its width, so the chevron takes `ms-auto` to hold the
-            row's end rather than trailing each row's words. It is the doors'
-            glyph (`DoorChevron`), its box cropped to its ink, so the arrow
-            ends on the row's edge — the day rule's hairline's — rather than
-            5px inside it. */}
         <div className="flex shrink-0 items-center gap-3">
-          {/* Seat state and price are the two facts a diver decides on, so they
-              are critical text (principle 2's own definition: a status word, a
-              money amount) and hold the 16px floor the rest of the row keeps. */}
           <p className="text-base text-muted tabular-nums">{row.capacityText}</p>
-          {/* The price's column stands on every row of a list that charges
-              anything, so a departure with no price keeps its seat state and
-              chevron where the others' are rather than sliding 43px into the
-              price's place. It is as wide as the list's longest price
-              (`--price-col`, `priceColumnWidth`) and set to its end, so seat
-              states end on one x too. Below `lg` the group packs from the
-              start and the chevron holds the row's end by itself, so an empty
-              column there is only a gap and stands down. */}
           {priceColumn ? (
             <p
               className={`text-base font-semibold tabular-nums lg:min-w-(--price-col) lg:text-end${row.price ? "" : " max-lg:hidden"}`}

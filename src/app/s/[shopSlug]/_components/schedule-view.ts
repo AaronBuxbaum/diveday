@@ -37,10 +37,8 @@ export function scheduleMonthBounds(ref: MonthRef, tz: string) {
 }
 
 /**
- * **The month view's window**. `?view=month` with no month starts on the week holding
- * today in the shop's zone and runs five weeks forward, so a diver never opens three rows of
- * past days. A chosen month (`?month=`) is the whole calendar month as before. The list under
- * the grid reads the same bounds, so the two never disagree.
+ * **The month view's window**. `?view=month` with no month starts on the week holding today in the
+ * shop's zone and runs five weeks forward, so a diver never opens three rows of past days.
  */
 export function scheduleRollingWindow({
   monthView,
@@ -101,8 +99,7 @@ export type ScheduleView = {
 
 /**
  * The view a diver has built — month, embed mode, the lens, and every list filter — must survive
- * every link that re-renders this page. A pager or month arrow that drops `hasSpace` quietly
- * hands back the full unfiltered list with the checkbox reset, with nothing saying why.
+ * every link that re-renders this page.
  */
 export function scheduleViewLinks(view: ScheduleView) {
   const {
@@ -122,9 +119,8 @@ export function scheduleViewLinks(view: ScheduleView) {
     if (tripTypeFilter) params.set("tripType", tripTypeFilter);
     if (canDiveFilter) params.set("canDive", canDiveFilter);
     if (hideAboveFilter) params.set("hideAbove", "1");
-    // The *resolved* lens, never the raw parameter: carrying `?lens=nope`
-    // forward would leave every pager link claiming a view the rail says is
-    // not current.
+    // The *resolved* lens, never the raw parameter: carrying `?lens=nope` forward would leave every
+    // pager link claiming a view the rail says is not current.
     if (activeLens) params.set("lens", activeLens.slug);
     return params;
   };
@@ -134,12 +130,7 @@ export function scheduleViewLinks(view: ScheduleView) {
     params.set("month", monthKey);
     return `${publicSchedulePath(shopSlug)}?${params.toString()}`;
   };
-  /**
-   * A chip's destination: the current view with the lens swapped, and the
-   * cursor dropped. `after`/`before` describe a position in a *different* list,
-   * so carrying them across a lens change would open the narrowed board
-   * somewhere in its middle.
-   */
+  /** A chip's destination: the current view with the lens swapped, and the cursor dropped. */
   const lensHref = (slug: string | null) => {
     const params = withViewParams(new URLSearchParams());
     params.delete("lens");
@@ -163,17 +154,7 @@ export function scheduleViewLinks(view: ScheduleView) {
   return { withViewParams, monthHref, lensHref, viewHref };
 }
 
-/**
- * Which departures ask for more than the reader said they hold.
- *
- * The **ladder only**: `minimumCertificationLevel`, compared with
- * `certificationRank`. Specialties and nitrox are deliberately outside it —
- * asking in a filter row whether someone holds a Deep card is a form, not a
- * filter, and the level is the question a diver answers without thinking.
- * A course session is outside it too, for the same reason its requirement is
- * not rendered on the card: a course exists to create the certification, so
- * barring its own students from it reads as nonsense.
- */
+/** Which departures ask for more than the reader said they hold. */
 export function aboveStatedLevelIds(
   upcoming: UpcomingTrips,
   requirementsByTrip: RequirementsByTrip,
@@ -195,14 +176,8 @@ export function aboveStatedLevelIds(
 }
 
 /**
- * The month rail: one row of "where am I / step a month" instead of the
- * full month grid this page used to open with. The grid duplicated every
- * departure already listed below it (once as an unreadable chip on a phone),
- * spent the whole first screen on empty cells, and stacked a second
- * navigation system on top of the list's own pager — a shop-operator's
- * month-planning view imposed on a diver who thinks in "this weekend."
- * What the grid actually did for a diver — jump the list to a month —
- * survives here as the same `?month=` links with the same accessible names.
+ * The month rail: one row of "where am I / step a month" instead of the full month grid this page
+ * used to open with.
  */
 export function scheduleMonthRail({
   range,
@@ -238,13 +213,9 @@ export function scheduleMonthRail({
 }
 
 /**
- * "Tomorrow · 7:00 AM" beats "Aug 28 · 7:00 AM" for the two days a diver is
- * most likely to be booking, and nothing else does: `Intl.RelativeTimeFormat`
- * renders anything further out as "in 5 days", which is worse than the date
- * it replaced. So the relative word covers today and tomorrow and the short
- * date covers the rest. Compared on the *shop-local calendar day*, never on a
- * millisecond difference — a 6 AM departure tomorrow is not "today" because
- * it is 14 hours away.
+ * "Tomorrow · 7:00 AM" beats "Aug 28 · 7:00 AM" for the two days a diver is most likely to be
+ * booking, and nothing else does: `Intl.RelativeTimeFormat` renders anything further out as "in 5
+ * days", which is worse than the date it replaced.
  */
 export function scheduleDayWords(now: Date, locale: string, tz: string) {
   const dayKeyOf = (date: Date) => toDateInputValue(utcToWallTime(date, tz));
@@ -258,12 +229,7 @@ export function scheduleDayWords(now: Date, locale: string, tz: string) {
   return { dayKeyOf, whenWord };
 }
 
-/**
- * Seat state as one neutral count, or "Full".
- * Two seats read as plainly as twelve: the amber "Only 2 seats left" chip sold
- * scarcity on a page whose job is to say what is on. The tone only says whether
- * the row is full, which quiets the row's ink.
- */
+/** Seat state as one neutral count, or "Full". */
 export function scheduleSeatState(t: DiverTranslator, trip: { capacity: number; booked: number }) {
   const label = capacityLabel(trip);
   if (label.kind === "full") return { text: t("fallback.full"), tone: "full" as const };
@@ -285,9 +251,8 @@ export function scheduleFilterCopy(t: DiverTranslator) {
     hasSpace: t("schedule.filters.hasSpace"),
     canDive: t("schedule.filters.canDive"),
     canDiveUnsaid: t("schedule.filters.canDiveUnsaid"),
-    // Ladder order, and the same words the public booking form's own
-    // certification select uses — the vocabulary a diver has already
-    // been asked in is the one to ask them in again.
+    // Ladder order, and the same words the public booking form's own certification select uses —
+    // the vocabulary a diver has already been asked in is the one to ask them in again.
     canDiveLevels: DECLARABLE_CERTIFICATION_LEVELS.map((level) => ({
       value: level,
       label: t(DIVER_CERTIFICATION_LEVEL_KEYS[level]),
@@ -296,12 +261,7 @@ export function scheduleFilterCopy(t: DiverTranslator) {
   };
 }
 
-/**
- * The pager row's three destinations under the week's list. Earlier and later
- * are keyset cursors in opposite directions (`?before=` the page's first
- * departure, `?after=` its last) and keep the whole view; "back to next" keeps
- * the filters and drops both the cursor and any month.
- */
+/** The pager row's three destinations under the week's list. */
 export function schedulePagerHrefs({
   view,
   prevCursor,
@@ -322,9 +282,8 @@ export function schedulePagerHrefs({
   };
   const earlier = cursorHref("before", prevCursor);
   const later = cursorHref("after", nextCursor);
-  // The whole point of this link is "start from the shop's next
-  // departure", so it keeps the filters but deliberately drops
-  // both the cursor and any month bound.
+  // The whole point of this link is "start from the shop's next departure", so it keeps the filters
+  // but deliberately drops both the cursor and any month bound.
   const params = new URLSearchParams();
   if (view.partySize !== undefined) params.set("partySize", String(view.partySize));
   if (hasSpaceFilter) params.set("hasSpace", "1");
@@ -336,20 +295,7 @@ export function schedulePagerHrefs({
   return { earlier, later, backToNext };
 }
 
-/**
- * **The off-season as a designed state** (N-45).
- *
- * Nothing public on the board for the next thirty days is a state the
- * storefront is now designed for rather than an empty list under "No trips
- * on the books yet" — see `src/features/trips/off-season.ts` for why the answer is
- * derived from a departure the shop scheduled, and never from a column
- * somebody has to remember to update.
- *
- * Never inside the frame. `embed/calendar` is a window onto the next few
- * departures on somebody else's website; a card about the shop's year, and
- * a composer under it, are both things the host page did not ask for, and
- * the widget already keeps its own terminal state below.
- */
+/** **The off-season as a designed state** (N-45). */
 export function scheduleOffSeason({
   now,
   range,
@@ -405,20 +351,10 @@ export function scheduleNextBoat({
   // a 900px frame to restate the row directly beneath it.
   const nextBoat = explicitMonth || after ? null : nextBookableDeparture(visibleUpcoming);
   /**
-   * **Whether the card is answering a narrowed question**.
-   *
-   * Under any of these four, `visibleUpcoming` is a subset of the board and the
-   * card's boat is the next bookable one *in this view* — three are applied in
-   * SQL by the reader's `hasSpace` / `tripType` / `lensId` arguments, the fourth
-   * by the `hideAboveFilter` filter above. Unqualified, the eyebrow would claim
-   * the shop's next boat while a lens hid an earlier one.
-   *
-   * `canDiveFilter` on its own is deliberately not in the set: without
-   * `hideAbove` it dims and marks the over-level departures and removes none, so
-   * the card still names the shop's actual next boat and "in this view" would be
-   * a narrowing that did not happen. The empty state below reads the same flag
-   * for its "no matches" title, because it is the same question — whether what
-   * the reader is looking at is a slice of the board or the board.
+   * **Whether the card is answering a narrowed question**. Under any of these four,
+   * `visibleUpcoming` is a subset of the board and the card's boat is the next bookable one *in
+   * this view* — three are applied in SQL by the reader's `hasSpace` / `tripType` / `lensId`
+   * arguments, the fourth by the `hideAboveFilter` filter above.
    */
   const filteredView =
     hasSpaceFilter || Boolean(tripTypeFilter) || hideAboveFilter || Boolean(activeLens);
@@ -444,11 +380,6 @@ export function scheduleNextBoat({
 /**
  * **Whether the "Next boat with space" card earns its place**: only when the boat it pins is not
  * the list's first row.
- * When it is, the card repeated the row directly beneath it, same trip, time,
- * price, seats and Book button. It shows when the first row is full (the card
- * steps over it) or the next boat with space sails on a later day than the
- * list's first; both mean the boat is not `visibleUpcoming[0]`, the row the
- * day strip and the list start on.
  */
 export function nextBoatCardShows(
   nextBoat: { id: string } | null,

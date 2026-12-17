@@ -34,14 +34,8 @@ import {
 import type { WeekLedgerRow } from "./WeekLedger";
 
 /**
- * **One meta line per row.** Where it goes, what it asks of you, and — for a
- * course session — which course it belongs to. Everything the row used to
- * stack beneath its title (the shop's description, the dive-plan words and
- * their two-sentence aside) is on the trip page one tap below.
- * The shop's own word for each departure's kind of day, resolved from the
- * vocabulary already read above rather than joined per row. A departure whose
- * word has since been deleted resolves to null and renders nothing, which is
- * the same silence a departure that never wore one gets.
+ * **One meta line per row.** Where it goes, what it asks of you, and — for a course session — which
+ * course it belongs to.
  */
 /**
  * A departure's per-seat price as a schedule row shows it: the booking's own
@@ -166,9 +160,6 @@ export function weekLedgerRows({
           {cachedListFormat(locale, { type: "conjunction" }).format(
             diveSites.sites.map((site) => site.name),
           )}
-          {/* The other half of the count: a two-tank day with one site is a
-            published plan ("second tank at the dock"), not a discrepancy —
-            but only if it says so. */}
           {diveSites.undecidedDives > 0
             ? ` · ${t("schedule.moreDivesToConfirm", { count: diveSites.undecidedDives })}`
             : null}
@@ -190,10 +181,8 @@ export function weekLedgerRows({
 }
 
 /**
- * The shelf takes the first three rungs in progression order; "All courses"
- * is the rest (`listShelfCourses` reads only those three, and only the
- * columns a card draws). `{depth18}` markers in the two prose fields a card
- * shows resolve into the shop's own unit, as the catalog's one-shot pass does.
+ * The shelf takes the first three rungs in progression order; "All courses" is the rest
+ * (`listShelfCourses` reads only those three, and only the columns a card draws).
  */
 export function shelfCourseCards({
   activeCourses,

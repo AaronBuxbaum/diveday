@@ -76,11 +76,7 @@ export function NextBoatCard({
   spots: string;
   /** Already-formatted money, or null for a departure with no price set. */
   price: string | null;
-  /**
-   * How many earlier departures this card stepped over because they are full.
-   * Zero — the ordinary case, where this boat *is* the shop's next one — says
-   * nothing at all.
-   */
+  /** How many earlier departures this card stepped over because they are full. */
   skipped?: number;
   /** The first skipped boat's departure time, in the shop's own zone. */
   firstSkippedTime?: string;
@@ -91,9 +87,8 @@ export function NextBoatCard({
    */
   filtered?: boolean;
   /**
-   * Full width, under a shop name with nothing beside it: the facts on the
-   * left and the button on the right from `md` up, one strip rather than a
-   * 230px card stretched across the page.
+   * Full width, under a shop name with nothing beside it: the facts on the left and the button on
+   * the right from `md` up, one strip rather than a 230px card stretched across the page.
    */
   flat?: boolean;
   t: DiverTranslator;
@@ -110,15 +105,7 @@ export function NextBoatCard({
       className={`flex h-full flex-col gap-4 ${flat ? "md:flex-row md:items-center md:gap-8" : ""}`}
     >
       <div className="min-w-0 flex-1">
-        {/* The rung the Right now and In season panels beside it use; the
-            lagoon ink is this card's, the page's subject. */}
         <p className={groupLabelClass("primary")}>{eyebrow}</p>
-        {/* The departure time is the figure a returning diver came to check,
-            with the day reading as its caption (decision 3: numbers that lead
-            render as figures). */}
-        {/* Flat, the time and the boat's name share one line: the strip's
-            job is to be short enough that the schedule under it starts on
-            the first screen. */}
         <div className={flat ? "mt-1 flex flex-wrap items-baseline gap-x-4" : undefined}>
           <p className={`${flat ? "" : "mt-2 "}${FIGURE_LARGE_CLASS}`}>
             {time}
@@ -131,12 +118,6 @@ export function NextBoatCard({
             {description}
           </p>
         ) : null}
-        {/* Each dot is an element of its own, with the row's gap before it
-            and its fact's same gap after; opening the fact with "· " put the
-            gap before the dot and one space after. The dot and its fact are
-            one item of the wrapping row, so a line never ends on a dot. The
-            spaces are for anything reading the text; a flex row renders none
-            of them. */}
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
           <span className="font-medium">{spots}</span>
           {price ? (
@@ -150,9 +131,6 @@ export function NextBoatCard({
               </span>
             </>
           ) : null}
-          {/* Why this is not the 7:00 AM boat on the week below. Quiet ink, one
-              fragment on the line the card already has, and absent entirely
-              when there is nothing to explain. */}
           {skipped > 0 ? (
             <>
               {" "}

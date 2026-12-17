@@ -9,10 +9,8 @@ import { nowDate } from "@/lib/time/clock";
 import { formatCalendarDateRange } from "@/lib/time/format";
 
 /**
- * The record's counts, read at most once an hour per shop and day: five
- * statements over every departure the shop has run, for numbers that change
- * when a boat comes home. Keyed on the shop, its zone and the shop's own day,
- * like "Our year" (`OurYear.tsx`, which says why it is plain `"use cache"`).
+ * The record's counts, read at most once an hour per shop and day: five statements over every
+ * departure the shop has run, for numbers that change when a boat comes home.
  */
 async function publicSafetyRecord(
   shopId: string,
@@ -27,10 +25,9 @@ async function publicSafetyRecord(
 }
 
 /**
- * **The safety record on the shopfront**: four counts and the
- * days they cover, only while the owner has turned it on
- * (`shops.safety_record_enabled`, off for a new shop) and only once a
- * departure has run. A shop with no history shows nothing, never zeros.
+ * **The safety record on the shopfront**: four counts and the days they cover, only while the owner
+ * has turned it on (`shops.safety_record_enabled`, off for a new shop) and only once a departure
+ * has run.
  */
 export async function SafetyRecordSection({
   shop,

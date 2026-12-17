@@ -67,9 +67,6 @@ export function CoursesShelf({
         >
           {t("courses.index.title")}
         </h2>
-        {/* A 44px door on the words' 20px line: the target bleeds above and
-            below, and the baseline row stays the heading's height. Spelled
-            as the storefront's other text doors are, so all draw one ring. */}
         <span className={tapTargetLineClass}>
           <Link
             href={allCoursesHref}
@@ -81,20 +78,12 @@ export function CoursesShelf({
       </div>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map((course) => (
-          // The clip is on the link, not the card. The link fills the card,
-          // so a card that clipped cut the whole outset ring away; an inset
-          // ring is no answer either, because the photo is a positioned box
-          // and paints over the link's own outline. Clipped at the card's
-          // radius, the link rounds the photo exactly as the card did, and an
-          // element's overflow never clips its own outline.
+          // The clip is on the link, not the card.
           <SectionCard as="li" key={course.id} padding="none" className="flex flex-col">
             <Link
               href={course.href}
               className="group flex flex-col overflow-hidden rounded-[inherit]"
             >
-              {/* One 3:2 frame, the shape the shop photos are made in, so no
-                  card crops its people into a strip; a photo of another shape
-                  keeps the upper third, where faces are. */}
               {course.heroImageUrl ? (
                 <StoredPhoto
                   src={course.heroImageUrl}
@@ -106,16 +95,11 @@ export function CoursesShelf({
               ) : (
                 <div aria-hidden="true" className="aspect-[3/2] w-full bg-surface-sunken" />
               )}
-              {/* A card's inset, `SectionCard`'s `p-4 sm:p-5`. Title and pitch
-                  hold two lines each, so the fact row below starts at the
-                  same height on every card in the row. */}
               <div className="flex flex-col gap-1 p-4 sm:p-5">
                 <h3 className="line-clamp-2 sm:min-h-[2lh] text-base font-semibold group-hover:text-primary">
                   {course.title}
                 </h3>
                 <p className="line-clamp-2 sm:min-h-[2lh] text-sm text-muted">{course.summary}</p>
-                {/* How long and how much, one line, price at the right edge;
-                    each only when the shop has it. */}
                 <div className="mt-2 flex min-h-6 items-baseline justify-between gap-3 border-t border-border pt-3">
                   <p className="min-w-0 truncate text-sm text-muted tabular-nums">
                     {course.duration}

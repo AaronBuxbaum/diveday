@@ -13,15 +13,8 @@ import { type FindMyBookingFormState, requestFindMyBookingAction } from "../acti
 const INITIAL_STATE: FindMyBookingFormState = {};
 
 /**
- * "Can't find your link?" — the way back for a diver whose
- * confirmation email went to spam, was mistyped, or was never read before
- * checking out of the hotel. One row of the schedule's group of asks
- * (`DisclosureRowList`), collapsed like its siblings: it exists for the diver
- * who needs it, not as a competing call to action for the diver who does not.
- *
- * `requestFindMyBookingAction` answers with the identical `{ success: true }`
- * whether or not the address has a booking here — see its own doc comment.
- * This component has no error state to render for exactly that reason.
+ * "Can't find your link?" — the way back for a diver whose confirmation email went to spam, was
+ * mistyped, or was never read before checking out of the hotel.
  */
 export function FindMyBookingForm({ shopSlug }: { shopSlug: string }) {
   const t = useTranslations();

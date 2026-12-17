@@ -18,10 +18,9 @@ import { monthNames } from "@/lib/time/format";
 import { utcToWallTime } from "@/lib/time/zoned";
 
 /**
- * The shelf as the shopfront places it: read behind its own `<Suspense>`, so a
- * shop with years of logs never holds up the schedule, and nothing at all
- * while the evidence is too thin, or while the shop has sightings switched off
- * on Features (nothing is read then). `mt-12` is the page's section gap.
+ * The shelf as the shopfront places it: read behind its own `<Suspense>`, so a shop with years of
+ * logs never holds up the schedule, and nothing at all while the evidence is too thin, or while the
+ * shop has sightings switched off on Features (nothing is read then).
  */
 export function MonthSightingsSection({
   shop,
@@ -41,18 +40,9 @@ export function MonthSightingsSection({
 }
 
 /**
- * **The month's sightings, read at most once an hour per shop and month**:
- * three statements over every season
- * the shop has logged, for a shelf whose answer turns over once a month, used
- * to run on every anonymous view of the shopfront. Cached the way "Our year"
- * is (`publicShopYear` in `OurYear.tsx`): keyed on the shop, its zone and the
- * shop's own month, so the entry turns over at the shop's month boundary;
- * `hours` lets a crew's log from this morning count by the afternoon. The
- * cached scope opens the database itself, stamps when it computed, and every
- * read logs `cache.read` (docs/architecture/performance-budgets.md, "Runtime
- * caches"). Also keyed on `shopRowsCacheGeneration()`, 0 in a deployment, so
- * the e2e routes that rewrite a shop's rows expire the entry: a seeded
- * `monthSightings` fact must not meet the empty entry an earlier test cached.
+ * **The month's sightings, read at most once an hour per shop and month**: three statements over
+ * every season the shop has logged, for a shelf whose answer turns over once a month, used to run
+ * on every anonymous view of the shopfront.
  */
 async function publicMonthSightings(
   shopId: string,

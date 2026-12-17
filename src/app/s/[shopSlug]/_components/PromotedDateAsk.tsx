@@ -9,11 +9,8 @@ import { compareMonths, type MonthRef } from "@/lib/time/calendar";
 import { runCadenceWords } from "./run-cadence";
 
 /**
- * Whether the viewed month is at or past the end of what the board holds, so
- * the open-ended runs say they keep going. Any month from the last one with a
- * date on it onwards (review 3a): a reader who jumps past the
- * horizon is the one most owed the sentence. The default, uncursored view says
- * it only once its own list has nothing further to page to.
+ * Whether the viewed month is at or past the end of what the board holds, so the open-ended runs
+ * say they keep going.
  */
 export function viewsBoardsEnd(
   viewed: MonthRef,

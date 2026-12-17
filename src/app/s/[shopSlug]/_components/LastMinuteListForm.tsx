@@ -90,8 +90,6 @@ export function LastMinuteListForm({
           >
             {t("lastMinute.submit")}
           </SubmitButton>
-          {/* Beside the button, not above five fields — six on a phone, where
-              the refusal used to sit off the top of the screen. */}
           <FormStatus tone="danger">{state.error}</FormStatus>
         </div>
       </form>

@@ -7,29 +7,8 @@ import {
 } from "./WeekLedger";
 
 /**
- * **The week ledger drawn as bars** — two days of two departures, each rule
- * and row in `WeekLedger`'s own box, for a skeleton that stands in for
- * the list (K-371: the framed schedule, which is nothing but this list).
- *
- * The boxes are the ledger's, class for class — the row's box, its time
- * rail, the numeral's two tabular digits and the weekday column are the very
- * strings `WeekLedger` exports for its skeletons — and
- * `WeekLedgerSkeleton.test.tsx` renders the two side by side, so a change to
- * the ledger's geometry that is not made here goes red there:
- *   - the list hands its last row's lower room back below itself
- *     (`-mb-4 sm:-mb-5`), as the loaded list does (K-507);
- *   - a rule: `pt-2 pb-3` around the 40px weekday-over-month block (two
- *     `text-base leading-tight` lines) — 60px — and `mt-8` below the day
- *     before it;
- *   - a row: `py-4` below `sm` and `py-5` from it, bleeding `-mx-3` into the
- *     gutter below `sm` exactly as the row's hover fill does, so its bars start
- *     where its words do; each line is its own line box — the time, the title
- *     and the seat state 24px, the meta line 20px, 4px under the title. Its
- *     columns meet on their first line's baseline, as the loaded row's do;
- *     every first line is a 24px bar, so they meet at its top as well.
- *
- * The ledger's sticky offset, its fills and its focus ring move nothing, so
- * the skeleton wears none of them.
+ * **The week ledger drawn as bars** — two days of two departures, each rule and row in
+ * `WeekLedger`'s own box, for a skeleton that stands in for the list.
  */
 export function WeekLedgerSkeleton() {
   return (

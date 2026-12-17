@@ -12,25 +12,8 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The year's counts, read at most once an hour per shop and day**: a five-statement aggregate
- * over the whole
- * year, for a sentence that changes once a day, used to run on every
- * anonymous view of the shopfront. The first cache under `/s`.
- *
- * Keyed on the shop, its zone and the shop's own day, so the entry turns over
- * at the shop's midnight rather than the server's; `hours` refreshes it within
- * the day, so a boat that came home this morning is counted by the afternoon.
- * The executor is not an argument (a cache key must serialize): the cached
- * scope opens the database itself.
- *
- * **Plain `"use cache"`, measured rather than switched**. It runs on Next's in-memory handler,
- * which on
- * serverless may not outlive one request. `"use cache: remote"` would not fix
- * that by itself: with no `cacheHandlers` in `next.config.ts`, Next backs
- * `remote` with the same in-memory LRU, and a platform handler, where one
- * exists, adds a network lookup and a bill to every read. So the entry carries
- * the moment it was computed and every read logs `cache.read` with `hit` or
- * `miss`; docs/architecture/performance-budgets.md ("Runtime caches") says how
- * to read a week of it and when to switch.
+ * over the whole year, for a sentence that changes once a day, used to run on every anonymous view
+ * of the shopfront.
  */
 async function publicShopYear(
   shopId: string,
@@ -52,13 +35,8 @@ async function publicShopYear(
 }
 
 /**
- * **"Our year" at the foot of the shopfront** — the Reports year card's
- * sentence ("312 divers. 140 boats out. 18 reefs and wrecks.") where a diver
- * comparing shops reads it. Only while the shop's switch is on
- * (`shops.public_year_enabled`, on for a new shop), and only counts: `getShopYear` carries no money across its
- * boundary at all, and this panel shows nothing but the range and the
- * sentence. Nothing at all before a departure has sailed: a year of zeroes is
- * not something a shop would choose to publish.
+ * **"Our year" at the foot of the shopfront** — the Reports year card's sentence ("312 divers. 140
+ * boats out. 18 reefs and wrecks.") where a diver comparing shops reads it.
  */
 export async function OurYearSection({
   shop,
@@ -101,13 +79,7 @@ export async function OurYearSection({
   );
 }
 
-/**
- * The year's one sentence, sites and all only when the count is believable. A
- * shop that plans no site still went to sea; "0 reefs and wrecks" would publish
- * a gap in its records as a fact about its year. One reads the same way: "45
- * boats out. 1 reef or wreck." under a schedule naming seven is a plan nobody
- * filled in, not a year spent on one reef.
- */
+/** The year's one sentence, sites and all only when the count is believable. */
 export function ourYearSentence(
   year: { siteCount: number; divers: number; boatsOut: number },
   withSites: string,
