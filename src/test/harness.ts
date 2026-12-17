@@ -1,15 +1,11 @@
-import { and, eq } from "drizzle-orm";
 import { beforeEach, onTestFinished, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { people } from "@/db/schema";
-import { staffDefs } from "@/db/seed/cast";
+import type { staffDefs } from "@/db/seed/cast";
 import type { Role } from "@/lib/accounts/authz";
-import { type TestShop, theFileContext } from "./db";
+import type { TestShop } from "./db";
 import { Redirected, request, resetRequest } from "./harness-state";
 import { cookieJar } from "./next-headers";
-import { seededStaffPersonId, staffSession } from "./staff-session";
 
 vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
@@ -38,6 +34,8 @@ vi.mock("next/cache", async (importOriginal) => ({
   revalidateTag: vi.fn(),
   updateTag: vi.fn(),
   refresh: vi.fn(),
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
 }));
 
 vi.mock("next/headers", async (importOriginal) => {
@@ -67,10 +65,6 @@ export function requestWith(init: { headers?: HeadersInit; cookies?: Record<stri
   return request.cookies;
 }
 
-const SIGN_IN_EMAILS = staffDefs
-  .map((member) => `${member.local}@demo.invalid`)
-  .filter((email) => Object.values(DEV_STAFF_LOGINS).some((login) => login.email === email));
-
 export type SeededStaffRole = (typeof staffDefs)[number]["roles"][number];
 
 export type SignedIn = { personId: string; shop: TestShop; session: DiveDaySession };
@@ -83,17 +77,21 @@ export async function signInAs(
   role: SeededStaffRole,
   options: SignInOptions = {},
 ): Promise<SignedIn> {
-  const db = options.db ?? theFileContext().db;
-  const shop = options.shop ?? fileShop();
-  const email = SIGN_IN_EMAILS.find((candidate) =>
-    staffDefs.some(
-      (member) =>
-        `${member.local}@demo.invalid` === candidate &&
-        (member.roles as readonly Role[]).includes(role),
-    ),
+  const { db, shop } = await target(options);
+  const [{ DEV_STAFF_LOGINS }, { staffDefs }, { seededStaffPersonId }] = await Promise.all([
+    import("@/db/demo/dev-credentials"),
+    import("@/db/seed/cast"),
+    import("./staff-session"),
+  ]);
+  const member = staffDefs.find(
+    (candidate) =>
+      (candidate.roles as readonly Role[]).includes(role) &&
+      Object.values(DEV_STAFF_LOGINS).some(
+        (login) => login.email === `${candidate.local}@demo.invalid`,
+      ),
   );
-  if (!email) throw new Error(`no seeded staff member who can sign in holds ${role}`);
-  const personId = await seededStaffPersonId(db, shop.id, email);
+  if (!member) throw new Error(`no seeded staff member who can sign in holds ${role}`);
+  const personId = await seededStaffPersonId(db, shop.id, `${member.local}@demo.invalid`);
   return signInAsPerson(personId, { ...options, db, shop });
 }
 
@@ -101,8 +99,12 @@ export async function signInAsPerson(
   personId: string,
   options: SignInOptions = {},
 ): Promise<SignedIn> {
-  const db = options.db ?? theFileContext().db;
-  const shop = options.shop ?? fileShop();
+  const { db, shop } = await target(options);
+  const [{ and, eq }, { people }, { staffSession }] = await Promise.all([
+    import("drizzle-orm"),
+    import("@/db/schema"),
+    import("./staff-session"),
+  ]);
   const [person] = await db
     .select({ fullName: people.fullName, email: people.email })
     .from(people)
@@ -132,10 +134,12 @@ export function signOut(): void {
   request.session = null;
 }
 
-function fileShop(): TestShop {
-  const { shop } = theFileContext();
+async function target(options: SignInOptions): Promise<{ db: AppDb; shop: TestShop }> {
+  if (options.db && options.shop) return { db: options.db, shop: options.shop };
+  const file = (await import("./db")).theFileContext();
+  const shop = options.shop ?? file.shop;
   if (!shop) throw new Error("signInAs needs fileScopedShopContext(), or pass { db, shop }");
-  return shop;
+  return { db: options.db ?? file.db, shop };
 }
 
 export async function redirectedTo(run: () => Promise<unknown>): Promise<string> {

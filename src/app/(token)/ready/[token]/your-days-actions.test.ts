@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReadyPageData } from "@/features/boarding/ready";
+import { Redirected } from "@/test/harness";
 
 /**
  * The server's half of the Your days gate (security review of layer r5-4,
@@ -10,11 +11,6 @@ import type { ReadyPageData } from "@/features/boarding/ready";
 
 const openYourDay = vi.fn();
 vi.mock("@/features/bookings/your-days", () => ({ openYourDay }));
-vi.mock("next/navigation", () => ({
-  redirect: (to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  },
-}));
 const contextFor = vi.fn();
 vi.mock("./action-helpers", () => ({ contextFor }));
 
@@ -39,8 +35,7 @@ async function post() {
   try {
     return await openYourDayAction("token", { bookingId: null, outcome: null }, form);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
+    if (error instanceof Redirected) return error.to;
     throw error;
   }
 }

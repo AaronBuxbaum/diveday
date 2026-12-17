@@ -1,18 +1,23 @@
+import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { seatNewDiverAction, seatPartyAction } from "@/app/actions/seat-diver";
+import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { createDiver, findSimilarDivers } from "@/features/people/divers/store";
+import { discardFormDraft } from "@/features/platform/form-drafts";
+import { Redirected } from "@/test/harness";
+import { createDiverFormAction } from "./add-diver-actions";
 
 /** The new-diver form's action. */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // A write the form is handed on to lands the staffer itself, so it never returns.
-const handedOn = () =>
-  vi.fn(async () => {
-    throw new Error("HANDED_ON");
-  });
+const handedOn = vi.hoisted(
+  () => () =>
+    vi.fn(async () => {
+      throw new Error("HANDED_ON");
+    }),
+);
 vi.mock("@/app/actions/seat-diver", () => ({
   seatNewDiverAction: handedOn(),
   seatPartyAction: handedOn(),
@@ -20,29 +25,12 @@ vi.mock("@/app/actions/seat-diver", () => ({
 vi.mock("@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions", () => ({
   addToWaitlistAction: handedOn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
   findSimilarDivers: vi.fn(),
 }));
 vi.mock("@/features/platform/form-drafts", () => ({ discardFormDraft: vi.fn() }));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { seatNewDiverAction, seatPartyAction } = await import("@/app/actions/seat-diver");
-const { addToWaitlistAction } = await import(
-  "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions"
-);
-const { createDiver, findSimilarDivers } = await import("@/features/people/divers/store");
-const { discardFormDraft } = await import("@/features/platform/form-drafts");
-const { revalidateAndRedirect } = await import("@/features/platform/navigation");
-const { revalidatePath } = await import("next/cache");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { createDiverFormAction } = await import("./add-diver-actions");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -60,14 +48,15 @@ async function landing(fields: Record<string, string>): Promise<string | null> {
     await createDiverFormAction(form(fields));
     return null;
   } catch (error) {
+    if (error instanceof Redirected) return error.to;
     const message = error instanceof Error ? error.message : String(error);
     if (message === "HANDED_ON") return null;
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
     throw error;
   }
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
   vi.mocked(requireStaffSession).mockResolvedValue({
     user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
   } as never);
@@ -87,10 +76,7 @@ describe("createDiverFormAction", () => {
       expect.objectContaining({ shopId: SHOP_ID, fullName: "Nadia Ruiz" }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/divers");
-    expect(revalidateAndRedirect).toHaveBeenCalledWith(
-      `/shop/blue-mantis/divers/${DIVER_ID}`,
-      `/shop/blue-mantis/divers/${DIVER_ID}?edit=1`,
-    );
+    expect(revalidatePath).toHaveBeenCalledWith(`/shop/blue-mantis/divers/${DIVER_ID}`);
     // The form was accepted, so its kept draft is finished with.
     expect(discardFormDraft).toHaveBeenCalledWith({ db: "handle" }, SHOP_ID, "staff", "new_diver");
   });

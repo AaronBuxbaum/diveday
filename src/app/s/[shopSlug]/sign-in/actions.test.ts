@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo } from "@/test/harness";
 
 const edge = vi.hoisted(() => ({
   after: vi.fn(),
   limit: vi.fn(async () => ({ allowed: true })),
-}));
-vi.mock("next/navigation", () => ({
-  redirect: (to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  },
 }));
 vi.mock("next/server", () => ({ after: edge.after }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
@@ -33,8 +29,8 @@ describe("asking for a diver sign-in link", () => {
   it.each(["known@example.com", "unknown@example.com", "not-an-email"])(
     "answers %s with the same page",
     async (email) => {
-      await expect(requestDiverSignIn("blue-mantis", form(email))).rejects.toThrow(
-        "REDIRECT:/s/blue-mantis/sign-in?sent=1",
+      expect(await redirectedTo(() => requestDiverSignIn("blue-mantis", form(email)))).toBe(
+        "/s/blue-mantis/sign-in?sent=1",
       );
       expect(edge.after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
     },
@@ -42,9 +38,9 @@ describe("asking for a diver sign-in link", () => {
 
   it("answers a rate-limited ask the same way and sends nothing", async () => {
     edge.limit.mockResolvedValue({ allowed: false });
-    await expect(requestDiverSignIn("blue-mantis", form("ana@example.com"))).rejects.toThrow(
-      "REDIRECT:/s/blue-mantis/sign-in?sent=1",
-    );
+    expect(
+      await redirectedTo(() => requestDiverSignIn("blue-mantis", form("ana@example.com"))),
+    ).toBe("/s/blue-mantis/sign-in?sent=1");
     expect(edge.limit).toHaveBeenCalledTimes(2);
     expect(edge.after).not.toHaveBeenCalled();
   });

@@ -1,15 +1,9 @@
 import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
+import { requestWith } from "@/test/harness";
 
 /** /pricing for the configured offer (ADR 20261022-pricing-ab-test). */
-
-const request = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ get: () => undefined }),
-}));
-vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 
 const { default: PricingPage, generateMetadata } = await import("./page");
 const { pricingFaq } = await import("./faq");
@@ -27,9 +21,11 @@ async function textOf(node: unknown): Promise<string> {
 }
 
 async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-US") {
-  request.headers = new Headers({
-    "accept-language": locale,
-    ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
+  requestWith({
+    headers: {
+      "accept-language": locale,
+      ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
+    },
   });
   const page = (await PricingPage()) as ReactElement<{ children: unknown[] }>;
   const children = page.props.children as ReactElement<Record<string, unknown>>[];
@@ -50,10 +46,6 @@ async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-U
   const jsonLd = script?.props.dangerouslySetInnerHTML?.__html as string;
   return { offer: body.props.offer, text: await textOf(tree), jsonLd, data: jsonLdProps.data };
 }
-
-beforeEach(() => {
-  request.headers = new Headers();
-});
 
 afterEach(() => {
   vi.unstubAllEnvs();

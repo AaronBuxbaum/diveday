@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { getShopById } from "@/db/shop-setup/shops";
+import { requireStaffSession } from "@/features/accounts/session";
 import { staffSession } from "@/test/staff-session";
+import { saveExecutedDiveAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(async () => ({})),
-}));
 vi.mock("@/db/shop-setup/shops", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/shop-setup/shops")>()),
   getShopById: vi.fn(),
@@ -17,10 +18,6 @@ vi.mock("@/db/after-the-dive/executed-dives", async (importOriginal) => ({
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getShopById } = await import("@/db/shop-setup/shops");
-const { upsertExecutedDive } = await import("@/db/after-the-dive/executed-dives");
-const { saveExecutedDiveAction } = await import("./actions");
 const SHOP = { id: "00000000-0000-4000-8000-000000000001", slug: "blue-mantis" };
 const ctx = {
   shopSlug: SHOP.slug,
@@ -36,6 +33,7 @@ function form(value: string, unit?: string) {
   return data;
 }
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({
       shopId: SHOP.id,

@@ -1,16 +1,15 @@
+import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
+import { Redirected, redirectedTo } from "@/test/harness";
+import { recordDiveParticipationAction } from "./dive-participation-action";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/after-the-dive/dive-participation", () => ({
   recordDiveParticipation: vi.fn(),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { revalidatePath } = await import("next/cache");
-const { recordDiveParticipation } = await import("@/features/after-the-dive/dive-participation");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiveParticipationAction } = await import("./dive-participation-action");
 
 const SHOP_ID = "00000000-0000-4000-8000-000000000001";
 const PERSON_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -27,6 +26,10 @@ function note(bookingId: string, participation: string): FormData {
 }
 
 /** Issue #4307: the action re-proves everything on the server and says only ok or not. */
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+});
+
 describe("recordDiveParticipationAction", () => {
   beforeEach(() => {
     vi.mocked(recordDiveParticipation).mockReset();
@@ -57,10 +60,10 @@ describe("recordDiveParticipationAction", () => {
   });
 
   it("turns away a caller who is not this shop's staff before any write", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
-    await expect(recordDiveParticipationAction(ctx, note(SEAT, "sat_out"))).rejects.toThrow(
-      "REDIRECT",
-    );
+    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    expect(
+      await redirectedTo(() => recordDiveParticipationAction(ctx, note(SEAT, "sat_out"))),
+    ).toBe("/sign-in");
     expect(recordDiveParticipation).not.toHaveBeenCalled();
   });
 

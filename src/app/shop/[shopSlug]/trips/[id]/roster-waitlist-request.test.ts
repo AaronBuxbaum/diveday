@@ -1,20 +1,18 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { askForDeparture, askForDepartureAsKnownDiver } from "@/db/bookings/interests";
+import { getDb } from "@/db/client";
+import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession } from "@/test/staff-session";
+import { addKnownDiverToWaitlistAction, addToWaitlistAction } from "./roster-seating-actions";
 
 /**
  * **Wait-listing from a date request's band keeps the request in view**. The landing carries
  * `?add=1&request=` only for a real uuid; a junk id is dropped.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
@@ -29,12 +27,6 @@ vi.mock("@/db/bookings/interests", async (importOriginal) => {
   };
 });
 
-const { askForDeparture, askForDepartureAsKnownDiver } = await import("@/db/bookings/interests");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { addKnownDiverToWaitlistAction, addToWaitlistAction } = await import(
-  "./roster-seating-actions"
-);
-
 const SHOP_SLUG = "reef-life";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const PERSON_ID = "44444444-4444-4444-8444-444444444444";
@@ -42,6 +34,7 @@ const REQUEST_ID = "55555555-5555-4555-8555-555555555555";
 const TRIP = `/shop/${SHOP_SLUG}/trips/${TRIP_ID}`;
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: staffSession({
       shopId: "11111111-1111-4111-8111-111111111111",

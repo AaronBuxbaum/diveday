@@ -1,5 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { requireStaffSession } from "@/features/accounts/session";
+import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
+import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
+import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest/store";
+import { setAfterHoursPingAction, setSeatSoldEmailAction, setWeeklyDigestAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
 /**
  * A Server Action's arguments come off the wire whatever its signature says, so `wanted` is checked
@@ -7,9 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * non-boolean would read back as neither answer.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/reports/weekly-digest/store", () => ({
   setWeeklyDigestChoice: vi.fn(),
 }));
@@ -20,18 +25,11 @@ vi.mock("@/features/messages/desk-pings", () => ({
   setAfterHoursPingChoice: vi.fn(),
 }));
 
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { setWeeklyDigestChoice } = await import("@/features/reports/weekly-digest/store");
-const { setAfterHoursPingChoice } = await import("@/features/messages/desk-pings");
-const { setSeatSoldEmailChoice } = await import("@/features/bookings/seat-sold-alerts");
-const { setAfterHoursPingAction, setSeatSoldEmailAction, setWeeklyDigestAction } = await import(
-  "./actions"
-);
-
 const SHOP_ID = "11111111-1111-4111-8111-111111111111";
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(setWeeklyDigestChoice).mockReset();
   vi.mocked(setAfterHoursPingChoice).mockReset();
   vi.mocked(setSeatSoldEmailChoice).mockReset();

@@ -3,7 +3,10 @@ import {
   clientMockCount,
   compareClientMocks,
   compareDbMocks,
+  compareHarnessModuleMocks,
   dbMockCount,
+  harnessEagerImports,
+  harnessModuleMockCount,
   scannedForClientMocks,
 } from "./check-db-mocks.mjs";
 
@@ -115,5 +118,84 @@ describe("compareClientMocks", () => {
   it("asks for a migrated file to be banked, and leaves a listed file alone", () => {
     expect(compareClientMocks({}, { "src/old.test.ts": 1 })[0]).toContain("bank it in this change");
     expect(compareClientMocks({ "src/old.test.ts": 1 }, { "src/old.test.ts": 1 })).toEqual([]);
+  });
+});
+
+describe("harnessModuleMockCount", () => {
+  it("counts a hand-written mock of each module the harness fakes, and no other", () => {
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/navigation", () => ({}));\nvi.mock("next/cache");\nvi.doMock(\n  "next/headers",\n);\nvi.mock("@/features/accounts/session");\nvi.mock("@/db/accounts/auth");\nvi.mock("next/server");\nvi.mock("@/db/accounts/authz");\nvi.mock("@/db/client");\nimport "@/test/harness";',
+      ),
+    ).toBe(5);
+  });
+
+  it("counts a relative path that lands on the session or the auth module", () => {
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("./session");\nvi.mock("../../db/accounts/auth.ts");',
+        "src/features/accounts/x.test.ts",
+      ),
+    ).toBe(2);
+    expect(harnessModuleMockCount('vi.mock("./auth");', "src/db/accounts/x.test.ts")).toBe(1);
+  });
+
+  it("counts the vi.mock(import(...)) form", () => {
+    expect(
+      harnessModuleMockCount(
+        'vi.mock(import("next/navigation"), async () => ({}));\nvi.doMock(import("../features/accounts/session"));',
+        "src/app/x.test.ts",
+      ),
+    ).toBe(2);
+  });
+
+  it("over-counts a path ending in a harness module rather than miss one", () => {
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/navigation.js");\nvi.mock("~/features/accounts/session");\nvi.mock("@/db/accounts/auth/index");\n// vi.mock("next/cache")',
+      ),
+    ).toBe(4);
+  });
+});
+
+describe("compareHarnessModuleMocks", () => {
+  it("refuses a hand-written fake in a file outside the list and names the harness", () => {
+    const helper = "src/test/sneaky-navigation.ts";
+    const [refusal] = compareHarnessModuleMocks({ [helper]: 1 }, { "src/old.test.ts": 2 });
+    expect(refusal).toContain(
+      `${helper}: 1 hand-written mocks of a module the harness fakes, 0 allowed`,
+    );
+    expect(refusal).toContain("@/test/harness");
+  });
+
+  it("refuses a rise in a listed file, asks for a fall to be banked, and leaves an equal count alone", () => {
+    expect(
+      compareHarnessModuleMocks({ "src/old.test.ts": 3 }, { "src/old.test.ts": 2 })[0],
+    ).toContain("3 hand-written mocks of a module the harness fakes, 2 allowed");
+    expect(
+      compareHarnessModuleMocks({ "src/old.test.ts": 1 }, { "src/old.test.ts": 2 })[0],
+    ).toContain("bank it in this change");
+    expect(compareHarnessModuleMocks({ "src/old.test.ts": 2 }, { "src/old.test.ts": 2 })).toEqual(
+      [],
+    );
+  });
+});
+
+describe("harnessEagerImports", () => {
+  it("lets the harness import the runner and its request state, and any type", () => {
+    expect(
+      harnessEagerImports(
+        'import { beforeEach, vi } from "vitest";\nimport type { AppDb } from "@/db/client";\nimport type {\n  DiveDaySession,\n} from "@/db/accounts/auth";\nimport { request } from "./harness-state";\nimport { cookieJar } from "./next-headers";\nconst { getDb } = await import("@/db/client");',
+      ),
+    ).toEqual([]);
+  });
+
+  it("refuses a value import of the database, the session or the seed at the top level", () => {
+    const refusals = harnessEagerImports(
+      'import { and } from "drizzle-orm";\nimport {\n  type TestShop,\n  theFileContext,\n} from "./db";\nimport { auth } from "@/db/accounts/auth";\nimport * as authz from "@/db/accounts/authz";\nimport "@/db/client";',
+    );
+    expect(refusals).toHaveLength(5);
+    expect(refusals[1]).toContain("imports ./db at its top level");
+    expect(refusals[4]).toContain("imports @/db/client at its top level");
   });
 });

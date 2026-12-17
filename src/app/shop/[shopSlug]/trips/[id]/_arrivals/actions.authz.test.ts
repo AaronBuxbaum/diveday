@@ -1,6 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { Redirected, redirectedTo } from "@/test/harness";
+import { staffSession, unreachableDb } from "@/test/staff-session";
+import {
+  checkInAction,
+  markNoShowAction,
+  offerAnotherDayAction,
+  turnAwayAction,
+  undoCheckInAction,
+  undoNoShowAction,
+} from "./actions";
 
 /**
  * **Every door on the counter takes a session first, and something notices if one stops**. Every
@@ -9,28 +20,7 @@ import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session"
  * write is scoped by the session's shop.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
-  checkInAction,
-  markNoShowAction,
-  offerAnotherDayAction,
-  turnAwayAction,
-  undoCheckInAction,
-  undoNoShowAction,
-} = await import("./actions");
 
 const SHOP_SLUG = "reef-life";
 const FOCUS_TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -100,11 +90,11 @@ describe("a refused session at the counter", () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("a gated action must not reach the database");
     });
-    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
+    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
     const invoke = INVOKE[name];
     if (!invoke) throw new Error(`no invoker for ${name}`);
 
-    await expect(invoke(bookingForm())).rejects.toThrow("REDIRECT:/sign-in");
+    expect(await redirectedTo(() => invoke(bookingForm()))).toBe("/sign-in");
     expect(getDb).not.toHaveBeenCalled();
   });
 

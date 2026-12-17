@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo as landingOf } from "@/test/harness";
 
 /**
  * "Ask to move to …" from a called-off departure's card. The link opens only `strandedContextFor`;
@@ -7,11 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * compared against it, so a forged or stale one files nothing.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/db/messages/inbound-messages", () => ({ recordMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-ask-alerts", () => ({ alertStaffToMoveAsk: vi.fn() }));
@@ -19,11 +15,6 @@ vi.mock("@/features/bookings/move-offer", () => ({ strandedMoveAsk: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, target: string) => {
-    throw new Error(`REDIRECT:${target}`);
-  }),
-}));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
@@ -51,14 +42,7 @@ async function redirectedTo(tripId: string = OFFERED): Promise<string> {
   form.set("tripId", tripId);
   // A posted booking id is ignored: the link names the booking.
   form.set("bookingId", "11111111-1111-4111-8111-111111111111");
-  try {
-    await askToMoveFromCancelledAction(TOKEN, form);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("action returned without redirecting");
+  return landingOf(() => askToMoveFromCancelledAction(TOKEN, form));
 }
 
 beforeEach(() => {

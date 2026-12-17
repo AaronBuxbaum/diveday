@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextHeadersStub } from "@/test/next-headers";
+import { requireShopSurface } from "@/features/accounts/session";
 import { settingsPaneClass } from "./_components/settings-pane";
+import SettingsLayout from "./layout";
+import "@/test/harness";
 
 /**
  * **The shared left edge is a claim about the DOM, so it is checked in one.** `settingsPaneClass`
@@ -10,7 +12,6 @@ import { settingsPaneClass } from "./_components/settings-pane";
  * Tailwind compiles to `:not(:first-child)>.…`: the `<main>` drops its auto margins only when its
  * parent is not the first element in the frame.
  */
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/settings",
 }));
@@ -26,9 +27,6 @@ vi.mock("@/db/money/stripe-accounts", () => ({
   canAcceptPayments: () => true,
   getShopStripeAccount: vi.fn(async () => null),
 }));
-
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { default: SettingsLayout } = await import("./layout");
 
 type Surface = Awaited<ReturnType<typeof requireShopSurface>>;
 

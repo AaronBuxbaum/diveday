@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextHeadersStub } from "@/test/next-headers";
+import { requestWith } from "@/test/harness";
 import { POST } from "./route";
 
 /** The beacon endpoint is public, unauthenticated, and writes to a paid log stream. */
-
-vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": "203.0.113.7" } }));
 
 function beacon(body: unknown): Request {
   return new Request("https://dive.day/api/vitals", {
@@ -22,6 +20,7 @@ function loggedLines(): Record<string, unknown>[] {
 
 describe("POST /api/vitals", () => {
   beforeEach(() => {
+    requestWith({ headers: { "x-forwarded-for": "203.0.113.7" } });
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });

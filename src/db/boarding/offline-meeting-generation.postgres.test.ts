@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
@@ -27,7 +28,6 @@ import { lockBoardingCertificationEvidence } from "./boarding-certification-snap
 import { getTripManifest, recordRollCall } from "./manifests";
 import { readOfflineReviewIdentity } from "./offline-review-identity";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 

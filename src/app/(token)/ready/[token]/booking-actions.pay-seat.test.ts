@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo as landingOf } from "@/test/harness";
 
 /**
  * Issue #2474: a party lead pays for one seat they added, from a bearer-token
@@ -7,11 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * chargeable is pinned in `src/features/money/party-seat-checkout.test.ts`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/features/money/party-seat-checkout", () => ({
   startPartySeatCheckout: vi.fn(),
 }));
@@ -45,14 +41,7 @@ function form(seat: string | null): FormData {
 }
 
 async function redirectedTo(seat: string | null = SEAT): Promise<string> {
-  try {
-    await payForPartySeatFromReady(TOKEN, form(seat));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("action returned without redirecting");
+  return landingOf(() => payForPartySeatFromReady(TOKEN, form(seat)));
 }
 
 function context(over: Record<string, unknown> = {}) {

@@ -1,18 +1,12 @@
 import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestWith } from "@/test/harness";
 
 /**
  * The marketing pages outside `/pricing` for the configured offer (ADR 20261022-pricing-ab-test):
  * `/about`, `/product`, a feature page, the switching hub and a switching guide, and the home
  * page's structured data.
  */
-
-const request = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ get: () => undefined }),
-}));
-vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 
 const { default: HomePage } = await import("./(marketing)/page");
 const { default: AboutPage } = await import("./(marketing)/about/page");
@@ -67,9 +61,11 @@ async function textOf(node: unknown): Promise<string> {
 }
 
 function asReader(arm: string | null, locale: "en-US" | "es-ES" = "en-US") {
-  request.headers = new Headers({
-    "accept-language": locale,
-    ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
+  requestWith({
+    headers: {
+      "accept-language": locale,
+      ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
+    },
   });
 }
 
@@ -89,10 +85,6 @@ async function pageText(page: keyof typeof pages) {
 
 /** The claims that hold only against a flat monthly price. */
 const FLAT_CLAIMS = /no cut|one flat|takes no percentage|per-booking cut|per-booking fee behind/i;
-
-beforeEach(() => {
-  request.headers = new Headers();
-});
 
 afterEach(() => {
   vi.unstubAllEnvs();

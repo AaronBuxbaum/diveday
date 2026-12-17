@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REFUSED_SHOP_SLUG_HEADER } from "@/lib/public-site/embed-routes";
+import { requestWith } from "@/test/harness";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { PublicShopMainContent } from "./PublicShopMainContent";
 
-vi.mock("next/headers", () =>
-  nextHeadersStub({ headers: { [REFUSED_SHOP_SLUG_HEADER]: "blue-mantis" } }),
-);
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/app/actions/demo", () => ({
   dismissDemoStartsAction: vi.fn(),
   switchDemoRoleAction: vi.fn(),
@@ -21,6 +17,9 @@ vi.mock("@/app/actions/divers", () => ({ createDiverFromSearchAction: vi.fn() })
 const { default: PublicShopLayout } = await import("../layout");
 const { default: NotFound } = await import("../../../not-found");
 
+beforeEach(() => {
+  requestWith({ headers: { [REFUSED_SHOP_SLUG_HEADER]: "blue-mantis" } });
+});
 afterEach(cleanup);
 
 async function unwrapped(element: ReactElement<{ children?: ReactElement }>) {

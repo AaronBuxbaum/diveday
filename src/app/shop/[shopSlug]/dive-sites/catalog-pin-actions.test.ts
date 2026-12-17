@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
 const mocks = vi.hoisted(() => ({ gate: vi.fn(), read: vi.fn(), shop: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.gate }));
-vi.mock("@/db/client", () => ({ getDb: async () => "db" }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shop }));
 vi.mock("@/db/sites/dive-sites", () => ({ getGlobalDiveSiteTemplate: mocks.read }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
@@ -10,6 +11,7 @@ vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 import { catalogPinDetailsAction } from "./catalog-pin-actions";
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue("db" as never);
   vi.clearAllMocks();
   mocks.gate.mockResolvedValue({ user: { shopId: "s", personId: "p", shopSlug: "demo" } });
   mocks.shop.mockResolvedValue({ id: "s", defaultLocale: "en-US", depthUnit: "m" });

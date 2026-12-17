@@ -1,21 +1,26 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { requireStaffSession } from "@/features/accounts/session";
+import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
+import { issuePartyWaiverQrAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/lib/messages/notifications/app-url", () => ({
   publicAppUrl: () => "https://diveday.test",
 }));
 vi.mock("@/features/waivers/party-waiver-queue", () => ({
   issuePartyWaiver: vi.fn(),
 }));
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { issuePartyWaiver } = await import("@/features/waivers/party-waiver-queue");
-const { issuePartyWaiverQrAction } = await import("./actions");
 const tripId = "33333333-3333-4333-8333-333333333333";
 const leadId = "44444444-4444-4444-8444-444444444444";
 const bookingId = "55555555-5555-4555-8555-555555555555";
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
 
 describe("party waiver QR action", () => {
   it("gates each issue through shop staff and returns only an image", async () => {

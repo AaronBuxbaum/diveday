@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { staffSession } from "@/test/staff-session";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/sites/dive-site-photos", () => ({
   diveSitePhotoUrlsHeldByShop: vi.fn(async () => new Set()),
 }));
@@ -54,6 +54,7 @@ function form(kind: string, files: string[], mappings: string[][], types: string
   return data;
 }
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.clearAllMocks();
   vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "importShopData");
   vi.mocked(requireStaffSession).mockResolvedValue(

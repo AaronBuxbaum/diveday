@@ -1,14 +1,8 @@
 import { isValidElement, type ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { requestWith } from "@/test/harness";
 
 /** /terms's percent-plan clause (ADR 20261022-pricing-ab-test). */
-
-const request = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ get: () => undefined }),
-}));
-vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 
 const { default: TermsPage } = await import("./page");
 const { default: PrivacyPage } = await import("../privacy/page");
@@ -29,7 +23,7 @@ async function textOf(node: unknown): Promise<string> {
 }
 
 async function legalText(locale: "en-US" | "es-ES" = "en-US", pageComponent = TermsPage) {
-  request.headers = new Headers({ "accept-language": locale });
+  requestWith({ headers: { "accept-language": locale } });
   const page = (await pageComponent()) as ReactElement<{ children: unknown[] }>;
   const children = page.props.children as ReactElement<Record<string, unknown>>[];
   const body = children.find((child) => isValidElement(child) && "locale" in (child.props ?? {}));
@@ -37,10 +31,6 @@ async function legalText(locale: "en-US" | "es-ES" = "en-US", pageComponent = Te
   const render = body.type as (props: unknown) => Promise<unknown>;
   return textOf(await render(body.props));
 }
-
-beforeEach(() => {
-  request.headers = new Headers();
-});
 
 afterEach(() => {
   vi.unstubAllEnvs();

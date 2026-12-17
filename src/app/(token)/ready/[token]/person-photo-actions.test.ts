@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 
 vi.mock("./action-helpers", () => ({ contextFor: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ changePrivatePersonPhoto: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { changePrivatePersonPhoto } from "@/features/people/person-photo";
 import { contextFor } from "./action-helpers";

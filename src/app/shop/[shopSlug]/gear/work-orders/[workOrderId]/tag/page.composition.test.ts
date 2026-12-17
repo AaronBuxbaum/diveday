@@ -1,12 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { shops, workOrders } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { NotFound } from "@/test/harness";
 import { otherShop } from "@/test/other-shop";
 import {
   redirectedTo,
@@ -20,16 +20,6 @@ import { ClaimTag } from "./_components/ClaimTag";
 import { ClaimTagPageBody } from "./page-body";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;
@@ -100,15 +90,15 @@ describe("the claim tag page", () => {
     expect(await redirectedTo(() => tagFor(workOrderId))).toBe(`/shop/${ctx.shop.slug}/gear`);
     await ctx.db.update(shops).set({ workOrdersEnabled: true }).where(eq(shops.id, ctx.shop.id));
 
-    await expect(tagFor(crypto.randomUUID())).rejects.toThrow("NOT_FOUND");
+    await expect(tagFor(crypto.randomUUID())).rejects.toBeInstanceOf(NotFound);
     const other = await otherShop(ctx.db);
     await ctx.db.update(shops).set({ workOrdersEnabled: true }).where(eq(shops.id, other.shop.id));
-    await expect(tagFor(workOrderId, other.shop.id)).rejects.toThrow("NOT_FOUND");
+    await expect(tagFor(workOrderId, other.shop.id)).rejects.toBeInstanceOf(NotFound);
     expect(everyElement(await tagFor(workOrderId)).length).toBeGreaterThan(0);
     await ctx.db
       .update(workOrders)
       .set({ deletedAt: nowDate() })
       .where(eq(workOrders.id, workOrderId));
-    await expect(tagFor(workOrderId)).rejects.toThrow("NOT_FOUND");
+    await expect(tagFor(workOrderId)).rejects.toBeInstanceOf(NotFound);
   });
 });

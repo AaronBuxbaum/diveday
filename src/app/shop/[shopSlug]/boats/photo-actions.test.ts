@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { redirectedTo } from "@/test/harness";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -7,24 +9,12 @@ const mocks = vi.hoisted(() => ({
   queue: vi.fn(),
   block: vi.fn(),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(url);
-  },
-}));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: (_page: string, url: string) => {
-    throw new Error(url);
-  },
-}));
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: async () => ({
     user: { shopSlug: "blue-mantis", shopId: "our-shop", personId: "staff" },
   }),
 }));
 vi.mock("../register-block", () => ({ registerBlock: mocks.block }));
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: async () => ({ timezone: "UTC" }) }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
@@ -51,6 +41,7 @@ function form() {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getDb).mockResolvedValue({} as never);
   mocks.block.mockResolvedValue(undefined);
   mocks.save.mockResolvedValue({ ok: true, boat: { photoUrl: "old" } });
   mocks.replace.mockResolvedValue(true);
@@ -62,7 +53,9 @@ describe("boat photo save", () => {
   it("uploads a picked photo and writes only to the session's shop", async () => {
     const data = form();
     data.set("boatPhoto", new File(["image"], "boat.png", { type: "image/png" }));
-    await expect(updateBoatAction(data)).rejects.toThrow("boat-updated");
+    expect(await redirectedTo(() => updateBoatAction(data))).toBe(
+      "/shop/blue-mantis/boats?notice=boat-updated",
+    );
     expect(mocks.block).toHaveBeenCalledWith(expect.anything(), "manageBoats");
     expect(mocks.replace).toHaveBeenCalledWith(expect.anything(), "our-shop", id, "old", "new");
   });
@@ -71,7 +64,9 @@ describe("boat photo save", () => {
     mocks.replace.mockResolvedValue(false);
     const data = form();
     data.set("boatPhoto", new File(["image"], "boat.png", { type: "image/png" }));
-    await expect(updateBoatAction(data)).rejects.toThrow("boat-photo-invalid");
+    expect(await redirectedTo(() => updateBoatAction(data))).toBe(
+      `/shop/blue-mantis/boats?notice=boat-photo-invalid&boat=${id}#boat-${id}`,
+    );
     expect(mocks.queue).toHaveBeenCalledWith(expect.anything(), {
       shopId: "our-shop",
       kind: "boat_photo",
@@ -83,7 +78,9 @@ describe("boat photo save", () => {
     mocks.upload.mockResolvedValue({ status: "failed" });
     const data = form();
     data.set("boatPhoto", new File(["image"], "boat.png", { type: "image/png" }));
-    await expect(updateBoatAction(data)).rejects.toThrow("boat-photo-invalid");
+    expect(await redirectedTo(() => updateBoatAction(data))).toBe(
+      `/shop/blue-mantis/boats?notice=boat-photo-invalid&boat=${id}#boat-${id}`,
+    );
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 });

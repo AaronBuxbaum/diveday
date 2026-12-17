@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { boats } from "@/db/schema";
@@ -7,14 +7,12 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { getBoatsPage } from "@/features/crew-and-boats/boats-page";
 import { shopClock } from "@/features/day/shop-clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { deleteBoatAction, updateBoatAction } from "./actions";
 import { BoatsSettingsPageBody } from "./page-body";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/headers", () => nextHeadersStub());
 
 type Props = { children?: unknown; action?: unknown; formAction?: unknown };
 
