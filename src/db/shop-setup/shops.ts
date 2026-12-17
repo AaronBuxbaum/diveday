@@ -28,54 +28,23 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The shop a public URL names. Its predicate is `eq(shops.slug, slug)` and
- * nothing else, and {@link shopIdBySlug} below must refuse exactly the same
- * rows: the edge asks the cheap question and the page asks the full one, so
- * the moment the two predicates disagree the edge 404s a storefront the page
- * would have rendered (ADR 20260912-the-public-namespace-refuses-at-the-edge).
- *
- * **A render reads the shop through `shopBySlugCached` (`./shops-cached`)
- * instead.** This one takes its executor, which is what the transactional
- * callers need and what makes it unmemoizable; see that reader's note.
+ * The shop a public URL names, by `eq(shops.slug, slug)` alone; {@link shopIdBySlug} must refuse exactly the same rows
+ * (ADR 20260912-the-public-namespace-refuses-at-the-edge). Renders use `shopBySlugCached` (`./shops-cached`).
  */
 export async function getShopBySlug(db: AppDb, slug: string) {
   const [shop] = await db.select().from(shops).where(eq(shops.slug, slug)).limit(1);
   return shop ?? null;
 }
 
-/**
- * "Is there a shop at this slug?" — the id alone, for the one caller that only
- * needs to know the answer is yes.
- *
- * `src/proxy.ts` runs this before the static shell of every `/s/**` document
- * request, so it reads one unique index and carries no row back. Same
- * predicate as {@link getShopBySlug} above, deliberately: see its note.
- */
+/** The id alone, for `src/proxy.ts`'s edge check on every `/s/**` request; same predicate as {@link getShopBySlug}. */
 export async function shopIdBySlug(db: AppDb, slug: string): Promise<string | null> {
   const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, slug)).limit(1);
   return shop?.id ?? null;
 }
 
 /**
- * Every publicly-indexable shop, for the sitemap. Three conditions, and the
- * last two were added together by ADR 20260813-search-listing-is-a-choice.
- *
- * **Not a demo.** Including the canonical `blue-mantis` fixture the e2e/visual
- * fleet seeds (docs ADR 20260724-per-visitor-demo-shops) — a demo is a test
- * fixture a visitor spins up, not a real shop, and has no business in search
- * results.
- *
- * **Has not opted out.** A shop is listed by default, because being findable
- * is most of the reason to have a public schedule at all; a shop that would
- * rather not be says so in Settings and this is where that lands. The page
- * itself also emits `robots: noindex` — dropping out of the sitemap alone
- * would not un-index anything a crawler had already found.
- *
- * **Has published at least one departure.** A shop on its first afternoon has
- * a half-typed course and a test trip, and that is the version Google would
- * cache. Deliberately *not* "has a departure in the future": a shop between
- * seasons should stay indexed, because falling out of search is worse than
- * never entering it.
+ * Every indexable shop for the sitemap (ADR 20260813-search-listing-is-a-choice): not a demo, not opted out, and
+ * with at least one published departure (ever, so a shop between seasons stays indexed).
  */
 export async function listShopsForSitemap(db: AppDb) {
   // Whether the packages and reviews pages have anything on them
@@ -108,14 +77,7 @@ export async function listShopsForSitemap(db: AppDb) {
 
 const DIVER_PICKER_LIMIT = 50;
 
-/**
- * The shops a diver can pick from on `/find-your-booking`: the same listed
- * scope as the sitemap, so a shop that said no to
- * search is not named here either, with the town that tells two Reef Lines
- * apart. Name order, which is how a diver scans for theirs. A typed query
- * narrows by name or town, and the list stops at `DIVER_PICKER_LIMIT`, so the
- * page stays one light query however many shops join.
- */
+/** Shops on `/find-your-booking`: the listed scope, by name with the town, narrowed by query, capped at `DIVER_PICKER_LIMIT`. */
 export async function listShopsForDiverPicker(
   db: AppDb,
   options: { query?: string; limit?: number } = {},
@@ -140,13 +102,7 @@ export async function listShopsForDiverPicker(
     .limit(options.limit ?? DIVER_PICKER_LIMIT);
 }
 
-/**
- * **What "a listed shop" means, in one place** — the three conditions above,
- * as a `where` fragment. The sitemap, `llms.txt` and the diver's shop picker
- * all read through it,
- * so a shop that said no to search is absent from every public list DiveDay
- * publishes on its behalf, and a third reader cannot quietly widen the scope.
- */
+/** What "a listed shop" means, once: the sitemap, `llms.txt` and the diver picker all read through it. */
 export function listedShopScope(db: AppDb) {
   return and(
     eq(shops.isDemo, false),
@@ -178,25 +134,10 @@ export async function getShopOfflineErasureEpoch(
   return row?.epoch ?? null;
 }
 
-/**
- * {@link getShopById}, once per render per executor: for the staff gate
- * (`requireShopSurface`) and the shop home, which resolve the session's shop
- * by id in the same render.
- *
- * Unlike {@link shopBySlugCached} this keeps the executor argument, and keys on
- * its identity: the pool is one object for the life of the process, so every
- * caller on it shares one read, while a transaction handle is a different key
- * and always reads its own snapshot rather than the pool's row. It takes the
- * executor because its callers already hold one - and because a reader that
- * reaches for `getDb()` itself is invisible to a test that hands its caller a
- * database.
- */
+/** {@link getShopById} once per render per executor: a transaction handle is its own key and reads its own snapshot. */
 export const shopByIdCached = cache((db: AppDb, id: string) => getShopById(db, id));
 
-/**
- * Replaces the shop-wide diver packing checklist after route-level validation,
- * and whether it also suggests a logbook (`shops.packing_logbook`).
- */
+/** Replace the packing checklist and whether it suggests a logbook (`shops.packing_logbook`). */
 export async function setShopPackingList(
   db: AppDb,
   shopId: string,
@@ -212,28 +153,15 @@ export async function setShopPackingList(
 }
 
 /**
- * Sets the zone every date and time in this shop is read and written in.
- *
- * Presentation *and* interpretation: a departure is stored as an instant, but
- * every form that sets one takes a wall-clock time and converts it through
- * this zone, and every surface converts back. Changing it therefore re-reads
- * existing departures at their new local times rather than moving them — which
- * is the right answer for the case this exists for (a shop that never touched
- * the sign-up picker and has been reading its own schedule in US Eastern).
- *
- * The caller validates the id against `isValidTimeZone` first; storing an id
- * this runtime doesn't know would make every formatter on every surface throw.
+ * Set the zone every date and time is read and written in: existing departures are re-read at new local times, not
+ * moved. The caller validates with `isValidTimeZone`, or every formatter would throw.
  */
 export async function setShopTimezone(db: AppDb, shopId: string, timezone: string) {
   const [shop] = await db.update(shops).set({ timezone }).where(eq(shops.id, shopId)).returning();
   return shop ?? null;
 }
 
-/**
- * Where this shop's season starts — the denominator behind the home's one fact
- * of scale (ADR 20260904-reef-all-the-way-down, Budget rule 3). Validated by
- * `parseSeasonStart` and again by the table's own CHECK constraints.
- */
+/** The season start behind the home's scale fact (ADR 20260904-reef-all-the-way-down); `parseSeasonStart` and CHECKs validate. */
 export async function setShopSeasonStart(db: AppDb, shopId: string, season: SeasonStart) {
   const [shop] = await db
     .update(shops)
@@ -243,11 +171,7 @@ export async function setShopSeasonStart(db: AppDb, shopId: string, season: Seas
   return shop ?? null;
 }
 
-/**
- * The shop's "back on the water" date, or null to say nothing. The public
- * off-season line reads it only while the board is empty and the date is ahead
- * (`src/features/trips/off-season.ts`); the caller validates the date.
- */
+/** The "back on the water" date or null, read only while the board is empty (`src/features/trips/off-season.ts`). */
 export async function setShopReopensOn(db: AppDb, shopId: string, reopensOn: CalendarDate | null) {
   const [shop] = await db
     .update(shops)
@@ -257,13 +181,7 @@ export async function setShopReopensOn(db: AppDb, shopId: string, reopensOn: Cal
   return shop ?? null;
 }
 
-/**
- * The nightly roll's sweep of "Back on the water" dates that have passed.
- * `offSeason` already ignores a past date, so a diver sees nothing wrong, but
- * Settings would keep showing last season's date as if it were current. A date
- * is passed once it is before the shop's own today, in the shop's zone; the day
- * itself is not. Returns how many shops were cleared.
- */
+/** The nightly sweep of passed reopen dates (before the shop's own today, in its zone); returns how many cleared. */
 export async function clearPassedReopensOn(db: AppDb, now: Date = nowDate()): Promise<number> {
   const dated = await db
     .select({ id: shops.id, reopensOn: shops.reopensOn, zone: shops.timezone })
@@ -307,11 +225,7 @@ export async function setShopBuddyCredit(db: AppDb, shopId: string, buddyCreditC
   return shop ?? null;
 }
 
-/**
- * The shop's own emergency reference — the numbers a crew dials during, carried
- * into the offline manifest snapshot. Replaced wholesale: it is one
- * card the shop retypes, not a set of independently-edited fields.
- */
+/** The emergency reference for the offline manifest, replaced wholesale. */
 export async function setShopEmergencyReference(
   db: AppDb,
   shopId: string,
@@ -325,11 +239,7 @@ export async function setShopEmergencyReference(
   return shop ?? null;
 }
 
-/**
- * The shore contact's address, the consent recorded for it and whether its
- * inbox confirmed it (H-20261014-stale-roll-call-recipients), as `nextShoreAlertContact` decided them. The
- * columns move together; the table's checks refuse any other shape.
- */
+/** Shore contact address, consent and confirmation (H-20261014-stale-roll-call-recipients), moved together; checks refuse other shapes. */
 export async function setShopShoreAlertContact(
   db: AppDb,
   shopId: string,
@@ -351,9 +261,7 @@ export async function setShopShoreAlertContact(
       })
       .where(eq(shops.id, shopId))
       .returning();
-    // A changed or cleared address withdraws the stop links the old one was
-    // mailed, so after the same address comes back and confirms again no
-    // older alert's link takes it off.
+    // A changed or cleared address withdraws the old one's stop links.
     if (current?.email && current.email.toLowerCase() !== contact.email?.toLowerCase()) {
       await withdrawUnspentCapabilities(tx, { purpose: "shore_alert_stop", shopId });
     }
@@ -361,12 +269,7 @@ export async function setShopShoreAlertContact(
   });
 }
 
-/**
- * Who recorded the shore contact's consent, as Settings says it ("Recorded
- * … by Dana"): the person's name as the row holds it today, inside this shop
- * only, removed staff included (the record stays theirs). Null when nobody is
- * on file or the id is not this shop's.
- */
+/** Who recorded the shore consent, as named today, this shop only, removed staff included; null otherwise. */
 export async function shoreAlertConsentRecorderName(
   db: AppDb,
   shop: { id: string; shoreAlertConsentByPersonId: string | null },
@@ -386,32 +289,9 @@ export async function shoreAlertConsentRecorderName(
 }
 
 /**
- * Whether the shop has written a number down in its own currency yet — any
- * price it set, or a single order.
- *
- * The one question the currency select needs answering before a shop changes
- * it. Every `*_cents` column is an integer count of the **current** currency's
- * minor unit and nothing converts on a switch, so a shop moving `usd → mxn`
- * after pricing a $95 trip is left with a ninety-five *peso* trip (ADR
- * 20260731-shop-currency). Before any of that exists the change is free, and
- * saying so to a shop on its first afternoon would be noise.
- *
- * **Every place the shop sets a price counts, not only `trips.price_cents`.**
- * The first version asked about priced trips and orders alone, which is the
- * shape a shop has on day one and stops being the shape it has by week two: a
- * shop that had priced its course catalogue, published a rental price list,
- * built a dive package or taken a deposit — but not yet a fun dive — was told
- * the switch was free, and the *silence* was the whole failure, since the
- * warning is the only thing standing between it and a catalogue of pesos
- * priced in dollars. Course, package, deposit and rental prices are all read
- * back to a diver at the point of sale, so each of them is exactly the money
- * the warning exists for.
- *
- * Percentage discounts (`shop_promo_codes`, `trip_last_minute_promos`) stay
- * out on purpose — a percentage means the same thing in any currency.
- *
- * Deliberately not a count: "how much money" is not the question, and a shop
- * with one priced trip is in exactly the same position as one with a thousand.
+ * Whether the shop has any price or order in its currency: `*_cents` never convert on a switch (ADR
+ * 20260731-shop-currency), so the currency select warns. Every price counts (trips, courses, packages, deposits,
+ * rentals); percentage discounts do not.
  */
 export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<boolean> {
   const [row] = await db
@@ -439,9 +319,7 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
               .where(
                 and(
                   eq(courses.shopId, shopId),
-                  // Not narrowed to active courses: an inactive one keeps its
-                  // price on the row and is one toggle from being sold again,
-                  // so its number is still denominated in the old currency.
+                  // Inactive courses count: their prices are one toggle from sale.
                   or(
                     gt(courses.priceCents, 0),
                     gt(courses.eLearningPriceCents, 0),
@@ -467,9 +345,7 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
           sql`coalesce((${shops.tripDefaults}->>'depositCents')::integer, 0) > 0
             or coalesce((${shops.tripDefaults}->>'snorkelerPriceCents')::integer, 0) > 0
             or coalesce((${shops.tripDefaults}->>'riderPriceCents')::integer, 0) > 0`,
-          // The rental price list is a jsonb document rather than a table, so
-          // it is asked in its own shape: a set price, a nitrox surcharge, or
-          // any per-piece price at all.
+          // The rental price list is jsonb: any set, nitrox or per-piece price.
           sql`(
             (${shops.rentalPricing}->>'setCents') is not null
             or (${shops.rentalPricing}->>'nitroxCents') is not null
@@ -485,12 +361,7 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
   return Boolean(row);
 }
 
-/**
- * Stamp that the shop has looked at its units — what completes the setup
- * checklist's currency-and-depth step. Onboarding derives both from the
- * timezone, and a derived default nobody confirmed is the same failure with
- * extra steps.
- */
+/** Stamp that the shop confirmed its derived units, completing that setup step. */
 export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = nowDate()) {
   const [shop] = await db
     .update(shops)
@@ -500,26 +371,13 @@ export async function markShopUnitsConfirmed(db: AppDb, shopId: string, now = no
   return shop ?? null;
 }
 
-/**
- * Sets the shop's whole dock-day rhythm — the arrival call and the five minute
- * amounts the rest of the day is laid out from (src/lib/sites/diver-planning.ts).
- *
- * All six together, never a field at a time: the beats before departure are
- * clamped against the arrival call, so saving a briefing without the call it
- * has to fit inside is how a shop ends up with a day that reads back
- * differently from the one they typed.
- */
+/** Set the whole dock-day rhythm at once (src/lib/sites/diver-planning.ts): beats are clamped against the arrival call. */
 export async function setShopDockDayRhythm(db: AppDb, shopId: string, rhythm: DockDayRhythm) {
   const [shop] = await db.update(shops).set(rhythm).where(eq(shops.id, shopId)).returning();
   return shop ?? null;
 }
 
-/**
- * Sets "Crew arrive N minutes before divers"
- * (H-20261022-crew-arrive-before-divers), or clears it with null so crew read the divers' time. The
- * action narrows the value through `parseCrewLeadMinutes`; the table's CHECK
- * holds the same bounds.
- */
+/** Crew lead minutes (H-20261022-crew-arrive-before-divers) or null; `parseCrewLeadMinutes` and the CHECK share bounds. */
 export async function setShopCrewLead(db: AppDb, shopId: string, minutes: number | null) {
   const [shop] = await db
     .update(shops)
@@ -529,12 +387,7 @@ export async function setShopCrewLead(db: AppDb, shopId: string, minutes: number
   return shop ?? null;
 }
 
-/**
- * Sets the shop's minimum turnaround between departures, in minutes. Advice for the schedule
- * builder's Move panel only; the route narrows
- * the value through `parseMinTurnaroundMinutes`, and the table's CHECK holds
- * the same bounds.
- */
+/** Minimum turnaround for the Move panel's advice; `parseMinTurnaroundMinutes` and the CHECK share bounds. */
 export async function setShopMinTurnaround(db: AppDb, shopId: string, minutes: number) {
   const [shop] = await db
     .update(shops)
@@ -544,10 +397,7 @@ export async function setShopMinTurnaround(db: AppDb, shopId: string, minutes: n
   return shop ?? null;
 }
 
-/**
- * How the shop takes money at the desk, or null
- * to say nothing. Read wherever a seat is "due at the shop".
- */
+/** How the desk takes money, or null; read wherever a seat is "due at the shop". */
 export async function setShopDeskPayment(
   db: AppDb,
   shopId: string,
@@ -571,11 +421,7 @@ export async function lockShopDepthUnit(tx: DbExecutor, shopId: string) {
   return shop?.depthUnit ?? null;
 }
 
-/**
- * Sets whether the shop reads depth in metres or feet. Presentation only —
- * `dive_sites.max_depth_meters` stays canonical metres, so flipping this never
- * changes a stored depth or what a certification ceiling compares against.
- */
+/** Metres or feet, presentation only: stored depths stay canonical metres. */
 export async function setShopDepthUnit(db: DbExecutor, shopId: string, unit: DepthUnit) {
   const [shop] = await db
     .update(shops)
@@ -590,13 +436,7 @@ export async function setShopJuniorBuddyPolicy(db: DbExecutor, shopId: string, r
   await db.update(shops).set({ requireAdultBuddyForTeens: required }).where(eq(shops.id, shopId));
 }
 
-/**
- * Sets whether the shop reads water temperature in Celsius or Fahrenheit.
- * Presentation only, on the same terms as the depth unit above —
- * `trips.water_temperature_c` stays canonical Celsius, so flipping this never
- * changes a stored reading. Independent of the depth unit on purpose: a shop
- * that dives in feet and talks about the water in Celsius is a real shop.
- */
+/** Celsius or Fahrenheit, presentation only and independent of the depth unit. */
 export async function setShopTemperatureUnit(db: AppDb, shopId: string, unit: TemperatureUnit) {
   const [shop] = await db
     .update(shops)
@@ -606,14 +446,7 @@ export async function setShopTemperatureUnit(db: AppDb, shopId: string, unit: Te
   return shop ?? null;
 }
 
-/**
- * Writes the Rentals page's whole save in one UPDATE, so a failed write changes
- * none of its columns: the catalog, the price list, the terms every rental
- * ticket prints, and the two optional settings. An omitted optional setting is
- * left as stored (the regulator interval while work orders are off, the nitrox
- * fill method when the form does not post it). The route validates and
- * normalizes every value before calling this.
- */
+/** The Rentals page's whole save in one UPDATE; omitted optional settings stay as stored. Validated by the route. */
 export async function recordShopRentals(
   db: DbExecutor,
   shopId: string,
@@ -641,18 +474,7 @@ export async function recordShopRentals(
   return shop ?? null;
 }
 
-/**
- * Sets the front-desk address published on the shop's public pages. Empty
- * strings clear the field rather than publishing a blank contact, so a shop can
- * take itself back off the public page by emptying the box.
- *
- * A changed address starts unconfirmed: `contactEmailConfirmedAt` vouches for
- * one specific address, so it is cleared in the same write whenever the
- * address differs from what was on file (case-insensitively -- the same
- * comparison the confirm consumes against). Saving the same address again
- * keeps its confirmation; a confirm-then-edit would otherwise carry the old
- * proof onto a new inbox.
- */
+/** The public front-desk address; empty clears it. A different address (case-insensitive) clears its confirmation. */
 export async function setShopContact(
   db: AppDb,
   shopId: string,
@@ -674,15 +496,7 @@ export async function setShopContact(
   return shop ?? null;
 }
 
-/**
- * Replaces the shop's physical business address as a whole, published in
- * structured data so search engines can place the shop as a real venue.
- *
- * This is a full replacement, not a patch: every field is written, and an
- * omitted field (or latitude/longitude) is stored as null. Text fields are
- * trimmed, and a blank one becomes null, so an empty address clears the row.
- * Callers must pass the complete address they mean to keep.
- */
+/** Replace the business address whole: omitted fields become null, blanks clear. */
 export async function setShopAddress(
   db: AppDb,
   shopId: string,
@@ -713,17 +527,7 @@ export async function setShopAddress(
   return shop ?? null;
 }
 
-/**
- * Whether this shop's public pages may be listed in search engines.
- *
- * `listed` is the default and the state every shop starts in; `false` stamps
- * `search_listing_opt_out_at`, which drops the shop out of `sitemap.xml` *and*
- * makes its public pages emit `robots: noindex`
- * (ADR 20260813-search-listing-is-a-choice). Turning it back on clears the
- * stamp rather than recording a second one — this is a switch, not a trail;
- * the only question anyone asks of it later is which way it is set now, and
- * when it was last turned off.
- */
+/** Search listing on or off: off stamps `search_listing_opt_out_at` (sitemap and noindex; ADR 20260813-search-listing-is-a-choice). */
 export async function setShopSearchListing(
   db: AppDb,
   shopId: string,
@@ -746,11 +550,7 @@ export async function dismissDemoStarts(db: AppDb, shopId: string, now: Date = n
     .where(and(eq(shops.id, shopId), eq(shops.isDemo, true)));
 }
 
-/**
- * Where a post-trip review request sends a diver. An empty string clears it —
- * with none set, the recap flow skips the review ask entirely rather than
- * guessing a platform (docs ADR 20260726-post-trip-review-request).
- */
+/** Where review requests send divers; empty skips the ask (ADR 20260726-post-trip-review-request). */
 export async function setShopReviewUrl(db: AppDb, shopId: string, reviewUrl: string) {
   const [shop] = await db
     .update(shops)
@@ -760,10 +560,7 @@ export async function setShopReviewUrl(db: AppDb, shopId: string, reviewUrl: str
   return shop ?? null;
 }
 
-/**
- * Sets the divemaster target the crew schedule's nudges are measured against, and whether a crew
- * member's days off wait for an owner or manager.
- */
+/** The divemaster ratio target and whether days off wait for approval. */
 export async function setShopDiversPerDivemaster(
   db: AppDb,
   shopId: string,
@@ -781,15 +578,7 @@ export async function setShopDiversPerDivemaster(
   return shop ?? null;
 }
 
-/**
- * Replaces the storefront's photo strip, but only if it still reads `expected`.
- *
- * The save uploads between reading the strip and writing it, so two staffers
- * saving at once could each write a list built from a stale read: one would
- * put back a photo the other just deleted from storage, or drop the other's
- * new photo with nothing left pointing at it. Comparing the stored list in the
- * `where` makes the slower save lose cleanly. Returns false when it lost.
- */
+/** Replace the photo strip only if it still reads `expected`, so a slower concurrent save loses cleanly. */
 export async function replaceShopfrontPhotos(
   db: AppDb,
   shopId: string,
@@ -809,9 +598,6 @@ export async function replaceShopfrontPhotos(
   return updated.length > 0;
 }
 
-/**
- * Sets the shop's tagline, about/description prose, and brand logo URL.
- */
 export async function setShopProfile(
   db: AppDb,
   shopId: string,

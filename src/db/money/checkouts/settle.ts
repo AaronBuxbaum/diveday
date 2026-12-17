@@ -24,16 +24,8 @@ import { nowDate } from "@/lib/time/clock";
 import { attributableTotalCents, recordCheckoutStripeCustomer } from "./reads";
 
 /**
- * Lock every seat a checkout covers, in id order, before anything touches the
- * checkout row itself. The one lock order for a seat and its checkout: the expiring writers in
- * `src/db/bookings/bookings/` hold the seat and then
- * retire its checkout, so every writer that also reaches the seat takes the
- * seats first too. Id order keeps two such writers over the same party from
- * deadlocking on each other.
- *
- * The link rows are written once, when the session is opened, and never moved,
- * so reading them before the checkout's own lock names the same seats the
- * cascade below writes.
+ * Lock a checkout's seats in id order before the checkout row: expiring writers hold the seat and then retire
+ * its checkout. Link rows never move, so reading them first names the same seats.
  */
 async function lockCheckoutSeatsBySessionId(
   tx: AppTransaction,
@@ -69,40 +61,20 @@ function logPaidDisqualified(
 }
 
 /**
- * Mark a checkout paid from Stripe's own evidence and cascade every covered
- * booking through the shared payment gate, both in one transaction so a
- * crash between the two writes can never leave the checkout "completed"
- * with a booking still unpaid. Idempotent and self-healing: an
- * already-completed checkout still re-runs the booking cascade (rather than
- * short-circuiting), so a replay repairs a booking-payment write that failed
- * after an earlier run's status update committed, instead of silently
- * no-op'ing forever. A booking already refunded or waived is never regressed
- * back to paid by a duplicate or out-of-order webhook (CR-004).
+ * Mark a checkout paid from Stripe's evidence and cascade every booking through the payment gate in one transaction.
+ * Idempotent and self-healing: a completed checkout re-runs the cascade; refunded or waived seats never regress (CR-004).
  */
 export async function markCheckoutPaidBySessionId(
   db: DbExecutor,
   stripeSessionId: string,
   expectedAccountId?: string,
-  /**
-   * Stripe's own `amount_total` for the completed session — what actually
-   * settled, after any discount Stripe applied. Recorded on the checkout and
-   * split across the covered bookings below. Undefined/null means Stripe
-   * reported no total (or the caller has none to offer, e.g. an internal
-   * repair run): the covered bookings fall back to the amounts they were
-   * asked for rather than being recorded as paying nothing.
-   */
+  /** Stripe's `amount_total`, split across bookings; absent, bookings fall back to their asked amounts. */
   settledTotalCents?: number | null,
   /** Stripe's reported tax total for the completed session. */
   settledTaxCents?: number | null,
   /**
-   * Out-parameter: set `firstCompletion` true when THIS call is the one that
-   * moved the checkout `pending -> completed`, and left false for a replay,
-   * a repair run or a refusal. It is what lets the caller do something once
-   * per payment (the party receipt) without a second durable flag: the
-   * transition happens once, under the checkout's row lock. And
-   * `reportedOverCeiling`: Stripe's total was more than DiveDay could have
-   * asked for (the recorded figure is clamped to the ceiling), so it is not a
-   * figure to read back to anyone: the receipt sends nothing.
+   * Out: `firstCompletion` when this call moved `pending -> completed` (once, under the lock), for the party receipt;
+   * `reportedOverCeiling` when Stripe's total exceeded what was asked (clamped; no receipt).
    */
   outcome?: { firstCompletion: boolean; reportedOverCeiling?: boolean },
 ): Promise<BookingCheckout | null> {
@@ -111,18 +83,9 @@ export async function markCheckoutPaidBySessionId(
   const result = await db.transaction(async (tx) => {
     firstCompletion = false;
     reportedOverCeiling = false;
-    // The seats first, then the checkout: the order every
-    // writer that retires a pending checkout already takes (it holds the seat
-    // it is changing, then expires the checkout quoting it). Taking the
-    // checkout first and reaching each seat through the payment gate below was
-    // the opposite order, and two transactions holding one row each is a
-    // deadlock Postgres resolves by killing one of them.
+    // Seats first, then the checkout, the order every expiring writer takes, or the two deadlock.
     await lockCheckoutSeatsBySessionId(tx, stripeSessionId);
-    // Locked: every writer that expires a pending checkout does
-    // so in its own transaction (`setBookingParticipantType`, a reschedule, a
-    // cancellation). Reading the status under the row's lock serializes this
-    // decision against them, so an expiry that commits first is the status
-    // checked below rather than one this completion silently overwrites.
+    // Status read under the checkout's lock, so an expiry that committed first wins.
     const [checkout] = await tx
       .select()
       .from(checkoutsOfEitherPurpose)
@@ -146,34 +109,15 @@ export async function markCheckoutPaidBySessionId(
       return null;
     }
 
-    // A tip settles nothing but itself (ADR 20260726-post-trip-tipping): no
-    // seat, no payment gate, no party receipt. Checked on the locked
-    // row, before any line below that reads the covered bookings.
+    // A tip settles only itself (ADR 20260726-post-trip-tipping).
     if (checkout.purpose === "tip") {
       return settleTipCheckout(tx, checkout, settledTotalCents);
     }
 
-    // Anything besides `pending`/`completed` (most commonly `expired`) means
-    // this checkout was already terminally disqualified locally — a departed
-    // or cancelled trip, a booking that settled elsewhere, or (Codex finding)
-    // a destination seat reactivated after this exact session was retired on
-    // reschedule (`rescheduleBooking`, src/db/bookings/bookings/). Our local
-    // `expired` write and Stripe's own session lifecycle are two separate
-    // clocks: Stripe's hosted session can still genuinely be completed by an
-    // old tab well after we've locally moved on, so a completion event
-    // arriving for a disqualified checkout must never resurrect it into
-    // `completed` and attribute a stale, no-longer-applicable price to
-    // whatever the booking is now. `refreshCheckoutFromStripe` already
-    // enforces this same "pending or completed only" invariant before ever
-    // asking Stripe; this brings the webhook path in line with it. Note this
-    // does NOT early-return on `completed` — a replay after a prior partial
-    // run (checkout marked completed, but the payment write below never
-    // landed) still needs to fall through and repair it below.
+    // Only `pending` or `completed`: an expired checkout (Stripe's session can still complete from an old tab) is
+    // never resurrected, as `refreshCheckoutFromStripe` also enforces. `completed` falls through to repair a partial run.
     if (checkout.status !== "pending" && checkout.status !== "completed") {
-      // Never resurrected, but never dropped either: the
-      // diver's card was charged, so the money goes on the Orders index for
-      // staff to refund (`listPaidAfterCloseCheckouts`). Write-once: a
-      // redelivery keeps the first report.
+      // Charged after close: listed for staff to refund (`listPaidAfterCloseCheckouts`); first report stands.
       if (checkout.paidAfterCloseAt === null || checkout.collectionNeedsReview) {
         const exactTotal =
           checkout.settledTotalCents ??
@@ -215,9 +159,7 @@ export async function markCheckoutPaidBySessionId(
       return null;
     }
 
-    // Stripe's reported totals, kept only when they are usable figures. An
-    // already-recorded total or tax amount is never overwritten — the first
-    // completion's evidence stands; a later delivery may only fill in null.
+    // Stripe's totals only when usable; a recorded figure is never overwritten.
     const reportedSettledCents =
       settledTotalCents !== undefined &&
       settledTotalCents !== null &&
@@ -233,11 +175,7 @@ export async function markCheckoutPaidBySessionId(
       settledTaxCents >= 0
         ? settledTaxCents
         : null;
-    // Tax is added on top of the quoted, pre-tax total. Keep the same
-    // proportional-allocation precondition as before, but widen it by the
-    // Stripe-reported tax rather than treating a legitimate tax-inclusive
-    // total as an overcharge. If tax evidence is absent, the conservative
-    // pre-tax ceiling remains in force.
+    // Tax widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
     const taxCeiling = checkout.taxEnabled ? (reportedTaxCents ?? checkout.taxCents ?? 0) : 0;
     const settledCeiling = checkout.totalCents + taxCeiling;
     if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
@@ -272,11 +210,7 @@ export async function markCheckoutPaidBySessionId(
       (reportedTaxCents !== null && reportedTaxCents > (settledCents ?? checkout.totalCents)) ||
       (settledCents !== null && taxCents !== null && taxCents > settledCents);
 
-    // A held checkout stops the percent plan's monthly close for its shop
-    // (`closePricingMonth`). A later read of Stripe whose figures agree with
-    // themselves and with the total already recorded clears the hold, taking
-    // its tax over the clamp the contradictory delivery left (money-ai-03).
-    // One still over the asked total stays held for a person.
+    // A held checkout stops the percent plan's close (`closePricingMonth`); a consistent re-read clears it (money-ai-03).
     const cleanRead =
       reportedSettledCents !== null &&
       !reportedOverCeiling &&
@@ -360,19 +294,10 @@ export async function markCheckoutPaidBySessionId(
       .from(checkoutBookingsOfEitherPurpose)
       .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
 
-    // What each diver actually paid, not what they were quoted. The session's
-    // asked total is the sum of these per-booking asks (trip fee + that
-    // diver's own gear) — by construction the same figure as `totalCents` —
-    // and the settled total is split back across them in proportion, so a
-    // promo discount lands on everyone it discounted and gear money is
-    // attributed to the diver who rented it (PAY-H1/H2).
+    // What each diver paid: the settled total split in proportion to each ask (PAY-H1/H2).
     const askedCentsFor = (tripCents: number | null, gearCents: number, passThroughCents: number) =>
       (tripCents ?? checkout.amountPerDiverCents) + gearCents + passThroughCents;
-    // The one figure every per-booking amount is derived from. Stripe's own
-    // settled total whenever there is one; otherwise the most this session can
-    // have captured, worked out locally (PAY-M3, `attributableTotalCents`).
-    // Always a number, so a completion is never refused and never recorded as
-    // zero for want of a settled figure.
+    // Stripe's settled total, else the most this session could have captured (PAY-M3, `attributableTotalCents`).
     const attributableCents =
       updated.settledTotalCents ?? attributableTotalCents(updated) + (updated.taxCents ?? 0);
     const shares = linked.map((row) => ({
@@ -381,17 +306,8 @@ export async function markCheckoutPaidBySessionId(
     }));
     const allocation = allocateSettledTotal(shares, attributableCents);
     const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0);
-    // A diver's own self-service cancel/reschedule (docs ADR
-    // 20260727-diver-self-service-cancel) can leave this exact session still
-    // open and payable in another tab; if they complete it after cancelling,
-    // the booking it was for no longer exists to be marked paid. Attributing
-    // captured money to a cancelled booking would read as "this seat is paid
-    // for" when there's no seat. That check now lives inside
-    // `setBookingPaymentIfNotFinal` itself, re-verified under the same lock
-    // that guards the write — a plain SELECT here, before that lock is
-    // acquired, would leave the same race the lock exists to close (Codex
-    // finding). (The checkout itself is still marked completed above, so a
-    // retried webhook delivery doesn't reprocess it.)
+    // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
+    // (ADR 20260727-diver-self-service-cancel).
     for (const [bookingId, amountCents] of allocation) {
       await tx
         .update(checkoutBookingsOfEitherPurpose)
@@ -408,27 +324,17 @@ export async function markCheckoutPaidBySessionId(
         // A deposit checkout clears the readiness gate as deposit_paid; the
         // balance is collected later (staff order or a full checkout).
         status: checkout.isDeposit ? "deposit_paid" : "paid",
-        // This diver's share of `attributableCents` above. With no discount
-        // that is exactly what they were asked for (the split of a total equal
-        // to the sum of the asks returns each ask unchanged); with a discount
-        // it is their share of what the session can actually have captured,
-        // which is what a later refund may reverse.
+        // This diver's share of `attributableCents`, which a refund may later reverse.
         amountCents,
         currency: checkout.currency,
         provider: "stripe",
         providerRef: checkout.stripeSessionId,
-        // What caused the transition, for the append-only money trail. A
-        // replayed delivery re-runs this cascade on purpose (self-healing), so
-        // the trail only appends when something actually changed — see
-        // `setBookingPayment` (ADR 20260803-booking-payment-events).
+        // The money trail appends only on a change (ADR 20260803-booking-payment-events).
         operation: "checkout_settled",
         receiptSource: { checkoutId: checkout.id },
       });
     }
-    // One sale for the shop's books (H-20261014-checkouts-reach-the-books): the whole
-    // checkout as one receipt naming the party lead, never one per seat.
-    // Keyed on the checkout, so the self-healing replay above sends nothing
-    // twice.
+    // One sale per checkout for the books (H-20261014-checkouts-reach-the-books), keyed so a replay sends nothing twice.
     await enqueueCheckoutIntegrationEvent(tx, {
       shopId: updated.shopId,
       checkoutId: updated.id,
@@ -445,14 +351,8 @@ export async function markCheckoutPaidBySessionId(
 }
 
 /**
- * Settle a post-trip tip from Stripe's evidence, under the checkout's row lock.
- * Idempotent: a completed tip is returned unchanged. Unlike a fare, an
- * `expired` tip still settles — DiveDay never retires a tip locally, so
- * `expired` only ever repeats Stripe's word, and Stripe charging the card is
- * the later, truer one. The settled figure is Stripe's own `amount_total`,
- * never more than the amount the diver chose. The tip reaches the shop's books
- * as income on its own line in the same transaction
- * (H-20261014-checkouts-reach-the-books).
+ * Settle a tip under the checkout's lock; idempotent. An `expired` tip still settles (DiveDay never retires tips).
+ * Never more than the chosen amount; booked as income in the same transaction (H-20261014-checkouts-reach-the-books).
  */
 async function settleTipCheckout(
   tx: AppTransaction,
@@ -482,36 +382,9 @@ async function settleTipCheckout(
 }
 
 /**
- * Stripe reported this session's **delayed-notification payment failed**
- * (`checkout.session.async_payment_failed`, PAY-L1). Without this handler the
- * row sat `pending` forever: the session had already emitted
- * `checkout.session.completed` with `payment_status: "unpaid"` (which
- * deliberately settles nothing), the money then never arrived, and no later
- * event ever moved it — a permanent desync that kept offering the diver a dead
- * recovery link and kept the seat reading "awaiting payment" with nothing left
- * to await.
- *
- * Releases the pending state the way a failed payment should: `pending →
- * expired`, the existing terminal for "this local checkout is no longer
- * payable", plus `asyncPaymentFailedAt` recording *why* it is terminal. A
- * bank-debit-style payment that Stripe reports failed cannot be retried on the
- * same session, so the honest local state is the same one a timed-out session
- * gets; the timestamp is what keeps the two causes distinguishable without
- * teaching every consumer of `checkout_status` a new value (ADR
- * 20260803-async-payment-failed).
- *
- * **`booking_payments` is deliberately untouched.** An async payment that
- * never settled wrote no payment row in the first place — `markCheckoutPaid…`
- * is the only writer on this path and it never ran — so there is nothing to
- * release there, and writing `unpaid` would be the one thing that *could*
- * regress a booking a human had since marked paid or waived.
- *
- * Idempotent and state-machine-safe like its siblings, by the same mechanism
- * `markCheckoutExpiredBySessionId` uses: the update matches only a `pending`
- * row of the expected connected account, so a redelivery, a failure arriving
- * after a completion (`completed`), or one arriving after a local
- * disqualification (`expired`) all match nothing and return null. It can never
- * demote a settled checkout.
+ * Stripe's `checkout.session.async_payment_failed` (PAY-L1): `pending -> expired` with `asyncPaymentFailedAt`
+ * (ADR 20260803-async-payment-failed). `booking_payments` is untouched: no payment row was ever written. Matches only
+ * a `pending` row of the expected account, so it can never demote a settled checkout.
  */
 export async function markCheckoutPaymentFailedBySessionId(
   db: DbExecutor,
@@ -562,12 +435,7 @@ export async function markCheckoutExpiredBySessionId(
   return updated ?? null;
 }
 
-/**
- * The webhook-less fallback, mirroring refreshOrderStatus: when the diver
- * lands back on the confirmation page with a checkout still pending, ask
- * Stripe directly. Payment state comes from the API response alone — the
- * return URL proves nothing (anyone can type it).
- */
+/** The webhook-less fallback: ask Stripe directly; the return URL proves nothing. */
 export async function refreshCheckoutFromStripe(
   db: DbExecutor,
   shopId: string,
@@ -586,10 +454,7 @@ export async function refreshCheckoutFromStripe(
 
   const result = await checkout.retrieveCheckoutSession(row.stripeAccountId, row.stripeSessionId);
   if (result.status !== "ok") return row;
-  // The webhook-less fallback has to learn the same fact the webhook does: a
-  // Customer id Stripe reports here is the only record erasure will ever get of
-  // it. Recorded before the status branch so a session that ends
-  // up expired still leaves the pointer behind.
+  // Record the Stripe Customer id before the status branch: erasure's only record of it.
   if (result.session.stripeCustomerId) {
     await recordCheckoutStripeCustomer(db, {
       stripeSessionId: row.stripeSessionId,
@@ -597,9 +462,7 @@ export async function refreshCheckoutFromStripe(
     });
   }
   if (sessionIsSettled(result.session)) {
-    // The snapshot already carries Stripe's own settled total; pass it through
-    // rather than dropping it, so this fallback path records the same money
-    // the webhook path would have (PAY-H1/H2).
+    // Pass Stripe's settled total through, as the webhook would (PAY-H1/H2).
     return markCheckoutPaidBySessionId(
       db,
       row.stripeSessionId,
@@ -614,13 +477,7 @@ export async function refreshCheckoutFromStripe(
   return row;
 }
 
-/**
- * Re-reads Stripe for each of a shop's held fare checkouts in one currency and
- * hands its figures to the completion, which clears a hold Stripe's own read
- * now agrees with (`markCheckoutPaidBySessionId`). Run by the percent plan's
- * monthly close before it closes a month, because one held checkout stops that
- * shop's billing (evaluation 2026-12, money-ai-03). Returns how many stay held.
- */
+/** Re-read Stripe for held fare checkouts before the monthly close (money-ai-03); returns how many stay held. */
 export async function recheckCollectionReview(
   db: DbExecutor,
   shopId: string,
