@@ -1,5 +1,3 @@
-// The deck the live manifest and the offline viewer share: the roll-call flow, the tap that queues
-// on this phone when there is no signal, and the panel that keeps a trip's copy on this device.
 export {
   DeckFlow,
   type DeckPerson,

@@ -10,12 +10,8 @@ import { StatusMessage } from "./StatusMessage";
 const PLACEHOLDER_ROWS = [0, 1, 2];
 
 /**
- * The page's shape with no words in it: the eyebrow and title the view opens
- * with, then a few hairline rows where the saved copies land. In `boat-mode`
- * like the view, so the page does not change colour when the real one
- * arrives. It is the segment's `loading.tsx`, the static shell's `<Suspense>`
- * fallback, and what the view draws until it knows the device's language
- * (`OfflineManifestView`).
+ * The page's shape with no words, in `boat-mode` like the view: the segment's `loading.tsx`, the
+ * shell's `<Suspense>` fallback, and the view until it knows the device's language.
  */
 export function OfflineManifestSkeleton() {
   return (
@@ -36,10 +32,6 @@ export function OfflineManifestSkeleton() {
   );
 }
 
-/**
- * Before the store has been read, the shell says what is actually true and
- * nothing more (`useSavedManifest`'s `storeRead`).
- */
 export function OfflineOpeningScreen({
   t,
   message,
@@ -62,7 +54,7 @@ export function OfflineOpeningScreen({
   );
 }
 
-/** A server-detected shop switch: retain encrypted events, but never leave the old roster actionable. */
+/** A server-detected shop switch: keep encrypted events, never leave the old roster actionable. */
 export function OfflineTenantVerificationScreen({
   t,
   message,
@@ -85,11 +77,7 @@ export function OfflineTenantVerificationScreen({
   );
 }
 
-/**
- * A `?trip=` with no saved copy on screen: never saved here, taken away by the
- * cross-shop purge, or held but unreadable. The last two are named rather than
- * claiming nothing was saved.
- */
+/** A `?trip=` with no saved copy: never saved, purged for another shop, or unreadable; the last two are named. */
 export function OfflineNoSavedTrip({
   t,
   message,
@@ -101,25 +89,11 @@ export function OfflineNoSavedTrip({
   t: OfflineManifestTranslator;
   message: string;
   removedForOtherShop: boolean | null;
-  /** The store read threw: a copy may be there and failed to open. */
   readFailed: boolean;
   discardNotice: ReactNode;
-  /** A tenant-neutral recovery path for pending copies retained from another shop. */
   foreignPendingChanges?: boolean;
 }) {
-  // "Nothing saved on this phone yet" is a claim about this device having
-  // never held a copy. When the cross-shop purge has just taken one away
-  // mid-read (see the purge effect), that sentence is the one thing the
-  // captain already knows is false — so this branch names the real cause
-  // instead, and offers the only advice that is true for a record belonging
-  // to someone else's shop. `removedForOtherShop === null` means nothing was
-  // lost at all: a `?trip=` this device simply never saved, which is exactly
-  // what the plain empty state is for.
-  //
-  // A read that threw is the same mistake the other way round: the
-  // copy may be on this phone and only failed to open, and a captain who reads
-  // "nothing saved" stops looking for it. So it gets its own heading and the
-  // two things worth trying, and the error line beneath stays.
+  // A purge for another shop and a failed read each get their own words: "nothing saved" would be false.
   const unreadable = readFailed && !removedForOtherShop;
   return (
     <main className="boat-mode mx-auto w-full max-w-3xl flex-1 px-6 py-16">

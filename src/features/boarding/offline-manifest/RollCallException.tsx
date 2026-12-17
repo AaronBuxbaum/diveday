@@ -17,33 +17,10 @@ const INK = {
 };
 
 /**
- * **The exception, a deliberate second step away**. "Not boarded" at
- * the dock, "not back aboard" after a dive, and both ways back out of a stated
- * "not back aboard", behind a disclosure on the person's row — never on the
- * row itself.
- *
- * This is ADR 20260827-the-departure-is-two-working-surfaces, decision 3, on
- * the copy a crew works when the signal drops: *a destructive roll-call claim
- * is never a single tap*. The two used to sit side by side under every name
- * here, so "Mark not back aboard" was one tap from the list — the
- * highest-consequence claim this app can make, a thumb-width from the
- * ordinary one. The live manifest moved it into the person's panel; this is
- * the same move, so the row at rest carries one circle and nothing else
- * (`RollCallMarkTap`), exactly as it does there.
- *
- * Both directions out of a missing person cost the same two gestures — open
- * this, then either "Confirm … is aboard" or a re-tap of "Not back aboard"
- * that retracts it — because retracting a mark may never be harder than
- * making one (ADR 20260815-offline-can-unsay-a-missing-diver).
- *
- * **No danger ink until somebody records something** (decision 4): the
- * unrecorded control is a plain bordered one after a dive too, as on the live
- * page. The recorded states keep their words — a checked "Not boarded" at the
- * dock, a danger "Not back aboard" with a cross after a dive (DOM-H3).
- *
- * Keyed on the checkpoint by its caller's `key`, so an opened panel closes
- * when the crew moves to the next count rather than standing open over a
- * different question.
+ * The exception, a deliberate second step away behind a disclosure, never on the row: a destructive
+ * roll-call claim is never a single tap (ADR 20260827-the-departure-is-two-working-surfaces). Both ways
+ * out of a missing person cost the same two gestures (ADR 20260815-offline-can-unsay-a-missing-diver).
+ * No danger ink until somebody records something. Keyed on the checkpoint by its caller.
  */
 export function OfflineRollCallException({
   subject,
@@ -56,7 +33,6 @@ export function OfflineRollCallException({
   controls,
 }: {
   subject: { bookingId: string } | { crewPersonId: string };
-  /** The booking or person id: what `busyBooking` and the note drafts are keyed on. */
   subjectKey: string;
   name: string;
   state: OfflineRollCallResult | undefined;
@@ -95,10 +71,7 @@ export function OfflineRollCallException({
         </span>
       </summary>
       <div className="mb-1 grid gap-3 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base font-normal text-foreground">
-        {/* The sentence for the alarm about to be raised: after a dive,
-          while nothing is recorded. Never at the dock, where "not boarded"
-          means "never left". Once the alarm stands, the box moves to the
-          sighting below — the positive act worth describing. */}
+        {/* After a dive, while nothing is recorded. Never at the dock, where "not boarded" means "never left". */}
         {isDeparture || state !== undefined ? null : note}
         <button
           type="button"
@@ -107,20 +80,13 @@ export function OfflineRollCallException({
           onClick={() =>
             record(
               subject,
-              // A re-tap is the undo, as on the live manifest: it queues a
-              // **retraction** naming the statement it takes back, and
-              // only over a statement **this device** queued
-              // (`state.local`). Aiming one at a snapshot result could take
-              // another crew member's missing-diver mark off the boat on the
-              // strength of an old copy (security review; ADR
-              // 20260815-an-offline-retraction-names-its-target).
+              // A re-tap queues a retraction naming its target, only over a statement this device queued
+              // (ADR 20260815-an-offline-retraction-names-its-target).
               reTap(state, recordedNotBoarded, "not_boarded"),
               state,
             )
           }
-          // Only the dock's settled state gets the undo-bearing name. After a
-          // dive "not back aboard" carries its own visible undo sentence
-          // below, and saying it here as well would say it twice.
+          // After a dive "not back aboard" has its own visible undo sentence.
           aria-label={
             recordedNotBoarded && isDeparture
               ? isCrew
@@ -138,7 +104,6 @@ export function OfflineRollCallException({
                 {isCrew ? t("manifest.crewNotAboardCheck") : t("shared.presence.notBoarded")}
               </OfflineStatusLabel>
             ) : (
-              // Crew and divers read the same words once a dive is over.
               <OfflineStatusLabel variant="danger">
                 {t("shared.offlineManifest.single.notBackAboardActive")}
               </OfflineStatusLabel>
@@ -153,9 +118,7 @@ export function OfflineRollCallException({
             t("shared.offlineManifest.single.markNotBackAboard")
           )}
         </button>
-        {/* The loudest mark on the page states how it comes back off, or
-          that it cannot from here: a mark another device made is undone
-          where it was made. */}
+        {/* A mark another device made is undone where it was made. */}
         {recordedHere && missing ? (
           <p className="text-sm text-muted">
             {state?.local
@@ -163,13 +126,7 @@ export function OfflineRollCallException({
               : t("shared.offlineManifest.single.markedElsewhere")}
           </p>
         ) : null}
-        {/* **The sighting, apart from the retraction**.
-          Both take a missing mark off, and they say opposite things: the
-          retraction above says "nobody should have said it", this says "I
-          can see them aboard". A slip from one onto the other must never
-          write a sighting nobody made, so this is not the next button down:
-          it comes second, below a rule, in a group of its own, with the
-          sentence that describes it. */}
+        {/* The sighting, apart from the retraction: they say opposite things, so it sits in its own group below a rule. */}
         {missing ? (
           <div data-roll-call-sighting className="mt-2 grid gap-3 border-t border-border pt-4">
             {isDeparture ? null : note}
@@ -177,9 +134,7 @@ export function OfflineRollCallException({
               type="button"
               disabled={busy}
               aria-busy={busy}
-              // A positive sighting, never a retraction: "I have eyes on
-              // her, she's aboard", named on the control so it cannot be
-              // read as a generic "Confirm".
+              // A positive sighting, never a retraction.
               onClick={() => record(subject, { status: "boarded" }, state)}
               className={`${OFFLINE_BOAT_TARGET_CLASS} border border-success bg-success-tint text-success-strong`}
             >

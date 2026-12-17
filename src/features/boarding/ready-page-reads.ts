@@ -34,11 +34,7 @@ export const meetingDayRows = sql<{ startsAt: string; endsAt: string }[] | null>
         where d.trip_id = ${tripsWithDeleted.id}
       )`;
 
-/**
- * Everything `getReadyPageData` reads beside the readiness detail: the booking
- * row, then one fan-out of the trip and the rest. Null when the booking or its
- * trip is gone.
- */
+/** Everything `getReadyPageData` reads beside the readiness detail. Null when the booking or trip is gone. */
 export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
   const [row] = await db
     .select({
@@ -92,15 +88,9 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       noCertificationClearedAt: peopleWithRemoved.noCertificationClearedAt,
       tripStartsAt: tripsWithDeleted.startsAt,
       tripCourseId: tripsWithDeleted.courseId,
-      // The departure's meeting days in this same statement, in day
-      // order, so the masthead's day list costs no read of its own.
       meetingDayRows,
       tripLunchAboard: tripsWithDeleted.lunchAboard,
-      // Any live card of any kind, verified or not: whether a course student
-      // has dives to log (`packsLogbook`). A nitrox or Deep card
-      // is a certified diver too. A suggestion, never a gate, so it reads every
-      // kind. In this row rather than a query of its own, so the page stays
-      // inside its round-trip budget.
+      // Any live card, verified or not: whether a course student packs a logbook. A suggestion, never a gate.
       holdsAnyCertification: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`,
     })
     .from(bookings)
@@ -111,14 +101,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     .limit(1);
   if (!row) return null;
 
-  // The trip and the refresher flag need only the booking row's columns, so
-  // they ride the fan-out below rather than going first.
-
-  // **D18's offers, and the one query they are worth.** Inside 24 hours of a
-  // departure nobody at the shop can act on an ask, and a diver who has not
-  // said they are easing back was never offered one — so both gates are
-  // answered from rows already in hand, and the refresher-course lookup only
-  // runs for the small set of divers who reach the third offer.
+  // Both offer gates are answered from rows in hand; the refresher lookup runs only for the few who reach it.
   const reEntryOffersOpen =
     row.diveIntent === "easing_back" && reEntryWindowOpen(row.tripStartsAt, now);
 
@@ -140,11 +123,9 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
   ] = await Promise.all([
     getTripWithBookedOnce(db, row.shopId, row.tripId),
     reEntryOffersOpen ? hasActiveRefresherCourse(db, row.shopId) : false,
-    // Only for a diver whose "I'm not certified yet" stands: the one door the
-    // certification step opens for them.
+    // Only while the diver's "I'm not certified yet" stands.
     noCertificationStands(row) ? firstActiveIntroCourse(db, row.shopId) : null,
-    // Someone marked this student's materials done on another departure of the
-    // same course; asked only when this seat carries no mark of its own.
+    // Asked only when this seat carries no materials mark of its own.
     row.courseMaterialsDoneAt === null && row.tripCourseId !== null
       ? courseMaterialsDoneByPerson(db, {
           shopId: row.shopId,
@@ -159,26 +140,16 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     getShopStripeAccount(db, row.shopId),
     verifiedNitroxPersonIds(db, row.shopId),
     nitroxCardOnFilePersonIds(db, row.shopId),
-    // The same reader the manifest uses, so "First dive with us" means the
-    // same thing on the diver's own page as it does under their name at the
-    // rail.
+    // The manifest's reader, so "First dive with us" means the same thing everywhere.
     welcomeCueInputsByBooking(db, row.shopId, row.tripId, now, { diveDayCounts: false }),
-    // Recall, not inference: who kept this diver's fit after a previous trip.
-    // Read here rather than folded into `getRentalFit`'s row, because the
-    // staffer's name comes from a join this page is the only caller of.
     fitConfirmationForDiver(db, row.shopId, row.personId),
-    // Whether an ask to move stands (H-20261014-ask-to-move), read here with the rest rather
-    // than after the cancel check it is used behind: that was two round trips
-    // more for every seat past the free window. A seat that cannot be
-    // released, or whose identity is held, never shows it.
+    // Read here with the rest to save round trips. A held or unreleasable seat never shows it (H-20261014-ask-to-move).
     row.status === "booked" &&
     !row.checkedIn &&
     !hasSailed(row.tripStartsAt, now) &&
     row.identityUnconfirmedAt === null
       ? getPendingMoveAsk(db, row.shopId, bookingId, row.tripId)
       : null,
-    // The eLearning code the shop handed this student, shown with the course
-    // materials (ADR 20261120-course-elearning-codes): this one seat, in the same wave.
     row.tripCourseId !== null
       ? courseCodesByBooking(db, { shopId: row.shopId, bookingIds: [bookingId] }).then(
           (codes) => codes.get(bookingId) ?? null,
@@ -186,9 +157,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       : null,
   ]);
   if (!trip) return null;
-  // How many days a course session meets on, for its own day plan
-  // (`SessionDayPlan`); a charter says no plan day. Every
-  // departure's days, so a multi-day run lists its days and hours.
+  // Every departure's days, so a multi-day run lists its days and hours.
   const meetingDays = (row.meetingDayRows ?? []).map((day) => ({
     startsAt: new Date(day.startsAt),
     endsAt: new Date(day.endsAt),
@@ -210,7 +179,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     materialsDoneElsewhere,
     pendingMoveAsk,
     elearningCode,
-    // Nothing is read off a held seat's matched person, so a held seat holds none.
+    // Nothing is read off a held seat's matched person.
     holdsCertification: row.identityUnconfirmedAt === null && row.holdsAnyCertification,
     meetingDayCount: row.tripCourseId !== null ? meetingDays.length : 0,
     meetingDays,

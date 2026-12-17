@@ -50,8 +50,7 @@ export async function buildOfflineManifestCopies(
     slug: shop.slug,
     name: shop.name,
     timezone: shop.timezone,
-    // Primed with the board, because the whole point is that it is already on
-    // the device when the signal goes.
+    // Primed with the board: it must already be on the device when the signal goes.
     emergencyReference: shop.emergencyReference,
   };
   const payloads = await mapWithLimit(
@@ -59,9 +58,8 @@ export async function buildOfflineManifestCopies(
     MANIFEST_BUILD_CONCURRENCY,
     async (tripId): Promise<OfflineManifestPayload | null> =>
       db.transaction(async (tx) => {
-        // The snapshot id, shop epoch, roster, and free-text evidence are read
-        // under one shared fence. Erasure either follows and sweeps everything
-        // read here, or precedes it and the token carries the new epoch.
+        // Snapshot id, epoch, roster and free text read under one fence: erasure either follows and sweeps
+        // all of it, or precedes it and the token carries the new epoch.
         await lockBoardingCertificationEvidence(tx, shop.id, "boarding");
         const epoch = await getShopOfflineErasureEpoch(tx, shop.id);
         if (epoch === null) return null;
@@ -76,8 +74,7 @@ export async function buildOfflineManifestCopies(
           : undefined;
         const snapshotId = randomUUID();
         const witnessEnabled = offlineRollCallWitnessEnabled();
-        // Read generations before the roster. A concurrent seat edit can make
-        // a witness stale, never make a stale roster appear current.
+        // Generations before the roster: a witness may go stale, a stale roster never looks current.
         const seatGenerations = new Map(
           (witnessEnabled
             ? await tx
@@ -99,9 +96,7 @@ export async function buildOfflineManifestCopies(
             : []
           ).map((crew) => [crew.personId, crew.incarnation]),
         );
-        // PGlite's database type includes its client handle while the
-        // transaction executor intentionally does not. The manifest readers
-        // use only Drizzle query methods, which both objects implement.
+        // The readers use only Drizzle query methods, which both executor types implement.
         const manifests = await getTripManifests(tx, shop.id, tripId);
         if (!manifests) return null;
         const checklistItems = await listChecklistItems(tx, shop.id);
@@ -109,7 +104,6 @@ export async function buildOfflineManifestCopies(
           ? await latestPreDepartureChecksForTrip(tx, shop.id, tripId)
           : new Map();
         const vessels = await departureVessels(tx, shop.id, [tripId]);
-        // The boat's papers and kit, worded as the Boat tab words them.
         const departure = manifests[0];
         const boatSafety = departure
           ? boatSafetySection(
@@ -223,8 +217,7 @@ export async function buildOfflineManifestCopies(
   );
 
   const served = payloads.filter((payload): payload is OfflineManifestPayload => payload !== null);
-  // Read live per departure, so a refresh drops words this viewer saved and
-  // may no longer hold (security review 2, L3).
+  // Read live per departure, so a refresh drops words this viewer may no longer hold.
   const mayHoldMedicalAlertWords: Record<string, boolean> = {};
   for (const payload of served) {
     const tripId = payload.manifests[0]?.trip.id;
@@ -238,19 +231,11 @@ export async function buildOfflineManifestCopies(
   }
 
   const body: OfflineManifestUpcomingResponse = {
-    // Always returned, even with zero trips in the window: a caller that is
-    // already paying for the roster gets the server-verified "who am I signed
-    // in as" signal in the same response rather than a second request, and uses
-    // it to purge any other shop's leftover device records — see ADR
-    // 20260726-shopwide-offline-manifest-priming's cross-tenant-device
-    // addendum. A payload can never carry a shop.slug the caller doesn't own
-    // (serializeManifests only ever receives this same session-derived shop).
-    // A caller that wants *only* this asks `/api/offline-manifests/identity`,
-    // which is the same string without the board attached.
+    // Always returned, even with no trips: the server-verified identity a caller uses to purge other shops'
+    // device records (ADR 20260726-shopwide-offline-manifest-priming).
     shop: shopIdentity,
     payloads: served,
-    // Who asked, so the device wipes medical alert words someone else saved
-    // (H-20261023-medical-alert-for-the amendment). The board itself never carries those words.
+    // Who asked, so the device wipes medical alert words someone else saved (H-20261023-medical-alert-for-the).
     viewer: { personId: user.personId },
     mayHoldMedicalAlertWords,
   };

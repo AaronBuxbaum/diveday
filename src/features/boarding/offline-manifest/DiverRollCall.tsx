@@ -19,10 +19,6 @@ import {
 } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
-/**
- * One diver's roll-call row: their state at this checkpoint, the circle that
- * boards them, and the panel holding the exception and its sentence.
- */
 export function OfflineDiverRow({
   diver,
   index,
@@ -30,7 +26,6 @@ export function OfflineDiverRow({
   controls,
 }: {
   diver: OfflineTripView["manifest"]["divers"][number];
-  /** Where this diver sits in the saved roster. */
   index: number;
   view: OfflineTripView;
   controls: OfflineTripControls;
@@ -54,31 +49,13 @@ export function OfflineDiverRow({
     <li
       key={diver.bookingId}
       id={offlineRollCallRowId(diver.bookingId)}
-      // A diver who did not come back is the one fact paper must not lose: it
-      // prints as an outline, never a fill (`.claude/rules/print-ink.md`).
+      // A diver who did not come back prints as an outline, never a fill (`.claude/rules/print-ink.md`).
       data-print-critical={rowState.notBackAboard ? "" : undefined}
-      // Every row is a jump target — the missing-divers grid is
-      // handed this very id for any uncalled person, which is why
-      // one function mints it rather than a literal here and a
-      // prefix there — so every row carries the scroll
-      // margin that keeps a landed row off the top edge, not just
-      // the two states that used to. Not the live page's sticky
-      // checkpoint panel, which this page does not have: nothing
-      // on this surface is sticky or fixed (the grid's own note
-      // below turns on the same fact).
-      //
-      // A blocked row wears its danger in the status line's ink only, on the
-      // tone of what was recorded (visual review polish, B01), as the "At the
-      // counter" block does: no pink wash and red rule on top of red words.
-      // Aboard over a block is never the calm boarded green, so it takes the
-      // awaiting slate; the words still say Blocked.
+      // Every row is a jump target for the missing-divers grid, so every row carries the scroll margin.
+      // A block is said in the status line's ink only; aboard over a block takes the awaiting slate.
       className={`scroll-mt-24 border-s-4 p-4 sm:p-5 ${offlineRowTone(recordedTone, blockedAtDock)}`}
     >
-      {/* **A name and a mark** at rest, as on the live roll call: the
-        circle on the trailing edge is the row's one tap, and the
-        exception sits a deliberate tap away in the panel under the name.
-        An expired copy has no tap, so its sentence takes the column and
-        stacks under the name on a phone. */}
+      {/* The trailing circle is the row's one tap; the exception is in the panel. An expired copy has no tap. */}
       <div
         className={
           expired
@@ -88,13 +65,7 @@ export function OfflineDiverRow({
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            {/* **The first line takes the boat buttons' height,
-              through the chip's wrapper** (`sm:h-14`), so the chip and
-              the name share the 56px mark's centre. Not on an expired
-              copy, whose right column is one sentence, not buttons.
-
-              `bg-surface`, never the awaiting row's own sunken fill: a
-              chip painted the row's colour has no edge. */}
+            {/* The chip shares the 56px mark's centre; `bg-surface` so the chip has an edge. */}
             <span className={`flex shrink-0 items-center${expired ? "" : " sm:h-14"}`}>
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-sm font-bold tabular-nums">
                 {String(index + 1).padStart(2, "0")}
@@ -102,18 +73,10 @@ export function OfflineDiverRow({
             </span>
             <h3 className={`min-w-0 break-words ${ITEM_TITLE_CLASS}`}>{diver.fullName}</h3>
           </div>
-          {/* **One status line**: the row's
-            roll-call state, then whatever stands in the way or must be in
-            view at the rail, in the order the chips this replaces stood.
-            Every word the chips said is still here; only the pills went.
-            Readiness is said at every checkpoint, because this copy is what
-            the desk knew and a boat with no signal has nowhere else to read
-            it. Danger ink only for a diver not back aboard or blocked at the
-            rail (`blockedAtRail`): after a dive a boarded diver's block
-            is words in plain ink, never the red that means a diver has not
-            come back (layer 4 review, dde-a F2). The page's
-            banner says once that this is a saved copy, so no word here says
-            "when saved". */}
+          {/*
+            One status line. Readiness at every checkpoint: this copy is what the desk knew. Danger ink only for a
+            diver not back aboard or blocked at the rail (`blockedAtRail`).
+          */}
           <p
             className={`mt-1 text-base font-semibold break-words ${
               missing || blockedAtDock ? "text-danger" : "text-ink"
@@ -124,11 +87,10 @@ export function OfflineDiverRow({
           {!withheld && diver.safetyAdvisoryText ? (
             <p className="mt-2 text-base text-warning-strong">{diver.safetyAdvisoryText}</p>
           ) : null}
-          {/* **What is already on the record, in the open** (ADR
-            20260828-a-missing-diver-gets-a-sentence, decision 4; layer 4
-            review, dde-b 2): the observation a crew wrote on an alarmed
-            row sits under the status line, never behind "Contact & gear",
-            so a crew member offshore reads it before writing it twice. */}
+          {/*
+            The observation on an alarmed row sits in the open, so nobody offshore writes it twice
+            (ADR 20260828-a-missing-diver-gets-a-sentence).
+          */}
           {state?.note ? <p className="mt-1 max-w-xl text-base break-words">{state.note}</p> : null}
           <details className="group/offlinefacts mt-2 max-w-xl">
             <summary className={OFFLINE_DISCLOSURE_SUMMARY_CLASS}>
@@ -142,8 +104,7 @@ export function OfflineDiverRow({
               </span>
             </summary>
             <div className="mb-1 grid gap-2 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base">
-              {/* The saved team, always quiet here: this copy shows who you
-                are with and never judges whether the team is split. */}
+              {/* Never judges whether the team is split. */}
               {diver.buddyTeamNames && diver.buddyTeamNames.length > 0 ? (
                 <p className={BUDDY_NAMES_WRAP}>
                   {t("shared.buddyTeam.with", {
@@ -151,16 +112,11 @@ export function OfflineDiverRow({
                   })}
                 </p>
               ) : null}
-              {/* A held seat was saved with the matched person's
-                particulars already cleared (`serializeManifests`),
-                so it says why rather than "Not on file". Either signal withholds: the saved flag, or
-                the identity blocker on the row, failing closed. */}
+              {/* A held seat was saved with the matched person's particulars cleared. Either signal withholds, failing closed. */}
               {withheld ? (
                 <>
                   <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
-                  {/* The desk's contact for the person on the seat, saved in a field of its own, and only on a row
-                    the save withheld: nothing from `emergencyContact*` is
-                    ever read here (H7, Y3). */}
+                  {/* Only on a row the save withheld; nothing from `emergencyContact*` is read here. */}
                   {diver.identityWithheld && diver.heldEmergencyContact ? (
                     <p>
                       <span className="font-bold">{t("manifest.heldEmergencyContactLabel")}</span>
@@ -182,9 +138,7 @@ export function OfflineDiverRow({
                         : t("shared.offlineManifest.single.notOnFile")}
                     </span>
                   </p>
-                  {/* Omitted when nothing was recorded and no nitrox asked
-                    for: a fact not recorded is never shown as one (B51), the
-                    live facts block's own rule. */}
+                  {/* A fact not recorded is never shown as one. */}
                   {diver.participantType === "rider" ||
                   (diver.rentalFit.state === "not_recorded" && !diver.nitroxRequested) ? null : (
                     <p>
@@ -207,12 +161,10 @@ export function OfflineDiverRow({
                       </span>
                     </p>
                   ) : null}
-                  {/* The medical alert's words, as the diver wrote them, on a
-                    copy a permitted reader saved with them on purpose (H-20261023-medical-alert-for-the
-                    amendment), with who saved it and that nobody reviewed it;
-                    otherwise that this copy was saved without them and who can
-                    save one that has them. Reading it here writes no event:
-                    the save was recorded when the server handed them out. */}
+                  {/*
+                    Words only on a copy a permitted reader saved with them (H-20261023-medical-alert-for-the). Reading writes
+                    no event: the save was recorded.
+                  */}
                   {diver.medicalAlert ? (
                     <p>
                       <span className="font-bold">{t("manifest.medicalAlertHeading")}</span>
@@ -239,8 +191,6 @@ export function OfflineDiverRow({
                       )}
                     </p>
                   ) : null}
-                  {/* The live manifest's own sentences, in the same tone
-                    (`DiverRollCall.tsx` under `/manifest`). */}
                   {medicalWarnings ? (
                     <p>
                       {ridingOnlyMedicalSentences(t, medicalWarnings, warningDate).map((line) => (
@@ -264,7 +214,6 @@ export function OfflineDiverRow({
                       ) : null}
                     </p>
                   ) : null}
-                  {/* A training dive, worded as the live manifest words it. */}
                   {training.fact ? <p>{training.fact}</p> : null}
                   {training.warnings.map((line) => (
                     <p key={line} className="font-medium text-warning-strong">
@@ -277,29 +226,21 @@ export function OfflineDiverRow({
           </details>
         </div>
         {expired ? (
-          // `sm:py-1.5` centres the sentence's first 20px line on the name
-          // line's 32px beside it, which keeps the chip's height on an
-          // expired copy (above).
+          // Centres the first line on the name line beside it.
           <p className="text-sm font-semibold text-danger sm:py-1.5">
             {t("shared.offlineManifest.single.record.expiredRecordOnLive")}
           </p>
         ) : (
-          // The mark column: `ps-3` is the gap the circle's square hit area
-          // reaches across (`ROLL_CALL_MARK_BUTTON_CLASS`), so a tap that
-          // misses the circle lands on it and never on the name's disclosure.
+          // `ps-3` is the circle's hit area reach, so a miss never opens the name's disclosure.
           <div className="flex shrink-0 ps-3">
             {missing ? (
-              // Recorded not back aboard: no tap on the row. Both ways out
-              // are in the panel, at the same cost (ADR
-              // 20260815-offline-can-unsay-a-missing-diver). The state is in
-              // words on the row's pill, so the mark stays drawn only.
+              // Recorded not back aboard: no tap on the row; both ways out are in the panel
+              // (ADR 20260815-offline-can-unsay-a-missing-diver).
               <RollCallMark state="notBack" />
             ) : showBoardControl ? (
               <RollCallMarkTap
                 state={rollCallMarkState(rowState)}
-                // The live page's own names, the settled one undo-bearing
-                //: a captain alternates between the two
-                // surfaces mid-morning.
+                // The live page's own names: a captain alternates between the two surfaces.
                 label={
                   state?.state === "boarded"
                     ? t("manifest.boardedCheckAriaLabel")
@@ -309,30 +250,22 @@ export function OfflineDiverRow({
                 onTap={() =>
                   void record(
                     { bookingId: diver.bookingId },
-                    // Re-tapping a settled "Boarded" mark retracts it, as the
-                    // live control does — only ever **this device's own**
-                    // statement (`OfflineRollCallResult.local`).
+                    // Re-tapping a settled "Boarded" retracts only this device's own statement.
                     reTap(state, state?.state === "boarded", "boarded"),
                     state,
                   )
                 }
               />
             ) : (
-              // Blocked at the dock: the act that clears them is ashore, so
-              // the mark is drawn and not tappable, as on the live page. It
-              // still draws what was recorded — aboard or ashore before the
-              // held ring — so it never contradicts the pill.
+              // Blocked at the dock: the clearing act is ashore, so the mark is not tappable.
               <RollCallMark state={rollCallMarkState(rowState, { blockedAtDock: true })} />
             )}
           </div>
         )}
       </div>
-      {/* Under the whole row rather than the name's column, so its controls
-        take the row's width on a phone: in the column beside the circle a
-        "Mark not back aboard" wrapped to two lines. */}
+      {/* Under the whole row, so the controls take its width on a phone. */}
       {expired ? null : (
         <OfflineRollCallException
-          // Closes an opened panel when the crew moves to the next count.
           key={checkpoint}
           subject={{ bookingId: diver.bookingId }}
           subjectKey={diver.bookingId}
@@ -348,14 +281,7 @@ export function OfflineDiverRow({
   );
 }
 
-/**
- * **A saved row's fill**: the recorded tone, except that a block never paints
- * the row (visual review polish, B01). The status line carries the block in
- * danger ink and the mark draws the held ring, so the fill only says what was
- * recorded; aboard over a block takes the awaiting slate rather than the
- * boarded green, which would tell the captain the opposite of the words.
- * "Did not come back" keeps its own fill and ring: that is a recorded state.
- */
+/** A block never paints the row: aboard over a block takes the awaiting slate, never the boarded green. */
 function offlineRowTone(recordedTone: RollCallRecordedTone | null, blockedAtDock: boolean): string {
   if (recordedTone === "boarded" && blockedAtDock) return ROLL_CALL_ROW_TONE.awaiting;
   return recordedTone ? ROLL_CALL_ROW_TONE[recordedTone] : ROLL_CALL_ROW_TONE.awaiting;

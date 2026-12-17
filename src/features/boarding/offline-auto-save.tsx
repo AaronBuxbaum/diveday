@@ -18,19 +18,12 @@ import {
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowMs } from "@/lib/time/clock";
 
-// Matches the single-trip cadence in OfflineManifestManager (ADR
-// 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next
-// trigger (interval, focus, reconnect) retries, and the "On this phone" chip
-// reads the saved copy itself.
+// The single-trip cadence (ADR 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next trigger retries.
 const AUTO_SAVE_INTERVAL_MS = 5 * 60 * 1000;
 
-/** One tab saves at a time; another tab's run already covers this device. */
 const AUTO_SAVE_LOCK = "diveday-offline-auto-save";
 
-/**
- * An installed iPhone app has its own storage, apart from Safari's, so its
- * first launch starts with no saved boats. Set once that launch has saved.
- */
+/** An installed iPhone app has storage apart from Safari's, so its first launch has no saved boats. */
 const INSTALLED_PRIMED_KEY = "diveday-installed-app-saved";
 
 function runsInstalled(): boolean {
@@ -57,7 +50,6 @@ function markInstalledSaved() {
   }
 }
 
-/** Runs `fn` unless another tab is already saving for this device. */
 async function aloneAcrossTabs(fn: () => Promise<void>) {
   if (!navigator.locks) return fn();
   await navigator.locks.request(AUTO_SAVE_LOCK, { ifAvailable: true }, (lock) =>
@@ -66,36 +58,26 @@ async function aloneAcrossTabs(fn: () => Promise<void>) {
 }
 
 /**
- * The shortest gap between a finished save and the next one that a tab becoming visible or the
- * network returning may start. A staffer who unlocks a phone many times an hour used to
- * start a full build of every departure in the window each time. The mount run and the interval
- * ignore it, and the freshness label on the copy still shows its true age.
+ * The least gap after a finished save before a visibility or reconnect trigger starts another.
+ * The mount run and the interval ignore it.
  */
 export const MIN_TRIGGERED_GAP_MS = 90 * 1000;
 
 /**
- * Primes the offline shell and saves a device copy of every trip in the
- * shop's rolling 48-hour window (windowed server-side by
- * GET /api/offline-manifests/upcoming), whichever staff page is open. Mounted
- * once in the shop layout. Overlap with OfflineManifestManager's per-trip
- * save on the same trip is accepted: saveOfflineManifest is idempotent.
+ * Saves a device copy of every trip in the shop's rolling window, whichever staff page is open.
+ * Overlap with the per-trip save is fine: `saveOfflineManifest` is idempotent.
  */
 export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string } }) {
   const [savingToApp, setSavingToApp] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);
-  // Wall clock on purpose: a monotonic clock stops while a phone sleeps, and a copy that is
-  // forty minutes old after an unlock must refetch. A clock set backwards counts as expired.
-  // Set only by a run whose saves finished; a failed run leaves the next trigger free to try.
+  // Wall clock on purpose: a monotonic clock stops while a phone sleeps. Set only by a run whose saves finished.
   const lastSuccessAt = useRef<number | null>(null);
 
   const run = useCallback((): Promise<void> => {
     if (!navigator.onLine) return Promise.resolve();
     if (inFlight.current) return inFlight.current;
     const task = aloneAcrossTabs(async () => {
-      // Independent of the fetch/purge/save sequence below: the shell is
-      // static and shop-agnostic, and must prime even if the upcoming fetch
-      // fails, so a device never lacks its root-path offline fallback.
-      // primeOfflineManifestShell() dedupes overlapping callers, so no await.
+      // Independent of the fetch below: a device must never lack its offline shell. Deduped, so no await.
       void primeOfflineManifestShell().catch(() => {});
       try {
         const tenantRound = await beginOfflineTenantVerificationRound();
@@ -125,7 +107,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
         await Promise.all(
           offlineManifestPayloads(body).map((payload) =>
             saveOfflineManifest(payload, {
-              // Words this viewer may no longer hold go (security review 2, L3).
+              // Words this viewer may no longer hold go.
               keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(
                 body,
                 payload.manifests[0]?.trip.id,
@@ -137,7 +119,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
         lastSuccessAt.current = nowMs();
         markInstalledSaved();
       } catch {
-        // Best-effort; see the module comment.
+        // Best-effort.
       }
     })
       .catch(() => {})

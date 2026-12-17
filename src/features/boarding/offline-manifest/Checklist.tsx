@@ -6,17 +6,12 @@ import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check
 import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 
-/**
- * The boat's open snags as saved, read-only: an
- * answer is a write the server must check, so it waits for the dock. Renders
- * nothing for a copy that carries none.
- */
+/** The boat's open snags as saved, read-only: an answer waits for the dock. */
 export function OfflineSnags({ view }: { view: OfflineTripView }) {
   const snags = view.envelope.snapshot.snags;
   if (!snags || snags.items.length === 0) return null;
   return (
     <section
-      // The live check's warning tint (`CarriedSnags`), so the two copies look alike.
       className="mt-6 rounded-panel border border-border bg-warning/10 p-4"
       aria-labelledby="boat-snags-heading"
     >
@@ -39,10 +34,6 @@ export function OfflineSnags({ view }: { view: OfflineTripView }) {
   );
 }
 
-/**
- * The pre-departure checklist as saved, checkable with no signal. Renders
- * nothing for a shop with no checklist items.
- */
 export function OfflineChecklist({
   view,
   controls,
@@ -91,7 +82,6 @@ export function OfflineChecklist({
           </ul>
         </div>
       ) : null}
-      {/* Flat rows under one divider, the live check's shape (B07). */}
       <ul className="divide-y divide-border border-t border-border">
         {items.map((item) => {
           const check = latestOfflineChecklistCheck(
@@ -117,12 +107,8 @@ export function OfflineChecklist({
 }
 
 /**
- * One item. **Checking is one tap; clearing is two**, as on the live
- * checklist: a wet hand brushing the phone on a moving deck must
- * not quietly undo "Emergency oxygen kit aboard", so the first tap on a
- * checked item only asks. A blur, Escape, or a few seconds untouched stand it
- * down, and a bounced double tap (two taps ~50ms apart) is one tap: the ask
- * only arms, and only says "Tap again to clear", once the gap has passed.
+ * Checking is one tap, clearing is two, so a wet hand cannot quietly undo a safety item. A bounced
+ * double tap (~50ms) is one tap.
  */
 function OfflineChecklistRow({
   label,
@@ -163,9 +149,7 @@ function OfflineChecklistRow({
         }}
         onBlur={standDown}
         onKeyDown={onKeyDown}
-        // A flat row. `gap-3`, the counter
-        // row's below: the same mark and label, so the words start on one x
-        // in both lists.
+        // `gap-3`, the counter row's, so the words start on one x in both lists.
         className="flex min-h-14 w-full touch-manipulation items-start gap-3 px-4 py-3 text-start text-base font-semibold hover:bg-surface-sunken disabled:opacity-60"
       >
         <StatusMark variant={checked ? "checked" : "unchecked"} size="md" />

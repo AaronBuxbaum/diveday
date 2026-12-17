@@ -5,11 +5,7 @@ import { rollCallDeckCounts, trips } from "@/db/schema";
 import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DECK_COUNT_MAX } from "./rules";
 
-/**
- * **Deck counts**: the heads a captain counted on deck at a
- * roll-call checkpoint. Append-only; the newest row per checkpoint is the
- * count. Informs, never gates: nothing here touches the roll call.
- */
+/** Append-only; the newest row per checkpoint is the count. */
 
 export type RecordDeckCountOutcome =
   | { ok: true }
@@ -18,7 +14,6 @@ export type RecordDeckCountOutcome =
       reason: "count_invalid" | "trip_not_found" | "checkpoint_invalid" | "staff_not_found";
     };
 
-/** Record a count. Re-proves the staffer, the departure and its checkpoint against the shop. */
 export async function recordDeckCount(
   db: AppDb,
   input: {
@@ -54,7 +49,6 @@ export async function recordDeckCount(
   return { ok: true };
 }
 
-/** The newest count at each checkpoint of one departure; a checkpoint nobody counted is absent. */
 export async function latestDeckCounts(
   db: DbExecutor,
   shopId: string,

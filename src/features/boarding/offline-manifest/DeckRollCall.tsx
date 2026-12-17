@@ -36,11 +36,7 @@ function receiptEvidenceId(state: OfflineTripView["localStates"][number]): strin
 
 type Subject = { bookingId: string } | { crewPersonId: string };
 
-/**
- * One tap through the Deck: the observation time the crew set rides every
- * statement but a retraction, a saved statement opens its receipt, and a
- * refused or thrown one raises the safety toast on the same person.
- */
+/** The crew's observation time rides every statement but a retraction; a refusal raises the safety toast. */
 function useDeckRecord(controls: OfflineTripControls) {
   const deck = useDeckMutation();
   const [failure, setFailure] = useState(0);
@@ -126,11 +122,7 @@ function SavedPersonButton({
   );
 }
 
-/**
- * Takes back the statement whose receipt is on screen, by the event id that
- * receipt carries: the Deck draws this only on a receipt, and every offline
- * receipt names its event.
- */
+/** Takes back the statement whose receipt is on screen, by the event id it carries. */
 function UndoButton({
   subject,
   controls,
@@ -171,7 +163,6 @@ function UndoButton({
   );
 }
 
-/** A person's own roll-call row, its taps sent through the Deck's recorder. */
 function OfflineDeckDetails({
   controls,
   children,
@@ -188,12 +179,7 @@ function OfflineDeckDetails({
   );
 }
 
-/**
- * What the Deck says about one role at this checkpoint, guest or crew alike:
- * still to count until a statement stands and no report is open, and the
- * saved statement's words and delivery, and the review a recount or an
- * earlier observation still asks for. Its observation time is the receipt's.
- */
+/** Still to count until a statement stands and no report is open. */
 function deckRollCallFacts(
   view: OfflineTripView,
   controls: OfflineTripControls,
@@ -351,8 +337,7 @@ export function OfflineDeckRollCall({
   });
   const people = [...guestPeople, ...crewPeople];
   const totalPeople = physicalPeople(view.manifest.divers, view.crewWithKeys);
-  // Every role still needs its own evidence. A missing/conflicting role keeps
-  // that physical person unresolved even when their other role is aboard.
+  // Every role needs its own evidence: a missing role keeps the person unresolved.
   const outstandingPeople = physicalPeople(
     view.manifest.divers.filter((_diver, index) => guestPeople[index].outstanding),
     view.crewWithKeys.filter((_member, index) => crewPeople[index].outstanding),

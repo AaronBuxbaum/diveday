@@ -8,10 +8,6 @@ import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
 import { StatusMessage } from "./StatusMessage";
 import type { OfflineTripView } from "./trip-view";
 
-/**
- * The saved copy's header: which departure, when, how fresh, and what is
- * still queued on this device.
- */
 export function OfflineTripHeader({
   view,
   controls,
@@ -33,7 +29,6 @@ export function OfflineTripHeader({
         title={manifest.trip.title}
         description={t("shared.offlineManifest.single.savedAt", { when: savedAtHeader })}
         actions={
-          // One chip (B51): see `offlineHeaderChip`.
           chip.kind === "connectivity" ? (
             <ConnectivityStatus
               offlineLabel={t("shared.connectivity.offlineWithCopy")}

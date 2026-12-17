@@ -6,7 +6,6 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import type { OfflineTripControls } from "./controls";
 import { liveManifestHref, type OfflineTripView } from "./trip-view";
 
-/** Device settings, the live destination and local milestone feedback stay in Deck Details. */
 export function OfflineTripFoot({
   view,
   controls,
@@ -20,12 +19,7 @@ export function OfflineTripFoot({
   const { t } = controls;
   return (
     <>
-      {/* Per-device controls are secondary to roll call. Keep them in the
-          same disclosure on the offline surface as the live manifest's
-          "On this phone" group, rather than mixing one toggle into the
-          checkpoint selector. The haptics toggle renders nothing on a phone
-          with no vibration motor, and then the group has nothing in it, so
-          it hides rather than opening onto an empty box. */}
+      {/* Per-device controls in one disclosure, as the live "On this phone" group; hidden when empty. */}
       <section
         className="mt-8 border-t border-border pt-5 has-[[data-phone-prefs]:empty]:hidden"
         aria-labelledby="offline-phone-heading"
@@ -41,8 +35,7 @@ export function OfflineTripFoot({
             </h2>
           </summary>
           <div data-phone-prefs className="grid gap-3 pt-4 sm:grid-cols-2">
-            {/* Renders nothing on a phone with no vibration motor — which is
-                every iPhone (src/components/haptics.ts). */}
+            {/* Renders nothing without a vibration motor, which is every iPhone. */}
             <HapticsToggle
               copy={{ label: t("shared.haptics.toggleLabel") }}
               className="h-full w-full justify-start"
@@ -64,31 +57,11 @@ export function OfflineTripFoot({
       </footer>
 
       {/*
-       * None of these three
-       * react to an attempted board/not-board tap — only to the envelope's
-       * own boarded/awaiting counts, which cannot change while `expired` is
-       * true (record() above refuses before ever calling
-       * appendOfflineRollCall). So an expired copy — where no board/not-board
-       * buttons render at all — never fires a haptic or the ripple for an
-       * action the store was about to reject; there's no action for it to be
-       * attempted for. MilestoneHaptics and SubSurfaceRipple both skip their
-       * very first render besides (see their own components), so mounting
-       * with an already-complete roll call never fires either on load.
-       *
-       * Invariant 5: the ripple and haptics are a same-device UI reaction,
-       * not a claim that the server has confirmed anything — pending/rejected
-       * counts stay visible in the header above regardless, and sync
-       * reconciliation (reconcile(), above) remains the only thing that ever
-       * changes `syncStatus`.
-       */}
+        These react only to the envelope's counts, which cannot change on an expired copy, and skip their first
+        render. A same-device reaction, never a claim the server confirmed anything.
+      */}
       <MilestoneHaptics total={totalDivers} boarded={boarded} />
-      {/*
-       * Gated on `allBoarded` (the true boarded count), not `rollCallComplete`
-       * (awaiting === 0). A checkpoint with a
-       * carried-forward not-boarded diver reaches awaiting === 0 without
-       * everyone being aboard; the celebration must not read as "everyone's
-       * aboard" for that manifest.
-       */}
+      {/* Gated on `allBoarded`, not `rollCallComplete`: a carried-forward not-boarded diver makes awaiting 0. */}
       <SubSurfaceRipple
         complete={allBoarded}
         copy={{

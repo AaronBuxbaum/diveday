@@ -70,28 +70,21 @@ export function announceManifestChange(tripId: string, reason: OfflineManifestCh
   if (browserWindow) {
     browserWindow.dispatchEvent(new CustomEvent(MANIFEST_CHANGE_EVENT, { detail: change }));
   }
-  // Service workers have no `window`, but they share this origin's
-  // BroadcastChannel namespace with open pages. The trip key and source/reason
-  // metadata are non-sensitive; receivers reload the encrypted record from storage.
+  // Service workers share this origin's BroadcastChannel namespace; the message carries no personal data.
   if (typeof BroadcastChannel !== "undefined") {
     let channel: BroadcastChannel | null = null;
     try {
       channel = new BroadcastChannel(MANIFEST_CHANGE_CHANNEL);
       channel.postMessage(change);
     } catch {
-      // Storage remains authoritative; the next focus/visibility reload
-      // picks up the mutation when cross-context messaging is unavailable.
+      // Storage stays authoritative; the next focus reload picks it up.
     } finally {
       channel?.close();
     }
   }
 }
 
-/**
- * Subscribe to committed changes in another tab or in this document. Readers
- * reload the encrypted record from storage rather than trusting the
- * cross-context trip key and source/reason metadata.
- */
+/** Readers reload the encrypted record rather than trust the message. */
 export function subscribeOfflineManifestChanges(listener: OfflineManifestChangeListener) {
   const browserWindow = manifestBrowserWindow();
   if (!browserWindow) return () => {};

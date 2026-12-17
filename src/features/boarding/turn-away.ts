@@ -18,23 +18,9 @@ import { seatName } from "@/lib/bookings/held-seat";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Turned away" at the desk** (H-20261015-who-may-turn-someone): the
- * diver was seen, readiness would not board them, and the desk sent them home.
- *
- * The seat is released exactly as `markBookingNoShow` releases it
- * (src/features/boarding/no-show.ts): `bookings.status = "no_show"`, so every capacity count,
- * recap, tip, review invitation and dive-day count that leaves a no-show out
- * leaves this diver out too, and "Put back on the list" (`undoBookingNoShow`)
- * takes it back. What differs is the record: `turned_away_reason` says the desk
- * saw them and why, and the trail line says it in those words, so nobody reads
- * "did not arrive" about a person the desk stood in front of.
- *
- * **It touches no money**, for the reason `markBookingNoShow` does not: whether
- * the fare is moved, refunded or kept is a person's decision on the order. The
- * counter links to it.
- *
- * **It writes nothing to the arrival trail.** A turned-away diver was not
- * checked in, and the trail records check-ins.
+ * "Turned away" at the desk (H-20261015-who-may-turn-someone). The seat is released exactly as
+ * `markBookingNoShow` does, so every no-show reader leaves the diver out; `turned_away_reason` says the desk
+ * saw them and why. It touches no money and writes nothing to the arrival trail.
  */
 export type TurnAwayOutcome =
   | { ok: true; bookingId: string; tripId: string; personName: string; reason: TurnAwayReason }
@@ -44,24 +30,9 @@ export type TurnAwayOutcome =
     };
 
 /**
- * Record that the desk turned this diver away for `reason`, and free the seat.
- *
- * The gate runs against rows read under the seat's lock, and readiness is
- * re-read inside the same transaction: a door drawn on a blocked row ten
- * seconds ago is not evidence that the row is still blocked, or blocked for
- * that reason. A reason the re-read no longer shows is refused, never
- * rewritten.
- *
- * **What that does not promise**: the waiver,
- * card and payment writers take no lock on the booking, so a signature
- * committing between the readiness re-read and this commit can leave a reason
- * that was true when read and is stale a moment later ("waiver" on a seat
- * whose release just landed). It fails closed: the diver is off the list and
- * "Put back on the list" restores them. Locking every one of those writers for
- * this is not worth what it would cost them.
- *
- * The trail and the outcome name the **seat** (`seatName`): on a held seat,
- * the name it was booked under, never the matched person's.
+ * The gate runs under the seat's lock and readiness is re-read; a reason the re-read no longer shows is
+ * refused. The waiver, card and payment writers take no lock, so a reason can go stale a moment later;
+ * that fails closed and "Put back on the list" restores the diver. The trail names the seat (`seatName`).
  */
 export async function turnBookingAway(
   db: AppDb,
@@ -75,8 +46,7 @@ export async function turnBookingAway(
 ): Promise<TurnAwayOutcome> {
   const now = input.now ?? nowDate();
   const result = await db.transaction(async (tx): Promise<TurnAwayOutcome> => {
-    // Any active staff member (H-20261015-who-may-turn-someone); a diver, a former staffer or another
-    // shop's person is refused before anything is read.
+    // Any active staff member (H-20261015-who-may-turn-someone).
     const recorder = await activeStaffRecorderId(tx, input.shopId, input.recordedByPersonId);
     if (!recorder) return { ok: false, reason: "staff_not_found" };
 
@@ -112,33 +82,29 @@ export async function turnBookingAway(
         .limit(1),
       [bookings, peopleWithRemoved],
     );
-    // Another shop's booking is simply not found: a staff surface must never
-    // learn that a row it may not see exists.
+    // Not found, never "not yours".
     if (!seat) return { ok: false, reason: "not_found" };
     const personName = seatName(seat.fullName, seat);
 
     const readiness = await getBookingReadiness(tx as DbExecutor, input.shopId, seat.id);
     const gate = turnAwayGate({
       bookingStatus: seat.status,
-      // The arrival trail, read under the seat's lock.
       checkedIn: isCheckedIn(
         seat.status,
         await standingArrivalStatus(tx, input.shopId, seat.tripId, seat.id),
       ),
-      // Correct under the booking's `FOR UPDATE` for the reason
-      // `markBookingNoShow` gives: the rail takes the same lock.
+      // Correct under the booking's `FOR UPDATE`: the rail takes the same lock.
       onTheWater: await onTheWaterByRollCall(tx, input.shopId, seat.tripId, seat.id),
       tripStatus: seat.tripStatus,
       startsAt: seat.startsAt,
       now,
-      // A lookup that found nothing fails closed: no blocker gives no reason.
+      // Nothing found fails closed.
       readiness: readiness ?? { status: "blocked", blockers: [{ code: "readiness_unavailable" }] },
       reason: input.reason,
     });
     if (gate !== "eligible") return { ok: false, reason: gate };
 
-    // The seat is freed once: the status guard makes a second tap, or a
-    // no-show landing first, update nothing.
+    // The status guard makes a second tap, or a no-show landing first, update nothing.
     const [updated] = await tx
       .update(bookings)
       .set({
@@ -151,16 +117,14 @@ export async function turnBookingAway(
       .returning({ id: bookings.id });
     if (!updated) return { ok: false, reason: "already_marked" };
     await spendSightingsOfReleasedSeat(tx, input.shopId, seat.id, now);
-    // A checkout opened before the release would charge for a seat the shop
-    // may now sell (dde-3 #3).
+    // A checkout opened before the release would charge for a seat the shop may sell.
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
     await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: seat.tripId,
       bookingId: seat.id,
-      // A roster line (`ROSTER_CHANGE_CODES`): the departure log prints it
-      // once the boat was due out, and erasure reaches it by record.
+      // A roster line (`ROSTER_CHANGE_CODES`); erasure reaches it by record.
       subjectPersonId: seat.personId,
       actorPersonId: recorder.id,
       code: "booking_turned_away",
@@ -175,17 +139,11 @@ export async function turnBookingAway(
       reason: input.reason,
     };
   });
-  // A seat leaving the expected list is news for the crew walking to the boat.
   if (result.ok) await publishManifestEvent(db, input.shopId, result.tripId);
   return result;
 }
 
-/**
- * Which of these seats lead a party still on the books: the seats
- * `moveBooking` refuses with `leads_party`. The desk reads it for its
- * turned-away rows only, so their money line never names a move that will be
- * refused (layer 3 re-review, dde-3 #7).
- */
+/** The seats `moveBooking` refuses with `leads_party`, so the desk's money line never names a refused move. */
 export async function partyLeadBookingIds(
   db: DbExecutor,
   shopId: string,

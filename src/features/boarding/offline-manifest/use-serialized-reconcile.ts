@@ -1,10 +1,8 @@
 import { useCallback, useRef } from "react";
 
 /**
- * **One sync at a time, at most one waiting** (captain review S2). The pass
- * lets go in the same step that finds nothing queued, with no await between
- * them: an ask can only find a pass still running, which takes it, or none,
- * and starts one (re-review N10).
+ * One sync at a time, at most one waiting. The pass lets go in the same step that finds nothing queued,
+ * with no await between, so an ask finds a running pass or none.
  */
 export function useSerializedReconcile(reconcileOnce: () => Promise<void>) {
   const reconcileInFlight = useRef<Promise<void> | null>(null);
