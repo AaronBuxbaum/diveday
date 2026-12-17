@@ -93,25 +93,20 @@ export default async function EmbedWidgetPage({
   const now = nowDate();
   const origin = publicAppUrl() ?? "";
   const tz = shop.timezone;
-  // `{depth18}` markers in the shop's own course prose resolve into the shop's
-  // unit before a card reads a field, the same one-shot pass the course
-  // catalog makes (src/lib/training/courses.ts). Rendered raw, a framed summary read
-  // "How to dive between {depth18n} and {depth40}…" (K-376).
+  // `{depth18}` markers in the shop's own course prose resolve into the shop's unit before a card
+  // reads a field, the same one-shot pass the course catalog makes (src/lib/training/courses.ts).
   const depthFormat = courseDepthFormat(t, shop.depthUnit);
-  // **One agency's ladder, as the catalog opens.** The public courses page
-  // shows one agency at a time and opens on the first; a frame that printed
-  // every agency's Open Water, Advanced and Rescue flat was a 60-card wall on
-  // the shop's own homepage. A named course (`show`)
-  // is looked up across every agency.
+  // **One agency's ladder, as the catalog opens.** The public courses page shows one agency at a
+  // time and opens on the first; a frame that printed every agency's Open Water, Advanced and
+  // Rescue flat was a 60-card wall on the shop's own homepage.
   const activeCourses = async (scope: "primary" | "all") => {
     const agency = scope === "primary" ? (await activeCourseAgencies(db, shop.id))[0] : undefined;
     return (await listActiveCourses(db, shop.id, agency ? { agency } : {})).map((course) =>
       resolveCourseContentDepths(withLocalizedTemplateCopy(course, locale), depthFormat),
     );
   };
-  // What the diver is asked for at enrollment, fee and eLearning together,
-  // the number the course page itself prints. The fee alone made "$499" here
-  // and "$709" one click later.
+  // What the diver is asked for at enrollment, fee and eLearning together, the number the course
+  // page itself prints.
   const coursePrice = (course: Parameters<typeof courseTotalCents>[0]) =>
     money(courseTotalCents(course));
 
@@ -147,11 +142,9 @@ export default async function EmbedWidgetPage({
           listPublishedShopReviewsPage(db, shop.id, { limit: WIDGET_QUOTES }),
         ])
       : [null, null];
-    // **Quiet below the shelf's own threshold.** The storefront's shelf renders
-    // nothing until a rating is published, because an empty "no reviews yet"
-    // panel reads as a warning; on someone else's page it would read worse.
-    // The frame reports a height of exactly 0, and the loader folds it and
-    // its credit away (`public/embed.js`).
+    // **Quiet below the shelf's own threshold.** The storefront's shelf renders nothing until a
+    // rating is published, because an empty "no reviews yet" panel reads as a warning; on someone
+    // else's page it would read worse.
     if (!aggregate || aggregate.average === null || aggregate.count === 0) {
       return (
         <main className="w-full">
@@ -162,10 +155,6 @@ export default async function EmbedWidgetPage({
     const average = aggregate.average;
     body = (
       <section aria-label={t("reviews.sectionTitle")}>
-        {/* The way out stays on the rating's line: the frame is a fixed
-            height on the shop's own site, so a link wrapped to a row of its own
-            pushes the last review under the fold. At a phone's width the
-            counts fold under the stars instead. */}
         <div className="flex items-center justify-between gap-x-4">
           <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             <StarRating
@@ -180,8 +169,6 @@ export default async function EmbedWidgetPage({
                 maximumFractionDigits: 1,
               }).format(average)}
             </span>
-            {/* Two counts, the archive's own line: ratings and written
-                reviews are not the same number. */}
             <span className="tabular-nums">
               {reviewPage && reviewPage.total > 0
                 ? t("reviews.ratingsAndReviews", {
@@ -255,17 +242,11 @@ export default async function EmbedWidgetPage({
             >
               <div className="min-w-0">
                 <p className="font-brand-display font-semibold">{course.title}</p>
-                {/* Two lines on a phone, as the grid's card clamps the same
-                  field: at one line every summary on a 390px frame was cut
-                  to a fragment ("How to dive between…") beside a title
-                  that wraps freely (K-376). From `sm` one line holds it. */}
                 {course.summary ? (
                   <p className="line-clamp-2 text-sm text-muted sm:line-clamp-1">
                     {course.summary}
                   </p>
                 ) : null}
-                {/* How long, in the shop's own words — the course index says it,
-                  and a list that dropped it was thinner than the page it stands for. */}
                 {course.durationText ? (
                   <p className="text-xs text-muted">{course.durationText}</p>
                 ) : null}

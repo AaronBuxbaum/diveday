@@ -22,10 +22,7 @@ import { generateMetadata as scheduleMetadata } from "../../page";
 // exists: its `loading.tsx` is the frame's list rather than the storefront's.
 export const instant = true;
 
-/**
- * The widget includes today’s departed trips and this many upcoming departures.
- * The link to the full schedule remains available for later trips.
- */
+/** The widget includes today’s departed trips and this many upcoming departures. */
 const EMBED_TRIP_LIMIT = 4;
 
 /** The storefront's own, canonical and all: a frame points search engines at the page. */
@@ -113,7 +110,6 @@ export default async function EmbeddedSchedulePage({
     <>
       <EmbedChromeCollapse />
       <main className="w-full flex-1 px-3 py-4">
-        {/* On paper the frame is the schedule's sheet alone. */}
         <SchedulePaperSheet
           shop={shop}
           shopSlug={shopSlug}
