@@ -115,10 +115,8 @@ export function YearCard({
 }
 
 /**
- * The strip at card size: the same fifty-odd columns of seven the year page
- * draws, in the ink at four strengths rather than in the lagoon. Laid out as
- * explicit columns because satori implements a subset of flexbox and no CSS
- * grid at all.
+ * The strip at card size: the same fifty-odd columns of seven the year page draws, in the ink at
+ * four strengths rather than in the lagoon.
  */
 function YearCardStrip({ year, palette }: { year: ShopYearSummary; palette: YearCardPalette }) {
   const columns: ShopYearSummary["strip"][] = [];

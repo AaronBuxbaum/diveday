@@ -55,9 +55,8 @@ export const CARD_STYLE = {
 };
 
 /**
- * The mark's box on a card: 48px, `LogoMark`'s 24px viewBox at 2x — the same
- * mark-to-wordmark proportion the site header uses (`size-6` beside
- * `text-base`), scaled to a 40px name.
+ * The mark's box on a card: 48px, `LogoMark`'s 24px viewBox at 2x — the same mark-to-wordmark
+ * proportion the site header uses (`size-6` beside `text-base`), scaled to a 40px name.
  */
 export const OG_MARK_SIZE = 48;
 
@@ -70,11 +69,7 @@ export type OgMarkCircle = {
   opacity: number;
 };
 
-/**
- * `LOGO_MARK_CIRCLES` in card pixels. A viewBox circle is a center and a
- * radius; a satori bubble is a top-left corner and a diameter, so the
- * conversion is the whole of what used to be copied by hand.
- */
+/** `LOGO_MARK_CIRCLES` in card pixels. */
 export function ogMarkCircles(box: number = OG_MARK_SIZE): OgMarkCircle[] {
   const scale = box / LOGO_MARK_VIEWBOX;
   return LOGO_MARK_CIRCLES.map((circle) => ({
@@ -86,12 +81,7 @@ export function ogMarkCircles(box: number = OG_MARK_SIZE): OgMarkCircle[] {
   }));
 }
 
-/**
- * The brand lockup — the bubble-trail mark, "DiveDay", and its coral full
- * stop. The satori twin of `Wordmark` in `src/components/Logo.tsx`; the two
- * share the mark's coordinates but nothing else, because one styles through
- * Tailwind and the other cannot.
- */
+/** The brand lockup — the bubble-trail mark, "DiveDay", and its coral full stop. */
 export const OG_WORDMARK = (
   <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
     <div
@@ -150,25 +140,7 @@ export function ogFooter(text: string = OG_TAGLINE) {
   return <div style={{ display: "flex", fontSize: 28, color: OG_COLORS.primary }}>{text}</div>;
 }
 
-/**
- * **DiveDay's credit on a card that belongs to somebody else.**
- *
- * The two shop-scoped cards led with the wordmark at 40px and closed with the
- * tagline — so a dive shop posting its own departure to its own audience got a
- * card whose loudest element was its software vendor's logo, and whose last
- * line was that vendor's marketing sentence spliced onto the shop's own "3
- * spots left" with a middot, reading as one claim.
- *
- * `docs/design/brand.md` already had the answer: the product may be the actor
- * when it acts on someone's behalf, and "otherwise, let the shop and the
- * user's work stay in the foreground". A shop advertising a boat trip is the
- * clearest case of the shop's own work there is.
- *
- * So the credit stays — the page is hosted here and attribution is honest —
- * but at 22px in muted ink at the foot of the card, the way a venue's name
- * sits on a ticket. Half the mark's size, since it is a credit rather than a
- * lockup, and the bubbles keep their proportions.
- */
+/** **DiveDay's credit on a card that belongs to somebody else.** */
 export function ogCredit() {
   const box = OG_MARK_SIZE / 2;
   return (
