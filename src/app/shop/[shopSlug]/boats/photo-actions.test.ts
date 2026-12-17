@@ -63,7 +63,7 @@ describe("boat photo save", () => {
     const data = form();
     data.set("boatPhoto", new File(["image"], "boat.png", { type: "image/png" }));
     await expect(updateBoatAction(data)).rejects.toThrow("boat-updated");
-    expect(mocks.block).toHaveBeenCalled();
+    expect(mocks.block).toHaveBeenCalledWith(expect.anything(), "manageBoats");
     expect(mocks.replace).toHaveBeenCalledWith(expect.anything(), "our-shop", id, "old", "new");
   });
 
