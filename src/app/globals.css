@@ -568,7 +568,7 @@ html[data-device-text-size] legend {
     /*
      * The night washes, each a hue of its own so the signal reads as itself
      * on it: primary 6.30, success 7.40, warning 7.99, danger 6.42, amber
-     * deep 9.24. `src/lib/platform/night-palette.test.ts` holds every pair.
+     * deep 9.24. `scripts/check-palette.mjs` holds every pair.
      */
     --accent-tint: #33240f;
     --primary-tint: #12303a;
@@ -1046,7 +1046,7 @@ body {
  * navy ground, white ink, yellow actions, for a dawn or night departure. No
  * new switch chooses between them; the phone's own setting does.
  *
- * Every pair clears 6:1, held by `src/lib/platform/boat-palette.test.ts`. There is no
+ * Every pair clears 6:1, held by `scripts/check-palette.mjs`. There is no
  * ambient-light switch and no separate glare skin. Anyone can put a whole
  * device in Boat mode from the identity menu, which sets the class on
  * `<html>` (`src/lib/platform/boat-mode.ts`); `:root.boat-mode` outranks the dark
@@ -1088,7 +1088,7 @@ body {
      descendant wrapper, so the `:root` copies arrive carrying the office
      palette. The dark block below is the same element, so these follow it
      too. On both Boat palettes the status color is already the strong one.
-     `boat-palette.test.ts` fails on a derived token missing here. */
+     `check:palette` fails on a derived token missing here. */
   --primary-sunken: color-mix(in srgb, var(--primary) 65%, black);
   --focus-ring: var(--primary);
   --success-strong: var(--success);

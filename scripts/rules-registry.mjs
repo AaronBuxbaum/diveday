@@ -69,6 +69,7 @@ export const GUARDS = [
   ["search-expressions", "check-search-expressions.mjs"],
   ["stylesheet", "check-stylesheet.mjs"],
   ["focus-rings", "check-focus-rings.mjs"],
+  ["palette", "check-palette.mjs"],
 ];
 
 /**
@@ -120,6 +121,7 @@ export const RULE_FILES = {
     "styles",
     "stylesheet",
     "focus-rings",
+    "palette",
     "page-length",
     "effects",
     "form-controls",
