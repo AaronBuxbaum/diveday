@@ -398,7 +398,6 @@
     "src/lib/people/forgiving-fields.test.ts": 1,
     "src/lib/platform/rate-limit.test.ts": 1,
     "src/lib/platform/storage/index.test.ts": 1,
-    "src/lib/public-site/embed-loader.test.ts": 1,
     "src/lib/shop-setup/brand.test.ts": 1,
     "src/test/cross-shop/cross-shop.test.ts": 1,
     "src/test/next-config.test.ts": 1,

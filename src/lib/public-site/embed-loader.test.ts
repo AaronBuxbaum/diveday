@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contrastRatio } from "@/lib/shop-setup/brand";
 
 /**
@@ -11,13 +9,18 @@ import { contrastRatio } from "@/lib/shop-setup/brand";
  * so an attribute renamed in the loader fails here rather than on every shop's
  * website.
  */
-const LOADER = readFileSync(path.resolve(__dirname, "../../../public/embed.js"), "utf8");
+const LOADER = "../../../public/embed.js";
 
-function host(html: string) {
+async function runLoader() {
+  vi.resetModules();
+  await import(LOADER);
+}
+
+async function host(html: string) {
   document.body.innerHTML = html;
   // The loader reads its own origin off `document.currentScript`; inside a
   // test there is none, so it falls back to the page's — jsdom's localhost.
-  new Function(LOADER)();
+  await runLoader();
 }
 
 beforeEach(() => {
@@ -30,13 +33,13 @@ afterEach(() => {
 });
 
 describe("the loader", () => {
-  it("mounts each widget once when snippets repeat the loader, including later widgets", () => {
-    host(`<div data-diveday="grid" data-shop="blue-mantis" data-look="light"></div>`);
+  it("mounts each widget once when snippets repeat the loader, including later widgets", async () => {
+    await host(`<div data-diveday="grid" data-shop="blue-mantis" data-look="light"></div>`);
     document.body.insertAdjacentHTML(
       "beforeend",
       `<div data-diveday="courses" data-shop="blue-mantis" data-look="light"></div>`,
     );
-    new Function(LOADER)();
+    await runLoader();
     for (const widget of document.querySelectorAll("[data-diveday]")) {
       expect(widget.querySelectorAll("iframe")).toHaveLength(1);
       expect(widget.querySelectorAll("[data-diveday-credit]")).toHaveLength(1);
@@ -44,22 +47,22 @@ describe("the loader", () => {
     expect(document.querySelectorAll("iframe")).toHaveLength(2);
   });
 
-  it("opens only one modal after the loader is repeated", () => {
+  it("opens only one modal after the loader is repeated", async () => {
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.setAttribute("open", "");
     };
-    host(
+    await host(
       `<a href="/s/blue-mantis" data-diveday="lightbox" data-shop="blue-mantis" data-look="light">Book</a>`,
     );
-    new Function(LOADER)();
+    await runLoader();
     document.querySelector<HTMLAnchorElement>("[data-diveday=lightbox]")?.click();
     expect(document.querySelectorAll("dialog[data-diveday-lightbox]")).toHaveLength(1);
   });
 
-  it("turns a framed kind into an iframe carrying the host page's color and face, and one credit", () => {
+  it("turns a framed kind into an iframe carrying the host page's color and face, and one credit", async () => {
     // Inline, because jsdom's computed styles do not cascade a stylesheet
     // the way a browser's do; the loader reads computed colour and face either way.
-    host(`
+    await host(`
       <p><a href="/about" style="color: rgb(180, 83, 9)">a host link</a></p>
       <div style="font-family: Georgia, serif">
         <div data-diveday="grid" data-shop="blue-mantis" data-look="site" data-lang="es-ES"></div>
@@ -79,8 +82,8 @@ describe("the loader", () => {
     expect(credits[0]?.textContent).toBe("Bookings by DiveDay");
   });
 
-  it("frames the calendar by its own path and pins a departure by id", () => {
-    host(`
+  it("frames the calendar by its own path and pins a departure by id", async () => {
+    await host(`
       <div data-diveday="calendar" data-shop="blue-mantis" data-look="light" data-lang="auto"></div>
       <div data-diveday="departure" data-shop="blue-mantis" data-look="light" data-lang="auto" data-show="t1"></div>
     `);
@@ -98,11 +101,11 @@ describe("the loader", () => {
     expect(departure.searchParams.get("show")).toBe("t1");
   });
 
-  it("pins a course by slug, and never narrows the grid", () => {
+  it("pins a course by slug, and never narrows the grid", async () => {
     // The loader's half. `data-show` is one attribute doing two
     // jobs, and which job it does is decided by `data-diveday` — so a grid
     // that somehow carries one is still the whole board.
-    host(`
+    await host(`
       <div data-diveday="courses" data-shop="blue-mantis" data-look="light" data-lang="auto" data-show="open-water"></div>
       <div data-diveday="grid" data-shop="blue-mantis" data-look="light" data-lang="auto" data-show="open-water"></div>
     `);
@@ -117,8 +120,8 @@ describe("the loader", () => {
     expect(grid.searchParams.has("show")).toBe(false);
   });
 
-  it("frames the reviews widget by its own path, and never narrows it", () => {
-    host(`
+  it("frames the reviews widget by its own path, and never narrows it", async () => {
+    await host(`
       <div data-diveday="reviews" data-shop="blue-mantis" data-look="light" data-lang="auto" data-show="t1"></div>
     `);
     const reviews = new URL(
@@ -129,11 +132,11 @@ describe("the loader", () => {
     expect(reviews.searchParams.get("credit")).toBe("host");
   });
 
-  it("darkens a pale host color until white reads on the button", () => {
+  it("darkens a pale host color until white reads on the button", async () => {
     // Amber: 1.9:1 on white as it stands. The settings copy promises the
     // button darkens itself, and this is the rule that keeps that promise —
     // the same 8% steps `deriveBrandTheme` takes on the server.
-    host(`
+    await host(`
       <a href="/s/blue-mantis" style="color: rgb(251, 191, 36)" data-diveday="button" data-shop="blue-mantis" data-look="site" data-lang="auto">Book</a>
     `);
     const button = document.querySelector<HTMLAnchorElement>("[data-diveday=button]");
@@ -146,8 +149,8 @@ describe("the loader", () => {
     expect(button?.style.color).toBe("rgb(255, 255, 255)");
   });
 
-  it("keeps a readable host color as it is, and DiveDay's lagoon for the light look", () => {
-    host(`
+  it("keeps a readable host color as it is, and DiveDay's lagoon for the light look", async () => {
+    await host(`
       <a href="/s/blue-mantis" style="color: rgb(21, 132, 98)" data-diveday="button" data-shop="blue-mantis" data-look="site" data-lang="auto">Site</a>
       <a href="/s/blue-mantis" style="color: rgb(21, 132, 98)" data-diveday="button" data-shop="blue-mantis" data-look="light" data-lang="auto">Light</a>
     `);
@@ -156,7 +159,7 @@ describe("the loader", () => {
     expect(light?.style.background).toBe("rgb(14, 116, 144)");
   });
 
-  it("opens the lightbox as a native modal dialog that holds the page still, and gives focus back on close", () => {
+  it("opens the lightbox as a native modal dialog that holds the page still, and gives focus back on close", async () => {
     // jsdom has no showModal; the browser owns the top layer, the Tab loop and
     // Escape, which e2e/embed-catalogue.spec.ts drives in a real one. This
     // pins what the loader asks of the dialog.
@@ -168,7 +171,7 @@ describe("the loader", () => {
       this.removeAttribute("open");
       this.dispatchEvent(new Event("close"));
     };
-    host(`
+    await host(`
       <a href="/s/blue-mantis" data-diveday="lightbox" data-shop="blue-mantis" data-look="light" data-lang="auto">Book a dive</a>
     `);
     const link = document.querySelector<HTMLAnchorElement>("[data-diveday=lightbox]");
@@ -203,12 +206,12 @@ describe("the loader", () => {
     expect(document.querySelectorAll("style").length).toBe(1);
   });
 
-  it("frames a departure's lightbox at the framed trip page, never the page itself", () => {
+  it("frames a departure's lightbox at the framed trip page, never the page itself", async () => {
     const proto = HTMLDialogElement.prototype;
     proto.showModal = function showModal(this: HTMLDialogElement) {
       this.setAttribute("open", "");
     };
-    host(`
+    await host(`
       <a href="/s/blue-mantis/trips/t1" data-diveday="lightbox" data-shop="blue-mantis" data-look="light" data-lang="es-ES">Book this dive</a>
     `);
     document.querySelector<HTMLAnchorElement>("[data-diveday=lightbox]")?.click();
@@ -224,8 +227,8 @@ describe("the loader", () => {
     );
   });
 
-  it("grows a frame to the height it reports, and believes only its own origin", () => {
-    host(
+  it("grows a frame to the height it reports, and believes only its own origin", async () => {
+    await host(
       `<div data-diveday="courses" data-shop="blue-mantis" data-look="light" data-lang="auto"></div>`,
     );
     const frame = document.querySelector<HTMLIFrameElement>("iframe[data-diveday-frame]");
@@ -254,8 +257,8 @@ describe("the loader", () => {
    * nothing on the shop's own page. Any other report keeps the floor, so a
    * garbled or missing number never hides a widget that has content.
    */
-  it("folds a frame that reports nothing to show, and keeps the floor for anything else", () => {
-    host(
+  it("folds a frame that reports nothing to show, and keeps the floor for anything else", async () => {
+    await host(
       `<div data-diveday="reviews" data-shop="blue-mantis" data-look="light" data-lang="auto"></div>`,
     );
     const frame = document.querySelector<HTMLIFrameElement>("iframe[data-diveday-frame]");
