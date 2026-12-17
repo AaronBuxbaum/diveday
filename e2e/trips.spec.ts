@@ -449,7 +449,7 @@ test.describe("a departure's tab strip on a phone, in Spanish", () => {
     await assertNoSidewaysScroll(page, await seededTripPath(page), "es-ES");
   });
 
-  // Spanish options run about 132px each, so three overrun 390px unless the track holds.
+  // The full Spanish names run about 132px an option, too wide for three at 390px, so the track uses the short forms.
   test("keeps the checkpoint track on one line in Spanish too", async ({ page }) => {
     const tripPath = await seededTripPath(page);
     await page.setViewportSize({ width: 390, height: 900 });

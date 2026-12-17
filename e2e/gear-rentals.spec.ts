@@ -51,7 +51,7 @@ test.describe("staff", () => {
       .filter({ has: page.getByRole("link", { name: "BCD #2" }) })
       .first();
     await expect(late.getByText("Overdue", { exact: true })).toBeVisible();
-    // Reg #1 was dragged onto today by `?gearOut=1`, so it says its own state.
+    // Reg #1 was dragged onto today by the `gearOut` fact, so it says its own state.
     const reg = late
       .getByRole("listitem")
       .filter({ has: page.getByRole("link", { name: "Reg #1" }) });

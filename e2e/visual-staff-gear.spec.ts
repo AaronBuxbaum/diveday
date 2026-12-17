@@ -345,7 +345,7 @@ for (const scheme of ["light", "dark"] as const) {
       // of the register's groups in one frame — a unit out with a diver and due
       // back today at a named time, a checked-out unit gone overdue carrying
       // the warning word and its drawn mark, and the wall beneath them with a
-      // lapsed tank inspection in its service sentence. `?gearOut=1` is opt-in
+      // lapsed tank inspection in its service sentence. The `gearOut` fact is opt-in
       // because a unit due back today is also a row on Today (ADR
       // 20260827-the-shops-shelves, slice 9d).
       test(`the gear register's out and overdue groups render true to the design (${scheme})`, async ({
@@ -393,7 +393,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       // **Who has the shop's gear** (plan `rental-tracking`, layer 2): the
       // register's Rentals view, every open rental under the person holding
-      // it. Through the trouble seed with `?gearOut=1`, so one frame holds the
+      // it. Through the trouble seed with the `gearOut` fact, so one frame holds the
       // three things the view says: a set gone overdue leading the page, one
       // of its units dragged onto today and saying its own state beside its
       // tag, and a set still reserved for the wreck trip below it.

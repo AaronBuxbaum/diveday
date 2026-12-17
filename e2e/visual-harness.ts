@@ -181,8 +181,8 @@ export async function waitForReadyPageSaved(page: Page) {
 const TABLET_VIEWPORT = { width: 820, height: 1180 } as const;
 
 /**
- * The capture names that get `TABLET_VIEWPORT` as a third width: the surfaces a shop runs on a
- * tablet. Each costs two screenshots a run; `tabletSurfacesAreReal` refuses a name no capture uses.
+ * The capture names that get `TABLET_VIEWPORT` as a third width, in light only: the surfaces a shop
+ * runs on a tablet. Each costs one more screenshot a run; the loop below refuses a name no capture uses.
  */
 const TABLET_SURFACES: ReadonlySet<string> = new Set([
   "departure-details-panel",
@@ -558,6 +558,7 @@ async function paintWholeDocument(page: Page) {
           await Promise.all(
             images
               // `decode()` on an image with no source selected never settles; the `pending` check speaks for them.
+              // Complete ones are decoded too: `complete` means the bytes arrived, not that a frame is ready to paint.
               .filter((image) => image.currentSrc !== "")
               .map(
                 (image) =>

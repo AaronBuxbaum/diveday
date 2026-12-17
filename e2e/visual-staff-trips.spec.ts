@@ -638,7 +638,7 @@ for (const scheme of ["light", "dark"] as const) {
 
         // Both cleared as a staffer does, so neither row wears a competing blocker.
         await page.goto(counterPath("blue-mantis", tripId));
-        // The empty roster shell precedes the guest masthead; wait for the masthead.
+        // The empty roster shell precedes the guest masthead, and `rosterRow`'s `count()` does not wait.
         await expect(page.locator("[data-guest-folios]").filter({ visible: true })).toBeVisible();
         for (const name of ["Odile Marchand", "Hana Kobayashi"]) {
           const row = await rosterRow(page, name);

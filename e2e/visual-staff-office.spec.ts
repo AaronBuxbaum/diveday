@@ -50,8 +50,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
         request,
       }) => {
-        // The recap fixture issues a shop AOW card, so the ladder's follow-up is populated. The frozen clock
-        // is before `cardProcessingSince`, so no card is "certified before"; CardsToProcess.test.tsx holds that.
+        // The recap fixture issues a shop AOW card, so the ladder's follow-up is populated.
         await seedFacts(request, ["certifiedRecap"]);
         await page.goto("/shop/blue-mantis/courses/follow-up");
         // The demo seeds shop-certified cards of its own (H-20261022-demo-seeds-six-hidden), so "See who" repeats.

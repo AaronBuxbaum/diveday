@@ -194,7 +194,7 @@ for (const scheme of ["light", "dark"] as const) {
       await capture(page, "offline-manifest-emergency-empty", scheme);
     });
 
-    /** Photographed before the capture below adds a package, so one minted shop shows both. */
+    /** A freshly minted shop sells no packages, so the empty page needs no setup. */
     test(`the public packages page with nothing on sale renders true to the design (${scheme})`, async ({
       page,
       privateShop,

@@ -679,7 +679,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "trip-desk-turned-away", scheme);
       });
 
-      // **The home's evening reading**: every station settled, with the day's takings. `seed-evening`
+      // **The home's evening reading**: every station settled, with the day's takings. The `evening` fact
       // moves the day's departures behind the frozen clock rather than moving the clock.
       test(`the home's evening renders true to the design (${scheme})`, async ({
         page,

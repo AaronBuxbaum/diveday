@@ -240,7 +240,7 @@ for (const scheme of ["light", "dark"] as const) {
             );
           }),
         ).toBe(true);
-        // Each retains one sightings beat; the page reader excludes reviews in embeds.
+        // Molasses and French keep one sightings beat each; the page reader excludes reviews in embeds.
         await expect(page.getByText(t("trip.seen.heading"), { exact: true })).toHaveCount(2);
         await expect(page.getByTestId("trip-site-reviews")).toHaveCount(0);
         await capture(page, "booking-trip-embed", scheme);
