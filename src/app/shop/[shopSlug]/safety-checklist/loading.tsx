@@ -8,8 +8,6 @@ export default function SafetyChecklistLoading() {
   return (
     <main className={registerPaneClass()}>
       <Pending>
-        {/* "Pre-departure checklist" wraps to two lines at 390px and its
-            description to three; one and two at 1280 (K-97). */}
         <ShopPageHeader
           pending
           titleWidth="w-56"
