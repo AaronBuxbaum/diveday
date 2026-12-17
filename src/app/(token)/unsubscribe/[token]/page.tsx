@@ -73,10 +73,7 @@ function ConfirmUnsubscribe({
 
 type Translate = ReturnType<typeof diverTranslator>;
 
-/**
- * The words for each kind. Every key is spelled out, never built from a prefix,
- * so the bundle-reach guard can see that each one is read.
- */
+/** The words for each kind. */
 function wordsFor(t: Translate, kind: UnsubscribeKind, shopName: string) {
   switch (kind) {
     case "interest":
