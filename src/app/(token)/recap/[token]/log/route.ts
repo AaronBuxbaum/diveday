@@ -13,15 +13,8 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The diver's log entry as a file**: `?format=csv` or
- * `?format=uddf`, for the departure this signed recap link belongs to.
- *
- * Authorized exactly as the recap page is: the token in the path is the whole
- * credential, and the answer is that booking's alone. The file carries what
- * the recap's dive record shows (the day, the shop, the sites, the conditions
- * the crew wrote down) and no token, link or contact detail. Throttled before
- * the token is looked up, like every other capability door, and every refusal
- * (a dead link, a recap not yet open, a cancelled seat) is the same 404.
+ * **The diver's log entry as a file**: `?format=csv` or `?format=uddf`, for the departure this
+ * signed recap link belongs to.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

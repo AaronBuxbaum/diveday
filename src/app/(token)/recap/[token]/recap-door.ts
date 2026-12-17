@@ -13,11 +13,9 @@ export type RecapOpened = {
 };
 
 /**
- * The recap link's door, one per act: the act's per-IP budget before the token
- * is verified (so it throttles guessing, not only a known link), then the
- * booking the link names, then the act's per-booking budget. Every refusal
- * lands on the recap with the act's one error word (`refused`, as
- * `review=error`).
+ * The recap link's door, one per act: the act's per-IP budget before the token is verified (so it
+ * throttles guessing, not only a known link), then the booking the link names, then the act's
+ * per-booking budget.
  */
 export function recapDoor(
   act: string,

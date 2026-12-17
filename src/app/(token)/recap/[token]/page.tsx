@@ -37,8 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const t = diverTranslator(await requestLocale());
-  // The link's epoch is read from the booking, so this is a
-  // request-time read.
+  // The link's epoch is read from the booking, so this is a request-time read.
   await connection();
   const bookingId = await openRecapLink(await getDb(), token);
   const state = bookingId ? await recapPageStateCached(bookingId) : null;
@@ -46,13 +45,9 @@ export async function generateMetadata({
   if (!data) {
     return { title: t("recap.metaTitle"), robots: { index: false, follow: false } };
   }
-  // Bearer-token page: the URL itself is the credential, so whoever already
-  // has the link can see the whole page — but a link-preview unfurl (Slack,
-  // iMessage, ...) renders for bystanders who never clicked it. Keep the
-  // unfurl to the same non-personal facts a signed-out visitor of the shop's
-  // own public schedule page already sees — trip title, shop name, dive
-  // site names — never the diver's name, contact info, photos, review
-  // words, or tip amount (docs/engineering/capability-telemetry-runbook.md).
+  // Bearer-token page: the URL itself is the credential, so whoever already has the link can see
+  // the whole page — but a link-preview unfurl (Slack, iMessage,...) renders for bystanders who
+  // never clicked it.
   const { shop, trip, sites } = data;
   const siteNames = sitesSentence(sites, shop.defaultLocale);
   const ogTitle = `${trip.title} · ${shop.name}`;
@@ -135,25 +130,16 @@ export default async function DiveRecapPage({
   const db = await getDb();
   const state = await recapPageStateCached(bookingId);
   if (state.kind === "unknown") {
-    // The signature verified and resolved no booking at all — a booking
-    // deleted out from under a link DiveDay itself signed. There is no shop to
-    // attribute it to without guessing, and a bearer token reveals only its
-    // own record, so this is the account-tier door: warm, terminal, naming
-    // nobody.
+    // The signature verified and resolved no booking at all — a booking deleted out from under a
+    // link DiveDay itself signed.
     return <DeadLink t={anonT} />;
   }
 
   if (state.kind !== "recap") {
     const deadT = diverTranslator(await requestLocale(state.shop.defaultLocale));
     if (state.kind === "departure-cancelled") {
-      // **The departure was called off, and this is the same sentence
-      // `/ready` already says to this diver** (`ready/[token]/page.tsx`'s
-      // stranded branch). A blow-out cancels the trip and leaves every booking
-      // active, so the diver opening an older recap email has a live seat on a
-      // boat that is not running. Telling them their link has run out is the
-      // one thing that is false — and "ask your dive shop for a fresh link" is
-      // advice that cannot help, because no fresher link will ever exist. The
-      // `cancelled` mark rather than `expired`: the link did not expire.
+      // **The departure was called off, and this is the same sentence `/ready` already says to this
+      // diver** (`ready/[token]/page.tsx`'s stranded branch).
       return (
         <ExpiredLinkCard
           glyph="cancelled"

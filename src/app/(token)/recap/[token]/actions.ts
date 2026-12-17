@@ -44,12 +44,8 @@ const tipForm = z.object({
 });
 
 /**
- * A diver attaches one or more photos to their own recap from the recap link
- * (`uploadRecapPhotos` holds the gate). **Never shared with the boat from
- * here** (security review of layer r5-4, F3): this link is signed for 180
- * days, cannot be revoked and is written to be forwarded, so a posted share
- * tick is ignored and the photos stay on this diver's recap. Sharing goes
- * through the diver's own readiness link (`ready/[token]/recap-photo-actions.ts`).
+ * A diver attaches one or more photos to their own recap from the recap link (`uploadRecapPhotos`
+ * holds the gate).
  */
 export const uploadRecapPhotoAction = defineTokenAction({
   door: linkDoor,
@@ -104,13 +100,9 @@ export const startTipAction = defineTokenAction({
     "tip=error",
   ),
   run: async ({ shopId, bookingId, back }, _input, { form }) => {
-    // A typed "Other" amount wins over a preset radio when both are present —
-    // the two fields are named separately (rather than sharing "amount") so a
-    // custom value can never be shadowed by whichever preset happens to be
-    // checked in DOM order.
-    //
-    // A form that is not two strings reads as no amount at all, which the bounds
-    // check below refuses as `invalid` — exactly where a non-number lands.
+    // A typed "Other" amount wins over a preset radio when both are present — the two fields are
+    // named separately (rather than sharing "amount") so a custom value can never be shadowed by
+    // whichever preset happens to be checked in DOM order.
     const parsed = parseForm(tipForm, form);
     const typedText = parsed.ok
       ? parsed.data.customAmount.trim() || (parsed.data.amount ?? "")
@@ -247,8 +239,7 @@ export const submitRecapPulseAction = defineTokenAction({
       // trims and caps it, and stores null rather than an empty string.
       note: noteParse.ok ? noteParse.data.note : "",
     }).catch(() => null);
-    // Each refusal keeps its own word. "That didn't send, try again" is untrue when the booking
-    // never sailed or when nothing was chosen, and both would loop the diver.
+    // Each refusal keeps its own word.
     if (outcome?.ok === false) {
       const code =
         outcome.reason === "did_not_dive" || outcome.reason === "empty" ? outcome.reason : "error";

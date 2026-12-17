@@ -17,10 +17,9 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { storeRecapImage } from "@/lib/platform/storage";
 
 /**
- * The recap photo upload, shared by the two doors that take one: the recap
- * link's own action (`actions.ts`) and the readiness link's
- * (`ready/[token]/recap-photo-actions.ts`), which alone may share with the
- * boat. Not a `"use server"` module: nothing here is callable from the client.
+ * The recap photo upload, shared by the two doors that take one: the recap link's own action
+ * (`actions.ts`) and the readiness link's (`ready/[token]/recap-photo-actions.ts`), which alone may
+ * share with the boat.
  */
 
 /** A photo's caption; the photos themselves are read with `getAll` below. */
@@ -83,8 +82,6 @@ export async function uploadRecapPhotos(
 
   // Gate before the expensive side effect: refuse a cancelled/no-show or already-capped booking
   // without ever writing to blob storage, with its own notice rather than "try a smaller file".
-  // A recap the page would not show takes no photo either: a held recap, a held seat, a diver
-  // left at the dock.
   if (!(await isRecapOpen(db, bookingId))) return go(`${back}?photo=cancelled`);
   const eligibility = await canAddRecapPhoto(db, bookingId);
   if (!eligibility.ok) {
