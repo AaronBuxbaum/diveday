@@ -7,7 +7,7 @@ import { EmergencyReferenceForm } from "../_components/editors/BoatsSitesEditors
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { emergencyReferenceNoticeMessages } from "../sub-page-notices";
 
-/** The numbers a crew dials during, and the plan, which ride on the boat manifest offline. */
+/** The numbers a crew dials in an emergency, and the plan, which ride on the boat manifest offline. */
 export async function EmergencyReferenceSettingsPageBody({
   surface: { db, shop },
   searchParams: { notice },

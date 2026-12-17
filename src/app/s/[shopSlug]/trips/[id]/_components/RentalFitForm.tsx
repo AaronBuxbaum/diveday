@@ -35,9 +35,6 @@ import {
 import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
-/**
- * Plain-language definitions for the items this checklist is most likely to stump a newcomer with.
- */
 const SUIT_CHOICE_KEYS: Record<SuitChoice, DiverMessageKey> = {
   own_wetsuit: "rental.suitChoices.own_wetsuit",
   rents_wetsuit: "rental.suitChoices.rents_wetsuit",
@@ -151,8 +148,8 @@ export function RentalFitForm({
 
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
   /**
-   * Asking for enriched air starts with the card, not with this box — and until that card exists
-   * there is no box at all.
+   * While the page offers the card disclosure this box is hidden, unless the diver already asked: an
+   * absent box saves as `wantsNitrox: false`, which would erase a request already on the trip.
    */
   const nitroxHidden = nitroxCardEntryOffered && !wantsNitrox;
   // Follow the controls, rather than the saved profile, so the estimate is useful before a diver

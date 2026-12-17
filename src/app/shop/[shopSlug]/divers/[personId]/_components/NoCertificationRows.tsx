@@ -32,8 +32,8 @@ export function NoCertificationRows({
     <>
       {noCertificationDeclared ? (
         /*
-         * **The diver's own "not certified", the one statement on this record a staffer did not
-         * make.** It is shown in warning ink as the diver's word. Clearing it takes the record to
+         * **The diver's own "not certified", as weak as a self-declared card**: unauthenticated forms
+         * write it by shop and email. It is shown in warning ink as the diver's word. Clearing it takes the record to
          * silence, never to "certified". The phrase comes from
          * `shared.certificationSummary.notCertified` and is never respelled here.
          */
