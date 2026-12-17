@@ -58,80 +58,27 @@ export type StartCheckoutInput = {
   customerEmail: string;
   successUrl: string;
   cancelUrl: string;
-  /**
-   * Priced rental gear a diver chose at booking, one entry per booking that
-   * has any (docs ADR 20260801-checkout-upsells-rental-gear). Each becomes its
-   * own single-quantity Stripe line alongside the trip-fee line, and is always
-   * charged in full — the trip's deposit policy applies only to the trip fee.
-   * A bookingId outside `bookingIds`, or a non-positive amount, is dropped
-   * rather than trusted.
-   */
+  /** Priced rental gear per booking (ADR 20260801-checkout-upsells-rental-gear): own lines, always in full; strays dropped. */
   gearLines?: Array<{ bookingId: string; description: string; amountCents: number }>;
-  /**
-   * A Stripe `PromotionCode` id, already resolved and scope-checked by the
-   * caller — `getActiveTripPromoByCode` (src/features/money/trip-promos.ts) for a
-   * trip-scoped last-minute deal, or `getRedeemableShopPromo`
-   * (src/db/money/shop-promos.ts) for a shop-wide code — never a raw diver-typed
-   * code. Only ever passed on a fresh checkout attempt, not a reuse (docs ADRs
-   * 20260727-last-minute-fill-promos, 20260729-shop-promo-codes).
-   */
+  /** A resolved, scope-checked Stripe `PromotionCode` id, never diver-typed; fresh attempts only (ADRs 20260727-last-minute-fill-promos, 20260729-shop-promo-codes). */
   promotionCode?: string;
-  /**
-   * The shop-wide promo row behind `promotionCode`, when that's where it came
-   * from. Snapshotted onto the checkout so a completed session can record its
-   * redemption, and so a later edit to the code can't rewrite what this diver
-   * was quoted. Absent for a trip-scoped last-minute code, which arrives on
-   * `tripPromo` below instead.
-   */
+  /** The shop-wide promo behind `promotionCode`, snapshotted on the checkout. */
   shopPromo?: CheckoutPromo;
-  /**
-   * The trip-scoped last-minute deal behind `promotionCode`, when *that's*
-   * where it came from (`getActiveTripPromoByCode`, src/features/money/trip-promos.ts).
-   * The counterpart to `shopPromo`; the caller resolves one or the other, never
-   * both.
-   *
-   * Snapshotted for the same reason `shopPromo` is, plus one this flavor made
-   * unavoidable: a trip deal is Stripe's object end to end, so before this it
-   * left no local trace on the checkout at all and a completion carrying no
-   * `amount_total` could not tell a discounted session from an undiscounted
-   * one — and recorded the party at pre-discount amounts, above what the one
-   * shared payment intent had actually captured (PAY-M3).
-   */
+  /** The trip deal behind `promotionCode` (one or the other), snapshotted so a completion can tell discounted sessions (PAY-M3). */
   tripPromo?: CheckoutPromo;
   /**
-   * The words for the single line on the hosted Stripe page. Supplied by the
-   * caller because this layer returns codes, not sentences (docs ADR
-   * 20260731-domain-layer-copy-leaks) — but supplied as a *callback* rather
-   * than a finished string, because only this function knows two things the
-   * caller doesn't: whether the charge is a deposit or the whole fare
-   * (`checkoutCharge` decides that here, from the trip's own deposit policy),
-   * and the trip's title (looked up below). The caller answers "what would
-   * you call it, given these parts?" in its own locale.
-   *
-   * Whatever it returns is what Stripe shows the diver on the hosted page and
-   * keeps on the session and receipt forever, so it is composed once, at
-   * checkout time, in the language the diver is reading right then — never
-   * re-translated afterwards, which would make our record of the charge
-   * disagree with theirs.
+   * The Stripe line's words, as a callback (ADR 20260731-domain-layer-copy-leaks): only this function knows deposit vs
+   * fare and the title. Composed once in the diver's language and never re-translated.
    */
   describeLine: (parts: {
     isDeposit: boolean;
     tripTitle: string;
-    /**
-     * Whose seat the line is for. Absent or `diver` is the trip fee as it has
-     * always read; a snorkeler's or a rider's line is named as such so the
-     * hosted page and the receipt say what was bought (ADR
-     * 20261007-participant-types).
-     */
+    /** Whose seat the line is for (ADR 20261007-participant-types). */
     participantType?: ParticipantType;
   }) => string;
 };
 
-/**
- * One promotion as the booking path resolved it: a percent, or a fixed amount
- * in minor units (`discountAmountCents`), exactly one of the two — the row's
- * own columns, handed on as they were read.
- */
+/** One promotion: a percent or a fixed minor-unit amount, exactly one. */
 export type CheckoutPromo = {
   id: string;
   code: string;
@@ -179,17 +126,8 @@ async function checkoutSeats(
 }
 
 /**
- * Hand a fresh public booking (or party) a hosted Stripe Checkout on the
- * shop's connected account. Deliberately additive to the capacity-safe
- * booking transaction: the seats are already committed before this runs, so a
- * Stripe failure can only ever degrade to today's book-now-pay-later flow,
- * never to a lost seat or a phantom charge (docs ADR
- * 20260721-checkout-at-booking).
- *
- * Fails closed on anything ambiguous: no connected charges-enabled account,
- * an unpriced trip, or a booking that isn't an active row of this shop+trip.
- * An open, unexpired checkout already covering one of these bookings is
- * reused rather than minting a second Stripe session for the same seats.
+ * Hosted Stripe Checkout for committed seats (ADR 20260721-checkout-at-booking): a failure only degrades to
+ * pay-later. Fails closed on ambiguity; reuses an open checkout covering these bookings.
  */
 export async function startBookingCheckout(
   db: AppDb,
@@ -234,19 +172,13 @@ export async function startBookingCheckout(
   // that case the fee is the checkout's only line; a truly free, fee-free
   // booking still falls back to the ordinary no-payment flow.
   if (!anySeatPriced && !passThroughFee) return { ok: false, reason: "unpriced" };
-  // The figure stored as `amount_per_diver_cents` and compared for staleness
-  // stays the trip's own diver charge, exactly as before; a party with no
-  // priced diver seat stores its first priced seat's charge instead. Every
-  // seat's own figure is on its `booking_checkout_bookings` row either way.
+  // `amount_per_diver_cents` stays the diver charge (or the first priced seat's); each seat's figure is on its row.
   const charge =
     checkoutCharge(tripRow.trip, tripRow.course) ??
     [...seatCharges.values()].find((c) => c !== null) ??
     NO_CHARGE;
   const amountPerDiverCents = charge.amountCents;
-  // The shop's own currency, never the connected account's and never a
-  // hardcoded "usd" (docs ADR 20260731-shop-currency). `amountPerDiverCents`
-  // is already an integer count of this currency's minor unit, so it reaches
-  // Stripe unchanged — there is no divisor anywhere on this path.
+  // The shop's currency (ADR 20260731-shop-currency), minor units straight to Stripe.
   const currency = await getShopCurrency(db, input.shopId);
   const taxEnabled = await getShopTaxEnabled(db, input.shopId);
 
@@ -266,13 +198,7 @@ export async function startBookingCheckout(
     }),
   );
 
-  // Nothing here may charge a seat the shop has already taken money for. Until
-  // now the only thing standing between a diver and a second full charge was
-  // `canPay` on the /ready page — a UI boolean, on a page reached by a
-  // capability URL that is shared by design. `partly_refunded` is the state
-  // that made that gap reachable, and `paid` is one forgotten
-  // condition away from the same thing. This is the boundary that actually
-  // charges money, so it asks for itself.
+  // Never charge a seat already paid or partly refunded: this boundary asks for itself.
   const settledRows = await db
     .select({ id: bookingPayments.bookingId })
     .from(bookingPayments)
@@ -296,13 +222,7 @@ export async function startBookingCheckout(
   const gearCentsByBooking = new Map(gearLines.map((line) => [line.bookingId, line.amountCents]));
   const gearTotalCents = gearLines.reduce((sum, line) => sum + line.amountCents, 0);
 
-  // The promotion this attempt is actually *applying* — snapshotted onto the
-  // row below so the discount stays reconstructible later without a network
-  // call (PAY-M3). Gated on `promotionCode`, the thing Stripe is genuinely
-  // told about: a promo the caller merely resolved but never handed over
-  // discounts nothing, and recording it would understate what this session
-  // captured. Trip deal first, mirroring the caller's own resolution order;
-  // the two are mutually exclusive (a check constraint on the table holds it).
+  // The promo actually applied, gated on `promotionCode` (PAY-M3); trip deal first; a check keeps them exclusive.
   const resolvedPromo = input.promotionCode
     ? input.tripPromo
       ? ({ source: "trip", ...input.tripPromo } as const)
@@ -355,21 +275,12 @@ export async function startBookingCheckout(
   const existing = await latestCheckoutForBookingIds(db, input.shopId, input.bookingIds);
   if (
     existing?.status === "pending" &&
-    // A pending row with no hosted page is not reusable, and the erasure path
-    // depends on that: `anonymizeDiver` nulls `checkout_url` on every checkout
-    // minted with an erased diver's address, including a party they paid for
-    // and hold no seat on (src/features/records/anonymize/). Dropping this
-    // clause would hand the next caller on those same bookings the page minted
-    // for the diver we just told the shop had been erased.
+    // A pending row without a page is not reusable: erasure nulls `checkout_url`.
     hasPageFor(existing, input.customerEmail) &&
     existing.expiresAt > nowDate() &&
     (await checkoutCoversExactly(db, input.shopId, existing.id, input.bookingIds))
   ) {
-    // …and only if the diver would still be charged what it was minted for
-    // (PAY-L2). Stripe holds a session's amounts for its whole life, so a
-    // reprice, a new deposit policy, changed gear or a code
-    // the diver has only just entered all leave this row quoting a figure the
-    // shop is no longer asking for.
+    // Reused only at the same figure (PAY-L2): Stripe sessions keep their amounts for life.
     if (
       stillQuotesCurrentCharge(existing, {
         amountPerDiverCents,
@@ -384,23 +295,13 @@ export async function startBookingCheckout(
     ) {
       return { ok: true, checkout: existing, reused: true };
     }
-    // Retire it before minting the replacement, and unconditionally — a Stripe
-    // failure below must not leave the stale figure payable as a consolation
-    // prize; it is retired precisely *because* its figure is wrong, and an
-    // outage does not make it right. Local only, like every other retirement on
-    // this path (`rescheduleBooking`, src/db/bookings/bookings/): the hosted session
-    // stays genuinely completable at Stripe until its own longer expiry, and
-    // what actually closes that loophole is `markCheckoutPaidBySessionId`
-    // refusing to settle a checkout whose local status is no longer `pending`.
+    // Retire the stale row first, even if Stripe then fails; `markCheckoutPaidBySessionId` refuses non-`pending` rows.
     await retireStaleCheckout(db, existing);
   }
 
   if (holdExpiresAt === null) return { ok: false, reason: "hold_checkout_window" };
 
-  // Durable evidence this attempt exists, written and committed before
-  // Stripe is ever called (CR-005) — a crash mid-attempt still leaves this
-  // row for reconciliation (the `payment_operation` kind of `src/db/platform/unfinished.ts`) instead of no trace
-  // at all.
+  // Evidence committed before Stripe is called (CR-005), for reconciliation (`src/db/platform/unfinished.ts`).
   const intent = await startPaymentOperation(db, {
     shopId: input.shopId,
     kind: "checkout_session",
@@ -421,23 +322,10 @@ export async function startBookingCheckout(
     return { ok: false, reason: "checkout_unavailable" };
   }
 
-  // A promotion must never discount the pass-through fee: that money is
-  // remitted to a third party in full. Stripe cannot exempt an
-  // inline `price_data` line, so the percent is worked out here against the
-  // discountable lines and handed over as a fixed amount.
-  //
-  // Only in this combination. With no fee, or no promotion, the shop's own
-  // percent promotion code goes to Stripe exactly as before.
+  // A promotion never discounts the pass-through fee: computed here as a fixed amount over the discountable lines.
   const guardsPassThrough = passThroughCents > 0 && discountableCents > 0;
-  // The local ledger is the authority on a capped discount's uses, on every
-  // path. The one-off coupon below counts against no cap at Stripe, so uses
-  // spent through it are invisible to Stripe's `max_redemptions`; if only the
-  // fee path asked the ledger, a code exhausted there would get its whole cap
-  // again from Stripe the day the fee came off (and through the coupon-failure
-  // fallback, which hands Stripe the real code). So every attempt that applies
-  // a discount reserves one use under the code's own lock before Stripe is
-  // called, and an exhausted code is refused with a reason the diver can act
-  // on (layer-7 security review).
+  // The local ledger owns a capped code's uses on every path: reserve one under the code's lock before Stripe
+  // (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
   // Retire other pending pages over these seats, promo or not: two live ones would double-pay.
   await retireOverlappingPendingCheckouts(db, input.shopId, input.bookingIds);
@@ -554,11 +442,7 @@ export async function startBookingCheckout(
       });
       return { ok: false, reason: "checkout_unavailable" };
     }
-    // Durable the moment Stripe confirms the session exists — its own
-    // committed write, before the local insert below that could still fail.
-    // A crash between here and that insert leaves the intent `started` but
-    // with a Stripe session id an operator can find and reconcile, instead
-    // of nothing at all (CR-005).
+    // Committed once Stripe confirms the session, before the local insert (CR-005).
     await recordPaymentOperationStripeObject(db, intent.id, session.stripeSessionId);
 
     const created = await db.transaction(async (tx) => {
@@ -571,17 +455,10 @@ export async function startBookingCheckout(
           stripeSessionId: session.stripeSessionId,
           checkoutUrl: session.checkoutUrl,
           customerEmail: input.customerEmail,
-          // Snapshotted, not a foreign key to today's shop setting: this row
-          // is evidence of what the diver was asked for. A shop that later
-          // switches currency must never reinterpret a settled amount
-          // (docs ADR 20260731-shop-currency).
+          // Snapshotted: a later currency switch never reinterprets this (ADR 20260731-shop-currency).
           currency,
           taxEnabled,
-          // The tax on a newly-created Checkout can be provisional: Stripe may
-          // not know the customer's location until the hosted page is
-          // completed. Only a paid-session response is tax evidence, so do not
-          // let an initial zero prevent the completion webhook from recording
-          // the final amount.
+          // Provisional until the paid session reports tax.
           taxCents: null,
           amountPerDiverCents,
           totalCents,
@@ -615,10 +492,7 @@ export async function startBookingCheckout(
 
     return { ok: true, checkout: created, reused: false };
   } finally {
-    // The claim's only job was to keep a concurrent attempt out while this
-    // one was in flight; once resolved (either way), the checkout's own
-    // `pending` status (on success) or the freed claim (on failure) is what
-    // future callers check.
+    // The claim only kept concurrent attempts out; release it either way.
     await releaseBookingCheckoutClaim(db, input.bookingIds, intent.id);
   }
 }
@@ -632,11 +506,7 @@ function discountSnapshot(discount: PromoDiscount | null, discountableCents: num
   };
 }
 
-/**
- * What the promotion really takes off, or null for none, out of `base`: the
- * discountable lines when the fixed coupon guards the park fee, the gross when
- * Stripe gets the percent code itself.
- */
+/** What the promotion takes off `base`, or null. */
 function takenOff(discount: PromoDiscount | null, base: number): number | null {
   return discount ? discountOffCents(base, discount) || null : null;
 }

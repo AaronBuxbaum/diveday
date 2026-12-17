@@ -1,8 +1,4 @@
-/**
- * Waivers: the shop's release text — the current template, its version
- * history, saving a new version, and what a change would expose. Imported
- * through the `./waivers` barrel.
- */
+/** Waivers: the release text, its versions, saving one, and a change's exposure. Import via `./waivers`. */
 import { and, desc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
@@ -33,21 +29,10 @@ export type WaiverDeliveryChannel = (typeof waiverDeliveryChannel.enumValues)[nu
 
 export type SaveWaiverTemplateInput = {
   shopId: string;
-  /**
-   * Omitted by the editor, which is the only surface that saves one. The title
-   * is immutable in the UI — there is no field for it — so a save cannot mean
-   * "rename", and the current version's title carries forward. Passing the
-   * platform default instead renamed a shop's own release ("Blue Mantis Diving
-   * Release" → "Diving Release & Liability Waiver") on the first edit, silently,
-   * for as long as the editor has existed.
-   */
+  /** Omitted by the editor: the title is immutable, so the current one carries forward. */
   title?: string;
   body: string;
-  /**
-   * The shop's own questions for this version, already through
-   * `parseShopQuestions`. Omitted, the current version's list carries forward,
-   * as the title does: a caller with no list in hand cannot mean "remove them".
-   */
+  /** Shop questions via `parseShopQuestions`; omitted, the current list carries forward. */
   questions?: ShopQuestion[];
   /** Explicit human answer for an edit that may affect existing signatures. */
   material?: boolean;
@@ -55,41 +40,23 @@ export type SaveWaiverTemplateInput = {
   actorPersonId?: string;
 };
 
-/**
- * A shop has exactly one waiver, kept as an append-only chain of versions. The
- * most recent version is what a newly issued link snapshots.
- */
+/** One waiver per shop, an append-only chain of versions; new links snapshot the newest. */
 export async function getCurrentWaiverTemplate(db: DbExecutor, shopId: string) {
   const [template] = await db
     .select()
     .from(waiverTemplates)
     .where(and(eq(waiverTemplates.shopId, shopId), isNull(waiverTemplates.deletedAt)))
-    // `version`, never `createdAt`: versions are numbered under the shop's
-    // lock in `recordWaiverTemplate`, while `createdAt` is transaction time,
-    // taken before the lock, so two overlapping saves can stamp the lower
-    // version later. `createdAt` is for display only.
+    // `version`, never `createdAt` (transaction time, taken before the lock).
     .orderBy(desc(waiverTemplates.version))
     .limit(1);
   return template ?? null;
 }
 
-/**
- * The current release's material generation alone — what every readiness pass
- * compares a signature against (`isCompletedWaiverCurrent`). The same row
- * {@link getCurrentWaiverTemplate} reads, without its body: a roster, a
- * handoff or a counter rental never shows the release text, and reading it on
- * every pass is the widest column in the shop's waiver tables for nothing.
- */
+/** The current material generation alone, for readiness (`isCompletedWaiverCurrent`), without the body. */
 export async function getCurrentWaiverGeneration(
   db: DbExecutor,
   shopId: string,
-  /**
-   * Read the generation in force at this instant instead: the
-   * newest version saved at or before it. A reading as of a departure that
-   * has since sailed then measures the release she sailed on against the
-   * terms that stood, not ones the shop wrote later. Falls back to the
-   * current version when none was saved by then.
-   */
+  /** The generation in force at this instant (newest saved by then), else the current one. */
   asOf?: Date,
 ): Promise<{ materialGeneration: number } | null> {
   if (asOf) {
@@ -113,10 +80,7 @@ export async function getCurrentWaiverGeneration(
     .select({ materialGeneration: waiverTemplates.materialGeneration })
     .from(waiverTemplates)
     .where(and(eq(waiverTemplates.shopId, shopId), isNull(waiverTemplates.deletedAt)))
-    // `version`, never `createdAt`: versions are numbered under the shop's
-    // lock in `recordWaiverTemplate`, while `createdAt` is transaction time,
-    // taken before the lock, so two overlapping saves can stamp the lower
-    // version later. `createdAt` is for display only.
+    // `version`, never `createdAt` (transaction time, taken before the lock).
     .orderBy(desc(waiverTemplates.version))
     .limit(1);
   return template ?? null;
@@ -124,50 +88,22 @@ export async function getCurrentWaiverGeneration(
 
 export type SaveWaiverTemplateResult = {
   template: typeof waiverTemplates.$inferSelect;
-  /**
-   * False when the submitted text was character-for-character the current
-   * version and nothing was written. Callers report it differently — "saved"
-   * against an unchanged release is a lie with consequences.
-   */
+  /** False when the text was unchanged and nothing was written. */
   versioned: boolean;
 };
 
 /**
- * Saves an edit as the next version. Versions increment per shop — history reads
- * v1 → v2 → v3 — and the most recent version is always what new links snapshot.
- * The previous version stays intact so a record already signed against it is never rewritten.
- *
- * **An unchanged body is not a new version.** Publishing one is not a quiet
- * write: `isCompletedWaiverCurrent` reads a signature against an older version
- * as no longer current, so a fresh version invalidates every signature the shop
- * holds at once — every booked diver on every forward departure flips to
- * blocked, and the sign-once carry-across that covers a shop's regulars is
- * neutralised in the same instant. A staffer who opens the editor to *read* the
- * release and presses Save on the way out had done all of that, and been told
- * "Saved". So an identical body saves nothing and says so.
- *
- * The comparison is exact, on the trimmed text, and deliberately dumb. Whether
- * a *real* edit is material enough to require re-signing is a legal question
- * (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), and DiveDay must never infer materiality from a diff — this only
- * recognises the case where there is no diff at all.
+ * Save the next version; older ones stay intact. An unchanged body (exact, trimmed) writes nothing, since a new version
+ * makes every signature non-current. Materiality is a legal question DiveDay never infers
+ * (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
  */
 export async function recordWaiverTemplate(
   db: AppDb,
   input: SaveWaiverTemplateInput,
 ): Promise<SaveWaiverTemplateResult> {
   return db.transaction(async (tx) => {
-    // Locks the shop row before computing the next version — under READ
-    // COMMITTED, two concurrent saves could otherwise both read the same max
-    // version and both insert, colliding or creating an ambiguous legal
-    // ordering (CR-015). Locking the shop row (rather than the existing
-    // waiver_templates rows) also correctly serializes a shop's very first
-    // template, when a row lock on the target table would have nothing yet
-    // to hold. The unit suite runs on PGlite, which is single-connection and
-    // cannot exhibit the race; the real-Postgres CI job is where a lock like
-    // this one is provable: `waivers-templates.postgres.test.ts` races two saves.
-    // `no key update`, not `update`: it still serializes with itself, and it
-    // leaves alone the `KEY SHARE` every insert naming this shop takes on the
-    // row (`self-declared-cards.ts` tells the deadlock `update` causes).
+    // Lock the shop row `for no key update` before numbering (CR-015), which also covers the first template;
+    // `waivers-templates.postgres.test.ts` races two saves.
     await tx
       .select({ id: shops.id })
       .from(shops)
@@ -178,11 +114,7 @@ export async function recordWaiverTemplate(
     const [current] = await tx
       .select()
       .from(waiverTemplates)
-      // `version`, not `createdAt` — that is transaction time, the same trap
-      // `roll_call_events.seq` exists for. And live rows only: comparing a
-      // staffer's text against a *deleted* body would silently refuse a real
-      // edit while the release actually in force is different
-      // (`dive-domain-expert`).
+      // By `version`, live rows only, or a deleted body could refuse a real edit.
       .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
       .orderBy(desc(waiverTemplates.version))
       .limit(1);
@@ -192,10 +124,7 @@ export async function recordWaiverTemplate(
     // it does not infer legal materiality from a textual diff.
     const body = input.body.replace(/\r\n?/g, "\n").normalize("NFC").trim();
     const questions = input.questions ?? current?.questions ?? [];
-    // The questions are part of the version, so a changed list is a new one,
-    // through the same materiality choice a body edit takes; an identical
-    // list (compared deep, after the body's own normalisation) is not, for
-    // the same reason an identical body is not.
+    // Questions are part of the version: an identical list (deep compare) is no new version.
     if (
       current &&
       current.title === title &&
@@ -238,63 +167,9 @@ export async function recordWaiverTemplate(
 }
 
 /**
- * Who publishing a new version would put back in the queue, and how many of
- * them board soon — the sentence a staffer needs *before* they tap Save, and
- * the count reported after.
- *
- * **Divers, not records.** This counted `waiver_records` rows and both strings
- * called them divers, which is not the same number: one diver can hold several
- * standing records on the current version, because `issueWaiverRequest`'s
- * `alreadyStanding` check for a booking subject only inspects records on *that
- * booking*, so a staff "Send waiver" on a second seat mints a second link for
- * someone who already signed. It also counted records belonging to people the
- * shop has deleted or erased — `anonymizeDiver` leaves the completed record
- * standing — i.e. people who will never sign anything again. Counting distinct
- * live `people` makes the noun true.
- *
- * **And the operational half, which is the half that changes a decision.** A
- * three-season shop read "the release that 812 divers have signed": accurate,
- * alarming, and useless. A shop that must publish a legally revised release
- * will publish it regardless; what they need is which boat it lands on this
- * afternoon. `boardingSoon` is those divers with an active booking inside the
- * same `operationalWindow` the readiness side already uses, so the two halves
- * of the app answer "soon" the same way — and so every diver the sentence
- * counts is one the notice's "Send them by departure" link can reach.
- *
- * **Bookings only, and crew are outside it on purpose.** A divemaster reaches a
- * departure through `trip_crew`, never a booking, so they can never appear in
- * `boardingSoon` — and that is the answer, not an accident of which table got
- * joined. The release is the agreement between a shop and someone paying to be
- * taken diving; what stands behind staff in the water is the employment
- * relationship and the professional liability their agency or the shop carries.
- * A release signed by an employee does not create employer coverage, and asking
- * for one blurs which relationship is which. So DiveDay neither counts crew here
- * nor chases them for a signature (the glossary's "waiver / release" entry
- * carries the reasoning, and a shop whose counsel wants otherwise still has the paper/in-person
- * path).
- *
- * **A divemaster who *is* also a diver on a departure is counted**, because then
- * they hold a booking like anyone else — the rule is about the seat, not the job.
- *
- * Walk-ups and wait-list divers are outside it for a different, structural
- * reason and need no decision — they have no booking yet, and counter check-in
- * evaluates readiness live.
- *
- * The records `isCompletedWaiverCurrent` (`src/lib/waivers/waivers.ts`) calls standing,
- * that a version bump is what breaks:
- *
- * - **`completed`, not superseded** — a record parked in medical review or
- *   already replaced is not standing evidence, so a bump costs it nothing.
- * - **Not `imported`** — that record is exempt from the version check
- *   altogether (ADR 20260724-import-waiver-acceptance), so it survives a bump.
- * - **On the current version** — one already against an older version is
- *   already not current.
- * - **Still inside the validity window** — a signature that has aged out was
- *   not going to clear anyone tomorrow either. Counting it would overstate the
- *   damage, and a number a shop can disprove is a number they stop reading.
- *
- * The `now` parameter is the clock rule (`src/lib/time/clock.ts`), so the e2e fleet's
- * frozen instant reaches this count like every other read.
+ * Who a new version would re-queue: distinct live people with a standing record (completed, not imported per ADR
+ * 20260724-import-waiver-acceptance, current version, inside validity), and how many board soon within
+ * `operationalWindow`. Bookings only: crew are outside it (glossary "waiver / release"). `now` is the clock.
  */
 export type StandingWaiverExposure = {
   /** Distinct live divers whose current signature a version bump would void. */
@@ -324,20 +199,8 @@ export async function standingWaiverExposure(
   const candidates = await db
     .select({ record: waiverRecords })
     .from(waiverRecords)
-    // **Erased, not deleted.** An erased person genuinely will never sign
-    // anything again, so their standing record is not exposure — and
-    // `anonymizeDiver` stamps `deleted_at` too, so this one predicate covers
-    // them.
-    //
-    // A *deleted* diver is a different matter and must stay counted:
-    // `deleteDiver` says in as many words that it is "removal from the active
-    // lists, not erasure", and leaves the bookings live. `getTripRoster` and
-    // `listTripsWaiverStatuses` both honour that — so a soft-deleted diver
-    // holding a live seat is on the manifest, is in the readiness queue, and
-    // does owe a fresh signature. Dropping them here would make this number
-    // *smaller than the boat*, which is the one direction it must never err
-    //. A shop merging a duplicate diver
-    // mid-season is the ordinary way that happens.
+    // Erased people are excluded (`anonymizeDiver` stamps `deleted_at`), but a soft-deleted diver with a live seat
+    // still owes a signature: never count fewer than the boat.
     .innerJoin(
       includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, waiverRecords.personId), isNull(peopleWithRemoved.anonymizedAt)),
@@ -370,11 +233,7 @@ export async function standingWaiverExposure(
         // Re-proved here rather than rested on the person being shop-scoped
         // (CR-007), the way every other reader in `src/db` does it.
         eq(trips.shopId, shopId),
-        // the `trips` view is only `deleted_at is null`. A blow-out sets
-        // `status = 'cancelled'` and leaves the bookings alone until staff
-        // work the cascade per seat, so without this a called-off Saturday
-        // still counts a boatload of divers as boarding — the same filter
-        // `src/features/day/today/today-reader.ts` carries, and for the same reason.
+        // A blown-out departure leaves bookings live, so only `scheduled` trips count (as `today-reader.ts`).
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, window.from),
         lte(trips.startsAt, window.to),
@@ -386,13 +245,7 @@ export async function standingWaiverExposure(
   return { divers: standing.length, boardingSoon: boarding.length };
 }
 
-/**
- * The shop's own zone, which is what turns a signing instant into the calendar
- * day the guardian rule measures the diver's age on. Every writer here that
- * asks the rule reads it from the row rather than from a caller, for the same
- * reason the writers resolve the shop from the record: a bearer token must
- * never be able to name a different zone than the shop it belongs to.
- */
+/** The shop's zone from the row, never from a caller, for the guardian age rule. */
 export async function shopTimezone(tx: DbExecutor, shopId: string): Promise<string> {
   const [shop] = await tx
     .select({ timezone: shops.timezone })
@@ -403,14 +256,7 @@ export async function shopTimezone(tx: DbExecutor, shopId: string): Promise<stri
   return shop.timezone;
 }
 
-/**
- * The shop questions one template version asked, read by the version's own
- * id: what a pending link is answered and sealed against (`completeWaiver`,
- * the bearer page), never the shop's current list, exactly as the link signs
- * the body it was issued under. Deleted versions included on purpose: a link
- * issued under a version stays answerable under it. Empty for a version that
- * asked nothing, or an id that is not this shop's.
- */
+/** The questions one version asked, by its id, deleted versions included; a link answers what it was issued under. */
 export async function getWaiverTemplateQuestions(
   db: DbExecutor,
   shopId: string,
@@ -425,20 +271,9 @@ export async function getWaiverTemplateQuestions(
 }
 
 /**
- * **The shop's questions on one signed record**, for its staff page: the
- * snapshot sealed into the record; whether the version it was signed on (its
- * own `template_id` row) asked anything; and the shop's current questions that
- * version did not ask (`questionsNotAskedBy`), decided from the two versions
- * and never from which answers are missing, so a blank, erased or stripped
- * answer never reads "not asked" (dive-domain reviews 1 S1, 2 S3).
- *
- * Scoped by shop *and* by the diver the URL names, signed records only, like
- * `getSignedWaiverForDiver`. A seat still held over who is in it (H-20260724-one-person-per-email) shows
- * no answers at all: they may not be this diver's. An erased record says when.
- *
- * The caller decides who reads it (`canPersonReadShopAnswers`); nothing
- * here aggregates answers across records, and the snapshot's own prompt is
- * the only label a sealed answer may wear (C6).
+ * A signed record's shop questions for staff: the sealed snapshot, whether its version asked any, and current
+ * questions it did not ask (`questionsNotAskedBy`; dive-domain reviews 1 S1, 2 S3). Scoped to shop and diver; a held
+ * seat (H-20260724-one-person-per-email) shows none. The caller decides who reads (`canPersonReadShopAnswers`).
  */
 export async function getSignedRecordShopAnswers(
   db: DbExecutor,
