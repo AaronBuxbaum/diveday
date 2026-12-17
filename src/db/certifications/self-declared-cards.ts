@@ -11,43 +11,13 @@ import { nowDate } from "@/lib/time/clock";
 import { levelCardLevel } from "./card-columns";
 
 /**
- * **What a diver said about themselves on a public opt-in, written down as
- * what it is.**
- *
- * The shop-wide last-minute-deal form currently asks for an optional level.
- * The full-trip wait-list page no longer renders declaration controls, though
- * its action still passes a supplied declaration here. The list-action parser
- * retains optional agency, card-number and nitrox payload fields; no
- * current list form renders those controls. Earlier list forms collected none
- * of this data, so a discount blast could invite an Open Water diver onto a
- * deep wreck charter the admission gate would refuse (FU-20260813).
- *
- * It lands on the **person**, not as a parallel column on the list entry: both
- * lists resolve to one `people` row, the app already understands a card there,
- * and a card travels through export, erasure and the diver's own record for
- * free. It lands `pending` and stamped `selfDeclaredAt`, which is what keeps it
- * from being mistaken for evidence — see that column in schema.ts for the three
- * things that hang off the stamp, and `decideTripAdmission` for the gate that
- * ignores it.
- *
- * **The third answer is "I'm not certified yet", and it is not a card.** A
- * large share of joiners at a Florida or Caribbean shop hold none — Discover
- * Scuba customers, snorkellers, the non-diving half of a couple — and it lands
- * on `people.no_certification_declared_at` rather than in `cards`,
- * because a Discover Scuba experience is not a certification and every row in
- * that ledger asserts a card exists (`recordNoCertification` below, ADR
- * 20260814-self-declared-cards).
- *
- * **This is informing, never gating.** Nothing written here filters a blast or
- * a wait-list invite. The change that stops the bad email is a staffer seeing
- * "Open Water (self-declared)" beside a name before they send.
+ * What a diver said about themselves on a public opt-in (ADR 20260814-self-declared-cards). It lands on the
+ * person as a `pending` card stamped `selfDeclaredAt`, so it is never mistaken for evidence
+ * (`decideTripAdmission` ignores it). "Not certified yet" is a stamp on `people`, not a card.
+ * Informing, never gating: nothing here filters a blast or an invite.
  */
 
-/**
- * **The anti-displacement rule, and why it is this strict.**
- *
- * Why, at length: `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "SelfDeclarationOutcome".
- */
+/** The anti-displacement rule: `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "SelfDeclarationOutcome". */
 export type SelfDeclarationOutcome =
   /** Nothing was said — the fields are optional and most joiners skip them. */
   | "not_said"
@@ -61,27 +31,11 @@ export type RecordSelfDeclaredCardsInput = {
   personId: string;
   /** Absent/null means the joiner skipped the question. */
   level?: CertificationLevel | null;
-  /**
-   * The joiner answered "I'm not certified yet" — a statement that there is no
-   * card, which is why it can never be a `level`. It lands as its own stamp on
-   * the person (`people.no_certification_declared_at`) and never as a
-   * `cards` row: a Discover Scuba experience is not a certification.
-   */
+  /** "I'm not certified yet": a stamp on `people.no_certification_declared_at`, never a `cards` row. */
   noCertification?: boolean;
   /**
-   * **The card the diver described, when they described one** — both optional,
-   * both meaningless without a `level`, and neither gates anything.
-   *
-   * They are written onto the same `pending`, `selfDeclaredAt`-stamped row the
-   * level lands on, which changes nothing about how that row is *read*: the
-   * anti-displacement rule below still refuses to touch a person who holds real
-   * evidence, `decideTripAdmission` still believes the level and not the number,
-   * and `reviewCertification` still refuses the one-tap promote until a staffer
-   * types what is on the card in their hand. What they change is what the verify
-   * queue has to work with before the dive date, which until now was nothing.
-   *
-   * The number lands in `cards.declared_identifier` (level cards only), a column outside
-   * the unique index and outside every evidence read — see that column.
+   * The card the diver described: meaningless without a `level`, gating nothing. The number lands in
+   * `cards.declared_identifier`, outside the unique index and every evidence read.
    */
   agency?: CertificationAgency | null;
   identifier?: string | null;
@@ -97,48 +51,17 @@ export type RecordSelfDeclaredCardsOutcome = {
 };
 
 /**
- * Records a joiner's optional self-declaration. Call it **inside** the join's
- * own transaction, with the `people` row already resolved and proven to belong
- * to `shopId` — every write here is narrowed by `shopId` as well, so a caller
- * holding a foreign person id still cannot reach across tenants.
- *
- * Deliberately sequential rather than a `Promise.all`: a drizzle transaction is
- * one checked-out client and fanning out over it is not parallel anyway
- * (`scripts/check-db-concurrency.mjs`).
- *
- * **The anti-displacement rule is check-then-act, so it has to be serialized.**
- * Both halves below read this person's live cards and then decide whether to
- * write. Under READ COMMITTED, two public joins for the same email — or one
- * join racing a staffer's `createCertification` — each read "no real card" and
- * each proceed, which is exactly the "claims Instructor beside a real card" row
- * the ADR forbids. A null `identifier` collides with nothing, so the partial
- * unique index cannot catch it either. The `people` row is the lock: every
- * writer of this person's evidence takes it first, and it is a row these
- * callers have already resolved, so nothing extra is read to find it.
+ * Record a joiner's optional self-declaration inside the join's transaction, with a person already proven
+ * this shop's; every write is narrowed by `shopId` too. The anti-displacement rule is check-then-act, so the
+ * `people` row is the lock every writer of this person's evidence takes first.
  */
 export async function recordSelfDeclaredCards(
   tx: DbExecutor,
   input: RecordSelfDeclaredCardsInput,
 ): Promise<RecordSelfDeclaredCardsOutcome> {
   const now = input.now ?? nowDate();
-  // **`no key update`, not `update`, and the difference is a deadlock.**
-  //
-  // The caller has almost always just inserted a `bookings` row naming this
-  // person, and that insert's foreign key takes a `FOR KEY SHARE` lock on this
-  // very tuple, held to commit. `FOR UPDATE` conflicts with `FOR KEY SHARE`, so
-  // two transactions that had each inserted a booking for the same diver then
-  // both asked to upgrade — and each waited for the other's key-share to be
-  // released by a commit that could not happen. Postgres broke it with `40P01`,
-  // on **one row**: an ordering rule cannot fix a lock upgrade, because there is
-  // no second lock to put in a different order.
-  //
-  // `FOR NO KEY UPDATE` does not conflict with `FOR KEY SHARE` (it is what an
-  // ordinary `UPDATE` of a non-key column takes anyway, which is exactly what
-  // `recordNoCertification` does below), while still conflicting with itself.
-  // So the thing this lock exists for is unchanged — two declaration writers on
-  // one diver are still serialized, and the read-then-write below still cannot
-  // interleave — and the only concurrency it newly permits is a foreign key
-  // pointing at this person, which never touches a card.
+  // `no key update`, not `update`: the caller's booking insert holds `FOR KEY SHARE` on this row, and
+  // upgrading to `FOR UPDATE` deadlocked two joins on one diver (40P01). This still serializes declaration writers.
   const [locked] = await tx
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
@@ -147,20 +70,10 @@ export async function recordSelfDeclaredCards(
     )
     .limit(1)
     .for("no key update");
-  // Not this shop's person (or not a person at all). Every write below is
-  // narrowed by `shopId` as well, so this is a second door on the same rule —
-  // but returning here keeps a caller holding a foreign id from getting an
-  // outcome that reads like something was considered.
+  // Not this shop's person: return before an outcome reads as if anything was considered.
   if (!locked) return { level: "not_said", noCertification: "not_said", nitrox: "not_said" };
 
-  // **"Not certified yet" is answered first, and it answers for the others.**
-  // One `<select>` cannot post a rung *and* "I hold no card", so a caller
-  // sending both is contradicting itself — and the app must not turn one
-  // contradiction into two claims sitting on a safety record. The statement
-  // that there is nothing wins, in both directions: no level row is written,
-  // and no nitrox row either, because "I have no card at all" plainly covers
-  // the enriched-air one. Refusing to record a capability is always the
-  // conservative direction.
+  // "Not certified yet" answers first and for the others: no level or nitrox row is written beside it.
   const noCertification = await recordNoCertification(tx, input, now);
   if (noCertification !== "not_said") {
     return { level: "not_said", noCertification, nitrox: "not_said" };
@@ -173,67 +86,16 @@ export async function recordSelfDeclaredCards(
 }
 
 /**
- * **The joiner's own word that they hold no card**, written as a stamp on the
- * person and never as a certification.
- *
- * The three rules it inherits, and the one it adds:
- *
- * - **Anti-displacement, unchanged and widened to every kind of card.** The
- *   claim here is "there is no card", so *any* live card the shop actually
- *   holds refutes it — a level card, a nitrox card or a specialty card,
- *   `pending` or `verified`, captured or imported, or a claim this shop has
- *   since sighted. Any of those and nothing is written at all. The forms are
- *   unauthenticated: anybody who knows a diver's name and email address reaches
- *   that diver's real record.
- * - **It retracts the joiner's own earlier claims, and only those.** A diver
- *   who declared "Instructor" last month and says "I'm not certified yet" today
- *   has corrected themselves *downward*, which is the direction that matters:
- *   leaving the higher claim live would let it outlive its own retraction on
- *   every panel that reads it. So their still-unsighted self-declared rows are
- *   archived (`deleted_at`, the repo's archive-not-delete semantics — the rows
- *   and their provenance survive), and the guard above means the only rows this
- *   can ever reach are rows an anonymous post could have written in the first
- *   place. Nothing a staffer captured or sighted is touchable here.
- * - **It gates nothing.** No blast is filtered, no mail reordered, no button
- *   disabled (ADR 20260814-self-declared-cards, decision 4). All it does is let
- *   a staffer tell this answer apart from the silence of somebody who skipped
- *   the question — which is the whole reason it exists, since today both read
- *   as "Level not said" and the shop mails a Discover Scuba customer a
- *   certified two-tank charter.
- */
-/**
- * **`isUnsightedSelfDeclaration`, negated, in SQL.**
- *
- * The same question the TypeScript predicate answers over a row already in
- * memory — *is this a card somebody actually stood behind?* — expressed as a
- * `where` condition so an existence check can stop at the first match instead
- * of loading a diver's whole history to filter it.
- *
- * **Two spellings of one rule is the exact shape that caused the bug this file
- * was just fixed for**, so they are not merely kept in step by attention:
- * `self-declared-cards.test.ts` walks every combination of `status` and
- * `self_declared_at` through both and fails if they ever disagree. Change one
- * and that test tells you about the other.
- *
- * A row is real when a staffer verified it, **or** when nobody ever declared it
- * — a staff capture and a CSV import both land with a null stamp.
+ * `isUnsightedSelfDeclaration`, negated, in SQL: real when verified or never declared. Two spellings of one
+ * rule, so `self-declared-cards.test.ts` checks every combination through both.
  */
 function isRealCard() {
   return or(eq(cards.status, "verified"), isNull(cards.selfDeclaredAt));
 }
 
 /**
- * True when this shop holds a card for this person of either kind
- * {@link recordLevel} does not read (`cards`, kind = nitrox or specialty) — a nitrox card a staffer sighted, or any
- * specialty row at all.
- *
- * `recordNoCertification` asks the identical question inline rather than
- * through here, because it needs the nitrox *rows* a second time to archive the
- * diver's own earlier claims; this answers existence and stops. The two must
- * stay in step — the whole reason this exists is that they were not.
- *
- * A specialty card counts only when it is real (`isRealCard`), like a nitrox
- * card: a diver can type a specialty claim on their own readiness link.
+ * Whether this shop holds a real (`isRealCard`) nitrox or specialty card for the person. Must stay in step
+ * with the inline check in `recordNoCertification`, which needs the nitrox rows twice.
  */
 async function holdsRealCardOutsideLevels(
   tx: DbExecutor,
@@ -256,11 +118,7 @@ async function holdsRealCardOutsideLevels(
     .limit(1);
   if (realNitrox) return true;
 
-  // `isRealCard`, not mere presence: a diver can type a
-  // specialty card on their own readiness link, and a claim must never count as
-  // the shop holding evidence about them — that is what suppresses their own
-  // level declaration. Before the column existed, every row here was
-  // staff-captured or imported and presence was the right test.
+  // `isRealCard`, not presence: a diver can type a specialty claim on their own readiness link.
   const [liveSpecialty] = await tx
     .select({ id: cards.id })
     .from(cards)
@@ -278,6 +136,10 @@ async function holdsRealCardOutsideLevels(
   return Boolean(liveSpecialty);
 }
 
+/**
+ * The joiner's word that they hold no card, as a stamp on the person. Any real card of any kind refutes it
+ * (the forms are unauthenticated); it archives only the diver's own unsighted claims; it gates nothing.
+ */
 async function recordNoCertification(
   tx: DbExecutor,
   input: RecordSelfDeclaredCardsInput,
@@ -302,13 +164,8 @@ async function recordNoCertification(
     );
   if (liveLevels.some((card) => !isUnsightedSelfDeclaration(card))) return "card_on_file";
 
-  // Nitrox is read in full rather than through `holdsRealCardOutsideLevels`,
-  // because this function needs the rows twice: once as the guard, and again
-  // below to archive the diver's *own* earlier claims. The helper answers
-  // "does any real card exist" and deliberately stops there.
-  //
-  // Sequential, never `Promise.all`: this runs inside the join's transaction,
-  // which is one checked-out client (`scripts/check-db-concurrency.mjs`).
+  // Nitrox rows are read in full, as the guard and again to archive the diver's own claims. Sequential:
+  // one checked-out client (`scripts/check-db-concurrency.mjs`).
   const liveNitrox = await tx
     .select({
       id: cards.id,
@@ -326,9 +183,7 @@ async function recordNoCertification(
     );
   if (liveNitrox.some((card) => !isUnsightedSelfDeclaration(card))) return "card_on_file";
 
-  // The third kind: a Deep card the shop holds says the diver is not a diver
-  // with no card. A Deep claim typed on /ready and never sighted is a claim,
-  // not a card, so it settles nothing (`isRealCard`).
+  // A real Deep card refutes "no card"; an unsighted claim does not (`isRealCard`).
   const [liveSpecialty] = await tx
     .select({ id: cards.id })
     .from(cards)
@@ -353,10 +208,7 @@ async function recordNoCertification(
           eq(cards.kind, "level"),
           eq(cards.id, claim.id),
           eq(cards.shopId, input.shopId),
-          // Defence in depth, the same shape the level writer uses: the read
-          // above already proved every one of these is a still-unsighted claim,
-          // and re-stating it in the writing statement means no later refactor
-          // of the read can archive a card a staffer holds.
+          // Restated in the writing statement so no refactor of the read can archive a card a staffer holds.
           eq(cards.status, "pending"),
           isNotNull(cards.selfDeclaredAt),
           isNull(cards.deletedAt),
@@ -384,23 +236,11 @@ async function recordNoCertification(
     .update(peopleWithRemoved)
     .set({
       noCertificationDeclaredAt: now,
-      // **A fresh answer un-clears an old correction — but only the half that
-      // is current state.** Without this, one `clearNoCertificationDeclaration`
-      // would silently swallow every "I'm not certified yet" the diver gave
-      // afterwards: a permanent, invisible gate on one answer, chosen by
-      // nobody. Nulling it is also what lets every reader below test
-      // `clearedAt IS NULL` and nothing else — the frozen e2e clock makes two
-      // timestamps genuinely incomparable, so "which statement is later" has to
-      // be structural rather than chronological.
+      // A fresh answer un-clears an old correction, so readers test `clearedAt IS NULL` alone (the frozen e2e clock
+      // makes timestamps incomparable).
       noCertificationClearedAt: null,
-      // **`clearedByPersonId` deliberately survives.** Anonymous list actions
-      // and the booked diver's capability-bound `/ready` form can write an
-      // answer here, but neither is a staff correction. Clearing the staff
-      // attribution too would let a diver's later answer erase the shop's audit
-      // of its correction — the same shape as the bug this ADR
-      // records, one column over — and leave no record that a staffer disagreed
-      // A set `clearedByPersonId` with a null `clearedAt` is a real and
-      // readable state: *corrected once, and stated again since*.
+      // `clearedByPersonId` survives: a diver's later answer must not erase the shop's audit of its correction.
+      // Set `clearedByPersonId` with null `clearedAt` reads "corrected once, stated again since".
     })
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
@@ -408,13 +248,7 @@ async function recordNoCertification(
   return "recorded";
 }
 
-/**
- * **A staffer saying this diver never told us that** — the eraser for a stamp
- * `recordNoCertification` wrote from an anonymous list action or the booked
- * diver's capability-bound `/ready` step.
- *
- * Why, at length: `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "clearNoCertificationDeclaration".
- */
+/** A staffer erasing a no-card stamp; `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "clearNoCertificationDeclaration". */
 export async function clearNoCertificationDeclaration(
   db: DbExecutor,
   input: { shopId: string; personId: string; byPersonId: string; now?: Date },
@@ -428,10 +262,7 @@ export async function clearNoCertificationDeclaration(
         eq(peopleWithRemoved.id, input.personId),
         eq(peopleWithRemoved.shopId, input.shopId),
         isNotNull(peopleWithRemoved.noCertificationDeclaredAt),
-        // Idempotent: a second submit of the same form (a double tap, a
-        // back-button replay) must not rewrite the timestamp or the name on a
-        // correction that already happened, which would make the trail lie
-        // about when — and by whom — the record was actually corrected.
+        // Idempotent: a replay must not rewrite who corrected it and when.
         isNull(peopleWithRemoved.noCertificationClearedAt),
       ),
     )
@@ -449,11 +280,7 @@ async function recordLevel(
   const live = await tx
     .select({
       id: cards.id,
-      // `status` is not decoration here: the rule is "still an unsighted
-      // claim", and a claim a staffer has since verified off a real card keeps
-      // its `selfDeclaredAt` stamp forever (provenance is history). Selecting
-      // only the stamp asks "is this row not self-declared", which is a
-      // different and much weaker question — see the guard below.
+      // `status` matters: a verified card keeps its `selfDeclaredAt` stamp forever.
       status: cards.status,
       selfDeclaredAt: cards.selfDeclaredAt,
     })
@@ -470,56 +297,21 @@ async function recordLevel(
     // time rather than whatever the planner happened to return first.
     .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
 
-  // The anti-displacement rule, stated with the shared predicate rather than
-  // re-derived. `selfDeclaredAt !== null` was the bug: a card the diver
-  // declared and a staffer then **sighted** still carries the stamp, so it did
-  // not trip this — and an anonymous POST carrying only the diver's email and
-  // the shop slug would overwrite the `level` on a `verified` row that keeps
-  // its agency, its real card number and its `reviewedAt`. That is an anonymous
-  // escalation to Instructor on evidence the shop believes it checked.
+  // The shared predicate, not `selfDeclaredAt !== null`, which let an anonymous post overwrite a sighted card's level.
   if (live.some((card) => !isUnsightedSelfDeclaration(card))) return "card_on_file";
 
-  // **And any real card of the other two kinds settles it too.**
-  //
-  // Reading only level cards was a gap with no teeth while a claim was
-  // inert: a diver whose shop had captured their verified nitrox card but never
-  // typed a level card — an ordinary state, since the rung is the one a
-  // divemaster eyeballs and does not transcribe — had no level card, so
-  // an anonymous poster could write a level onto their record. Harmless while
-  // `decideTripAdmission` ignored the row; not harmless from the moment it
-  // started believing it (ADR 20260820-attested-at-booking-verified-at-boarding,
-  // `security-reviewer`). It now refuses that diver's *next*
-  // booking on a stranger's typing, which is precisely the exposure the ADR
-  // claims cannot happen.
-  //
-  // So the trigger is what the sibling `recordNoCertification` already uses:
-  // does this shop hold **real evidence of any kind** about this person? If it
-  // does, an anonymous form does not get to add to the picture. The cost is a
-  // genuine level statement dropped for a diver the shop half-knows, and they
-  // can still tell a staffer; the alternative is a stranger moving a gate.
+  // Any real card of the other kinds settles it too: since admission believes the level (ADR
+  // 20260820-attested-at-booking-verified-at-boarding), a stranger's typing must not add to a half-known record.
   if (await holdsRealCardOutsideLevels(tx, input)) return "card_on_file";
 
-  // **The card the diver described**, in the two places it is safe to put it.
-  //
-  // The number goes to `declaredIdentifier`, never to `identifier`: that column
-  // is a *key*, and writing a stranger's typing into it makes the sale fail on
-  // a collision, answers "is this number on file here?" to anyone who watches,
-  // and — via `heldForReview` — takes the card-entry form away from the real
-  // diver. See the column's own note in schema.ts for the `security-reviewer`
-  // findings behind each of those.
-  //
-  // The agency does go to `agency`, and that is safe for one specific reason: a
-  // claim's `identifier` stays NULL, and a NULL is invisible to the unique
-  // index. `other` when the diver did not say — the enum's honest "unstated",
-  // never an invented agency.
+  // The number goes to `declaredIdentifier`, never the `identifier` key (see the schema column note).
+  // `agency` is safe because a claim's `identifier` stays NULL; `other` means unstated.
   const card = {
     agency: input.agency ?? "other",
     declaredIdentifier: input.identifier?.trim() || null,
   } as const;
 
-  // `find`, not `live[0]`: every row here passed the guard above, but choosing
-  // by predicate rather than by position means a record that somehow holds more
-  // than one row cannot be arbitrated by insertion order.
+  // By predicate, not position, so insertion order never arbitrates.
   const own = live.find(isUnsightedSelfDeclaration);
   if (own) {
     await tx
@@ -530,13 +322,9 @@ async function recordLevel(
           eq(cards.kind, "level"),
           eq(cards.id, own.id),
           eq(cards.shopId, input.shopId),
-          // The read above filtered deleted rows; a staff `deleteCertification`
-          // landing between the two would otherwise let an anonymous post edit
-          // a card the shop has just retracted (`security-reviewer`).
+          // A staff delete between read and write must not let an anonymous post edit a retracted card.
           isNull(cards.deletedAt),
-          // Defence in depth: the guard above already proved this row is a
-          // still-unsighted claim, and this re-states it in the statement that
-          // actually writes, where no later refactor of the read can lose it.
+          // Restated in the writing statement, where no refactor of the read can lose it.
           eq(cards.status, "pending"),
           isNotNull(cards.selfDeclaredAt),
         ),
@@ -559,54 +347,23 @@ async function recordLevel(
   return "recorded";
 }
 
-/**
- * **What one list joiner can dive, as far as anybody here knows** — the row the
- * staff last-minute-deal and wait-list panels put beside a name so nobody mails
- * an Open Water diver a discount on a deep wreck.
- *
- * Why, at length: `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "CertificationSummary".
- */
+/** What a list joiner can dive, as far as anyone here knows; `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "CertificationSummary". */
 export type CertificationSummary = {
   level: CertificationLevel | null;
   /** True when `level` is a still-unsighted self-declaration. */
   levelSelfDeclared: boolean;
-  /**
-   * True when this person said on a public opt-in that they hold no card at all
-   * (`people.no_certification_declared_at`) **and nothing the shop holds
-   * contradicts it**.
-   *
-   * Why, at length: `docs/engineering/code-notes/db-certifications-self-declared-cards.md`, "noCertificationDeclared".
-   */
+  /** Said "no card" and nothing the shop holds contradicts it; see the code note, "noCertificationDeclared". */
   noCertificationDeclared: boolean;
   nitrox: boolean;
   /** True when the nitrox card behind `nitrox` is a still-unsighted claim. */
   nitroxSelfDeclared: boolean;
-  /**
-   * True when at least one nitrox card behind `nitrox` is verified. Not the
-   * same as `!nitroxSelfDeclared`, for the reason `verifiedLevel` gives.
-   */
+  /** A nitrox card behind `nitrox` is verified; not `!nitroxSelfDeclared` (see `verifiedLevel`). */
   nitroxVerified: boolean;
-  /**
-   * The highest level on a card the shop has **verified** (`status =
-   * 'verified'`), or null. Not the same as `!levelSelfDeclared`: a card a
-   * staffer typed and nobody has verified carries no self-declared stamp, so
-   * `level` reads it as held. The dock line's greeting names only this
-   * (`welcomeDockLine`; dive-domain review of the demo layer).
-   */
+  /** Highest verified level, or null: an unverified staff-typed card has no stamp. The dock greeting names only this. */
   verifiedLevel: CertificationLevel | null;
 };
 
-/**
- * The profile above for a set of people at one shop, as a map keyed by person
- * id. Empty input short-circuits — an empty `inArray` is a query that cannot
- * match and should not be sent.
- *
- * Separate reads rather than one join: level, nitrox, specialty and "no card at
- * all" live in four places by design (a specialty is not a ladder rung, and the
- * absence of a card is not a card), and a join across them would multiply rows
- * for a diver holding several of each. Sequential, never `Promise.all` — this
- * can be handed a transaction.
- */
+/** Summaries for a set of people, keyed by person id. Four separate sequential reads: a join would multiply rows. */
 export async function listCertificationSummaries(
   db: DbExecutor,
   shopId: string,
@@ -615,17 +372,8 @@ export async function listCertificationSummaries(
   const summaries = new Map<string, CertificationSummary>();
   if (personIds.length === 0) return summaries;
 
-  // The stamp on the person, first, so a joiner whose only answer was "I'm not
-  // certified yet" still gets a summary — the alternative is that the most
-  // safety-relevant answer on the form is the one that renders as silence. It
-  // is provisional until the card reads below have had their say: anything the
-  // shop actually holds supersedes it.
-  //
-  // A stamp a staffer has **cleared** is out here rather than suppressed at the
-  // end beside `carded`, and the difference matters: a cleared stamp is not a
-  // statement this reader is choosing to ignore, it is a statement the shop has
-  // said was never made. There is no pair of timestamps to compare because
-  // `recordNoCertification` nulls the clear whenever a fresh answer arrives.
+  // The stamp first, so "not certified yet" alone still renders; held cards supersede it. A staff-cleared stamp
+  // is out here: it was never made, and `recordNoCertification` nulls the clear on a fresh answer.
   const declaredRows = await db
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
@@ -715,11 +463,7 @@ export async function listCertificationSummaries(
     });
   }
 
-  // **Only for the stamp**, and only when there is a stamp to refute. A
-  // specialty card says nothing about a rung, so it never joins the phrase —
-  // but it is a card the shop holds, and "this diver has no card at all" is
-  // false in front of one. A specialty the diver typed on /ready and nobody has
-  // sighted is a claim, not a card, so it refutes nothing (`isRealCard`).
+  // Only for the stamp: a real specialty card refutes "no card at all", an unsighted claim does not.
   const unrefuted = [...declared].filter((id) => !carded.has(id));
   if (unrefuted.length > 0) {
     const specialtyRows = await db
@@ -737,11 +481,7 @@ export async function listCertificationSummaries(
     for (const row of specialtyRows) carded.add(row.personId);
   }
 
-  // The stamp is *ignored*, never deleted — and this is where ignoring happens,
-  // on the same test the writer refuses to write against. Without it a diver
-  // whose shop holds a verified nitrox card, or a Deep card, and no level card
-  // reads as "Not certified yet — unverified", warning-toned, and is lifted
-  // to the top of the send list over the departure's real risks.
+  // The stamp is ignored, never deleted, on the same test the writer refuses on.
   for (const id of carded) {
     const current = summaries.get(id);
     if (current?.noCertificationDeclared) {
@@ -790,10 +530,7 @@ async function recordNitrox(
     )
     .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
 
-  // The same one-line bug as the level twin, and the same fix. It costs less
-  // here — a nitrox row has no level to escalate — but it still let an
-  // anonymous post rewrite `selfDeclaredAt` on a card a staffer had sighted,
-  // which is falsifying the provenance of the row that authorizes a gas fill.
+  // As in `recordLevel`: never rewrite provenance on a sighted card that authorizes a gas fill.
   if (live.some((card) => !isUnsightedSelfDeclaration(card))) return "card_on_file";
 
   const own = live.find(isUnsightedSelfDeclaration);

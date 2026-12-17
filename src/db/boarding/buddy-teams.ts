@@ -37,30 +37,9 @@ import { nowDate } from "@/lib/time/clock";
 import { publishManifestEvent } from "./manifest-events";
 
 /**
- * Buddy teams on a departure (ADR 20260804-buddy-teams). Staff group the
- * roster the way it will dive, so roll call can read "at least one member is
- * back aboard and at least one is not" as a first-class state instead of a
- * flat list.
- *
- * A team has **two or more members**, and a member is either a seated diver (a
- * booking) or a crew person — the divemaster leading the group holds no
- * booking, and before this model a diver deliberately placed with a DM printed
- * on the incident export identically to a diver nobody paired.
- *
- * The writes stay deliberately boring:
- *
- * - one writer per act, each inserting every row it needs in one transaction;
- * - the unique index on `booking_id` is the authority that a **diver** is in at
- *   most one team per departure (it holds under concurrency, where a pre-check
- *   alone would not) — crew carry no such constraint, because one DM commonly
- *   leads several groups on one boat;
- * - membership changes are explicit acts, never silent re-writes: adding an
- *   already-teamed diver is refused, and staff dissolve before re-forming;
- * - every act appends to `buddy_team_events`, whose whole job is to outlive the
- *   membership rows a dissolve deletes.
- *
- * This module is named after its table (`buddy_team_members`), which keeps its
- * applied name; every word a human reads says "team".
+ * Buddy teams on a departure (ADR 20260804-buddy-teams): two or more members, each a seated diver or crew.
+ * The unique index on `booking_id` keeps a diver in at most one team under concurrency; crew may lead several.
+ * Changes are explicit acts, and every act appends to `buddy_team_events`, which outlives a dissolve.
  */
 
 /** A member as a caller names one: a seated diver, or a crew person. */
@@ -80,11 +59,7 @@ export type BuddyTeamRefusal =
   | "team_not_found"
   | "not_a_member"
   | "busy"
-  /**
-   * The seat is a snorkeler's or a rider's (ADR 20261007-participant-types). A
-   * buddy team is divers who look after each other underwater; somebody who is
-   * not going under is not a teammate, however close they are to one.
-   */
+  /** A snorkeler's or rider's seat (ADR 20261007-participant-types): not going under, not a teammate. */
   | "not_a_diver";
 
 export type FormBuddyTeamOutcome =
@@ -98,10 +73,6 @@ type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 /** A member resolved against the roster, with the name the trail records. */
 type ResolvedMember = BuddyTeamMemberInput & { fullName: string };
 
-/**
- * The smallest team the model allows. A team of one is refused — a team needs
- * someone to be a team with — and no surface ever offers one.
- */
 const MIN_BUDDY_TEAM_SIZE = 2;
 
 /** Stable display order inside a team, and the order the trail records names in. */
@@ -111,12 +82,7 @@ function sortMembers<T extends { fullName: string }>(members: T[], key: (m: T) =
   );
 }
 
-/**
- * Lower-cased on purpose: uuids compare canonically in Postgres, so without it
- * `diver:ABC…` and `diver:abc…` read as two different members and slip past the
- * duplicate check — the unique index would then catch them, but as a confusing
- * `already_teamed` rather than the honest `duplicate_member`.
- */
+/** Lower-cased: Postgres compares uuids canonically, so mixed case would slip past the duplicate check. */
 function memberKey(member: BuddyTeamMemberInput): string {
   return member.kind === "diver"
     ? `booking:${member.bookingId.toLowerCase()}`
@@ -125,11 +91,7 @@ function memberKey(member: BuddyTeamMemberInput): string {
 
 /** Same tenancy and trip-status gate `recordRollCall` applies. */
 async function requireScheduledTrip(tx: Tx, shopId: string, tripId: string): Promise<boolean> {
-  // **Locked**, the same trip row every seat write locks first: a seat's type
-  // change (`setBookingParticipantType`) refuses a teamed diver leaving the
-  // water, and a team forming refuses a seat that is not a diver's. Without a
-  // shared lock each could read the other's "before" and both commit, leaving
-  // a snorkeler on a buddy team (ADR 20261007-participant-types).
+  // Locked like every seat write, so a team forming and a seat leaving the water serialize (ADR 20261007-participant-types).
   const [trip] = await tx
     .select({ id: tripsWithDeleted.id })
     .from(tripsWithDeleted)
@@ -241,28 +203,14 @@ async function retryTeamMutation<T extends FormBuddyTeamOutcome | BuddyTeamMutat
   return { ok: false, reason: "busy" };
 }
 
-/**
- * Prove every named member is actually on this boat, and read the name the
- * trail will record.
- *
- * Divers go through the identical `ne(status, "cancelled")` rule `getTripRoster`
- * reads the manifest through, so exactly the divers a manifest shows are the
- * divers a team can name. Crew go through the identical assignment gate
- * `recordCrewRollCall` applies, so the two halves of the crew story can never
- * answer differently about who is aboard.
- */
+/** Prove every member is on this boat, by the manifest's and `recordCrewRollCall`'s own rules, and read their names. */
 async function resolveMembers(
   tx: Tx,
   shopId: string,
   tripId: string,
   members: readonly BuddyTeamMemberInput[],
 ): Promise<{ ok: true; members: ResolvedMember[] } | { ok: false; reason: BuddyTeamRefusal }> {
-  // Shape-check before the query, not after. `inArray` hands the value straight
-  // to Postgres, which raises `invalid input syntax for type uuid` on anything
-  // that is not one — an exception this module's callers cannot turn into any
-  // of its nine refusal codes, so a malformed id became a 500 instead of a
-  // worded no. Every refusal is checked before anything is written; that has to
-  // include the ones the caller's own validation should have caught.
+  // Shape-check first: Postgres throws on a malformed uuid, which no refusal code could word.
   if (members.some((m) => !isUuid(m.kind === "diver" ? m.bookingId : m.personId))) {
     return {
       ok: false,
@@ -299,12 +247,7 @@ async function resolveMembers(
             ),
           )
       : [];
-  // Keyed on the **returned** id, lower-cased, and read back the same way
-  // below. Postgres compares uuids canonically, so an upper-cased copy of a
-  // real id matches the row while a map keyed on the caller's spelling misses
-  // it — and a `size !== length` check cannot tell that apart from a match,
-  // because one row did come back. That is exactly how a forged checkbox value
-  // once wrote `[null, null]` into the trail (see `memberTokenSchema`).
+  // Keyed on the returned id, lower-cased, so an upper-cased forged id cannot write nulls into the trail.
   const seatRowsById = new Map(seatRows.map((row) => [row.id.toLowerCase(), row]));
 
   const crewRows =
@@ -328,10 +271,7 @@ async function resolveMembers(
       : [];
   const crewRowsById = new Map(crewRows.map((row) => [row.id.toLowerCase(), row]));
 
-  // Built from the row the database returned, never from the caller's string
-  // with a name bolted on. A member that does not resolve is a refusal here,
-  // where it can still be one — there is no `as string` left to let an
-  // `undefined` name travel on into the trail.
+  // Built from returned rows; an unresolved member is a refusal, never an undefined name in the trail.
   const resolved: ResolvedMember[] = [];
   for (const member of members) {
     if (member.kind === "diver") {
@@ -350,15 +290,7 @@ async function resolveMembers(
   return { ok: true, members: resolved };
 }
 
-/**
- * The team's current membership, with names — read inside the same transaction
- * as the act it is about, so the trail records what actually stood.
- *
- * Crew names resolve directly; a diver's name comes through their booking, and
- * a **cancelled** seat is still read here. The membership row outlives a
- * cancellation (the manifest drops it, the panel keeps it dissolvable), so the
- * trail must be able to name that person too.
- */
+/** Current membership with names, in the act's transaction; cancelled seats included, as rows outlive them. */
 async function readTeamMembers(
   tx: Tx,
   shopId: string,
@@ -395,14 +327,8 @@ async function readTeamMembers(
 }
 
 /**
- * Append one act to the trail. Names are denormalised on purpose: the trail's
- * whole job is to outlive the membership rows, which a dissolve deletes, so it
- * cannot resolve them by id afterwards.
- *
- * `memberNames` is the team's membership **as it stood at that moment**, taking
- * the fuller side of the change — after a formation or an addition, before a
- * removal or a dissolution — so no name a team ever held is lost from the trail
- * and consecutive entries diff to who joined or left.
+ * Append one act to the trail, names denormalised so it outlives the membership rows. `memberNames` is the
+ * fuller side of the change, so consecutive entries diff to who joined or left.
  */
 async function recordTeamEvent(
   tx: Tx,
@@ -417,13 +343,8 @@ async function recordTeamEvent(
     adultsConfirmed?: boolean;
   },
 ): Promise<void> {
-  // The innermost of the three layers guarding this row's contents. A safety
-  // trail that can record `null` for a person is worse than one that refuses to
-  // record at all: the null survives every prune (this table is never pruned),
-  // and `Intl.ListFormat` throws on it, so one bad row leaves that departure's
-  // incident export unrenderable for good. Throwing here aborts the
-  // transaction, so the membership rows do not land either — the act simply
-  // did not happen, which is the honest outcome.
+  // Never record a null name: the trail is never pruned and a null breaks the incident export for good.
+  // Throwing aborts the act with its membership rows.
   const memberNames = input.members.map((member) => member.fullName);
   if (memberNames.some((name) => typeof name !== "string" || name.length === 0)) {
     throw new Error("buddy team trail: refusing to record a member with no name");
@@ -440,13 +361,7 @@ async function recordTeamEvent(
   });
 }
 
-/**
- * Form a buddy team from two or more members.
- *
- * Every refusal is checked before anything is written, and the unique index on
- * `booking_id` backs the "a diver is in at most one team" rule against a
- * concurrent write that beats the pre-check.
- */
+/** Form a team; refusals are checked before writing and the `booking_id` unique index backs a lost race. */
 export async function formBuddyTeam(
   db: AppDb,
   input: {
@@ -454,10 +369,7 @@ export async function formBuddyTeam(
     tripId: string;
     members: readonly BuddyTeamMemberInput[];
     recordedByPersonId: string;
-    /**
-     * The staffer said everyone on the team is 18 or over, where nothing on
-     * file says so ("Team up each party"). Written on the trail.
-     */
+    /** The staffer said everyone is 18 or over where nothing on file says so; written on the trail. */
     adultsConfirmed?: boolean;
     now?: Date;
   },
@@ -476,23 +388,15 @@ async function formBuddyTeamInTx(
     tripId: string;
     members: readonly BuddyTeamMemberInput[];
     recordedByPersonId: string;
-    /**
-     * The staffer said everyone on the team is 18 or over, where nothing on
-     * file says so ("Team up each party"). Written on the trail.
-     */
+    /** The staffer said everyone is 18 or over where nothing on file says so; written on the trail. */
     adultsConfirmed?: boolean;
     now?: Date;
   },
 ): Promise<FormBuddyTeamOutcome> {
-  // Nobody is their own buddy, and nobody is on a team twice. Checked before
-  // anything touches the database so the refusal cannot depend on what else is
-  // true of the rows.
+  // No self-buddying and no duplicates, checked before any query.
   const keys = new Set(input.members.map(memberKey));
   if (keys.size !== input.members.length) return { ok: false, reason: "duplicate_member" };
-  // A team of one is not a team. Nothing above two is refused, and a team of
-  // crew alone is allowed on purpose: two divemasters buddying each other is
-  // an ordinary boat, and crew carry per-person roll call, so the split-team
-  // read works on them exactly as it does on divers.
+  // At least two; crew-only teams are fine, since crew have per-person roll call.
   if (input.members.length < MIN_BUDDY_TEAM_SIZE) return { ok: false, reason: "too_few_members" };
 
   // Team events inform the roster, but their durable recorder attribution is staff-only.
@@ -505,9 +409,7 @@ async function formBuddyTeamInTx(
   const resolved = await resolveMembers(tx, input.shopId, input.tripId, input.members);
   if (!resolved.ok) return resolved;
 
-  // Already on a team is a refusal, never a silent re-team: staff dissolve
-  // first, so forming is only ever an explicit act about currently-unteamed
-  // divers. Crew are deliberately exempt — one DM leads several groups.
+  // Already teamed is refused, never re-teamed; crew are exempt.
   const bookingIds = input.members.flatMap((m) => (m.kind === "diver" ? [m.bookingId] : []));
   if (bookingIds.length > 0) {
     const existing = await tx
@@ -553,11 +455,7 @@ export type PartyTeamPlan = {
   parties: Map<string, string>;
   /** Diver seats not yet on a team, one list per party one tap would team. */
   teamable: string[][];
-  /**
-   * Parties one tap teams only once a staffer confirms everyone in it is 18
-   * or over: no reason to leave them, but someone has neither a date of birth
-   * nor the "Under 18" box (`partyAgesUnconfirmed`).
-   */
+  /** Parties teamed only once a staffer confirms all are adults (`partyAgesUnconfirmed`). */
   ageUnconfirmed: string[][];
   /** Parties of two or more it leaves, with the reason the panel says. */
   left: { bookingIds: string[]; reason: PartyLeftReason }[];
@@ -568,18 +466,8 @@ export type PartyTeamPlan = {
 };
 
 /**
- * **Who came together, and which of those parties one tap may team**
- * (dive-domain review of layer r5-4, BLOCK 1 and note 8). One read for the button and the action
- * alike, so the panel never
- * offers a team the tap would not make.
- *
- * A party is the diver seats that booked together (`partyLeadBookingId`, ADR
- * 20260804-seat-claim-links) and are still to team: booked or checked in, not
- * held, not on a team. Snorkelers and riders are not in it, so a parent who
- * rides is no adult for the juniors. Whether a party may be teamed is
- * `partyLeftReason` (`src/lib/boarding/party-teams.ts`), from each diver's age on the
- * departure's own local date, the "Under 18" box, and a verified card with
- * this shop.
+ * Who came together and which parties one tap may team (dive-domain review r5-4), one read for button and action.
+ * Parties per `partyLeadBookingId` (ADR 20260804-seat-claim-links), divers only; eligibility is `partyLeftReason`.
  */
 export async function planPartyTeams(
   db: DbExecutor,
@@ -694,24 +582,14 @@ export async function planPartyTeams(
   return plan;
 }
 
-/**
- * A party's confirmation token: its booking ids, sorted and comma-joined. The
- * staffer's "18 or over" tick carries it, so a confirmation stands for exactly
- * the seats it named: a party that gained or lost a seat since is asked again.
- */
+/** A party's confirmation token, sorted booking ids: a party that changed since is asked again. */
 export function partyConfirmKey(bookingIds: readonly string[]): string {
   return [...bookingIds].sort().join(",");
 }
 
 /**
- * **"Team up each party"**: one team per party
- * {@link planPartyTeams} says one tap may team, and each `ageUnconfirmed`
- * party whose exact {@link partyConfirmKey} is in `confirmedAdultParties`: the
- * staffer said everyone in it is 18 or over. A confirmation never
- * reaches a party the plan left, whatever it names. A suggestion staff tap,
- * never automatic, and every team goes through `formBuddyTeam`, so each one
- * keeps that write's refusals and its line on the trail. Returns how many
- * teams formed.
+ * "Team up each party": one team per party the plan allows, plus `ageUnconfirmed` parties whose exact
+ * {@link partyConfirmKey} was confirmed. Each goes through `formBuddyTeam`. Returns how many formed.
  */
 export async function formPartyTeams(
   db: AppDb,
@@ -735,13 +613,8 @@ export async function formPartyTeams(
           .from(shops)
           .where(eq(shops.id, input.shopId))
           .for("no key update", { noWait: true });
-        // Lock seats before people, matching held-seat repointing. Then match
-        // the card-sighting writer's person-then-card order. Sort each set so
-        // different departures cannot invert it. Card writers take the same
-        // person lock before introducing a new row. Never wait while holding
-        // the trip: erasure and other writers can already hold a person or card
-        // and subsequently need this trip. A failed attempt rolls back every
-        // lock before a bounded retry starts.
+        // Lock order: seats, then people, then cards, each sorted; never wait while holding the trip (erasure
+        // may need it). A failed attempt rolls back every lock before a bounded retry.
         const seats = await lockSeatRows(
           tx
             .select({ id: bookings.personId })
@@ -876,13 +749,7 @@ export async function addBuddyTeamMember(
   return outcome;
 }
 
-/**
- * Remove one member from a team that keeps standing afterwards.
- *
- * A removal that would leave fewer than two members is refused rather than
- * quietly dissolving the team: dissolving is its own act with its own trail
- * entry, and a surface that means to dissolve must say so.
- */
+/** Remove one member; fewer than two left is refused, since dissolving is its own act. */
 export async function removeBuddyTeamMember(
   db: AppDb,
   input: {
@@ -894,19 +761,8 @@ export async function removeBuddyTeamMember(
     now?: Date;
   },
 ): Promise<BuddyTeamMutationOutcome> {
-  // No trip-status gate, like `dissolveBuddyTeam` and unlike the two writers
-  // that *add* membership: a team recorded on a departure that has since been
-  // cancelled must still be correctable, or its members could never be
-  // regrouped. Tenancy still holds — every read and the delete below carry
-  // `shopId` and `tripId`.
-  //
-  // The asymmetry is a **one-way door**, and that is a decision rather than an
-  // oversight: after a trip completes or is
-  // cancelled, membership can be taken apart but not put back, because the
-  // adding writers refuse a non-scheduled trip. It is not laundering — the
-  // trail keeps a `member_removed`/`dissolved` entry naming the actor, the
-  // time, and the members as they stood, and the incident export renders it —
-  // so what is lost is the live roster's convenience, never the record.
+  // No trip-status gate: a cancelled or completed trip's team can be taken apart but not rebuilt, and the
+  // trail keeps every removal. Tenancy still holds via `shopId` and `tripId`.
   const outcome = await retryTeamMutation(db, async (tx): Promise<BuddyTeamMutationOutcome> => {
     const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!staffId) return { ok: false, reason: "staff_not_found" };
@@ -950,15 +806,7 @@ export async function removeBuddyTeamMember(
   return outcome;
 }
 
-/**
- * Dissolve a team — every member row goes together, so a half-team can never
- * linger. Scoped by shop and trip, so a bare uuid from another tenant dissolves
- * nothing. Works whatever the members' booking statuses are: a team whose seat
- * has since been cancelled must still be dissolvable, or the survivors could
- * never be re-teamed.
- *
- * The membership rows go; the trail entry stays. That is the whole point.
- */
+/** Dissolve a team: every member row goes together, scoped by shop and trip; the trail entry stays. */
 export async function dissolveBuddyTeam(
   db: AppDb,
   input: {
@@ -1021,51 +869,9 @@ export type TripBuddyTeam = {
 };
 
 /**
- * Every team on one trip, cancelled diver members included and marked. The
- * teams panel lists these so a team whose seat was cancelled stays visible and
- * dissolvable rather than becoming an invisible row that still refuses a
- * re-team; the manifest derivation keeps only the members who are actually
- * aboard (see `getTripManifests`).
- *
- * **The index of this array is a team's number, so the order is not
- * cosmetic.** `BuddyTeamsPanel` renders `manifest.buddyTeamLabel` with
- * `index + 1`, and `buildIncidentExport` builds `teamNumberById` the same way
- * — so "Team 2" on the panel, on the roster line beside a diver, in the crew
- * section, and on the document handed to authorities all read off *this*
- * order. It used to end on `asc(buddy_team_members.pair_id)`, and `pair_id` is
- * a writer-minted uuid with no parent row: which team was Team 1 was a coin
- * flip per database (the same defect as the manifest's rail numbering).
- *
- * The tie above it is guaranteed rather than occasional. `created_at` here is
- * stamped from the application clock (`input.now ?? nowDate()` in the writers
- * above, not the column's `defaultNow()`), and that clock is frozen for the
- * unit fleet and for e2e — so **two teams formed in one spec or one e2e run
- * share an instant by construction** and the uuid decided the whole order.
- * Production does reach it too, at millisecond resolution, when a staffer
- * forms two teams from one builder submit.
- *
- * **What orders a team is its members' names** — the same answer
- * `getTripRoster` gives, one level up. A team has no label, no sequence and no
- * column of its own to sort by, and it is identified on every surface by who
- * is in it, so the list of member names *is* the team's name to the person
- * reading it. `sortMembers` has already put those names in order inside each
- * team, so the key costs nothing extra and the second of the two people
- * calling the roll can find a team the way they find a diver. Formation time
- * stays above it: a team built at the rail this morning does not jump ahead of
- * the ones built last night. `teamId` stays last, as the only resort for two
- * teams formed in one instant with the same member names.
- *
- * **Who formed the team, and when, comes from the trail**. Both
- * used to be read off whichever member row sorted first, and a member added
- * later carries the `recorded_by` and the `created_at` of *that* write — so a
- * tie on `created_at`, which the frozen clock guarantees and which production
- * reaches inside one millisecond, credited the adder and dated the team to the
- * addition. No ordering key fixes that: "who formed this team" is not a
- * property of any member row, so picking a different row picks a different
- * staffer rather than a more correct one. The `formed` row of
- * `buddy_team_events` is the one that knows, and it is read in one batched
- * query for the whole trip rather than per team, because this reader is
- * already three `people` aliases deep.
+ * Every team on one trip, cancelled members included and marked. The array index is the team number on the
+ * panel and the incident export, so order is: formation time, member names, then `teamId` (the frozen clock
+ * ties formation times). Who formed the team, and when, comes from its `formed` event, never a member row.
  */
 export async function listTripBuddyTeams(
   db: DbExecutor,
@@ -1099,11 +905,7 @@ export async function listTripBuddyTeams(
     .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
     // biome-ignore lint/plugin/timeLastOrder: with no formed event, a team's first row seen is its earliest; members and teams are ordered on names after grouping
     .orderBy(asc(buddyTeamMembers.createdAt));
-  // One query for the whole trip, not one per team. A team's formation is a
-  // fact about the team, and the only row that holds it is its `formed` event:
-  // `occurredAt` there is the same instant the writer stamped on the member
-  // rows it inserted in the same transaction, so this moves the *source* of
-  // both facts without moving their values for a team nobody added to.
+  // One query per trip; the `formed` event carries the same instant stamped on the member rows.
   const formations = await db
     .select({
       teamId: buddyTeamEvents.pairId,
@@ -1111,12 +913,7 @@ export async function listTripBuddyTeams(
       recordedByName: peopleWithRemoved.fullName,
     })
     .from(buddyTeamEvents)
-    // Inner is safe here, and was questioned: a recorder row that had gone
-    // would drop the whole event and send both facts back to a member row,
-    // which is the wrong attribution this reader exists to remove. It cannot
-    // happen — `buddy_team_events.recorded_by_person_id` is `notNull` with a
-    // hard reference to `people.id`, so the row is there for as long as the
-    // event is, and erasure anonymises a person rather than deleting them.
+    // Inner join is safe: `recorded_by_person_id` is notNull and erasure anonymises rather than deletes.
     .innerJoin(
       includingRemoved(peopleWithRemoved),
       eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
@@ -1135,9 +932,7 @@ export async function listTripBuddyTeams(
     // never pruned, so this reader does not get to assume that.
     if (!formedByTeam.has(row.teamId)) formedByTeam.set(row.teamId, row);
   }
-  // A cancelled member's seat can be one a merge left behind on a record
-  // merged away; it is named as the record it lives on now
-  //, with the row itself untouched.
+  // A cancelled seat left on a merged-away record is named as its survivor.
   const survivorNames = await survivingPersonNames(
     db,
     shopId,
@@ -1145,10 +940,7 @@ export async function listTripBuddyTeams(
   );
   const byTeam = new Map<string, TripBuddyTeam>();
   for (const row of rows) {
-    // The fallback is for a team whose membership rows outlived their trail —
-    // nothing writes one today, but the two tables are separate and a team
-    // that fell off this panel entirely would be worse than one dated from its
-    // earliest member row.
+    // Fallback for membership rows that outlived their trail.
     const formed = formedByTeam.get(row.teamId);
     const team = byTeam.get(row.teamId) ?? {
       teamId: row.teamId,
@@ -1183,10 +975,7 @@ export async function listTripBuddyTeams(
       member.kind === "diver" ? `booking:${member.bookingId}` : `crew:${member.personId}`,
     );
   }
-  // …and then a stable order *of* teams, because the index is the team number.
-  // Read after the member sort above on purpose: the key is the members' names
-  // in their own display order, so the two can never disagree about which team
-  // sorts where.
+  // Teams in stable order, keyed by member names in display order: the index is the team number.
   return [...byTeam.values()].sort((left, right) => {
     const byCreated = left.createdAt.getTime() - right.createdAt.getTime();
     if (byCreated !== 0) return byCreated;
@@ -1195,28 +984,14 @@ export async function listTripBuddyTeams(
   });
 }
 
-/**
- * A team's members' names, in the order the team displays them, as one
- * comparable string. `\u0000` separates them so a team of "Ana" + "Ben Okafor"
- * cannot collide with one of "Ana Ben" + "Okafor" — no name can contain it.
- */
+/** Members' names as one sortable key; `\u0000` keeps "Ana"+"Ben Okafor" apart from "Ana Ben"+"Okafor". */
 function teamNameKey(team: TripBuddyTeam): string {
   return team.members.map((member) => member.fullName).join("\u0000");
 }
 
 /**
- * Flat member rows (one per member, as `buddy_teams.csv` writes them) put in
- * the panel's team order: each team's rows together, teams by formation time,
- * then by their members' names, then by `pair_id` as the last resort
- * (H-20260916-tiebreaker-user-visible-list). Inside a team, members by name, then by the row's own
- * id.
- *
- * Formation time here is the team's earliest member row. The panel reads the
- * `formed` event instead, but the two agree for every team
- * nobody added to, and a CSV row has no event to carry.
- *
- * `memberName` is whatever name the file prints for that row, so the order a
- * reader sees is the order of the column they read.
+ * Flat CSV member rows in the panel's team order (H-20260916-tiebreaker-user-visible-list): formation, member
+ * names, then `pair_id`. Formation is the earliest member row, which matches the event for unextended teams.
  */
 export function sortBuddyMemberRowsByTeam<
   T extends { id: string; pairId: string; createdAt: Date },
@@ -1261,12 +1036,7 @@ export type TripBuddyTeamEvent = {
   createdAt: Date;
 };
 
-/**
- * The whole pairing trail for one departure — the history, not the standing
- * teams. Read by the incident export, which renders it in the roll-call
- * timeline it already has: this is what closed the gap that buddy was the only
- * fact on an authority-facing document with no audit trail.
- */
+/** The whole pairing trail for one departure, for the incident export's roll-call timeline. */
 export async function listTripBuddyTeamEvents(
   db: DbExecutor,
   shopId: string,
