@@ -28,11 +28,7 @@ import {
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 
-/**
- * **A last-minute deal**: a `deals` row sent for one departure
- * (ADR 20261103-a-deal-is-one-row). `deals_trip_shape` holds that it has a trip
- * and is never switched off; this type says so to the code that reads one.
- */
+/** `deals_trip_shape` holds that it has a trip (ADR 20261103-a-deal-is-one-row). */
 export type TripLastMinutePromo = Deal & {
   tripId: string;
   status: Exclude<DealStatus, "disabled">;
@@ -68,11 +64,7 @@ export type TripLastMinutePromoRecipientItem = {
   createdAt: Date;
 };
 
-/**
- * Returns who has been sent deals for this trip, with their name, email, promoId,
- * and timestamp: the departure rows that carry a deal (`interests.promo_id`), the
- * rows the offer wrote when it went out (ADR 20261017-one-interest-with-a-scope).
- */
+/** The departure rows the offer wrote when it went out (`interests.promo_id`). */
 export async function listTripLastMinutePromoRecipients(
   db: DbExecutor,
   shopId: string,
@@ -123,7 +115,6 @@ export type OutstandingLastMinutePromo = TripLastMinutePromo & {
   tripStartsAt: Date;
 };
 
-/** How many deals the Promos page's "Trip deals" list shows per page. */
 const TRIP_DEAL_PAGE_SIZE = PAGE_SIZE.list;
 
 export type OutstandingLastMinutePromoPage = {
@@ -135,23 +126,8 @@ export type OutstandingLastMinutePromoPage = {
 };
 
 /**
- * Every `active`, unexpired last-minute code across the whole shop, soonest to
- * expire first — the shop-wide counterpart to `listTripLastMinutePromos`'s
- * one-trip history. Backs the read-only "Trip deals" section on `/promos`
- *before this, a live trip-scoped code was
- * only ever visible from the one departure it was sent on, so a code nobody
- * remembered sending kept discounting quietly. `pending`/`failed` rows are
- * excluded — they were never redeemable and showing them here would just be
- * noise the trip's own send history already carries.
- *
- * One page at a time (ordered by expiry, then id for a stable tiebreak), same
- * idiom as `listShopPromoCodes` — offset-paged, so the Promos page's two lists
- * wear the same pager as every other staff list
- * (ADR 20260803-one-pagination-model).
- *
- * `now` bounds the list and so must bound the count too: both halves take the
- * same `scope`, or "page 1 of 3" would count deals that have already expired
- * out of the rows below it.
+ * Every live trip code in the shop, soonest to expire first, so a forgotten code is seen. `now`
+ * bounds the count as well as the rows, or the pager would count expired deals.
  */
 export async function listOutstandingLastMinutePromos(
   db: DbExecutor,
@@ -200,14 +176,7 @@ export async function listOutstandingLastMinutePromos(
   };
 }
 
-/**
- * Resolves a diver-typed code to a live, unexpired promotion issued for this
- * exact trip — the trip-scoping check that keeps a code from being reused on
- * an unrelated booking (docs ADR 20260727-last-minute-fill-promos). Returns
- * null on anything that doesn't match, rather than distinguishing "wrong
- * code" from "wrong trip" from "expired" — the diver-facing behavior is the
- * same either way (the code just doesn't apply).
- */
+/** Only for this exact trip; null for any mismatch, since the code simply doesn't apply either way. */
 export async function getActiveTripPromoByCode(
   db: DbExecutor,
   input: { shopId: string; tripId: string; code: string; now?: Date },
@@ -250,13 +219,7 @@ export async function tripIdsNeverSentLastMinuteDeal(
   return new Set(tripIds.filter((id) => !alreadySent.has(id)));
 }
 
-/**
- * **The departures a last-minute deal suits** (dive-domain review N7): of
- * `tripIds`, the scheduled public boat departures that are not a course
- * session. A half-empty Open Water session, a pool day or a private charter
- * is not an offer a shop makes to its last-minute list, so the Monday email
- * never suggests one.
- */
+/** Scheduled public boat departures that are not a course session: what a last-minute list is offered. */
 export async function tripIdsSuitedToADeal(
   db: DbExecutor,
   shopId: string,
@@ -282,14 +245,7 @@ export async function tripIdsSuitedToADeal(
 /** What a last-minute deal sold. */
 export type DealOutcome = { seats: number; seatsCents: number };
 
-/**
- * **What each deal sold**: the seats on completed checkouts that carried the
- * deal's code, and what those checkouts settled for net of tax, Stripe's own
- * figure where it reported one and the asked total otherwise (the basis
- * `getMonthlyReport` recovers deposits on). Without it a deal reads "Sent to 8
- * divers" and stops, and the owner cannot tell a deal that filled a boat from
- * one that discounted divers who were coming anyway.
- */
+/** Net of tax: Stripe's own figure where it reported one, the asked total otherwise. */
 export async function lastMinuteDealOutcomes(
   db: DbExecutor,
   shopId: string,

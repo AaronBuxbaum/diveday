@@ -14,8 +14,6 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resolveRecentRecords, searchShop } from "./search";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("searchShop", () => {
@@ -59,12 +57,6 @@ describe("searchShop", () => {
     expect(accented.divers.map((d) => d.fullName)).toContain("José Muñoz");
   });
 
-  /**
-   * **The tag is what a wet hand reaches for.** `gear_items.label` carries a
-   * schema comment saying so in as many words — and it was the one identifier
-   * the shop's own search box could not find, because `searchShop` queried five
-   * tables and gear was not among them.
-   */
   it("finds a gear unit by its tag, its serial and its brand, with the status", async () => {
     const { db, shop } = ctx;
     const [unit] = await db
@@ -82,9 +74,6 @@ describe("searchShop", () => {
 
     const byTag = await searchShop(db, shop.id, "REG-07", "America/New_York", "en-US");
     expect(byTag.gear.map((g) => g.id)).toContain(unit.id);
-    // The status rides along as a *code* — this module returns codes and the
-    // palette picks the words — because finding the unit and learning it is out
-    // for service in the same glance is the whole value of the row.
     expect(byTag.gear[0]?.status).toBe("needs_service");
     expect(byTag.gear[0]?.detail).toBe("SP-99814");
 
@@ -97,11 +86,7 @@ describe("searchShop", () => {
   });
 
   it("shows no gear group for a shop that has never used the register", async () => {
-    // Opt-in **by presence** (ADR 20260815-minimal-gear-register): zero rows
-    // means no gear UI anywhere, and an empty heading in the palette would be
-    // the register announcing itself to a shop that never asked for it. A shop
-    // of its own, because the seeded one *does* run a register — asserting this
-    // against blue-mantis would pass only while nothing there matched.
+    // A shop of its own: the seeded one runs a gear register (ADR 20260815-minimal-gear-register).
     const { db } = ctx;
     const [fresh] = await db
       .insert(shops)
@@ -126,11 +111,7 @@ describe("searchShop", () => {
     expect(result.gear).toEqual([]);
   });
 
-  /**
-   * **Digits to digits.** `people.phone` is free text — the seed holds
-   * `"+1 305 555 0142"` — so a staffer typing what caller ID showed them
-   * matched nothing at all.
-   */
+  /** `people.phone` is free text, so a staffer types the digits caller ID showed. */
   it("finds a diver by the bare digits of a formatted phone number", async () => {
     const { db, shop } = ctx;
     const [person] = await db
@@ -142,8 +123,6 @@ describe("searchShop", () => {
     const asTyped = await searchShop(db, shop.id, "3055550199", "America/New_York", "en-US");
     expect(asTyped.divers.map((d) => d.id)).toContain(person.id);
 
-    // The formatted form still works — the raw `ilike` is the indexed one this
-    // module is built around, and it was kept rather than replaced.
     const asStored = await searchShop(db, shop.id, "(305) 555-0199", "America/New_York", "en-US");
     expect(asStored.divers.map((d) => d.id)).toContain(person.id);
   });
@@ -156,14 +135,7 @@ describe("searchShop", () => {
     expect(result.divers.map((d) => d.fullName)).toContain("Priya Sharma");
   });
 
-  /**
-   * **Where the floor actually is.** The test above searches `"priya"` — zero
-   * digits — so it passes identically at every possible value of
-   * `MIN_PHONE_SEARCH_DIGITS`, which makes it a test of the *name* path and not
-   * of the floor at all. This pins the boundary from both sides with a query
-   * that can only be answered digit-wise: `8877` is not a substring of
-   * `"+1 (999) 888-7766"` (the dash is in the way), only of its digits.
-   */
+  /** `8877` is a substring only of the digits of `"+1 (999) 888-7766"`, so only digit matching finds it. */
   it("switches to digit matching at the floor and not below it", async () => {
     const { db, shop } = ctx;
     const [person] = await db
@@ -181,11 +153,7 @@ describe("searchShop", () => {
 
   it("finds a trip by a substring of its title", async () => {
     const { db, shop } = ctx;
-    // A distinctively-worded seeded trip, not a generic "Two-Tank Reef —"
-    // charter — the extended roster seeds dozens of those, and search caps
-    // results per group, so a common substring can legitimately rank the
-    // soonest (today's) charter outside the top matches once the schedule is
-    // this full. "Spiegel Grove" names exactly one trip.
+    // "Spiegel Grove" names one trip; a common title could rank outside the per-group cap.
     const [trip] = await db
       .select()
       .from(tripsWithDeleted)
@@ -253,19 +221,7 @@ describe("searchShop", () => {
     },
   );
 
-  /**
-   * **The eight slots go to the nearest departures, not the furthest.** `trips`
-   * is a forward-looking table, so ordering the search's trips group by
-   * `desc(startsAt)` returned the eight furthest-future matches and truncated
-   * everything nearer — today's boat, the single most likely thing a staffer
-   * opening the palette is looking for, was never in the results at all.
-   * It also hid the past, so nobody could reach last Tuesday's
-   * departure to write up its log.
-   *
-   * Its own shop with **more than `PER_GROUP`** matching trips on both sides of
-   * `now`: this is the case the existing fixtures cannot express, because with a
-   * handful of trips the limit never truncates and the ordering never bites.
-   */
+  /** More than `PER_GROUP` matching trips on both sides of `now`, so the limit truncates. */
   it("orders the trips group by nearness to now, in either direction", async () => {
     const { db } = ctx;
     const [shop] = await db
@@ -296,8 +252,6 @@ describe("searchShop", () => {
 
     const titles = result.trips.map((trip) => titleById.get(trip.id));
     expect(titles).toHaveLength(8);
-    // Nearest first, then outwards — the +2h departure leads, and the boat that
-    // sailed three hours ago is reachable rather than crowded out by October.
     expect(titles).toEqual([
       "Nearness Charter 2h",
       "Nearness Charter -3h",
@@ -308,7 +262,6 @@ describe("searchShop", () => {
       "Nearness Charter 168h",
       "Nearness Charter -240h",
     ]);
-    // The rows the old ordering spent every slot on are the ones truncated now.
     expect(titles).not.toContain("Nearness Charter 720h");
   });
 
@@ -467,10 +420,7 @@ describe("CR-018 trigram search indexes", () => {
       sql`select indexname from pg_indexes where indexname like '%_trgm_idx' order by indexname`,
     );
     const names = rows.rows.map((row) => row.indexname);
-    // The inventory, by name. Which *columns* need to be in it is no longer a
-    // fact this hand-kept list carries alone — `search-indexes.test.ts` derives
-    // the searched set from `src/db/**` and fails on an unindexed arm, which is
-    // how the three DATA-L6 added went unnoticed under this assertion.
+    // `search-indexes.test.ts` derives which columns must be indexed.
     expect(names).toEqual([
       "courses_title_trgm_idx",
       "dive_sites_location_trgm_idx",
@@ -482,9 +432,7 @@ describe("CR-018 trigram search indexes", () => {
       "orders_description_trgm_idx",
       "people_email_trgm_idx",
       "people_full_name_trgm_idx",
-      // `people.phone` twice: as stored, and with its punctuation stripped, so
-      // a staffer typing the digits off a caller ID is still an index lookup
-      // rather than a sequential scan.
+      // `people.phone` twice: as stored, and with its punctuation stripped.
       "people_phone_digits_trgm_idx",
       "people_phone_trgm_idx",
       // The find-your-booking picker, by shop name and by town.
@@ -503,12 +451,7 @@ describe("CR-018 trigram search indexes", () => {
   });
 });
 
-/**
- * **⌘K's recents are ids, read back live** (security review F2): the browser
- * keeps only `{kind, id}`, and the words come from here each time the palette
- * opens, inside the session's shop. A record removed or erased since simply
- * does not come back.
- */
+/** The browser keeps only `{kind, id}` for ⌘K's recents; the words are read back here inside the session's shop. */
 describe("resolveRecentRecords", () => {
   it("reads back this shop's records by id, and drops one that is gone or another shop's", async () => {
     const { db, shop } = ctx;

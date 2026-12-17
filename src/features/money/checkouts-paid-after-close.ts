@@ -29,19 +29,10 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Money Stripe captured on a session DiveDay had already closed**. `markCheckoutPaidBySessionId`
- * refuses such a completion (the price it
- * quoted no longer describes any seat) and writes `paid_after_close_*` instead
- * of dropping it; this module is the staff side: the queue on the Orders index
- * and the refund it offers. No automatic refund, so a human sees the money
- * before it moves back.
- *
- * The money stays owed until `refunded_cents` reaches what was captured, by
- * the refund here or by one made in the Stripe dashboard (`charge.refunded`,
- * `recordStripeChargeRefund`).
+ * The staff side of `paid_after_close_*`: no automatic refund, so a human sees the money before it
+ * moves back. Owed until `refunded_cents` reaches what was captured.
  */
 
-/** At most this many rows on the queue; a shop past it has a bigger problem to call about. */
 const QUEUE_LIMIT = 50;
 
 export type PaidAfterCloseCheckout = {
@@ -59,7 +50,6 @@ export type PaidAfterCloseCheckout = {
 
 const stillOwed = sql`${fareCheckouts.refundedCents} < ${fareCheckouts.paidAfterCloseCents}`;
 
-/** The queue, oldest first, for one shop. */
 export async function listPaidAfterCloseCheckouts(
   db: AppDb,
   shopId: string,
@@ -132,19 +122,7 @@ export async function listPaidAfterCloseCheckouts(
   }));
 }
 
-/**
- * Why a refund did or did not move money — a code; the page picks the words.
- *
- * - `not_owed` — no such checkout in this shop, or nothing captured on it is
- *   still owed (never paid after closing, or already refunded).
- * - `in_progress` — another refund of it is at Stripe right now.
- * - `needs_reconciliation` — a reversal Stripe confirmed was never recorded
- *   here, or one was sent and Stripe never answered; a human matches it from
- *   the stuck-operations queue first.
- * - `not_connected` — the shop's Stripe account no longer takes payments.
- * - `failed` — Stripe refused, or could not be reached before the refund was
- *   sent.
- */
+/** `needs_reconciliation`: a reversal may exist unrecorded, and a human matches it first. */
 export type PaidAfterCloseRefundOutcome =
   | { status: "refunded"; amountCents: number }
   | {
@@ -152,12 +130,8 @@ export type PaidAfterCloseRefundOutcome =
     };
 
 /**
- * Refund what a closed checkout still owes, through the shop's own connected
- * account. The same shape as every refund in `src/db/money/refunds/`: the decision
- * and the intent (this refund's idempotency key) are made under the checkout's
- * lock and committed **before** the Stripe call; the books move only after
- * Stripe confirms. Touches no seat: nothing was ever marked paid from this
- * session.
+ * The intent is committed under the checkout's lock before the Stripe call; the books move only
+ * after Stripe confirms. Touches no seat: none was marked paid from this session.
  */
 export async function refundPaidAfterCloseCheckout(
   db: AppDb,
@@ -247,7 +221,7 @@ export async function refundPaidAfterCloseCheckout(
     });
     return { status: result.status === "not_configured" ? "not_connected" : "failed" };
   }
-  // Durable the moment Stripe confirms it, before the count below (CR-005).
+  // Durable the moment Stripe confirms it, before the count below.
   if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
   await db.transaction(async (tx) => {
     await tx

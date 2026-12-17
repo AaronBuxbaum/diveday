@@ -21,11 +21,7 @@ import { emailsFor, PHONE } from "./reminders.test-support";
 
 const ORIGIN = "https://diveday.example";
 
-/**
- * The file's shared database unless a test hands it another. The two tests
- * that compare against a control run need the control in a database of its
- * own — a pass writes delivery rows, and the measured pass would read them.
- */
+/** A control run needs a database of its own: a pass writes delivery rows the measured pass would read. */
 async function reminderContext(source: Awaited<ReturnType<typeof seededShopContext>> = ctx) {
   const { db, shop } = source;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
@@ -58,8 +54,6 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
     .where(eq(notificationDeliveries.bookingId, bookingId));
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 describe("sendDueReminders", () => {
@@ -174,10 +168,7 @@ describe("sendDueReminders", () => {
     expect(text.body).toMatch(/Your trip prep: https:\/\/diveday\.example\/ready\//);
     const [mail] = emailsFor(email, bookingId);
     if (mail.kind !== "trip_reminder_7d") throw new Error(`unexpected ${mail.kind}`);
-    // The email is a sentence and the thread link: where to meet
-    // is on the thread, so no meeting point travels with it.
     expect("meetingPoint" in mail).toBe(false);
-    // One capability, the same link on both channels.
     expect(text.body).toContain(mail.readinessUrl);
   });
 
@@ -321,8 +312,7 @@ describe("sendDueReminders", () => {
     const [reminder] = emailsFor(email, bookingId);
     expect(reminder.kind).toBe("trip_reminder_7d");
     if (reminder.kind !== "trip_reminder_7d") return;
-    // The dock call, the checklist and the review answer live on the thread; the
-    // email holds a count of what is left and nothing it could drift from.
+    // The dock call, the checklist and the review answer live on the thread.
     for (const gone of [
       "brief",
       "diverName",
@@ -352,9 +342,7 @@ describe("sendDueReminders", () => {
   });
 
   it("mints no trip-prep link for a diver with no email and no phone", async () => {
-    // The link rides the email and the text; with neither, a live readiness
-    // token would only count against the booking's cap (security review of
-    // code review 2026-10-13b).
+    // With neither email nor text, a live readiness token would only count against the booking's cap.
     const { db, bookingId, personId, inWeekBucket } = await reminderContext();
     await db
       .update(peopleWithRemoved)
@@ -376,11 +364,7 @@ describe("sendDueReminders", () => {
   });
 });
 
-/**
- * A reminder is deduped per booking and cadence, so a diver
- * reminded the night before the old date heard nothing the night before the
- * new one: the message that carries the meeting time.
- */
+/** A reminder is deduped per booking and cadence, so a moved departure must remind again. */
 describe("a moved departure's reminders", () => {
   const DAY = 24 * 60 * 60 * 1000;
   /** The minimum patch `editTrip` takes: everything as it stands. */
@@ -489,9 +473,7 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
   });
 
   it("prefers the diver's own recorded language over the shop's default", async () => {
-    // Ingrid at a Cozumel shop: the shop speaks Spanish, she does not, and a
-    // booking she made herself recorded that. The reminder follows her, not
-    // the shop.
+    // The shop speaks Spanish and her booking recorded English: the reminder follows her.
     const { db, shop, bookingId, personId, inWeekBucket } = await reminderContext();
     await db.update(shops).set({ defaultLocale: "es-ES" }).where(eq(shops.id, shop.id));
     await db
@@ -596,16 +578,8 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
 });
 
 /**
- * **A fixed 14:00 UTC batch cannot serve more than one longitude.**
- *
- * It is 10am in Florida, 22:00 in Singapore, midnight in Sydney and 03:00 in
- * Fiji — so a shop in the picker's own Asia-Pacific group texted every diver
- * sailing tomorrow in the middle of the night, every day.
- *
- * Held, not dropped, and safely so: a cadence bucket is hours wide — the
- * 24-hour reminder is due from T-24h right up to departure — and any 24-hour
- * span contains a whole daytime window, so skipping the quiet passes cannot
- * close the bucket.
+ * Held, not dropped: a cadence bucket is hours wide and any 24-hour span holds a whole daytime
+ * window, so skipping the quiet passes cannot close the bucket.
  */
 describe("reminders against the shop's civil hours", () => {
   const quietHoursContext = reminderContext;
@@ -645,9 +619,7 @@ describe("reminders against the shop's civil hours", () => {
         appOrigin: "https://dive.day",
       });
 
-    // Three quiet passes, then the first one after the window opens. The
-    // hourly cadence is what makes this the real sequence rather than a
-    // contrivance.
+    // Three quiet passes, then the first one after the window opens.
     await send(atLocalHour(inWeekBucket, 2));
     await send(atLocalHour(inWeekBucket, 3));
     await send(atLocalHour(inWeekBucket, 7));

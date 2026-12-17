@@ -27,7 +27,6 @@ import {
 
 let seq = 0;
 
-/** A staff person with a real account, for scenarios that need one already in place. */
 async function makeStaff(
   db: AppDb,
   shopId: string,
@@ -56,11 +55,7 @@ async function makeStaff(
   return { personId: person.id, userAccountId: account.id };
 }
 
-/**
- * The seeded demo shop already has its own owner (the seed's dev login), so a
- * test proving "last owner" behavior must first strip every *other* owner —
- * otherwise the freshly-made test owner is never actually the shop's only one.
- */
+/** The seeded shop already has an owner, so a "last owner" test strips every other one first. */
 async function stripOtherOwners(db: AppDb, shopId: string, keepPersonId: string): Promise<void> {
   const others = await db
     .select({ personId: peopleWithRemoved.id })
@@ -90,8 +85,6 @@ async function makeOtherShop(db: AppDb): Promise<string> {
   return shop.id;
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("inviteStaffMember", () => {
@@ -188,17 +181,8 @@ describe("inviteStaffMember", () => {
   });
 
   /**
-   * **The demo namespace is an invariant of this write path, not a hope**
-   * (security review finding; ADR 20260803-demo-bypass-containment, amended).
-   *
-   * The demo sign-in bypass's third condition is "the account's email sits in
-   * `*.demo.invalid`". Its containment argument was that no *real* account can
-   * be there, because this function mails the invite and `.invalid` never
-   * resolves — a behavioural argument, not an enforced one. It left exactly one
-   * combination open: a tenant that already holds an account in the namespace,
-   * then has `is_demo` flipped by an insider or a bad migration, at which point
-   * `DEMO_BYPASS_PASSWORD` opens a real shop. Refusing here closes it, and no
-   * account row must be written on the way out.
+   * The demo sign-in bypass trusts that no real account sits in `*.demo.invalid`
+   * (ADR 20260803-demo-bypass-containment), so an invite there is refused with no row written.
    */
   describe("the reserved demo namespace", () => {
     it.each([
@@ -352,7 +336,6 @@ describe("setStaffAccountStatus", () => {
 });
 
 describe("removeStaffMember", () => {
-  /** The `revoked_at` of a person's capability links, by purpose, in one read. */
   async function feedRevocations(db: AppDb, personId: string) {
     return db
       .select({ purpose: capabilities.purpose, revokedAt: capabilities.revokedAt })
@@ -362,9 +345,7 @@ describe("removeStaffMember", () => {
   }
 
   it("revokes the leaver's calendar feeds in the removal's own transaction (issue #3996)", async () => {
-    // The feed links are keyed by person and the `people` row survives a removal, so only an
-    // explicit revoke reaches them. Done after the commit, a throw in between left them live
-    // and an Undo restored them; inside the transaction they go or the removal does not.
+    // The `people` row survives a removal, so only an explicit revoke inside the transaction reaches the feeds.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     const bystander = await makeStaff(db, shop.id, ["crew"]);
@@ -432,11 +413,7 @@ describe("removeStaffMember", () => {
   });
 
   it("revokes the leaver's push subscriptions, which a disabled account does not reach", async () => {
-    // The `people` row deliberately survives a removal, so the subscription's
-    // ON DELETE CASCADE never fires, and the send path filters on shop and trip
-    // rather than on who still works here. Without an explicit delete a
-    // departed divemaster's phone keeps being told a boat's manifest changed
-    // after their login stopped working (ADR 20260804-manifest-web-push).
+    // The `people` row survives a removal, so the subscription's cascade never fires.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     await recordPushDevice(db, {
@@ -462,11 +439,7 @@ describe("removeStaffMember", () => {
   });
 
   it("withdraws the leaver's agreement to be named to divers", async () => {
-    // A removed person has no login, so there is no path left by which *they*
-    // can withdraw it. Left standing, the stamp makes republishing their name
-    // on a public trip page a one-tap owner decision — the Undo banner, a plain
-    // re-enable, or a re-invite at the same email months later — without them
-    // ever being asked again.
+    // A removed person has no login left to withdraw their consent with.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     expect(
@@ -492,10 +465,7 @@ describe("removeStaffMember", () => {
   });
 
   it("keeps a standing consent through a temporary disable", async () => {
-    // The other half of the rule above, and the reason it lives in
-    // `removeStaffMember` rather than in the status write: somebody suspended
-    // for a fortnight is still here to change their own mind, so destroying
-    // their answer would make them re-give it for no reason.
+    // A suspended person can still change their own mind, so the status write keeps their answer.
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
     await setCrewPublicConsent(db, {
@@ -791,9 +761,7 @@ describe("setStaffLanguages", () => {
   });
 
   it("refuses a person in another shop", async () => {
-    // `people` is the only table here carrying a shop_id, and the action takes
-    // a raw personId — same tenant boundary `setStaffEmergencyContact`'s own
-    // cross-shop test above pins for the identical write shape.
+    // The action takes a raw personId, and `people` is the only table here carrying a shop_id.
     const { db, shop } = ctx;
     seq += 1;
     const [other] = await db

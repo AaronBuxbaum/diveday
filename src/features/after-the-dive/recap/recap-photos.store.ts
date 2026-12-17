@@ -39,16 +39,8 @@ import {
 import { bookingsLeftAtTheDock } from "./store";
 
 /**
- * A diver's recap photos, newest first: their own, the crew's departure photos,
- * and the photos other divers on the same departure chose to share with the
- * boat (H-20261014-share-photo-with-boat, ADR 20261016-shared-boat-photos).
- *
- * **A shared photo shows only to the sharer's own boat.** The read is the
- * departure the recap is for, and the sharer's seat must still be one the
- * recap would show (not cancelled, not a no-show), so a seat taken off the
- * boat afterwards takes its shared photos off everyone else's page with it.
- * Erasure deletes the photo row itself (`src/features/records/anonymize/`), so an erased
- * diver's name can never reach this read.
+ * A shared photo shows only to the sharer's own boat, and only while their seat
+ * is one a recap would show (ADR 20261016-shared-boat-photos).
  */
 export async function listRecapPhotosForBooking(
   db: AppDb,
@@ -58,8 +50,6 @@ export async function listRecapPhotosForBooking(
   leftAtDock?: Promise<Set<string>>,
 ): Promise<RecapPhotoView[]> {
   const [diverRows, crewRows] = await Promise.all([
-    // The diver's own photos and the boat's shared ones in one read: the
-    // other seats' half carries the rules of {@link boatShares}.
     db
       .select({
         id: recapPhotos.id,
@@ -142,13 +132,8 @@ export async function listRecapPhotosForBooking(
 }
 
 /**
- * The photos other divers on this departure shared with the boat. Never this
- * booking's own (those are the other half of the read above).
- *
- * Only from a seat a recap would show (ADR 20261016-shared-boat-photos §3;
- * security review of layer r5-4, F2): not cancelled or a no-show, not held
- * (its holder may not be the person whose name it would carry), and not a
- * removed or erased diver's; a seat left at the dock is dropped after the read.
+ * Not held: its holder may not be the person whose name it would carry. A seat
+ * left at the dock is dropped after the read (ADR 20261016-shared-boat-photos §3).
  */
 function boatShares(tripId: string, bookingId: string): SQL {
   return and(
@@ -167,11 +152,7 @@ export type RecapPhotoEligibility =
   | { ok: true }
   | { ok: false; reason: "not_found" | "cancelled" | "limit" };
 
-/**
- * Whether the shop takes recap photos (`shops.diver_photos_enabled`, the
- * Features switch). Off, every upload door refuses as if there were nothing to
- * add to; photos already added stay, and staff can still take one down.
- */
+/** Off, every upload door refuses; photos already added stay, and staff can still take one down. */
 async function diverPhotosOn(db: DbExecutor, shopId: string): Promise<boolean> {
   const [shop] = await db
     .select({ on: shops.diverPhotosEnabled })
@@ -182,22 +163,8 @@ async function diverPhotosOn(db: DbExecutor, shopId: string): Promise<boolean> {
 }
 
 /**
- * Whether a booking may take another recap photo — the same booking/cancelled/cap
- * gate as `addRecapPhoto`, but read-only. The public upload action runs this
- * *before* writing bytes to blob storage, so a cancelled booking or one already
- * at its cap is rejected without an orphaned upload (a shared recap link is a
- * write capability — this bounds the expensive side effect, not just the row).
- *
- * `no_show` is refused the same way as `cancelled` (Codex finding), reported
- * under the same `"cancelled"` reason rather than a distinguishable one — a
- * no-show never dived either, and `getRecapPageData` already treats the two
- * identically (returns `null` for both) for the same fail-closed-uniformly
- * reason the rest of this token surface follows: a link's failure state must
- * never disclose *why* a booking is unreachable. Matters independently of
- * that page-level gate because a recap link can be bookmarked/reloaded from
- * before a staff correction — a form loaded while the booking still read
- * `booked` could otherwise still write photos into a no-show's gallery after
- * the fact.
+ * `addRecapPhoto`'s gate, read-only, run before bytes reach blob storage. A
+ * no-show reads as `"cancelled"`: a token link never discloses why it is closed.
  */
 export async function canAddRecapPhoto(
   db: AppDb,
@@ -226,17 +193,8 @@ export type AddRecapPhotoResult =
   | { ok: false; reason: "not_found" | "cancelled" | "limit" };
 
 /**
- * Attach a photo to a diver's recap. The booking is resolved and shop/trip are
- * derived from it (never trusted from the caller), a cancelled booking is
- * refused, and a booking already at its photo cap is refused rather than
- * silently dropped. The whole check-and-insert runs in one transaction that
- * locks the booking row `FOR UPDATE`, so the cap is enforced atomically: this is
- * a public token-auth endpoint, and without the lock two concurrent uploads on
- * the same booking could both read `count = cap-1` under READ COMMITTED and both
- * insert, blowing past the cap (and its 5 MB-per-blob cost bound). Mirrors the
- * booking-capacity lock in `bookings.ts`; PGlite is single-connection so tests
- * can't exhibit the race — the lock is for production Postgres. The caption is
- * truncated to a server bound. The image URL comes from the storage seam upstream.
+ * The booking row is locked `FOR UPDATE` so two concurrent uploads cannot both
+ * pass the cap; PGlite is single-connection, so tests cannot show the race.
  */
 export async function addRecapPhoto(
   db: AppDb,
@@ -258,8 +216,6 @@ export async function addRecapPhoto(
     );
     if (!booking) return { ok: false, reason: "not_found" };
     if (!(await diverPhotosOn(tx, booking.shopId))) return { ok: false, reason: "not_found" };
-    // Same no_show/cancelled treatment as canAddRecapPhoto above (Codex
-    // finding) — the locked, insert-time check, not just the pre-storage one.
     if (booking.status === "cancelled" || booking.status === "no_show") {
       return { ok: false, reason: "cancelled" };
     }
@@ -300,7 +256,6 @@ export type StaffRecapPhoto = RecapPhotoView & {
   sharedWithBoat: boolean;
 };
 
-/** Every diver photo on these trips, with who shared it — the close-out's moderation gallery. */
 export async function listRecapPhotosForTrips(
   db: AppDb,
   shopId: string,
@@ -328,11 +283,7 @@ export type DeleteRecapPhotoResult =
   | { deleted: true; imageUrl: string; personId: string }
   | { deleted: false };
 
-/**
- * Take a photo down — the moderation seam, shop-scoped. Returns the removed
- * row's URL so the caller can queue the blob object for deletion too
- * (CR-012) — this function only owns the row.
- */
+/** Returns the removed row's URL: the caller queues the blob's deletion. */
 export async function deleteRecapPhoto(
   db: AppDb,
   shopId: string,
@@ -352,14 +303,8 @@ export async function deleteRecapPhoto(
 }
 
 /**
- * **The sharer takes a photo back from the boat** (ADR 20261016-shared-boat-photos, Consequences):
- * clearing `shared_with_boat_at`
- * is the whole act, and the photo stays on the sharer's own recap.
- *
- * Only the booking that uploaded the photo may clear it: the caller passes the
- * booking its own verified token resolved to, never one the form names, and a
- * photo of another seat on the same boat matches no row. A photo already
- * unshared (or never shared) reports `ok: false` and changes nothing.
+ * Pass the booking the verified token resolved to, never one the form names: a
+ * photo of another seat then matches no row.
  */
 export async function unshareRecapPhoto(
   db: AppDb,
@@ -391,11 +336,7 @@ async function canStaffUploadCrewRecapPhoto(db: AppDb, shopId: string, personId:
   return Boolean(roles && isStaff(roles));
 }
 
-/**
- * The pre-storage gate for a crew image. The upload action uses it before
- * bytes reach Blob storage, and `addCrewRecapPhoto` repeats it under a trip
- * lock to close the concurrent-upload race.
- */
+/** Pre-storage gate; `addCrewRecapPhoto` repeats it under a trip lock. */
 export async function canAddCrewRecapPhoto(
   db: AppDb,
   input: { shopId: string; tripId: string; uploadedByPersonId: string; now?: Date },
@@ -423,11 +364,7 @@ export type AddCrewRecapPhotoResult =
   | { ok: true; photo: CrewRecapPhoto }
   | { ok: false; reason: "not_found" | "not_ended" | "not_staff" | "limit" };
 
-/**
- * Attach a staff-owned image to one completed departure. The row has no
- * booking by design: one upload is shared into every diver recap for the
- * completed departure.
- */
+/** No booking on the row: one upload is shared into every diver recap of the departure. */
 export async function addCrewRecapPhoto(
   db: AppDb,
   input: {
@@ -482,7 +419,6 @@ export async function addCrewRecapPhoto(
   });
 }
 
-/** The crew's own photos on these trips — the close-out's shared recap gallery. */
 export async function listCrewRecapPhotosForTrips(
   db: AppDb,
   shopId: string,

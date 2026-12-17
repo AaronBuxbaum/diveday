@@ -103,8 +103,6 @@ function deliverableEmailEnv() {
   return sesSend;
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 // A demo shop sends no mail; these tests are about mail.
 const ctx = fileScopedShopContext({ realShop: true });
 
@@ -143,13 +141,6 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     ).toEqual([]);
   });
 
-  /**
-   * The bug this extraction exists for. Booking a diver from their own record
-   * called `createBooking` and stopped there — no waiver, ever — so a diver
-   * seated that way reached the dock unsigned and nothing upstream said why.
-   * The diver-record door is `entry: "roster"` seating an existing person by
-   * id: exactly this call.
-   */
   it("issues the waiver when a returning diver is seated by identity", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
@@ -164,8 +155,6 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
       refusals: "specific",
     });
 
-    // The record itself is what this test is about; *what became of it* is the
-    // separate contract exercised below.
     expect(result).toMatchObject({ ok: true, personId: diver.id });
     if (!result.ok) throw new Error("expected the diver to be seated");
     expect(await waiverCount(db, result.bookingId)).toBe(1);
@@ -199,15 +188,12 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
-      // A name and nothing else.
       diver: { fullName: "Counter Cass" },
       entry: "roster",
       refusals: "coarse",
     });
 
-    // `not_delivered`, not "issued": a diver with no address on file has a
-    // waiver link and no way to have received it. This assertion used to read
-    // `waiver: "issued"` and was pinning the bug it was meant to catch.
+    // A diver with no address on file has a waiver link and no way to have received it.
     expect(result).toMatchObject({ ok: true, personName: "Counter Cass", waiver: "not_delivered" });
     expect(await activityLines(db, open.id)).toContainEqual({
       code: "seat_added",
@@ -284,16 +270,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
   });
 });
 
-/**
- * `waiver` is the only thing telling a door whether its staffer can walk away,
- * so every value has to be earned rather than inferred from "a result came
- * back". The bug these cover: `issueWaiverOnJoin`'s result was read as a
- * boolean, so a link that was issued and then *not* mailed — the no-email
- * counter walk-in, the shop with no email set up, an outright failure to issue
- * — all reported the same success as a delivered email. The staffer saw
- * "Added…", the diver's readiness sat waiting for a signature, and nobody had
- * asked for one.
- */
+/** `waiver` tells a door whether its staffer can walk away, so each value must be earned. */
 describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
   it("reports sent only when the email actually went out", async () => {
     const { db, shop, open, actorPersonId } = await context();
@@ -313,11 +290,6 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
-  /**
-   * The normal counter case, and the one the old boolean got most wrong: the
-   * walk-in door takes a diver on a name alone precisely so a queue keeps
-   * moving, which means no address, which means no email — every time.
-   */
   it("reports not_delivered for a walk-in with no address on file", async () => {
     const { db, shop, open, actorPersonId } = await context();
     deliverableEmailEnv();
@@ -381,12 +353,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
     expect(await waiverCount(db, result.bookingId)).toBe(0);
   });
 
-  /**
-   * The failure path a shop can actually reach: the trip demands a waiver and
-   * the shop has no active template to issue one from. Nothing exists to hand
-   * over, which is a different sentence at the desk than "we have a link you
-   * must pass along" — hence its own code.
-   */
+  /** The trip demands a waiver and the shop has no active template: nothing to hand over. */
   it("reports failed when no waiver could be issued at all", async () => {
     const { db, shop, open, actorPersonId } = await context();
     deliverableEmailEnv();
@@ -412,15 +379,8 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
   });
 });
 
-/**
- * **A diver booked by phone hears what an online booker hears**. A staff seating for a departure
- * that has not sailed sends
- * the booking confirmation with the waiver riding in it, one email; only the
- * walk-in counter's seat on today's boat keeps the counter's path, the diver
- * standing at the desk.
- */
+/** A staff seating for a departure that has not sailed sends one confirmation email carrying the waiver. */
 describe("seatDiver confirmation (fourth UX review, item 3)", () => {
-  /** The SES message bodies sent so far, as text. */
   const sentBodies = (send: ReturnType<typeof deliverableEmailEnv>) =>
     send.mock.calls.map((call) => JSON.stringify(call[0]?.input ?? call[0]));
 
@@ -495,12 +455,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
-  /**
-   * Dive-domain review F2 of layer r4-1: "Can you get me on the 1:30?" at
-   * 9 AM is the commonest phone booking a shop takes. The counter cannot tell
-   * it from a diver at the desk, so every door confirms any departure that has
-   * not sailed.
-   */
+  /** The counter cannot tell a phoned-in same-day booking from a diver at the desk. */
   it("confirms a phoned-in seat on today's boat", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const send = deliverableEmailEnv();
@@ -566,15 +521,8 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
 });
 
 /**
- * `identityUnconfirmed` is the second thing a door is not allowed to hide.
- *
- * A seat taken off the counter's "is this the same diver?" prompt attaches
- * itself to an existing person on a guess, and the boarding gate refuses it
- * until a staffer confirms the identity (H-20260724-one-person-per-email). Every door used to
- * answer that with a plain "Added", and the staffer learned the seat was held
- * one tap later — `checkInBooking` refusing `not_ready` with the diver at the
- * counter. A door can only say so if the
- * consequence path tells it, so this is the contract that lets it.
+ * A seat from the "is this the same diver?" prompt is a guess the boarding gate holds until a
+ * staffer confirms it (H-20260724-one-person-per-email), so the door must be told.
  */
 describe("seatDiver identity reporting (what a door is allowed to claim)", () => {
   it("reports a held seat when the name prompt's tap disagrees with the row", async () => {
@@ -586,9 +534,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
-      // What the counter submits: the candidate's id, plus the name the staffer
-      // actually typed. A different human under a similar spelling is the case
-      // the flag exists for.
+      // The candidate's id, plus the name the staffer actually typed.
       diver: { personId: diver.id, fromNameMatch: { typedName: "Someone Else Entirely" } },
       entry: "roster",
       refusals: "specific",
@@ -614,24 +560,15 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
       refusals: "specific",
     });
 
-    // "Enter once, reuse everywhere" has to keep costing nothing: a diver found
-    // in the search by a staffer who went looking is not a guess.
+    // A diver found in the search by a staffer who went looking is not a guess.
     expect(result).toMatchObject({ ok: true, identityUnconfirmed: false });
     if (!result.ok) throw new Error("expected the diver to be seated");
     expect(await bookingIdentityHold(db, result.bookingId)).toBeNull();
   });
 
   /**
-   * **A seat picked from the counter's search list lands released, by
-   * decision** (H-20260916-unconfirmed-identity-withhold-cost). That list is a search a staffer
-   * went
-   * looking in, not a guess the product offered, and holding it would put a
-   * held seat and an extra tap on every ordinary search-and-seat. It stays so
-   * when the search is the kind most likely to have found the wrong row: a
-   * namesake on file, which on the name prompt would hold the seat, and a
-   * phone-arm match. The db cannot see which arm
-   * matched, which is the point: the door decides, by carrying no
-   * `fromNameMatch`, and this pins what that door gets.
+   * A search-list seat lands released, namesake or not (H-20260916-unconfirmed-identity-withhold-cost):
+   * the door decides by carrying no `fromNameMatch`.
    */
   it("holds nothing on a search-list seat, even with a namesake on file", async () => {
     const { db, shop, open, actorPersonId } = await context();
@@ -648,8 +585,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
-      // What the counter's "divers not booked today" seat link submits: the
-      // row's id and nothing else.
+      // The "divers not booked today" seat link submits the row's id alone.
       diver: { personId: diver.id },
       entry: "roster",
       refusals: "coarse",
@@ -739,13 +675,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
     expect(unknownTrip).toEqual({ ok: false, reason: "unavailable" });
   });
 
-  /**
-   * "This boat is full" and "they're already on it" are the two refusals a
-   * staffer at the counter acts on differently — one sends them to the wait
-   * list, the other is a shrug — so the collapse deliberately lets both
-   * through. Collapsing them too would be the counter losing information it
-   * uses, rather than being spared information it does not.
-   */
+  /** "Full" sends the staffer to the wait list and "already on it" is a shrug, so neither collapses. */
   it("never collapses the two refusals the counter still acts on", async () => {
     const { db, shop, open, fullTrip, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
@@ -783,12 +713,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
   });
 });
 
-/**
- * The staff doors and the boat's own cert gate (DOM-M6). `seatDiver` never
- * re-implements it — it inherits it from `createBooking` — so what these
- * assert is that all four doors really do reach it and that the counter's
- * deliberate collapse still applies to it.
- */
+/** `seatDiver` inherits the boat's cert gate from `createBooking`; every door must reach it. */
 describe("seatDiver trip admission (the boat's own cert gate reaches every staff door)", () => {
   /** Put one verified card on file, so the shop has actually adjudicated this diver. */
   async function card(db: AppDb, shopId: string, personId: string, level: CertificationLevel) {
@@ -863,9 +788,7 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
         entry: "roster",
         refusals: "coarse",
       }),
-      // `toEqual`, not `toMatchObject`: the collapse must also drop the
-      // structured detail, or the counter's deliberately blunt one-code
-      // vocabulary would grow a specific reason through the back door.
+      // `toEqual`: the collapse must also drop the structured detail.
     ).resolves.toEqual({ ok: false, reason: "unavailable" });
   });
 
@@ -888,11 +811,3 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
     ).resolves.toMatchObject({ ok: true, personName: "Counter Cass" });
   });
 });
-
-/**
- * **A failing mail never unseats a diver.** Every consequence after the seat
- * commits is best-effort, and what the door may claim is what actually
- * happened: a confirmation that threw is `not_sent`, a waiver that could not be
- * issued is `failed`. A thrown value that is not an `Error` is logged as
- * unknown, never rethrown.
- */

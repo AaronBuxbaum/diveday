@@ -26,8 +26,6 @@ import {
   setWorkOrderStatus,
 } from "./work-orders";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 const TODAY = "2026-10-08";

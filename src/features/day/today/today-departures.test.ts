@@ -8,8 +8,6 @@ import { countQueries } from "@/test/query-count";
 import { countBlockedDiversNextBoatDay, getShopDayDepartures } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /**

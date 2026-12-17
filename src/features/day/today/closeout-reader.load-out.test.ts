@@ -7,7 +7,6 @@ import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout, readDayLoadOut } from "./closeout-reader";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /** Tomorrow from tonight: the day's boats, as each Gear tab counts them. */

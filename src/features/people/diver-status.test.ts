@@ -77,12 +77,7 @@ const blocked = (code: string): ReadinessResult =>
   ({ status: "blocked", blockers: [{ code }] }) as ReadinessResult;
 
 describe("the status ledger's silence", () => {
-  /**
-   * **The pinned rule** (ADR 20260827-people-not-lists): a clear diver's
-   * record shows no status section at all — not a heading, not an "all clear"
-   * line. The empty array is what the surface renders nothing from, so it is
-   * asserted here as hard as any row is.
-   */
+  // ADR 20260827-people-not-lists
   it("returns nothing at all for a diver with nothing outstanding", () => {
     expect(buildDiverStatus(diver(), null, { now: NOW })).toEqual([]);
   });
@@ -142,11 +137,7 @@ describe("what earns a row", () => {
     });
   });
 
-  /**
-   * A medical hold has no act the shop can take from this page — the release
-   * waits on a doctor. Offering "Send the waiver" beside it would point a
-   * staffer at a send `issueWaiverRequest` refuses.
-   */
+  /** The release waits on a doctor, and `issueWaiverRequest` refuses the send. */
   it("offers no fix for a medical hold, because the shop has none to offer", () => {
     const rows = buildDiverStatus(diver({ waiver: { state: "medical_review" } as never }), null, {
       now: NOW,
@@ -155,12 +146,7 @@ describe("what earns a row", () => {
     expect(rows[0]?.action).toBeUndefined();
   });
 
-  /**
-   * A current release that *ended* a physician referral rather than answering
-   * it. Nothing is blocked — the signature is real and today's —
-   * so this is a warning, and there is no act because the fix is a
-   * conversation and then a recorded clearance, not another link.
-   */
+  /** Nothing is blocked, and the fix is a conversation and a recorded clearance, not another link. */
   it("raises a referral a clean re-signature ended without answering", () => {
     const rows = buildDiverStatus(
       diver({
@@ -240,10 +226,6 @@ describe("what earns a row", () => {
 });
 
 describe("a departure the diver is actually on", () => {
-  /**
-   * Trip-bound blockers come from the readiness engine and carry the blocker
-   * itself, so the record can never word a gate differently from the boat.
-   */
   it("escalates to danger and carries the blocker, not a sentence of its own", () => {
     const rows = buildDiverStatus(
       diver({
@@ -297,11 +279,7 @@ describe("a departure the diver is actually on", () => {
 });
 
 describe("the late-arrival buffer", () => {
-  /**
-   * AGENTS.md's standing rule: a boat that left at 7:00 is not "in the past"
-   * at 7:05. The record's old Upcoming/History split ignored it, which filed a
-   * diver's own boat as history while they were still on the dock.
-   */
+  /** A boat that left at 7:00 is not "in the past" at 7:05. */
   it("keeps a departure ahead of the diver for an hour past its start", () => {
     const entry = booking("b1", new Date("2026-08-26T17:30:00.000Z"));
     expect(bookingIsAhead(entry, NOW)).toBe(true);
@@ -330,20 +308,10 @@ describe("the late-arrival buffer", () => {
 });
 
 /**
- * **"Collect" is the one fix that can have nowhere to go**.
- *
- * With an order raised the act opens that order, and `orders/[id]` gates on
- * nothing beyond being staff. With none, the act is `#the-story`, whose only
- * act is the "New invoice" link — which `canRaiseInvoiceFor` removes for a
- * reader without `canPerson(…, "manageOrders")` or at a shop whose payments
- * are not connected. So on the record the act could scroll a staffer to a
- * section offering them nothing, and call that a fix.
- *
- * The row stays either way: that money is owed is crew-relevant, and this
- * ledger reads the diver's standing rather than the viewer's permissions.
+ * With no order, the act is `#the-story`, whose only act `canRaiseInvoiceFor` can remove. The row
+ * stays either way: the ledger reads the diver's standing, not the viewer's permissions.
  */
 describe("the Collect act, and whether it has anywhere to go", () => {
-  /** Money owed with nothing invoiced — the only shape where the act is a fragment. */
   function owesUninvoiced() {
     return diver({
       bookings: [booking("b1", LAST_MONTH)],
@@ -375,12 +343,7 @@ describe("the Collect act, and whether it has anywhere to go", () => {
     });
   });
 
-  /**
-   * The distinction the gate turns on. An order is a page of its own, open to
-   * any staffer, so the act is real even for a reader who could not have
-   * raised it — and dropping it there would hide the invoice from the person
-   * looking straight at the balance.
-   */
+  /** An order is a page open to any staffer. */
   it("keeps the fix when an order exists, whatever the reader may raise", () => {
     const rows = buildDiverStatus(
       diver({
@@ -394,13 +357,7 @@ describe("the Collect act, and whether it has anywhere to go", () => {
     expect(rows[0]).toMatchObject({ action: { target: "collect" }, orderId: "order-9" });
   });
 
-  /**
-   * The default, and it is not laziness. Every surface but the record reaches
-   * `#the-story` by *navigating* to the record — `fixHref` resolves the
-   * fragment against `recordPath` — and arriving at the record is somewhere to
-   * go whatever the reader may do once there. The diver sheet over the day is
-   * the live case, and it deliberately never looks the reader up.
-   */
+  /** Off the record, `fixHref` navigates to the record, which is somewhere to go whatever the reader may do. */
   it("assumes somewhere to go when nobody says otherwise", () => {
     const rows = buildDiverStatus(owesUninvoiced(), null, { now: NOW });
 
@@ -413,11 +370,7 @@ describe("the Collect act, and whether it has anywhere to go", () => {
 describe("the fix beside a card the boat will not take", () => {
   const NEXT_WEEK = new Date("2026-09-02T11:00:00.000Z");
 
-  /**
-   * The bug this pins: an Open Water diver on an Advanced trip was offered
-   * "Verify it", which landed on their unrelated Deep card. No card on the
-   * record fixes a level they do not hold; the booking is where it gets fixed.
-   */
+  /** No card on the record fixes a level they do not hold; the booking is where it gets fixed. */
   it("sends a level the diver does not reach to the booking, as danger", () => {
     const rows = buildDiverStatus(
       diver({
@@ -539,12 +492,7 @@ describe('which card "Verify it" is about', () => {
   });
 });
 
-/**
- * **One gap, said once** (2026-10-05: "No emergency contact on file" sat above a Contact details
- * row reading "No emergency contact"). A row
- * whose fix is in a file row's door belongs to that row; the ledger keeps
- * money and a fix that leaves the page.
- */
+/** A row whose fix is in a file row's door belongs to that row; the ledger keeps money and fixes that leave the page. */
 describe("splitting the status between the ledger and the file", () => {
   it("hands contact, waiver and a card to add to their file rows", () => {
     const rows = buildDiverStatus(
@@ -582,10 +530,6 @@ describe("splitting the status between the ledger and the file", () => {
   });
 });
 
-/**
- * The record showed a diver as clear while a departure would not
- * take them, for three blockers it never looked at.
- */
 describe("the blockers the record used to miss", () => {
   const NEXT_WEEK = new Date("2026-09-02T11:00:00.000Z");
 

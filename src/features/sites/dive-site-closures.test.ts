@@ -3,7 +3,6 @@ import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "@/db/sites
 import { fileScopedShopContext } from "@/test/db";
 import { recordDiveSiteClosure } from "./dive-site-closures";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /**

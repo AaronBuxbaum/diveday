@@ -17,11 +17,7 @@ import {
   subscriptionSnapshot,
 } from "./shop-subscriptions";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`). The two tests where another shop
-// already holds the Stripe id hydrate their own: the refusal is a unique
-// violation, which inside the shared transaction would abort it for the
-// reads that follow.
+// Tests where another shop holds the Stripe id hydrate their own: a unique violation aborts the shared transaction.
 const ctx = fileScopedShopContext();
 
 const T0 = new Date("2026-10-07T12:00:00.000Z");

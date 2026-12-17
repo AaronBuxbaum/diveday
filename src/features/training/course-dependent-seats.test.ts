@@ -10,7 +10,6 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /**

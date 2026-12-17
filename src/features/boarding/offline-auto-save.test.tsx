@@ -134,14 +134,9 @@ describe("OfflineManifestAutoSave", () => {
       "/api/offline-manifests/upcoming",
       expect.objectContaining({ credentials: "same-origin" }),
     );
-    // Exactly one request for the round. This caller wants the board *and* the
-    // tenant, and gets both from the one response — the identity route
-    // is for the offline shell, which wants
-    // the tenant alone; calling it here would be a second round trip for a
-    // string already in hand.
+    // One request: the board response carries the tenant too.
     expect(fetch).toHaveBeenCalledTimes(1);
-    // The server-verified shop identity drives the purge — never a
-    // client-supplied value (see ADR 20260726-shopwide-offline-manifest-priming).
+    // ADR 20260726-shopwide-offline-manifest-priming
     expect(purgeOfflineManifestsExceptShop).toHaveBeenCalledWith("blue-mantis", 1);
     expect(beginOfflineTenantVerificationRound).toHaveBeenCalledTimes(1);
     expect(vi.mocked(beginOfflineTenantVerificationRound).mock.invocationCallOrder[0]).toBeLessThan(
@@ -166,11 +161,7 @@ describe("OfflineManifestAutoSave", () => {
   });
 
   it("still primes the shell when the upcoming-manifests fetch itself fails", async () => {
-    // Priming is cheap, data-free, and unrelated to the board fetch — a
-    // device that's never primed before must still get a cached shell (and
-    // so a root-path offline fallback) even on a round where the fetch has a
-    // bad moment, rather than only priming on rounds the fetch happens to
-    // succeed.
+    // Priming is data-free and independent of the board fetch.
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
     vi.mocked(fetch).mockRejectedValue(new Error("network error"));
@@ -219,9 +210,7 @@ describe("OfflineManifestAutoSave", () => {
   });
 
   it("fails closed — never saves this shop's trips when the cross-shop purge itself fails", async () => {
-    // Saving anyway would leave both shops' rosters readable side by side in
-    // the device-wide list until the next successful purge — the opposite of
-    // what the purge exists to guarantee.
+    // Saving anyway would leave two shops' rosters side by side on the device.
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
     vi.mocked(purgeOfflineManifestsExceptShop).mockRejectedValue(new Error("indexeddb error"));
@@ -235,15 +224,7 @@ describe("OfflineManifestAutoSave", () => {
     expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 
-  // This round used to read the board with
-  // `(await response.json()) as OfflineManifestUpcomingResponse` — an
-  // assertion about a body nobody checked. A body of `{}` satisfies it, and
-  // `body.shop.slug` then reads `undefined` without throwing on the way past,
-  // so the device-wide delete pass got a slug matching no saved record, which
-  // is to say every one of them. The store refuses that at its own chokepoint
-  // now (see the offline store's store.test.ts, which proves nothing is deleted);
-  // these prove this caller never produces it in the first place, and that a
-  // malformed body costs the round rather than the device.
+  // An unchecked body's `undefined` slug would match no saved record, so the purge would take every one.
   it.each([
     ["carries no shop at all", { payloads: [] }],
     ["carries a shop with no slug", { shop: {}, payloads: [] }],
@@ -257,22 +238,15 @@ describe("OfflineManifestAutoSave", () => {
 
     render(<OfflineManifestAutoSave />);
 
-    // Priming is the round's independent step and still runs, which is also
-    // how we know the round actually got as far as reading the body rather
-    // than failing earlier for some unrelated reason.
+    // Priming still runs, which shows the round got as far as reading the body.
     await waitFor(() => expect(primeOfflineManifestShell).toHaveBeenCalled());
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(purgeOfflineManifestsExceptShop).not.toHaveBeenCalled();
-    // And nothing is written either: saving without a purge is the
-    // cross-tenant residency the purge exists to prevent.
     expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 
   it("saves nothing, and does not throw, when a good body carries a malformed board", async () => {
-    // `body.payloads.map(...)` on a body with no `payloads` threw outright,
-    // which the outer catch swallowed — so the round died silently *after* the
-    // purge. Parsed to an empty list instead: the tenant is known, the purge is
-    // real, and there is simply nothing to write.
+    // No `payloads` parses to an empty list: the tenant is known and there is nothing to write.
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
     vi.mocked(fetch).mockResolvedValue(

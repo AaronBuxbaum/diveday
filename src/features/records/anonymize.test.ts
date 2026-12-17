@@ -38,14 +38,7 @@ async function erasureFixtures() {
 }
 
 describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-gets-a-sentence)", () => {
-  /**
-   * The note is free text a crew member typed at the rail about a person who
-   * was unaccounted for, and it sits on a row that legitimately survives an
-   * erasure: the boarding fact is a safety record, the sentence about the
-   * person is not. The sweep covers it —
-   * H-20260730-evidence-retention-period-deletion's erasure promise is explicitly one
-   * of the things pre-pilot status does not relax.
-   */
+  /** The boarding fact survives an erasure as a safety record; the crew's free-text note about the person does not. */
   it("clears what a crew member wrote about a diver who is erased", async () => {
     const { db, shop, owner } = await erasureFixtures();
     // A booking `recordRollCall` will actually accept, picked deterministically.
@@ -73,8 +66,6 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
       checkpoint: "after_dive_1",
       note: "Surfaced 200 m north, picked up by Reef Runner at 14:31.",
     });
-    // A refusal here is this test's real failure — fail on it by name rather
-    // than on an empty note list downstream.
     expect(recorded).toMatchObject({ ok: true });
 
     const erased = await anonymizeDiver(db, {
@@ -101,19 +92,8 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
 
 describe("anonymizeDiver — the private word (ADR 20260904-reef-all-the-way-down, D40)", () => {
   /**
-   * A recap pulse is free text a diver typed on their phone about their day.
-   * Nothing bounds it to "the gear was bad" — it is whatever they wanted this
-   * shop to know, under their name, and it renders on the Reviews page and
-   * ships in every export bundle including the weekly one to shop-owned S3.
-   *
-   * It shipped with slice 16i and reached no clause in `anonymizeDiver`, which
-   * a `security-reviewer` pass found. Nothing mechanical would have: the file
-   * scrubs forty-odd person-scoped statements and nothing enumerates the list,
-   * so the next table can be forgotten exactly the same way.
-   *
-   * Both halves are asserted, because the withdrawn case is the one a reader
-   * would assume is already handled: `deleted_at` is the diver taking a pulse
-   * back, not an erasure, and the words were still on file.
+   * A recap pulse is free text a diver typed about their day, shown on Reviews and exported.
+   * A withdrawn pulse (`deleted_at`) still holds the words, so it is scrubbed too.
    */
   it("takes the words and leaves the shop's record that it heard something", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -170,17 +150,8 @@ describe("anonymizeDiver — the private word (ADR 20260904-reef-all-the-way-dow
 
 describe("anonymizeDiver — the welcome consent (issue #1182)", () => {
   /**
-   * `bookings.welcome_shared_at` is the diver saying this departure's crew may
-   * know it is a first trip or a long return. Its two siblings on the same row
-   * — `dive_intent` and `re_entry_ask` — were cleared from the day they
-   * existed; this one shipped with slice 16d and was not, which is the gap.
-   *
-   * It matters more than a stale flag because of how the cue reads: the words
-   * are derived at render from this diver's own booking history, so a stamp
-   * left behind keeps the manifest introducing a person who asked to be
-   * forgotten. Consent is also not a boarding fact — nothing about the day
-   * needs it — so there is no evidence-skeleton argument for keeping it the way
-   * there is for the roll-call row above.
+   * `bookings.welcome_shared_at` is consent, not a boarding fact; a stamp left behind would keep
+   * the manifest introducing a person who asked to be forgotten.
    */
   it("takes back the permission a diver gave the crew", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -222,19 +193,7 @@ describe("anonymizeDiver — the welcome consent (issue #1182)", () => {
     expect(after?.minorDeclaredAt).toBeNull();
   });
 
-  /**
-   * `bookings.last_dived_band` is the diver's own answer to "when did you last
-   * dive?", and it sits beside two columns that *are* cleared without being
-   * one of them.
-   *
-   * The argument for keeping it is that a band is coarse, names nobody, and
-   * describes a boat rather than a person. The argument that wins is that a
-   * person said it about themselves, and `dive_intent` — which is cleared, and
-   * whose docblock cites this column by name as the reason it lives on the
-   * booking — is exactly the same kind of value. An asymmetry between the two
-   * with no written reason reads to the next person as an oversight, and gets
-   * "fixed" in whichever direction they guess.
-   */
+  /** `bookings.last_dived_band` is the diver's own answer about themselves, like the cleared `dive_intent`. */
   it("takes the diver's recency answer with them", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [booking] = await db
@@ -299,12 +258,8 @@ describe("anonymizeDiver — the welcome consent (issue #1182)", () => {
 
 describe("anonymizeDiver — the integration outbox (issue #1016)", () => {
   /**
-   * `integration_events.payload` is kept 400 days and carries no `person_id`,
-   * so a diver's name and email denormalised into it could neither be found nor
-   * scrubbed. The fix is that they are never written: the payload names the
-   * customer by id, and the name and email are resolved at delivery time. This
-   * asserts the property that matters — that an erasure leaves nothing
-   * identifying in that table — rather than the implementation that delivers it.
+   * `integration_events.payload` carries no `person_id`, so a name in it could not be scrubbed:
+   * the payload names the customer by id and delivery resolves the rest.
    */
   it("leaves no name or email in an order event's payload", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -360,17 +315,8 @@ describe("anonymizeDiver — the integration outbox (issue #1016)", () => {
 });
 describe("anonymizeDiver — a provider login (issue #1594)", () => {
   /**
-   * `auth_provider_accounts` is better-auth's `account` model, and every column
-   * that matters on it is credential material: `password`, `access_token`,
-   * `refresh_token`, `id_token` and two expiries (the adapter refuses to
-   * serve a request while one is missing).
-   *
-   * Nothing writes a row today — no OAuth provider is configured and no route
-   * mounts the handler — so this test inserts one by hand. That is the point of
-   * writing it now: the erasure ADR promises the material is destroyed, and the
-   * person who eventually enables a provider will be reading a sign-in flow,
-   * not this file. A test that fails the moment the delete is removed is what
-   * carries the promise across that change.
+   * `auth_provider_accounts` (better-auth's `account`) holds credential material. No OAuth provider
+   * writes a row yet, so one is inserted by hand to hold the erasure promise for when one does.
    */
   it("destroys the tokens a provider sign-in would have left behind", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -403,10 +349,7 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
       password: "a-credentials-hash",
       scope: "openid email",
     });
-    // better-auth's `verification` model, the same gap with no foreign key to
-    // find it by: `identifier` is the address or the account id and `value` is
-    // a live bearer token, so a row surviving an erasure is both the diver's
-    // email and a credential that still opens their account.
+    // better-auth's `verification`: `identifier` is the address and `value` a live bearer token.
     await db.insert(authVerifications).values([
       {
         identifier: "rafaela@example.com",
@@ -438,36 +381,9 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
 });
 
 /**
- * **The erasure is one transaction, so a foreign key that refuses is not a
- * partial erasure — it is no erasure at all**.
- *
- * `scrub` hard-deletes the erased diver's `trip_waitlist_entries`, and
- * `trip_invitations` used to carry a `waitlist_entry_id` referencing that table
- * with no `onDelete`. One populated row would have raised 23503 and rolled the
- * whole scrub back: the owner presses Erase, no error they can act on reaches
- * them, and every redaction is silently undone.
- *
- * The column was dead — both insert sites in `src/db/trip-invitations.ts` write
- * `date_request` or `direct` — so it is dropped rather than sequenced around
- * (H-20260815-no-legacy).
- *
- * **This test does not stop the hazard coming back, and an earlier draft of
- * this docblock claimed it did.** A `security-reviewer` pass made the point:
- * once the column is gone, no arrangement of rows can construct the failure, so
- * this would have passed against the *pre-fix* schema too. What it is, honestly,
- * is a state assertion — a diver holding both a wait-list entry and an
- * invitation on one departure comes out the other side erased. Worth keeping,
- * worth not overselling.
- *
- * The thing that closes the class is in `erasure-coverage.test.ts`: an
- * assertion over the schema that no foreign key points at a table the scrub
- * hard-deletes from unless it cascades or its own rows go first. That one fails
- * with the column restored, and names it.
- *
- * It still asserts on a *later* redaction rather than on the delete itself,
- * which is right for a different reason: a rollback leaves every table
- * untouched, so the wait-list rows being gone is ambiguous evidence and
- * `people.anonymized_at` being stamped is not.
+ * The erasure is one transaction, so a refusing foreign key undoes all of it. This is a state
+ * assertion; `erasure-coverage.test.ts` holds the foreign-key class. It asserts on
+ * `people.anonymized_at`, which a rolled-back scrub never stamps.
  */
 describe("anonymizeDiver — a wait-listed diver who was also invited (issue #1616)", () => {
   it("erases through, rather than rolling the whole transaction back", async () => {
@@ -517,18 +433,8 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
 });
 
 /**
- * **A draft is a work queue, and it was outliving the erasure by up to a week**.
- *
- * `form_drafts.person_id` is the staffer who typed, not the person typed about,
- * so nothing person-scoped reaches a `new_diver` draft holding this diver's
- * name, address, phone and emergency contact. The bound the table was trusted
- * for is weaker than it reads: `NEVER_DRAFTED` keeps card, medical and token
- * fields out but not those four, and the retention prune runs weekly against a
- * one-day cutoff.
- *
- * Two halves, because a sweep that took the whole table would be worse than the
- * gap: the erased diver's draft goes, and a colleague's draft about somebody
- * else stays.
+ * `form_drafts.person_id` is the staffer who typed, not the diver typed about, so a `new_diver`
+ * draft holding this diver's name and contacts is found by its contents.
  */
 describe("anonymizeDiver — an unfinished form about the erased diver (issue #1620)", () => {
   it("drops the draft that names them and leaves the one that does not", async () => {
@@ -540,8 +446,7 @@ describe("anonymizeDiver — an unfinished form about the erased diver (issue #1
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
-    // Both drafts are authored by the owner — which is the whole difficulty.
-    // One is *about* the diver being erased; the other is about a stranger.
+    // Both drafts are the owner's; one is about the erased diver, the other about a stranger.
     await db.insert(formDrafts).values([
       {
         shopId: shop.id,
@@ -580,15 +485,7 @@ describe("anonymizeDiver — an unfinished form about the erased diver (issue #1
   });
 });
 
-/**
- * **The draft sweep must not depend on the diver having an address.**
- *
- * `people.email` is nullable — a phone-only walk-in is an ordinary record — and
- * the first cut of this sweep ran only under `if (ctx.email)`. Their draft
- * survived the erasure while `erasure-coverage.test.ts` read green, because the
- * static sweep sees the `delete` statement and not the `if` above it. A
- * `security-reviewer` pass caught it; this is the case that would have.
- */
+/** `people.email` is nullable, and `erasure-coverage.test.ts` sees a `delete` but not an `if` above it. */
 describe("anonymizeDiver — a draft about a diver with no address (issue #1620)", () => {
   it("reaches it by phone, and by name when there is no phone either", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -638,15 +535,7 @@ describe("anonymizeDiver — a draft about a diver with no address (issue #1620)
   });
 });
 
-/**
- * **Neither address sweep may cross a tenant**, and an address is exactly the
- * value that legitimately exists in two shops at once — the same diver on the
- * same coast. Both statements carry `shop_id` today; nothing pinned it, so
- * deleting either clause left every test in this file green while one owner's
- * erasure reached into another shop's rows. A `security-reviewer` pass named
- * that as the highest-consequence one-line regression these sweeps make
- * available.
- */
+/** The same address legitimately exists in two shops, so each sweep must carry `shop_id`. */
 describe("anonymizeDiver — the address sweeps stop at the shop boundary", () => {
   it("leaves another shop's draft and recipient row alone", async () => {
     const { db, shop, owner } = await erasureFixtures();

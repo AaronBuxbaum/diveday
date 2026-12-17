@@ -11,8 +11,6 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripGuests } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 
 async function context() {

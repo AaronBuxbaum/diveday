@@ -30,12 +30,8 @@ const DIVER_WITH_UNFLAGGED_FIT = "Priya Sharma";
 
 async function goToDiver(page: Page, name: string) {
   await page.goto(`/shop/${SHOP}/divers?q=${encodeURIComponent(name)}`);
-  // **By accessible name, not by text.** Since the roster became one ledger
-  // (slice 8c) a row's door is `LedgerRow`'s stretched `<Link>` — an empty
-  // anchor laid over the whole row, whose name comes from `aria-label` and
-  // whose text content is therefore "". `hasText` cannot see it; `getByRole`
-  // reads the label. `exact` because a role query matches by substring, and one
-  // diver's name can sit inside another's.
+  // By role: the row's door is an empty stretched link named by `aria-label`, so
+  // `hasText` cannot see it. `exact` because one name can sit inside another.
   const href = await page.getByRole("link", { name, exact: true }).first().getAttribute("href");
   if (!href) throw new Error(`no diver link for ${name}`);
   await page.goto(href);
@@ -52,9 +48,8 @@ test.describe("staff", () => {
   test("a flagged diver keeps their count but loses the size, and is named for a check-in fit", async ({
     page,
   }) => {
-    // The seed flags one diver on today's reef trip — no size 12 boots. Read the
-    // card's href rather than clicking: the schedule list streams in, and
-    // reading page.url() after a click races that render.
+    // Read the card's href rather than clicking: the list streams in, and
+    // page.url() after a click races that render.
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
 
@@ -62,35 +57,16 @@ test.describe("staff", () => {
     await expect(fitSection).toBeVisible();
     await expect(fitSection).toContainText("No size 12 boots on the shelf");
 
-    // Their stated XL size must not appear as something to pull — laying out a
-    // substitute size is exactly what the flag exists to prevent...
+    // No substitute size to pull: that is what the flag exists to prevent...
     await expect(page.getByRole("table")).not.toContainText("XL");
-    // ...but the BCD line itself stays, because the count is what the packer
-    // loads from. Dropping it arrives a BCD short with nothing to fit them from.
+    // ...but the BCD line stays, because the count is what the packer loads from.
     await expect(page.getByRole("table")).toContainText("Fit at check-in");
   });
 
   /**
-   * **A piece the shop stopped renting stays on the list and says why** (issue
-   * #1805).
-   *
-   * A stored `rents_*` flag survives the shop dropping that item from its
-   * catalog (#1755) — the diver's answer was theirs, and a catalog edit is not
-   * the diver speaking. So the packing line is kept and marked rather than
-   * filtered out, and *kept* is the assertion that matters: a silent drop
-   * would hide a fit nobody can fill, on the one surface where gear is
-   * reasoned about.
-   *
-   * Seeded through a fact on `/api/test/shop`, never into blue-mantis:
-   * `rentalFitLine` feeds the roll call, the offline manifest and the diver
-   * record from these same pieces, so a demo carrying this standing would
-   * print an oddity nobody can clear on the boat manifest — and a marker a
-   * crew meets every morning is a marker they stop reading
-   * (`.claude/rules/e2e.md`, `.claude/rules/db.md`).
-   *
-   * Both groupings, because the same fact is drawn three times — the phone
-   * cards, the by-item table and the by-diver kit cell — and only the table
-   * had ever been looked at.
+   * A dropped catalog item stays on the packing list and is marked: a silent drop
+   * would hide a fit nobody can fill. Seeded through a fact, never into
+   * blue-mantis, because the same line prints on the roll call and manifest.
    */
   test("a piece the shop no longer rents stays on the packing list and says so", async ({
     page,
@@ -103,16 +79,13 @@ test.describe("staff", () => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
 
-    // Down the rack: the line is there at all, which is the point.
     const byItem = page.getByRole("table");
     await expect(byItem).toContainText("Dive light");
     await expect(byItem).toContainText("You no longer rent this");
 
-    // Down the roster, reached through the switch a packer would use rather
-    // than a typed `?group=`.
+    // Through the switch a packer would use rather than a typed `?group=`.
     await page.getByRole("link", { name: "By diver" }).click();
-    // The by-item grouping has no Diver column, so this cannot resolve against
-    // the view that was on screen a moment ago.
+    // The by-item grouping has no Diver column, so this waits for the new view.
     await page.getByRole("columnheader", { name: "Diver" }).waitFor();
     const june = page.getByRole("row").filter({ hasText: droppedRental.fullName });
     await expect(june).toContainText("Dive light");
@@ -124,14 +97,11 @@ test.describe("staff", () => {
   }) => {
     await goToDiver(page, DIVER_WITH_FIT);
 
-    // This diver starts flagged by the seed; clear it so the test drives the
-    // full flag → resolve cycle from a known state.
+    // Seeded flagged; clear it to drive the full flag-resolve cycle from a known state.
     await page.getByRole("button", { name: /Fit resolved/ }).click();
     await expect(page.getByRole("status")).toContainText("packs from their stated sizes again");
 
-    // Editing the stated fit is allowed for an owner (can(…, "overrideGearRequest")).
-    // The form is behind the Gear-and-sizes group's one disclosure now, which
-    // is what lets the two facts lead (ADR 20260827-people-not-lists).
+    // Editing the stated fit is allowed for an owner (`overrideGearRequest`).
     await page
       .getByRole("region", { name: "Gear and sizes" })
       .getByText("Edit", { exact: true })
@@ -140,17 +110,13 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: "Save rental fit" }).click();
     await expect(page.getByRole("status")).toContainText("Rental fit profile saved");
 
-    // Flagging is a separate control, and open to any staff member.
-    // Raising a flag is one link-weight door inside the group now (slice A):
-    // the standing form went with the caption that explained the mechanism.
+    // Flagging is a separate control, open to any staff member.
     await openCantFillASize(page);
     await page.getByLabel("What’s short").fill("No M BCD today");
     await page.getByRole("button", { name: "Flag for staff fit" }).click();
     await expect(page.getByRole("status")).toContainText("Flagged for hands-on fitting");
-    // Scoped to the group: since the status ledger leads the record (ADR
-    // 20260827-people-not-lists), a raised fit flag is *also* a ledger row —
-    // "Needs staff fit — No M BCD today" — so the shop's note is on the page
-    // twice, and both are the design.
+    // Scoped to the group: the raised flag is also a ledger row, so the note is on
+    // the page twice by design.
     await expect(
       page.getByRole("region", { name: "Gear and sizes" }).getByText("No M BCD today", {
         exact: true,
@@ -171,18 +137,15 @@ test.describe("deck crew", () => {
   signedInAs("captain");
 
   test("a captain may raise the fit flag but not rewrite sizes or clear it", async ({ page }) => {
-    // A diver with a fit on file but no flag: the stated sizes are read-only,
-    // and the safe fallback the captain actually needs at the dock is right
-    // there — a flag is an escalation, not an override.
+    // Fit on file, no flag: sizes read-only, and a flag is an escalation, not an override.
     await goToDiver(page, DIVER_WITH_UNFLAGGED_FIT);
     await openCantFillASize(page);
     await expect(page.getByRole("button", { name: "Save rental fit" })).toHaveCount(0);
     await expect(page.getByText(fitChangeRestrictedCopy)).toBeVisible();
     await expect(page.getByRole("button", { name: "Flag for staff fit" })).toBeEnabled();
 
-    // The already-flagged diver: clearing asserts "we can pack their stated
-    // size after all", which is the judgement call, so the captain doesn't get
-    // it.
+    // Clearing asserts "we can pack their stated size after all", a judgement the
+    // captain doesn't get.
     await goToDiver(page, DIVER_WITH_FIT);
     // A standing flag opens its own group, so this one needs no tap.
     await expect(page.getByRole("button", { name: /Fit resolved/ })).toHaveCount(0);
@@ -193,21 +156,14 @@ test.describe("deck crew", () => {
     page,
   }) => {
     await goToDiver(page, DIVER_WITH_FIT);
-    // A `<p>` now, not a heading: the fallback is one line inside the gear
-    // group rather than a boxed panel with a heading of its own (slice 8b).
     const flaggedHeading = page.getByText("Flagged for hands-on fitting", { exact: true });
     await expect(flaggedHeading).toBeVisible();
 
-    // The form is still on the page for a captain — only its submit button is
-    // withheld. Submitting it directly sends no `needed` field, which is
-    // exactly what a *clear* looks like. If the action trusted the rendered UI
-    // this would silently put the diver back on the list at a size the shop
-    // already said it was short of, with the attribution wiped in the same
-    // statement so nothing recorded that it happened.
+    // The form is still on the page, only its submit withheld. A direct submit
+    // sends no `needed`, which is exactly what a clear looks like.
     const recordUrl = new URL(page.url());
-    // Observe this action's refusal response: FlashParams deliberately removes
-    // the redirect's notice query before an eventual URL assertion can see it.
-    // Hydrated actions use x-action-redirect; a native form POST uses Location.
+    // Observe the refusal response: FlashParams strips the notice query before a
+    // URL assertion can see it. Hydrated actions use x-action-redirect; a native POST uses Location.
     const [response] = await Promise.all([
       page.waitForResponse(
         (candidate) =>
@@ -249,16 +205,7 @@ test.describe("deck crew", () => {
 test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail open)", () => {
   signedInAsOwner();
 
-  /**
-   * Both scenarios below need the same course session; extracted so each test
-   * pays this setup once instead of chaining both flows into one test. The
-   * combined version reliably blew the 15s per-test budget end to end — even
-   * with zero CI contention, a local `pnpm e2e` run timed out mid-navigation
-   * on this exact spec before ever reaching the second flow's assertions —
-   * because it packed a trip creation, two full add-to-trip round trips, and
-   * a whole second diver's create-then-edit detour into one test. Splitting
-   * gives each scenario the full budget a single flow is sized for.
-   */
+  /** Shared setup, so each age-gate scenario gets its own budget instead of one combined test blowing 15s. */
   async function createAgeGateSession(page: Page, title: string) {
     // Open Water Diver states a minimum age of 10 in the seeded catalog.
     await createTrip(page, {
@@ -272,8 +219,7 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
 
     const tripPath = await tripPathByTitle(page, SHOP, title);
     await page.goto(tripPath);
-    // The crew picker is controlled: a pick before hydration silently no-ops
-    // (the DOM changes, no action fires), so wait for the marker first.
+    // The crew picker is controlled: a pick before hydration silently no-ops.
     await openTripAbout(page);
     await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
     await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
@@ -286,8 +232,7 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     const stamp = e2eNow().getTime();
     const tripPath = await createAgeGateSession(page, `Age gate session ${stamp}`);
 
-    // Fail open: a walk-in has no date on file — the same state every diver in
-    // a live shop starts from — and books exactly as before.
+    // Fail open: a walk-in has no date on file and books exactly as before.
     await page.goto(`${tripPath}`);
     await openNewGuestForm(page);
     await page.getByLabel("Full name").fill(`Ageless Diver ${stamp}`);
@@ -307,16 +252,8 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
   });
 
   test("refuses a diver once a date of birth on file makes them under age", async ({ page }) => {
-    // Measured locally with zero CI contention: trip creation + a second
-    // diver's create-then-edit-DOB detour + the guests-page round trip
-    // already cost ~13s on their own, before this test's own add-attempt
-    // assertion (which needs a real server-action round trip under a
-    // FOR-UPDATE trip lock, plus a full re-render of the guests page — one of
-    // the heaviest pages in the app) gets to run inside what budget is left.
-    // The default 15s (playwright.config.ts) is sized for one flow; this test
-    // is legitimately two (a diver's full create-and-edit lifecycle, then a
-    // booking attempt), so it gets a proportionally larger budget instead of
-    // routinely racing its own setup.
+    // Two flows in one test (a diver's create-and-edit, then a booking attempt under
+    // a trip lock); setup alone measured ~13s locally.
     test.setTimeout(30_000);
     const stamp = e2eNow().getTime();
     const tripPath = await createAgeGateSession(page, `Age gate session ${stamp}`);
@@ -327,40 +264,26 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     await page.getByRole("button", { name: "Add diver", exact: true }).click();
     await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
 
-    // Adding a diver lands with the details form already expanded — the
-    // three-field roster form doesn't ask for a date of birth, and the front
-    // desk shouldn't have to know to open a disclosure to supply one.
+    // The details form opens expanded after adding a diver, so the date field is reachable.
     await page.getByLabel("Date of birth").fill(daysFromNow(-365 * 8));
     await page.getByRole("button", { name: "Save details" }).click();
     await expect(page.getByRole("status")).toContainText("Diver details updated");
 
     await page.goto(`${tripPath}`);
-    // Scope to the add-diver section: the picker is one of several boxes on
-    // this page.
+    // Scoped: the picker is one of several boxes on this page.
     const search = await openAddAGuest(page);
     const addDiver = page.locator("#add-a-booking");
     await search.fill(`Young Diver ${stamp}`);
     await search.press("Enter");
-    // The picker's button is labelled per diver ("Add <name> to the trip"),
-    // unlike the by-hand form's plain "Add to trip" used by the fail-open test.
     const addYoungDiverButton = addDiver.getByRole("button", {
       name: `Add Young Diver ${stamp} to the trip`,
     });
     await addYoungDiverButton.click();
-    // The submit's own server-action round trip can take a moment (it holds
-    // the trip row while checking the age gate); wait for it to actually land
-    // — the button itself disappears once the refusal's redirect replaces
-    // this section with a fresh, empty "Add a diver" — before reading
-    // anything else, or the assertions below race a still-pending submit.
+    // The refusal's redirect replaces this section, so the button's disappearance
+    // says the submit landed; reading earlier races it.
     await expect(addYoungDiverButton).toHaveCount(0);
-    // Not asserting on the `?notice=diver-course-min-age` flash text here: it's
-    // a one-shot banner FlashParams strips from the URL almost immediately, and
-    // this page also carries several prefetched `<Link>`s back to that same
-    // now-clean URL — asserting on the flash races a client-side refresh
-    // unrelated to this test (confirmed on an unmodified checkout too). The
-    // durable, meaningful fact is that the booking itself was refused: nobody
-    // is on this trip's roster (this test never adds the fail-open walk-in),
-    // and the refused diver never appears in it.
+    // Not the flash text: FlashParams strips it and prefetched links race a
+    // refresh. The durable fact is that the refused diver is not on the roster.
     await expect(page.locator("[data-phase-panel]")).toBeVisible();
     await expect(page.getByText(`Young Diver ${stamp}`)).toHaveCount(0);
   });
@@ -368,28 +291,19 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
   test("names the real reason on the diver's own checklist once a date on file makes them under age (H-20260724-minimum-age-gate-fail)", async ({
     page,
   }) => {
-    // Keep this one journey across two actors: the public booking must happen
-    // before staff records the date of birth, so readiness proves it catches a
-    // diver who was "unknown age" at booking time. The per-test reset restores
-    // the seeded Open Water class, which has the same minimum-age rule and a
-    // free seat; using it keeps this critical flow within its 30s budget without
-    // spending several server actions creating a class and assigning crew.
+    // One journey across two actors: the public booking must precede the DOB so
+    // readiness proves it catches a diver of unknown age at booking time.
     test.setTimeout(30_000);
     const stamp = e2eNow().getTime();
-    // Staff must step aside for the public flow: this exercises the booking
-    // form a diver fills in, and `bookSpot`'s actor is decided by the session
-    // on the request, not by the URL.
+    // Staff step aside: `bookSpot`'s actor comes from the session, not the URL.
     await page.goto(`/shop/${SHOP}/divers`);
     await signOut(page);
 
-    // The PUBLIC form — actor: "public" in bookSpot — never refuses on age.
-    // No date is on file yet, so this books exactly like any other walk-in
-    // and never even raises the blocker.
+    // The public form never refuses on age; with no date on file it books like any walk-in.
     const diverName = `Late Bloomer ${stamp}`;
     await page.goto(`/s/${SHOP}/courses/open-water-diver`);
     await page.getByRole("link", { name: "Enroll on this date" }).last().click();
-    // The booking form is controlled, so wait for hydration before typing —
-    // otherwise a fill can land before React attaches and gets silently lost.
+    // Controlled form: a fill before hydration is silently lost.
     await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
       "data-hydrated",
       "true",
@@ -398,7 +312,6 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     await page.getByRole("textbox", { name: "Email" }).fill(`late-bloomer-${stamp}@example.com`);
     await acceptAgeAttestation(page);
     await page.getByRole("button", { name: "Enroll", exact: true }).click();
-    // The confirmation heading greets by first name only ("...boat, Late!").
     await expect(
       page.getByRole("heading", {
         name: new RegExp(`You’ve got a seat, ${diverName.split(" ")[0]}`),
@@ -410,10 +323,7 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     // Fails open with no date on file: nothing age-related shown yet.
     await expect(page.getByText(/minimum age/)).toHaveCount(0);
 
-    // Staff sign back in to record a date of birth putting them at 8 on the
-    // course date — exactly the "recorded after the booking" case the
-    // blocker exists to catch, since a booking-time-only gate would be inert
-    // for this diver.
+    // A DOB recorded after the booking: a booking-time-only gate would be inert here.
     await signInAs(page, DEV_STAFF_LOGINS.owner);
     await goToDiver(page, diverName);
     await page.getByText("Contact details", { exact: true }).click();
@@ -421,23 +331,14 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     await page.getByRole("button", { name: "Save details" }).click();
     await expect(page.getByRole("status")).toContainText("Diver details updated");
 
-    // Same link, unchanged: the diver never re-requested it, but their own
-    // checklist now names the real reason — no identity mismatch is in play
-    // for this diver, so it isn't hidden behind the generic identity line.
+    // Same link: no identity mismatch in play, so the checklist names the real reason.
     await page.goto(readyUrl);
-    // The exact copy — including that it never states the diver's actual age
-    // back — is pinned at the unit level (readiness-summary.test.ts); this
-    // just confirms the real flow reaches it.
+    // Exact copy is pinned in readiness-summary.test.ts; this confirms the flow reaches it.
     await expect(page.getByText(/minimum age that the date of birth on file/)).toBeVisible();
   });
 });
 
-/**
- * The packing list's two groupings. One departure's pieces, read either down
- * the rack (every BCD together with its sizes) or down the roster (every diver
- * with their pieces) — both halves of packing a boat, and the choice lives in
- * `?group=` so it is linkable rather than a client toggle that a reload loses.
- */
+/** `?group=` keeps the grouping linkable rather than a client toggle a reload loses. */
 test.describe("the prep list's two groupings", () => {
   signedInAsOwner();
 
@@ -447,36 +348,25 @@ test.describe("the prep list's two groupings", () => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
     const kit = page.getByRole("region", { name: "Rental kit" });
-    // No `?group=` at all: the rack, which is what this page has always opened
-    // on and what the departure packet prints.
+    // No `?group=`: the rack, which is what the departure packet prints.
     await expect(kit.getByRole("columnheader", { name: "Item" })).toBeVisible();
 
     await kit.getByRole("link", { name: "By diver" }).click();
     await expect(page).toHaveURL(/[?&]group=diver$/);
     await expect(kit.getByRole("columnheader", { name: "Diver" })).toBeVisible();
     await expect(kit.getByRole("columnheader", { name: "Kit" })).toBeVisible();
-    // The roster grouping is the same pieces, so it makes the same refusal: the
-    // flagged diver keeps their kit and still names no size to pull it in.
     await expect(kit).toContainText("Fit at check-in");
     await expect(kit).not.toContainText("XL");
-    // The state only this grouping can express: a diver with nothing to pull.
-    // The by-item view cannot show them at all — they contribute no line — so
-    // "Own kit" beside a name is the whole reason the roster grouping exists.
-    // Ines brings her own (`src/db/seed/rental-fit.ts`).
+    // Only this grouping can show a diver with nothing to pull. Ines brings her
+    // own (`src/db/seed/rental-fit.ts`).
     const ines = kit.getByRole("row").filter({ hasText: "Ines Costa" });
     await expect(ines).toContainText("Own kit");
-    // And it is genuinely "asked and answered", not the "nobody asked" row
-    // sitting a few lines above it — the two read differently on purpose.
     await expect(ines).not.toContainText("not asked");
-    // Every row is one diver, so every row is a door to that diver's record —
-    // the by-item grouping can only name them inside a comma list. A raw
-    // locator needs its own visibility filter (the fixture only patches the
-    // `getBy*` queries).
+    // A raw locator needs its own visibility filter (the fixture only patches `getBy*`).
     await expect(
       kit.locator('a[href*="/divers/"]').filter({ visible: true }).first(),
     ).toBeVisible();
 
-    // A real URL, so a reload lands back on the same grouping.
     await page.reload();
     await expect(kit.getByRole("columnheader", { name: "Diver" })).toBeVisible();
 
@@ -495,13 +385,7 @@ test.describe("the prep list's two groupings", () => {
   });
 });
 
-/**
- * The packing list on a phone. It is a dock surface — a staffer works down it
- * with a tank in the other hand — and its fourth column is a comma-joined list
- * of diver names, which at 390px crushes the item, size, and count the packer
- * actually pulls by. Below `sm` the table gives way to stacked cards, the same
- * split the diver roster uses.
- */
+/** Below `sm` the comma-joined names column would crush the count, so the table gives way to cards. */
 test.describe("the prep list on a phone", () => {
   signedInAsOwner();
   test.use({ viewport: { width: 390, height: 844 } });
@@ -511,15 +395,12 @@ test.describe("the prep list on a phone", () => {
     await page.goto(`${tripPath}/prep`);
     await expect(page.getByRole("heading", { name: "Tanks" })).toBeVisible();
 
-    // No sideways scroll to discover: the table is gone at this width.
     await expect(page.getByRole("table")).toBeHidden();
 
     const kit = page.getByRole("region", { name: "Rental kit" });
     const bcdCard = kit.getByRole("listitem").filter({ hasText: "BCD" }).first();
     await expect(bcdCard).toBeVisible();
-    // Every column the table carried is still on the row (UX review
-    // 2026-10-10, item 13): the piece with its size beside it, who it is for,
-    // and the count the packer loads from, which must never be truncated.
+    // The count the packer loads from must never be truncated.
     const [piece, forWhom, count] = [0, 1, 2].map((cell) =>
       bcdCard.locator(":scope > p").nth(cell),
     );
@@ -529,8 +410,6 @@ test.describe("the prep list on a phone", () => {
     await expect(forWhom).toBeVisible();
     await expect(count).toHaveText(/^Qty \d+$/);
 
-    // The flagged diver still reads as "fit at check-in" here, not as a
-    // substitute size — same refusal the table makes (see above).
     await expect(kit).toContainText("Fit at check-in");
     await expect(kit).not.toContainText("XL");
   });

@@ -10,8 +10,6 @@ import {
   wasShopContactEmailConfirmed,
 } from "./shop-contact-email";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 const at = new Date("2026-09-02T12:00:00.000Z");

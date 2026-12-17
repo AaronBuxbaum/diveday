@@ -25,16 +25,7 @@ const walkIn = (overrides: Partial<Parameters<typeof registerDiverAtShop>[1]> = 
   ...overrides,
 });
 
-/**
- * **The counter's QR**.
- *
- * The property everything else here serves: a visitor learns nothing about
- * anyone. The write matches a returning diver by email — right, and the reason
- * this could have become a person-enumeration oracle — so the tests that matter
- * most are the ones proving the *outcome* is the same either way.
- */
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
+/** The write matches a returning diver by email, so the outcome must read the same either way. */
 const ctx = fileScopedShopContext();
 
 describe("self-registration", () => {
@@ -60,11 +51,7 @@ describe("self-registration", () => {
     expect(record).toMatchObject({ status: "pending", shopId: shop.id });
   });
 
-  /**
-   * **A phone is enough to get the release**. The form asks for
-   * an email *or* a phone and promises the release either way; before this the
-   * send always took the email channel and a phone-only diver got nothing.
-   */
+  /** The form asks for an email or a phone and promises the release either way. */
   describe("which channel the release goes out on", () => {
     afterEach(() => {
       vi.unstubAllEnvs();
@@ -134,15 +121,10 @@ describe("self-registration", () => {
     expect(card).toMatchObject({
       agency: "padi",
       level: "advanced_open_water",
-      // The stamp `reviewCertification` reads before it will promote a row: a
-      // number typed on a phone must never inherit the one-tap "Mark
-      // certified" a colleague's transcription gets.
+      // `reviewCertification` reads this before it will promote a row.
       selfDeclaredAt: now,
       status: "pending",
-      // The number the diver typed goes to `declared_identifier`. `identifier`
-      // is a *key*: a claim carrying one collides on the unique index, answers
-      // "is this number on file here?" to anyone who watches, and — through
-      // `heldForReview` — withdraws the card-entry form from the real diver.
+      // `identifier` is a unique key, so a typed number goes to `declared_identifier`.
       identifier: null,
       declaredIdentifier: "PADI-99887",
     });
@@ -228,7 +210,6 @@ describe("self-registration", () => {
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
 
-    // Sign the release the registration issued.
     const issued = await issueWaiverRequest(db, { shopId: shop.id, personId, now });
     const token = issued.ok
       ? issued.key
@@ -270,9 +251,7 @@ describe("self-registration", () => {
       phone: "+13055550111",
       now,
     });
-    // Two rows, honestly: there is nothing to match on, and inventing a
-    // synthetic address to match by would put a fake, mailable-looking value
-    // in front of the shop.
+    // Two rows: there is nothing to match on.
     expect(second.personId).not.toBe(first.personId);
     const [person] = await db
       .select()
@@ -297,9 +276,7 @@ describe("self-registration", () => {
   });
 
   it("still blocks a referred diver at the boat, and says nothing publicly", async () => {
-    // The medical hard block is untouched by this door: the answers arrive
-    // through the ordinary waiver flow, and the block is the shop's to see.
-    // `registerDiverAtShop` returns the same shape whatever the answers were.
+    // `registerDiverAtShop` returns the same shape whatever the medical answers were.
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
@@ -337,19 +314,12 @@ describe("self-registration", () => {
     expect(person).toBeTruthy();
   });
 
-  /**
-   * **Matching a returning diver is what makes this form dangerous.** Anyone
-   * holding a diver's email address can submit as them, so every write that
-   * runs on a *matched* person is a write a stranger controls. These are the
-   * two the shop would otherwise find out about at the dock.
-   */
+  /** Anyone holding a diver's email can submit as them, so a write on a matched person is a stranger's. */
   describe("a person the shop already knows", () => {
     it("never overwrites the fit a returning diver already has", async () => {
       const { db, shop } = ctx;
       const email = `ines-${randomUUID()}@example.com`;
       const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
-      // What the shop and the diver settled on together: sizes, and the gear
-      // the boat packs for them.
       await recordRentalFit(db, {
         shopId: shop.id,
         personId,
@@ -381,9 +351,7 @@ describe("self-registration", () => {
         },
       });
 
-      // Unchanged — flags included. `recordRentalFit` upserts all seven, so a
-      // matched write here would drop this diver's BCD, regulator, wetsuit and
-      // weights off the packing list and they would find out at the dock.
+      // Unchanged, flags included: `recordRentalFit` upserts all seven.
       const fit = await getRentalFit(db, shop.id, personId);
       expect(fit).toMatchObject({
         wetsuitSize: "L",
@@ -423,9 +391,7 @@ describe("self-registration", () => {
         .select()
         .from(cards)
         .where(and(eq(cards.kind, "level"), eq(cards.personId, personId)));
-      // Nothing was written at all. `decideTripAdmission` reads these rows, so
-      // a stranger's "Instructor" claim landing beside a card the shop believes
-      // it checked would move the booking gate on somebody else's typing.
+      // Nothing was written: `decideTripAdmission` reads these rows.
       expect(cardRows).toHaveLength(1);
       expect(cardRows[0]).toMatchObject({
         level: "open_water",

@@ -27,31 +27,10 @@ import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 
 /**
- * **A refund Stripe accepted and later reported failed or canceled** (`charge.refund.updated`). The
- * card was closed, the bank returned it:
- * the money is back in the shop's Stripe balance, and the books that said it
- * went back are wrong until this runs.
- *
- * What it does, in one transaction per event:
- *
- * - writes one `stripe_refund_failures` row per Stripe refund — the unique
- *   refund id is what makes a redelivery a no-op;
- * - lowers the order's or checkout's `refunded_cents` by the failed amount, so
- *   Stripe's cumulative `amount_refunded` on the next `charge.refunded` lines
- *   up again and a new refund is recorded rather than read as already counted;
- * - an order gets its money back (`amount_paid_cents`, status, its seat's
- *   payment row); a checkout seat DiveDay refunded itself goes back to the
- *   state the trail recorded before that refund. A refund made in the Stripe
- *   dashboard names no seat, so no seat is guessed at;
- * - money captured after its checkout closed (`paid_after_close_*`) goes back
- *   on that queue, which already says it is owed.
- *
- * Nothing is re-issued: the diver shows as owed on the Orders index
- * (the failed-refund read in `src/db/platform/unfinished.ts`) until a new refund, from DiveDay or the dashboard,
- * brings `refunded_cents` back to where it stood.
- *
- * Not told to the accounting integrations: an `order.refunded` they received
- * stays booked there.
+ * A refund Stripe later reported failed puts the money back in the shop's balance. One transaction
+ * per event; the unique refund id makes a redelivery a no-op. `refunded_cents` drops by the failed
+ * amount so Stripe's cumulative figure lines up again. A dashboard refund names no seat, so none is
+ * guessed at. Nothing is re-issued, and the accounting integrations are not told.
  */
 
 export type RefundFailureInput = {
@@ -112,15 +91,7 @@ export async function recordStripeRefundFailure(
   return outcome;
 }
 
-/**
- * **A failure delivered before the refund it undoes**: DiveDay
- * has not counted the refund yet, so there is nothing to reverse, but the
- * failure is written down with the refund's own amount, so the refund's own
- * `charge.refunded`, stamped earlier and delivered later, nets it off
- * (`refundedTotalNetOfLaterFailures`, src/db/money/refunds/external.ts) instead of putting
- * the failed refund on the books. Owed until the figure already held, so it
- * never shows as money owed back.
- */
+/** Written down so the refund's own later-delivered `charge.refunded` nets it off (`refundedTotalNetOfLaterFailures`). */
 async function recordFailureBeforeItsRefund(
   tx: AppTransaction,
   input: RefundFailureInput,
@@ -182,9 +153,7 @@ async function reverseOnOrder(
     }
 
     const amountPaidCents = current.amountPaidCents + reversed;
-    // A refund prorated tax and the pass-through fee down with the money; the
-    // money coming back brings them back in the same proportion. An order
-    // refunded to zero kept neither figure, so there is nothing to scale from.
+    // Tax and the pass-through fee come back in proportion; an order refunded to zero kept neither.
     const restorable = current.amountPaidCents > 0;
     if (!restorable) {
       log("order.refund_failed_proration_unrecoverable", "warn", {
@@ -245,12 +214,7 @@ async function reverseOnOrder(
   });
 }
 
-/**
- * The seat a DiveDay refund of this checkout wrote, back to the state the
- * trail recorded just before it. DiveDay's own seat refunds name the refund
- * as the payment row's `provider_ref`; a seat written since (anything else
- * there now) is left alone.
- */
+/** DiveDay's seat refunds name the refund as `provider_ref`; a seat written since is left alone. */
 async function restoreRefundedSeat(
   tx: AppTransaction,
   checkout: BookingCheckout,
@@ -398,9 +362,7 @@ async function reverseOnCheckout(
       }
     }
     if (!paidAfterClose && !bookingId && coveredIds.length > 1) {
-      // The provider names a failed refund, not the party seat(s) staff
-      // attributed it to. Do not guess a reverse allocation. Preserve the
-      // amount and lookup ID for staff, and block further source reversals.
+      // The provider names no party seat, so no reverse allocation is guessed.
       await tx.insert(paymentOperationIntents).values({
         shopId: current.shopId,
         checkoutId: current.id,

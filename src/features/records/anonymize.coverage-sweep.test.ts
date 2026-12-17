@@ -45,16 +45,7 @@ async function erasureFixtures() {
   return { db, shop, owner };
 }
 
-/**
- * The six gaps the structural sweep found, each the same shape as
- * something the erasure was already doing one table over.
- *
- * They are written as one fixture because that is how they were found: a single
- * diver with a seat, a rental, an import and a release reaches all six, and
- * every one of them was invisible to a per-table case nobody thought to write.
- * `erasure-coverage.test.ts` is what makes the *next* one visible; these are
- * what fail if a statement below is deleted.
- */
+/** One diver with a seat, a rental, an import and a release reaches every scrub statement below. */
 describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () => {
   it("takes the imported money trail, the rental words, and the bounce text", async () => {
     const { db, shop, owner } = await erasureFixtures();
@@ -91,10 +82,7 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       currency: "usd",
       paymentReference: "ch_prior_1",
       receiptReference: "RCPT-4471",
-      // A **managed** origin, deliberately: `queueMediaDeletion` refuses any
-      // other host and returns null, so a `media.invalid` URL would have made
-      // this fixture assert nothing about the one thing the new
-      // `payment_receipt` kind exists for.
+      // A managed origin: `queueMediaDeletion` refuses any other host.
       receiptDocumentUrl: `${MANAGED_BLOB_HOST}/receipts/kwame.pdf`,
       sourceLabel: "Reef Runner POS",
       sourceReference: "ORD-9912",
@@ -333,8 +321,6 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
     expect(delivery?.detail).toBeNull();
     expect(delivery?.status).toBe("failed");
 
-    // Staff free text on the invoice form, which the export bundles already
-    // exclude as third-party-naming.
     const [erasedOrder] = await db.select().from(orders).where(eq(orders.id, order.id));
     expect(erasedOrder?.description).toBeNull();
     expect(erasedOrder?.hostedInvoiceUrl).toBeNull();
@@ -350,8 +336,7 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
     expect(tip?.checkoutUrl).toBeNull();
     expect(tip?.totalCents).toBe(2000);
 
-    // The receipt document itself, retired through the same durable ledger
-    // every other blob deletion uses rather than a second mechanism.
+    // The receipt document, through the same durable ledger as every blob deletion.
     const queued = await db
       .select()
       .from(mediaDeletionAttempts)

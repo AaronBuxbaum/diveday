@@ -4,7 +4,6 @@ import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { withAgencyChecks } from "./index";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string, dateOfBirth = "1990-04-12") {

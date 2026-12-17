@@ -3,8 +3,6 @@ import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { fileScopedShopContext } from "@/test/db";
 import { editCourse, getCourseBySlug } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /** **The rental kinds a course fee includes**. */

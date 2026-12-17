@@ -33,18 +33,13 @@ async function exportContext() {
   const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
   if (!reef) throw new Error("demo reef trip missing");
   const staffRows = await listStaff(db, shop.id);
-  // The generator must be an **owner**: `getIncidentExport` re-checks the
-  // owner-only gate itself rather than trusting its caller, so a divemaster
-  // here would get `null` from every assertion below and the failure would
-  // read as a data bug rather than an authorization one.
+  // `getIncidentExport` re-checks the owner-only gate itself.
   const owner = staffRows.find((row) => row.roles.includes("owner"));
   const crew = staffRows.find((row) => !row.roles.includes("owner"));
   if (!owner || !crew) throw new Error("demo shop needs an owner and a non-owner staff member");
   return { db, shop, reef, staff: owner.person, nonOwner: crew.person };
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("incident-ready export assembly (in-memory PGlite)", () => {
@@ -110,8 +105,6 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       ),
     ).toBe(true);
 
-    // Same records, same hash — regenerated a moment later with the same
-    // frozen clock, the document reproduces byte-identically.
     const again = await getIncidentExport(db, shop.id, reef.id, staff.id, nowDate());
     expect(again?.contentHash).toBe(doc.contentHash);
   });
@@ -222,9 +215,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       agreed: true,
       medicalAnswers: clearAnswers,
     });
-    // Set up the same immutable shape `recordInPersonWaiver` writes. The
-    // production path is separately pinned in waivers-in-person.test.ts; this test pins
-    // the incident export's tenant-scoped recorder projection.
+    // The immutable shape `recordInPersonWaiver` writes.
     await db
       .update(waiverRecords)
       .set({ signatureMethod: "in_person_attested", recordedByPersonId: staff.id })
@@ -267,17 +258,10 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     ).resolves.toBeNull();
   });
 
-  /**
-   * The gate lives here as well as on the route (src/lib/accounts/authz.ts,
-   * `can(…, "exportIncidentRecord")`). The document names whoever generated it, so
-   * "the route forgot to check" cannot be the only thing standing between a
-   * captain and a departure's whole evidentiary record — and read-only-looking
-   * helpers acquire callers.
-   */
+  /** The gate lives here as well as on the route (`exportIncidentRecord`): read-only helpers acquire callers. */
   it("refuses to assemble the document for anyone but an owner", async () => {
     const { db, shop, reef, staff, nonOwner } = await exportContext();
-    // Same shop, same trip, a real active staff member — refused, and refused
-    // by returning nothing rather than a partial document.
+    // Refused by returning nothing rather than a partial document.
     await expect(getIncidentExport(db, shop.id, reef.id, nonOwner.id)).resolves.toBeNull();
     // The owner still gets it, so this is a role gate and not a broken reader.
     await expect(getIncidentExport(db, shop.id, reef.id, staff.id)).resolves.not.toBeNull();
@@ -316,11 +300,6 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
   });
 });
 
-/**
- * **A seat changed after the boat was due out, and the reports the shop
- * holds**, read from the records
- * every other surface writes.
- */
 describe("the departure log's roster changes and incident reports", () => {
   it("states a waiver link as it stood when the boat was due out, whenever the log is printed", async () => {
     // A link that lapsed between two
@@ -371,13 +350,7 @@ describe("the departure log's roster changes and incident reports", () => {
     expect(after?.contentHash).toBe(before?.contentHash);
   });
 
-  /**
-   * **A log names the release that stood when the boat left**.
-   * The diver signed before the departure, then re-signed after it, once the
-   * shop had changed its release: the log printed later must still name the
-   * first signature, against the terms that stood, and never the one dated
-   * after boarding.
-   */
+  /** The diver re-signed a changed release after the boat; the log must name the first signature. */
   it("names the release that stood at the cutoff, not one signed after the boat left (issue #3002)", async () => {
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
@@ -455,12 +428,7 @@ describe("the departure log's roster changes and incident reports", () => {
     expect(governing?.templateVersion).toBe(template.version);
   });
 
-  /**
-   * **A late boat reads each seat when that diver boarded**. The boat was due at the start and cast
-   * off 25 minutes late; the
-   * diver signed at the dock ten minutes after the start and was marked aboard
-   * at 25. The log must not show her boarding unsigned.
-   */
+  /** Due at the start, cast off 25 minutes late; signed at 10 and marked aboard at 25. */
   it("reads a seat at its own departure mark when the boat sailed late (issue #3002)", async () => {
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
@@ -524,8 +492,7 @@ describe("the departure log's roster changes and incident reports", () => {
         params: { actor: staff.fullName, diver: "Late Leaver" },
         occurredAt: minutes(20),
       },
-      // A line written before every roster line named its subject by record
-      // carries a name erasure cannot reach, so it is not printed.
+      // A line with no subject record carries a name erasure cannot reach, so it is not printed.
       {
         shopId: shop.id,
         tripId: reef.id,

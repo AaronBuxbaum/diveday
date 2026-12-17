@@ -7,29 +7,8 @@ import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 
 /**
- * **What one Stripe payout carried**, asked of Stripe once, when the payout is
- * paid (ADR 20261012-payouts-reach-diveday).
- *
- * A `payout.paid` event names the amount and the day it reaches the bank, and
- * nothing about the money inside it. Stripe itemizes an automatic payout as
- * balance transactions (`GET /v1/balance_transactions?payout=…`), and two facts
- * an owner reconciling a bank statement wants come off that list: the span of
- * days the payout covers ("covering Sep 27 to Oct 1") and Stripe's fees on it.
- * The webhook asks once, after it has answered (`after()`), and
- * stores the answer; Reports and the Orders index only ever read the stored
- * row, so no page waits on Stripe.
- *
- * Read-only: nothing here moves money or carries an idempotency key.
- *
- * - `summarized`: every transaction was read. The span is null when the payout
- *   carried nothing but its own transaction.
- * - `unavailable`: Stripe will not itemize it (a manual payout), refused the
- *   question (a 4xx no retry changes), the list ran longer than this reads, or
- *   no key of the event's mode is configured. The payout is recorded without a
- *   span or fees, which the page reads as "Stripe did not say".
- * - `failed`: Stripe was unreachable (network, 429, 5xx). The delivery was
- *   already answered 2xx before the question was asked, so nothing retries it:
- *   the payout stays recorded without a span or fees, as for `unavailable`.
+ * The span and fees of one payout, read off its balance transactions once, after the webhook
+ * answered; pages read only the stored row. `unavailable` and `failed` both leave it without either.
  */
 export type PayoutSummary =
   | { status: "summarized"; coveredFrom: Date | null; coveredTo: Date | null; feeCents: number }
@@ -37,11 +16,7 @@ export type PayoutSummary =
   | { status: "failed" };
 
 export interface PayoutSummaryLookup {
-  /**
-   * `automatic` is the payout's own flag. Stripe itemizes only an automatic
-   * payout's balance transactions, so a manual or instant one is read for its
-   * own fee alone and carries no span.
-   */
+  /** Stripe itemizes only an automatic payout; a manual one is read for its own fee alone. */
   summarize(
     stripeAccountId: string,
     payoutId: string,
@@ -115,7 +90,6 @@ export function stripePayoutSummaryLookup(
       stripeAccount: stripeAccountId,
     });
 
-  /** What a request Stripe refused or never answered leaves the summary as. */
   function refused(error: unknown): PayoutSummary {
     const status = stripeAnsweredStatus(error);
     if (status === null) {
@@ -127,13 +101,7 @@ export function stripePayoutSummaryLookup(
     return { status: "unavailable" };
   }
 
-  /**
-   * A manual or instant payout: Stripe refuses `payout=` for it, but the
-   * payout's own balance transaction (`source=po_…`) carries what Stripe
-   * charged to send it (an instant payout's fee; zero for a manual standard
-   * one). The money inside is not itemized, so there is no span: "covering"
-   * stays off the line rather than guess.
-   */
+  /** Stripe refuses `payout=` here, but the payout's own transaction (`source=po_…`) carries its fee. */
   async function summarizeOwnFee(
     stripeAccountId: string,
     payoutId: string,
@@ -181,9 +149,7 @@ export function stripePayoutSummaryLookup(
         if (!parsed.data.has_more || !last) return summarized(span);
         startingAfter = last.id;
       }
-      // Longer than this reads. A span or a fee total off part of the list
-      // would be a wrong number on a page an owner reconciles against, so
-      // the payout is recorded without either.
+      // A total off part of the list would be a wrong number an owner reconciles against.
       log("stripe_payout_summary.too_long", "warn", { pages: MAX_PAYOUT_SUMMARY_PAGES });
       return { status: "unavailable" };
     },

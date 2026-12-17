@@ -6,37 +6,9 @@ import {
 } from "@/lib/boarding/roll-call";
 
 /**
- * **The per-seat dispute sheet** (opportunities B6): what a shop
- * shows a card network when a diver disputes a charge and says they never
- * came. One booking, one page — the order and its lines, the release the diver
- * signed, when they were checked in, and what the crew recorded at every roll
- * call.
- *
- * ## This file is the only place that decides what may appear
- *
- * The sheet leaves the shop, so the rule is a closed list, not a filter:
- *
- * - **Input is narrow.** The types below name the fields the sheet may know
- *   about. A waiver record has no `medicalAnswers`, no questionnaire, no
- *   physician, no clearance or referral state in {@link DisputeWaiverInput};
- *   the loader (`src/features/money/dispute-sheet/store.ts`) selects exactly those columns, so
- *   the answers never reach this function either.
- * - **Output is built field by field.** Nothing is spread, so an input object
- *   that carries extra properties (a whole waiver row passed by mistake) cannot
- *   smuggle one through; `dispute-sheet.test.ts` passes exactly that and reads
- *   the serialised sheet back.
- * - **Activity lines are an allowlist of codes** ({@link DISPUTE_ACTIVITY_CODES}),
- *   not a deny-list: a code added tomorrow stays off the sheet until someone
- *   decides it belongs. A line carries the names its sentence needs (`actor`,
- *   `diver`) and nothing else from its params; the diver is always the sheet's
- *   own name for them, so a held seat never prints the matched person's.
- * - **A seat whose identity is held for review** (`identity_unconfirmed`)
- *   gets no waiver: the record on file would be the matched person's, which is
- *   the case the incident export withholds for too.
- *
- * Pure and dependency-free, like the rest of `src/lib`: no clock (the caller
- * hands over `generatedAt`), no database, no copy. Codes in, codes out; the
- * page turns them into words.
+ * What a shop shows a card network for a disputed seat. The sheet leaves the shop, so this file is
+ * the only place that decides what may appear: narrow input types, output built field by field
+ * (nothing spread), and activity lines from an allowlist of codes.
  */
 
 /** How a release came to be on file, as the page words it. */
@@ -46,17 +18,8 @@ export type DisputeSignatureMethod = "online" | "counter" | "imported";
 export type DisputeRollCallResult = "boarded" | "not_boarded" | "not_recorded" | "conflicting";
 
 /**
- * The activity codes that may appear on the sheet: only those a writer ties to
- * **this seat**. A line is tied to a seat by its `booking_id` (the counter
- * check-in, the no-show words, the money acts of `recordShopActivity`) or, for
- * the diver's own cancel, by the trip and the diver as the actor. A departure
- * line (`seat_added`, `booking_removed`, `seat_moved_*`, `rider_added_at_dock`)
- * carries neither handle, so the reader cannot say whose it is and the sheet
- * does not claim it; `booking_restored` has no writer; `seat_claimed` and the
- * party-seat lines name a second diver as the actor. Deliberately absent too:
- * notes (staff-only), identity decisions, anything that opened or exported a
- * diver's record, medical or certification overrides, and the demo's scripted
- * lines.
+ * Only codes a writer ties to this seat, by `booking_id` or, for the diver's own cancel, by trip and
+ * actor. Departure lines carry neither handle; notes, identity and medical lines stay off.
  */
 export const DISPUTE_ACTIVITY_CODES = [
   "counter_check_in",
@@ -206,11 +169,7 @@ export type DisputeSheet = {
   }[];
 };
 
-/**
- * Newest first by the three columns every append-only roll-call read orders
- * on: when it happened, when it was written, and the sequence that settles
- * ties (ADR 20260815-roll-call-order-is-a-property-of-the-data).
- */
+/** ADR 20260815-roll-call-order-is-a-property-of-the-data */
 function newestFirst<T extends { occurredAt: Date; createdAt: Date; seq: number }>(
   rows: readonly T[],
 ): T[] {
@@ -245,8 +204,7 @@ function sentenceNames(
 export function assembleDisputeSheet(input: DisputeSheetInput): DisputeSheet {
   const { order, trip } = input;
 
-  // The release counts only if it names a signing instant. A pending link has
-  // none and is not evidence of anything.
+  // A pending link names no signing instant and is not evidence.
   const waiver =
     !input.identityHeld && input.waiver?.signedAt
       ? {

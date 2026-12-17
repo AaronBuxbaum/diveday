@@ -42,8 +42,6 @@ async function connectStripe(db: Awaited<ReturnType<typeof context>>["db"], shop
   });
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("the deal: an offer with a discount (in-memory PGlite)", () => {
@@ -127,10 +125,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       { shopId: shop.id, shopSlug: "blue-mantis", tripId: openTrip.id, discountPercent: 50 },
       provider,
     );
-    // The test environment sets neither APP_HOST nor SES_*, so no email
-    // actually goes out (same degrade as inviteWaitlistDiver's own test) —
-    // this still proves Stripe succeeded, the row landed `active`, and the
-    // matching logic found both entries, independent of email delivery.
+    // The test environment sets neither APP_HOST nor SES_*, so no email goes out.
     expect(outcome).toMatchObject({ ok: true, recipientCount: 0 });
     if (!outcome.ok) throw new Error("expected success");
     expect(outcome.code).toMatch(/^SAVE50-/);
@@ -179,9 +174,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
   });
 
   it("refuses a deal that asks for both a percent and an amount", async () => {
-    // The held send's payload cannot spell it, so it is refused before any row
-    // is held; the executor's own check (`lastMinuteDealDiscount`) is the
-    // second line.
+    // Refused before any row is held; `lastMinuteDealDiscount` is the second line.
     const { openTrip } = await context();
     expect(
       heldSendPayloadSchema.safeParse({
@@ -195,9 +188,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
   });
 
   it("still finds every matching recipient once a wait-listed diver's trip has an open seat", async () => {
-    // The trip was full when this diver joined its wait list, holding "a
-    // place in line" — a cancellation just freed the seat the deal is about
-    // to advertise to everyone else who's merely around that week too.
+    // The trip was full when this diver joined its wait list.
     const { db, shop, fullTrip } = await context();
     await connectStripe(db, shop.id);
     const waitlisted = await askForDeparture(db, {
@@ -401,10 +392,7 @@ describe("listOutstandingLastMinutePromos", () => {
     );
     if (!outcome.ok) throw new Error("expected success");
 
-    // The seeded demo shop already carries its own outstanding deal on a
-    // different trip (src/db/seed/index.ts) — assert this one is present rather
-    // than that it's the only row, so the test doesn't depend on the seed's
-    // shape.
+    // The seeded shop carries its own deal too.
     const { deals: outstanding } = await listOutstandingLastMinutePromos(db, shop.id);
     expect(outstanding).toContainEqual(
       expect.objectContaining({
@@ -476,9 +464,7 @@ describe("listOutstandingLastMinutePromos", () => {
       fakePromotions(),
     );
 
-    // The code expires at the trip's own departure (docs ADR
-    // 20260727-last-minute-fill-promos) — asking "as of after departure"
-    // is the same query the diver-facing lookup uses to treat it as dead.
+    // ADR 20260727-last-minute-fill-promos
     const afterDeparture = new Date(openTrip.startsAt.getTime() + 1);
     const { deals: outstanding } = await listOutstandingLastMinutePromos(
       db,
@@ -498,9 +484,7 @@ describe("listOutstandingLastMinutePromos", () => {
       fakePromotions(),
     );
 
-    // The seeded demo shop already carries its own outstanding deal on a
-    // different trip, so this is at least two rows without depending on the
-    // seed's exact shape.
+    // The seeded shop carries its own deal too.
     const all = await listOutstandingLastMinutePromos(db, shop.id);
     expect(all.pageCount).toBe(1);
     expect(all.deals.length).toBeGreaterThanOrEqual(2);
@@ -531,9 +515,7 @@ describe("listOutstandingLastMinutePromos", () => {
       fakePromotions(),
     );
 
-    // A deal expires at its trip's departure, so "after every seeded departure"
-    // is a `now` that outlives all of them. The count has to move with the
-    // rows, or the pager would promise pages of deals that no longer exist.
+    // A deal expires at its trip's departure, so this `now` outlives all of them.
     const afterEverything = new Date("2030-01-01T00:00:00.000Z");
     const none = await listOutstandingLastMinutePromos(db, shop.id, afterEverything);
     expect(none.deals).toHaveLength(0);

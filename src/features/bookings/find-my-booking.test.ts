@@ -19,11 +19,7 @@ import { sendFindMyBookingLinks } from "./find-my-booking";
 
 const failBooking = vi.hoisted(() => ({ id: null as string | null }));
 
-// Wraps `issueBookingCapability` so a single test can make one *specific*
-// booking's mint throw, to prove the per-booking isolation Finding 2 asked
-// for — everything else (including `hasLiveDeliveredReadinessLink` and
-// `revokeBookingCapabilities`, which most tests below still use directly)
-// passes through to the real module untouched.
+// Wraps `issueBookingCapability` so one test can make one booking's mint throw; the rest passes through.
 vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/booking-capabilities")>();
   return {
@@ -39,12 +35,8 @@ const { hasLiveDeliveredReadinessLink, issueBookingCapability, revokeBookingCapa
   await import("@/db/bookings/booking-capabilities");
 
 /**
- * **What "Can't find your link?" is allowed to do, and what it must not**.
- * This function is never awaited by the response its caller
- * sends — `requestFindMyBookingAction`'s identical-response guarantee lives
- * there, not here — so these tests are about the mail it actually sends: only
- * to the stored address, only for a current booking on a future departure,
- * and never twice while a link is already live.
+ * The identical-response guarantee is `requestFindMyBookingAction`'s; these pin the mail: only to
+ * the stored address, only for a current booking on a future departure, never twice while a link is live.
  */
 
 const APP_ORIGIN = "https://diveday.test";
@@ -60,10 +52,7 @@ vi.mock("@/db/messages/notifications", () => ({
   },
 }));
 
-// The per-inbox rate limit these tests would otherwise share (a real,
-// process-wide in-memory bucket keyed by email) is out of scope for most of
-// these tests — mocked to always-allow here, and overridden per-test below
-// for the two tests that are specifically about this limiter.
+// The process-wide per-inbox limiter allows everything, except where a test overrides it.
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
@@ -74,8 +63,6 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 beforeEach(() => {
@@ -144,14 +131,7 @@ describe("sendFindMyBookingLinks", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  /**
-   * Tenant isolation on an unauthenticated door. The address has a live,
-   * future booking — at another shop. Asking on this shop's page must mail
-   * nothing, mint nothing at the other shop, and not spend the inbox's budget:
-   * every one of those would be visible to the diver or to the other shop.
-   * (That the *response* is identical either way is the action's job, pinned
-   * in `src/app/s/[shopSlug]/actions.test.ts`.)
-   */
+  /** An unauthenticated door: mailing, minting or spending budget would each be visible to the other shop or the diver. */
   it("finds nothing at this shop for an address whose only booking is at another shop", async () => {
     const { db, shop } = ctx;
     const [rival] = await db
@@ -205,10 +185,7 @@ describe("sendFindMyBookingLinks", () => {
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("expected a seeded trip");
     await bookedDiver(db, shop.id, trip.id);
-    // Two hours past departure — outside the 1-hour late-arrival buffer every
-    // "has this sailed" check in this app applies (AGENTS.md). Both columns
-    // move together so the trip keeps a positive duration
-    // (`trips_ends_after_starts`).
+    // Two hours past departure, outside the one-hour buffer; both columns move for `trips_ends_after_starts`.
     const now = nowDate();
     const shiftMs = now.getTime() - 2 * 60 * 60 * 1000 - trip.startsAt.getTime();
     await db
@@ -347,10 +324,7 @@ describe("sendFindMyBookingLinks", () => {
       purpose: "readiness",
     });
     if (!issued) throw new Error("expected a capability");
-    // Revoked rather than aged out, same as readiness-link-rescue.test.ts's
-    // `bookingWithDeadLink`: identical deadness, and it leaves the trip's own
-    // departure window untouched, which advancing the clock to `expiresAt`
-    // would not (readiness capabilities can outlive a near-term departure).
+    // Revoked rather than aged out, so the clock and the departure window stay put.
     await revokeBookingCapabilities(db, { shopId: shop.id, bookingId, purpose: "readiness" });
 
     await sendFindMyBookingLinks(db, {
@@ -406,14 +380,7 @@ describe("sendFindMyBookingLinks", () => {
     expect(line?.code).toBe("booking_link_requested");
   });
 
-  /**
-   * **Finding 1**: the per-inbox limiter
-   * must be spent only once real work is pending, never merely by an email
-   * being well-formed and unthrottled by IP — a live readiness capability is
-   * the common case for a healthy booking, so spending upfront would let
-   * anyone who merely knows an address drain a diver's own recovery budget
-   * with submissions that mint nothing.
-   */
+  /** Spending upfront would let anyone who knows an address drain a diver's recovery budget. */
   it("does not spend the per-inbox rate limit when every matching booking already has a live link", async () => {
     const { db, shop } = ctx;
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
@@ -454,12 +421,6 @@ describe("sendFindMyBookingLinks", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  /**
-   * **Finding 2**: one booking's mint
-   * throwing — a lock-wait or serialization failure under concurrent
-   * requests is a real trigger, not just a hypothetical — must not silently
-   * stop every booking after it for the same address.
-   */
   it("isolates one booking's mint failure from the rest of the same address's bookings", async () => {
     const { db, shop } = ctx;
     const upcoming = await upcomingTripsWithCounts(db, shop.id);

@@ -20,21 +20,9 @@ import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **A dashboard refund on a party checkout, waiting for staff to name the
- * seat**.
- *
- * A refund made in the Stripe dashboard names an amount, never a seat. On a
- * checkout that paid for one seat the webhook writes it onto that seat; on a
- * party's checkout it counts the money on the checkout and parks the rest here
- * (`parkStripeReversal`, `src/db/money/refunds/cancellation.ts`), and no automatic refund of that
- * checkout's seats runs until it is matched (`checkoutHasUnreconciledReversal`).
- * Staff pick the seat from the Orders index; there is no
- * proportional split and no oldest-first rule.
- *
- * Each match takes what the chosen seat still holds, up to the amount left:
- * one refund that covered two seats is matched twice, and the row resolves
- * when nothing is left. Money never moves from here — Stripe already moved
- * it; this writes down whose it was.
+ * A dashboard refund names an amount, never a seat, so on a party checkout it waits here for staff
+ * to pick the seat; no automatic refund of those seats runs until it is matched. Money never moves
+ * from here: Stripe already moved it.
  */
 
 type UnattributedRefundSeat = {
@@ -60,10 +48,8 @@ export type UnattributedRefund = {
   seats: UnattributedRefundSeat[];
 };
 
-/** At most this many rows on the queue. */
 const QUEUE_LIMIT = 50;
 
-/** The queue, oldest first, for one shop. */
 export async function listUnattributedRefunds(
   db: AppDb,
   shopId: string,
@@ -175,28 +161,14 @@ export async function listUnattributedRefunds(
   }));
 }
 
-/**
- * What matching a held refund to a seat did — a code, never a sentence.
- *
- * - `attributed` — the seat now carries its share; `remainingCents` is what
- *   is still waiting for another seat (zero when the row is done).
- * - `not_found` — no held refund by that id in this shop, or it is already
- *   fully matched: a second tap never refunds a seat twice.
- * - `not_on_checkout` — the seat was not paid through that refund's checkout.
- * - `nothing_held` — the seat holds no money from that checkout any more.
- */
+/** `not_found` covers an already fully matched refund, so a second tap never refunds a seat twice. */
 export type AttributeUnattributedRefundOutcome =
   | { status: "attributed"; remainingCents: number }
   | { status: "not_found" | "not_on_checkout" | "nothing_held" };
 
 /**
- * Write a held dashboard refund onto the seat a staffer picked.
- *
- * Under the seat's lock, then the held row's (the order every writer of a
- * checkout's seats takes, `lockSeatsInOrder`), so a double tap or two staffers
- * at once spend the amount once. The seat moves exactly as a one-seat
- * dashboard refund moves it (`stripe_dashboard_refund` on the payment trail).
- * The caller authorizes: owner or manager, behind the money step-up.
+ * The seat's lock, then the held row's, so a double tap spends the amount once. The caller
+ * authorizes: owner or manager, behind the money step-up.
  */
 export async function attributeUnattributedRefund(
   db: AppDb,
@@ -239,8 +211,7 @@ export async function attributeUnattributedRefund(
       .limit(1);
     if (!covered) return { status: "not_on_checkout" };
 
-    // The seat, then the held row: re-read under both locks, because the
-    // amount and the seat's balance are what this write is made of.
+    // Re-read under both locks.
     await lockSeatsInOrder(tx, [bookingId]);
     const [intent] = await tx.select().from(paymentOperationIntents).where(heldNow).for("update");
     if (!intent || intent.amountCents === null || intent.checkoutId !== checkout.id) {
