@@ -21,7 +21,7 @@
     "//": "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
     "e2e": 16154,
     "src": 433,
-    "src/app": 31132,
+    "src/app": 30924,
     "src/components": 8481,
     "src/db": 29260,
     "src/features": 24561,
@@ -375,8 +375,8 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21338,
-    "src/app/s": 19454
+    "src/app/(token)": 21337,
+    "src/app/s": 19443
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",
