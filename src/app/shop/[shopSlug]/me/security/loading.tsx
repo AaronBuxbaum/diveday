@@ -8,8 +8,6 @@ export default function SecurityLoading() {
     <main className={staffPageClass("reading")}>
       <Pending>
         <ShopPageHeader pending eyebrow={false} titleWidth="w-56" description={false} />
-        {/* The page's own rhythm: one `space-y-10` between its sections, and
-            the header's `mb-8` above them (K-521). */}
         <div className="space-y-10">
           <SectionCard as="div" pending padding="md" className="h-48" />
           <SectionCard as="div" pending padding="md" className="h-64" />

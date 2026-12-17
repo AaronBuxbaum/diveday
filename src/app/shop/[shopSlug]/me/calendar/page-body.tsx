@@ -25,9 +25,8 @@ export async function CalendarSubscriptionsPageBody({
     personId: session.user.personId,
   });
 
-  // The whole-shop feed is a rolling export of the operation, so it is offered
-  // only to the roles that may see one. The store re-checks this on issue and
-  // on every fetch — hiding it here is convenience, not the gate.
+  // The whole-shop feed is a rolling export of the operation, so it is offered only to the roles
+  // that may see one.
   const canSeeShopWide = session.user.roles.some((role) => role === "owner" || role === "manager");
   const scopes: FeedScope[] = canSeeShopWide ? ["assignments", "shop_trips"] : ["assignments"];
 

@@ -9,8 +9,6 @@ export default function CalendarSettingsLoading() {
     <main className={staffPageClass("reading")}>
       <Pending>
         <ShopPageHeader pending titleWidth="w-56" description={false} />
-        {/* Two feed panels are a list of like cards, not a run of sections, so
-            they keep the page's own `gap-4` rather than the section rhythm. */}
         <div className="mt-8 grid gap-4">
           <SectionCard as="div" pending padding="none" className="h-48" />
           <SectionCard as="div" pending padding="none" className="h-32" />

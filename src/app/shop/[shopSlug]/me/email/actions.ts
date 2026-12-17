@@ -12,11 +12,7 @@ type Choice = (
   input: { shopId: string; personId: string; wanted: boolean },
 ) => Promise<unknown>;
 
-/**
- * A staffer's own on-or-off answer to one email. Whose answer it is comes from
- * the session, never the call; anything but a real boolean is refused before it
- * reaches the row, since a server action's arguments arrive off the wire.
- */
+/** A staffer's own on-or-off answer to one email. */
 function choice(save: Choice) {
   return {
     gate: "staff" as const,

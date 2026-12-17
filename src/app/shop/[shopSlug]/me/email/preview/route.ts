@@ -29,9 +29,8 @@ export async function GET(
   const { db, shop, session } = await requireShopSurface(shopSlug);
   if (!(await isLiveShopStaff(db, shop.id, session))) return new Response(null, { status: 404 });
 
-  // Every link in the email is built from the configured origin, never the
-  // request's: a Host-header origin is how a link gets pointed at someone
-  // else's server. A deploy without a valid one has no preview to give.
+  // Every link in the email is built from the configured origin, never the request's: a Host-header
+  // origin is how a link gets pointed at someone else's server.
   const origin = publicAppUrl();
   if (!origin) return new Response(null, { status: 503 });
   const preview = await previewWeeklyDigest(db, {

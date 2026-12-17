@@ -35,12 +35,8 @@ function ActionButton({
 }
 
 /**
- * One subscribable scope: its current state, the buttons that change it, and —
- * only in the response that minted it — the link itself.
- *
- * Words come from `useStaffTranslations("calendar")`; the page mounts a
- * `StaffIntlProvider` carrying it and the shared `words` bundle. A literal here would be both
- * untranslatable and a `pnpm check:copy` failure.
+ * One subscribable scope: its current state, the buttons that change it, and — only in the response
+ * that minted it — the link itself.
  */
 export function CalendarFeedPanel({
   view,
@@ -49,20 +45,12 @@ export function CalendarFeedPanel({
 }: {
   view: FeedScopeView;
   subscribed: boolean;
-  /**
-   * Two panels share this screen. Until the
-   * person holds a stored feed, both creates are one secondary weight: two
-   * equal choices, neither the page's one primary nor one a stray link. Once
-   * a feed exists, the personal feed's create is the button and the
-   * shop-wide one a text link.
-   */
+  /** Two panels share this screen. */
   createVariant?: "primary" | "secondary" | "link";
 }) {
   const t = useStaffTranslations("calendar");
   const w = useStaffTranslations("words");
-  // One state for both buttons. Two `useActionState` hooks could not say which
-  // of them ran last, so a revoke followed by a create rendered the revoked
-  // state over a live subscription.
+  // One state for both buttons.
   const [state, formAction] = useActionState<FeedIssueState, FormData>(
     calendarFeedAction,
     IDLE_FEED_ISSUE_STATE,
@@ -121,9 +109,6 @@ export function CalendarFeedPanel({
           ) : null}
         </div>
       </div>
-      {/* Suppressed while the freshly-minted link is on screen: `view` was
-          rendered before the action ran, so it would read "not subscribed yet"
-          directly above the subscription it just created. */}
       {live && !issued ? (
         <div className="mt-3 text-sm text-muted">
           <p>{view.subscribedLabel}</p>
