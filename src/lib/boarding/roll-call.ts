@@ -128,7 +128,7 @@ export function standingResultMeansSailed(
 
 /**
  * After a dive, `not_boarded` means did not come back — the missing-diver alarm; at departure it means
- * never left. today-reader.test.ts asserts this against `isAccountedForAfterDive`.
+ * never left.
  */
 export function isNotBackAboard(
   checkpoint: RollCallCheckpoint,

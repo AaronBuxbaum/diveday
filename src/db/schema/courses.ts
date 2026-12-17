@@ -108,7 +108,7 @@ export const courses = pgTable(
     isIntroCourse: boolean("is_intro_course").notNull().default(false),
     /**
      * Whether a diver may ask for nitrox on this course; `nitroxAvailableOn` composes it with the
-     * shop's own fill offer. False for tasters and courses open to uncertified divers, who hold no card.
+     * shop's own fill offer.
      */
     nitroxCompatible: boolean("nitrox_compatible").notNull().default(true),
     /**
