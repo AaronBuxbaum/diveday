@@ -33,10 +33,7 @@ export const metadata: Metadata = {
     title: "DiveDay status",
     description: "Whether DiveDay is running right now.",
   },
-  // Not indexed. Someone searching for DiveDay should land on the product, not
-  // on a page whose whole content is a state that was true when the crawler
-  // read it; a cached "Everything is running" in a result snippet is the one
-  // way this page could tell a shop something false.
+  // Not indexed.
   robots: { index: false, follow: true },
 };
 
@@ -81,19 +78,13 @@ export default async function StatusPage() {
 
 /** Runs the checks, then hands codes and finished strings to the view. */
 async function StatusBody() {
-  // The same line `/api/health` opens with, for the same reason. Under
-  // `cacheComponents` a value that changes between renders — the clock, a live
-  // query — is refused unless a dynamic access has already opted the render out
-  // of the static shell, and neither `nowDate()` nor a direct Drizzle query is
-  // something Next tracks. Without it the page's whole point evaporates: the
-  // build's answer, frozen, served forever as though it were current.
+  // The same line `/api/health` opens with, for the same reason.
   await connection();
 
   const [locale, database] = await Promise.all([requestLocale(), checkDatabase()]);
 
   const components: PlatformComponent[] = [
-    // Not a check: there is a page, so the app is serving. Anything cleverer
-    // here would be the app grading its own homework.
+    // Not a check: there is a page, so the app is serving.
     { id: "serving", state: "up" },
     { id: "database", state: database },
   ];
@@ -103,11 +94,8 @@ async function StatusBody() {
       locale={locale}
       status={overallPlatformStatus(components)}
       components={components}
-      // UTC, named on the page: the reader is anonymous, so there is no shop
-      // timezone to render in, and an unlabelled time on an incident page is
-      // the one that gets misread by hours. `nowDate()` rather than
-      // `new Date()` keeps the e2e fleet's frozen clock in charge of the
-      // pixels.
+      // UTC, named on the page: the reader is anonymous, so there is no shop timezone to render in,
+      // and an unlabelled time on an incident page is the one that gets misread by hours.
       checkedAt={formatDateTimeTz(nowDate(), locale, "UTC")}
       supportEmail={SUPPORT_EMAIL}
     />

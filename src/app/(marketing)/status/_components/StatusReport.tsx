@@ -33,28 +33,12 @@ const TONE_CLASS: Record<PlatformStatus, string> = {
   down: "text-danger",
 };
 
-/*
- * The component list, spelled once for the report and its fallback (K-402,
- * K-403). The card is a shell (`padding="none"`) and the list carries the
- * card's side padding, so the divider is inset to the words; each row pads
- * itself `py-3.5` on both sides, a 52px row with its words in the middle. It
- * was `py-3 first:pt-0 last:pb-0` inside the card's `p-4 sm:p-5`, so each end
- * row's outer half was the card's padding and its inner half the row's, and
- * "The app" sat 4px low in its band while "The database" sat 4px high in its.
- * Not `LedgerRow`: its own `border-t … last:border-b` would double the card's
- * top and bottom hairlines.
- */
+/* The component list, spelled once for the report and its fallback. */
 const LIST_CLASS = "divide-y divide-border px-4 sm:px-5";
 const ROW_CLASS = "flex items-center justify-between gap-4 py-3.5";
 const LIST_CARD = { padding: "none", className: "mt-10" } as const;
 
-/**
- * What the status page says, with every check already made.
- *
- * A pure view: the page runs the checks and hands down codes plus one finished
- * timestamp string. That split is what lets the words be read without a
- * database and the checks be tested without a renderer.
- */
+/** What the status page says, with every check already made. */
 export function StatusReport({
   locale,
   status,
@@ -115,19 +99,7 @@ export function StatusReport({
   );
 }
 
-/**
- * The shape the page holds while the checks run, and what `loading.tsx` paints.
- *
- * Bars, never a provisional verdict: a fallback that guessed "Everything is
- * running" would be the one frame of this page that could be wrong, and it is
- * the frame a shop would screenshot.
- *
- * The report's own card, list and rows, and every bar a line box — `h-lh` in
- * the type of the words it stands for — so nothing moves when the verdict
- * lands. The bars used to be 16px for 20px lines, which put the card 8px high,
- * `h-5` rows `gap-7` apart in a padded card, and one 16px bar for a contact
- * line of two lines, three on a phone (K-403).
- */
+/** The shape the page holds while the checks run, and what `loading.tsx` paints. */
 export function StatusReportFallback() {
   const bar = "rounded bg-surface-sunken";
   return (
