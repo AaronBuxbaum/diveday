@@ -8,37 +8,20 @@ import { recordLostItem } from "@/features/day/lost-items/store";
 import { can, isStaff, type Role } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
-import { seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { refundBookingOnCancellation } = await import("@/db/money/refunds");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { loadActiveStaffRoles, loadActiveStaffRolesByPerson } = await import("@/db/accounts/authz");
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { getDb } from "@/db/client";
+import { refundBookingOnCancellation } from "@/db/money/refunds";
+import { signInAsPerson } from "@/test/harness";
 
 const MODULES = {
   seating: await import("./roster-seating-actions"),
@@ -439,15 +422,6 @@ async function seededStaff(): Promise<Staffer[]> {
 
 const SIGNED_OUT = "/sign-in?session=ended";
 
-function signIn(staffer: Staffer) {
-  const { shop } = ctx;
-  vi.mocked(requireStaffSession).mockImplementation(async () => {
-    const live = await loadActiveStaffRolesByPerson(await getDb(), staffer.personId);
-    if (!live || !isStaff(live)) throw new Error(`REDIRECT:${SIGNED_OUT}`);
-    return staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staffer.personId });
-  });
-}
-
 class RolledBack extends Error {}
 
 async function outcomeAs(staffer: Staffer, run: () => Promise<unknown>): Promise<string> {
@@ -455,7 +429,7 @@ async function outcomeAs(staffer: Staffer, run: () => Promise<unknown>): Promise
   await ctx.db
     .transaction(async (tx) => {
       vi.mocked(getDb).mockResolvedValue(tx as unknown as Awaited<ReturnType<typeof getDb>>);
-      signIn(staffer);
+      await signInAsPerson(staffer.personId, { db: tx, claims: { roles: ["captain"] } });
       try {
         outcome = `answered ${JSON.stringify((await run()) ?? null)}`;
       } catch (error) {

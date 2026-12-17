@@ -12,8 +12,6 @@ import {
   tripRequirements,
   tripsWithDeleted,
 } from "@/db/schema";
-import { passesGate } from "@/features/accounts/person-gate";
-import { shopClock } from "@/features/day/shop-clock";
 import { declarationOf } from "@/features/platform/server-action";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calledOffColumns } from "@/test/called-off";
@@ -23,9 +21,7 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
-import type { SeededContext } from "./actions.authz.test-support";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -45,20 +41,6 @@ const ctx = fileScopedShopContext();
  * this layer, so the assertions look at the rows afterwards, not just the notice.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
@@ -66,16 +48,13 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/money/refunds");
-const { removeBookingAction, setParticipantTypeAction } = await import("./roster-seating-actions");
-const { reinstateTripAction } = await import("./details-actions");
-const { saveRequirementsAction } = await import("./terms-actions");
-const { certifyDiverFromRosterAction } = await import("./course-actions");
-const { certBlockGate, medicalRefusalGate, refundGate, tripConfigGate } = await import(
-  "./trip-config"
-);
+import { refundBookingOnCancellation } from "@/db/money/refunds";
+import { signInAsPerson } from "@/test/harness";
+import { certifyDiverFromRosterAction } from "./course-actions";
+import { reinstateTripAction } from "./details-actions";
+import { removeBookingAction, setParticipantTypeAction } from "./roster-seating-actions";
+import { saveRequirementsAction } from "./terms-actions";
+import { certBlockGate, medicalRefusalGate, refundGate, tripConfigGate } from "./trip-config";
 
 async function requirementsOf(db: AppDb, tripId: string) {
   const [row] = await db.select().from(tripRequirements).where(eq(tripRequirements.tripId, tripId));
@@ -109,8 +88,6 @@ async function paidBookingId(db: AppDb, shopId: string, tripId: string): Promise
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  activeSurface = { db, shop };
   return {
     db,
     shop,
@@ -119,27 +96,6 @@ async function context() {
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
 }
-let activeSurface: Pick<SeededContext, "db" | "shop"> | null = null;
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  if (!activeSurface) throw new Error("test surface is not initialized");
-  const surface = activeSurface;
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await passesGate(surface.db, shop.id, personId, options.allow))) {
-      throw new Error(
-        `REDIRECT:${noticeUrl(
-          shopPath(shop.slug, ...(options.refusal.landing ?? [])),
-          options.refusal.notice,
-        )}`,
-      );
-    }
-    const { db, shop: row } = surface;
-    return { session, db, shop: row, clock: shopClock(row) };
-  });
-}
-
 function requirementsForm(
   minimumCertificationLevel: string,
   toggles: { requiresWaiver?: boolean; requiresPayment?: boolean } = { requiresWaiver: true },
@@ -168,7 +124,7 @@ describe("setting what a trip admits", () => {
   it("refuses a captain clearing the certification the trip demands", async () => {
     const { db, shop, tripId, captain } = await context();
     const before = await requirementsOf(db, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     // An empty select posts as `""`, which the action reads as "no C-card
     // required" — the cheapest possible forged post, and a safety gate.
     const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("")));
@@ -185,7 +141,7 @@ describe("setting what a trip admits", () => {
     // out is all it takes to ask for a trip that needs no signed release.
     const { db, shop, tripId, captain } = await context();
     const before = await requirementsOf(db, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = new FormData();
     formData.set("minimumCertificationLevel", before.minimumCertificationLevel ?? "");
 
@@ -197,7 +153,7 @@ describe("setting what a trip admits", () => {
 
   it("lets an owner set the certification the trip demands", async () => {
     const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("")));
 
@@ -214,7 +170,7 @@ describe("setting what a trip admits", () => {
    */
   it("tells an owner how many booked divers a tightened requirement just blocked", async () => {
     const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("rescue")));
 
@@ -232,8 +188,8 @@ describe("setting what a trip admits", () => {
    * toggles.
    */
   it("counts the divers a payment gate just blocked, not only certification ones", async () => {
-    const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    const { db, tripId, owner } = await context();
+    await signInAsPerson(owner);
 
     // Demand nothing about certification, so any count here is payment's.
     const to = await redirectedTo(() =>
@@ -246,8 +202,8 @@ describe("setting what a trip admits", () => {
   });
 
   it("counts the divers a waiver gate just blocked", async () => {
-    const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    const { db, tripId, owner } = await context();
+    await signInAsPerson(owner);
     // Clear the seeded gate first, so the roster starts unblocked and the
     // count below is what *this* save did rather than what was already true.
     await saveRequirementsAction(tripId, requirementsForm("", { requiresWaiver: false })).catch(
@@ -269,7 +225,7 @@ describe("setting what a trip admits", () => {
    */
   it("refuses a payment gate on a departure with no price, and stores nothing", async () => {
     const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await clearPrice(db, tripId);
     const before = await requirementsOf(db, tripId);
 
@@ -285,8 +241,8 @@ describe("setting what a trip admits", () => {
   });
 
   it("still saves the other gates on an unpriced departure", async () => {
-    const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    const { db, tripId, owner } = await context();
+    await signInAsPerson(owner);
     await clearPrice(db, tripId);
 
     // The rule is about the *combination*.
@@ -300,7 +256,7 @@ describe("setting what a trip admits", () => {
   /** The difference, not the total. */
   it("reports nobody when a save leaves every diver exactly as blocked as they were", async () => {
     const { shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await saveRequirementsAction(
       tripId,
       requirementsForm("rescue", { requiresWaiver: true }),
@@ -342,7 +298,7 @@ describe("certifying from an intro session's roster", () => {
       .select({ id: cards.id })
       .from(cards)
       .where(and(eq(cards.kind, "level"), eq(cards.personId, seat.personId)));
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("bookingId", seat.bookingId);
     formData.set("personId", seat.personId);
@@ -366,7 +322,7 @@ describe("putting a canceled trip back on the board", () => {
       .update(tripsWithDeleted)
       .set(calledOffColumns())
       .where(eq(tripsWithDeleted.id, tripId));
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
 
@@ -380,7 +336,7 @@ describe("putting a canceled trip back on the board", () => {
 
   it("lands a captain back on the departure with the gate's notice", async () => {
     const { shop, tripId, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
 
@@ -393,7 +349,7 @@ describe("putting a canceled trip back on the board", () => {
       .update(tripsWithDeleted)
       .set(calledOffColumns())
       .where(eq(tripsWithDeleted.id, tripId));
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
 
@@ -410,7 +366,7 @@ describe("removing a paid diver from the manifest", () => {
   it("lets a captain free the seat but never issues the refund — that goes to an owner", async () => {
     const { db, shop, tripId, captain } = await context();
     const bookingId = await paidBookingId(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = new FormData();
     formData.set("bookingId", bookingId);
 
@@ -429,7 +385,7 @@ describe("removing a paid diver from the manifest", () => {
     const { db, shop, tripId, owner } = await context();
     const bookingId = await paidBookingId(db, shop.id, tripId);
     vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("bookingId", bookingId);
 
@@ -656,7 +612,7 @@ describe("changing a seat into diving past a missing card", () => {
   it('refuses a captain\'s "Change anyway" before anything is written', async () => {
     const { db, shop, tripId, captain } = await context();
     const bookingId = await snorkelerSeat(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => setParticipantTypeAction(tripId, overrideForm(bookingId)));
 
@@ -667,7 +623,7 @@ describe("changing a seat into diving past a missing card", () => {
   it("lets an owner make the call", async () => {
     const { db, shop, tripId, owner } = await context();
     const bookingId = await snorkelerSeat(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => setParticipantTypeAction(tripId, overrideForm(bookingId)));
 
@@ -675,8 +631,8 @@ describe("changing a seat into diving past a missing card", () => {
   });
 
   it("refuses a trip id that is not a uuid", async () => {
-    const { shop, captain } = await context();
-    signIn(shop, captain);
+    const { captain } = await context();
+    await signInAsPerson(captain);
     const form = new FormData();
     form.set("bookingId", "00000000-0000-4000-8000-000000000000");
     form.set("participantType", "rider");
