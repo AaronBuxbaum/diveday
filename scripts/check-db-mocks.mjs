@@ -4,16 +4,26 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The reader over-counts on purpose: a mention in a comment counts too.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness fakes: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
 const CLIENT_GUARD = "db-client-mocks";
+const HARNESS_GUARD = "harness-module-mocks";
 export const DB_ROOT = "src/db";
 const SRC_ROOT = "src";
 const HARNESS = "src/test/harness.ts";
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
+const HARNESS_FIX =
+  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them (docs/engineering/testing.md, "The test harness").';
+const HARNESS_MODULES = [
+  "next/navigation",
+  "next/cache",
+  "next/headers",
+  "features/accounts/session",
+  "db/accounts/auth",
+];
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const MOCK = /\bvi\.(?:mock|doMock)\(\s*(?:import\(\s*)?["'`]([^"'`]+)["'`]/g;
@@ -53,24 +63,40 @@ export function clientMockCount(source, file = `${SRC_ROOT}/test.test.ts`) {
   return count;
 }
 
-export function compareClientMocks(counts, allowed) {
+export function harnessModuleMockCount(source, file = `${SRC_ROOT}/test.test.ts`) {
+  let count = 0;
+  for (const [, specifier] of source.matchAll(MOCK)) {
+    const target = clientTarget(specifier, file);
+    if (HARNESS_MODULES.some((module) => target === module || target.endsWith(`/${module}`)))
+      count += 1;
+  }
+  return count;
+}
+
+function compareMockCounts(counts, allowed, what, fix) {
   const problems = [];
   for (const [file, count] of Object.entries(counts)) {
     const was = allowed[file] ?? 0;
     if (count > was)
-      problems.push(
-        `${file}: ${count} hand-written mocks of @/db/client, ${was} allowed. ${CLIENT_FIX}`,
-      );
+      problems.push(`${file}: ${count} hand-written mocks of ${what}, ${was} allowed. ${fix}`);
   }
   for (const [file, was] of Object.entries(allowed)) {
     if (file.startsWith("//")) continue;
     if ((counts[file] ?? 0) < was) {
       problems.push(
-        `${file}: down to ${counts[file] ?? 0} mocks of @/db/client from ${was} — bank it in this change (\`node scripts/check-db-mocks.mjs --write\`).`,
+        `${file}: down to ${counts[file] ?? 0} mocks of ${what} from ${was} — bank it in this change (\`node scripts/check-db-mocks.mjs --write\`).`,
       );
     }
   }
   return problems;
+}
+
+export function compareClientMocks(counts, allowed) {
+  return compareMockCounts(counts, allowed, "@/db/client", CLIENT_FIX);
+}
+
+export function compareHarnessModuleMocks(counts, allowed) {
+  return compareMockCounts(counts, allowed, "a module the harness fakes", HARNESS_FIX);
 }
 
 export function compareDbMocks(total, allowed) {
@@ -92,8 +118,9 @@ async function testFilesUnder(root) {
   );
 }
 
-async function countClientMocks() {
-  const counts = {};
+async function countSourceMocks() {
+  const client = {};
+  const harness = {};
   const files = await filesUnder(
     SRC_ROOT,
     (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
@@ -101,10 +128,13 @@ async function countClientMocks() {
   );
   for (const file of files) {
     const posix = file.split(path.sep).join("/");
-    const count = clientMockCount(await readFile(path.join(ROOT, file), "utf8"), posix);
-    if (count > 0) counts[posix] = count;
+    const source = await readFile(path.join(ROOT, file), "utf8");
+    const clientCount = clientMockCount(source, posix);
+    if (clientCount > 0) client[posix] = clientCount;
+    const harnessCount = harnessModuleMockCount(source, posix);
+    if (harnessCount > 0) harness[posix] = harnessCount;
   }
-  return counts;
+  return { client, harness };
 }
 
 async function countMocks() {
@@ -120,9 +150,10 @@ async function countMocks() {
 
 async function main() {
   const total = await countMocks();
-  const clientCounts = await countClientMocks();
+  const { client: clientCounts, harness: harnessCounts } = await countSourceMocks();
   const { counts: baseline, exists } = await readCounts(ROOT, GUARD);
   const client = await readCounts(ROOT, CLIENT_GUARD);
+  const harness = await readCounts(ROOT, HARNESS_GUARD);
   const { write, absorb } = ratchetFlags();
   if (write || absorb !== null) {
     const clientExit = await bankCounts({
@@ -138,6 +169,19 @@ async function main() {
       summary: (files, sum) => `${sum} mocks of @/db/client in ${files} files`,
     });
     if (clientExit !== 0) process.exit(clientExit);
+    const harnessExit = await bankCounts({
+      root: ROOT,
+      guard: HARNESS_GUARD,
+      script: "check-db-mocks",
+      counts: harnessCounts,
+      allowed: harness.counts,
+      exists: harness.exists,
+      note: "Hand-written mocks of next/navigation, next/cache, next/headers, @/features/accounts/session and @/db/accounts/auth per file under src (tests and their helpers); the harness owns those fakes. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
+      refusal: HARNESS_FIX,
+      absorb,
+      summary: (files, sum) => `${sum} mocks of harness modules in ${files} files`,
+    });
+    if (harnessExit !== 0) process.exit(harnessExit);
     process.exit(
       await bankCounts({
         root: ROOT,
@@ -155,13 +199,14 @@ async function main() {
   const problems = [
     ...compareDbMocks(total, baseline[DB_ROOT] ?? 0),
     ...compareClientMocks(clientCounts, client.counts),
+    ...compareHarnessModuleMocks(harnessCounts, harness.counts),
   ];
   if (problems.length > 0) {
     console.error(`db-mocks:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
   console.log(
-    `db-mocks: ${total} mocks of @/db under ${DB_ROOT}, ${Object.keys(clientCounts).length} files still mock @/db/client, none new`,
+    `db-mocks: ${total} mocks of @/db under ${DB_ROOT}, ${Object.keys(clientCounts).length} files still mock @/db/client, ${Object.keys(harnessCounts).length} still mock a harness module, none new`,
   );
 }
 

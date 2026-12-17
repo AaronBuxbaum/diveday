@@ -121,7 +121,9 @@ await signInAs("captain");
 ```
 
 A hand-written `vi.mock("@/db/client", …)` is refused outside the files still listed under
-`db-client-mocks` in `scripts/ratchets.json` ([db-mocks](../agents/repo-checks/db-mocks.md)).
+`db-client-mocks` in `scripts/ratchets.json`, and a hand-written mock of `next/navigation`,
+`next/cache`, `next/headers`, `@/features/accounts/session` or `@/db/accounts/auth` outside the files
+listed under `harness-module-mocks` ([db-mocks](../agents/repo-checks/db-mocks.md)).
 
 ## Property tests
 
