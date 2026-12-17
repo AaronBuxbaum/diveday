@@ -1,16 +1,7 @@
 /**
- * The one definition of what a shop can rent. Both rental-fit forms (diver and
- * staff), the shop settings catalog, and the persistence actions read this list
- * so the checkbox set, the stored columns, and the shop's offer never drift
- * apart. "boots" is deliberately absent: it is not selected on its own but rides
- * along with a wetsuit in the prep list (src/lib/trips/dive-prep.ts).
- *
- * Nitrox fills are a separate concept, kept out of this list: most shops don't
- * fill Nitrox at all, and unlike the items above a fill has no size or
- * `rental_fit_profiles` column — it's a per-booking request, gated by a
- * verified card (src/db/gear/nitrox.ts). It still lives in the same stored catalog
- * (`shops.rental_items`) so shop settings has one "what we offer" list; see
- * {@link NITROX_CATALOG_ITEM} and {@link shopOffersNitrox}.
+ * The one definition of what a shop can rent, read by both fit forms, settings and the actions. "boots"
+ * rides with a wetsuit (src/lib/trips/dive-prep.ts). Nitrox is a per-booking fill gated by a verified card
+ * but stored in the same catalog ({@link NITROX_CATALOG_ITEM}, {@link shopOffersNitrox}).
  */
 
 import { type ParticipantType, rentsGear, rentsKind } from "@/lib/bookings/participant-types";
@@ -30,11 +21,7 @@ export type RentableItemKind =
   | "torch"
   | "smb";
 
-/**
- * The gear a diver's last trip with the shop carried, to start their next
- * booking's gear step from. Read by
- * `lastGearFor` (`src/features/bookings/booking-handoff/store.ts`).
- */
+/** The gear a diver's last trip carried, to seed their next booking (`lastGearFor`). */
 export type LastGear = { nitrox: boolean; rentedKinds: RentableItemKind[] };
 
 /** Every checkout pick has an explicit flag, including independent mask and fins. */
@@ -84,30 +71,14 @@ export type RentableItem = {
   /** The HTML checkbox `name` the capture forms and actions agree on. */
   name: string;
   /**
-   * Whether a diver with no fit on file is *assumed* to want this. Core gear a
-   * shop stocks for everyone defaults on, as does the dive computer (safety kit
-   * most divers want); only the GoPro defaults off, so nobody is packed a GoPro
-   * they never asked for.
-   *
-   * This is a packing assumption, never a purchase. It seeds the post-booking
-   * rental-fit form, the staff fit editor, and a new shop's catalog
-   * ({@link DEFAULT_SHOP_RENTAL_ITEMS}) — all places where a tick only states a
-   * plan. The booking form's gear picker deliberately ignores it and starts
-   * empty, because there the same tick is a paid line item on the diver's card
-   * (docs ADR 20260801-checkout-upsells-rental-gear).
+   * Whether a diver with no fit is assumed to want this (GoPro off): a packing assumption seeding fit
+   * forms and new catalogs. The booking picker ignores it, since there a tick is a paid line
+   * (ADR 20260801-checkout-upsells-rental-gear).
    */
   defaultRented: boolean;
 };
 
-/**
- * `kind` is the only code a caller needs — this file returns codes, never
- * rendered words. A staff surface resolves a word through
- * `src/i18n/rental-labels.ts`'s `rentableItemLabel` (staff bundle); the diver
- * rental-fit form (`RentalFitForm.tsx`, the only diver-facing caller of this
- * list) resolves its own words against diver.json, since a shared label here
- * would tie one bundle to the other (see the domain-strings-common notes on a
- * function rendered on both a staff and a diver page).
- */
+/** `kind` is the only code callers need: staff words via `rentableItemLabel`, the diver form via diver.json. */
 export const RENTABLE_ITEMS: readonly RentableItem[] = [
   { kind: "bcd", field: "rentsBcd", name: "bcd", defaultRented: true },
   {
@@ -142,24 +113,9 @@ export const RENTABLE_ITEMS: readonly RentableItem[] = [
     defaultRented: true,
   },
   { kind: "gopro", field: "rentsGopro", name: "gopro", defaultRented: false },
-  // **The kit a particular dive calls for**, rather than the kit everybody
-  // takes, such as a drysuit. Every one defaults off, so a shop that leaves them alone
-  // is where it was and no diver is ever packed one they did not ask for.
-  //
-  // The drysuit is the one add-on that carries a size, on a drysuit
-  // scale rather than the wetsuit's: a letter for girth and a trailing `T`
-  // for the tall cut, which is how a rental wall is stocked.
-  //
-  // A dive light and an SMB carry none and want none — both are one size off
-  // the shelf.
-  //
-  // **A hood and gloves are two kinds, each with a size** (H-20261007-hood-glove-sizes).
-  // Hoods and gloves both rack by
-  // size and thickness (S–XL, 3/5/7 mm); a hood two sizes big flushes on every descent, and
-  // gloves a size small cannot be pulled onto a wet hand at the dock. A
-  // warm-water diver takes gloves and no hood, a quarry diver takes both in
-  // different thicknesses, so one checkbox could say neither. Each size is
-  // free text, like the drysuit's, and reaches the packing list verbatim.
+  // Kit a particular dive calls for, all default off. The drysuit's size is a drysuit scale (girth
+  // letter, trailing `T` for tall). Lights and SMBs are one size. Hood and gloves are separate sized
+  // kinds (H-20261007-hood-glove-sizes), free text reaching the packing list verbatim.
   { kind: "drysuit", field: "rentsDrysuit", name: "drysuit", defaultRented: false },
   { kind: "hood", field: "rentsHood", name: "hood", defaultRented: false },
   { kind: "gloves", field: "rentsGloves", name: "gloves", defaultRented: false },
@@ -167,12 +123,7 @@ export const RENTABLE_ITEMS: readonly RentableItem[] = [
   { kind: "smb", field: "rentsSmb", name: "smb", defaultRented: false },
 ] as const;
 
-/**
- * The catalog entry for nitrox fills — shaped like {@link RentableItem} minus
- * `field`, since a fill has no `rental_fit_profiles` column to toggle. Most
- * shops don't fill Nitrox, so this defaults off, unlike every core gear
- * item above.
- */
+/** The nitrox fill's catalog entry: no fit column, default off. */
 const NITROX_CATALOG_ITEM = {
   kind: "nitrox",
   name: "nitrox",
@@ -206,13 +157,8 @@ export function toRentableKinds(values: readonly string[]): ShopCatalogKind[] {
 export function offeredRentableItems(
   rentalItems: readonly string[],
   /**
-   * The rental kinds the departure's course includes in its fee
-   * (`courses.included_rental_kinds`). Empty, or left out, offers
-   * the whole catalog. Otherwise a student is asked about everything the shop
-   * rents, the kinds the fee includes with no price and the rest at the shop's
-   * price (a cold-water student still needs a hood and gloves sized), except
-   * the mask and fins the fee leaves out: those are personal gear, and
-   * `packingConfidence` lists them under "Bring".
+   * Kinds the course fee includes (`courses.included_rental_kinds`); empty offers the whole catalog.
+   * Otherwise everything is asked, included kinds unpriced, except personal mask and fins.
    */
   courseIncluded: readonly RentableItemKind[] = [],
 ): RentableItem[] {
@@ -232,15 +178,9 @@ const PERSONAL_RENTAL_KINDS: ReadonlySet<RentableItemKind> = new Set(["mask", "f
 export type CourseIncludedGear = { includedRentalKinds: readonly RentableItemKind[] };
 
 /**
- * **What the booking form may put on the card for gear**:
- * the shop's rental catalog on an ordinary departure, and nothing on a session
- * of a course whose fee includes any gear. There the included kinds are the
- * fee's, and their sizes and the rest (the suit, the scuba unit when the fee
- * leaves it out) are asked after booking, on `/ready` (`RentalFitForm`), where
- * a price is an estimate settled at the shop. `BookingGearFields` renders from
- * this list and `bookSpot` parses and charges from it, so a hand-built post
- * cannot buy what the form never offered. Nitrox is a fill, not a rental, and
- * is gated apart (`nitroxAvailableOn`).
+ * What the booking form may charge for gear: the catalog on a departure, nothing on a course whose fee
+ * includes gear (sizes asked on `/ready`). `bookSpot` parses from this so a forged post buys nothing
+ * unoffered. Nitrox is gated apart (`nitroxAvailableOn`).
  */
 export function checkoutRentableItems(
   rentalItems: readonly string[],
@@ -249,11 +189,7 @@ export function checkoutRentableItems(
   return (course?.includedRentalKinds.length ?? 0) > 0 ? [] : offeredRentableItems(rentalItems);
 }
 
-/**
- * Posted or stored values narrowed to rental kinds, in catalog order, each
- * once. Nitrox is a fill, never part of a course fee, so it is dropped with
- * anything else unknown.
- */
+/** Posted or stored values narrowed to rental kinds, catalog order, deduplicated; nitrox and unknowns dropped. */
 export function toIncludedRentalKinds(values: readonly unknown[]): RentableItemKind[] {
   const given = new Set(values);
   return RENTABLE_ITEMS.filter((item) => given.has(item.kind)).map((item) => item.kind);
@@ -269,50 +205,22 @@ export function chargedRentalKinds(
 }
 
 /**
- * Which `rental_fit_profiles` boolean columns a shop's current catalog has
- * anything to say about — the offered items' fields, so a writer can tell a box
- * the diver unticked from a question no form ever put to them.
- *
- * An unchecked HTML checkbox posts nothing at all, so the post alone cannot
- * separate the two, and a writer that checked `"drysuit" in formData` would
- * read every genuinely unticked box as "never asked" and make a flag
- * impossible to turn off. The shop's catalog is what can separate them, because
- * it is what decided which checkboxes rendered in the first place
- * ({@link offeredRentableItems}, read by all four fit surfaces).
- *
- * "This diver rents nothing" is the same list with every answer `false`
- * ({@link NOTHING_RENTED}).
+ * The fit columns the catalog asked about, so a writer can tell an unticked box (which posts nothing)
+ * from a question never asked ({@link offeredRentableItems}). See {@link NOTHING_RENTED}.
  */
 export function offeredRentalFitFields(rentalItems: readonly string[]): Set<RentalFitField> {
   return new Set(offeredRentableItems(rentalItems).map((item) => item.field));
 }
 
-/**
- * "This diver rents nothing" — every `rents_*` flag off, from the one list that
- * defines them.
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "NOTHING_RENTED".
- */
+/** Every `rents_*` flag off. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "NOTHING_RENTED". */
 export const NOTHING_RENTED = Object.fromEntries(
   RENTABLE_ITEMS.map((item) => [item.field, false]),
 ) as Record<RentalFitField, boolean>;
 
 /**
- * **What the diver wears, and whether it is ours** — one answer for the three
- * suit columns (H-20260916-rental-fit-describe-shop).
- *
- * A diver dives one suit. The fit used to ask two independent questions, rent
- * a wetsuit? rent a drysuit?, and could hold both; the drysuit then won
- * silently, and a diver in their own drysuit could not say so at all. Every
- * full fit form now asks this as one choice, so the four combinations that are
- * real are the only ones a form can post:
- *
- * - `own_wetsuit` — their own wetsuit, or none: nothing to pack, and their
- *   stated weighting is a number to pack to.
- * - `rents_wetsuit` — one of ours, with boots beside it.
- * - `own_drysuit` — their own drysuit: nothing to pack, and the weighting is
- *   settled in the water.
- * - `rents_drysuit` — one of ours, boots on.
+ * What the diver wears and whether it is ours, one choice over the three suit columns
+ * (H-20260916-rental-fit-describe-shop): `own_wetsuit` (weighting packs to a number), `rents_wetsuit`
+ * (with boots), `own_drysuit` (weighting settled in the water), `rents_drysuit`.
  */
 export const SUIT_CHOICES = [
   "own_wetsuit",
@@ -326,23 +234,13 @@ export type SuitChoice = (typeof SUIT_CHOICES)[number];
 export const SUIT_KINDS: ReadonlySet<RentableItemKind> = new Set(["wetsuit", "drysuit"]);
 
 /**
- * **The scuba unit**: BCD, regulator, tank and weights (the tank is never a
- * rental line). It is what a course fee includes when a shop ticks "gear
- * included" and leaves the preset alone, and what a student on
- * any course is asked about whoever pays for it. Not personal gear: mask,
- * fins, snorkel and boots are the student's to bring unless the fee includes
- * them, which most shops require of a student anyway, and not the suit or a
- * nitrox fill, which keep the shop's price unless the fee includes the suit
- * (dive-domain review of layer r5-3, FIX 7).
+ * The scuba unit: BCD, regulator, tank, weights (the tank is never a rental line). What "gear included"
+ * means by default; mask, fins, snorkel and boots are personal, the suit and nitrox priced unless included.
  */
 export const SCUBA_UNIT_PRESET: readonly RentableItemKind[] = ["bcd", "regulator", "weights"];
 export const SCUBA_UNIT_KINDS: ReadonlySet<RentableItemKind> = new Set(SCUBA_UNIT_PRESET);
 
-/**
- * A rental pick holding at most one suit: the drysuit when both arrive, which
- * is the answer `recordRentalFit` gives the same post, so what a diver is
- * charged for at checkout is what goes on their packing list.
- */
+/** At most one suit: the drysuit when both arrive, as `recordRentalFit` does, so checkout matches packing. */
 export function withOneSuit<K extends string>(kinds: readonly K[]): K[] {
   return kinds.includes("drysuit" as K) ? kinds.filter((kind) => kind !== "wetsuit") : [...kinds];
 }
@@ -359,12 +257,7 @@ export function suitFlags(choice: SuitChoice): SuitFlags {
   };
 }
 
-/**
- * The choice a stored fit reads as, or `own_wetsuit` for a diver with no fit.
- * A rented suit is read first and the drysuit before the wetsuit, the same
- * order `recordRentalFit` resolves a post asking for both: a drysuit is the more
- * demanding suit, and its consequences are the safer default.
- */
+/** The choice a stored fit reads as: rented before own, drysuit before wetsuit (the safer default). */
 function suitChoiceOf(fit: Partial<SuitFlags> | null | undefined): SuitChoice {
   if (fit?.rentsDrysuit) return "rents_drysuit";
   if (fit?.divesDry) return "own_drysuit";
@@ -372,12 +265,7 @@ function suitChoiceOf(fit: Partial<SuitFlags> | null | undefined): SuitChoice {
   return "own_wetsuit";
 }
 
-/**
- * The choice a fit form opens on: the stored one, or — for a diver with no fit
- * on file — the wetsuit the shop rents, which is the default the two ticks it
- * replaced started from (`defaultRented`). A shop that rents no wetsuit opens
- * on the diver's own.
- */
+/** The choice a form opens on: stored, else the shop's rental wetsuit, else own. */
 export function defaultSuitChoice(
   fit: Partial<SuitFlags> | null | undefined,
   rentalItems: readonly string[],
@@ -391,28 +279,15 @@ function parseSuitChoice(value: unknown): SuitChoice | undefined {
   return SUIT_CHOICES.find((choice) => choice === value);
 }
 
-/**
- * The suit columns a fit form's posted `suit` states, or **nothing** for a
- * post that carries no valid choice — never three `false`s, which would be a
- * claim ("own wetsuit") the diver did not make. `recordRentalFit` leaves an
- * absent column as it is.
- */
+/** The suit columns a posted `suit` states, or nothing for an invalid post (never three `false`s). */
 export function suitFlagsFromPost(value: unknown): Partial<SuitFlags> {
   const choice = parseSuitChoice(value);
   return choice ? suitFlags(choice) : {};
 }
 
 /**
- * The suit choices a fit form offers this diver: the two "own" answers always,
- * a rental only while the shop's catalog offers that suit — **and the diver's
- * stored choice whatever the catalog says**.
- *
- * That last clause is the not-offered rule applied to a radio. A shop that drops
- * drysuits keeps every diver's `rents_drysuit` (a catalog edit is not the diver
- * speaking), so a form that left the option out would post the diver's answer
- * as a different one on their next save. Kept on the list, it stays selected and
- * saves unchanged; the packing list already marks the piece as no longer
- * rented (`PrepPiece.notOffered`).
+ * The suit choices offered: both "own" answers, rentals the catalog offers, and the diver's stored
+ * choice regardless, so a catalog edit never rewrites their answer on next save.
  */
 export function offeredSuitChoices(
   rentalItems: readonly string[],
@@ -434,13 +309,7 @@ export function shopOffersNitrox(rentalItems: readonly string[]): boolean {
   return toRentableKinds(rentalItems).includes("nitrox");
 }
 
-/**
- * Whether a diver may ask for enriched air on *this* departure: the shop fills
- * nitrox, **and** the course being taught permits it
- * (`courses.nitrox_compatible`).
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "nitroxAvailableOn".
- */
+/** Nitrox may be asked for here: the shop fills and the course permits. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "nitroxAvailableOn". */
 export function nitroxAvailableOn(
   rentalItems: readonly string[],
   course: { nitroxCompatible: boolean } | null | undefined,
@@ -448,11 +317,7 @@ export function nitroxAvailableOn(
   return shopOffersNitrox(rentalItems) && (course?.nitroxCompatible ?? true);
 }
 
-/**
- * Whether to ask this diver for a nitrox card they have not been asked for yet.
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "nitroxCardWanted".
- */
+/** Ask for a nitrox card not yet asked. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "nitroxCardWanted". */
 export function nitroxCardWanted(
   rentalItems: readonly string[],
   course: { nitroxCompatible: boolean } | null | undefined,
@@ -461,11 +326,7 @@ export function nitroxCardWanted(
   return nitroxAvailableOn(rentalItems, course) && !card.verified && !card.onFile;
 }
 
-/**
- * The pieces of a fit that have a **size to record**, in canonical order.
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "SIZED_RENTAL_KINDS".
- */
+/** Fit pieces with a size to record, in order. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "SIZED_RENTAL_KINDS". */
 export const SIZED_RENTAL_KINDS = [
   "bcd",
   "wetsuit",
@@ -479,23 +340,10 @@ export const SIZED_RENTAL_KINDS = [
 
 export type SizedRentalKind = (typeof SIZED_RENTAL_KINDS)[number];
 
-/**
- * How long a rental-fit text field may be, for **every** writer of
- * `rental_fit_profiles`.
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "RENTAL_FIT_TEXT_LIMITS".
- */
+/** Text limits for every `rental_fit_profiles` writer. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "RENTAL_FIT_TEXT_LIMITS". */
 export const RENTAL_FIT_TEXT_LIMITS = { size: 40, weightPreference: 120 } as const;
 
-/**
- * Which `rental_fit_profiles` column records each sized kind's size.
- *
- * Written down once because two writers now need it: the fit editor, which
- * knows the column from the field a staffer typed into, and the evening's
- * "keep it", which knows only that a **BCD** came back a
- * size up. A second map would be one rename away from a save that silently
- * wrote a wetsuit size into the boot column.
- */
+/** The size column per sized kind, one map for the fit editor and the evening's "keep it". */
 export const SIZED_RENTAL_FIT_COLUMN = {
   bcd: "bcdSize",
   wetsuit: "wetsuitSize",
@@ -507,12 +355,7 @@ export const SIZED_RENTAL_FIT_COLUMN = {
   gloves: "gloveSize",
 } as const satisfies Record<SizedRentalKind, string>;
 
-/**
- * The sized fit kind one tracked gear unit answers for, or null when the unit
- * has no size to learn from.
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "sizedRentalKindOfGearKind".
- */
+/** The sized fit kind a gear unit answers for, or null. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "sizedRentalKindOfGearKind". */
 export function sizedRentalKindOfGearKind(gearKind: string): SizedRentalKind | null {
   switch (gearKind) {
     case "bcd":
@@ -536,12 +379,7 @@ export function sizedRentalKindOfGearKind(gearKind: string): SizedRentalKind | n
   }
 }
 
-/**
- * The half of a stored fit this file reasons about: what the diver rents, and
- * the sizes recorded against it. Declared structurally rather than imported
- * from `src/db`, which `src/lib` may not reach — a `rental_fit_profiles` row
- * satisfies it as-is.
- */
+/** The rents-and-sizes half of a stored fit, declared structurally since `src/lib` cannot import `src/db`. */
 export type RentalFitSizes = {
   rentsBcd: boolean;
   rentsWetsuit: boolean;
@@ -559,23 +397,11 @@ export type RentalFitSizes = {
   bootSize: string | null;
   finSize: string | null;
   weightPreference: string | null;
-  /**
-   * When a fit was last *stated*. An explicit null means the row exists for
-   * something other than a fit — today, only to carry the diver's free-text
-   * note, which is saved on its own. `undefined` reads as
-   * stated, so a caller building a fit by hand is never silently dropped.
-   * See `rental_fit_profiles.fit_stated_at` in schema.ts.
-   */
+  /** When a fit was stated; null is a note-only row, `undefined` reads as stated (`fit_stated_at`). */
   fitStatedAt?: Date | null;
 };
 
-/**
- * Whether a diver's fit is actually usable, as a **code** — never a word.
- *
- * `not_recorded` and `incomplete` are deliberately different facts: nobody has
- * asked this diver anything, versus somebody asked and half of it is still
- * blank. The surface picks the words (`src/i18n/rental-labels.ts`).
- */
+/** Whether a fit is usable, as a code: `not_recorded` (never asked) differs from `incomplete` (half blank). */
 export type RentalFitCompleteness =
   | { state: "not_recorded" }
   | { state: "complete" }
@@ -586,11 +412,7 @@ function recorded(value: string | null | undefined): boolean {
   return Boolean(value?.trim());
 }
 
-/**
- * **A fit is complete when every item the diver rents has the size it needs.**
- *
- * Why, at length: `docs/engineering/code-notes/lib-gear-rentals.md`, "rentalFitCompleteness".
- */
+/** Complete when every rented item has its size. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "rentalFitCompleteness". */
 export function rentalFitCompleteness(
   fit: RentalFitSizes | null | undefined,
   offeredKinds?: readonly string[],
@@ -599,12 +421,7 @@ export function rentalFitCompleteness(
   // Nothing to rent is nothing to size: a rider stays aboard, so neither "no
   // fit on file" nor a dive size they once gave is a gap on this seat.
   if (participantType !== undefined && !rentsGear(participantType)) return { state: "complete" };
-  // A row that exists only to hold the diver's note is not an incomplete fit —
-  // it is no fit at all, and reading it as incomplete would nag staff about
-  // missing sizes for a diver who never asked to rent anything. `fitStatedAt`
-  // is the whole difference: the columns default to false, so an
-  // unstated row claims nothing, and this guard is what keeps "nobody asked"
-  // from reading as "asked, and takes none of it".
+  // A note-only row is no fit, not an incomplete one; `fitStatedAt` is the difference.
   if (!fit || fit.fitStatedAt === null) return { state: "not_recorded" };
   const offered = offeredKinds ? new Set<string>(toRentableKinds(offeredKinds)) : null;
   const offers = (kind: RentableItemKind) =>
@@ -628,19 +445,7 @@ export function rentalFitCompleteness(
   return missing.length === 0 ? { state: "complete" } : { state: "incomplete", missing };
 }
 
-/**
- * **The size on file for one sized item**, trimmed, or null when there is
- * none.
- *
- * Written for the recall sentence D14 asks for (ADR
- * 20260904-reef-all-the-way-down): "Keiko kept your BCD at M after your last
- * trip." names a size the shop is *actually holding*, and the only way to say
- * that honestly is to read the column the register would be packed from — never
- * a value the page composed. A blank column therefore renders nothing rather
- * than a claim.
- *
- * Fins and boots read their own size columns, matching the packing list.
- */
+/** The size on file for one sized item, trimmed, or null: the recall sentence names only what the shop holds (ADR 20260904-reef-all-the-way-down). */
 export function sizeForRentalItem(
   fit: RentalFitSizes | null | undefined,
   kind: SizedRentalKind,
@@ -660,14 +465,8 @@ export function sizeForRentalItem(
 }
 
 /**
- * The core kit that makes up a "set", including the dive computer (H-20260724-initial-gear-policy-sizing,
- * HD-9). A shop usually prices these six as one
- * cheaper bundle; a diver who takes all of them is quoted the set. A diver
- * taking a partial set (bringing their own dive computer, say) is quoted
- * whichever is cheaper — the set price or the sum of the pieces they
- * actually take — so skipping a piece never costs more than the full set
- * would have; see {@link quoteRentalFit}. The `gopro` add-on and nitrox are
- * always priced on their own, never folded into the set.
+ * The core "set", dive computer included (H-20260724-initial-gear-policy-sizing). A partial set is quoted
+ * at the cheaper of set price or pieces ({@link quoteRentalFit}); GoPro and nitrox are always separate.
  */
 export const CORE_RENTAL_KINDS = [
   "mask",
@@ -679,14 +478,7 @@ export const CORE_RENTAL_KINDS = [
   "dive_computer",
 ] as const satisfies readonly RentableItemKind[];
 
-/**
- * A shop's rental price list, all in minor units (cents). Nothing here is an
- * inventory or an allocation — it is only what a diver is quoted for the gear
- * they choose (the fleet itself lives on the gear register, `src/lib/gear/gear.ts`,
- * and never feeds a quote). Every field is optional: a shop that prices
- * nothing online keeps the "ask the shop" behaviour, and an item with no
- * price simply isn't quoted.
- */
+/** A shop's rental prices in minor units: a quote only, never inventory. Unpriced items aren't quoted. */
 export type RentalPricing = {
   /** Price for the full core set (all of {@link CORE_RENTAL_KINDS}). null = no set price. */
   setCents: number | null;
@@ -720,46 +512,23 @@ type RentalQuoteLine = {
 type RentalQuote = {
   lines: RentalQuoteLine[];
   subtotalCents: number;
-  /**
-   * What the same picks would have cost billed piece by piece — the figure a
-   * surface strikes through when the set price won. Equal to
-   * `subtotalCents` whenever no set discount applied, so a caller can compare
-   * the two rather than having to re-derive the discount itself.
-   */
+  /** The piece-by-piece cost a surface strikes through when the set won; equals `subtotalCents` otherwise. */
   listSubtotalCents: number;
   /** `listSubtotalCents - subtotalCents`; `0` when the set price didn't win. */
   setSavingsCents: number;
-  /**
-   * A gear item the diver chose that the shop hasn't priced online, so it is
-   * absent from the quote and settled at the shop. Lets a surface say "plus a
-   * few items priced at the shop" instead of quoting a misleadingly low total.
-   */
+  /** Chosen kinds the shop has not priced online, so a quote is never silently short. */
   unpricedKinds: RentableItemKind[];
 };
 
 /**
- * What a diver is quoted for the gear they picked. Any core items taken are
- * billed at whichever is cheaper: the shop's discounted set price, or the sum
- * of just those pieces' per-item prices — so a diver who skips one core piece
- * (bringing their own dive computer, say) is never charged more than the full
- * set would have cost, and still keeps the set discount on the rest (H-20260724-initial-gear-policy-sizing,
- * HD-9). That comparison only runs when every rented core piece has a
- * per-item price; otherwise the shop hasn't priced enough of the pick to
- * compare, and each priced piece is billed on its own. The GoPro add-on and
- * nitrox are always separate. Items the shop hasn't priced are left off the
- * total and reported in `unpricedKinds`, so a quote is never silently short.
- * `plannedDives` scales the per-dive nitrox surcharge.
+ * What a diver is quoted: core items at the cheaper of set or pieces (only when every rented core piece
+ * is priced), GoPro and nitrox separate, unpriced kinds in `unpricedKinds`. `plannedDives` scales nitrox.
  */
 export function quoteRentalFit(
   pricing: RentalPricing,
   fit: {
     rentedKinds: readonly RentableItemKind[];
-    /**
-     * The kinds this shop actually stocks (its rental catalog). The "set" is
-     * every core item the shop offers, so a shop that doesn't stock a given
-     * core item still reaches its set with the core it does stock — and set
-     * eligibility never depends on an item the diver can't pick.
-     */
+    /** The kinds this shop stocks; the set is every core item it offers. */
     offeredKinds: readonly RentableItemKind[];
     wantsNitrox: boolean;
     plannedDives: number;
@@ -770,9 +539,7 @@ export function quoteRentalFit(
   const lines: RentalQuoteLine[] = [];
   const unpricedKinds: RentableItemKind[] = [];
 
-  // What the core pieces would have cost one by one, carried alongside the
-  // lines so a surface can strike it through when the set price won. Starts
-  // level with the lines and only diverges on the set branch below.
+  // The piece-by-piece total, diverging only on the set branch.
   let listSubtotalCents = 0;
 
   const offeredCore = CORE_RENTAL_KINDS.filter((kind) => offered.has(kind));
