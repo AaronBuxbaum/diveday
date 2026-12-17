@@ -1,16 +1,22 @@
 language js
 
-pattern card_handler() { r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*" }
+pattern card_handler() {
+  r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*"
+}
 
 or {
   JsExport() as $card where {
     $card <: card_handler(),
-    not $program <: contains JsModuleSource() as $shared where { $shared <: r"[\"']@/app/_og/card[\"']" },
+    not $program <: contains JsModuleSource() as $shared where {
+      $shared <: r"[\"']@/app/_og/card[\"']"
+    },
     register_diagnostic(span=$card, message="ogCardChrome: a link-preview card wears the shared chrome from @/app/_og/card (OG_WORDMARK, CARD_STYLE, OG_COLORS, ogFooter), so no card drifts from the others. Import it here.", severity="error")
   },
   JsExport() as $card where {
     $card <: card_handler(),
-    not $program <: contains JsModuleSource() as $renderer where { $renderer <: r"[\"']next/og[\"']" },
+    not $program <: contains JsModuleSource() as $renderer where {
+      $renderer <: r"[\"']next/og[\"']"
+    },
     register_diagnostic(span=$card, message="ogCardChrome: a link-preview card renders its bitmap with ImageResponse from next/og. A card file that renders nothing is not a card; delete it or render it.", severity="error")
   },
   JsExport() as $card where {
