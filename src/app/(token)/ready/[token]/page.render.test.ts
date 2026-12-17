@@ -1,0 +1,404 @@
+import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RetryReturningDiverMemory } from "@/app/_components/RetryReturningDiverMemory";
+import { bookings, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
+import { setTripStatus } from "@/db/trips/trips";
+import { diverTranslator } from "@/i18n/messages";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { HeldAfterDiveCard, NoShowCard } from "./_components/AfterDiveDoors";
+import { AfterState } from "./_components/AfterState";
+import { DiverReadinessPage } from "./_components/DiverReadinessPage";
+import { UnavailableReadyLink } from "./_components/ExpiredLink";
+import { PartyClaimPanel } from "./_components/PartyClaimPanel";
+import { partyClaimSeats } from "./_components/PartySection";
+import { ReadyBookedShell } from "./_components/ReadyBookedShell";
+import { ReadyBookedPage, ReadyThreadPage } from "./_components/ReadyMasthead";
+import { ThreadSpine, ThreadStatus } from "./_components/ThreadSpine";
+import { TripCancelledCard } from "./_components/TripCancelledCard";
+import {
+  drawn,
+  type Element,
+  elementsOf,
+  everyElement,
+  readinessToken,
+  readyLayout,
+  readyPage,
+} from "./page.test-support";
+
+const inFlight: Promise<unknown>[] = [];
+
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  redirect: vi.fn((to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+  notFound: vi.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
+}));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: vi.fn(),
+  connection: vi.fn(async () => undefined),
+}));
+vi.mock("@/features/platform/render-connection", () => ({
+  connectionForRoute: vi.fn(async () => undefined),
+}));
+vi.mock("@/db/client", async (original) => ({
+  ...(await original<typeof import("@/db/client")>()),
+  getDb: vi.fn(),
+}));
+vi.mock("@/i18n/request", () => ({
+  requestLocale: vi.fn(async () => "en-US"),
+  requestFirstHandLocale: vi.fn(async () => null),
+}));
+vi.mock("@/features/boarding/ready", async (original) => {
+  const real = await original<typeof import("@/features/boarding/ready")>();
+  return {
+    ...real,
+    getBookedCard: vi.fn(real.getBookedCard),
+    getReadyPageData: vi.fn(real.getReadyPageData),
+  };
+});
+vi.mock("@/features/after-the-dive/recap", async (original) => {
+  const real = await original<typeof import("@/features/after-the-dive/recap")>();
+  return {
+    ...real,
+    getRecapPageState: vi.fn(real.getRecapPageState),
+    readDockEvidence: vi.fn(real.readDockEvidence),
+  };
+});
+vi.mock("./_components/ready-date-actions", async (original) => {
+  const real = await original<typeof import("./_components/ready-date-actions")>();
+  return {
+    ...real,
+    readReadyActions: vi.fn((...args: Parameters<typeof real.readReadyActions>) => {
+      const reads = real.readReadyActions(...args);
+      inFlight.push(...Object.values(reads));
+      return reads;
+    }),
+  };
+});
+vi.mock("@/features/bookings/seat-claims", async (original) => {
+  const real = await original<typeof import("@/features/bookings/seat-claims")>();
+  return { ...real, issuePartySeatClaims: vi.fn(real.issuePartySeatClaims) };
+});
+
+const ctx = fileScopedShopContext({ history: true });
+const { getDb } = await import("@/db/client");
+const ready = await import("@/features/boarding/ready");
+const recap = await import("@/features/after-the-dive/recap");
+const seatClaims = await import("@/features/bookings/seat-claims");
+const realReady = await vi.importActual<typeof import("@/features/boarding/ready")>(
+  "@/features/boarding/ready",
+);
+const realRecap = await vi.importActual<typeof import("@/features/after-the-dive/recap")>(
+  "@/features/after-the-dive/recap",
+);
+const t = diverTranslator("en-US");
+
+afterEach(async () => {
+  await Promise.allSettled(inFlight.splice(0));
+  vi.clearAllMocks();
+});
+
+type Seat = { bookingId: string; tripId: string; token: string };
+type BookedCard = NonNullable<Awaited<ReturnType<typeof ready.getBookedCard>>>;
+type ReadyData = NonNullable<Awaited<ReturnType<typeof ready.getReadyPageData>>>;
+
+async function seatBeforeTheDive(): Promise<Seat> {
+  vi.mocked(getDb).mockResolvedValue(ctx.db);
+  const [seat] = await ctx.db
+    .select({ bookingId: bookings.id, tripId: trips.id })
+    .from(bookings)
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, ctx.shop.id),
+        eq(bookings.status, "booked"),
+        eq(trips.status, "scheduled"),
+        gt(trips.startsAt, new Date(nowDate().getTime() + 48 * HOUR_MS)),
+      ),
+    )
+    .orderBy(asc(trips.startsAt), asc(bookings.id))
+    .limit(1);
+  if (!seat) throw new Error("the seeded shop has no seat before the dive");
+  return { ...seat, token: await readinessToken(ctx, seat.bookingId) };
+}
+
+async function seatAfterTheDive(): Promise<Seat> {
+  vi.mocked(getDb).mockResolvedValue(ctx.db);
+  const seats = await ctx.db
+    .select({ bookingId: bookings.id, tripId: trips.id })
+    .from(bookings)
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, ctx.shop.id),
+        eq(bookings.status, "booked"),
+        eq(trips.status, "scheduled"),
+        lt(trips.endsAt, new Date(nowDate().getTime() - 6 * HOUR_MS)),
+      ),
+    )
+    .orderBy(desc(trips.startsAt), asc(bookings.id))
+    .limit(25);
+  for (const seat of seats) {
+    if ((await recap.getRecapPageState(ctx.db, seat.bookingId)).kind !== "recap") continue;
+    vi.mocked(recap.getRecapPageState).mockClear();
+    return { ...seat, token: await readinessToken(ctx, seat.bookingId) };
+  }
+  throw new Error("the seeded shop has no past seat with an open recap");
+}
+
+async function holdSeat(bookingId: string, bookedAs: string) {
+  await ctx.db
+    .update(bookings)
+    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: bookedAs })
+    .where(eq(bookings.id, bookingId));
+}
+
+async function releaseSeat(bookingId: string) {
+  await ctx.db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, bookingId));
+}
+
+async function personNameOf(bookingId: string) {
+  const [row] = await ctx.db
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(bookings)
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .where(eq(bookings.id, bookingId));
+  if (!row) throw new Error("seat has no person");
+  return row.fullName;
+}
+
+function titlesIn(node: unknown): string[] {
+  return everyElement(node)
+    .map((element) => element.props.title)
+    .filter((title): title is string => typeof title === "string");
+}
+
+function wordsIn(node: unknown, found: string[] = []): string[] {
+  for (const element of everyElement(node)) {
+    for (const value of Object.values(element.props ?? {})) {
+      const values = Array.isArray(value) ? value : [value];
+      found.push(...values.filter((each): each is string => typeof each === "string"));
+    }
+  }
+  return found;
+}
+
+function releasedCardTitles(node: unknown): string[] {
+  const cards = everyElement(node).filter(
+    (element) =>
+      typeof element.type === "function" &&
+      elementsOf(element.props.children, PartyClaimPanel).length === 1,
+  );
+  return cards.flatMap((card) => titlesIn((card.type as (props: object) => unknown)(card.props)));
+}
+
+async function refusal(page: Promise<unknown>): Promise<string> {
+  try {
+    await drawn(page);
+  } catch (error) {
+    return (error as Error).message;
+  }
+  throw new Error("the page rendered instead of leaving");
+}
+
+function bookedCardWith(patch: (card: BookedCard) => Partial<BookedCard>) {
+  vi.mocked(ready.getBookedCard).mockImplementationOnce(async (...args) => {
+    const card = await realReady.getBookedCard(...args);
+    if (!card) throw new Error("no booked card for the seat");
+    return { ...card, ...patch(card) };
+  });
+}
+
+function readyDataWith(patch: ((data: ReadyData) => Partial<ReadyData>) | null) {
+  vi.mocked(ready.getReadyPageData).mockImplementationOnce(async (...args) => {
+    const data = await realReady.getReadyPageData(...args);
+    if (!data) throw new Error("no ready data for the seat");
+    return patch ? { ...data, ...patch(data) } : null;
+  });
+}
+
+describe("the confirmation paints before the thread", () => {
+  it("declines the fast path wherever a terminal card could apply", async () => {
+    const { token } = await seatBeforeTheDive();
+    const live = (await readyPage(token, { booked: "1" })) as Element;
+    expect(live.type).toBe(ReadyBookedShell);
+
+    const boatHome = new Date(nowDate().getTime() - HOUR_MS);
+    const patches: ((card: BookedCard) => Partial<BookedCard>)[] = [
+      () => ({ bookingCancelled: true }),
+      () => ({ departureCancelled: true }),
+      (card) => ({ trip: { ...card.trip, endsAt: boatHome } }),
+    ];
+    for (const patch of patches) {
+      bookedCardWith(patch);
+      const declined = (await readyPage(token, { booked: "1" })) as Element;
+      expect(declined.type).toBe(DiverReadinessPage);
+      expect(declined.props.underBookedHeader).toBe(false);
+    }
+    expect(ready.getBookedCard).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("a terminal card under the booked header", () => {
+  it("leaves for the plain /ready URL instead of rendering its own main", async () => {
+    const { token } = await seatBeforeTheDive();
+    const plainUrl = `REDIRECT:/ready/${token}`;
+
+    readyDataWith((data) => ({ detail: { ...data.detail, cancelled: true } }));
+    expect(await refusal(readyPage(token, { booked: "1" }))).toBe(plainUrl);
+
+    readyDataWith(null);
+    expect(await refusal(readyPage(token, { booked: "1" }))).toBe(plainUrl);
+  });
+
+  it("returns none of the terminal cards bare", async () => {
+    const { token } = await seatBeforeTheDive();
+
+    readyDataWith(null);
+    const unavailable = await drawn(readyPage(token));
+    expect(elementsOf(unavailable, UnavailableReadyLink)).toHaveLength(1);
+    expect(elementsOf(unavailable, ReadyThreadPage)).toHaveLength(0);
+
+    readyDataWith((data) => ({ detail: { ...data.detail, cancelled: true } }));
+    const cancelled = await drawn(readyPage(token));
+    expect(elementsOf(cancelled, ReadyThreadPage)).toHaveLength(0);
+    expect(elementsOf(cancelled, ThreadSpine)).toHaveLength(0);
+    expect(titlesIn(cancelled).length).toBeGreaterThan(0);
+
+    const home = await seatAfterTheDive();
+    const afterglow = await drawn(readyPage(home.token, { booked: "1" }));
+    expect(elementsOf(afterglow, AfterState)).toHaveLength(1);
+    expect(elementsOf(afterglow, ReadyBookedShell)).toHaveLength(0);
+    expect(ready.getBookedCard).not.toHaveBeenCalled();
+  });
+});
+
+describe("after the dive", () => {
+  it("decides the state before it composes any of the prep page", async () => {
+    const { token } = await seatAfterTheDive();
+    const page = await drawn(readyPage(token));
+    expect(elementsOf(page, AfterState)).toHaveLength(1);
+    for (const prep of [ReadyThreadPage, ThreadStatus, ThreadSpine]) {
+      expect(elementsOf(page, prep)).toHaveLength(0);
+    }
+    expect(ready.getReadyPageData).not.toHaveBeenCalled();
+  });
+
+  it("asks the crew's own roll call before it says anybody dived", async () => {
+    const before = await seatBeforeTheDive();
+    const thread = await drawn(readyPage(before.token));
+    expect(elementsOf(thread, ThreadSpine)).toHaveLength(1);
+    expect(recap.readDockEvidence).not.toHaveBeenCalled();
+    expect(recap.getRecapPageState).not.toHaveBeenCalled();
+
+    const home = await seatAfterTheDive();
+    const counted = await drawn(readyPage(home.token));
+    expect(elementsOf(counted, AfterState)).toHaveLength(1);
+    expect(recap.readDockEvidence).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recap.readDockEvidence).mock.calls[0]?.[1]).toEqual([
+      { booking: { id: home.bookingId }, shop: { id: ctx.shop.id }, trip: { id: home.tripId } },
+    ]);
+
+    vi.mocked(recap.readDockEvidence).mockImplementationOnce(async (...args) => ({
+      ...(await realRecap.readDockEvidence(...args)),
+      boarded: new Set<string>(),
+      notBoarded: new Set<string>(),
+      neverCounted: new Set([home.bookingId]),
+    }));
+    const uncounted = await drawn(readyPage(home.token));
+    for (const afterglow of [AfterState, NoShowCard, HeldAfterDiveCard]) {
+      expect(elementsOf(uncounted, afterglow)).toHaveLength(0);
+    }
+    expect(elementsOf(uncounted, ReadyThreadPage)).toHaveLength(1);
+  });
+
+  it("answers a canceled departure on the branch a canceled departure reaches", async () => {
+    for (const seat of [await seatBeforeTheDive(), await seatAfterTheDive()]) {
+      await setTripStatus(ctx.db, ctx.shop.id, seat.tripId, "cancelled");
+      const [trip] = await ctx.db
+        .select({ status: tripsWithDeleted.status })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, seat.tripId));
+      expect(trip?.status).toBe("cancelled");
+      const page = await drawn(readyPage(seat.token));
+      const cards = elementsOf(page, TripCancelledCard);
+      expect(cards).toHaveLength(1);
+      const [card] = cards;
+      if (!card) throw new Error("no cancelled card");
+      expect((card.props.data as ReadyData).detail.trip.id).toBe(seat.tripId);
+      for (const other of [AfterState, UnavailableReadyLink, ReadyThreadPage, ThreadSpine]) {
+        expect(elementsOf(page, other)).toHaveLength(0);
+      }
+    }
+  });
+});
+
+describe("a held seat's greeting", () => {
+  it("greets the booked-as name without automatically saving identity", async () => {
+    const { token, bookingId } = await seatBeforeTheDive();
+    const matched = await personNameOf(bookingId);
+    await holdSeat(bookingId, "Walk Up Guest");
+    const shell = (await readyPage(token, { booked: "1" })) as Element;
+    expect(shell.type).toBe(ReadyBookedShell);
+    expect((shell.props.card as BookedCard).greetingName).toBe("Walk Up Guest");
+    const page = await drawn(shell, new Set([ReadyBookedShell, ReadyBookedPage]));
+    const words = wordsIn(page).join("\n");
+    expect(words).toContain("Walk");
+    expect(words).not.toContain(matched);
+    expect(words).not.toContain(matched.split(" ")[0] as string);
+
+    const layout = everyElement(readyLayout(null));
+    expect(layout.filter((element) => element.type === RetryReturningDiverMemory)).toHaveLength(1);
+  });
+});
+
+describe("a held seat after the dive", () => {
+  it("answers with its own card before the recap is read", async () => {
+    const { token, bookingId } = await seatAfterTheDive();
+    await holdSeat(bookingId, "Walk Up Guest");
+    const page = await drawn(readyPage(token));
+    expect(elementsOf(page, HeldAfterDiveCard)).toHaveLength(1);
+    for (const other of [NoShowCard, AfterState, ReadyThreadPage]) {
+      expect(elementsOf(page, other)).toHaveLength(0);
+    }
+    expect(recap.getRecapPageState).not.toHaveBeenCalled();
+  });
+});
+
+describe("a seat the desk released", () => {
+  it("answers with its own card before the prep page, after the finished day", async () => {
+    const before = await seatBeforeTheDive();
+    await releaseSeat(before.bookingId);
+    const released = await drawn(readyPage(before.token));
+    expect(releasedCardTitles(released)).toEqual([t("ready.seatReleasedHeading")]);
+    for (const prep of [ReadyThreadPage, ThreadStatus, ThreadSpine]) {
+      expect(elementsOf(released, prep)).toHaveLength(0);
+    }
+
+    const home = await seatAfterTheDive();
+    await releaseSeat(home.bookingId);
+    const finished = await drawn(readyPage(home.token));
+    expect(elementsOf(finished, NoShowCard)).toHaveLength(1);
+    expect(releasedCardTitles(finished)).toEqual([]);
+  });
+
+  it("keeps the lead's party claim panel on the released card", async () => {
+    const { token, bookingId } = await seatBeforeTheDive();
+    await releaseSeat(bookingId);
+    const page = await drawn(readyPage(token));
+    expect(seatClaims.issuePartySeatClaims).toHaveBeenCalledWith(ctx.db, {
+      shopId: ctx.shop.id,
+      leadBookingId: bookingId,
+    });
+    const claims = await vi.mocked(seatClaims.issuePartySeatClaims).mock.results.at(-1)?.value;
+    const panels = elementsOf(page, PartyClaimPanel);
+    expect(panels).toHaveLength(1);
+    expect(panels[0]?.props.seats).toEqual(partyClaimSeats(claims));
+    expect(releasedCardTitles(page)).toEqual([t("ready.seatReleasedHeading")]);
+  });
+});

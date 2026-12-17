@@ -427,6 +427,7 @@
   "src/app/(token)/ready/[token]/offline/ready-snapshot.test.ts": 279,
   "src/app/(token)/ready/[token]/offline/route.test.ts": 341,
   "src/app/(token)/ready/[token]/page.composition.test.ts": 55,
+  "src/app/(token)/ready/[token]/page.render.test.ts": 9000,
   "src/app/(token)/ready/[token]/page.streaming.test.tsx": 3523,
   "src/app/(token)/ready/[token]/party-actions.test.ts": 1796,
   "src/app/(token)/ready/[token]/party-waiver-actions.test.ts": 6830,
