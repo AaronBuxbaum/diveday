@@ -19,17 +19,7 @@ import { CaptainPhoneFrame, MarketingMockup } from "@/components/MarketingSectio
 import type { DiverLocale } from "@/i18n/settings";
 import type { FeatureScreen as FeatureScreenCode } from "@/lib/public-site/feature-pages";
 
-/**
- * The drawing for each code a feature page names (`src/lib/public-site/feature-pages.ts`).
- * A `Record` rather than a switch, so a screen added to the registry without a
- * drawing here is a type error instead of a blank panel.
- *
- * The roll call is the one phone: it is the screen a captain holds on the
- * deck, and the homepage and `/about` already draw it in the same bezel, so
- * the boat manifest page shows it the way a buyer has seen it everywhere else.
- * Its width is the page's to set (`FeaturePageBody` narrows the whole figure,
- * so the notes sit under the phone).
- */
+/** The drawing for each code a feature page names (`src/lib/public-site/feature-pages.ts`). */
 const SCREENS: Record<
   Exclude<FeatureScreenCode, "rollCall">,
   (locale: DiverLocale) => ReactNode

@@ -35,11 +35,8 @@ export const metadata: Metadata = {
       "Each feature has its own page, with the screen that does the job and the demo opened on it.",
     url: "/product",
   },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from
-  // `/link-card`) gives the large card an image to fill it (docs/product/marketing.md,
-  // Twitter-card policy). Title and
-  // description are restated here rather than left to inherit, so a shared link
-  // never unfurls with the root layout's generic site-level words.
+  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
+  // the large card an image to fill it (docs/product/marketing.md, Twitter-card policy).
   twitter: {
     card: "summary_large_image",
     title: "DiveDay features, from the first booking to the roll call",
@@ -79,8 +76,6 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
   return (
     <main className="flex-1">
       <MarketingSectionMotion />
-      {/* One current Today screen shows the product before the directory.
-          On phones the existing demo door stays before the preview. */}
       <section>
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-10 lg:pt-16">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
@@ -92,10 +87,6 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
               <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">
                 {t("marketing.product.heroDescription")}
               </p>
-              {/* The nav tap that lands here is the most evaluation-intent click
-                  on the site; without its own CTA the first offered action was
-                  the nav's trial link — the wrong ask while a buyer is still
-                  verifying claims. Same one-primary block as the home hero. */}
               <FunnelCtas
                 locale={locale}
                 source="product"
@@ -114,29 +105,6 @@ async function ProductBody({ locale, offer }: { locale: DiverLocale; offer: Plan
         </div>
       </section>
 
-      {/* The directory: every feature page, under the part of a shop's year it
-          serves, and the full list as well. It is
-          the page's one idea (docs/design/surfaces.md, "/product"): a shop
-          owner arrives asking whether DiveDay does their job, finds the job by
-          its name, and reaches its page in one tap, or opens the row to read
-          everything the page holds. The rows come off the registry
-          (`src/lib/public-site/feature-pages.ts`), so a page added there is listed here
-          and on the homepage without either page naming it. The phases are
-          this page's sections, so they are its `h2`s.
-
-          **The reference index lives in the rows now.** It was a band of its
-          own, one closed disclosure per group set like a spec sheet
-          and once each group became a feature page's checklist
-          its first twelve rows repeated the directory's twelve names one band
-          down. Each row's disclosure is that page's "What's in it" list, word
-          for word, and the three groups no page owns close the directory.
-          `#full-list` is where the homepage's "full list" link lands, so it
-          never arrives on this hero instead. The closing sentence counts every
-          line off the registry, so the total can never drift from the rows.
-
-          The `product-index` demo door that closed the old band went with it:
-          on a page this short it stood 880px above the close's pair, the
-          pressure that retired `home-mid`. */}
       <OneListBand t={t} />
 
       <section

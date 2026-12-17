@@ -27,10 +27,9 @@ function shownWhere(line: number, lines: HeroLines): string {
 }
 
 /**
- * One box per line, each the line's own height (`h-lh` inside the type it
- * stands for) and stacked with no gap, as `SkeletonLineBars` draws them; that
- * one knows a phone and `sm` only, and this hero wraps differently again at
- * `lg` and `xl`.
+ * One box per line, each the line's own height (`h-lh` inside the type it stands for) and stacked
+ * with no gap, as `SkeletonLineBars` draws them; that one knows a phone and `sm` only, and this
+ * hero wraps differently again at `lg` and `xl`.
  */
 function LineBars({ lines, type, width }: { lines: HeroLines; type: string; width: string }) {
   const most = Math.max(lines.base, lines.sm, lines.lg, lines.xl);

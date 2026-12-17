@@ -39,9 +39,8 @@ export async function generateMetadata({
   const { feature } = await params;
   const page = getFeaturePage(feature);
   if (!page) return { title: "Features — DiveDay" };
-  // Fixed to the default locale, like every marketing page's metadata:
-  // negotiating here would read request headers and cost the pages their
-  // prerendered shells.
+  // Fixed to the default locale, like every marketing page's metadata: negotiating here would read
+  // request headers and cost the pages their prerendered shells.
   const t = diverTranslator(DEFAULT_DIVER_LOCALE);
   const title = `${t(`marketing.featurePages.${page.key}.metaTitle`)} — DiveDay`;
   const description = t(`marketing.featurePages.${page.key}.metaDescription`);
