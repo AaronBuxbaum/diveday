@@ -18,22 +18,8 @@ export type MoveAskAlertOutcome =
   | { status: "sent"; sent: number; failed: number };
 
 /**
- * **An "Ask to move" close to its boat emails owners and managers**. Called by the booking page's
- * action
- * once `recordMoveAsk` filed the ask — never for an ask that already stood —
- * and only when the seat's departure leaves within a day
- * (`moveAskAlertDue`); farther out the Inbox row is enough.
- *
- * A rehearsal's ask reads as not found, so a drill emails nobody.
- *
- * One email to each active owner or manager login, keyed to the ask's own
- * filing (`move_ask_soon`'s idempotency key), so a resubmit sends nothing new
- * and an ask filed anew after it was answered is new news. A demo shop never
- * sends. The mail names the departure and links the Inbox; who asked and what
- * they wrote stay behind the sign-in, the desk ping's rule.
- *
- * Never throws: the ask is already in the Inbox, and a mail problem must not
- * turn the diver's tap into an error.
+ * An "Ask to move" filed within a day of its boat (`moveAskAlertDue`) emails owners and managers, once per filing (`move_ask_soon`'s key). Rehearsals and demo shops send nothing.
+ * The mail names the departure and links the Inbox; who asked stays behind sign-in. Never throws: the ask is already filed.
  */
 export async function alertStaffToMoveAsk(
   db: AppDb,
@@ -71,14 +57,12 @@ export async function alertStaffToMoveAsk(
           eq(inboundMessages.channel, "page"),
           isNull(inboundMessages.answeredAt),
           isNull(inboundMessages.deletedAt),
-          // A practice departure's ask is the drill's, never anyone's inbox.
           notRehearsal(trips),
         ),
       )
       .limit(1);
     if (!ask) return { status: "not_found" };
     if (!moveAskAlertDue(ask.startsAt, input.now)) return { status: "not_soon" };
-    // A demo's staff addresses are anybody's.
     if (ask.isDemo) return { status: "demo" };
     const origin = input.origin === undefined ? publicAppUrl() : input.origin;
     if (!origin) return { status: "no_origin" };
@@ -95,7 +79,6 @@ export async function alertStaffToMoveAsk(
           personId: person.personId,
           messageId: input.messageId,
           to: person.email,
-          // Staff mail in the staffer's own recorded language, else the shop's.
           locale: recipientLocale(person.locale, ask.defaultLocale),
           recipientName: person.fullName,
           shopName: ask.shopName,
@@ -110,7 +93,7 @@ export async function alertStaffToMoveAsk(
       if (delivery.status === "sent") outcome.sent += 1;
       else outcome.failed += 1;
     }
-    // Ids and counts only — never an address, a name, or a word of the ask.
+    // Ids and counts only.
     log("move_ask.staff_alerted", "info", { shopId: input.shopId, ...outcome });
     return { status: "sent", ...outcome };
   } catch (error) {

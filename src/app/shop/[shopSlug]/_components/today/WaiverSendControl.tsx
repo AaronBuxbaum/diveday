@@ -26,14 +26,9 @@ import { fill, pluralForm } from "@/i18n/fill";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * The diver's name and a control that puts their link on the clipboard.
- *
- * **The URL itself is never rendered.** It used to be — truncated, as a live
- * anchor, under a sentence suggesting the staffer share it — and that was three
- * mistakes at once: a bearer credential on screen at rest, a link the shop
- * could tap by accident and consume, and a paragraph telling them to do what
- * the button beside it already does. The tap is the way to the link; there is
- * no reading it off the page (docs/design/accessibility-tradeoffs.md, A11Y-02).
+ * The diver's name and a control that puts their link on the clipboard. **The URL itself is never
+ * rendered.** The tap is the way to the link; there is no reading it off the page
+ * (docs/design/accessibility-tradeoffs.md, A11Y-02).
  */
 function CopyLink({
   link,
@@ -52,9 +47,8 @@ function CopyLink({
   offerCounter?: boolean;
 }) {
   const path = waiverLinkPath(link);
-  // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into-
-  // the-thread): its name, and a text to the number on file instead, or the
-  // counter when no text can reach it.
+  // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into- the-thread): its name,
+  // and a text to the number on file instead, or the counter when no text can reach it.
   if (!path) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -106,11 +100,8 @@ function CopyLink({
 }
 
 /**
- * Why staff must hand the link over themselves, phrased for one diver or
- * several — and, for the two reasons whose wording names a channel, phrased for
- * the channel the tap actually used. "Email could not be delivered" about a text
- * points a shop at the wrong setting, which is the confusion `no_app_origin`
- * already exists to prevent.
+ * Why staff must hand the link over themselves, phrased for one diver or several — and, for the two
+ * reasons whose wording names a channel, phrased for the channel the tap actually used.
  */
 function reasonCopy(
   copy: WaiverSendCopy,
@@ -153,13 +144,8 @@ function reasonCopy(
 }
 
 /**
- * One line per delivery reason, so "no address on file" never reads as "the
- * shop's email is broken" or the reverse — and under it, a way to take the
- * link for each diver it applies to.
- *
- * The reason stands alone. It used to be glued into "{reason} — share this
- * private link:", which spent a clause telling a staffer to do the thing the
- * control under it was already offering.
+ * One line per delivery reason, so "no address on file" never reads as "the shop's email is broken"
+ * or the reverse — and under it, a way to take the link for each diver it applies to.
  */
 function LinkGroups({
   links,
@@ -223,10 +209,9 @@ function LinkGroups({
 }
 
 /**
- * What the tap did, in place. Exported because the diver record's action row
- * drives the same server action from three buttons and must report its outcome
- * the same way — one vocabulary for "sent", "already signed", "here is the
- * link", wherever staff tapped.
+ * What the tap did, in place. Exported because the diver record's action row drives the same server
+ * action from three buttons and must report its outcome the same way — one vocabulary for "sent",
+ * "already signed", "here is the link", wherever staff tapped.
  */
 /** Where a seat's "Send by text" posts: the same surface the first tap was on. */
 type ResendTarget = { surface: WaiverSendSurface; tripId?: string; ticketId?: string };
@@ -249,9 +234,8 @@ function ResultNotice({
   if (nothing && !state.emptySelection) return null;
 
   return (
-    // A note carved into the station's card, so the one inset box on the
-    // sunken fill: it was a third spelling, 10px down behind a hairline the
-    // sunken fill already made redundant (pixel-craft class 12).
+    // A note carved into the station's card: the one inset box, on the sunken fill, with no
+    // hairline of its own.
     <div role="status" className={`mt-3 ${INSET_NOTE_BOX} bg-surface-sunken`}>
       {state.emptySelection ? (
         <p className="flex items-start gap-1.5 text-danger">
@@ -273,10 +257,7 @@ function ResultNotice({
         </p>
       ) : null}
       {state.links.length > 0 ? (
-        // Only a deliberate "Copy link" writes to the clipboard. A fallback link
-        // shown *because* an email bounced is information, not a copy the
-        // staffer asked for, and silently overwriting their clipboard for it
-        // would be a side effect nobody chose.
+        // Only a deliberate "Copy link" writes to the clipboard.
         <LinkGroups
           links={state.links}
           copy={copy}
@@ -336,20 +317,17 @@ export function WaiverSendControl({
   /** An in-page `InlineConfirm` guard before a resend — the roster's already-sent case wants this. */
   confirmMessage?: string;
   /**
-   * Overrides the default secondary-button look — the roster's per-status
-   * `buttonClass`, `danger` for an expired link. The default is `sm`: its home
-   * is a ledger row on Today, beside fixes that are all `sm` (`button.ts`, "a
-   * ledger row … takes `sm`").
+   * Overrides the default secondary-button look — the roster's per-status `buttonClass`, `danger`
+   * for an expired link.
    */
   className?: string;
   /** Overrides the outer `sm:text-right` alignment — the roster's two-column grid wants it left. */
   wrapperClassName?: string;
   copy: WaiverSendCopy;
 }) {
-  // The tap holds the send for eight seconds and this control's row says
-  // "Sending…" with Undo where the button was (ADR 20260906-before-you-ask,
-  // decision 2); the outcome lands here once the hold drains, in the same shape the
-  // notice below has always rendered.
+  // The tap holds the send for eight seconds and this control's row says "Sending…" with Undo where
+  // the button was (ADR 20260906-before-you-ask, decision 2); the outcome lands here once the hold
+  // drains, in the same shape the notice below has always rendered.
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   // **The tap answered "there is nothing to send", so the button goes.**
   //

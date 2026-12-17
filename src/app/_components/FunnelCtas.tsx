@@ -16,59 +16,10 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { callHref, type FunnelSource, setUpHref } from "@/lib/reports/funnel";
 
 /**
- * The funnel's two doors, in the one order they are ever offered: **the demo
- * leads, getting set up follows** (docs/product/marketing.md, "The two doors, and which one
- * leads").
- *
- * The second door is the set-up request form, not a sign-up: every shop is
- * opened by hand (ADR 20260925-shops-are-set-up-by-hand), so it asks to be set
- * up (ADR 20261007-setup-request-form). Both doors carry the funnel tag — the
- * demo in its form, the set-up door in its link — so `demo_entered` and
- * `setup_requested` read per page.
- *
- * It exists because the arrangement is a property of the *funnel* and every
- * page had been deciding it alone. Each page was written as a page and reviewed
- * as a page, which is the right unit for copy and the wrong one for hierarchy:
- * `/` led with the demo, `/pricing` swapped the weights under the same two
- * labels, and `/pricing`'s closing band dropped the demo entirely at the moment
- * a reader who had just read the whole price page was warmest. Nothing was
- * wrong on any one page, which is exactly why nothing caught it.
- *
- * Home and Product heroes use a content-sized demo and quiet setup link, keeping both doors on one
- * wrapping row.
- *
- * So order, weight, labels, the pending label and the funnel tag are decided
- * here and are not props. A page chooses only where the pair sits and how big
- * it is — the same move `src/lib/platform/staff-destinations.ts` made for the staff nav,
- * for the same reason: a new page cannot invent a third arrangement without
- * editing this file, where the decision is written down.
- *
- * The one thing a page may say about the demo is *where it opens* (`demo`): a
- * feature page about the gear register opens it on the gear register, as the
- * role that page is about (`src/lib/public-site/feature-pages.ts`). That changes where
- * the reader lands, never how the pair looks or what it says, and a page that
- * passes nothing opens Today as the owner, as every door did before.
- *
- * Outside Home and Product heroes, both buttons are `w-full sm:w-auto`. Without it the primary (inside a form,
- * hugging its label) rendered *narrower* than a stretched secondary link on
- * phones, making the demoted action the biggest target on first paint; and a
- * full-width button is the better wet-thumb target regardless.
- *
- * The row carries the same `w-full sm:w-auto`, because a percentage width
- * resolves against its container: with no width of its own the row took
- * whatever its caller's alignment left it, so on a phone the same primary
- * rendered full width in `/product`'s hero, 155px in its `items-center`
- * mid-page card and 158px in its `items-start` closing band. Below `sm` the
- * pair fills the column wherever it is placed.
- *
- * The `<form>` is `display: contents` so its button is a direct child of the
- * flex row and the two doors size and wrap as one pair.
- *
- * **The terms stand under the first pair on a page and nowhere else**:
- * `footnotes` is set only at a hero, where it
- * renders what the demo costs and, when supplied, the price line. Every later pair is the two
- * buttons alone; the same two sentences had stood under seven pairs on four
- * pages. Who reads a set-up request is said once, in {@link ClosingCta}.
+ * The funnel's two doors, in the one order they are ever offered: **the demo leads, getting set up
+ * follows** (docs/product/marketing.md, "The two doors, and which one leads"). The second door is
+ * the set-up request form, not a sign-up: every shop is opened by hand (ADR
+ * 20260925-shops-are-set-up-by-hand), so it asks to be set up (ADR 20261007-setup-request-form).
  */
 export function FunnelCtas({
   locale,
@@ -84,19 +35,11 @@ export function FunnelCtas({
   source: FunnelSource;
   /** Where the demo opens: as which role, on which staff page. Owner on Today when absent. */
   demo?: { role: DemoRoleId; landing: DemoLanding | null };
-  /**
-   * The hero's pair only: the demo's cost and the price line under the doors.
-   * Supply the pricing offer to show the price line; omit it for the homepage
-   * demo note alone. Absent or `false` renders neither footnote.
-   */
+  /** The hero's pair only: the demo's cost and the price line under the doors. */
   footnotes?: false | { offer?: PlanTerms };
   /** Home and Product heroes keep the secondary setup door at quiet link weight. */
   hero?: boolean;
-  /**
-   * Offers the founder's 20-minute call beside Get set up, at quiet link weight. Every page's
-   * closing band says so ({@link ClosingCta}), and a switching guide's concierge panel does in
-   * place of a closing call; no other pair does, so the call appears once a page.
-   */
+  /** Offers the founder's 20-minute call beside Get set up, at quiet link weight. */
   call?: boolean;
   /**
    * `false` leaves Get set up out: a page whose concierge panel already carries it offers only
@@ -160,20 +103,8 @@ export function FunnelCtas({
 }
 
 /**
- * **The one close a marketing page ends on**:
- * a left-aligned heading saying what the shop gets, one line naming who reads
- * a set-up request and the support address, then the shared pair. `/`,
- * `/product`, each feature page, `/pricing`, `/about` and `/switching` each
- * had their own composition (centred with four lines, left with buttons right,
- * the support address three times, a tinted card); a page now passes only its
- * heading, its tag and where the demo opens. `/switching` also passes its own
- * support line, which carries the concierge offer the hub's separate card
- * used to close on, so that page closes once.
- *
- * The container is the marketing shell's (`max-w-7xl px-6`, the nav's and the
- * footer's) by default, so the close starts on the same left edge as every band
- * above it; a page that keeps a narrower column (`/switching`) passes
- * `measure="column"` for the same reason.
+ * **The one close a marketing page ends on**: a left-aligned heading saying what the shop gets, one
+ * line naming who reads a set-up request and the support address, then the shared pair.
  */
 export function ClosingCta({
   locale,
@@ -193,9 +124,8 @@ export function ClosingCta({
   measure?: ClosingCtaMeasure;
 }) {
   const t = diverTranslator(locale);
-  // The address is a link inside the bundle's sentence, so the sentence is
-  // split on it rather than concatenated from fragments a translator cannot
-  // reorder.
+  // The address is a link inside the bundle's sentence, so the sentence is split on it rather than
+  // concatenated from fragments a translator cannot reorder.
   const line = t(supportKey, { email: SUPPORT_EMAIL });
   const at = line.indexOf(SUPPORT_EMAIL);
   return (

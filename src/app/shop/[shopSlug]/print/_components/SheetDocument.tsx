@@ -73,10 +73,9 @@ export function SheetDocument({
   /** The screen's own work above the sheet: a ticket's notices and acts. Never printed. */
   screen?: ReactNode;
   /**
-   * **The sheets reach paper and never the screen**, which shows this
-   * instead. The medical-alerts packet only (layer 4 security review, note 1):
-   * an alert's words are for the sheet in the crew's hands, never for a tablet
-   * left open after the print dialog closes.
+   * **The sheets reach paper and never the screen**, which shows this instead. The medical-alerts
+   * packet only: an alert's words are for the sheet in the crew's hands, never for a tablet left
+   * open after the print dialog closes.
    */
   printOnly?: ReactNode;
   children: ReactNode;

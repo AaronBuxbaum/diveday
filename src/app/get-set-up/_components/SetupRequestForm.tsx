@@ -42,24 +42,7 @@ export type SetupRequestFormWords = {
   rateLimited: string;
 };
 
-/**
- * The set-up request form (ADR 20261007-setup-request-form). A Client
- * Component only so a refusal can answer in place with everything the reader
- * typed still in the boxes; a stored request redirects to the thank-you page.
- *
- * Contact and shop details come first. The phone, what the shop runs and the
- * current tool are optional; an unanswered tool stays unanswered through
- * validation and storage.
- *
- * **"Which one?"** follows "A booking system" or "Dive-shop
- * software", and only those: the systems with a switching guide, and
- * "Another one". Optional, so a system with no guide never blocks a request.
- * A reader who came from a guide's door finds that system already answered
- * (`preselect`), until they answer otherwise.
- *
- * The honeypot sits off screen, out of the tab order and hidden from
- * assistive technology, so only a bot ever fills it (`SETUP_HONEYPOT_FIELD`).
- */
+/** The set-up request form (ADR 20261007-setup-request-form). */
 export function SetupRequestForm({
   source,
   words,
@@ -156,8 +139,6 @@ export function SetupRequestForm({
             className={controlClass}
           />
         </Field>
-        {/* Three boxes, any mix and none required: a shop with
-            no boat reads as welcome, and the reply asks about the rest. */}
         <Field label={words.runs} group>
           <div className={choiceGridClass}>
             {SETUP_RUNS.map((answer) => (

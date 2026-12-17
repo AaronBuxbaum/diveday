@@ -16,8 +16,7 @@ import { DaySpine, type EveningReading, type SpineDraft } from "./DaySpine";
 
 /**
  * **The day spine's fixtures**, shared by its four test files (stations, moments, rows and the
- * evening reading), which were one 2,104-line file. A test file that imports these mocks the
- * spine's server actions itself: `vi.mock` holds for the file that calls it.
+ * evening reading).
  */
 
 export const NOW = new Date("2026-08-27T11:00:00Z");
@@ -64,10 +63,8 @@ export function departure(overrides: Partial<SpineDeparture> = {}): SpineDepartu
 export const boat = (tripId: string, label = "Two-Tank Reef · 7:00 AM") => ({ tripId, label });
 
 /**
- * One of the day's departures as the closing state sees it — the shape
- * `assembleDayCloseout` hands `assembleEveningClose`. Built here rather than
- * run through the whole assembly so an evening case can state the one fact it
- * is about.
+ * One of the day's departures as the closing state sees it — the shape `assembleDayCloseout` hands
+ * `assembleEveningClose`.
  */
 export function closed(
   overrides: Partial<CloseoutDeparture> & { tripId: string },

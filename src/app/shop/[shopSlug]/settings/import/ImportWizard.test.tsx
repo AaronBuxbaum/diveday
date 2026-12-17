@@ -201,10 +201,8 @@ function chooseFile(input: HTMLElement, text: string, name = "contacts.csv") {
 
 describe("a row's issues", () => {
   it("names the column an issue is about, in the words the mapping table uses", async () => {
-    // `src/lib/records/import/` emits codes and never words, so an issue that is
-    // about one column carries the `ImportField` and the label is resolved
-    // here (`dive-domain-expert` review). Rendering the code itself would put
-    // `wetsuit_size` on a staffer's screen.
+    // `src/lib/records/import/` emits codes and never words, so an issue that is about one column
+    // carries the `ImportField` and the label is resolved here.
     const copy = {
       ...COPY,
       fieldLabels: { ...COPY.fieldLabels, wetsuit_size: "Wetsuit size" },
@@ -240,9 +238,8 @@ describe("bookings after today", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("says how many, names the old system, and lists each one with its date and trip", async () => {
-    // The browser's today, read through the clock in the shop's zone: 03:00
-    // UTC on Oct 23 is still Oct 22 in Key Largo, so a booking on the 23rd
-    // has not sailed.
+    // The browser's today, read through the clock in the shop's zone: 03:00 UTC on Oct 23 is still
+    // Oct 22 in Key Largo, so a booking on the 23rd has not sailed.
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-23T03:00:00Z");
     render(
       <ImportWizard

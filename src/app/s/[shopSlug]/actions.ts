@@ -35,18 +35,15 @@ const joinSchema = z.object({
 export type LastMinuteListFormState = { error?: string; success?: boolean };
 
 /**
- * Public, shop-wide opt-in: "tell me about last-minute deals" — distinct from
- * the per-trip wait list (docs ADR 20260727-last-minute-fill-promos). Never
- * checks capacity or a specific trip; it's a standing preference a diver can
- * update anytime by submitting again.
+ * Public, shop-wide opt-in: "tell me about last-minute deals" — distinct from the per-trip wait
+ * list (docs ADR 20260727-last-minute-fill-promos).
  */
 export const askAnytimeAction = defineTokenAnswer({
   door: publicDoor(z.string()),
   takes: "state",
   run: async (shopSlug, _input, { form: formData }): Promise<LastMinuteListFormState> => {
-    // Resolved here, not passed back as a code: this state reaches
-    // LastMinuteListForm.tsx straight off `useActionState`, with no Server
-    // Component render in between to translate it first.
+    // Resolved here, not passed back as a code: this state reaches LastMinuteListForm.tsx straight
+    // off `useActionState`, with no Server Component render in between to translate it first.
     const t = diverTranslator(await requestLocale());
     const ip = await clientIp();
     if (
@@ -83,11 +80,9 @@ export const askAnytimeAction = defineTokenAnswer({
       phone: parsed.data.phone,
       availableFrom: parsed.data.availableFrom,
       availableUntil: parsed.data.availableUntil,
-      // Recorded against the resolved person as a self-declared pending card, and
-      // shown to staff before a blast goes out — never used to filter one
-      // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
-      // than per IP, which is the only key a rotating set of submitters cannot
-      // clear; an exhausted budget drops the claim and lets the sign-up through.
+      // Recorded against the resolved person as a self-declared pending card, and shown to staff
+      // before a blast goes out — never used to filter one
+      // (src/db/certifications/self-declared-cards.ts).
       declaration: await declarationWithinPersonBudget(
         declaration.success ? toDiveDeclaration(declaration.data) : undefined,
         { shopId: shop.id, email: parsed.data.email },
@@ -102,33 +97,13 @@ const findMyBookingSchema = z.object({ email: diverEmailSchema });
 export type FindMyBookingFormState = { success?: boolean };
 
 /**
- * "Can't find your link?" — the public way back into a booking
- * whose confirmation never arrived. Every diver surface past the moment of
- * booking is a bearer token from an email (`/ready/[token]`,
- * `/waivers/[token]`, `/recap/[token]`, `/claim/[token]`); this re-issues one.
+ * "Can't find your link?" — the public way back into a booking whose confirmation never arrived.
  *
- * **The response never varies with whether the address has a booking.**
- * Always the identical `{ success: true }`, on the identical code path,
- * whether the email matches or not — the same shape `requestPasswordReset`
- * (`forgot-password/actions.ts`) uses for the same reason: an anonymous
- * capability-minting endpoint that answered differently would be an
- * account-enumeration oracle. A well-formed email does the identical fixed
- * work — resolve the shop, check the per-IP limiter, schedule `after()` —
- * whether it is throttled, matches, or does not, so a throttled request is
- * not measurably cheaper than an allowed one. Only a malformed email short-circuits earlier, the
- * same shape
- * `requestPasswordReset` accepts: it costs no DB read either way, so it
- * leaks nothing about the database.
- *
- * **Only the per-IP limiter is checked here.** The per-*inbox*
- * (`findMyBookingByEmail`) limiter is checked inside `sendFindMyBookingLinks`
- * itself, once it has decided real work is pending — see that function's own
- * doc comment for why checking it here, unconditionally, would let anyone who
- * merely knows an address drain that diver's own recovery budget.
- *
- * The actual work — deciding which bookings exist and mailing them —
- * happens in `sendFindMyBookingLinks`, `after()`-deferred past the response
- * so a match is never measurably slower than a miss.
+ * **The response never varies with whether the address has a booking**: an anonymous
+ * capability-minting endpoint that answered differently would be an account-enumeration oracle, so
+ * a well-formed email always does the same fixed work and the mail goes out `after()` the response.
+ * Only the per-IP limiter is checked here; the per-inbox one lives in `sendFindMyBookingLinks`, so
+ * a stranger who knows an address cannot drain that diver's recovery budget.
  */
 export const requestFindMyBookingAction = defineTokenAnswer({
   door: publicDoor(z.string()),

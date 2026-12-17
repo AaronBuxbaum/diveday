@@ -25,36 +25,9 @@ import {
 } from "./RentalItemPrices";
 
 /**
- * The checkout-time gear picker for one party member — checkboxes and a live
- * quote, always at a size the diver already committed to renting. Reuses
- * `quoteRentalFit` so this estimate and the checkout charge agree exactly
- * (docs ADR 20260801-checkout-upsells-rental-gear). Deliberately narrower than
- * `RentalFitForm`: no size selects, no notes — those stay a post-booking
- * refinement on the confirmation page and `/ready`, since a size doesn't
- * change what's charged today.
- *
- * **Rental gear is opt-in here, and nothing paid is pre-ticked on a guess.** One
- * question ("Need rental gear?") starts off, and the per-item checkboxes only
- * appear — all unchecked — once the diver says yes (design/principles.md #8:
- * collapse the rare path). The one exception is the diver's own last choice
- * (`asLastTime`): a known diver arriving through
- * their handoff starts from what their last trip carried, ticked and said so
- * ("As on your last trip"), every box still theirs to untick. This is the one place `RentableItem.defaultRented`
- * is deliberately *not* consulted: it means "what a diver with no fit on file
- * is assumed to want" and still seeds the post-booking `RentalFitForm`, the
- * staff fit editor, and a new shop's catalog — all fine, because none of those
- * put money on a card. At booking it would have charged a diver who owns a full
- * kit for six items they never asked for unless they unticked each one, per
- * party member.
- *
- * `BookSpotSection` renders one of these per party slot and only when the
- * shop has priced rental gear online (`hasAnyRentalPricing`) — a shop that
- * hasn't priced anything keeps today's flow unchanged.
- *
- * **A course whose fee includes any gear rents nothing here** (`checkoutRentableItems`): no rental
- * question, no rental price and no gear
- * total. Its sizes are asked on `/ready`. The nitrox fill, where the course
- * runs on it, is the step's one question and keeps its price.
+ * The checkout-time gear picker for one party member — checkboxes and a live quote, always at a
+ * size the diver already committed to renting. Reuses `quoteRentalFit` so this estimate and the
+ * checkout charge agree exactly (docs ADR 20260801-checkout-upsells-rental-gear).
  */
 export function BookingGearFields({
   index,
@@ -74,11 +47,10 @@ export function BookingGearFields({
   showDiverLabel: boolean;
   rentalItems: string[];
   /**
-   * The course this departure teaches, or null on an ordinary charter — read
-   * for whether it may run on enriched air (`nitroxAvailableOn`), so a course
-   * that runs on air has no nitrox box however much nitrox the shop fills, and
-   * whether its fee includes any rental kinds, which takes the rental off this
-   * step (`checkoutRentableItems`).
+   * The course this departure teaches, or null on an ordinary charter — read for whether it may run
+   * on enriched air (`nitroxAvailableOn`), so a course that runs on air has no nitrox box however
+   * much nitrox the shop fills, and whether its fee includes any rental kinds, which takes the
+   * rental off this step (`checkoutRentableItems`).
    */
   course: { nitroxCompatible: boolean; includedRentalKinds: readonly RentableItemKind[] } | null;
   pricing: RentalPricing;
@@ -87,15 +59,13 @@ export function BookingGearFields({
   /** Told on every quote change (including on mount) so a caller can sum a running checkout total. */
   onSubtotalChange?: (index: number, cents: number) => void;
   /**
-   * Whose seat this is (ADR 20261007-participant-types): a snorkeler is offered
-   * the surface kit only and never a nitrox fill. `bookSpot` drops anything
-   * else a hand-built post sends, so this is the honest form, not the gate.
+   * Whose seat this is (ADR 20261007-participant-types): a snorkeler is offered the surface kit
+   * only and never a nitrox fill.
    */
   participantType?: ParticipantType;
   /**
-   * The known diver's last trip's gear, for their own slot only: the step
-   * starts open with those boxes ticked, limited to what this departure
-   * offers. Null starts it closed and empty, as on every cold visit.
+   * The known diver's last trip's gear, for their own slot only: the step starts open with those
+   * boxes ticked, limited to what this departure offers.
    */
   asLastTime?: LastGear | null;
 }) {
@@ -156,10 +126,8 @@ export function BookingGearFields({
   }
 
   return (
-    // A step of one sheet, not a box inside the booking card's box (ADR
-    // 20260827-the-divers-thread, decision 2). The hairline sits on a wrapper
-    // rather than on the `<fieldset>` because a `<legend>` is laid out in its
-    // fieldset's block-start border and would punch a gap through the rule.
+    // A step of one sheet, not a box inside the booking card's box (ADR 20260827-the-divers-thread,
+    // decision 2).
     <div className="rise-in border-t border-border pt-4">
       <fieldset>
         <legend className="text-sm font-semibold text-muted">
@@ -172,9 +140,8 @@ export function BookingGearFields({
           checked={wantsGear}
           onChange={(event) => {
             setWantsGear(event.target.checked);
-            // Turning the question back off clears the picks outright, so a
-            // subtotal from a moment ago can never survive as a charge the
-            // diver can no longer see.
+            // Turning the question back off clears the picks outright, so a subtotal from a moment
+            // ago can never survive as a charge the diver can no longer see.
             if (!event.target.checked) {
               setRentedKinds(new Set());
               setNitroxRequested(false);
@@ -211,10 +178,8 @@ export function BookingGearFields({
                           const next = new Set(current);
                           if (event.target.checked) {
                             next.add(kind);
-                            // One diver, one suit (H-20260916-rental-fit-describe-shop): ticking one suit
-                            // unticks the other, so the quote never charges
-                            // for two. `recordRentalFit` holds the same rule
-                            // for a post that arrives with both.
+                            // One diver, one suit (H-20260916-rental-fit-describe-shop): ticking
+                            // one suit unticks the other, so the quote never charges for two.
                             if (kind === "wetsuit") next.delete("drysuit");
                             if (kind === "drysuit") next.delete("wetsuit");
                           } else next.delete(kind);

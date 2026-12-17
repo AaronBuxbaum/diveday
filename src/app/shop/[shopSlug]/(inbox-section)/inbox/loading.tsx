@@ -3,10 +3,8 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for the inbox (design principle 1): a group label, then
- * hairline rows on the page carrying a channel word, a name, and what was
- * written. The same shape `InboxRow` renders, so the page landing under it
- * does not jump.
+ * Body-shaped skeleton for the inbox (design principle 1): a group label, then hairline rows on the
+ * page carrying a channel word, a name, and what was written.
  */
 function MessageRows({ count }: { count: number }) {
   return (

@@ -1,9 +1,8 @@
 import type { FormNotice } from "@/lib/platform/staff-notices";
 
 /**
- * **Where a save's answer lands.** The About forms redirect to the departure
- * with their `form`, which is enough to know the answer belongs on Edit trip,
- * so no action needs to know the view.
+ * **Where a save's answer lands.** The About forms redirect to the departure with their `form`,
+ * which is enough to know the answer belongs on Edit trip, so no action needs to know the view.
  */
 export const EDIT_TRIP_FORMS: ReadonlySet<string> = new Set([
   "details",
@@ -25,10 +24,7 @@ export const EDIT_TRIP_FORMS: ReadonlySet<string> = new Set([
   "last-minute-deal",
 ]);
 
-/**
- * **Edit trip is its own view** (`?view=edit`), and a save on it lands back on
- * it. `?add=1` wins over `?view=edit`: the add band is with the guests.
- */
+/** **Edit trip is its own view** (`?view=edit`), and a save on it lands back on it. */
 export function showsEditTrip(
   view: string | undefined,
   add: string | undefined,

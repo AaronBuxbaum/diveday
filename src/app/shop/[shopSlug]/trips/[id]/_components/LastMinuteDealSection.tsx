@@ -30,11 +30,9 @@ const STATUS_KEYS: Record<TripLastMinutePromo["status"], StaffMessageKey> = {
 };
 
 /**
- * **The deals this departure sent, and the way to send another.** The sender
- * itself is the Trip page's "Who wants in" panel: one Offer, "with a discount"
- * (ADR 20261017-one-interest-with-a-scope). What stays here is history (the code,
- * how many, whether Stripe minted it) and the answer to the last send
- * (`FormStatus`, since a deal's outcome redirects to `#last-minute-deal`).
+ * **The deals this departure sent, and the way to send another.** The sender itself is the Trip
+ * page's "Who wants in" panel: one Offer, "with a discount" (ADR
+ * 20261017-one-interest-with-a-scope).
  */
 export function LastMinuteDealSection({
   tripPath,
@@ -70,9 +68,7 @@ export function LastMinuteDealSection({
       : t("trips.lastMinute.percentOff", { percent: discount?.percent ?? 0 });
   };
   return (
-    // No top margin of its own: this renders inside a disclosure panel that
-    // owns its inset. `scroll-mt-24` stays: a deal's outcome redirects to this
-    // element's own `#last-minute-deal` anchor.
+    // No top margin of its own: this renders inside a disclosure panel that owns its inset.
     <section id="last-minute-deal" className="scroll-mt-24">
       <h2 className={SECTION_TITLE_CLASS}>{t("trips.lastMinute.heading")}</h2>
       {leadTime}

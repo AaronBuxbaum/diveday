@@ -7,14 +7,7 @@ import type { DiverNotice } from "@/lib/people/diver-notices";
 
 export type { DiverNotice } from "@/lib/people/diver-notices";
 
-/**
- * One section's own outcome, in that section's action row.
- *
- * A thin wrapper over the shared `FormStatus` so every section on this page
- * spells the same one-liner, and so the one notice that carries a link
- * (`payment-not-connected`) keeps it wherever it lands. Renders nothing at
- * rest, so a form's action row keeps its exact resting layout.
- */
+/** One section's own outcome, in that section's action row. */
 export function DiverFormStatus({
   status,
   shopSlug,
@@ -44,11 +37,10 @@ export function DiverFormStatus({
 }
 
 /**
- * The page-level banner — now only for what has no form to sit beside: a
- * refusal that bounced the staffer here from somewhere else, the generic
- * `invalid` fallback with no `?form=` on it, and any notice whose section this
- * staffer's role means the page never rendered (a refund refusal for someone
- * who cannot see the refund control at all).
+ * The page-level banner — now only for what has no form to sit beside: a refusal that bounced the
+ * staffer here from somewhere else, the generic `invalid` fallback with no `?form=` on it, and any
+ * notice whose section this staffer's role means the page never rendered (a refund refusal for
+ * someone who cannot see the refund control at all).
  */
 export function NoticeBanner({
   notice,

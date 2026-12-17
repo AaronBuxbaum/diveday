@@ -14,16 +14,10 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * Discount codes move real money off the shop's own Stripe account, so they are
- * owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization). `promos/page.tsx`
- * hides the controls from everyone else, but hiding is not a gate — a form post
- * from a captain's browser reaches these actions all the same. These tests run
- * the real actions against a real seeded shop and pin both halves of the answer:
- * the refusal notice, *and* that the promo row is untouched afterwards.
- *
- * There is no re-check below `promos/actions.ts` — `setShopPromoEnabled` and
- * `deleteShopPromoCode` write whatever they are handed. `requirePromoManager()`
- * is the only thing standing between a captain and the shop's pricing.
+ * Discount codes move real money off the shop's own Stripe account, so they are owner/manager work
+ * (H-20260724-staff-role-reach, ADR 20260724-role-authorization). `promos/page.tsx` hides the
+ * controls from everyone else, but hiding is not a gate — a form post from a captain's browser
+ * reaches these actions all the same.
  */
 
 vi.mock("next/navigation", () => ({
@@ -127,11 +121,9 @@ describe("deleting a discount code", () => {
 
 describe("the roles the gate trusts", () => {
   it("ignores an owner claim in the session and asks the database instead", async () => {
-    // The session is a JWT minted at sign-in, so its roles can be stale — a
-    // demoted staff member keeps an owner claim until they sign in again — and a
-    // forged one is not a wild scenario for a token the client holds. Sal is a
-    // captain in `person_roles` no matter what the token says, and
-    // `canPersonManagePaymentSettings` reads `person_roles`.
+    // The session is a JWT minted at sign-in, so its roles can be stale — a demoted staff member
+    // keeps an owner claim until they sign in again — and a forged one is not a wild scenario for a
+    // token the client holds.
     const { db, shop, promo, captain } = await context();
     vi.mocked(requireStaffSession).mockResolvedValue(
       staffSession({

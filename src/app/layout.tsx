@@ -10,11 +10,8 @@ import { localeCorrectionScript, localeDirection } from "@/i18n/lang-script";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-// Deep import, not the `@/lib/messages/notifications` barrel: the barrel statically
-// imports `./ses`, which imports `@aws-sdk/client-sesv2`. This is the *root*
-// layout, so that edge put the SES SDK in the module graph of every page in
-// the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
-// one type, and nothing else.
+// Deep import, not the `@/lib/messages/notifications` barrel: the barrel statically imports
+// `./ses`, which imports `@aws-sdk/client-sesv2`.
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
@@ -28,29 +25,16 @@ export const metadata: Metadata = {
   title: "DiveDay — a calmer way to run a dive day",
   description:
     "Bookings, waivers, cert checks, trip prep, and boat manifests in one calm place for the dive shop.",
-  // The app-wide floor, inherited only by pages that export no `openGraph`
-  // block of their own — every page that does export one spreads
-  // `openGraphSite` itself. See src/lib/public-site/site-metadata.ts.
-  //
-  // The card is named here rather than attached by file convention: a metadata
-  // module in this segment reaches the traced closure of every page entry in the
-  // app. Naming it on the floor keeps every page with no words of its own
-  // unfurling with a picture. A segment with its own `opengraph-image.tsx` still
-  // wins: Next only skips that file when the *same* level's `openGraph` block
-  // names images.
+  // The app-wide floor, inherited only by pages that export no `openGraph` block of their own —
+  // every page that does export one spreads `openGraphSite` itself.
   openGraph: { ...openGraphSite, images: [sharedLinkCardImage] },
   twitter: {
     card: "summary_large_image",
   },
   /**
-   * **What an installed DiveDay looks like on iOS**, which is most of this
-   * market: without it a crew member who adds DiveDay to their home screen gets
-   * Safari's default chrome and no say in the title under the icon.
-   *
-   * `statusBarStyle: "default"` rather than `black-translucent`: the latter
-   * puts the page *under* the clock and battery, which needs the layout to
-   * reserve that height, and a manifest read at the rail with the clock sitting
-   * on top of the first diver's name is a worse trade than a plain bar.
+   * **What an installed DiveDay looks like on iOS**, which is most of this market: without it a
+   * crew member who adds DiveDay to their home screen gets Safari's default chrome and no say in
+   * the title under the icon.
    */
   appleWebApp: {
     capable: true,
@@ -60,24 +44,20 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Safari reads a `<meta name="theme-color">` and not the manifest**, so
- * `manifest.ts`'s `theme_color` never reached iOS at all — the document carried
- * no such tag. Two media-qualified values, because the tag is the one thing
- * that colours the browser chrome above the page and the page has two skins.
- *
- * The two values, and why they are `--surface` rather than `--primary`, are in
- * `./_brand/colors`.
+ * **Safari reads a `<meta name="theme-color">` and not the manifest**, so `manifest.ts`'s
+ * `theme_color` never reaches iOS without the document's own tag. Two media-qualified
+ * values, because the tag is the one thing that colours the browser chrome above the page and the
+ * page has two skins.
  */
 export const viewport: Viewport = {
   themeColor: [...THEME_COLORS],
 };
 
 /**
- * The skip link's label needs the negotiated locale (`requestLocale`, backed
- * by `headers()`), same as every other diver-facing surface. Isolated in its
- * own component and wrapped in `<Suspense>` below so only this small piece
- * streams in at request time — the rest of the shell (including `<html>`,
- * fixed by the inline script instead; see lang-script.ts) stays static.
+ * The skip link's label needs the negotiated locale (`requestLocale`, backed by `headers()`), same
+ * as every other diver-facing surface. Isolated in its own component and wrapped in `<Suspense>`
+ * below so only this small piece streams in at request time — the rest of the shell (including
+ * `<html>`, fixed by the inline script instead; see lang-script.ts) stays static.
  */
 async function LocalizedSkipLink() {
   const locale = await requestLocale();
@@ -95,16 +75,12 @@ export default function RootLayout({
   return (
     <html
       lang={DEFAULT_DIVER_LOCALE}
-      // Derived, never hard-coded — see `localeDirection`. Both shipped
-      // locales read left to right, so this changes not one pixel today; what
-      // it changes is that `globals.css`'s `:dir(rtl)` rule for the `<select>`
-      // indicator can match at all, which it never could.
+      // Derived, never hard-coded — see `localeDirection`.
       dir={localeDirection(DEFAULT_DIVER_LOCALE)}
       suppressHydrationWarning
       className={`${fontVariables} h-full antialiased`}
     >
       <head>
-        {/* The build this document came from; the offline shell worker compares it with its asset list's. */}
         <meta
           name="diveday-build"
           content={inlinedEnvironment.NEXT_PUBLIC_DIVEDAY_BUILD_ID ?? "dev"}
@@ -131,13 +107,6 @@ export default function RootLayout({
         >
           <LocalizedSkipLink />
         </Suspense>
-        {/*
-         * Every page under `src/app` already renders its own top-level
-         * `flex flex-1 flex-col` wrapper (or a `<main>` with the same
-         * classes) as the direct child of `<body>` — this div reproduces
-         * that same flex box one level up so the skip link has a stable,
-         * focusable target without changing how any page's content sizes.
-         */}
         <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
         </div>

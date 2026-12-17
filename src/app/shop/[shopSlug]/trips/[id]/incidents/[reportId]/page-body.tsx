@@ -29,16 +29,7 @@ import { MissingDiverAlert } from "./_components/MissingDiverAlert";
 import { manifestReturnHref } from "./_components/manifest-return";
 import { INCIDENT_NOTICES } from "./_components/notices";
 
-/**
- * **One incident report** (ADR 20261012-incident-reports). Its writer edits
- * the draft here and files it; after filing it reads as a record and takes
- * dated notes. Owners and managers read every report; anyone else reaches
- * only the ones they started, and a report they may not read is a 404, the
- * same as one that does not exist.
- *
- * Nothing on this page is diver-facing, and nothing here is read by
- * readiness, roll call or booking: a report is a record, never a gate.
- */
+/** **One incident report** (ADR 20261012-incident-reports). */
 export async function IncidentReportPageBody({
   surface: { session, db, shop },
   params: { shopSlug, id: tripId, reportId },
@@ -67,8 +58,7 @@ export async function IncidentReportPageBody({
 
   const pageNotice = noticeForForm(notice, "page");
 
-  // Readable is writable (`mayWriteIncidentReport`): whoever reaches a draft
-  // here may edit it.
+  // Readable is writable (`mayWriteIncidentReport`): whoever reaches a draft here may edit it.
   const description =
     report.status === "filed"
       ? t("incidents.page.filedNote", {
@@ -97,16 +87,11 @@ export async function IncidentReportPageBody({
         }
         description={description}
       />
-      {/* Opened from the manifest's "Start a missing diver report": the roll
-          call is still running, so the way back to it is the first thing
-          under the title. */}
       {backToManifest ? (
         <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
           {t("incidents.missingDiver.backToManifest")}
         </Link>
       ) : null}
-      {/* Filing turns the form into a record, so its answer has no form left
-          to stand in: it is the page's. */}
       <FormStatus tone={pageNotice?.tone}>{pageNotice?.text}</FormStatus>
       {report.ownersAlert ? (
         <MissingDiverAlert

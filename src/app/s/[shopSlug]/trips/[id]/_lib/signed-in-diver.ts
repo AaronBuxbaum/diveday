@@ -19,10 +19,9 @@ type CreditShop = {
 type CreditTrip = Parameters<typeof plainSeatCreditFare>[0];
 
 /**
- * What the booking form starts from for a signed-in diver (ADR
- * 20261125-diver-sign-in): who they are, as the handoff's known-diver panel
- * reads them, and the trip credit offer when their balance covers a plain seat
- * here. Null when nobody is signed in to this shop.
+ * What the booking form starts from for a signed-in diver (ADR 20261125-diver-sign-in): who they
+ * are, as the handoff's known-diver panel reads them, and the trip credit offer when their balance
+ * covers a plain seat here.
  */
 export async function readSignedInBooker(
   db: AppDb,
@@ -59,10 +58,8 @@ export async function readSignedInBooker(
 }
 
 /**
- * Spends the signed-in diver's trip credit on the seat this submit booked, the
- * session cookie as the proof of who they are. True only when the ledger took
- * the debit (or a resubmit replayed it); false sends the diver on to pay.
- * Only a plain seat: one diver, no code, no group hold, no gear.
+ * Spends the signed-in diver's trip credit on the seat this submit booked, the session cookie as
+ * the proof of who they are.
  */
 export async function spendSignedInCredit(
   db: AppDb,

@@ -58,9 +58,8 @@ export function ElearningCheck({
   action: (previous: ElearningCheckResult, formData: FormData) => Promise<ElearningCheckResult>;
   copy: ElearningCheckCopy;
   /**
-   * "PADI checks are off for this shop…": said beside the tick when the
-   * extension is here but the shop's switch keeps PADI's eLearning check off
-   * (H-20261014-padi-divechek).
+   * "PADI checks are off for this shop…": said beside the tick when the extension is here but the
+   * shop's switch keeps PADI's eLearning check off (H-20261014-padi-divechek).
    */
   offNote?: string | null;
 }) {

@@ -7,16 +7,9 @@ import { ConditionsLine } from "./ConditionsLine";
 import type { AutomatedForecast, Shop, Trip } from "./types";
 
 /**
- * What a diver reads about the day, in one line above the form.
- *
- * Two completely different sources share it — the crew's own typed prediction
- * and the automated marine model — and the rules for what each may say are not
- * the same. The automated path in particular used to print the model's raw
- * output ("0.7 m seas from E · 7 s period"), which is a statistic about the
- * highest third of waves and a bearing nobody on a booking page asked for.
- *
- * The one thing that is not a design choice: **Open-Meteo's licence requires
- * attribution with its link**, so the credit survives verbatim on that path.
+ * What a diver reads about the day, in one line above the form: never the marine model's raw output
+ * ("0.7 m seas from E · 7 s period"), a statistic about the highest third of waves and a bearing
+ * nobody on a booking page asked for.
  */
 
 afterEach(() => {
@@ -117,15 +110,7 @@ describe("ConditionsLine — the automated marine outlook", () => {
   });
 });
 
-/**
- * **A wrap never strands a "·"** (pixel-craft class 8, K-483). Each dot was a
- * flex item of its own, so a line could end on it: "…18 m visibility ·" over
- * "Glassy" at 390. Each reading now carries the dot before it in one item, so
- * the two wrap together, and the row stands the dot and its gap (12px) left of
- * the column inside a line that clips there: the dot that starts a line — the
- * first reading's, and any a wrap moves to the front — is cut, and every other
- * sits between two readings as it did.
- */
+/** **A wrap never strands a "·"**. */
 describe("ConditionsLine — the separators", () => {
   it("keeps each dot with the reading after it, and clips the one that starts a line", () => {
     renderAutomated();
@@ -240,13 +225,7 @@ describe("ConditionsLine — with no forecast at all", () => {
     expect(screen.queryByText(/water/)).not.toBeInTheDocument();
   });
 
-  /**
-   * **The page sets its distance, the line opens on its rule** (pixel-craft
-   * class 4, K-162). The trip page's `space-y-10` stands it a section below
-   * what precedes it, and puts it flush under the pitch's door, where its rule
-   * is the door's close (class 6). It carried its own `mt-6`, 24px where the
-   * page's other sections stood 32 and 40.
-   */
+  /** **The page sets its distance, the line opens on its rule**. */
   it("opens on its rule and carries no margin of its own", () => {
     const { container } = renderAutomated();
     const section = container.querySelector("section");
@@ -270,10 +249,9 @@ describe("ConditionsLine — with no forecast at all", () => {
 });
 
 /**
- * **The outlook never holds the page**. The
- * page hands over the provider call still in flight; until it answers, the line
- * shows what it already knows — here, the languages aboard — and no credit for
- * a forecast that has not arrived.
+ * **The outlook never holds the page**. The page hands over the provider call still in flight;
+ * until it answers, the line shows what it already knows — here, the languages aboard — and no
+ * credit for a forecast that has not arrived.
  */
 describe("ConditionsLine — a forecast still on its way", () => {
   it("holds the languages line inside a Suspense boundary until the outlook answers", () => {

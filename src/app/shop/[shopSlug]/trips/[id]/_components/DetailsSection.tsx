@@ -40,10 +40,8 @@ import { INLINE_SUMMARY } from "./trip-ink";
 import type { DiveSiteList, Trip, TripDiveList } from "./types";
 
 /**
- * The frame of a group inside the Details card: a sunken inset, not a second
- * card, because surface never stacks on surface (see SectionCard's "what is
- * not a section card"). Arrival guidance, the Dive plan and Pay at booking
- * wear it, spelled once so none of them drifts (pixel-craft K-95).
+ * The frame of a group inside the Details card: a sunken inset, not a second card, because surface
+ * never stacks on surface (see SectionCard's "what is not a section card").
  */
 const GROUP_INSET = "rounded-inset bg-surface-sunken p-4 sm:p-5";
 
@@ -231,10 +229,6 @@ function MeetingPointFields({ trip, t }: { trip: Trip; t: StaffTranslator }) {
             description={t("trips.details.arrivalPhotoDescription")}
             htmlFor="arrival-photo"
           >
-            {/* The shared removable photo; `on` is what the save reads. This
-                field is a half column from `sm` up, so the photo takes the
-                column, as the dive-site editor's map and route stills do: in
-                the gallery's three-across grid it was a third of a half. */}
             <div className="flex flex-col gap-3">
               {trip.arrivalPhotoUrl ? (
                 <RemovablePhoto
@@ -288,9 +282,8 @@ export function DetailsSection({
     flySafeTold = 0,
   } = context;
   const t = staffTranslator(locale);
-  // Both price boxes follow the shop's currency: whole-number entry and a
-  // symbol-only placeholder for a zero-decimal currency, where "$0.00" was
-  // wrong twice over.
+  // Both price boxes follow the shop's currency: whole-number entry and a symbol-only placeholder
+  // for a zero-decimal currency, where "$0.00" was wrong twice over.
   const digits = currencyFractionDigits(currency);
   const modeOptions = departureModes(context);
   const priceStep = digits === 0 ? "1" : `0.${"0".repeat(digits - 1)}1`;
@@ -390,11 +383,6 @@ export function DetailsSection({
               />
             </Field>
           </FieldGrid>
-          {/* The date/departs/returns boxes describe day one; this says how
-            many days repeat it, on which dates, and at which hours
-            . Saving rebuilds the whole
-            meeting-day list, so a departure can grow or shrink here rather
-            than being deleted and rebuilt as separate trips. */}
           <MeetingDaysField
             copy={{
               daysLabel: t("trips.details.dayCountLabel"),
@@ -457,9 +445,8 @@ export function DetailsSection({
         <>
           <FieldGrid columns={3}>
             {modeOptions.length > 1 ? (
-              // The same words the board's add panel uses, from the same keys:
-              // the two forms describe one departure and must not call its
-              // modes different things.
+              // The same words the board's add panel uses, from the same keys: the two forms
+              // describe one departure and must not call its modes different things.
               <Field label={t("boats.diveModeLabel")}>
                 <select
                   name="diveMode"
@@ -509,9 +496,8 @@ export function DetailsSection({
 }
 
 /**
- * **Pay at booking**: the deposit, the free-cancellation window and the
- * departure's minimum head count with the hour it is decided, in the shop's
- * currency. One group inside the Details form, wearing `GROUP_INSET`.
+ * **Pay at booking**: the deposit, the free-cancellation window and the departure's minimum head
+ * count with the hour it is decided, in the shop's currency.
  */
 const MODE_KEYS = {
   boat: "boats.modeBoat",
@@ -520,9 +506,8 @@ const MODE_KEYS = {
 } as const;
 
 /**
- * Only the modes this shop actually runs, same rule the add panel applies — a
- * departure must not be switchable to a kind of diving the shop has said it
- * does not do. One option is no choice, so the select does not render.
+ * Only the modes this shop actually runs, same rule the add panel applies — a departure must not be
+ * switchable to a kind of diving the shop has said it does not do.
  */
 function departureModes(
   shop: Pick<DetailsSectionContext, "hasBoatDiving" | "hasShoreDiving" | "hasPoolDiving">,
@@ -537,9 +522,7 @@ function departureModes(
 }
 
 /**
- * The wetsuit the boat is running today: what the Gear tab
- * matches a wetsuit's thickness against. Blank proposes no wetsuit at all, and
- * a staffer picks one as before. Shown only where the shop rents wetsuits.
+ * The wetsuit the boat is running today: what the Gear tab matches a wetsuit's thickness against.
  */
 function WetsuitThicknessField({
   rentalItems,
@@ -674,15 +657,8 @@ function PayAtBookingFields({
 }
 
 /**
- * The departure's switches, in a grid of their own two across, so the last
- * one never sits alone under three selects in a narrow column (visual
- * triage, round 5).
- */
-
-/**
- * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took
- * stops, so a departure marked here gets no flying sentence on the recap.
- * Nothing else reads it.
+ * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took stops, so
+ * a departure marked here gets no flying sentence on the recap.
  */
 export function DecompressionField({
   t,
@@ -704,7 +680,6 @@ export function DecompressionField({
       >
         {t("trips.details.exceedsNoDecoHint")}
       </ChoiceRow>
-      {/* Divers already holding a fly-safe figure this box makes wrong. */}
       {flySafeTold > 0 ? (
         <p className="mt-2 text-sm font-medium text-warning-strong">
           {t("trips.details.exceedsNoDecoTold", { count: flySafeTold })}
@@ -766,11 +741,9 @@ function SelfGuidedField({ t, checked }: { t: StaffTranslator; checked: boolean 
 }
 
 /**
- * **A priced course holds the price, not its session** (fourth UX review,
- * item 26): checkout charges the course fee plus its eLearning fee and ignores
- * the departure's own figure, so an editable box here set a number nobody is
- * charged. The session states the course's total instead; its separate trip
- * fee is cleared the next time staff save the departure.
+ * **A priced course holds the price, not its session**: checkout charges the course fee plus its
+ * eLearning fee and ignores the departure's own figure, so an editable box here set a number nobody
+ * is charged.
  */
 function PriceField({
   trip,

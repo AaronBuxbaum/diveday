@@ -45,23 +45,10 @@ import { pulseReaderOrInbox } from "../../reviews/_lib/pulse-reader";
 import { markPulseAddressedAction } from "../../reviews/actions";
 
 /**
- * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3;
- * the language is 20260827-clearwater-surface-language).
- *
- * Three groups in the order the work runs: what is waiting on a read, then the
- * published record, then what the shop took down. The group header owns the
- * state word and the count for every row beneath it, so no row wears a status
- * pill; the four stat tiles that used to sit above the list collapsed into the
- * one aggregate line, under the Reviews tab it describes (fourth UX review,
- * item 30). The groups *are* the state filter; the chips narrow by what a
- * review says ("3 stars and under", "With a comment"), never by its state.
- *
- * **The suppression floor's arithmetic is untouched.** A hidden review still
- * counts against the share that decides whether DiveDay publishes this shop's
- * rating (ADR 20260813-review-moderation-has-a-floor); only where that fact
- * renders has moved. And "Hidden" stays the honest word: a review the shop
- * declined to publish is not deleted — a shop cannot delete words it did not
- * write — so the soft-delete vocabulary ban does not reach this page.
+ * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3; the language is
+ * 20260827-clearwater-surface-language). A hidden review still counts against the share that
+ * decides whether DiveDay publishes this shop's rating (ADR
+ * 20260813-review-moderation-has-a-floor).
  */
 export async function ReviewsPageBody({
   surface: { session, db, shop },
@@ -80,20 +67,8 @@ export async function ReviewsPageBody({
     { year: nowWall.year, month: nowWall.month, day: 1, hour: 0, minute: 0 },
     timezone,
   );
-  // **The worklist is read whole, not paged.** It is the reason to open this
-  // page, and a queue split across pages is a queue you cannot see the end
-  // of. `MAX_BULK_PUBLISH` is the ceiling because it is also the ceiling on
-  // what one pass may release (`src/features/after-the-dive/reviews/store.ts`) — the rows on screen and
-  // the rows the header act touches are the same set by construction.
-  //
-  // A non-numeric or missing `?page=` reads as page 1; the query clamps it
-  // into range so a bookmarked page past the end lands on the last real one.
-  //
-  // **What divers asked this shop to fix, privately**.
-  // Never a review and never public: nothing here reaches the aggregate,
-  // the public list, or the suppression share (src/features/after-the-dive/recap/recap-pulses.store.ts).
-  // Owner/manager only, and unread rather than merely unrendered for
-  // everybody else.
+  // **The worklist is read whole, not paged.** It is the reason to open this page, and a queue
+  // split across pages is a queue you cannot see the end of.
   const t = staffTranslator(locale);
   const [
     { can, waitingPage, moderatedPage, aggregate, monthAggregate, groups, openPulses },
@@ -108,9 +83,7 @@ export async function ReviewsPageBody({
     reviewReplyContext(db, shop, session.user.personId, t),
   ]);
   const canManageSettings = can.manageSettings;
-  // Whether DiveDay has stopped publishing this shop's rating as a machine-readable claim. Not
-  // the same as "the rating is unrepresentative": a shop with no reviews at all is also not
-  // representative and has nothing to be told about (src/lib/after-the-dive/reviews.ts).
+  // Whether DiveDay has stopped publishing this shop's rating as a machine-readable claim.
   const ratingWithheld = ratingIsWithheld(aggregate);
   // `noticeFromParam`, never a bare lookup: the param is attacker-supplied.
   const pulseNotice = noticeFromParam(notice, PULSE_NOTICES);
@@ -122,9 +95,8 @@ export async function ReviewsPageBody({
     label: t(REVIEW_REASON_KEYS[reason]),
   }));
   /**
-   * `t.raw`, not `t`: these carry a `{count}` whose value is only known on the
-   * client, after the action answers. Formatting them here would look for an
-   * argument that by definition is not there yet (src/i18n/fill.ts).
+   * `t.raw`, not `t`: these carry a `{count}` whose value is only known on the client, after the
+   * action answers.
    */
   const bulkCopy: BulkPublishCopy = {
     publishedManyOne: t.raw("reviews.notice.publishedManyOne"),
@@ -178,11 +150,6 @@ export async function ReviewsPageBody({
       <ReviewsAggregateLine aggregate={aggregate} month={monthAggregate} t={t} className="mb-4" />
       {narrow || !nothingAtAll ? <ReviewNarrowChips base={base} narrow={narrow} t={t} /> : null}
 
-      {/* The one thing on this page that is neither a row nor a count: the
-          rating a shop can still read on its own schedule page has stopped
-          being published to search engines, and nothing else would say so.
-          Addressed at the situation, never at the shop — the common case is a
-          small shop that removed real spam. */}
       {ratingWithheld ? (
         <StaffNoticeBanner tone="warning">
           {t("reviews.ratingWithheld", { count: reviewsToRepublishForRating(aggregate) })}
@@ -193,23 +160,7 @@ export async function ReviewsPageBody({
         <StaffNoticeBanner tone={pulseNotice.tone}>{t(pulseNotice.key)}</StaffNoticeBanner>
       ) : null}
 
-      {/* The pulse card and the groups below share one section rhythm, as the
-          groups share it among themselves: the card's own `mb-8` stood it
-          32px above Waiting where Waiting stands 40px above Published (K-305). */}
       <div className="space-y-10">
-        {/* **Renders nothing when there is nothing to fix** — the pattern this
-            page's own `nothingAtAll` branch already keeps. A heading over an
-            absence would put a permanent "Asked us to fix" on the screen of every
-            shop nobody has ever complained to.
-
-            Above the ledger because it is the thing on this page a person is
-            waiting on, and behind **its own owner/manager gate** — the one thing
-            on this page that is. Moderating public words stays open
-            to every staff role; the panel is the exception, not the page.
-
-            `canReadPulses` is repeated here even though the read above already
-            hands a refused reader an empty list: the panel stays gated if that
-            read ever stops being the conditional one. */}
         {canReadPulses && openPulses.length > 0 ? (
           <SectionCard title={t("reviews.pulseTitle")}>
             <ul className="divide-y divide-border">
@@ -218,16 +169,12 @@ export async function ReviewsPageBody({
                   key={pulse.id}
                   className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 sm:items-center"
                 >
-                  {/* `min-w-56` so the act drops below the words on a phone
-                      rather than squeezing them into a four-line column. */}
                   <div className="min-w-56 flex-1">
                     <p className="text-base font-semibold">
                       {pulse.categories
                         .map((category) => t(STAFF_PULSE_CATEGORY_KEYS[category]))
                         .join(" · ")}
                     </p>
-                    {/* The diver's own words, in full — this is the whole reason
-                        the row exists, so it is never clipped. */}
                     {pulse.note ? (
                       <p className="mt-1 break-words text-base text-pretty">{pulse.note}</p>
                     ) : null}
@@ -255,9 +202,6 @@ export async function ReviewsPageBody({
                       })}
                     </p>
                   </div>
-                  {/* Centred on the item from `sm`, and ending at the row's right
-                      edge when it wraps under the words on a phone — where the
-                      ledger rows' acts below sit (K-433). */}
                   <form action={markPulseAddressedAction} className="max-sm:ms-auto">
                     <input type="hidden" name="pulseId" value={pulse.id} />
                     <SubmitButton
@@ -287,15 +231,8 @@ export async function ReviewsPageBody({
           />
         ) : (
           <PublishAllProvider>
-            {/* Above the groups and rendered unconditionally: a pass that clears
-                the queue takes the waiting group — and the button that ran it —
-                off the page, and that is exactly the pass most worth a sentence. */}
             <PublishAllStatus copy={bulkCopy} className="mb-4" />
 
-            {/* The same per row: publishing or hiding moves a row's `<li>`
-                between these lists, which unmounts it, so the provider draws
-                the hide's Undo toast above them. One rhythm between groups,
-                never a per-section `mt-*` that drifts. */}
             <ReviewRowProvider copy={rowCopy}>
               <div className="space-y-10">
                 <ReviewThemes themes={assists.themes} t={t} />
@@ -305,10 +242,6 @@ export async function ReviewsPageBody({
                       <GroupLabel as="h2" id="reviews-waiting">
                         {t("reviews.group.waiting", { count: waitingPage.total })}
                       </GroupLabel>
-                      {/* With one review waiting there is nothing a header act does
-                        that the row's own Publish does not, so it does not
-                        render: two buttons one tap apart, doing the same thing,
-                        is the second door principle 8 exists to close. */}
                       {waitingIds.length > 1 ? (
                         <PublishAllButton
                           reviewIds={waitingIds}

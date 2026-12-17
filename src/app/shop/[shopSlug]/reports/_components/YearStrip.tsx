@@ -3,33 +3,9 @@ import { Fragment } from "react";
 import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
 
 /**
- * **The year as fifty-odd weeks of days** (ADR 20260908-one-hand, decision 6,
- * lever T) — one square per day, seven rows deep, the water deepening with how
- * full that day's boats were, today outlined, with future days shown as outlined calendar context.
- *
- * Drawn in the app's own tokens rather than copied off the canvas: the fills
- * are the lagoon at four strengths, so the strip follows the palette into the
- * night scheme and into boat mode without a second definition. Squares are
- * `aspect-square` inside an explicit column count, so the same fifty-three
- * columns fit a 390px phone at 5px and a desktop column at 16px without the
- * page ever scrolling sideways.
- *
- * **The months are doors**: each label links to its own month's
- * report, so a far month is one tap rather than a walk along the arrows. On a
- * phone the doors are a row of month chips above the strip, 44 by 44px at
- * least, and the strip's own labels are plain words.
- *
- * **The squares are decorative, and say so.** Every fact the strip draws is written in
- * words one screen-inch away — the sentence above it and the four figures
- * below — so a screen reader is not asked to walk 239 squares to learn what
- * "2,907 divers" already told it. That is the same judgement the departure
- * ledger's meters make and for the same reason. The `title` on each day is for
- * a mouse, not for assistive technology.
- *
- * **Two shapes of one strip**. The year lays its days out in
- * weeks, seven rows deep; the month is one row of its 28 to 31 days, the same
- * squares on the same four fills, sized to the whole month so a month still
- * running keeps its squares and leaves the days to come blank.
+ * **The year as fifty-odd weeks of days** (ADR 20260908-one-hand, decision 6, lever T) — one square
+ * per day, seven rows deep, the water deepening with how full that day's boats were, today
+ * outlined, with future days shown as outlined calendar context.
  */
 
 /** The lagoon at four strengths: no boat, a thin boat, a good boat, a full one. */
@@ -58,10 +34,7 @@ export function YearStrip({
   /** The month markers above the strip: a label, the column it starts in (1-based), and its report. */
   months?: { key: string; label: string; column: number; href: string }[];
   copy: YearStripCopy;
-  /**
-   * One row of days instead of weeks: the month's strip. `days` is how many
-   * days the row is wide, so a month still running keeps its squares' size.
-   */
+  /** One row of days instead of weeks: the month's strip. */
   row?: { days: number };
   className?: string;
 }) {
@@ -82,28 +55,7 @@ export function YearStrip({
   const columns = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
   return (
     <div className={className || undefined}>
-      {/* **Uneven on purpose.** Each month's label starts in the week column
-          its first day falls in, so the space between two labels is four or
-          five weeks wide, as the calendar is. The pixel probe's uneven-gaps
-          check reads that as a broken rhythm (133.5/100.9px at 1280); spacing
-          the labels evenly would put each one over the wrong weeks (settled
-          in docs/design/settled-questions.md).
-
-          **Wider than its column, also on purpose.** A label is anchored in
-          the one week column its month starts in, which is narrower than the
-          word, so it runs on over its own month's empty weeks; the next label
-          is four or five weeks along, so nothing is overlapped or clipped.
-          The probe's text-spill check reads the overrun as spill (settled
-          there too).
-
-          **Each label is its month's door**, spanning the weeks to the next
-          label and 44px tall; the negative margin lets the target overhang
-          the line, so the strip does not move. */}
       <nav aria-label={copy.monthsLabel}>
-        {/* **On a phone the doors are chips**: twelve labels cannot each be 44px
-            wide across 390px (the weeks a label spans are about 33px), so below
-            `sm` the months are a row of 44 by 44px chips that scrolls sideways
-            and the labels in the strip are plain words. */}
         <ul className="-mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1.5 sm:hidden">
           {months.map((month) => (
             <li key={month.key} className="shrink-0">
@@ -160,13 +112,7 @@ export function YearStrip({
   );
 }
 
-/**
- * One day's square. **Today's outline is drawn inside its square** (a negative
- * offset as wide as the outline). Outside it, a 2px ring at a 1px offset filled
- * the whole 3px gutter, touched the square above and ran 2px past the grid's
- * edge (K-572). Below `sm` a square is under 4px wide, so the ring thins to 1px
- * and the fill still shows.
- */
+/** One day's square. */
 function DaySquare({ cell, copy }: { cell: ShopYearCell; copy: YearStripCopy }) {
   return (
     <span

@@ -4,29 +4,10 @@ import { batchRecords, type LogRecord, MAX_BATCH_RECORDS } from "./cloudwatch-ba
 import { type CloudWatchLogsConfig, readCloudWatchLogsConfig } from "./cloudwatch-config";
 
 /**
- * Ships the structured lines `log()` already writes to CloudWatch Logs, so they
- * outlive the request that produced them (ADR 20260806-cloudwatch-log-shipping).
- *
- * The console write is never replaced, only followed. Whatever drain the
- * deployment already tails keeps seeing exactly what it saw before, and a
- * CloudWatch outage costs the app nothing it had yesterday. That ordering is
- * the whole safety argument for putting a network call behind `log()` at all:
- * every failure path here degrades to "the line is still on stdout".
- *
- * Three properties this file exists to hold, each of which has a test:
- *
- * 1. **Nothing here ever throws or rejects.** `log()` is called from the Stripe
- *    webhook and the roll-call path; a logger that can fail a caller is worse
- *    than no logger.
- * 2. **Memory is bounded.** A burst buffers up to `MAX_BUFFERED_RECORDS` and
- *    then drops the *oldest* lines, counting them — an unbounded buffer on a
- *    serverless instance is an out-of-memory kill dressed as observability.
- * 3. **A broken credential goes quiet, not loud.** Repeated failure trips a
- *    breaker for the life of the instance, reported once. Without it, wrong
- *    credentials mean an SDK retry storm on every request, forever.
+ * Ships `log()`'s lines to CloudWatch (ADR 20260806-cloudwatch-log-shipping). The console write is followed, never replaced, so every failure degrades to "the line is still on stdout".
+ * Tested properties: nothing throws or rejects (`log()` runs in the Stripe webhook and roll call); the buffer is bounded and drops the oldest, counting them; repeated failure trips a breaker for the instance, reported once.
  */
 
-/** The slice of the SDK this module uses, so a test fakes an object rather than a client. */
 export interface CloudWatchLogsSink {
   createLogStream(input: { logGroupName: string; logStreamName: string }): Promise<void>;
   putLogEvents(input: {
@@ -36,43 +17,23 @@ export interface CloudWatchLogsSink {
   }): Promise<void>;
 }
 
-/**
- * Roughly 400 KB of this app's log lines. Past it the oldest are dropped: a
- * flush that cannot keep up is a symptom, and the newest lines are the ones
- * describing whatever is going wrong right now.
- */
+/** About 400 KB; the newest lines describe what is going wrong now. */
 const MAX_BUFFERED_RECORDS = 2_000;
 
-/** Consecutive failed flushes before this instance stops trying. */
 const MAX_CONSECUTIVE_FAILURES = 5;
 
-/**
- * Runs a flush after the response, where the host provides a way to.
- *
- * `src/instrumentation.ts` installs Next's `after()` here. It is injected
- * rather than imported because `src/lib` is framework-free by rule — and
- * because the fallback has to work anywhere, including a plain `node` process
- * and the unit suite.
- */
+/** `src/instrumentation.ts` installs Next's `after()`; injected because `src/lib` is framework-free and the fallback must run anywhere. */
 export type FlushDeferrer = (task: () => Promise<void>) => void;
 
-/**
- * Long enough that the lines from one request batch into a single call, short
- * enough that a `pnpm dev` session or a script sees its own logs promptly. Only
- * the fallback deferrer uses it; under Next, `after()` decides the timing.
- */
+/** Batches one request's lines but stays prompt for a dev session; only the fallback uses it. */
 const FALLBACK_FLUSH_DELAY_MS = 250;
 
 const timerDeferrer: FlushDeferrer = (task) => {
   const timer = setTimeout(() => {
-    // `flushLogs` is documented never to reject, so there is no rejection to
-    // handle — but an unhandled rejection would take the process down, so this
-    // stays defensive rather than trusting a promise made three functions away.
+    // `flushLogs` never rejects, but an unhandled rejection would kill the process.
     void task().catch(() => {});
   }, FALLBACK_FLUSH_DELAY_MS);
-  // Node holds the event loop open for a pending timer. A log flush must never
-  // be the reason a script does not exit; the buffer is drained by an explicit
-  // `flushLogs()` or lost, and losing it costs nothing the console did not keep.
+  // A log flush must never keep a script from exiting.
   if (typeof timer === "object" && "unref" in timer) timer.unref();
 };
 
@@ -89,26 +50,18 @@ let inFlight: Promise<void> | null = null;
 let consecutiveFailures = 0;
 let shipperDisabled = false;
 
-/**
- * Installs the host's post-response hook. Called once per server instance from
- * `register()` in `src/instrumentation.ts`; a host with nothing to install
- * simply never calls it and keeps the short-timer default above.
- */
+/** Called once per instance from `register()`. */
 export function setFlushDeferrer(deferrer: FlushDeferrer): void {
   deferFlush = deferrer;
 }
 
-/**
- * The injection seam, matching `options.client` in the SES and Location
- * adapters: a test hands over a plain object instead of an SDK client. Passing
- * `null` restores the real one.
- */
+/** Matches `options.client` in the SES and Location adapters; `null` restores the real one. */
 export function setLogShipperSink(sink: CloudWatchLogsSink | null): void {
   injectedSink = sink;
   sinkPromise = null;
 }
 
-/** Clears every piece of per-instance state. For tests, and for nothing else. */
+/** For tests only. */
 export function resetLogShipper(): void {
   deferFlush = timerDeferrer;
   cachedConfig = undefined;
@@ -124,22 +77,13 @@ export function resetLogShipper(): void {
   shipperDisabled = false;
 }
 
-/**
- * Read once per instance. `log()` is on the hot path — a zod parse of four
- * environment variables per line is a tax for an answer that cannot change
- * while the process lives.
- */
+/** Read once: `log()` is on the hot path. */
 function config(): CloudWatchLogsConfig | null {
   if (cachedConfig === undefined) cachedConfig = readCloudWatchLogsConfig();
   return cachedConfig;
 }
 
-/**
- * One stream per instance, named so a human scanning the group can tell
- * deployments and instances apart at a glance. The date is a reading aid only:
- * CloudWatch indexes by each event's own timestamp, so an instance that lives
- * across midnight keeps writing here and its lines still land on the right day.
- */
+/** The date is a reading aid only: CloudWatch indexes by each event's timestamp. */
 function streamNameFor(environment: string): string {
   const day = calendarDateInTimezone(new Date(nowMs()), "UTC");
   const instance = globalThis.crypto?.randomUUID?.().slice(0, 8) ?? `${nowMs().toString(36)}`;
@@ -152,16 +96,7 @@ async function resolveSink(target: CloudWatchLogsConfig): Promise<CloudWatchLogs
   return sinkPromise;
 }
 
-/**
- * The SDK is loaded here and nowhere else, on the first flush of a configured
- * deployment.
- *
- * A static import would put `@aws-sdk/client-cloudwatch-logs` in the module
- * graph of everything that imports `log()` — which is most of `src/db` and
- * `src/lib` — and so in the cold start of every route, including the ones with
- * no credentials to use it with. Deferring it means an unconfigured deployment
- * never loads the client at all.
- */
+/** Loaded on first flush only: a static import would put the client in every route's cold start, configured or not. */
 async function createSdkSink(target: CloudWatchLogsConfig): Promise<CloudWatchLogsSink | null> {
   try {
     const { CloudWatchLogsClient, CreateLogStreamCommand, PutLogEventsCommand } = await import(
@@ -173,9 +108,7 @@ async function createSdkSink(target: CloudWatchLogsConfig): Promise<CloudWatchLo
         accessKeyId: target.accessKeyId,
         secretAccessKey: target.secretAccessKey,
       },
-      // Two attempts, not the SDK's default three: a flush that is failing is
-      // holding a serverless invocation open, and the next flush retries the
-      // remaining buffer anyway.
+      // A failing flush holds a serverless invocation open; the next flush retries anyway.
       maxAttempts: 2,
     });
     return {
@@ -200,12 +133,7 @@ async function createSdkSink(target: CloudWatchLogsConfig): Promise<CloudWatchLo
   }
 }
 
-/**
- * Reports a shipping failure without going through `log()` — which would append
- * the report to the very buffer that just failed to flush, and do it again on
- * the next failure. Shape only, never an error message: an AWS exception can
- * echo request content back, and this app's logs carry ids and codes only.
- */
+/** Not through `log()`, which would re-buffer the report. Shape only: an AWS exception can echo request content. */
 function noteFailure(error: unknown): void {
   consecutiveFailures += 1;
   const shape = error as { name?: unknown; $metadata?: { httpStatusCode?: unknown } };
@@ -223,12 +151,10 @@ function noteFailure(error: unknown): void {
     console.warn(JSON.stringify({ ...detail, event: "cloudwatch_shipper.disabled" }));
     return;
   }
-  // Only the first failure of a run is reported. A wrong credential fails every
-  // flush, and a warning per flush is how a log drain turns into noise.
+  // Only the first failure: a wrong credential fails every flush.
   if (consecutiveFailures === 1) console.warn(JSON.stringify(detail));
 }
 
-/** The line standing in for what the buffer ceiling threw away. */
 function overflowRecord(count: number): LogRecord {
   return {
     timestamp: nowMs(),
@@ -245,8 +171,7 @@ async function drain(): Promise<void> {
   flushScheduled = false;
   const target = config();
   if (!target || shipperDisabled) {
-    // Nothing is coming to collect these, so holding them is a memory leak with
-    // no upside. The console already has every one of them.
+    // Nothing will collect these, and the console has every one.
     buffer = [];
     droppedRecords = 0;
     return;
@@ -275,10 +200,7 @@ async function drain(): Promise<void> {
           logStreamName: logStreamName,
         });
       } catch (error) {
-        // The stream outliving a cold start is the normal case once an instance
-        // is recycled onto the same name, and CloudWatch says so with a typed
-        // exception. Anything else is a real failure and belongs in the catch
-        // below.
+        // A recycled instance reusing the name is normal; anything else is a real failure.
         if ((error as { name?: string })?.name !== "ResourceAlreadyExistsException") throw error;
       }
       streamCreated = true;
@@ -293,24 +215,13 @@ async function drain(): Promise<void> {
     }
     consecutiveFailures = 0;
   } catch (error) {
-    // The batch is not re-buffered. Retrying lines the console already carries
-    // would grow the buffer during exactly the incident that made flushing
-    // fail, and the breaker exists so a persistent failure stops costing
-    // latency rather than accumulating work.
+    // Not re-buffered: it would grow the buffer during the incident that broke flushing.
     streamCreated = false;
     noteFailure(error);
   }
 }
 
-/**
- * Ships everything buffered so far, and never rejects.
- *
- * Awaited at the boundaries where the record matters more than the millisecond:
- * the four cron routes, whose log line *is* the evidence that the pass ran and
- * what it decided, and `/api/vitals`, whose response is nobody's latency
- * because the page is already going away. Everywhere else the deferrer runs it
- * after the response.
- */
+/** Never rejects. Awaited where the record matters more than the millisecond (cron routes, `/api/vitals`); elsewhere the deferrer runs it. */
 export async function flushLogs(): Promise<void> {
   const previous = inFlight;
   if (previous) await previous;
@@ -323,10 +234,7 @@ export async function flushLogs(): Promise<void> {
   }
 }
 
-/**
- * Buffers one already-serialized line. Called by `log()` after the console
- * write, never instead of it.
- */
+/** After the console write, never instead of it. */
 export function recordLogLine(message: string, timestamp: number): void {
   if (!config() || shipperDisabled) return;
 
@@ -336,11 +244,7 @@ export function recordLogLine(message: string, timestamp: number): void {
     droppedRecords += 1;
   }
 
-  // A full batch's worth is shipped now rather than at the end of the response:
-  // it bounds the buffer under a burst, and a batch is the largest useful unit
-  // of work anyway. Never while one is already in flight — that flush picks the
-  // rest up when it drains, whereas a `flushLogs()` per line during a slow call
-  // is thousands of pending promises all waiting on the same one.
+  // A full batch ships now, bounding the buffer, but never while one is in flight.
   if (buffer.length >= MAX_BATCH_RECORDS && !inFlight) {
     void flushLogs();
     return;
@@ -351,8 +255,7 @@ export function recordLogLine(message: string, timestamp: number): void {
   try {
     deferFlush(flushLogs);
   } catch {
-    // `after()` throws when there is no request to run after — a build-time
-    // render, a background timer, a script. The line still ships, just inline.
+    // `after()` throws with no request (build, timer, script); the line ships inline.
     flushScheduled = false;
     void flushLogs();
   }

@@ -28,12 +28,9 @@ import { StaffRolesDisclosure } from "./StaffRolesDisclosure";
 import type { CrewYear } from "./StaffYear";
 
 /**
- * **Only the exceptional state wears a badge.** Four rows each carrying a green
- * "Active" is the expected state formatted as information, which is principle
- * 9's whole subject — the roster's answer to "is this person on?" is that they
- * are on the roster. An account that is waiting on its invite or switched off
- * is the fact a reader came for, and `active` is deliberately absent from this
- * record so a future state has to decide rather than default into a pill.
+ * **Only the exceptional state wears a badge.** Four rows each carrying a green "Active" is the
+ * expected state formatted as information, which is principle 9's whole subject — the roster's
+ * answer to "is this person on?" is that they are on the roster.
  */
 function statusBadge(
   t: StaffTranslator,
@@ -106,18 +103,13 @@ export function StaffRow({
           }))}
           action={saveStaffRolesAction}
           refusal={rolesNotice?.tone === "danger" ? rolesNotice.text : undefined}
-          // Composed here — it is an answer about the save that just landed,
-          // not a control on the panel — but rendered *inside* the row, so
-          // reaching for it never closes-and-saves the row on the way and
-          // turns one Undo into two writes.
+          // Composed here — it is an answer about the save that just landed, not a control on the
+          // panel — but rendered *inside* the row, so reaching for it never closes-and-saves the
+          // row on the way and turns one Undo into two writes.
           footer={
             rolesNotice?.tone === "success" ? (
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <FormStatus tone="success">{rolesNotice.text}</FormStatus>
-                {/* Undo is one re-save of exactly what this row held a moment
-                    ago — `undo=1` so the answer to it offers no undo back, and
-                    `baseline` so an Undo left on screen while somebody else
-                    edited the same person refuses instead of reverting them. */}
                 {priorRoles.length > 0 ? (
                   <form action={saveStaffRolesAction}>
                     <input type="hidden" name="personId" value={member.personId} />
@@ -141,11 +133,6 @@ export function StaffRow({
         />
       </div>
 
-      {/* What this person can say to a diver, shown to divers before they
-          book (a shop's "we speak …" line and each trip's crew section) and
-          nowhere gated — a shop that never fills this in loses nothing
-          . Its own immediate form, like the emergency contact
-          below. */}
       <div className={member.spokenLanguages.length ? "mt-4" : EMPTY_PRINT_ROW_CLASS}>
         <CompactDisclosureRow
           id={`languages-${member.personId}`}
@@ -209,12 +196,6 @@ export function StaffRow({
         </CompactDisclosureRow>
       </div>
 
-      {/* One of two things, never both: Resend at the start for somebody still
-          invited, or the account's switches at the end for everybody else.
-          The Resend slot used to be an empty `<div>` on every other card,
-          which took this row's 8px gap and pushed the switches 8px down on a
-          phone (the pixel probe, settings-team). `sm:ms-auto` holds the
-          switches to the end without a placeholder holding the start. */}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {member.accountStatus === "invited" ? <PendingInviteActions member={member} t={t} /> : null}
         {member.accountStatus !== "invited" ? (
@@ -234,27 +215,21 @@ export function StaffRow({
                     ? t("settings.team.staffRow.enableAriaLabel", { name: member.fullName })
                     : t("settings.team.staffRow.disableAriaLabel", { name: member.fullName })
                 }
-                // Disable is demoted from a standing `secondary`: switching a
-                // colleague off is rare and consequential, and a bordered
-                // button on every one of four cards read as one of the row's
-                // ordinary moves. Ghost weight in the danger hue is the pair
-                // `button.ts` documents for a rare destructive act sitting
-                // among quiet ones. Enable is the recovery from it and keeps
-                // ordinary secondary weight.
+                // Disable is not a standing `secondary`: switching a colleague off is rare and
+                // consequential, and a bordered button on every card would read as an ordinary
+                // move. Ghost weight in the danger hue is the pair `button.ts` documents for a rare
+                // destructive act sitting among quiet ones.
                 className={buttonClass({
                   variant: isDisabled ? "secondary" : "danger-ghost",
                   size: "sm",
-                  // On `danger-ghost`, the word ends on the card's edge (the
-                  // rows' values above end there), and the unseen half of its
-                  // target sinks into the card's padding, so the card has as
-                  // much room under "Disable" as over the name. A `secondary`
-                  // box ignores both.
+                  // On `danger-ghost`, the word ends on the card's edge (the rows' values above end
+                  // there), and the unseen half of its target sinks into the card's padding, so the
+                  // card has as much room under "Disable" as over the name.
                   flush: true,
                   outdent: "block-end",
-                  // The outdent leaves the box 4px above the row's rule, inside
-                  // a list that clips: the outset ring would paint over the
-                  // hairline, and lose its last pixel on the last card. The
-                  // Enable box sits 16px clear and keeps the app's ring.
+                  // The outdent leaves the box 4px above the row's rule, inside a list that clips:
+                  // the outset ring would paint over the hairline, and lose its last pixel on the
+                  // last card.
                   className: isDisabled ? undefined : "focus-visible:focus-ring-inset",
                 })}
               >

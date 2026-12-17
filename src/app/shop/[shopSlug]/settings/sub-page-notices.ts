@@ -7,25 +7,7 @@ import type { DivePackageNotice } from "./package-actions";
 import type { RentalsNotice } from "./rental-actions";
 import type { ProfileNotice } from "./website-actions";
 
-/**
- * What each settings sub-page says back after a write.
- *
- * The hub's own `noticeMessages()` in `page-body.tsx` holds every code the
- * directory can answer with, and a sub-page that imported it
- * would drag a 3,000-line module into its graph to read four strings. So each
- * page that moved out of the hub takes the four or five codes its own actions
- * emit, and nothing else.
- *
- * The maps stay *here* rather than in each page for the reason `team/notices.ts`
- * does: the action and the page have to agree on the spelling of a code. Each
- * map is typed to the codes its actions can land with (`NoticeOf`,
- * `src/features/platform/server-action.ts`), so a code with no words, or words for a code no action
- * sends, is a compile error here.
- *
- * Each is built inside the request, not at module scope, so the text tracks the
- * negotiated locale rather than freezing to whichever locale first imported this
- * file.
- */
+/** What each settings sub-page says back after a write. */
 /** `/settings/rentals` — `saveRentalsAction`. */
 export function rentalsNoticeMessages(t: StaffTranslator): NoticeMessages<RentalsNotice> {
   return {
@@ -100,9 +82,8 @@ export function divePackageNoticeMessages(t: StaffTranslator): NoticeMessages<Di
 }
 
 /**
- * `/settings/billing` — `startBillingCheckoutAction`, `openBillingPortalAction`,
- * and Checkout's own success redirect. Typed against the actions' `BillingNotice`
- * so a code added there without words here is a compile error.
+ * `/settings/billing` — `startBillingCheckoutAction`, `openBillingPortalAction`, and Checkout's own
+ * success redirect.
  */
 export function billingNoticeMessages(t: StaffTranslator): NoticeMessages<BillingNotice> {
   return {

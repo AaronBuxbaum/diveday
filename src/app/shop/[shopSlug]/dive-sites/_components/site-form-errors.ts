@@ -2,13 +2,9 @@ import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { SiteSaveRefusal } from "./SiteFormShell";
 
 /**
- * The words for every refusal a site briefing can come back with — the one
- * place `src/features/sites/dive-sites/rules.ts`'s codes become sentences, for both the create
- * and the edit form.
- *
- * Resolved on the server and handed to `SiteFormShell` as a prop, because staff
- * copy is server-side only (AGENTS.md). `invalidKey` is the single line the two
- * forms word differently: creating names the required name, editing does not.
+ * The words for every refusal a site briefing can come back with — the one place
+ * `src/features/sites/dive-sites/rules.ts`'s codes become sentences, for both the create and the
+ * edit form.
  */
 export function siteFormErrorMessages(
   t: StaffTranslator,

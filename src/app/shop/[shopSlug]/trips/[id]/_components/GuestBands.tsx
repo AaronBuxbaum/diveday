@@ -4,9 +4,8 @@ import { DepartureConflicts } from "./DepartureConflicts";
 import { MinimumSeatsBand } from "./MinimumSeatsBand";
 
 /**
- * The bands that open the guest list, above the pulse: the minimum head count
- * while it is still a question, then what this departure is standing in that a
- * person has to sort out.
+ * The bands that open the guest list, above the pulse: the minimum head count while it is still a
+ * question, then what this departure is standing in that a person has to sort out.
  */
 export function GuestBands({
   overview,

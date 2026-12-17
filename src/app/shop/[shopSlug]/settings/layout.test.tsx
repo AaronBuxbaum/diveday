@@ -5,15 +5,10 @@ import { nextHeadersStub } from "@/test/next-headers";
 import { settingsPaneClass } from "./_components/settings-pane";
 
 /**
- * **The shared left edge is a claim about the DOM, so it is checked in one.**
- * `settingsPaneClass` starts a column on the pane's own edge from `lg` with
- * `lg:[:not(:first-child)>&]:mx-0`, which Tailwind compiles to
- * `:not(:first-child)>.…`: the `<main>` drops its auto margins only when its
- * parent is not the first element in the frame. That holds for every settings
- * page only if the layout's pane `<div>` is each `<main>`'s direct parent and
- * the rail, or its skeleton, is an element before it (K-250, K-312). The source sweep in `settings-pane.test.ts` pins the
- * class; this renders the real layout and asks the parsed DOM the question the
- * compiled selector asks.
+ * **The shared left edge is a claim about the DOM, so it is checked in one.** `settingsPaneClass`
+ * starts a column on the pane's own edge from `lg` with `lg:[:not(:first-child)>&]:mx-0`, which
+ * Tailwind compiles to `:not(:first-child)>.…`: the `<main>` drops its auto margins only when its
+ * parent is not the first element in the frame.
  */
 vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/navigation", () => ({

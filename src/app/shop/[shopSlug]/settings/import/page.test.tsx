@@ -67,14 +67,7 @@ async function renderImport(what?: string, from?: string) {
 }
 
 describe("what comes across, and what stays behind", () => {
-  /**
-   * From `sm` up each row is three columns: what, the "stays behind" chip,
-   * and the detail. The chip's cell used to render on every row, empty on the
-   * ones that come across, to hold the detail's start edge — and on a phone,
-   * where the row is one column, that empty cell took a 4px gap of its own,
-   * so the pixel probe measured 8px between a row's name and its detail where
-   * the chip rows sit 4px apart. The detail names its own column instead.
-   */
+  /** From `sm` up each row is three columns: what, the "stays behind" chip, and the detail. */
   it("gives an empty chip cell no box, and pins the detail to its column", async () => {
     const rows = listItems(await renderImport()).filter(
       (item) =>
@@ -112,9 +105,8 @@ function elementsOf(node: unknown, component: unknown, found: ReactElement[] = [
 }
 
 /**
- * **One Import page, a tab per kind of file**. Divers,
- * gear history and dive sites were three Settings pages; `?what=` now picks
- * the tab, and anything it does not name is the Divers tab.
+ * **One Import page, a tab per kind of file**. Divers, gear history and dive sites were three
+ * Settings pages; `?what=` now picks the tab, and anything it does not name is the Divers tab.
  */
 describe("the import tabs", () => {
   it("opens on Divers, with the gear and dive-site tabs beside it", async () => {
@@ -156,9 +148,8 @@ describe("the import tabs", () => {
 });
 
 /**
- * Bookings after today name the system they were sold in, when the shop came
- * here from that system's switching guide (`?from=`). Only a registered guide
- * names one; anything else reads "your old system", never the raw parameter.
+ * Bookings after today name the system they were sold in, when the shop came here from that
+ * system's switching guide (`?from=`).
  */
 describe("the system a file came from", () => {
   async function sourceSystem(from?: string) {

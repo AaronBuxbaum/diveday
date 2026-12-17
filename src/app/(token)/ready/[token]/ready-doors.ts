@@ -20,11 +20,7 @@ import {
 /** What every readiness action runs with: the link's booking, opened, and the token that opened it. */
 export type ReadyOpened = ReadyContext & { readonly token: string };
 
-/**
- * The readiness link's door: throttled, verified, its booking read
- * (`contextFor`). A throttled bearer is told to wait; a dead link lands on the
- * plain "unavailable" page.
- */
+/** The readiness link's door: throttled, verified, its booking read (`contextFor`). */
 export const readyDoor: TokenDoor<z.ZodString, ReadyOpened> = {
   bound: z.string(),
   open: async (token) => {

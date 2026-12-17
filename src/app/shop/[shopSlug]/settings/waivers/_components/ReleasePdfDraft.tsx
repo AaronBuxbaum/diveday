@@ -7,12 +7,9 @@ import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { draftWaiverFromPdfAction } from "../assist-actions";
 
 /**
- * "Start from your current waiver" under the release editor (the
- * `waiver-import` assist, ADR 20261018-claude-assists), rendered while the
- * shop's assists are on, and disabled with its day back while this month's
- * allowance is spent. Its own module, apart from the page, because a
- * module that reads assists may not import the waiver records
- * (`check:assist-prompts`).
+ * "Start from your current waiver" under the release editor (the `waiver-import` assist, ADR
+ * 20261018-claude-assists), rendered while the shop's assists are on, and disabled with its day
+ * back while this month's allowance is spent.
  */
 export async function ReleasePdfDraft({
   shopId,

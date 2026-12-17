@@ -4,11 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assembleDaySpine, type FactOfScale } from "@/features/day/today";
 
-// The spine composes WaiverSendControl/ResendConfirmationControl/
-// PaymentActionControl, each of which statically imports its own `"use server"`
-// action file. Those import `requireStaffSession` -> better-auth, which fails
-// to resolve under vitest's module graph — mocking them here is what makes the
-// spine renderable in this environment at all.
+// The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
+// which statically imports its own `"use server"` action file.
 vi.mock("@/app/actions/invoices", () => ({ resendInvoiceAction: vi.fn() }));
 vi.mock("@/app/actions/notifications", () => ({ resendConfirmationAction: vi.fn() }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -16,9 +13,8 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-// The rental-fit row binds its keep action, which lives in the home's sibling
-// `actions.ts` — a `"use server"` module whose imports reach better-auth and
-// the database. Same reason as the three above.
+// The rental-fit row binds its keep action, which lives in the home's sibling `actions.ts` — a
+// `"use server"` module whose imports reach better-auth and the database.
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   keepRentalFitAction: vi.fn(),
   acknowledgeCrewAwayAction: vi.fn(),
@@ -166,8 +162,7 @@ describe("a row that performs keeps its place", () => {
     const { rerender } = renderSpine({ actions: [missing] });
     const before = screen.getByRole("button", { name: "Send waiver" });
 
-    // The same booking, one state later: what the server hands back after the
-    // send lands.
+    // The same booking, one state later: what the server hands back after the send lands.
     rerender(
       <DaySpine
         context={{
@@ -195,8 +190,7 @@ describe("a row that performs keeps its place", () => {
       />,
     );
 
-    // The *same DOM node*, relabelled — not a new one. A remount would have
-    // replaced it, and taken the tap's outcome with it.
+    // The *same DOM node*, relabelled — not a new one.
     expect(screen.getByRole("button", { name: "Nudge waiver" })).toBe(before);
   });
 
@@ -216,11 +210,7 @@ describe("a row that performs keeps its place", () => {
   });
 });
 
-/**
- * The copy rules the ADR rides on this slice. A status sentence that says
- * "she" or "his" about a diver is wrong twice over — the app does not know,
- * and the name is shorter than the pronoun (SPEC 6c).
- */
+/** The copy rules the ADR rides on this slice. */
 describe("the words on the spine", () => {
   it("uses no third-person pronoun in a status sentence or an action label", () => {
     const { container } = renderSpine({
@@ -236,9 +226,8 @@ describe("the words on the spine", () => {
 });
 
 /**
- * The row's glyph — the first of the anatomy's four parts (glyph, one word of
- * kind, one sentence, one fix). Reef's board draws it; it was the one part the
- * spine's rows did not carry until 2026-09-02.
+ * The row's glyph — the first of the anatomy's four parts (glyph, one word of kind, one sentence,
+ * one fix).
  */
 describe("the row glyph", () => {
   it("leads a wrong row with the status family's shape and a quiet row with its category drawing", () => {
@@ -300,12 +289,10 @@ describe("the all-clear line's tone", () => {
 });
 
 /**
- * **One fact of scale, on the day it is true** — ADR
- * 20260904-reef-all-the-way-down, decision 2, Budget rule 3, slice 16b.
- *
- * The test that matters most is the first one: on the overwhelming majority of
- * days this renders nothing, and a moment that leaks into an ordinary morning
- * is the failure the whole coral budget exists to prevent.
+ * **One fact of scale, on the day it is true** — ADR 20260904-reef-all-the-way-down, decision 2,
+ * Budget rule 3, slice 16b. The test that matters most is the first one: on the overwhelming
+ * majority of days this renders nothing, and a moment that leaks into an ordinary morning is the
+ * failure the whole coral budget exists to prevent.
  */
 describe("one fact of scale (slice 16b)", () => {
   const hundredth: FactOfScale = {
@@ -383,13 +370,9 @@ describe("one fact of scale (slice 16b)", () => {
 });
 
 /**
- * **A moment line is pulled up only toward a sentence** (pixel-craft class 4,
- * K-319). The `-mt-4` tucks a line under the header's "Next up" sentence,
- * which the page prints only on a day with no station left on the spine. The
- * season's fact and the morning all-clear render over today's stations, so
- * there is no sentence above them and the pull aimed at the sky band's edge:
- * 16px under it, then 40px to the first station, where every other first
- * block sits the header's 32px under the band.
+ * **A moment line is pulled up only toward a sentence**. The `-mt-4` tucks a line under the
+ * header's "Next up" sentence, which the page prints only on a day with no station left on the
+ * spine.
  */
 describe("where a moment line sits (K-319)", () => {
   it("leaves the season's fact the header's own distance under the band", () => {
@@ -479,19 +462,8 @@ describe("the stage chip (slice 16c)", () => {
 });
 
 /**
- * **The door** — ADR 20260911-clear-the-deck §1, the floor's first row: *a
- * row's own tap is its only door; a trailing verb, where one exists, is the fix
- * and nothing else.*
- *
- * The home used to end nine rows in "Open crew ›", "Open prep list ›", "Open
- * guests ›" and six more, each beside the chevron `LedgerRow` already draws for
- * any row carrying an `href` — nine verbs for nine taps the row itself answers,
- * on a screen the owner's own read called "way too many buttons". These two
- * tests are what keeps them from coming back one surface at a time.
- *
- * The destination is still *spoken*: it is the stretched overlay's
- * `aria-label`, which is why each case below looks the row up by that name and
- * then proves the same words are nowhere on screen.
+ * **The door** — ADR 20260911-clear-the-deck §1, the floor's first row: *a row's own tap is its
+ * only door; a trailing verb, where one exists, is the fix and nothing else.*
  */
 describe("a row that is only a door", () => {
   /** One of each shape the spine draws: on a station, and at the desk. */
@@ -528,9 +500,7 @@ describe("a row that is only a door", () => {
   ];
 
   it("never renders a second link inside a row that is itself a link", () => {
-    // The guard the ADR names. `LedgerRow`'s stretched overlay is the row's
-    // one `<a>`; anything else inside it is a target a finger cannot aim at,
-    // sitting on top of the one it can.
+    // The guard the ADR names.
     const { container } = renderSpine({ actions: doorRows });
     const overlays = container.querySelectorAll("a.absolute");
     expect(overlays.length).toBe(doorRows.length);
@@ -598,24 +568,19 @@ describe("what today made", () => {
   });
 
   it("says nothing at all when the reader may not read it", () => {
-    // A captain at the end of a Saturday. Absent, never "you may not see this":
-    // a withheld-figure notice tells the crew a number exists and is being
-    // kept from them, which is worse than the silence it replaces. The page
-    // resolves `canPersonViewShopReports` and hands down null.
+    // A captain at the end of a Saturday.
     renderSpine({
       departures: [],
       evening: evening([closed({ tripId: "t1" })], { takings: null }),
     });
 
     expect(screen.queryByRole("heading", { name: "What today made" })).toBeNull();
-    // Paired with a positive query, so this cannot pass on an evening that
-    // never rendered at all.
+    // Paired with a positive query, so this cannot pass on an evening that never rendered at all.
     expect(screen.getByText("All home")).toBeInTheDocument();
   });
 
   it("holds the figure back while a boat is still out", () => {
-    // "What today made" is past tense, and a day with a boat on the water has
-    // not made it yet.
+    // "What today made" is past tense, and a day with a boat on the water has not made it yet.
     renderSpine({
       departures: [],
       evening: evening(
@@ -782,9 +747,7 @@ describe("tomorrow from tonight", () => {
   });
 });
 
-/**
- * **Each diver once, a long boat shown whole**: no "and N more".
- */
+/** **Each diver once, a long boat shown whole**: no "and N more". */
 describe("a boat with many divers to name", () => {
   const names = ["Ana", "Ben", "Cara", "Dev", "Eli", "Fay", "Gus", "Hal"];
   const rows = names.map((name, index) =>
@@ -809,9 +772,8 @@ describe("a boat with many divers to name", () => {
 });
 
 /**
- * **The boat's waiver batch says what it sends** (layer 3 auditor review, B1):
- * a row about the departure renders its detail and not its subject, so the
- * sentence lives in the detail, and the row acts on divers already counted.
+ * **The boat's waiver batch says what it sends**: a row about the departure renders its detail and
+ * not its subject, so the sentence lives in the detail, and the row acts on divers already counted.
  */
 describe("the boat's one-tap waiver row", () => {
   const departureRef = { tripId: "t1", label: "Two-Tank Reef · 1:00 PM" };

@@ -12,7 +12,6 @@ export default function CoursePageLoading() {
   return (
     <main className={SHOP_MAIN_CLASS}>
       <Pending>
-        {/* The hero's own shell, from the same place `CourseHero` takes it. */}
         <SectionCard as="div" pending padding="none" className="overflow-hidden">
           <div className="md:grid md:grid-cols-2 md:items-start">
             <div className="p-6 sm:p-8">

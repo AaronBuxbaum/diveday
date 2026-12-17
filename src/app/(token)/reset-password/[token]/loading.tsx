@@ -1,11 +1,6 @@
 import { EntryShell } from "@/components/account/EntryShell";
 
-/**
- * Entry-shell-shaped skeleton for "set a new password" (design principle 1).
- * The bearer token has to be looked up before this page knows whether it is
- * showing the form or an expired-link outcome, so the shell shows the door
- * both of them land in.
- */
+/** Entry-shell-shaped skeleton for "set a new password" (design principle 1). */
 export default function ResetPasswordLoading() {
   return <EntryShell pending wordmark fields={["password", "confirm"]} />;
 }

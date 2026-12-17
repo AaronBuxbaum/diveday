@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The route's own job, isolated from the resolver it calls: throttle first,
- * hand the token to the one resolver, and always answer with a bare status; a
- * mail client acting on `List-Unsubscribe-Post` never reads a body. Which kind
- * a token is, and that exactly that kind is stopped, is covered against a real
- * database in `src/features/messages/unsubscribe.test.ts`.
+ * The route's own job, isolated from the resolver it calls: throttle first, hand the token to the
+ * one resolver, and always answer with a bare status; a mail client acting on
+ * `List-Unsubscribe-Post` never reads a body.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {

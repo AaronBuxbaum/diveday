@@ -29,14 +29,9 @@ export default function StaffingLoading() {
   return (
     <StaffPage width="full">
       <Pending>
-        {/* `description={false}`: the header is an eyebrow and a name now —
-            the line under it explained where crew is assigned, and the gap
-            cell's own Assign door says it better. */}
         <ShopPageHeader pending eyebrow={false} description={false} titleWidth="w-48" actions />
         <ScheduleViewsSkeleton />
 
-        {/* Two step buttons, 48px squares (`WeekPager`'s `icon` size), and
-            the range they step through. */}
         <div className="flex items-center gap-2">
           <Bone shape="control" className="size-12" />
           <Bone shape="control" className="size-12" />
@@ -56,7 +51,6 @@ export default function StaffingLoading() {
           {[0, 1, 2, 3, 4].map((row) => (
             <div key={row} className={WEEK_GRID.row}>
               <div className={WEEK_GRID.person}>
-                {/* A name's line and a role's, each at its own height. */}
                 <div className="flex h-5 items-center">
                   <Bone className="h-4 w-24" />
                 </div>
@@ -66,12 +60,9 @@ export default function StaffingLoading() {
               </div>
               {DAYS.map((day) => (
                 <div key={day} className={WEEK_GRID.day}>
-                  {/* A shift lands in some cells and not others; a full grid of
-                      bars would promise a week nobody works. */}
                   {(row + day) % 3 === 0 ? (
-                    // The shift's own box around its two 16px lines, a time
-                    // over a note: 46px with the box's edge (K-498). A shift
-                    // has no fill, so its lines are the bars.
+                    // The shift's own box around its two 16px lines, a time over a note: 46px with
+                    // the box's edge.
                     <div className={WEEK_GRID.shiftChip}>
                       <div className="flex h-4 items-center">
                         <Bone className="h-3 w-20" />
@@ -87,9 +78,6 @@ export default function StaffingLoading() {
           ))}
         </div>
 
-        {/* The day list below `lg`: a day's label, then its people as
-            hairline rows — a name's line over one 44px entry, the loaded
-            row's 84px — with days 24px apart and no rule above a label. */}
         <div className="mt-4 xl:hidden">
           {[0, 1, 2].map((day) => (
             <div key={day} className="mt-6 first:mt-0">

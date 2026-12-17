@@ -12,14 +12,7 @@ export type MonthGridCell = {
   total: number;
 };
 
-/**
- * **The month as weeks of days**, each day saying how many boats have room.
- *
- * A day with no departure is blank (`total` 0), a day whose every boat is full says Full
- * (`total` > 0, `withRoom` 0). Days are keyed by the shop-local calendar day the caller passes in
- * (`dayKeyOf`), never by UTC, so a 7 PM night dive lands on its own evening.
- * `weekStartsOn` is 0 for Sunday, 1 for Monday.
- */
+/** **The month as weeks of days**, each day saying how many boats have room. */
 export function monthGridWeeks(
   month: MonthRef,
   departures: readonly { startsAt: Date; capacity: number; booked: number }[],
@@ -74,10 +67,8 @@ export function monthGridWeekdays(locale: string, weekStartsOn: 0 | 1): string[]
 const WINDOW_WEEKS = 5;
 
 /**
- * **The grid that starts on this week**: the week holding today, then on for five weeks
- * across whatever month boundary falls in them. Days before today are in the first row and stay
- * blank. `first` and `last` are the months the grid draws, so a label can name both.
- * `today` is the shop-local calendar day the caller passes in, never read from a clock here.
+ * **The grid that starts on this week**: the week holding today, then on for five weeks across
+ * whatever month boundary falls in them.
  */
 export type MonthWindow = {
   start: CalendarDate;

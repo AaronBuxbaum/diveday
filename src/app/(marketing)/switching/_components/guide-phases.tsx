@@ -22,12 +22,6 @@ export function MovePath({ locale, children }: { locale: DiverLocale; children: 
         <h2 className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>{t("switching.common.moveTitle")}</h2>
         <p className={GUIDE_BAND_LEDE_CLASS}>{t("switching.common.moveIntro")}</p>
         <ul className="mt-12">
-          {/* Inside the list, so mounting proves the id-bearing phase exists.
-              A phase's `id` (see MovePhase below) is a link target reached by
-              client-side `<Link>` transition — this segment's own
-              `loading.tsx` skeleton has no such id, so Next's built-in hash
-              scroll finds nothing on the first commit and gives up rather
-              than retrying once the real phase streams in. */}
           <ScrollToHash />
           {children}
         </ul>
@@ -36,24 +30,7 @@ export function MovePath({ locale, children }: { locale: DiverLocale; children: 
   );
 }
 
-/**
- * One phase on the move rail: a dot, a connecting line, a heading.
- *
- * `id` makes a phase a link target. A guide's move rail is the part of it
- * another page can usefully point *into* — the homepage's "Your spreadsheet,
- * column by column" promises the column table, which is the first phase of the
- * spreadsheet guide and three blocks below its hero, so without this the reader
- * lands on an argument about what a spreadsheet cannot do and reads the gap as
- * bait.
- *
- * The scroll offset that comes with it is deliberately generous — enough to
- * leave "How the move works" and its opening line on screen above the phase.
- * A reader arriving from another page has had no hero, and the marketing header
- * does not stick, so at a tight offset the whole first screen is a bare numeral,
- * a heading and a table with nothing on it naming the page or showing this is
- * step one of three. "Where am I" is a bad first beat for an owner who has been
- * burned by software before, however right the content under it is.
- */
+/** One phase on the move rail: a dot, a connecting line, a heading. */
 export function MovePhase({
   id,
   title,
@@ -70,11 +47,6 @@ export function MovePhase({
       id={id}
       className={`switching-move-phase group relative pb-14 ps-14 last:pb-0 sm:ps-16 ${id ? "scroll-mt-48" : ""}`}
     >
-      {/* The marker is the heading's first line: 32px, `LEAD_TITLE_CLASS`'s
-          line box, at the line's top, so the two share a centre 16px down with
-          no nudge. It was a 36px circle beside a `pt-1` heading, and the words
-          sat 1.5–3px below its centre on every phase (K-205). The rail leaves
-          from the marker's centre line (`start-4`), 8px under it. */}
       <span
         aria-hidden
         className="absolute start-0 top-0 flex size-8 items-center justify-center rounded-full border border-primary/30 bg-primary-tint"
@@ -118,11 +90,10 @@ export function PhaseNotes({ notes }: { notes: string[] }) {
 }
 
 /**
- * The scope phase: IMPORT_HONESTY_TABLE verbatim, grouped by outcome so the
- * shared fact ("comes across" / "stays behind") is said once per group instead
- * of thirteen times as identical chips — then the same table read the other
- * way (the exit promise, composed from `fullShopExport`'s shared keys so this
- * page, the homepage band, and the pricing FAQ can never drift apart).
+ * The scope phase: IMPORT_HONESTY_TABLE verbatim, grouped by outcome so the shared fact ("comes
+ * across" / "stays behind") is said once per group instead of thirteen times as identical chips —
+ * then the same table read the other way (the exit promise, composed from `fullShopExport`'s shared
+ * keys so this page, the homepage band, and the pricing FAQ can never drift apart).
  */
 export function ScopePhase({
   locale,
@@ -186,13 +157,6 @@ export function ScopePhase({
           <div className="mt-8 space-y-8">
             {groups.map((group) => (
               <div key={group.scope}>
-                {/* The shared fact, stated once for the group instead of as a
-                chip on all thirteen rows (principles.md #9). No colour dot:
-                the two words are the whole distinction, and a 6px speck of
-                `--success` beside them was decoration pretending to be a
-                signal. Set in the same small-caps as the hero's fact labels
-                and the sources footnote, so one page has one voice for
-                "this names what follows". */}
                 <h4 className={groupLabelClass()}>{group.label}</h4>
                 <ul className="mt-3 divide-y divide-border border-y border-border">
                   {IMPORT_HONESTY_TABLE.filter((row) => row.scope === group.scope).map((row) => (
@@ -215,8 +179,6 @@ export function ScopePhase({
         </DisclosureRow>
       </div>
 
-      {/* The return trip, stated where the reader is weighing the one-way
-          risk. The claim itself is never re-authored here. */}
       <div className="mt-10 max-w-2xl">
         <h4 className={ITEM_TITLE_CLASS}>{t("switching.common.bothWaysTitle")}</h4>
         <p className="mt-2 text-sm leading-6 text-muted">
@@ -237,13 +199,7 @@ export function ScopePhase({
   );
 }
 
-/**
- * The import phase — identical on every guide because it is one importer.
- * `importerNote` is the single place a guide tailors it (a system that exports
- * certs separately, one that holds no cards at all); `children` is the
- * session-scoped, pre-bound import CTA. It is rendered unchanged so it remains
- * a pass-through slot when this component sits in a cached page body.
- */
+/** The import phase — identical on every guide because it is one importer. */
 export function ImportPhase({
   locale,
   source,
@@ -285,7 +241,6 @@ export function ImportPhase({
       intro={t("switching.common.bringFileIntro")}
     >
       <StepList steps={steps} />
-      {/* The preview is drawn once on the site, on the hub; every guide links to it. */}
       <Link
         href="/switching#preview"
         className={buttonClass({

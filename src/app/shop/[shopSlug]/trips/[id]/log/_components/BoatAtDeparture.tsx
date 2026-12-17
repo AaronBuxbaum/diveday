@@ -35,11 +35,9 @@ const RADIO_ROWS: readonly { key: keyof BoatRadioRecord; label: StaffMessageKey 
 ];
 
 /**
- * **The boat as it stood at the departure checkpoint**: the papers and
- * the kit notices the snapshot kept, with the crew's checklist answer at
- * the same instant beside them, never the boat as it is today. Absence is
- * stated: no snapshot reads as one sentence, never a missing section, and a
- * paper the shop never recorded says so.
+ * **The boat as it stood at the departure checkpoint**: the papers and the kit notices the snapshot
+ * kept, with the crew's checklist answer at the same instant beside them, never the boat as it is
+ * today.
  */
 export function BoatAtDeparture({
   doc: { boatSafety, boatSafetyAbsence: absence },
@@ -103,8 +101,6 @@ export function BoatAtDeparture({
               );
             })}
           </dl>
-          {/* The register's notices and the crew's checklist answer, side by
-              side and from the one snapshot, so the two describe one moment. */}
           <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div>
               <p className="text-muted">{t("incidentExport.boatNoticesLabel")}</p>

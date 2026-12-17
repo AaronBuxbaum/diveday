@@ -283,8 +283,7 @@ describe("issue 2723 refused cart", () => {
     const groups = [{ kind: "tank" as const, kindLabel: "Tank", units: tanks }];
     const typedPrice = (index: number) => `${index + 50}.25`;
     render(<Cart groups={groups} />);
-    // Query roles once per phase, then exercise every real control. Repeated
-    // accessible-tree scans of the growing 40-row cart dominated this test.
+    // Query roles once per phase, then exercise every real control.
     const pickButtons = within(gear()).getAllByRole("button", { name: /^Tank \d{3}· AL80$/ });
     expect(pickButtons).toHaveLength(tanks.length);
     for (const [index, tank] of tanks.entries()) {
@@ -570,10 +569,9 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
 });
 
 /**
- * **The warning follows how the shop fills nitrox**. A blending
- * shop puts pure oxygen into the tank at any mix, so it is warned above air; a
- * membrane or premix shop is warned only above 40%, which the menu never
- * offers. Advisory either way: the rental still goes.
+ * **The warning follows how the shop fills nitrox**. A blending shop puts pure oxygen into the tank
+ * at any mix, so it is warned above air; a membrane or premix shop is warned only above 40%, which
+ * the menu never offers.
  */
 describe("the O2-clean warning by the shop's nitrox fill method (issue 3004)", () => {
   const uncleaned: PickerUnit = {

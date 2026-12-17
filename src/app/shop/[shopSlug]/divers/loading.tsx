@@ -4,30 +4,14 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for the Divers roster (design principle 1): the chip
- * search line, the chip row, and two letter groups of hairline rows — the shape the
- * ledger lands in (ADR 20260827-people-not-lists, decision 2), so a navigation
- * into the roster does not jump when the real page arrives. The card shell it
- * used to draw went with the table it stood in for.
- *
- * **Every shape is the loaded one's** (pixel-craft class 11;
- * `ledger-skeletons.test.tsx` pins them). It had fallen behind three changes
- * to the page, and on a phone the search box a staffer is about to type into
- * jumped 52px up when the roster arrived:
- *
- * - The chips are `FilterChips`' row: one line on a phone, where the page
- *   scrolls them, wrapping only from `sm` up. Four bars wrapped to two rows.
- * - The toolbar is `DiverList`'s: the `md` search box and "Add diver", 48px
- *   each and sharing one line, then the count’s 20px line.
- * - The letter is the group label's 16px line, and each row a `LedgerRow`'s:
- *   52px at its floor, and on a phone the name over its fact, 48px of lines
- *   in the row's 8px inset.
+ * Body-shaped skeleton for the Divers roster (design principle 1): the chip search line, the chip
+ * row, and two letter groups of hairline rows — the shape the ledger lands in (ADR
+ * 20260827-people-not-lists, decision 2), so a navigation into the roster does not jump when the
+ * real page arrives.
  */
 export default function DiversLoading() {
   return (
-    // `full`, to match the page it stands in for: the ledger's width, and the
-    // shop home's. A narrower skeleton made every navigation into the
-    // roster slide sideways when the real page landed.
+    // `full`, to match the page it stands in for: the ledger's width, and the shop home's.
     <StaffPage width="full">
       <Pending>
         <ShopPageHeader pending titleWidth="w-56" description={false} eyebrow={false} />

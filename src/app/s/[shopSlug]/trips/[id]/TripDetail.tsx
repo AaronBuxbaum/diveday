@@ -63,18 +63,12 @@ import { requirementSentenceFor } from "./_lib/requirement-sentence";
 import { readSignedInBooker } from "./_lib/signed-in-diver";
 import { offerHandoff } from "./actions";
 
-// The booking form and its sibling notices are Client Components, so the
-// shop's locale and messages have to cross the boundary explicitly — see
-// src/i18n/settings.ts for why the locale isn't in the URL. The namespace
-// list is the union of every Client Component this subtree can render
-// (TripActions, BookingSections' several outcome sections + the
-// BookingPartyFields it shares with the wait list, RentalFitForm reached
-// through BookingConfirmation) — see each's `useTranslations(...)` call.
-//
-// `bookingGear` is BookingGearFields' own namespace; without it every
-// string in the checkout gear picker rendered as its raw key.
-// `course` carries the certification-level words `DiveDeclarationFields`
-// renders in the wait-list form's optional "what can you dive?" select.
+// The booking form and its sibling notices are Client Components, so the shop's locale and messages
+// have to cross the boundary explicitly — see src/i18n/settings.ts for why the locale isn't in the
+// URL. The namespace list is the union of every Client Component this subtree can render
+// (TripActions, BookingSections' several outcome sections + the BookingPartyFields it shares with
+// the wait list, RentalFitForm reached through BookingConfirmation) — see each's
+// `useTranslations(...)` call.
 const TRIP_PAGE_NAMESPACES = [
   "booking",
   "bookingGear",
@@ -134,9 +128,7 @@ export async function TripDetailPage({
 }) {
   await connectionForRoute(isEmbed ? "/s/[shopSlug]/embed/trip/[id]" : "/s/[shopSlug]/trips/[id]");
   const { shopSlug, id: tripId } = await params;
-  // An unparseable id names no row. Guarded here rather than in the query
-  // helper: comparing junk against a `uuid` column raises in Postgres, so
-  // without this the page 500s where its own notFound() belongs.
+  // An unparseable id names no row.
   if (!uuidParam(tripId)) notFound();
   const {
     booking: bookingToken,
@@ -197,12 +189,9 @@ export async function TripDetailPage({
     now,
   });
   if (!trip || trip.isRehearsal) notFound();
-  // A cancelled trip gets its own soft landing rather than the same
-  // bare `notFound()` as a typo'd URL — a diver who followed a saved or
-  // shared link into a since-cancelled departure gets told what happened and
-  // a way back, not a dead end. Nothing past this point (booking, forecast,
-  // dive briefings) applies to a cancelled departure, so it renders before
-  // any of that is fetched.
+  // A cancelled trip gets its own soft landing rather than the same bare `notFound()` as a typo'd
+  // URL — a diver who followed a saved or shared link into a since-cancelled departure gets told
+  // what happened and a way back, not a dead end.
   if (trip.status === "cancelled") {
     return (
       <CancelledTripLanding
@@ -219,27 +208,16 @@ export async function TripDetailPage({
   // Public conditions off drops only the automated outlook (`publicForecast`).
   const { crewPrediction, automatedForecast } = publicForecast(shop, trip);
   const diveBriefings = dayBriefings(tripDives, briefing.extras, t);
-  // The dock-day rhythm's full run stays on the thread the diver reaches after
-  // booking (ADR 20260827-the-divers-thread, decision 2); "The day" carries its
-  // two ends in one line.
+  // The dock-day rhythm's full run stays on the thread the diver reaches after booking (ADR
+  // 20260827-the-divers-thread, decision 2); "The day" carries its two ends in one line.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { stripeAccount, payAtBooking, offerCodeField } = payment;
   // The money lines the form's one block states, resolved here so the deposit
   // and course-fee arithmetic (src/lib/money/deposits.ts, src/lib/training/courses.ts) never
   // ships to the browser — the same reason `TripTerms` is a server component.
   const { courseFeeCents, eLearningFeeCents } = bookingCourseFees(trip);
-  // **What this trip asks of anybody**, read for every visitor rather than only
-  // for a diver who already holds a seat. `requirement` used to be fetched
-  // inside the `confirmed` branch below and passed only into
-  // `BookingConfirmation` — so a trip's cert gate was first stated *after* the
-  // seat was bought, and a diver who could not clear it read "4 spots left",
-  // paid, and found out at the dock (DOM-M6). A trip's requirement is a
-  // property of the trip: it discloses nothing about any person, so it belongs
-  // above the form.
-  // Course sessions are left out on purpose: a course states its own admission
-  // rule on its own page, and its itinerary's gate is deliberately *not* a
-  // booking gate (src/lib/bookings/trip-admission.ts) — repeating the site's demand here
-  // would read as a bar on the very students the course exists to create.
+  // **What this trip asks of anybody**, read for every visitor rather than only for a diver who
+  // already holds a seat.
   const combinedRequirement = trip.course ? null : unionRequirements(requirement, siteRequirement);
   const skip = isEmbed || confirmed || waitlistConfirmation;
   const facts = { knownDiver, handoffToken, skip, shop, trip, now, t, locale };
@@ -248,10 +226,7 @@ export async function TripDetailPage({
   const inPast = trip.startsAt.getTime() <= now.getTime();
   const logEntry = inPast ? undefined : { startsAt: trip.startsAt, isCourse: !!trip.course };
 
-  // Where this departure stands against the head count it needs, if it named
-  // one. A departure that already sailed has nothing conditional left to
-  // promise; a cancelled one returned far above this line, at the `status`
-  // check that renders `CancelledTripNotice` instead of the booking page.
+  // Where this departure stands against the head count it needs, if it named one.
   const minimumSeats = inPast ? ({ kind: "none" } as const) : minimumSeatsState(trip, trip.booked);
   const full = isFull(trip);
   const where = { shopSlug, isEmbed, locale, timeZone: shop.timezone };
@@ -262,11 +237,9 @@ export async function TripDetailPage({
   const errorMessage = error && isErrorCode(error) ? t(ERROR_MESSAGE_KEYS[error]) : undefined;
   const tripRef = { shopSlug, tripId, embed: isEmbed };
 
-  // One `Event` for this departure, on the canonical standalone page only —
-  // the embed points its canonical here, so emitting the same graph at both
-  // URLs would be the duplication the canonical exists to resolve (docs ADR
-  // 20260729-booking-page-structured-data). The shop's rating rides along as
-  // the organizer's `aggregateRating`.
+  // One `Event` for this departure, on the canonical standalone page only — the embed points its
+  // canonical here, so emitting the same graph at both URLs would be the duplication the canonical
+  // exists to resolve (docs ADR 20260729-booking-page-structured-data).
   const structuredData = isEmbed
     ? null
     : departureJsonLd(shop, trip, perDiverPriceCents, reviewAggregate);
@@ -310,7 +283,6 @@ export async function TripDetailPage({
             : "mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:max-w-5xl"
         }
       >
-        {/* On paper the page is this sheet alone, framed or not. */}
         <TripPaperSheet
           shop={shop}
           trip={trip}
@@ -328,16 +300,6 @@ export async function TripDetailPage({
         />
         {structuredData ? <JsonLd data={structuredData} /> : null}
         <FlashParams params={["error", "pay"]} />
-        {/* **Two columns from `lg` up.** At 1280 the column was 528px wide and
-            the form stood 1,500px down, the last thing a diver reached. From
-            `lg` the form and the contact line take a 25rem right-hand column
-            level with the title, and the hero and the reading run down the
-            left at the 528px they always had, so nothing in them (the pitch's
-            tiles, their `sizes`) changes width. The section stack below joins
-            this grid as `contents`; its last row is `1fr`, so a form taller
-            than the reading stretches that row rather than the gaps between
-            sections. A phone reads the compact itinerary before the booking fields;
-            supporting wildlife and site prose stay below (public audit P2). */}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_repeat(5,auto)_1fr] lg:gap-x-12 lg:gap-y-10">
           <TripHero
             shop={shop}
@@ -355,7 +317,6 @@ export async function TripDetailPage({
           {!confirmed && !inPast ? (
             <TripBookingFacts shop={shop} trip={trip} locale={locale} />
           ) : null}
-          {/* The selected departure’s next action, after the compact day plan. */}
           <div
             id={confirmed || waitlistConfirmation ? undefined : "book"}
             className="mt-10 scroll-mt-4 space-y-10 lg:mt-0 lg:col-start-2 lg:row-span-7 lg:row-start-1"
@@ -442,11 +403,6 @@ export async function TripDetailPage({
                 all still here, in this order, behind `TripPitch`'s one door. A
                 feature that wants to sell harder opens that door; it does not add
                 a section, and `page.composition.test.ts` is what says so. */}
-            {/* The pitch and the conditions line, one block of the stack. Under
-                the pitch's door the line sits flush, so its rule is the door's
-                close rather than a second rule a gap below it; with no door the
-                two stand a section apart. An empty block takes no room: its
-                margins collapse through it. */}
             <TripSupportingDetails
               profiles={await assignedPublicStaffProfiles(db, shop.id, [trip], shop.timezone)}
               briefings={diveBriefings}
@@ -477,11 +433,6 @@ export async function TripDetailPage({
             <FirstBoatAfterwards {...{ shop, trip, locale, isEmbed, now, t }} />
           </div>
         </div>
-        {/* Full keeps the same sticky CTA rather than hiding it — a diver who
-            scrolls to a full boat still has one obvious next step (the wait
-            list), not a dead-ended thumb. Both destinations share
-            the `#book` anchor: `BookSpotSection` and `TripFullSection`'s
-            wait-list form each carry it. */}
         {offersAnotherBoat ? (
           <PhoneFootBar href="#book">
             {t(full ? fullFootLabel(shop) : trip.course ? "booking.enroll" : "booking.bookVerb")}
@@ -493,10 +444,9 @@ export async function TripDetailPage({
 }
 
 /**
- * Who the booking form starts from: a handoff's diver, else the signed-in
- * diver's own record with their trip credit offer and a sign-out (ADR
- * 20261125-diver-sign-in), and the trip's requirement worded against them. A
- * handoff, when there is one, already said who.
+ * Who the booking form starts from: a handoff's diver, else the signed-in diver's own record with
+ * their trip credit offer and a sign-out (ADR 20261125-diver-sign-in), and the trip's requirement
+ * worded against them.
  */
 async function bookerPanel(
   db: Parameters<typeof readSignedInBooker>[0],

@@ -13,14 +13,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * **Record payment, demo and real** (market sheet 2026-10-22). Cash and the card machine are held
- * eight seconds with Undo
- * (`holdCounterPaymentAction`) and recorded on release: locally on a demo
- * shop, where the Stripe path is never called, and through Stripe on a real
- * one. A room charge records on its confirm and stays refused on a demo, with
- * the demo note. Which path runs is decided by the shop row, never the form.
- */
+/** **Record payment, demo and real**. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

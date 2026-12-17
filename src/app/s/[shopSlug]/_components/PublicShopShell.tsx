@@ -70,17 +70,14 @@ import { LazyPublicStaffPreviewBar } from "./LazyPublicStaffPreviewBar";
 import { everHadDepartureRead } from "./schedule-reads";
 
 /**
- * Everything above the page: the negotiated skip link, the demo banner and its
- * role switcher, the "you work here" staff bar, and the shop's own header nav.
- * One boundary rather than four because they are one visual band — streaming
- * them in separately would reflow the top of the page three times.
+ * Everything above the page: the negotiated skip link, the demo banner and its role switcher, the
+ * "you work here" staff bar, and the shop's own header nav.
  */
 export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
-  // Set only by src/proxy.ts on a genuine embed request — a layout is never
-  // handed searchParams directly, so this header is the one way it learns
-  // "this render is going into someone else's iframe" (ADR
-  // 20260726-schedule-embed). Everything chrome-shaped comes off in that mode.
+  // Set only by src/proxy.ts on a genuine embed request — a layout is never handed searchParams
+  // directly, so this header is the one way it learns "this render is going into someone else's
+  // iframe" (ADR 20260726-schedule-embed). Everything chrome-shaped comes off in that mode.
   const isEmbed = (await headers()).get(EMBED_REQUEST_HEADER) === "1";
   const db = await getDb();
   // Memoized for this render, so the footer and the brand below share this one
@@ -110,8 +107,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   ] = await Promise.all([
     isEmbed ? null : requestLanguageFallback(locale),
     showBanner && shop ? listShopRolesPresent(db, shop.id) : null,
-    // The nav's two existence probes (below), skipped for an embed, which
-    // drops the header anyway.
+    // The nav's two existence probes (below), skipped for an embed, which drops the header anyway.
     !isEmbed && shop
       ? Promise.all([
           hasActiveCourses(db, shop.id),
@@ -119,13 +115,9 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           everHadDepartureRead(db, shop.id, false),
         ])
       : ([false, [], false] as const),
-    // Staff are no longer redirected off their own shop's public pages — this
-    // is the page divers buy from, and staff need to be able to look at it. A
-    // slim bar says "you work here" and points back at the operations board,
-    // so nobody is stranded on a diver surface with no staff chrome (task
-    // 153). Live-checked: it discloses nothing sensitive, but
-    // the same stale-JWT gap the other public surfaces had is worth closing
-    // uniformly.
+    // Staff may look at their own shop's public pages — this is the page divers buy from. A slim
+    // bar says "you work here" and points back at the operations board, so nobody is stranded on a
+    // diver surface with no staff chrome.
     auth().then(async (session) => ({
       session,
       showStaffBar: !isEmbed && shop !== null && (await isLiveShopStaff(db, shop.id, session)),
@@ -146,11 +138,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     ];
   }
 
-  // The public map, built once for the whole namespace so no page has to grow
-  // its own cross-links. Courses only earns a tab when the shop has something
-  // to teach, and Packages when it has something on sale — an existence probe (`limit 1`), not a catalog read, because it
-  // runs on every public render and the header shows no number. Skipped
-  // entirely for an embed, which drops the header anyway.
+  // The public map, built once for the whole namespace so no page has to grow its own cross-links.
   const navItems: PublicShopNavItem[] = [];
   if (!isEmbed && shop) {
     navItems.push({ href: publicSchedulePath(shop.slug), label: t("schedule.title") });
@@ -178,14 +166,8 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   }
 
   const staffT = staffTranslator(locale);
-  // Each language named in itself (src/i18n/language-labels.ts): the reader
-  // reaching for this is the one who cannot read the page around it.
-  //
-  // **Every** language, the one in force included — the header discloses them
-  // behind a picker now rather than standing them in a row (`LanguagePicker`).
-  // It used to pass only the alternatives, which at two locales is a single
-  // button reading "español": self-describing, but a swap rather than a
-  // choice, and a shape that has no honest rendering at three.
+  // Each language named in itself (src/i18n/language-labels.ts): the reader reaching for this is
+  // the one who cannot read the page around it.
   const languages: LanguageChoice[] = DIVER_LOCALES.map((value) => ({
     locale: value,
     label: localeEndonym(value),
@@ -276,8 +258,6 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           }}
         />
       ) : null}
-      {/* Below the header on purpose: the shop's own identity is what a diver
-          came for, and this line is about the words underneath it. */}
       {languageFallback && shop ? (
         <LanguageFallbackNotice fallback={languageFallback} shopName={shop.name} t={t} />
       ) : null}
@@ -297,9 +277,8 @@ export async function PublicShopFooterSection({
   const db = await getDb();
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
-  // "We speak …": every language any active staff member has recorded, named in each language's
-  // own endonym so a diver who reads none of the site's languages still recognises their own.
-  // Nothing when nobody has recorded one. Read beside the WhatsApp number and the locale.
+  // "We speak …": every language any active staff member has recorded, named in each language's own
+  // endonym so a diver who reads none of the site's languages still recognises their own.
   const [locale, spokenLanguages, whatsAppNumber] = await Promise.all([
     requestLocale(shop.defaultLocale),
     listShopSpokenLanguages(db, shop.id),
@@ -341,17 +320,10 @@ function deskHoursText(
 }
 
 /**
- * Holds the header band's height in the static shell, matching
- * `PublicShopHeader`'s own box exactly — which since ADR
- * 20260827-clearwater-surface-language (decision 10) is one token,
- * `--chrome-h`, rather than a padded row this had to re-derive — so nothing
- * below it moves when the real header streams in.
- *
- * Wordless and `aria-hidden`: every string in that header is the shop's own —
- * its name, and which of its pages exist — and none is knowable before the shop
- * row is read. Hiding it from the accessibility tree also keeps
- * `getByRole("banner")` in the e2e suite resolving to the real header rather
- * than to two candidates.
+ * Holds the header band's height in the static shell, matching `PublicShopHeader`'s own box exactly
+ * — which since ADR 20260827-clearwater-surface-language (decision 10) is one token, `--chrome-h`,
+ * rather than a padded row this had to re-derive — so nothing below it moves when the real header
+ * streams in.
  */
 export function PublicShopChromePlaceholder({ label }: { label: DiverTranslator }) {
   return (

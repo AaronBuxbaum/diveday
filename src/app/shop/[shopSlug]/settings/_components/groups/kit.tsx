@@ -9,10 +9,9 @@ import type { NoticeMessage } from "@/lib/platform/staff-notices";
 import { SETTINGS_GROUPS, type SectionId } from "../../settings-groups";
 
 /**
- * **What every settings group is drawn from** — the settings hub's groups
- * (`settings-groups.ts`) are one component each under this folder, and the hub
- * (`page-body.tsx`) reads the request once and hands each the same view.
- * A group that needs a read of its own makes it itself, under its own
+ * **What every settings group is drawn from** — the settings hub's groups (`settings-groups.ts`)
+ * are one component each under this folder, and the hub (`page-body.tsx`) reads the request once
+ * and hands each the same view. A group that needs a read of its own makes it itself, under its own
  * `<Suspense>` in the hub.
  */
 export type SettingsShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
@@ -47,14 +46,7 @@ export const [
   DATA_GROUP,
 ] = SETTINGS_GROUPS;
 
-/**
- * A labelled group of settings rows with an anchor `#id`. Rows keep their own
- * `<h3>`; this is the page's real `<h2>` level, so the heading hierarchy stays
- * `<h1>` (ShopPageHeader) -> group `<h2>` -> row `<h3>`.
- *
- * No outer margin: the page stacks its groups in one `space-y-10`, the same
- * rhythm `SectionCard` assumes (docs/design/forms-and-controls.md).
- */
+/** A labelled group of settings rows with an anchor `#id`. */
 export function SettingsGroup({
   group,
   label,

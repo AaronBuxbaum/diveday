@@ -16,16 +16,10 @@ import { SettingsRailSkeleton } from "./_components/SettingsRailSkeleton";
 import { SETTINGS_GROUPS, settingsRailGatesFor, settingsRailRowsFor } from "./settings-groups";
 
 /**
- * Settings is a rail and a pane — ADR 20260827-clearwater-surface-language,
- * decision 6. This is the frame that holds the two: the map on the left from
- * `lg` up, the destination on the right, and a compact navigation control
- * on narrower screens. Applied device text sizing also uses that compact
- * reading when the frame is narrow relative to its type (ADR 20260907, 19d).
- *
- * The layout itself awaits nothing above `{children}` — a request-scoped read
- * there would cost every route beneath it its static shell (ADR
- * 20260804-instant-navigation) — so the rail's session, shop and permission
- * reads live in an async child inside its own `<Suspense>`.
+ * Settings is a rail and a pane — ADR 20260827-clearwater-surface-language, decision 6. The layout
+ * itself awaits nothing above `{children}` — a request-scoped read there would cost every route
+ * beneath it its static shell (ADR 20260804-instant-navigation) — so the rail's session, shop and
+ * permission reads live in an async child inside its own `<Suspense>`.
  */
 export default function SettingsLayout({
   children,
@@ -35,9 +29,7 @@ export default function SettingsLayout({
   params: Promise<{ shopSlug: string }>;
 }) {
   return (
-    // The rail is a fixed-width sibling of the pane (a flex row, so the pane
-    // takes the rest). Every reader who reaches a settings page may manage the
-    // shop: the reader's own account lives under `/me`.
+    // The rail is a fixed-width sibling of the pane (a flex row, so the pane takes the rest).
     <div data-device-text-settings-container="" className="contents">
       <div
         data-device-text-settings=""
@@ -52,13 +44,7 @@ export default function SettingsLayout({
   );
 }
 
-/**
- * The rail's own reads, gathered where a `<Suspense>` boundary can hold them.
- * The rail is drawn only for an owner or manager (`canPersonManageShopSettings`,
- * read live). It does not redirect: each page refuses with its own words, and a
- * redirect here, streamed after the page's, overrode them with a generic notice.
- * Hiding a row is convenience; every destination re-checks its own permission.
- */
+/** The rail's own reads, gathered where a `<Suspense>` boundary can hold them. */
 async function SettingsRailPanel({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   const { session, db, shop } = await requireShopSurface(shopSlug);

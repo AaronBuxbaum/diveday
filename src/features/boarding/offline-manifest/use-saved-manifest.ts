@@ -56,8 +56,7 @@ function acknowledgeDiscardedNotices(
   visibleNotices: DiscardedOfflineRecord[],
   setDiscarded: Dispatch<SetStateAction<DiscardedOfflineRecord[]>>,
 ): void {
-  // Clear the button immediately; if persistence fails, the notice returns on
-  // the next open. IDs preserve notices that arrived after the UI read.
+  // IDs keep notices that arrived after the UI read; a failed save brings the notice back next open.
   const noticeIds = new Set(visibleNotices.map(({ noticeId }) => noticeId));
   setDiscarded((current) => current.filter((notice) => !noticeIds.has(notice.noticeId)));
   void acknowledgeDiscardedOfflineRecords(visibleNotices).catch(() => {});
@@ -139,9 +138,8 @@ function listNoteLossMessage(
   t: OfflineManifestTranslator,
   currentShopSlug: string | null,
 ) {
-  // Offline, the server cannot verify which shop is signed in. Product policy
-  // accepts showing non-name, non-note-text references from locally saved
-  // manifests in that state; a verified online tenant scopes them after purge.
+  // Offline the server cannot verify the shop: policy accepts non-name, non-note references until a
+  // verified tenant scopes them.
   const scopedEnvelopes = currentShopSlug
     ? envelopes.filter((saved) => saved.snapshot.shop.slug === currentShopSlug)
     : envelopes;
@@ -264,8 +262,7 @@ function useDiscardedRefresh(setDiscarded: Dispatch<SetStateAction<DiscardedOffl
   return useCallback(() => {
     readDiscardedOfflineRecords()
       .then(setDiscarded)
-      // Best-effort by design: a device whose storage cannot be read has
-      // bigger problems, and both branches below already say so on their own.
+      // Best-effort: both branches below already report unreadable storage.
       .catch(() => {});
   }, [setDiscarded]);
 }
@@ -274,7 +271,6 @@ function useManifestStatusMessages(
   t: OfflineManifestTranslator,
   verifiedTenantSlugRef: MutableRefObject<string | null>,
 ) {
-  // The ref is intentionally read at call time after tenant verification.
   const initialMessageForList = useCallback(
     (saved: OfflineManifestEnvelope[]) =>
       initialListMessage(saved, t, verifiedTenantSlugRef.current),
@@ -381,8 +377,7 @@ function beginTripSyncAttempt(
   const caughtUp = t("shared.offlineManifest.reconcile.allCaughtUp");
   setMessage((message) => (message === caughtUp ? "" : message));
   return resolveTenant().then((slug) => {
-    // Signed out, the sign-in notice says what to do; "couldn't reach" would
-    // promise a retry that never comes (mobile-dock-04).
+    // Signed out, "couldn't reach" would promise a retry that never comes.
     if (!slug)
       setMessage(signedOutRef.current ? "" : t("shared.offlineManifest.reconcile.reachError"));
     return slug;
@@ -459,24 +454,16 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const [list, setList] = useState<OfflineManifestEnvelope[] | null>(null);
   const listRef = useRef<OfflineManifestEnvelope[] | null>(null);
   listRef.current = list;
-  // Null until the server has answered on this mount. A snapshot's shop slug
-  // is useful for display, never proof of the currently authenticated tenant.
+  // A snapshot's shop slug is for display, never proof of the signed-in tenant.
   const verifiedTenantSlugRef = useRef<string | null>(null);
   const [verifiedTenantRevision, setVerifiedTenantRevision] = useState(0);
   const lastTripSyncRef = useRef<TripSyncResult | null>(null);
   const selectedTripStorageRef = useRef<SelectedTripStorageState>(createSelectedTripStorageState());
   const [tenantChangePending, setTenantChangePending] = useState(false);
   const [tenantChangeRevision, setTenantChangeRevision] = useState(0);
-  // A failed reload of the live manifest carries its checkpoint through the
-  // redirect (see manifest-sw.js) so a captain mid "After dive 1" roll call
-  // doesn't land back on "Before departure". This first pass only checks the
-  // value's shape — the trip's actual planned-dive count isn't known until
-  // the envelope loads below, so an in-range-looking but nonexistent
-  // checkpoint (a stale URL, a trip whose dive count later shrank) is caught
-  // once that arrives. Without that second check, `checkpoint` would disagree
-  // with the manifest actually rendered (the lookup below falls back to the
-  // first saved manifest), misrecording roll-call actions and misreporting
-  // `isDeparture` against a checkpoint that isn't the one on screen.
+  // A failed reload carries its checkpoint through the redirect (manifest-sw.js). Only the shape is
+  // checked here; a checkpoint the trip lacks is caught once the envelope loads, or roll call would record
+  // against a checkpoint not on screen.
   const [checkpoint, setCheckpoint] = useState<RollCallCheckpoint>(() => {
     const requested = searchParams.get("checkpoint");
     return requested && /^(departure|after_dive_\d+)$/.test(requested)
@@ -484,45 +471,18 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
       : "departure";
   });
   const [message, setMessage] = useState(t("shared.offlineManifest.loadingMessage"));
-  // False until this device's storage has actually been read. Two things ride
-  // on it, and both are load-bearing on the one surface that exists for having
-  // no signal:
-  //
-  // 1. **It stops the shell asserting what it hasn't checked.** `envelope` and
-  //    `list` both start `null`, which means "not looked yet", but every branch
-  //    below read that as "nothing there" and rendered "Nothing saved on this
-  //    phone yet" — a definitive claim about a safety artifact, made before the
-  //    store was opened, directly contradicting the "Opening the manifest saved
-  //    on this device…" status line printed underneath it.
-  //
-  // 2. **It makes the server render URL-agnostic, which is what the cached
-  //    offline shell actually is.** `manifest-sw.js` caches one document under
-  //    the key `/offline-manifest` and replays it for *every* offline reload,
-  //    whatever `?trip=`/`?checkpoint=` the captain was on. That document was
-  //    rendered by the server for whichever URL happened to fetch it — normally
-  //    the bare path, so its markup is the *list* branch. The reloaded page
-  //    therefore used to paint a different page than the one requested, and only
-  //    became correct via React's hydration-mismatch recovery (a recoverable
-  //    hydration error fired on every single offline reload, measured). Gating
-  //    on a state the server can never have true means the server always emits
-  //    this one neutral view, the client hydrates against a match, and the real
-  //    branch is chosen by an ordinary client render instead of by error
-  //    recovery.
+  // False until storage has been read: no branch may claim "nothing saved" before looking, and the server
+  // render (which can never set this) is the one neutral view the worker's cached shell replays for every
+  // URL, so hydration always matches.
   const [storeRead, setStoreRead] = useState(false);
-  // True when that read threw: a copy may exist and simply failed to
-  // open, which the screen must never word as "nothing saved".
+  // A copy may exist and failed to open: never "nothing saved".
   const [storeReadFailed, setStoreReadFailed] = useState(false);
   /**
-   * Unsynced roll call this device threw away at the retention ceiling
-   * (`OFFLINE_MANIFEST_PENDING_GRACE_MS`). Read from storage rather than
-   * handed over by whatever triggered the delete: it usually happens where
-   * there is no screen — the service worker's push refresh, the staff layout's
-   * auto-save — so this surface is the first place a human can be told.
+   * Unsynced roll call discarded at the retention ceiling, read from storage: the delete usually happens
+   * where there is no screen.
    */
   const [discarded, setDiscarded] = useState<DiscardedOfflineRecord[]>([]);
-  // A saved-trip load can finish after an online cross-shop purge confirms the
-  // copy is gone. Its reducer action is fenced, and so must its note-loss
-  // message be.
+  // A load finishing after a purge confirmed the copy gone is fenced, its note-loss message too.
   const { tripPurgedRef, onTripPurged } = useSelectedTripPurgeState(
     setMessage,
     setStoreRead,
@@ -552,10 +512,8 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   });
 
   const handleTenantChanged = useCallback(() => {
-    // A 409 is an explicit server assertion that the tenant verified when
-    // this sync began is no longer current. Stop showing that tenant's roster
-    // and controls immediately, retain its encrypted pending events, and make
-    // the cross-shop purge perform a fresh identity lookup.
+    // A 409 says the tenant verified at sync start is no longer current: hide its roster and controls, keep
+    // its encrypted events, and force a fresh identity lookup.
     invalidateTenantLookup();
     selectedTripStorageRef.current.changeRevision += 1;
     selectedTripStorageRef.current.readRequest += 1;
@@ -594,7 +552,6 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
       t,
     );
     if (status === null) return;
-    // Local appends replace `envelope`; their saved confirmation takes priority.
     setMessage(status);
   }, [tripId, verifiedTenantRevision, tripNoticeForEnvelope, t, tripPurgedRef]);
 
@@ -602,8 +559,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
 
   const reconcileOnce = useCallback(async () => {
     if (!tripId || !navigator.onLine) return;
-    // A foreign pending copy stays on-device; never submit it under the
-    // currently verified shop's session.
+    // Never submit a foreign pending copy under this shop's session.
     const slug = await beginTripSyncAttempt(
       lastTripSyncRef,
       resolveTenant,
@@ -615,9 +571,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     const held = await loadOfflineManifest(tripId).catch(() => null);
     if (!held) return;
     if (held.snapshot.shop.slug !== slug) {
-      // A retained foreign pending record is not deleted by the purge, but its
-      // loss references are no longer authorized once the online tenant is
-      // known. Marks and queued evidence remain in IndexedDB.
+      // A retained foreign record stays in IndexedDB, but its loss references are no longer authorized.
       if (discardedNoteMessage([...held.events, ...held.checklistEvents], t)) setMessage("");
       return;
     }
@@ -627,22 +581,16 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
           refreshWhenQuiet: true,
         });
       if (!next) return;
-      // The request may have been answered under the previous session just as
-      // the device verified a different tenant. Never paint that response on
-      // the now-authorized surface.
+      // Answered under the previous session: never paint it on the now-authorized surface.
       if (tenantSlugRef.current !== slug) return;
       lastTripSyncRef.current = { tripId, shopSlug: slug, envelope: next };
       if (changeRevisionAtSync !== selectedTripStorageRef.current.changeRevision) {
-        // A same-tab or other-tab write committed while this request was in
-        // flight. Its IndexedDB record is authoritative; reload it instead of
-        // painting this response over a newer roll-call or note disposition.
+        // A write committed meanwhile: its stored record is authoritative.
         selectedTripStorageRef.current.reload();
         return;
       }
       dispatchSaved({ type: "loaded", envelope: next });
-      // All three queues, not roll call alone: a checklist tap or an arrival
-      // waiting to sync is evidence this device is holding, and a count that
-      // cannot see it tells a captain they are caught up when they are not.
+      // All three queues: a pending checklist tap or arrival is evidence too.
       const foreignPending = hasForeignPendingManifestChanges(
         listRef.current ?? [],
         verifiedTenantSlugRef.current,
@@ -679,9 +627,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     getTenantRound,
   ]);
 
-  // **One sync at a time, at most one waiting** (captain review S2): repeated
-  // taps during the `SYNC_TIMEOUT_MS` pass could otherwise POST identical
-  // pending events. Queue one follow-up pass; the live page uses this pattern too.
+  // One sync at a time, at most one waiting, so repeated taps never POST the same events twice.
   const reconcile = useSerializedReconcile(reconcileOnce);
 
   const reconcileList = useSavedManifestList({
@@ -697,9 +643,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
 
   const onListPurged = useCallback(
     (saved: OfflineManifestEnvelope[], currentShopSlug: string) => {
-      // The purge hook calls this only after re-reading IndexedDB under the
-      // server-verified tenant. Recompute rather than leaving a pre-purge
-      // notice in React state after foreign records have been removed.
+      // Recompute after the purge re-read rather than keep a pre-purge notice.
       if (tenantSlugRef.current === currentShopSlug) {
         setMessage(initialListMessage(saved, t, currentShopSlug));
       }
@@ -762,26 +706,20 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
 
   useEffect(() => {
     if (tripId) return;
-    // A fresh authenticated identity is a fresh attempt to load the device
-    // copy, even if the URL and its trip id did not change.
     if (verifiedTenantRevision > 0) setStoreReadFailed(false);
     tripPurgedRef.current = false;
-    // No specific trip requested — this is the dive.day-root/shell landing
-    // page (see ADR 20260726-shopwide-offline-manifest-priming), so list
-    // whatever this device already has rather than asking for a trip id.
+    // No trip requested: the shell landing page lists what this device has
+    // (ADR 20260726-shopwide-offline-manifest-priming).
     const showList = (saved: OfflineManifestEnvelope[]) => {
       setList(saved);
-      // Nothing saved says nothing here: the empty page's heading already
-      // says it, and the status line under it repeated it word for word
+      // The empty page's heading already says it.
       setMessage(initialMessageForList(saved));
     };
 
     const refreshList = () =>
       listOfflineManifests()
         .then(async (saved) => {
-          // Paint from storage alone, before anything touches the network —
-          // the whole premise of this surface. The cross-shop purge runs in
-          // its own effect above and repaints if it removes anything.
+          // Paint from storage alone, before anything touches the network.
           showList(saved);
           setStoreReadFailed(false);
           setStoreRead(true);
@@ -791,14 +729,10 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
           setStoreReadFailed(true);
           setMessage(t("shared.offlineManifest.reconcile.listLoadError"));
         })
-        // Settled either way: a device whose storage can't be opened at all
-        // has still been *looked at*, and the error message it lands on says
-        // more than an "opening…" state that never ends.
+        // Settled either way: storage that cannot open has still been looked at.
         .finally(() => {
           setStoreRead(true);
-          // The read above is itself a moment the retention ceiling can fire
-          // (it decrypts every record), so ask what it discarded — not only
-          // after a purge round.
+          // The read decrypts every record, so the retention ceiling can fire here too.
           refreshDiscarded();
         });
     void refreshList();

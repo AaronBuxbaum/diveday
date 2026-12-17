@@ -9,8 +9,6 @@ function LogRows({ count }: { count: number }) {
     <div className="mt-2">
       {placeholders(count, () => (
         <div className={ledgerRowBoxClass}>
-          {/* A signature row as `SignatureLog` draws it: the summary's grammar,
-              the departure on a full-width line at every width. */}
           <div className="flex min-h-12.75 flex-wrap items-center gap-x-3 gap-y-1 py-2">
             <Bone className="my-1 h-4 min-w-0 flex-1" />
             <Bone className="order-last my-0.5 h-4 min-w-0 basis-full" />

@@ -13,18 +13,7 @@ import ExportLoading from "./shop/[shopSlug]/settings/export/loading";
 
 afterEach(cleanup);
 
-/**
- * **A page whose header has doors stands them in on a phone** (docs/design/
- * pixel-craft.md, class 11: 0px of shift on load).
- *
- * Below `sm`, `ShopPageHeader` stacks its actions under the title, 20px down,
- * each door grown to the row. Skeletons drew only the title block, so every
- * one of these pages dropped its body by the doors' height and gap when it
- * landed — 68px on Reviews and on a public dive site (K-86). Each skeleton
- * below stands in for a header that carries actions in its usual state,
- * counted in rows as the captures at 390px show them: the board's three doors
- * wrap to two rows for an owner, the rest fit one.
- */
+/** **A page whose header has doors stands them in on a phone**. */
 const HEADERS_WITH_DOORS: [name: string, rows: number, Skeleton: ComponentType][] = [
   ["public dive site", 1, PublicSiteLoading],
   ["courses", 1, CoursesLoading],

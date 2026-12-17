@@ -88,12 +88,9 @@ describe("TripPitch", () => {
   });
 
   it("keeps the three promoted faces inside the door as well, with their prose", () => {
-    // A tile is a photo and a name. The card behind the door is the photo, the
-    // name, the shop's note and how to spot it — so promoting a species to the
-    // grid must not cost it the only place its prose is printed. Pinned
-    // because the obvious "show the tiles, then the remainder" reading drops
-    // three field notes off the page, which the door's own count used to imply
-    // it had done.
+    // A tile is a photo and a name. The card behind the door is the photo, the name, the shop's
+    // note and how to spot it — so promoting a species to the grid must not cost it the only place
+    // its prose is printed.
     const { container } = fullDay();
     const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
     if (!door) throw new Error("expected the pitch to render a door");
@@ -103,9 +100,7 @@ describe("TripPitch", () => {
   });
 
   it("is a fact line, three tiles and one door, and nothing else", () => {
-    // **The bound.** Three children: the day's fit word, the tile grid, the
-    // door. A fourth section — a testimonials strip, a second photo band, an
-    // upsell — fails here, and the ADR's answer is to open the door instead.
+    // **The bound.** Three children: the day's fit word, the tile grid, the door.
     const { container } = fullDay();
     const block = container.firstElementChild;
     if (!block) throw new Error("expected the pitch to render");
@@ -118,7 +113,6 @@ describe("TripPitch", () => {
     const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
     if (!door) throw new Error("expected the pitch to render a door");
     // The rest of the field guide, the shop's own site prose and the crew.
-    // Each one used to be a section of the page in its own right.
     for (const heading of ["Look for", "The site", "Who you’re diving with"]) {
       const inTheDoor = within(door).getAllByText(heading);
       expect(inTheDoor).toHaveLength(1);
@@ -133,8 +127,7 @@ describe("TripPitch", () => {
   });
 
   it("sets the crew line 24px under the beat above it, inside the door", () => {
-    // The crew line brings no margin of its own any more (K-233: `/ready`
-    // spaces it with the rest of its sections), so the door says it.
+    // The crew line brings no margin of its own, so the door sets its gap.
     const { container } = fullDay();
     const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
     if (!door) throw new Error("expected the pitch to render a door");
@@ -144,8 +137,7 @@ describe("TripPitch", () => {
 
   it("counts the species the door is holding, and says nothing when it holds none", () => {
     const { container } = fullDay();
-    // Ten, not "7 more": the number names what the door holds, and it holds
-    // the whole field guide.
+    // Ten, not "7 more": the number names what the door holds, and it holds the whole field guide.
     expect(container.textContent).toContain(`${CREATURES.length} species`);
     expect(container.textContent).not.toContain("more species");
     cleanup();
@@ -195,10 +187,8 @@ describe("TripPitch", () => {
   });
 
   /**
-   * The page sits the conditions line flush under the door, so its rule is the
-   * door's close (pixel-craft class 6); it asks the same question this block
-   * answers, never a second detector. Open, the door's body keeps 24px above
-   * that rule.
+   * The page sits the conditions line flush under the door, so its rule is the door's close; it
+   * asks the same question this block answers, never a second detector.
    */
   it("says whether it ends in a door, exactly as it renders one", () => {
     const full = [briefing({ creatures: CREATURES.map(creature) })];
@@ -214,10 +204,8 @@ describe("TripPitch", () => {
   });
 
   /**
-   * The day's run above may leave its close to this block only when the block
-   * opens on its door's rule — not on the fit word's badge or the faces, which
-   * the run's closing rule has to sit over (pixel-craft class 6). Asked of the
-   * same builders the block renders from, and checked against what it renders.
+   * The day's run above may leave its close to this block only when the block opens on its door's
+   * rule — not on the fit word's badge or the faces, which the run's closing rule has to sit over.
    */
   it("says whether it opens on its door, exactly as it renders", () => {
     const opensOn = (briefings: DiveBriefing[], crew: readonly PublicCrewMember[]) => {
@@ -262,9 +250,8 @@ describe("TripPitch", () => {
   });
 
   it("reads the day's most demanding site, never an average of them", () => {
-    // A two-tank day whose second tank is the drift is a day that wants recent
-    // experience; softening that would be the page taking back a fact the shop
-    // stated.
+    // A two-tank day whose second tank is the drift is a day that wants recent experience;
+    // softening that would be the page taking back a fact the shop stated.
     const { container } = render(
       <TripPitch
         briefings={[
@@ -301,9 +288,8 @@ describe("TripPitch", () => {
 });
 
 /**
- * Visual review 2026-10-24, B41: the fit word is a plain line, never a chip,
- * and only for a day that asks something of a diver. "Welcoming dive" stood
- * alone over the faces; each site keeps its own word behind the door.
+ * The fit word is a plain line, never a chip, and only for a day
+ * that asks something of a diver.
  */
 describe("the pitch's fit line", () => {
   it("says a demanding day in plain words, not a badge", () => {

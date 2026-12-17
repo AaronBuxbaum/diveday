@@ -91,9 +91,6 @@ export function DayOfDetails({
   const shopReachable = Boolean(data.shop.contactPhone || data.shop.contactEmail);
   return (
     <form action={saveDayOfDetailsFromReady.bind(null, token)}>
-      {/* The gear step's own "Saved.", for the same reason: the redirect
-          carries no hash, so the page-level notice is what a diver reads on
-          arrival and this is what they read in the step itself. */}
       {saved ? (
         <p
           role="status"
@@ -130,8 +127,6 @@ export function DayOfDetails({
                 </select>
               </Field>
             </div>
-            {/* A diver's post-booking link can be used to supply dive intent.
-                Keep the audience explanation associated with the select below. */}
             <div className="flex flex-col gap-3 py-5">
               <Field label={t("ready.intentHeading")} htmlFor="dive-intent">
                 <select
@@ -177,9 +172,6 @@ export function DayOfDetails({
                     </ChoiceRow>
                   ))}
                 </ChoiceFieldset>
-                {/* The one sentence here that has to exist: an offer of help on
-                    a readiness checklist reads as a condition unless it says it
-                    is not one. */}
                 <p className="text-sm text-muted">{t("booking.reEntry.noGate")}</p>
               </div>
             ) : null}
@@ -248,18 +240,12 @@ export function DayOfDetails({
             </Field>
           </div>
         ) : null}
-        {/* Help requests switched off (the Features page) take no new ask: the
-            question goes, a request already open still says where it stands
-            and can be withdrawn, and the shop's own contact stands in for the
-            question so a diver who needs a hand still knows who to ask. */}
         {data.helpRequestsOn || data.helpRequest || shopReachable ? (
           <div className="py-5">
             <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>
             {data.helpRequestsOn ? (
               <p className="mt-1 text-sm text-muted">{t("ready.helpBody")}</p>
             ) : null}
-            {/* A handled request names nobody: "{name} will help you" is a
-              promise, and the helper may have left the boat since. */}
             {data.helpRequest?.status === "handled" ? (
               <p className="mt-3 text-base font-medium text-success-strong">
                 {t("ready.helpHandled")}
@@ -309,8 +295,6 @@ export function DayOfDetails({
                       : t("ready.helpSent")}
                   </p>
                 ) : null}
-                {/* Off, the radios are gone, so withdrawing is its own button:
-                    it posts the one answer the save still takes. */}
                 {data.helpRequest && !data.helpRequestsOn ? (
                   <SubmitButton
                     name="kind"

@@ -42,8 +42,6 @@ export function TripGuestList({
         refreshing: t("checkIn.pullToRefresh.refreshing"),
       }}
     >
-      {/* `empty:hidden`: with no band and no course pulse, an empty box would
-          still take the stack's gap above the guest list. */}
       <div className="space-y-6 empty:hidden">
         <GuestBands {...{ overview, showMinimum, shopSlug, locale, timeZone, t }} />
         <CoursePulse pulse={coursePulse} tripId={tripId} locale={locale} timeZone={timeZone} />

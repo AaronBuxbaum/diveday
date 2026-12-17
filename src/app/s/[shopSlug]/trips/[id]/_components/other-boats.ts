@@ -19,9 +19,8 @@ export type OtherBoatsWhere = {
 };
 
 /**
- * A session of a course that asks no card of its students (Discover Scuba,
- * Open Water): its reader may hold none, so another departure is offered only
- * when it is the same course (dive-domain review F3 of layer r4-1).
+ * A session of a course that asks no card of its students (Discover Scuba, Open Water): its reader
+ * may hold none, so another departure is offered only when it is the same course.
  */
 function opensToUncertified(trip: PublicTrip): boolean {
   return trip.course?.minimumCertificationLevel === null;
@@ -29,16 +28,7 @@ function opensToUncertified(trip: PublicTrip): boolean {
 
 /**
  * **What else this shop is running, for a boat with no seats left**, off the one read of the shop's
- * own board. Each row's day is
- * preformatted in the shop's own zone, like every other date the booking page
- * hands a client component.
- *
- * The candidate pool is the storefront's own schedule reader with `hasSpace`,
- * so a departure offered here is one a diver can actually get onto, and a
- * private charter is never offered to the public. Bounded at 50 rather than
- * paged: `similarDepartures` needs a pool, not a page, and a shop whose next
- * matching departure is past the fiftieth is a shop the "find another trip"
- * link serves better anyway.
+ * own board.
  */
 export function fullTripAlternatives(trip: PublicTrip, board: Board, where: OtherBoatsWhere) {
   const ownCourseOnly = opensToUncertified(trip);
@@ -79,11 +69,9 @@ export function fullTripAlternatives(trip: PublicTrip, board: Board, where: Othe
 }
 
 /**
- * **The right departure, not just the next open seat**.
- *
- * Only for a boat a diver can still get on: a full one already stands
- * `TripFullSection` with D06's own list, and two lists of other boats on one
- * page is exactly the accretion ADR 20260904-reef-all-the-way-down bounds.
+ * **The right departure, not just the next open seat**. Only for a boat a diver can still get on: a
+ * full one already stands `TripFullSection` with D06's own list, and two lists of other boats on
+ * one page is exactly the accretion ADR 20260904-reef-all-the-way-down bounds.
  */
 export function worthALookList(
   trip: PublicTrip,

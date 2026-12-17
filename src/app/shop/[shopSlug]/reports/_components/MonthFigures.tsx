@@ -21,24 +21,17 @@ export type MonthFigure = {
   /** The one fact under the figure. Omitted where the figure speaks alone. */
   detail?: string;
   /**
-   * `attention` sets the detail in warning ink — work somebody has to chase,
-   * which on this page is unsigned waivers and nothing else. The word carries
-   * the state either way; the ink never carries it alone.
+   * `attention` sets the detail in warning ink — work somebody has to chase, which on this page is
+   * unsigned waivers and nothing else.
    */
   detailTone?: "quiet" | "attention";
-  /**
-   * The earned line, in place of `detail`. Coral, so exactly one figure in the
-   * row may ever carry one, and only while its condition holds.
-   */
+  /** The earned line, in place of `detail`. */
   earned?: string;
   /** "up 18% vs $6,690 in August 2025" — the baseline, one step quieter. */
   comparison?: string;
   /** One quiet jump to the surface behind the number (revenue → Orders). */
   link?: { href: string; label: string };
-  /**
-   * The figure itself is the door to its list (visual review A05: Safety's
-   * tiles, each a link to the list behind its count).
-   */
+  /** The figure itself is the door to its list. */
   href?: string;
 };
 
@@ -110,7 +103,6 @@ export function MonthFigures({
           >
             <dt className={groupLabelClass()}>{figure.label}</dt>
             <dd className="mt-2">
-              {/* Keep the figure size on the value; its detail lines use a smaller size. */}
               {figure.href ? (
                 <Link
                   href={figure.href}
@@ -121,7 +113,6 @@ export function MonthFigures({
               ) : (
                 <span className={`block ${FIGURE_LARGE_CLASS}`}>{figure.value}</span>
               )}
-              {/* One shared block aligns the first detail or comparison line (K-287). */}
               {figure.earned || figure.detail || figure.comparison ? (
                 <div className="mt-2 space-y-1">
                   {figure.earned ? (
@@ -142,7 +133,6 @@ export function MonthFigures({
                   ) : null}
                 </div>
               ) : null}
-              {/* Preserve the 44px tap target without changing the 20px text line (K-288). */}
               {figure.link ? (
                 // A link does nothing on paper, so it does not print (review F3).
                 <span className="mt-2 flex h-5 items-center">

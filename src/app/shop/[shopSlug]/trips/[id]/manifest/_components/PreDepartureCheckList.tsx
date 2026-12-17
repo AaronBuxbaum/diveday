@@ -41,10 +41,9 @@ export type PreDepartureCheckListItem = {
   /** Already resolved server-side ("Checked by the recorder · 7:12 AM") — see `formatDateTimeTz`. */
   checkedByLine?: string;
   /**
-   * The whole printed line, composed server-side — "Emergency oxygen kit
-   * aboard — Checked by the recorder · 7:12 AM" or "…— Not checked" — never
-   * assembled from parts client-side, the same rule every other sentence in
-   * this app follows (word order and the separator itself are locale
+   * The whole printed line, composed server-side — "Emergency oxygen kit aboard — Checked by the
+   * recorder · 7:12 AM" or "…— Not checked" — never assembled from parts client-side, the same rule
+   * every other sentence in this app follows (word order and the separator itself are locale
    * choices, not a JSX literal's to make).
    */
   printLine: string;
@@ -66,9 +65,8 @@ function PreDepartureCheckRow({
 }) {
   const [result, formAction, isPending] = useActionState(action, null);
   const checked = item.checkedByLine !== undefined;
-  // **Checking is one tap; clearing is two**. The confirmation
-  // mechanics are shared with the saved offline checklist; this row retains
-  // its native form submission and server action.
+  // **Checking is one tap; clearing is two**. The confirmation mechanics are shared with the saved
+  // offline checklist; this row retains its native form submission and server action.
   const { armed, standDown, requestClear, onKeyDown } = useClearConfirmation({
     checked,
     pending: isPending,
@@ -105,7 +103,6 @@ function PreDepartureCheckRow({
             )}
           </span>
         </button>
-        {/* A changed button name is not announced; this is. */}
         <span role="status" className="sr-only">
           {armed ? copy.confirmClear : ""}
         </span>
@@ -113,7 +110,6 @@ function PreDepartureCheckRow({
       {result && !result.ok ? (
         <ErrorToast message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} />
       ) : null}
-      {/* What this crew wrote against the line, until somebody fixes it. */}
       {(item.snags ?? []).map((snag) => (
         <div key={snag.id} className="mx-4 mb-3 border-s-2 border-warning ps-3 text-sm">
           <p className="font-medium">{snag.note}</p>
@@ -133,10 +129,8 @@ function PreDepartureCheckRow({
 }
 
 /**
- * **What an earlier crew handed on**: the boat's
- * open snags written on another departure, above the checklist and outside
- * its fold, so the crew read them before the first tap. Each takes "Fixed"
- * or "Still there"; nothing here holds the boat at the dock.
+ * **What an earlier crew handed on**: the boat's open snags written on another departure, above the
+ * checklist and outside its fold, so the crew read them before the first tap.
  */
 function CarriedSnags({
   idPrefix,
@@ -296,8 +290,6 @@ export function PreDepartureCheckList({
                 {item.printLine}
               </li>
             ))}
-            {/* The boat's open snags ride on paper too: the sheet is what
-              the crew holds when the tablet is dead. */}
             {[...carried, ...items.flatMap((item) => item.snags ?? [])].map((snag) => (
               <li key={snag.id} className="text-sm font-medium">
                 {snag.printLine}

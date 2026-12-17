@@ -7,12 +7,7 @@ import type { ReviewReplyCopy } from "./ReviewReply";
 /** What each review row needs to show the shop's reply, and to write one. */
 export type ReviewReplyContext = { canReply: boolean; copy: ReviewReplyCopy };
 
-/**
- * **Who may answer a review in public, and the words for it** (batch 4, K2).
- * Owner or manager, read live from the database rather than the session, the
- * same as every staff gate (`canPersonReplyToReviews`). Everyone else on the
- * Reviews page still reads the shop's reply under the review.
- */
+/** **Who may answer a review in public, and the words for it**. */
 export async function reviewReplyContext(
   db: AppDb,
   shop: { id: string; name: string },

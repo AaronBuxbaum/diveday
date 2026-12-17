@@ -124,13 +124,6 @@ describe("BookingGearFields", () => {
     expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
   });
 
-  /**
-   * The definitions used to sit under the checklist as permanent paragraphs.
-   * They now hang off the item they explain as an `InfoHint` — hidden until
-   * hover, tap, or focus, but always in the DOM and wired to the trigger by
-   * `aria-describedby`, so a screen reader still gets the whole explanation
-   * without opening anything.
-   */
   it("explains the jargon it just put in front of a newcomer, one hover away", () => {
     renderDiver(
       <BookingGearFields
@@ -288,10 +281,8 @@ describe("BookingGearFields", () => {
   });
 
   it("holds every item's info marker on one line, whatever its price's length", () => {
-    // The same pill as the gear step on /ready, and the same drift: the
-    // marker sits before the price, so "$8.00" against "$15.00" walked it a
-    // figure down the column (K-476 review). Each price keeps the widest
-    // price's width, in tabular figures, ended on the pill's edge.
+    // The same pill as the gear step on /ready, and the same drift: the marker sits before the
+    // price, so "$8.00" against "$15.00" walked it a figure down the column.
     renderDiver(
       <BookingGearFields
         index={0}
@@ -324,9 +315,8 @@ describe("BookingGearFields", () => {
 });
 
 /**
- * **"As on your last trip"**: a known diver's own
- * slot starts from what their last trip carried, said so, and every box stays
- * theirs to untick. Only kinds this departure offers come across.
+ * **"As on your last trip"**: a known diver's own slot starts from what their last trip carried,
+ * said so, and every box stays theirs to untick.
  */
 describe("BookingGearFields as on the last trip", () => {
   it("starts open with last trip's gear and nitrox ticked, and says why", () => {
@@ -367,13 +357,7 @@ describe("BookingGearFields as on the last trip", () => {
   });
 });
 
-/**
- * **A course whose fee includes the gear**: the booking form puts
- * no rental on the card. Its scuba unit is the fee's, and its sizes and the
- * suit are asked on `/ready` (`RentalFitForm`), so this step quotes no rental
- * price and no gear total. Nitrox is a fill, not a rental, and keeps its price
- * where the course runs on it.
- */
+/** **A course whose fee includes the gear**: the booking form puts no rental on the card. */
 describe("BookingGearFields on a course that includes the gear", () => {
   it("asks nothing and charges nothing when the course runs on air", () => {
     const onSubtotalChange = vi.fn();

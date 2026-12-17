@@ -7,16 +7,7 @@ import { EmergencyReferenceForm } from "../_components/editors/BoatsSitesEditors
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { emergencyReferenceNoticeMessages } from "../sub-page-notices";
 
-/**
- * The numbers a crew dials during, and the plan, which ride on the boat
- * manifest offline. Not gated on boat diving: a shore
- * operation needs a chamber number as much as a boat does.
- *
- * Its own page: a form this long is a page wearing a
- * disclosure, so the hub lists it as a door and this is what the door opens.
- * The editor is the row's own, unchanged, and its action answers here with a
- * plain `?notice=` (`sub-page-notices.ts`).
- */
+/** The numbers a crew dials in an emergency, and the plan, which ride on the boat manifest offline. */
 export async function EmergencyReferenceSettingsPageBody({
   surface: { db, shop },
   searchParams: { notice },

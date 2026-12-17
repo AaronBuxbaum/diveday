@@ -70,9 +70,8 @@ describe("RentalFitFields", () => {
   });
 
   it("does not lose what was typed while the box is hidden", async () => {
-    // The value is controlled for exactly this: an unmounted *uncontrolled*
-    // input forgets what was typed into it, which is the one thing this must
-    // never do.
+    // The value is controlled for exactly this: an unmounted *uncontrolled* input forgets what was
+    // typed into it, which is the one thing this must never do.
     const { container } = renderFields();
     await userEvent.clear(screen.getByLabelText(/BCD size/));
     await userEvent.type(screen.getByLabelText(/BCD size/), "XL");

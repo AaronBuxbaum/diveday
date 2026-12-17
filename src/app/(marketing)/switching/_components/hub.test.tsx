@@ -15,16 +15,7 @@ import {
 
 afterEach(cleanup);
 
-/**
- * **The switching hub's skeleton is the hub, row for row** (K-406).
- *
- * Its rows were 105px bars (a 24px title bar, a 20px summary bar) for rows of
- * a 28px title and 28px summary lines, 111–139px at 1280 and 167–223 at 390;
- * the hero's lede bars were 20px for 32px lines; the closing row had no bar
- * for its two doors; and nothing stood in for the import preview or the
- * close below the list. Each part is now drawn in the hub's own boxes,
- * with a bar per line its words wrap to.
- */
+/** **The switching hub's skeleton is the hub, row for row**. */
 describe("the switching hub's skeleton", () => {
   function sections() {
     const { container } = render(<SwitchHubBodySkeleton />);

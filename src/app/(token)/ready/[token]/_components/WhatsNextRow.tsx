@@ -3,10 +3,9 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import type { WhatsNextRow as WhatsNextRowProps } from "@/features/after-the-dive/recap-after-state";
 
 /**
- * **One quiet row under *Your next dive***: the next course on
- * the shop's ladder, or its dive package for a repeat diver. One row, never a
- * carousel, and nothing when the shop sells neither (`buildAfterStateProps`
- * decides which, and worded both lines).
+ * **One quiet row under *Your next dive***: the next course on the shop's ladder, or its dive
+ * package for a repeat diver. One row, never a carousel, and nothing when the shop sells neither
+ * (`buildAfterStateProps` decides which, and worded both lines).
  */
 export function WhatsNextRow({ row }: { row: WhatsNextRowProps | null }) {
   if (!row) return null;

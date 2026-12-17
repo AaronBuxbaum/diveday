@@ -40,10 +40,7 @@ import { nowDate } from "@/lib/time/clock";
  * changes nothing.
  * -------------------------------------------------------------------------- */
 
-/**
- * One review's controls, as posted. Every field but the id is optional, and a
- * reason or note the form did not send reads as absent.
- */
+/** One review's controls, as posted. */
 const reviewRowForm = z.object({
   reviewId: z.string().default(""),
   intent: z.string().optional(),
@@ -60,11 +57,7 @@ const pulseForm = z.object({ pulseId: z.string().default("") });
 export type ReviewActionResult =
   | {
       ok: true;
-      /**
-       * Which review this outcome is about. The state lives above the list now
-       * (`ReviewRowProvider`), so the row that reports it has to recognise its
-       * own result rather than assume every result is hers.
-       */
+      /** Which review this outcome is about. */
       reviewId: string;
       effect:
         | "published"
@@ -86,23 +79,7 @@ export type ReviewActionResult =
 /** What a "Publish all" pass did. `null` is "nothing yet". */
 export type BulkPublishResult = { ok: true; published: number } | { ok: false } | null;
 
-/**
- * One review's controls, behind one action.
- *
- * Publish, hide and standout are **one** action rather than three because the
- * control that reports an outcome has to survive that outcome. Publishing a
- * waiting review re-renders the row as published, which unmounts the Publish
- * button and mounts the standout toggle — so a per-button `useActionState`
- * would take its own confirmation down with it at the exact moment it had
- * something to say. That is the bug the bulk control's status row already
- * exists to prevent, one scale down: one action, one state, one status region
- * that outlives every button in the row.
- *
- * The page renders three independent `<ul>`s and every one of these acts moves a review
- * between them, which unmounts the whole row, status region included. The
- * state lives above the lists in `ReviewRowProvider` now, and every result
- * names its `reviewId` so a row can tell its own outcome from its neighbour's.
- */
+/** One review's controls, behind one action. */
 export const reviewRowAction = defineAnswer({
   gate: "staff",
   takes: "state",
@@ -127,9 +104,7 @@ export const reviewRowAction = defineAnswer({
     }
 
     if (form.intent === "crew-thanks") {
-      // Pass the thanks a diver left a crew member on to them, or keep it back
-      //. Nothing reaches the crew until passed.
-      // Owner or manager only, matching who may reply to reviews and read the thanks.
+      // Pass the thanks a diver left a crew member on to them, or keep it back.
       if (!(await canPersonReplyToReviews(ctx.db, session.user.shopId, session.user.personId))) {
         return { ok: false, reviewId, reason: "error" };
       }
@@ -154,16 +129,8 @@ export const reviewRowAction = defineAnswer({
     }
 
     /*
-     * **A hide states a reason**, chosen from the short list in
-     * `review_moderation_reason` (ADR 20260813-review-moderation-has-a-floor),
-     * and `other` states it in the shop's own words. The reason is recorded with
-     * the act; it is refused here rather than defaulted, because a default reason
-     * is a sentence DiveDay would be putting in the shop's mouth.
-     *
-     * Hiding still needs no confirm dialog: publishing the same review again is a
-     * full undo. A successful hide names the review in its result, and the row
-     * renders a land-then-undo `<UndoToast>` whose Undo posts straight back to
-     * this action (docs/design/principles.md #7).
+     * **A hide states a reason**, chosen from the short list in `review_moderation_reason` (ADR
+     * 20260813-review-moderation-has-a-floor), and `other` states it in the shop's own words.
      */
     const publish = form.publish === "true";
     const outcome = await setReviewPublished(ctx.db, session.user.shopId, reviewId, publish, {
@@ -232,29 +199,8 @@ export const publishReviewsAction = defineAnswer({
 });
 
 /**
- * **A staffer says one private pulse is dealt with**.
- *
- * The one act on this page that still redirects, and deliberately. Every other
- * control here settles in place because it moves a row between three long
- * lists a staffer is working down, and a bounce to the top of that queue costs
- * them their place. The pulse panel is different in both halves: it sits above
- * everything, and marking the last open item clears the whole block away — so
- * without a sentence the page simply goes quiet on somebody who just acted on
- * a person's complaint. The redirect lands where the panel was.
- *
- * Shop comes from the session and is re-checked inside `markRecapPulseAddressed`,
- * so a form replayed against another shop's pulse id changes nothing (CR-007).
- *
- * **Owner/manager only**. A pulse is private diver-authored
- * content; acting on one is part of reading it, so it takes the same gate the
- * panel does — `canReadPrivateRecapPulse`, whose own doc says why it is the
- * pulse's predicate and not the reports gate this used to borrow
- * (src/lib/accounts/authz.ts).
- *
- * Checked here and not only on the page: a hidden control is not a gate, and a
- * hand-made POST reaches this action all the same (ADR-0006).
- * `markRecapPulseAddressed` has no gate of its own and writes whatever it is
- * handed, so this is the only thing between a captain and somebody's complaint.
+ * **A staffer says one private pulse is dealt with**. The one act on this page that still
+ * redirects, and deliberately.
  */
 export const markPulseAddressedAction = defineAction({
   gate: "staff",
@@ -297,14 +243,7 @@ export type ReviewReplyResult =
     }
   | null;
 
-/**
- * **Write, change or delete the shop's public reply under a review** (batch 4,
- * K2). Settles in place like the row's other acts.
- *
- * Owner/manager only, checked here against live roles: a hidden form is not a
- * gate, and a hand-made POST reaches this action all the same (ADR-0006). The
- * shop comes from the session and is re-checked inside every write.
- */
+/** **Write, change or delete the shop's public reply under a review**. */
 export const reviewReplyAction = defineAnswer({
   gate: "staff",
   takes: "state",

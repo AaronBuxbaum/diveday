@@ -2,11 +2,7 @@ import { InsetGroup } from "@/components/ui/ledger";
 import { SettingsDoorRow } from "../SettingsRows";
 import { FEATURES_GROUP, SettingsGroup, type SettingsView } from "./kit";
 
-/**
- * The Features group: one door to the page of every on/off
- * switch a shop owns. The switches were nine rows in six groups; a row is a
- * place where a value is set, and a switch is not one.
- */
+/** The Features group: one door to the page of every on/off switch a shop owns. */
 export function FeaturesGroup({ view }: { view: SettingsView }) {
   const { shopSlug, t } = view;
   return (

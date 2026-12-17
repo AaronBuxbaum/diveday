@@ -51,11 +51,8 @@ import { removeSeat, requireRosterBooking } from "./roster-booking";
 import { certBlockGate, refundGate, tripBound, tripPage } from "./trip-config";
 
 /**
- * Wait-listing still parses its own submission here: it is a different
- * mutation (`askForDeparture`) with its own outcomes, and it shares only the
- * form. Seating a diver — hand-entered or picked — goes through the shared
- * `seatNewDiverAction`/`seatExistingDiverAction` (src/app/actions/seat-diver.ts)
- * so every door owes the same consequences.
+ * Wait-listing still parses its own submission here: it is a different mutation (`askForDeparture`)
+ * with its own outcomes, and it shares only the form.
  */
 const addDiverSchema = z.object({
   // Shared diver person-field bounds (src/lib/people/person-fields.ts).
@@ -69,12 +66,8 @@ const offerToDiverSchema = z.object({ personId: single(z.uuid()) });
 const waitlistRequestForm = z.object({ request: formValue() });
 
 /**
- * **Where a wait-list entry lands**. The departure, or, when the
- * add band was opened from a date request (`?add=1&request=`), the band again,
- * so the request card stays in front of the desk. Wait-listing does not answer
- * the request: it stays open in Requests, and a wait-list entry is never linked
- * to it (a date request is never the wait list). The id is only a place to
- * land, not a lookup; a junk one is dropped.
+ * **Where a wait-list entry lands**. The departure, or, when the add band was opened from a date
+ * request (`?add=1&request=`), the band again, so the request card stays in front of the desk.
  */
 function waitlistLanding(back: string, formData: FormData): string {
   const value = readForm(waitlistRequestForm, formData).request;
@@ -93,12 +86,7 @@ function waitlistedLanding(back: string): string {
 
 const rosterBookingForm = z.object({ bookingId: text() });
 
-/**
- * A wait-list refusal's `?notice=` code. `already_waitlisted` never reaches this
- * table — a repeat joiner is answered as success above, deliberately — but it is
- * spelled out because the union contains it, and a table that quietly omitted an
- * arm would be the ladder this replaced.
- */
+/** A wait-list refusal's `?notice=` code. */
 const WAITLIST_NOTICE = {
   trip_available: "diver-waitlist-available",
   already_booked: "diver-already",
@@ -107,10 +95,8 @@ const WAITLIST_NOTICE = {
 } as const satisfies Record<Extract<DepartureAskOutcome, { ok: false }>["reason"], string>;
 
 /**
- * An in-person waiver refusal no longer has a `?notice=` code at all: it is
- * answered in the form that produced it, which is also what carries the typed
- * values back. The nine reasons fold onto the three a staffer can
- * act on in `paperWaiverRefused`, and the words are in `paperWaiverCopy`.
+ * An in-person waiver refusal has no `?notice=` code: it is answered in the form that produced it,
+ * which is also what carries the typed values back.
  */
 
 /** Staff-entered wait-list entry — only valid once the trip is actually full. */
@@ -121,10 +107,9 @@ export const addToWaitlistAction = defineAction({
     const back = waitlistLanding(tripPage(ctx, tripId), ctx.form);
     const s = ctx.session;
     const parsed = parseForm(addDiverSchema, ctx.form);
-    // The departure id is narrowed with the diver fields, not after them: a
-    // malformed one reaches `eq(trips.id, …)` inside the join and Postgres
-    // raises `invalid input syntax for type uuid`, so the staffer gets a 500
-    // where the notice below is the honest answer.
+    // The departure id is narrowed with the diver fields, not after them: a malformed one reaches
+    // `eq(trips.id, …)` inside the join and Postgres raises `invalid input syntax for type uuid`,
+    // so the staffer gets a 500 where the notice below is the honest answer.
     if (!uuidParam(tripId) || !parsed.ok) return land(back, "diver-invalid");
     const outcome = await askForDeparture(ctx.db, {
       shopId: s.user.shopId,
@@ -143,8 +128,7 @@ export const addToWaitlistAction = defineAction({
 
 /**
  * **A diver already on file joins the full boat's wait list**: picked from the search, so the list
- * reuses their record. The
- * same outcomes as a typed entry, plus a record that is not this shop's diver.
+ * reuses their record.
  */
 export const addKnownDiverToWaitlistAction = defineAction({
   gate: "staff",
@@ -169,10 +153,9 @@ export const addKnownDiverToWaitlistAction = defineAction({
 });
 
 /**
- * Invites an existing diver without seating them on the departure. A cold
- * invitation is commercial mail, so a diver who turned off
- * courtesy email is not emailed — and the staffer is told so, rather than
- * landing on an "Invited" row that looks like a sent message.
+ * Invites an existing diver without seating them on the departure. A cold invitation is commercial
+ * mail, so a diver who turned off courtesy email is not emailed — and the staffer is told so,
+ * rather than landing on an "Invited" row that looks like a sent message.
  */
 export const createDirectTripInvitationAction = defineAction({
   gate: "staff",
@@ -183,11 +166,9 @@ export const createDirectTripInvitationAction = defineAction({
 });
 
 /**
- * **Invites one past diver the departure suggested** (fifth-loop ideas, items
- * 43 and 44; H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for
- * this named departure, and refused for a person already contacted with an
- * invite inside `INVITE_COOLDOWN_DAYS`. The list leaves such people out; this
- * holds the line for a page left open across the window.
+ * **Invites one past diver the departure suggested** (H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for this
+ * named departure, and refused for a person already contacted with an invite inside
+ * `INVITE_COOLDOWN_DAYS`.
  */
 export const invitePastDiverAction = defineAction({
   gate: "staff",
@@ -248,11 +229,9 @@ async function inviteOneDiver(ctx: ActionContext, tripId: string, rule: { cooldo
 }
 
 /**
- * Whether a just-cancelled booking held a captured payment, so a staff member
- * who lacks refund permission (H-20260724-staff-role-reach) can be told a refund may be owed rather
- * than a bare "spot is open". Deliberately coarse — it doesn't apply the
- * cancellation window; the owner/manager who picks it up runs the real
- * refund from the Orders list of money owed back.
+ * Whether a just-cancelled booking held a captured payment, so a staff member who lacks refund
+ * permission (H-20260724-staff-role-reach) can be told a refund may be owed rather than a bare
+ * "spot is open".
  */
 async function bookingRefundMayBeOwed(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -279,12 +258,8 @@ export const removeBookingAction = defineAction({
     // `removeSeat` answers "cancelled" for a seat already cancelled (a double
     // tap): that removal was counted the first time.
     if (from !== "cancelled") await trackEvent({ name: "booking_cancelled", source: "staff" });
-    // Freeing the seat is roster work any staff member does, but moving money is
-    // owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization). A crew member
-    // can cancel the booking; the auto-refund below only fires when the actor may
-    // refund. When they can't, the seat is still freed and a paid booking hands
-    // the refund up to an owner/manager instead of quietly refunding under a role
-    // that isn't allowed to.
+    // Freeing the seat is roster work any staff member does, but moving money is owner/manager work
+    // (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await ctx.allowed())) {
       const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
       if (owed) {
@@ -350,15 +325,10 @@ const PARTICIPANT_TYPE_NOTICE = {
 } as const;
 
 /**
- * "Coming as" on a roster row (ADR 20261007-participant-types): the diver
- * whose ears will not clear and who snorkels instead. Roster work any staffer
- * does, like seating; the rules (divers-only limit, buddy teams, courses, the
- * card check on joining the dive, the boarding re-check, the trail and the
- * catch-up line) are the database's, in one transaction under the trip lock.
- *
- * "Change anyway" past a missing card is the one part that is not open: it is
- * a certification call, owner, manager or instructor (`canOverrideCertBlock`),
- * refused on the live roles before anything is written.
+ * "Coming as" on a roster row (ADR 20261007-participant-types): the diver whose ears will not clear
+ * and who snorkels instead. "Change anyway" past a missing card is the one part that is not open:
+ * it is a certification call, owner, manager or instructor (`canOverrideCertBlock`), refused on the
+ * live roles before anything is written.
  */
 /** The Coming-as form: the seat, what it becomes, and whether "Change anyway" was pressed. */
 const participantTypeForm = z.object({
@@ -390,8 +360,7 @@ export const setParticipantTypeAction = defineAction({
       confirmCertBlock,
     });
     if (!outcome.ok) {
-      // A seat not on this departure: nothing to say about a seat the staffer
-      // cannot act on.
+      // A seat not on this departure: nothing to say about a seat the staffer cannot act on.
       if (outcome.reason === "not_found") return land(back);
       if (outcome.reason === "cert_blocked") {
         // Named, and signed to this departure, notice and seat (src/lib/bookings/trip-admission-gate.ts),
@@ -415,13 +384,7 @@ export const setParticipantTypeAction = defineAction({
   },
 });
 
-/**
- * **"Move to another departure"** on a roster row (ADR
- * 20261013-staff-move-a-seat). Roster work any staff member does, like Remove
- * and "Coming as": nothing is charged or refunded, so no money role is asked
- * for. The seat must be on this departure (`requireRosterBooking`), and
- * `moveSeat` is the one path that moves it and tells the diver.
- */
+/** **"Move to another departure"** on a roster row (ADR 20261013-staff-move-a-seat). */
 const moveSeatForm = z.object({
   bookingId: z.string().refine((id) => uuidParam(id) !== undefined),
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
@@ -479,8 +442,7 @@ export const moveSeatAction = defineAction({
       });
     }
     ctx.revalidate(tripPage(ctx, toTripId));
-    // Read after the move committed, so a crew edit or another move that landed
-    // first is in it. A warning only: the move stands.
+    // Read after the move committed, so a crew edit or another move that landed first is in it.
     const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
     const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
     const notice = flySafeUnreached
@@ -499,11 +461,8 @@ export const moveSeatAction = defineAction({
 });
 
 /**
- * **Move the whole party**: the lead's "Move to another departure"
- * moves the lead and every live follower in one transaction (`moveParty`), so a
- * family lands together on the new roster. A refusal anywhere moves nobody and
- * is said in the seat move's own words, on the lead's row; a seat that leads
- * nobody is not this action's business and goes back to the roster.
+ * **Move the whole party**: the lead's "Move to another departure" moves the lead and every live
+ * follower in one transaction (`moveParty`), so a family lands together on the new roster.
  */
 async function moveWholeParty(
   ctx: ActionContext,
@@ -542,10 +501,9 @@ async function moveWholeParty(
 }
 
 /**
- * **"Carry the wait list"** from the demand banner:
- * every interest still waiting on this full departure is copied to the one staff
- * chose, and the staffer lands on it, where the wait list's one-tap invite
- * reaches them. Nobody is messaged here.
+ * **"Carry the wait list"** from the demand banner: every interest still waiting on this full
+ * departure is copied to the one staff chose, and the staffer lands on it, where the wait list's
+ * one-tap invite reaches them.
  */
 const carryWaitlistForm = z.object({
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
@@ -601,17 +559,15 @@ export const undoRemoveBookingAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
     await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-    // Only a real restore writes its trail line, inside the restore: a refused
-    // undo changed nothing, and a line for it would read like the diver went
-    // back on the boat.
+    // Only a real restore writes its trail line, inside the restore: a refused undo changed
+    // nothing, and a line for it would read like the diver went back on the boat.
     const outcome = await restoreBooking(dbi, s.user.shopId, bookingId, {
       actorPersonId: s.user.personId,
     });
     if (outcome === "not_found") return land(back);
-    // Each refusal needs a different thing done about it: the boat's capacity,
-    // a course session's own gates (its ratio, its instructor, the student's
-    // card or age), or the trip having been cancelled out
-    // from under the roster, where the fix is reinstating the trip.
+    // Each refusal needs a different thing done about it: the boat's capacity, a course session's
+    // own gates (its ratio, its instructor, the student's card or age), or the trip having been
+    // cancelled out from under the roster, where the fix is reinstating the trip.
     const restoreNotice = RESTORE_NOTICES[outcome];
     return land(back, restoreNotice);
   },
@@ -627,10 +583,9 @@ const dietaryNoteSchema = z.object({
 });
 
 /**
- * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who
- * filled in a whole group's forms. The same note the diver's Day-of form
- * writes, held to the same {@link DIETARY_NOTE_MAX}; a meal preference for the
- * galley, never an allergy record. Any staffer, like the pickup beside it.
+ * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who filled
+ * in a whole group's forms. The same note the diver's Day-of form writes, held to the same {@link
+ * DIETARY_NOTE_MAX}; a meal preference for the galley, never an allergy record.
  */
 export const updateBookingDietaryNoteAction = defineAction({
   gate: "staff",

@@ -2,12 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
 
-/**
- * /pricing for the configured offer (ADR 20261022-pricing-ab-test). The page is
- * invoked directly with the request stubbed; the cached body is found in its
- * tree and rendered with the props the page handed it, so what is asserted is
- * what the page would cache for that locale and offer.
- */
+/** /pricing for the configured offer (ADR 20261022-pricing-ab-test). */
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({

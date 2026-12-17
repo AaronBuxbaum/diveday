@@ -6,9 +6,8 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * Staff attest to resolving the advice; this is not an email delivery receipt.
- * The follow-up's own trip is revalidated too, since its Wrapped up lists it as
- * left to close out.
+ * Staff attest to resolving the advice; this is not an email delivery receipt. The follow-up's own
+ * trip is revalidated too, since its Wrapped up lists it as left to close out.
  */
 export const acknowledgeFlySafeAction = defineAnswer({
   gate: "staff",

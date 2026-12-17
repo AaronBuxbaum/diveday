@@ -53,12 +53,7 @@ export type NewOrderSearch = {
 /** The panel's own URL key, which closing it drops; `personId` is the index's filter too. */
 const NEW_ORDER_KEYS = ["bookingId"] as const;
 
-/**
- * The Orders index's add door. The panel opens for the people who may bill,
- * on a shop that can take payment (`createOrderAction` re-checks both); a link
- * that asked for it otherwise gets the reason in the index's banner rather
- * than a dead form, and nobody is offered a door they cannot use.
- */
+/** The Orders index's add door. */
 export function newOrderDoorFor(
   shopSlug: string,
   add: string | undefined,
@@ -103,17 +98,7 @@ export function OrdersAddPanel({ open, ...props }: PanelProps & { open: boolean 
   );
 }
 
-/**
- * **A new order**: the Orders index's add panel. The index decides whether it
- * opens at all (owner/manager, on a shop that can take payment) and says why
- * not when it does not; `createOrderAction` re-checks both.
- *
- * `?personId=` and `?bookingId=` arrive from links other pages built (a diver
- * record, a roster row), and a link is the thing that gets truncated in a chat
- * message. `bookings.id` is a `uuid` column: handed a stray string,
- * `getBookingContext` throws rather than coming back empty, so a malformed id
- * is simply not a prefill and the staffer gets the blank form.
- */
+/** **A new order**: the Orders index's add panel. */
 export async function NewOrderPanel({
   surface: { db, shop, session },
   shopSlug,
@@ -127,9 +112,8 @@ export async function NewOrderPanel({
   const invoiceScope = keptTypedScope(shopSlug, session.user.personId);
   const noticeKey = noticeFromParam(notice, NOTICE_KEYS);
   /**
-   * The billing address the tax fieldset below opens with — **only on a demo
-   * shop**, and only its own address. See the note beside that fieldset for why
-   * a real shop is deliberately left to type it.
+   * The billing address the tax fieldset below opens with — **only on a demo shop**, and only its
+   * own address.
    */
   const demoAddress = shop.isDemo ? shop : null;
   // The index opens this panel only for a shop that can take payment; the
@@ -141,16 +125,10 @@ export async function NewOrderPanel({
   if (!page.acceptsPayments) return null;
   const { customer, bookingContext } = page;
 
-  // Auto-fill from the linked booking so staff only review and send. A course
-  // session fills two lines — instruction and e-learning — because a student
-  // who already did the e-learning gets that line cleared rather than the
-  // total re-worked by hand. Everything else is one trip fee.
-  //
-  // `bookingInvoiceLines` hands back the *parts* of each line, never a
-  // sentence (docs ADR 20260731-domain-layer-copy-leaks): the course/trip title
-  // is a shop-authored proper noun, and the words around it come from the staff
-  // bundle here. Whatever this composes is what staff can edit and what
-  // `createOrder` then freezes onto the invoice.
+  // Auto-fill from the linked booking so staff only review and send. `bookingInvoiceLines` hands
+  // back the *parts* of each line, never a sentence (docs ADR 20260731-domain-layer-copy-leaks):
+  // the course/trip title is a shop-authored proper noun, and the words around it come from the
+  // staff bundle here.
   const currency = toShopCurrency(shop.currency);
   // A zero-decimal currency has no ¥1.50 to type — `step="0.01"` invited one,
   // and `majorToMinor` would have rounded it to 2.
@@ -175,9 +153,8 @@ export async function NewOrderPanel({
   return (
     <>
       {bookingContext ? (
-        // Not an inset note: a band above the form rather than carved into a
-        // field, so a hairline draws its edge against the page
-        // and it keeps the 16px inset a bordered sunken band takes
+        // Not an inset note: a band above the form rather than carved into a field, so a hairline
+        // draws its edge against the page and it keeps the 16px inset a bordered sunken band takes
         // (StaffPreviewBar, BookingRequestCards).
         <p className="mb-6 rounded-lg border border-border bg-surface-sunken px-4 py-3 text-sm">
           {t("orders.new.linkedTo", {

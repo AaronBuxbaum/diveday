@@ -15,9 +15,8 @@ import { agencyCheckAllCopy, agencyCheckCopies } from "./agency-check-copy";
 
 /**
  * **The agency check on a departure's Trip page** (H-20261008-cert-check-extension): each row's own
- * button, and the departure's "Check all", one card at a time, skipping one
- * page it cannot read and stopping on two in a row, with a Stop, Undo on each
- * card and none for the boat.
+ * button, and the departure's "Check all", one card at a time, skipping one page it cannot read and
+ * stopping on two in a row, with a Stop, Undo on each card and none for the boat.
  */
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
@@ -152,7 +151,6 @@ function renderDeparture(
           </li>
         ))}
       </ul>
-      {/* Where Today draws it, under its list; nothing unless the host offers there. */}
       <AgencyListedOffersSlot shopSlug="blue-mantis" />
     </AgencyCheckHost>,
   );

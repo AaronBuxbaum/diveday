@@ -9,14 +9,9 @@ vi.mock("../actions", () => ({ requestFindMyBookingAction: vi.fn() }));
 afterEach(cleanup);
 
 /**
- * **The email box stands level with "Send my link".** The box was the stacked
- * field's 44px beside the `md` submit's 48px, and the row is `items-end`, so
- * the button stood 4px above the box's top edge. The box inside a `Field` is
- * grouped with its caption, so the pixel probe's row checks never compared
- * the two; this was found by reading the code.
- *
- * jsdom lays nothing out, so this pins which element carries which size, not
- * the pixels. The row sits inside a shut disclosure, hence `hidden: true`.
+ * **The email box stands level with "Send my link".** The box was the stacked field's 44px beside
+ * the `md` submit's 48px, and the row is `items-end`, so the button stood 4px above the box's top
+ * edge.
  */
 describe("FindMyBookingForm", () => {
   it("gives the email box the md height of the submit beside it", () => {

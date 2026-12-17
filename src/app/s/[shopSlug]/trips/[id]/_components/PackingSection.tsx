@@ -19,12 +19,9 @@ import { EXPOSURE_SUIT_KEYS } from "./exposure-suit";
 import type { RentalFit, Shop, Trip } from "./types";
 
 /**
- * `packingConfidence` returns codes, not prose (src/lib/sites/diver-planning.ts) —
- * these maps (and `RENTAL_ITEM_KEYS`, src/i18n/packing-labels.ts) are where
- * each one becomes a word in the diver bundle. Its own namespace:
- * `RentableItemKind` is also the code `src/lib/trips/dive-prep.ts` (the staff-side
- * rental prep list) resolves against the staff bundle — the English words
- * happen to match, but the two bundles stay independent on purpose.
+ * `packingConfidence` returns codes, not prose (src/lib/sites/diver-planning.ts) — these maps (and
+ * `RENTAL_ITEM_KEYS`, src/i18n/packing-labels.ts) are where each one becomes a word in the diver
+ * bundle.
  */
 export const PROVIDED_ITEM_KEYS: Record<ProvidedItemCode, DiverMessageKey> = {
   scubaUnit: "trip.providedItems.scubaUnit",
@@ -35,11 +32,9 @@ export const PROVIDED_ITEM_KEYS: Record<ProvidedItemCode, DiverMessageKey> = {
 };
 
 /**
- * **"Departure" is a boat word.** A shore diver walks to the entry and a pool
- * session is already at the water, so the one beat anchored on `startsAt` needs
- * three spellings; every other beat reads the same however the diver gets wet.
- * `boatRide` never reaches here off a boat — `dockDayOffsets` drops it — and
- * the ride out reaches it only as the departure's `rideMinutes`.
+ * **"Departure" is a boat word.** A shore diver walks to the entry and a pool session is already at
+ * the water, so the one beat anchored on `startsAt` needs three spellings; every other beat reads
+ * the same however the diver gets wet.
  */
 function timelineStepKey(step: DockDayStep, diveMode: DiveMode): DiverMessageKey {
   if (step === "departure") {
@@ -212,10 +207,8 @@ function StepIcon({ step, className }: { step: DockDayStep; className?: string }
 }
 
 /**
- * **What to bring, what is rented, what the shop provides**: the exposure
- * suit line and the three lists, with no heading. The thread's packing
- * section and the diver's day sheet (`ReadyDaySheet`) both draw them, so the
- * paper and the phone cannot disagree about the bag. Nothing here taps.
+ * **What to bring, what is rented, what the shop provides**: the exposure suit line and the three
+ * lists, with no heading.
  */
 export function PackingLists({
   shop,
@@ -315,13 +308,10 @@ export function PackingSection({
   trip: Trip;
   rentalFit?: RentalFit;
   /**
-   * The one meeting day this rhythm is laid over. Defaults to the trip's own
-   * window, which for a single-day departure is the same thing.
-   *
-   * It is emphatically *not* the same thing on a course weekend: `trip.endsAt`
-   * on a three-day Open Water is the last day's 5:00 PM, so laying the rhythm
-   * over the trip row printed a day that departed at day one's 8:00 AM and came
-   * home at day three's 5:00 PM — a nine-hour morning nobody sells.
+   * The one meeting day this rhythm is laid over. It is emphatically *not* the same thing on a
+   * course weekend: `trip.endsAt` on a three-day Open Water is the last day's 5:00 PM, so laying
+   * the rhythm over the trip row printed a day that departed at day one's 8:00 AM and came home at
+   * day three's 5:00 PM — a nine-hour morning nobody sells.
    */
   day?: { startsAt: Date; endsAt: Date };
   /** All meeting windows when the departure repeats its dock rhythm. */
@@ -329,41 +319,21 @@ export function PackingSection({
   /** Whether this departure meets on more than one day — the rhythm repeats. */
   multiDay: boolean;
   /**
-   * Each planned dive's own time in the water, dive 1 first, where the site it
-   * visits names one. Absent entries fall back to the shop's own figure — see
-   * `SiteBottomTimes`.
+   * Each planned dive's own time in the water, dive 1 first, where the site it visits names one.
    */
   siteBottomTimes?: SiteBottomTimes;
-  /**
-   * Each leg of this departure's run, dive 1 first: dock to the first site,
-   * then site to site. Absent entries stay on the shop's own ride-out figure —
-   * see `LegTravelTimes`.
-   */
+  /** Each leg of this departure's run, dive 1 first: dock to the first site, then site to site. */
   legTravelTimes?: LegTravelTimes;
-  /**
-   * This diver has a certification card on file. Read only on a course
-   * session, where a student with none has no dives to log and is not told to
-   * bring a logbook (`packsLogbook`).
-   */
+  /** This diver has a certification card on file. */
   holdsCertification: boolean;
   locale: string;
 }) {
   const rhythmDays = days?.length ? days : [day ?? trip];
   const t = diverTranslator(locale);
   return (
-    // No outer card: this is pre-trip reading, not a decision, and the three
-    // columns plus the rhythm below are their own shape.
-    //
-    // **The heading came back down to the section scale in slice 7c.** It was
-    // raised to `text-2xl` to match `DiveBriefingsSection`, which the thread no
-    // longer renders — so it was matching nothing, and it left the one page
-    // this component now lives on (`/ready`) with a second heading almost as
-    // loud as its own `h1` sitting under a spine of `text-base` steps. This is
-    // Clearwater's closed ramp's section heading (ADR
+    // No outer card: this is pre-trip reading, not a decision, and the three columns plus the
+    // rhythm below are their own shape. This is Clearwater's closed ramp's section heading (ADR
     // 20260827-clearwater-surface-language, decision 3).
-    //
-    // No outer margin: `/ready`, its one caller, spaces its sections once
-    // with `space-y-10` (K-233).
     <section>
       <h2 className={SECTION_TITLE_CLASS}>{t("trip.packTitle")}</h2>
       <PackingLists
@@ -410,20 +380,11 @@ export function PackingSection({
                               aria-hidden="true"
                             />
                           ) : null}
-                          {/* The circle at the row's top, beside a first line
-                              as tall as it (`leading-6`): both centres sit
-                              12px down, and the rail starts at its foot. A
-                              20px `text-sm` line beside a `top-0.5` circle hung
-                              every circle 3–4px below its time (K-160). */}
                           <div className="absolute start-0 top-0 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted z-10">
                             <StepIcon step={entry.step} className="size-3.5" />
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-4">
                             <span className="font-semibold tabular-nums text-foreground text-base leading-6 sm:w-20 sm:shrink-0">
-                              {/* `formatTime` builds the identical formatter,
-                                  and building it here instead is the ~12x tax
-                                  `scripts/lint-rules/intlCache.grit` exists to stop — once per
-                                  entry, on the app's most-visited public page. */}
                               {formatTime(entry.at, locale, shop.timezone)}
                             </span>
                             <span className="text-muted text-base leading-6">
@@ -434,11 +395,6 @@ export function PackingSection({
                                 : t(timelineStepKey(entry.step, trip.diveMode), {
                                     number: entry.number ?? 1,
                                   })}
-                              {/* Where this departure meets, when it isn't the
-                                  shop's own front door — the exact line that
-                                  should carry it and.
-                                  Plain text: this is a
-                                  meeting spot, not a map to embed. */}
                               {entry.step === "arrive" && trip.meetingPointLabel ? (
                                 <span className="block text-xs">
                                   {trip.meetingPointAddress

@@ -58,9 +58,8 @@ import { shopWaiverStanding } from "@/lib/waivers/waivers";
 import { meetingDayRows, readyPageReads } from "./ready-page-reads";
 
 /**
- * **What `/ready` says in the first paint after a booking**, and nothing else.
- *
- * Why, at length: `docs/engineering/code-notes/features-boarding-ready.md`, "meetingDayRows".
+ * What `/ready` says in the first paint after a booking. Why at length:
+ * `docs/engineering/code-notes/features-boarding-ready.md`, "meetingDayRows".
  */
 
 export type BookedCard = {
@@ -79,13 +78,9 @@ export type BookedCard = {
   pickup: { time: string | null; location: string | null };
   bookingCancelled: boolean;
   departureCancelled: boolean;
-  /** This seat is the diver's 10th, 25th, 50th or 100th boat with the shop (H-20261014-boat-count-milestones), or null. */
+  /** H-20261014-boat-count-milestones. */
   milestone: DiveDayMilestone | null;
-  /**
-   * What turns the card into a ticket: the day's first site photo
-   * the shop uploaded, and one line from the crews' public sightings log for
-   * the day's sites. Either is null when the shop has nothing to show.
-   */
+  /** Either is null when the shop has nothing to show. */
   ticket: { photoUrl: string | null; sighting: TicketSighting | null };
 };
 
@@ -127,17 +122,14 @@ export async function getBookedCard(
     )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
-  // A seat the desk released is not one the card may claim (layer 3 review,
-  // dde-1 F2): no card, and the full path answers with its own.
+  // A seat the desk released gets no card.
   if (!row || row.status === "no_show") return null;
   const courseDays = courseDaysForMeetings(
     row.courseScheduleDays ?? [],
     row.meetingDayRows?.length ?? 0,
   );
   const identityHeld = row.identityUnconfirmedAt !== null;
-  // A held seat speaks for a record staff have not matched to whoever booked
-  //: it is told no count. Every other link is, the page right after
-  // booking included.
+  // A held seat is told no count.
   const [milestoneCount, ticket] = await Promise.all([
     identityHeld ? null : diveDayCountForSeat(db, shopId, bookingId),
     bookedTicket(db, shopId, row.tripId, row.sightingsEnabled),
@@ -160,8 +152,7 @@ export async function getBookedCard(
       meetingPlace: courseDays[index]?.meetingPlace,
     })),
     greetingName: identityHeld ? row.identityBookedAs?.trim() || "" : row.personName,
-    // Said even after the shop stops offering hotel pickups (the Features
-    // page): a pickup already promised still happens.
+    // A pickup already promised still happens after the shop stops offering them.
     pickup: { time: row.pickupTime, location: row.hotelPickupLocation },
     bookingCancelled: row.status === "cancelled",
     departureCancelled: row.tripStatus !== "scheduled",
@@ -170,12 +161,7 @@ export async function getBookedCard(
   };
 }
 
-/**
- * The ticket's picture and its line: the photo the public trip page leads
- * with (the first of the day's sites that has one, `dayCoverPhoto`), and the
- * sightings the public pages already show, so a shop that switched sightings
- * off is quoted nowhere.
- */
+/** Only sightings the public pages already show, so a shop that switched them off is quoted nowhere. */
 async function bookedTicket(
   db: AppDb,
   shopId: string,
@@ -197,12 +183,8 @@ async function bookedTicket(
 }
 
 /**
- * Everything the transactional `/ready` page needs, gathered from the same
- * source-of-truth queries the staff and booking surfaces use, so the diver's
- * self-serve page can never show a state those surfaces disagree with. The
- * readiness result itself still comes from the fail-closed engine; this only
- * adds the ids, contact details, rental fit, and payment capability the page
- * acts on.
+ * Everything the `/ready` page needs, from the same queries the staff surfaces use, so it can never
+ * disagree with them. Readiness itself comes from the fail-closed engine.
  */
 export type ReadyPageData = {
   paymentSettled?: boolean;
@@ -212,16 +194,10 @@ export type ReadyPageData = {
     id: string;
     slug: string;
     defaultLocale: string;
-    /** The shop's own currency, so the rental quote is not quoted in dollars. */
     currency: string;
     contactEmail: string | null;
     contactPhone: string | null;
-    /**
-     * The shop's own street address — where a diver actually meets the boat.
-     * Every part is nullable and a shop can have none of it on file; the
-     * readiness page renders the block (and its map) only when there is
-     * something real to show, never a guessed or partial address.
-     */
+    /** Rendered only when something real is on file, never a guessed or partial address. */
     address: {
       street: string | null;
       locality: string | null;
@@ -231,10 +207,8 @@ export type ReadyPageData = {
     };
     rentalItems: string[];
     rentalPricing: RentalPricing;
-    /** Minutes before departure the shop wants divers at the dock — the same figure the night-before email's arrival line uses. */
     dockCallMinutes: number;
     walletPassesEnabled: boolean;
-    /** How the desk takes money, said after a figure owed there. */
     deskPayment: DeskPayment | null;
   };
   trip: {
@@ -247,285 +221,119 @@ export type ReadyPageData = {
     arrivalTransitNote: string | null;
     arrivalLookFor: string | null;
     arrivalFirstInteraction: string | null;
-    /**
-     * Only what the gear step needs, never the whole catalog row: whether a
-     * session of this course may run on enriched air (`nitroxAvailableOn`,
-     * src/lib/gear/rentals.ts), and which rental kinds its fee includes, which
-     * the sizes form asks about with no price. Null on an ordinary
-     * charter, which the gate reads as "the shop's answer is the whole answer".
-     */
+    /** Only what the gear step needs. Null on an ordinary charter. */
     course: {
       nitroxCompatible: boolean;
       includedRentalKinds: RentableItemKind[];
       includedPersonalGear: CoursePersonalGear[];
       scheduleDays: CourseScheduleDay[];
     } | null;
-    /**
-     * What this seat costs on this departure (`seatListPriceCents`): the fare
-     * for its participant type, or null on an unpriced trip. The thread's
-     * receipt works out a balance after a deposit from it.
-     */
+    /** `seatListPriceCents`: the fare for its participant type, or null on an unpriced trip. */
     seatPriceCents: number | null;
   };
   person: {
     id: string;
     email: string | null;
-    /** Their own recorded reading language, or null when DiveDay has never
-     * heard one first-hand (docs ADR 20260731-per-person-notification-locale). */
+    /** First-hand only (ADR 20260731-per-person-notification-locale). */
     locale: string | null;
   };
   /**
-   * **The diver's own emergency contact, read back to them on their own link**
-   * (ADR 20260904-reef-all-the-way-down, D15).
-   *
-   * An explicit two-field projection, never the `people` row: this is the same
-   * boundary `toDiverRentalFit` draws, and the next column added to `people`
-   * must not reach a bearer-token page by default.
-   *
-   * This adds no new audience for the number. It is already on the manifest the
-   * crew carries and on the waiver the diver signed; what is new is that the
-   * person it belongs to can see and correct it without asking the shop.
+   * A two-field projection, never the `people` row, so a new column never reaches a bearer-token page
+   * (ADR 20260904-reef-all-the-way-down).
    */
   emergencyContact: { name: string | null; phone: string | null };
   /**
-   * Staff have not yet confirmed that this seat's diver is the diver record it
-   * was matched to (`bookings.identity_unconfirmed_at`). Until they do, the
-   * link may be in someone else's hands, so nothing read off that record —
-   * emergency contact, rental fit, the kept-fit recall, nitrox cards — comes
-   * back, and the actions refuse to write onto it.
+   * Staff have not confirmed this seat's diver (`identity_unconfirmed_at`): the link may be in someone
+   * else's hands, so nothing read off that record comes back and the actions refuse to write onto it.
    */
   identityHeld: boolean;
   /**
-   * The name the page greets: the person's own, or while the seat is held the
-   * name it was booked under ("" when none was typed, so the page greets
-   * nobody by name). The matched person's name would tell the booker whose
-   * record their email reached.
+   * While held, the name the seat was booked under: the matched name would tell the booker whose record
+   * their email reached.
    */
   greetingName: string;
-  /**
-   * When this seat was booked. Read for one question and one only: whether the
-   * shop was already holding this diver's stated fit *before* the booking
-   * existed, which is what makes the "Anything changed?" step a question about
-   * last time rather than about a form they filled in five minutes ago
-   * (`buildThreadSteps`'s `carriedFacts`).
-   */
+  /** Read only to tell whether the shop held this diver's fit before the booking existed (`carriedFacts`). */
   bookingCreatedAt: Date;
-  /** They have answered that question for this seat, or null — the ordinary absent state. */
   carriedFactsConfirmedAt: Date | null;
-  /**
-   * A staffer kept this diver's fit after a previous trip, with the piece and
-   * the day (D14). Null unless the name, the item and the time are all on file,
-   * which is what stops the recall sentence half-rendering.
-   */
+  /** Null unless the name, item and time are all on file. */
   fitConfirmation: { staffFullName: string; item: RentalFitItem; confirmedAt: Date } | null;
   wantsNitrox: boolean;
-  /**
-   * The diver's own answer to "when did you last dive?", or null when they have
-   * not been asked or have not said (ADR 20260821-currency-is-what-catches-people).
-   * Gates nothing anywhere; `/ready` renders it as a question the diver can still
-   * answer, and the staff surfaces render it as their word.
-   */
+  /** Gates nothing (ADR 20260821-currency-is-what-catches-people). */
   lastDivedBand: DiveRecencyBand | null;
-  /**
-   * What the diver said this dive is for, or null when they were not asked or
-   * did not say (ADR 20260904-reef-all-the-way-down, D12). Gates nothing; the
-   * booking form asks it and `/ready` is where it can be changed, which is what
-   * makes the form's "change it any time" true — and what reaches the party
-   * member and the walk-in who never saw a booking form at all.
-   */
+  /** Gates nothing (ADR 20260904-reef-all-the-way-down). */
   diveIntent: DiveIntent | null;
-  /**
-   * Which of D18's three offers this diver took, or null when they were never
-   * offered or took none. Only ever asked of a diver whose {@link diveIntent}
-   * is `easing_back`; it informs the crew and gates nothing.
-   */
+  /** Asked only of an `easing_back` diver; gates nothing. */
   reEntryAsk: ReEntryAsk | null;
-  /**
-   * Whether the three offers are worth making at all: the diver said they are
-   * easing back, the departure is far enough out that the shop can still act
-   * (`reEntryWindowOpen`), and — for the third offer — the shop publishes a
-   * refresher course to point them at. False the rest of the time, which is
-   * almost always, and the query behind it only runs then.
-   */
+  /** Easing back, far enough out (`reEntryWindowOpen`), and for the third offer a published refresher course. */
   refresherCourseOffered: boolean;
-  /**
-   * Present when this seat's level gate is unmet because the diver said "I'm
-   * not certified yet" (`certification_not_yet`): the
-   * try-it course (`is_intro_course`) the certification step points them at,
-   * null when the shop publishes none. Null on every other seat.
-   */
+  /** Present only when the level gate is unmet by "I'm not certified yet"; the intro course or null. */
   certificationNotYet: { introCourse: { title: string; href: string } | null } | null;
   reEntryOffersOpen: boolean;
   nitroxCardVerified: boolean;
-  /**
-   * A live nitrox card exists for this diver, sighted or not. Only decides
-   * whether the fit form still asks for one — never a fill or boarding gate
-   * (`nitroxCardOnFilePersonIds`).
-   */
+  /** Only decides whether the fit form asks for a card; never a fill or boarding gate. */
   nitroxCardOnFile: boolean;
-  /**
-   * At least one live certification card on file, verified or not; false
-   * while the seat is held. Decides only whether a course student's packing
-   * list suggests a logbook (`packsLogbook`) — never a gate.
-   */
+  /** False while the seat is held. Decides only the logbook suggestion; never a gate. */
   holdsCertification: boolean;
-  /**
-   * How many days this departure meets on (`trip_schedule_days`), read on a
-   * course session only (0 elsewhere): its one-day plan is said on a
-   * one-meeting session alone (`SessionDayPlan`).
-   */
+  /** On a course session only (0 elsewhere). */
   meetingDayCount: number;
-  /**
-   * The departure's meeting days, each with its own window, on any
-   * departure; the masthead lists them when there are more than one.
-   */
   meetingDays: { startsAt: Date; endsAt: Date }[];
   /** Projected: staff-only fit columns never reach the diver's browser. */
   rentalFit: DiverRentalFit | null;
-  /** The one active, non-medical day-of request this booking has made. */
   helpRequest: HelpRequest | null;
-  /** The shop takes day-of help requests (the Features page); off, only an open one is shown. */
   helpRequestsOn: boolean;
-  /** True when the shop can actually take a card for this trip right now. */
   canPay: boolean;
-  /** This shop currently takes payment at the desk instead of online. */
   paymentsAtShop: boolean;
-  /** The shop runs hotel pickups, so Day-of details asks about one. */
   offersHotelPickup: boolean;
-  /** Lunch is served aboard, so Day-of details asks for a lunch preference. */
   lunchAboard: boolean;
-  /** This diver's lunch preference; null when nothing. */
   dietaryNote: string | null;
-  /**
-   * This seat is priced, unpaid, and the page cannot take a card for it: the
-   * money is owed at the shop, and `/ready` says how much, the party's unclaimed
-   * seats included.
-   */
+  /** Priced, unpaid and uncollectable here: owed at the shop, the party's unclaimed seats included. */
   owesAtShop: boolean;
-  /**
-   * What this seat is (ADR 20261007-participant-types): its price is its own,
-   * and a snorkeler or a rider is not asked a diver's questions.
-   */
+  /** ADR 20261007-participant-types: a snorkeler or rider is not asked a diver's questions. */
   participantType: ParticipantType;
-  /**
-   * The seat may owe course forms: it is on a course session, or staff marked
-   * it as a training dive for a course seat, whose forms are
-   * then signed on the enrollment.
-   */
+  /** On a course session, or a training dive for a course seat whose forms are signed on the enrollment. */
   asksCourseForms: boolean;
-  /**
-   * What cancelling right now would do to any payment already captured —
-   * shown before the diver commits, mirroring `refundBookingOnCancellation`'s
-   * decision without moving any money. Never trust this for the actual
-   * refund: the cancel action re-derives it server-side at the moment of
-   * cancellation, since "now" and payment state can both move between page
-   * load and submit.
-   */
+  /** A preview mirroring `refundBookingOnCancellation`. Never trust it for the refund: cancel re-derives it. */
   cancelPreview: "refund" | "forfeit" | "no_policy" | "unpaid";
-  /**
-   * Lodging / hotel pickup location (free text) provided by the diver on /ready.
-   */
   hotelPickupLocation: string | null;
-  /**
-   * Staff-set pickup time for this booking (e.g. "07:15").
-   */
   pickupTime: string | null;
-  /**
-   * Whether a seat this diver can still release exists. Mirrors
-   * `selfCancelBooking`'s own two pre-checks exactly — a plain `booked` seat,
-   * on a departure that has not sailed — including its one-hour late-departure
-   * buffer (AGENTS.md), so the page can never render a control that could only
-   * ever come back refused. A checked-in or `no_show` seat is a day-of state a
-   * pre-trip link must not flip back, and a boat that has left cannot un-take
-   * someone aboard.
-   */
+  /** Mirrors `selfCancelBooking`'s pre-checks exactly, so the page never draws a control that is refused. */
   canCancelBooking: boolean;
   /**
-   * The desk saw this diver and turned them away (H-20261015-who-may-turn-someone), rather than marking
-   * them not here. After the departure the page says the shop could not take
-   * them, never that they did not make it. The category is not carried: the
-   * diver was there, and a bearer link is no place to print it.
+   * After the departure the page says the shop could not take them. The category is never carried
+   * (H-20261015-who-may-turn-someone).
    */
   turnedAway: boolean;
-  /**
-   * The desk released this seat (turned away, or marked not here). Before
-   * the day is over the page says only that the shop released it and to talk
-   * to the desk, with no category, and draws no checklist, payment or
-   * running-late control (layer 3 review, dde-1 F2).
-   */
+  /** Before the day is over: only that the shop released it, with no category or day-of controls. */
   seatReleased: boolean;
   /**
-   * **"Add a seat"**: this booking may lead a
-   * party seat added from the page. The same moment a seat may be released
-   * (`canCancelBooking`), never on a held seat, and never on a party member's
-   * own seat, so the page draws no control `addPartySeat` would only refuse
-   * for who is asking. Capacity and admission are its own to answer.
+   * The same moment a seat may be released, never on a held or party member's seat; capacity is
+   * `addPartySeat`'s own.
    */
   canAddSeat: boolean;
-  /**
-   * **"Pay for this seat"**: this booking leads a party and the
-   * page could open a checkout for a seat it added. A fact about the lead and
-   * the shop only (a live seat on a departure still ahead, a connected
-   * account, a held identity that is not); which seats are owed is
-   * `PartySeatClaim.payable`.
-   */
+  /** A fact about the lead and the shop; which seats are owed is `PartySeatClaim.payable`. */
   canPayPartySeats: boolean;
-  /**
-   * **"Running late"** (J3). `open` is `canSayRunningLate` for this seat now —
-   * booked, not checked in, from the night-before brief until a scheduled
-   * departure has sailed — and `saidAt` is when the diver already said
-   * so, on a seat still to arrive. The page draws the button while it is
-   * open and nothing has been said, and the said line while it is open after.
-   */
+  /** `open` is `canSayRunningLate` now; `saidAt` is when the diver said it, on a seat still to arrive. */
   runningLate: { open: boolean; saidAt: Date | null };
   /**
-   * **"Ask to move"** (H-20261014-ask-to-move). Past the free-cancellation window, or on a
-   * trip with none, a paid cancel returns nothing right away, so the diver
-   * may ask the shop for another date instead: `open` while that ask could be
-   * made — a paid seat the diver may still release, not held, on their own
-   * booking — and a receipt while one about this departure stands
-   * (`getPendingMoveAsk`), so the page says so rather than offering it twice. Null
-   * everywhere else. The move itself is staff's.
+   * Open while a paid, releasable, unheld own seat could ask; a receipt while one stands
+   * (H-20261014-ask-to-move). The move itself is staff's.
    */
   moveAsk: "open" | PendingMoveAsk | null;
   /**
-   * **The departure itself was called off** — `trips.status`, not the
-   * booking's.
-   *
-   * The two are genuinely different facts and the page needs both. A blow-out
-   * cancels the trip and deliberately leaves every booking `booked`, because
-   * whether each seat is refunded stays a per-booking staff decision
-   * (src/db/trips/blowouts/) — so `detail.cancelled` is false for every diver a
-   * cancellation stranded, and a page reading only that told them to pack.
+   * `trips.status`, not the booking's: a blow-out leaves every seat `booked`, so `detail.cancelled` alone
+   * would tell a stranded diver to pack.
    */
   departureCancelled: boolean;
-  /**
-   * **What there would be to tell the crew about this diver** — a first trip with this shop, or a
-   * return after a long
-   * gap — regardless of whether they have said yes. Null means there is nothing
-   * to offer and the question is not asked at all.
-   */
+  /** A first trip with the shop or a long-gap return, whether or not they said yes; null asks nothing. */
   welcomeOffer: OfferableWelcomeCue | null;
-  /** Whether they have said yes. Their own answer, on their own link. */
   welcomeShared: boolean;
-  /** What they chose to add to the hello; null without a yes. */
   welcomeHello: WelcomeHello | null;
-  /**
-   * What this course asks a student to work through before day 1 (ADR
-   * 20261008-course-learning-materials), read through `readLearningMaterials`
-   * so only `https:` links reach the page. Empty on a fun dive.
-   */
+  /** Through `readLearningMaterials`, so only `https:` links reach the page. */
   learningMaterials: CourseLearningMaterial[];
-  /** The code the shop handed this student for the course's eLearning, or null. */
   elearningCode: string | null;
-  /** The course sells eLearning, so the shop hands each student a code after booking. */
   elearningSold: boolean;
-  /**
-   * Someone marked this student's materials done, on this departure or another
-   * of the same course (`courseMaterialsDoneByPerson`).
-   */
+  /** On this departure or another of the same course. */
   courseMaterialsDone: boolean;
-  /** The session's first day has begun: the list is reference now, not a to-do. */
   courseSession?: boolean;
   courseStarted: boolean;
 };
@@ -535,12 +343,7 @@ export async function getReadyPageData(
   bookingId: string,
   now: Date = nowDate(),
 ): Promise<ReadyPageData | null> {
-  // **Two chains side by side, not one after the other**. The readiness
-  // detail — the fail-closed engine's answer
-  // for this seat — and everything else this page reads both start from the
-  // booking id alone, so neither waits on the other: the page used to read the
-  // detail, then the booking row, then the trip, then the refresher flag, then
-  // a fan-out, five steps one after another.
+  // Two chains side by side: the readiness detail and the page reads both start from the booking id.
   const [detail, page] = await Promise.all([
     getBookingReadinessDetail(db, bookingId),
     readyPageReads(db, bookingId, now),
@@ -567,15 +370,11 @@ export async function getReadyPageData(
     meetingDayCount,
     meetingDays,
   } = page;
-  // `partly_refunded` settles too, or this page would invite a diver who has
-  // already paid — and been handed part of it back — to pay the full price a
-  // second time. The capability URL is shared by design, so anyone holding it
-  // could do it. `startBookingCheckout` refuses
-  // it server-side as well; this only decides whether the button is drawn.
+  // `partly_refunded` settles too, or the page would invite a second full payment. `startBookingCheckout`
+  // refuses it server-side as well.
   const settled = isCapturedPaymentStatus(payment?.status) || payment?.status === "waived";
 
-  // This seat's own price: a snorkeler is never asked for the dive fare
-  // (ADR 20261007-participant-types).
+  // A snorkeler is never asked for the dive fare.
   const perDiverPriceCents = seatListPriceCents(trip, trip.course, row.participantType);
   const canPay = Boolean(
     seatIsHeld(row.status) &&
@@ -586,9 +385,7 @@ export async function getReadyPageData(
       publicAppUrl(),
   );
 
-  // `captured`, not `settled`: a waived booking has no money to give back, so
-  // it reads as `unpaid` here — the same answer `refundBookingOnCancellation`
-  // reaches, and the reason this preview is derived rather than stored.
+  // `captured`, not `settled`: a waived booking has nothing to give back.
   const captured = isCapturedPaymentStatus(payment?.status);
   const cancelPreview: ReadyPageData["cancelPreview"] = !captured
     ? "unpaid"
@@ -603,7 +400,7 @@ export async function getReadyPageData(
     row.status === "booked" &&
     !row.checkedIn &&
     !hasSailed(trip.startsAt, now) &&
-    // Counted aboard a boat past its time: `selfCancelBooking` refuses it (H-20261015-aboard-diver-removal-at).
+    // H-20261015-aboard-diver-removal-at.
     !(
       await heldAtTheDoor(db, {
         shopId: row.shopId,
@@ -613,14 +410,10 @@ export async function getReadyPageData(
         bookingIds: [bookingId],
       })
     ).has(bookingId);
-  // **A lead the page could charge pays before adding anyone** (security
-  // review of layer 8, D3). The link is shared by design, so without this a
-  // holder could add unpaid seats until the boat read full. Settled, or a
-  // page that takes no payment here (pay at the dock), opens the door.
+  // A lead the page could charge pays before adding anyone: the link is shared, and unpaid seats could fill the boat.
   const canAddSeat =
     canCancelBooking && !identityHeld && row.partyLeadBookingId === null && (settled || !canPay);
-  // Past the free window, or with no window at all, a paid cancel returns
-  // nothing right away: the diver may ask the shop to move them instead.
+  // Past the free window a paid cancel returns nothing right away.
   const moveAskable =
     canCancelBooking &&
     !identityHeld &&
@@ -715,9 +508,7 @@ export async function getReadyPageData(
     meetingDays,
     rentalFit: identityHeld ? null : toDiverRentalFit(rentalFit),
     helpRequest,
-    // Said even after the shop stops offering hotel pickups (the Features
-    // page): only the question goes (`offersHotelPickup`), and a pickup
-    // already promised still happens.
+    // Only the question goes once pickups are off; a promised pickup still happens.
     hotelPickupLocation: row.hotelPickupLocation,
     pickupTime: row.pickupTime,
     canPay,
@@ -751,9 +542,7 @@ export async function getReadyPageData(
       }),
     },
     departureCancelled: trip.status !== "scheduled",
-    // `offerableWelcomeCue`, not `welcomeCueFor`: this is the diver's own page,
-    // and the whole point of the question is that it can be asked before they
-    // have consented. The staff surfaces read the consented one.
+    // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
     welcomeOffer: offerableWelcomeCue({
       lastDivedAt: welcomeInputs.get(bookingId)?.lastDivedAt ?? null,
       nonDiver: welcomeInputs.get(bookingId)?.nonDiver ?? false,
@@ -772,18 +561,8 @@ export async function getReadyPageData(
 }
 
 /**
- * **What a blown-out day left standing**, for one diver at one shop.
- *
- * Its own reader rather than a field on `getReadyPageData`, because only one
- * branch of `/ready` ever asks: the terminal card a stranded diver reaches when
- * their departure was called off. Every other load of that page is about a trip
- * that is still going, where these three facts are already on the page as
- * things to *do*.
- *
- * Person-scoped and shop-scoped throughout, which is the whole reason the
- * question has an answer at all — a release is signed once and carries across
- * every booking here, a card is a card, and sizes are sizes. None of it is
- * about the seat.
+ * What a blown-out day left standing, for one diver at one shop: only the called-off branch of `/ready`
+ * asks. Person- and shop-scoped; none of it is about the seat.
  */
 export async function carriedPreparationForDiver(
   db: AppDb,
@@ -804,8 +583,7 @@ export async function carriedPreparationForDiver(
       .then((rows) => rows.map(asLevelCard)),
     listSignedWaiversByPerson(db, input.shopId, [input.personId]),
     getCurrentWaiverGeneration(db, input.shopId),
-    // The guardian rule (src/lib/people/guardian.ts): a minor's solo signature is not
-    // a release that was kept, so it must not be told to a stranded family as one.
+    // A minor's solo signature is not a release that was kept (`src/lib/people/guardian.ts`).
     db
       .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
       .from(includingRemoved(peopleWithRemoved))
@@ -814,8 +592,6 @@ export async function carriedPreparationForDiver(
         and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )
       .limit(1),
-    // The booker's "Under 18" on a seat still ahead, or on the called-off day
-    // this card is about: a solo signature is then not kept.
     peopleMinorDeclared(db, {
       shopId: input.shopId,
       personIds: [input.personId],

@@ -62,11 +62,8 @@ export function ActivitySection({
         <Pager
           page={page.page}
           pageCount={page.pageCount}
-          // The record's own URL with only the activity page swapped, landing
-          // back on this group rather than at the top of the record. Built
-          // through `shopPath`, which escapes each segment — the same reason
-          // every staff redirect goes through it rather than a template string
-          // over a client-supplied slug.
+          // The record's own URL with only the activity page swapped, landing back on this group
+          // rather than at the top of the record.
           href={(target) =>
             `${shopPath(shopSlug, "divers", personId)}${
               target > 1 ? `?activity=${target}` : ""

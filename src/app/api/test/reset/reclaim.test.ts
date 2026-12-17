@@ -3,9 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { capturedDemoResetPlan } from "@/features/demo/demo-reset-snapshot";
 import { seededTestDb } from "@/test/db";
 
-// Only the db handle is stubbed: this exercises the *real* reset against a
-// real embedded Postgres, which is the only way the growth this guards
-// against is observable at all.
+// Only the db handle is stubbed: this exercises the *real* reset against a real embedded Postgres,
+// which is the only way the growth this guards against is observable at all.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -73,10 +72,9 @@ describe("POST /api/test/reset — reclaiming what it deleted", () => {
       }
     }
 
-    // n_dead_tup is an estimate: pending DELETE counters can flush after a
-    // successful VACUUM and add the reclaimed rows back to that estimate.
-    // vacuum_count instead proves each real command completed, including
-    // the full capture vacuum and every targeted snapshot replay vacuum.
-    // This hydrates Postgres and performs three real resets within its existing budget.
+    // n_dead_tup is an estimate: pending DELETE counters can flush after a successful VACUUM and
+    // add the reclaimed rows back to that estimate. vacuum_count instead proves each real command
+    // completed, including the full capture vacuum and every targeted snapshot replay vacuum. This
+    // hydrates Postgres and performs three real resets within its existing budget.
   }, 45_000);
 });

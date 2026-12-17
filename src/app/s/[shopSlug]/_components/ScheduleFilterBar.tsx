@@ -6,12 +6,8 @@ import { scheduleFilterCopy } from "./schedule-view";
 type Lens = { id: string; slug: string; name: string };
 
 /**
- * The filter form directly before the departure list, with the shop's lens chips inside it. The
- * URL carries the filters and the list re-renders server-side (ADR 20260812-javascript-is-required).
- * The lens chips stay visible on phones; the disclosure holds the advanced controls.
- * The form must stay directly before the list: `e2e/schedule-filters.spec.ts` and
- * `e2e/trip-admission.spec.ts` address the departures as `form + ul`. None of it renders in the
- * frame: `FilterChips` is a `<nav>` landmark and the frame promises the host page none.
+ * The filter form directly before the departure list, with the shop's lens chips inside it. The URL
+ * carries the filters and the list re-renders server-side (ADR 20260812-javascript-is-required).
  */
 export function ScheduleFilterBar({
   month,

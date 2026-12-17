@@ -12,12 +12,9 @@ import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { SECTION_GAP } from "./shop-main";
 
 /**
- * The review aggregate and published-review list, isolated behind its
- * `<Suspense>` boundary above — the slowest of the page's independent reads,
- * now free to stream in behind the shell and trip list rather than gate them.
- * Also carries the page's structured-data script tag: its `aggregateRating`
- * and `review` items both come from this same fetch, so one read serves all
- * three rather than three.
+ * The review aggregate and published-review list, isolated behind its `<Suspense>` boundary above —
+ * the slowest of the page's independent reads, now free to stream in behind the shell and trip list
+ * rather than gate them.
  */
 export async function ScheduleReviewsSection({
   db,

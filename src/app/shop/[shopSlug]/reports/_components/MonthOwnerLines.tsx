@@ -7,12 +7,7 @@ import { bookingLeadTimes } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { weekdayNames } from "@/lib/time/format";
 
-/**
- * **The month's owner lines**: what the
- * weather called off, and how far ahead boats sell. Each
- * is a sentence under the figures it explains, and each says nothing when
- * there is nothing to say.
- */
+/** **The month's owner lines**: what the weather called off, and how far ahead boats sell. */
 
 /** The month's extra reads, in one wave beside the page's own. */
 export async function readMonthOwner(
@@ -28,10 +23,8 @@ export async function readMonthOwner(
 }
 
 /**
- * **The weather's month** (item 27): "Weather called off 3 departures: 26
- * divers, $1,840 refunded, 9 moved to another date." The figure an owner gives
- * the bank in a bad season; Reports otherwise leaves the canceled boats out
- * without a word.
+ * **The weather's month**: "Weather called off 3 departures: 26 divers, $1,840 refunded, 9 moved to
+ * another date."
  */
 export function WeatherLine({
   weather,
@@ -55,11 +48,7 @@ export function WeatherLine({
   );
 }
 
-/**
- * **The seats the month lost** (glossary "Late cancel"): "3
- * no-shows and 2 late cancels." One sentence, each half left out when it is
- * zero, and nothing at all in a month with neither.
- */
+/** **The seats the month lost** (glossary "Late cancel"): "3 no-shows and 2 late cancels." */
 export function SeatsGivenUpLine({ given, t }: { given: SeatsGivenUp; t: StaffTranslator }) {
   if (given.noShows === 0 && given.lateCancels === 0) return null;
   const key =
@@ -94,9 +83,8 @@ export function OwnerLines({
 }
 
 /**
- * **How far ahead boats sell** (item 34; glossary "Booking lead time"): one
- * line per busy weekday over the last twelve months, quiet until a weekday has
- * the history to say it (`src/features/reports/lead-time.ts`).
+ * **How far ahead boats sell**: one line per busy weekday over the last twelve months, quiet until
+ * a weekday has the history to say it (`src/features/reports/lead-time.ts`).
  */
 export async function LeadTimes({
   db,
@@ -121,9 +109,6 @@ export async function LeadTimes({
   const weekdays = weekdayNames(locale, "long");
   return (
     <section aria-labelledby="reports-lead-time" className="mt-10">
-      {/* The caption is a sentence, not a group's quiet tally, so it sits under
-          the heading rather than in `meta`'s column, which squeezed the
-          heading onto three lines at phone width. */}
       <GroupLabel as="h2" id="reports-lead-time">
         {t("reports.leadTime.heading")}
       </GroupLabel>

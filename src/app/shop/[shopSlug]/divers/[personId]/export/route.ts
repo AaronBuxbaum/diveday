@@ -15,13 +15,10 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * One diver's own record, as a ZIP, the subject-access-request answer.
- * asked for. Same shape as `settings/export/download` (ADR
- * 20260722-full-shop-export), same gate (`canPersonExportShopData` — see that
- * function's own doc for why this is a database re-check rather than a role
- * read off the session token), scoped to one `person_id` instead of the whole
- * shop. See `loadDiverExportBundleInput` (src/db/export/index.ts) for what is
- * included, what is deliberately withheld, and why.
+ * One diver's own record, as a ZIP, the subject-access-request answer. Same shape as
+ * `settings/export/download` (ADR 20260722-full-shop-export), same gate (`canPersonExportShopData`
+ * — see that function's own doc for why this is a database re-check rather than a role read off the
+ * session token), scoped to one `person_id` instead of the whole shop.
  */
 export async function GET(
   _request: Request,
@@ -56,9 +53,8 @@ export async function GET(
   }
   const fileName = diverExportFileName(input.shopSlug, personId, now, input.timezone);
 
-  // Recorded so a shop can show it responded to a subject-access request, and
-  // when — the same reason every other consequential diver action writes to
-  // this trail.
+  // Recorded so a shop can show it responded to a subject-access request, and when — the same
+  // reason every other consequential diver action writes to this trail.
   await recordDiverActivity(db, {
     shopId: session.user.shopId,
     personId,

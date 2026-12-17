@@ -26,41 +26,28 @@ import { SetupLinkField, setupLinkDoor } from "./_components/setup-link-door";
 import { onboardAction } from "./actions";
 import { onboardErrorField, onboardErrorMessage } from "./onboard-errors";
 
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /**
  * The Clearwater group label — the one spelling of it
  * ([20260827-clearwater-surface-language](../../../docs/architecture/decisions/20260827-clearwater-surface-language.md),
- * decision 3), and the grammar this form's two sections wear as of ADR
- * 20260827-first-light, decision 1.
- *
- * It replaced a pair of `text-lg` h2s over `border-b` hairlines. Those rules
- * cut the one column of a door into two documents and gave "Your shop" and
- * "You" the weight of page headings, which is not what they are: they are the
- * two piles the six fields fall into, and the label's job is to say so and get
- * out of the way. The element stays an `<h2>` — the visual weight changes, the
- * document outline a screen reader walks does not.
+ * decision 3), and the grammar this form's two sections wear as of ADR 20260827-first-light,
+ * decision 1.
  */
 /**
  * Not a page anyone is sent to any more: every shop is set up by hand (ADR
- * 20260925-shops-are-set-up-by-hand), so it is out of the sitemap and out of
- * the index. Without a setup link it says where to ask; with a link that is
- * still open, it is the form, filled in by the founder or by the shop the link
- * was forwarded to (ADR 20261009-single-use-setup-links).
+ * 20260925-shops-are-set-up-by-hand), so it is out of the sitemap and out of the index. Without a
+ * setup link it says where to ask; with a link that is still open, it is the form, filled in by the
+ * founder or by the shop the link was forwarded to (ADR 20261009-single-use-setup-links).
  */
 export const metadata: Metadata = {
   title: "Get set up — DiveDay",
   description: "Every DiveDay shop is set up by hand. Write to us to get yours.",
   robots: { index: false, follow: true },
-  // The setup link's token rides this page's URL, and the default policy sends the full
-  // URL as the referrer on every same-origin navigation away from it — where
-  // analytics would read it off `document.referrer`. Nothing about this page
-  // is worth telling the next one.
+  // The setup link's token rides this page's URL, and the default policy sends the full URL as the
+  // referrer on every same-origin navigation away from it — where analytics would read it off
+  // `document.referrer`.
   referrer: "no-referrer",
 };
 
@@ -110,9 +97,6 @@ export default async function OnboardPage({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* A door, not a page of the marketing face: the wordmark and the form,
-          with no bar whose demo CTA would repeat the footer's and compete with
-          "Create your shop", the one primary here. */}
       <EntryShell
         wordmark
         homeLink
@@ -151,21 +135,7 @@ export default async function OnboardPage({
               </Field>
               <Field
                 label={t("account.onboard.shopLinkLabel")}
-                // `description`, not `hint`. A `hint` renders inside the
-                // `<label>`, so a sentence there becomes part of the control's
-                // accessible *name* and a screen reader reads all of it every
-                // time the field is announced — and on the caption row it
-                // pushed the label five lines tall, leaving a ~100px hole above
-                // "Shop name" beside it and floating the required `*` at the
-                // end of a paragraph.
-                //
-                // The description is now the storefront URL the box produces,
-                // written live as the owner types, and `SuggestShopLink` mounts
-                // *here* rather than beside the grid because that is the one
-                // slot under this control — it is still the component that
-                // fills the box from the shop's name, and it renders nothing at
-                // all while the box carries a refusal (the error wins; never
-                // both).
+                // `description`, not `hint`.
                 description={
                   <SuggestShopLink
                     nameId="shop-name"
@@ -235,9 +205,6 @@ export default async function OnboardPage({
                 untouchedValue={timezone || DEFAULT_TIMEZONE}
               />
             </FieldGrid>
-            {/* Optional. Filled, they become a real hull and a real departure
-                on tomorrow's board, so the first Today has a boat on it
-                (`src/features/shop-setup/first-day/store.ts`). */}
             <FieldGrid columns={2}>
               <Field label={t("account.onboard.boatLabel")} hint={t("common.optional")}>
                 <input

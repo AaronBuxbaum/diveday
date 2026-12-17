@@ -6,13 +6,10 @@ import type { DiverTranslator } from "@/i18n/messages";
 import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
- * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the
- * affiliations a shop chose, in the order it chose them, plus the year it
- * opened. Every badge is a pill of DiveDay's words in the reader's language,
- * beside the organization's official logo, which every badge has
+ * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the affiliations a shop
+ * chose, in the order it chose them, plus the year it opened. Every badge is a pill of DiveDay's
+ * words in the reader's language, beside the organization's official logo, which every badge has
  * (`BADGE_LOGOS`, H-20261123-badge-logos-shipped); the year wears a drawn glyph.
- * The words always stay, so the logo is decoration, and, like the conservation
- * commitments beside it, each badge is the shop's own claim.
  */
 export function BadgeWall({
   badges,
@@ -25,11 +22,7 @@ export function BadgeWall({
   establishedYear: number | null;
   t: DiverTranslator;
   className?: string;
-  /**
-   * The most pills a phone shows before a quiet "N more" opens the rest.
-   * The welcome band sets it so its two doors stay on the first
-   * screen; from `sm` up every pill shows as before. The year counts as a pill.
-   */
+  /** The most pills a phone shows before a quiet "N more" opens the rest. */
   phoneLimit?: number;
 }) {
   const pills = [
@@ -60,8 +53,6 @@ export function BadgeWall({
       ))}
       {folded.length > 0 ? (
         <>
-          {/* Wide screens keep every pill; a phone shows the rest inside a
-              native `<details>`, so it opens without script. */}
           {folded.map((pill) => (
             <Pill key={pill.id} {...pill} className="max-sm:hidden" />
           ))}
@@ -98,7 +89,6 @@ function Pill({
     <li
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm${figures ? " tabular-nums" : ""} ${className}`.trim()}
     >
-      {/* A badge wears its logo; the year, which has none, wears the shield. */}
       {logo ? <BadgeLogoMark logo={logo} /> : <BadgeShield />}
       {label}
     </li>
@@ -106,9 +96,8 @@ function Pill({
 }
 
 /**
- * Drawn on its ink (`trim`), so the pill's `px-3` reads the same on the
- * shield's side as on the words'. In its square the shield sat 2px inside the
- * box.
+ * Drawn on its ink (`trim`), so the pill's `px-3` reads the same on the shield's side as on the
+ * words'.
  */
 function BadgeShield() {
   return (
@@ -121,13 +110,7 @@ function BadgeShield() {
   );
 }
 
-/**
- * The organization's file as published, unaltered, on the ground it was drawn
- * for. The ground does not follow the color scheme: a mark is not recolored for
- * dark mode, so it sits on a small paper or ink tile that reads in both. Every
- * logo gets the same height, and a wide wordmark is held to 3.5rem so it does not
- * outweigh a square emblem. Empty `alt`, because the pill's words say the same thing.
- */
+/** The organization's file as published, unaltered, on the ground it was drawn for. */
 function BadgeLogoMark({ logo }: { logo: BadgeLogo }) {
   const ground = logo.tone === "dark" ? "bg-device-frame" : "bg-device-frame-foreground";
   return (

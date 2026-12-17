@@ -33,11 +33,7 @@ import {
   siteFormSectionOrder,
 } from "./site-form-sections";
 
-/**
- * The subset of a stored dive site the form needs to prefill. `undefined`
- * (the new-site page) means every field renders blank; a site row (the edit
- * page) prefills each `defaultValue`.
- */
+/** The subset of a stored dive site the form needs to prefill. */
 export type SiteFieldValues = {
   name: string;
   forecastLatitude: number | null;
@@ -134,12 +130,7 @@ export function SiteFields({
   depthUnit: DepthUnit;
   /** Omitted for a blank briefing; a site row prefills every field. */
   values?: SiteFieldValues;
-  /**
-   * What NOAA calls the station this site already carries, looked up in the
-   * page's render. `null` or absent renders nothing at all —
-   * a blank field, a station NOAA does not know, a lookup that timed out and
-   * the new-site form are one case here, and the case is silence.
-   */
+  /** What NOAA calls the station this site already carries, looked up in the page's render. */
   tideStation?: TideStationEcho | null;
   /** The certification section's page-specific lead-in sentence. */
   certificationDescription: string;
@@ -165,9 +156,8 @@ export function SiteFields({
   /** The shop's field-guide switch (the Features page); off, its section is not drawn. */
   fieldGuideOn?: boolean;
   /**
-   * Set, as the sentence saying why, when the reader may not change the level,
-   * specialties, nitrox or max depth: those controls show the
-   * stored values read-only and post them back unchanged.
+   * Set, as the sentence saying why, when the reader may not change the level, specialties, nitrox
+   * or max depth: those controls show the stored values read-only and post them back unchanged.
    */
 }) {
   const labels = siteFormSectionLabels(t);
@@ -220,9 +210,8 @@ export function SiteFields({
       ),
     },
 
-    // Directly under the coordinates it depends on: the route is drawn as
-    // percentages of the frame those two fields centre, and the editor watches
-    // them as they are typed.
+    // Directly under the coordinates it depends on: the route is drawn as percentages of the frame
+    // those two fields centre, and the editor watches them as they are typed.
     route: {
       grouped: true,
       description: t("diveSites.form.route.description"),
@@ -239,11 +228,7 @@ export function SiteFields({
       ),
     },
 
-    // Photos arrive as files now, never as pasted links. The old three boxes
-    // took a URL and the server had to fetch and re-store each one, because a
-    // public briefing page must never make a live request to a host a staffer
-    // chose (CR-020) — an upload removes the fetch and the whole class of
-    // problem with it.
+    // Photos arrive as files, never as pasted links.
     photos: {
       grouped: true,
       description: t("diveSites.form.photosDescription"),
@@ -283,20 +268,15 @@ export function SiteFields({
     },
 
     // **What the shop wants to remember about running this site**, the one box on this form no
-    // diver ever reads. The line above it
-    // exists only once there is a note: it says when it was written, and
-    // whether it has dropped off the site list, which is the only thing about
-    // the note the editor cannot show on its own.
+    // diver ever reads.
     planning: {
       body: (
         <FieldGrid columns={1} className="gap-y-5">
           <Field
             label={t("diveSites.form.planningNoteLabel")}
             description={t("diveSites.form.planningNoteDescription")}
-            // The one thing the box cannot say for itself: when the note was
-            // written, and whether it has dropped off the site list. Rendered
-            // as the field's own hint rather than a paragraph wedged above the
-            // control, so it keeps the form's one grammar.
+            // The one thing the box cannot say for itself: when the note was written, and whether
+            // it has dropped off the site list.
             hint={
               values?.planningNote && values.planningNoteAt
                 ? t(
@@ -321,10 +301,7 @@ export function SiteFields({
       ),
     },
 
-    // Who this site suits, in the shop's own words. The label above it is a
-    // translated status word the shop picks; the sentence under it is whatever
-    // the shop wants to say instead of DiveDay's canned line. Left on "work it
-    // out", the label is still read off the facts above.
+    // Who this site suits, in the shop's own words.
     fit: {
       grouped: true,
       description: t("diveSites.form.fitDescription"),

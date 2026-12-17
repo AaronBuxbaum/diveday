@@ -5,10 +5,9 @@ import { RowActionForm } from "./RowActionForm";
 import type { SailedRebookCopy } from "./salvage-copy";
 
 /**
- * **One sailed diver's next dive, under their name** (fifth-loop ideas, item
- * 4): "Booked Sat 11:30 AM" and nothing more, or "Nothing else booked · Thu
- * 7:00 AM has 3 seats" with "Add them" and "Email them this date", the no-show
- * salvage's two doors. Not on paper: the printed record is who sailed.
+ * **One sailed diver's next dive, under their name**: "Booked Sat 11:30 AM" and nothing more, or
+ * "Nothing else booked · Thu 7:00 AM has 3 seats" with "Add them" and "Email them this date", the
+ * no-show salvage's two doors. Not on paper: the printed record is who sailed.
  */
 export function SailedRebookLine({
   copy,

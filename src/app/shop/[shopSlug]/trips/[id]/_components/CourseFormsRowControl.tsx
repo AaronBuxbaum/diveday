@@ -9,17 +9,7 @@ import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { isYouthForm, type RequiredCourseForm } from "@/lib/training/course-forms";
 import { CourseFormsQrButton } from "./CourseFormsQr";
 
-/**
- * **The course forms a seat still owes, on its row** (ADR
- * 20261008-course-forms).
- *
- * While forms block boarding, the row's own blocker lines already name each
- * one; when they only warn (`COURSE_FORMS_BLOCK_BOARDING` off), this says
- * which in one line, so a shop sees what is owed either way. Then the two
- * ways to clear them: send the student their forms link (the release's own
- * send, which covers the forms once the release is signed — so only drawn
- * then), or record a form they signed on paper.
- */
+/** **The course forms a seat still owes, on its row** (ADR 20261008-course-forms). */
 export function CourseFormsRowControl({
   tripId,
   bookingId,
@@ -35,11 +25,7 @@ export function CourseFormsRowControl({
   bookingId: string;
   personName: string;
   owed: readonly RequiredCourseForm[];
-  /**
-   * Forms do not block: say what is owed, since no blocker line will. A form
-   * marked medical screening still blocks, so its own blocker line speaks and
-   * it is left out of this one.
-   */
+  /** Forms do not block: say what is owed, since no blocker line will. */
   warnOnly: boolean;
   /** The release is signed, so the row's waiver send is not drawn and this one is. */
   offerSend: boolean;

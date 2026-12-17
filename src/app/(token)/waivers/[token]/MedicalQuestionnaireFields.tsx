@@ -42,10 +42,8 @@ function RadioQuestion({
   // only opens a Box, so telling that diver "a doctor should confirm you're fit to dive" states
   // a consequence that has not happened and may never.
   const reassurance = question.referral ? copy.referralReassurance : copy.followUpReassurance;
-  // These stay uncontrolled, as a real paper-like form should: a diver can
-  // answer before its JavaScript finishes loading and hydration must not erase
-  // that choice. The parent reconciles the live DOM once into its state so
-  // dynamic Boxes and the outcome line learn the same answer.
+  // These stay uncontrolled, as a real paper-like form should: a diver can answer before its
+  // JavaScript finishes loading and hydration must not erase that choice.
   return (
     // **No card of its own**: each statement
     // used to be a bordered card around two bordered radios, ten of them and
@@ -71,16 +69,14 @@ function RadioQuestion({
       <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
         {question.prompt}
       </legend>
-      {/* `size="md"`: the diver reads this form at 16px, the answers too. */}
       <div className="clear-both flex gap-3">
         <ChoicePill
           type="radio"
           size="md"
           name={medicalQuestionField(question.id)}
-          // Read by `QuestionnaireProgress`, which counts the page-one
-          // questions the diver was asked up front separately from the
-          // follow-ups their own answers open (`data-*` rather than parsing
-          // ids, which are the published form's numbering, not a contract).
+          // Read by `QuestionnaireProgress`, which counts the page-one questions the diver was
+          // asked up front separately from the follow-ups their own answers open (`data-*` rather
+          // than parsing ids, which are the published form's numbering, not a contract).
           data-question-scope={question.section === "primary" ? "primary" : "follow-up"}
           value="yes"
           defaultChecked={answer === true}
@@ -108,13 +104,9 @@ function RadioQuestion({
 }
 
 /**
- * What the answers so far add up to, stated at the moment it becomes true.
- *
- * This replaces the published form's directions paragraph, which asked the
- * diver to memorise which question numbers carry an asterisk and then apply
- * the rule to themselves. Nothing here is a gate: `outcomeReferral` explicitly
- * tells the diver to finish and sign, because a referral is a piece of paper
- * their doctor provides later, not a refusal of the waiver.
+ * What the answers so far add up to, stated at the moment it becomes true. Nothing here is a gate:
+ * `outcomeReferral` explicitly tells the diver to finish and sign, because a referral is a piece of
+ * paper their doctor provides later, not a refusal of the waiver.
  */
 function QuestionnaireOutcome({
   questionnaire,
@@ -185,9 +177,7 @@ export function MedicalQuestionnaireFields({
   }, [questionnaire.questions]);
 
   useEffect(() => {
-    // Server HTML remains usable before this component hydrates. Reconcile any
-    // choice made in that interval, so neither the answer nor a Box it opens
-    // disappears when JavaScript arrives.
+    // A diver may answer before hydration: re-read the checked radios so that answer survives.
     const root = rootRef.current;
     if (root) {
       const selected = new Map<string, boolean>();
@@ -285,8 +275,6 @@ export function MedicalQuestionnaireFields({
 
   return (
     <div ref={rootRef} className="mt-4 flex flex-col gap-3">
-      {/* One rule between statements, the full measure for the words: a list
-          a diver reads down, not a stack of cards. */}
       <ul className="divide-y divide-border border-y border-border">
         {primary.map(renderQuestion)}
       </ul>

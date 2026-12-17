@@ -7,17 +7,8 @@ import { AboardBoatField, type GearUnitHull } from "./AboardBoatField";
 export { aboardText, gearUnitHull } from "./AboardBoatField";
 
 /**
- * **The facts only some kinds of unit carry**, on the unit's details form:
- * where a piece of safety kit lives aboard (`AboardBoatField`), then the one
- * fact of the unit's own kind.
- *
- * A regulator says whether the shop keeps it for enriched air.
- * The box is posted beside a hidden `off`, so an unticked box saves "no"
- * while a form that never drew it (any other kind) leaves the answer alone;
- * `editGearItem` clears it anyway once the unit is not a regulator.
- *
- * A wetsuit says its thickness in whole millimetres, which is
- * what the Gear tab matches against the day's wetsuit. Blank is "not said".
+ * **The facts only some kinds of unit carry**, on the unit's details form: where a piece of safety
+ * kit lives aboard (`AboardBoatField`), then the one fact of the unit's own kind.
  */
 export function KindFacts({
   hull,

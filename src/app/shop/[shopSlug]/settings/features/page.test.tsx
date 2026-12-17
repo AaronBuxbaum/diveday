@@ -18,9 +18,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as ../page-body.test.tsx: the page is invoked directly,
-// outside Next's request scope, so only the db handle, better-auth and request
-// headers are stubbed.
+// Same mocking shape as ../page-body.test.tsx: the page is invoked directly, outside Next's request
+// scope, so only the db handle, better-auth and request headers are stubbed.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };

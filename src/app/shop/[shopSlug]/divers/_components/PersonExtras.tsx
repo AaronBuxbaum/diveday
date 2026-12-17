@@ -21,13 +21,8 @@ export type ExtrasCopy = {
 };
 
 /**
- * **What one walk-in is coming as, and whether they are under 18** (review
- * fixes, dive-domain FIX 2 and 3): the first person and every party row carry
- * the same three answers. "Coming as" defaults to Diver; "Under 18" asks for a
- * date of birth beside it, because the counter is the one place somebody can
- * just ask, and the date is what sets a junior's depth limit and which
- * courses they may join. The date field is always in the form and shown only
- * once the box is ticked, so a refused form can put a typed date back.
+ * **What one walk-in is coming as, and whether they are under 18**: the first person and every
+ * party row carry the same three answers.
  */
 export function PersonExtras({
   row,

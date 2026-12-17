@@ -6,11 +6,7 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import { uuidParam } from "@/lib/platform/uuid";
 
-/**
- * **recap**: "Draft it" on the recap highlight. Claude's line from the logged
- * sightings goes into the box for the crew to read, change and save; nothing
- * is written here, and a recap already sent takes no draft.
- */
+/** **recap**: "Draft it" on the recap highlight. */
 export const draftRecapLineAction = defineAnswer({
   gate: "staff",
   bound: z.string(),

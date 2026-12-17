@@ -51,9 +51,7 @@ export const saveDiveSiteAction = defineAnswer({
       errorCode,
       values: submittedValues(formData),
     });
-    // Depth arrives in whatever unit this shop works in; metres is what's
-    // stored. Re-read the shop rather than trusting a form field for the unit —
-    // a hidden input would let a crafted post store a depth 3.3x off.
+    // Depth arrives in whatever unit this shop works in; metres is what's stored.
     const activeShop = await ctx.shop();
     const parsed = parseDiveSiteForm(Object.fromEntries(formData), activeShop.depthUnit);
     if (!parsed.ok) return refuse(parsed.error);
@@ -64,17 +62,11 @@ export const saveDiveSiteAction = defineAnswer({
     // means (keep what is there) and which objects this save orphans.
     const stored = await getDiveSite(activeDb, activeSession.user.shopId, id);
     if (!stored) notFound();
-    // The generation this page was rendered from, as the staffer's tab last saw
-    // it. A non-numeric value is treated as absent rather than thrown: this page
-    // is the only thing that writes the field, so a bad one means an old release
-    // or a hand-crafted post, and neither is worth a 500 over an input that can
-    // only ever tighten the write.
+    // The generation this page was rendered from, as the staffer's tab last saw it.
     const extras = siteFormExtras(formData);
     if (!extras) return refuse("invalid");
-    // **Checked before a single byte is uploaded**: refusing after storing four
-    // photos leaves objects nothing references (`dive-site-photos.ts`). The
-    // authoritative check is the one in the `where` of the write, which is atomic
-    // with it; this only stops the wasted upload.
+    // **Checked before a single byte is uploaded**: refusing after storing four photos leaves
+    // objects nothing references (`dive-site-photos.ts`).
     if (extras.expectedVersion !== null && stored.rowVersion !== extras.expectedVersion) {
       return refuse("conflict");
     }
@@ -162,10 +154,7 @@ export const saveDiveSiteAction = defineAnswer({
       },
       { expectedVersion: extras.expectedVersion },
     );
-    // Somebody else saved the briefing between this page rendering and this
-    // post. Refused rather than merged, and `refuse` hands back everything that
-    // was typed, so the message announcing that nothing was lost is not itself
-    // what loses it.
+    // Somebody else saved the briefing between this page rendering and this post.
     if (updated === SITE_EDIT_CONFLICT) {
       await abandonDiveSitePhotos(activeDb, activeSession.user.shopId, addedPhotos);
       return refuse("conflict");
@@ -214,10 +203,9 @@ export const deleteDiveSiteAction = defineAction({
 });
 
 /**
- * **Close a site for a while, or open it again**. Two days and
- * a reason, both days blank to open it. Any staffer may close it, since a closure is
- * something logged, not the briefing: the write is scoped to the session's shop, and a tampered id names
- * only another of its own sites.
+ * **Close a site for a while, or open it again**. Two days and a reason, both days blank to open
+ * it. Any staffer may close it, since a closure is something logged, not the briefing: the write is
+ * scoped to the session's shop, and a tampered id names only another of its own sites.
  */
 export const closeDiveSiteAction = defineAction({
   gate: "staff",

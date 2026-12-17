@@ -75,10 +75,8 @@ export async function issueReturningDiverReceiptForBooking(
     if (!receipt) return;
 
     // The opt-in slot is tab-scoped and already present in sessionStorage.
-    // No per-booking Set-Cookie response can overwrite a concurrent receipt.
   } catch (error) {
-    // The booking is already confirmed. Memory is optional and cannot turn
-    // a successful seat into an error page.
+    // The booking is already confirmed.
     log("booking.returning_diver_receipt_failed", "error", {
       bookingId: input.bookingId,
       errorCode: error instanceof Error ? error.name : "unknown_error",

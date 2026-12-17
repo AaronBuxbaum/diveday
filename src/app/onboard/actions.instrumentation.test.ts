@@ -6,22 +6,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * **The founder's new-shop alert** (docs ADR
- * 20260727-sentry-error-monitoring-q7fk2p, 20260805-demo-try-alerts).
- *
- * This is code that fails silently — a signup still works perfectly with its
- * alert quietly gone — so this file pins that it still fires. The
- * `trial_started` event that used to fire beside it is gone: `/onboard` opens
- * only behind a setup link, so it counted the founder's own form fills, and
- * the funnel's conversion is `setup_requested` now (ADR
- * 20261007-setup-request-form).
- *
- * The load-bearing assertion is the last one: **a broken alert must not cost a
- * shop its signup.** The alert block awaits `getDb()` as an argument, so a
- * database handle that fails to open rejects before any `.catch` can attach.
- *
- * `after()` is stubbed to run its callback rather than defer it, so the
- * deferred work is observable.
+ * **The founder's new-shop alert** (docs ADR 20260727-sentry-error-monitoring-q7fk2p,
+ * 20260805-demo-try-alerts).
  */
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
@@ -64,11 +50,7 @@ const { issueSetupLink } = await import("@/features/shop-setup/setup-links");
 
 type TestDb = Awaited<ReturnType<typeof seededTestDb>>;
 
-/**
- * The link the next form carries. Shaped like a real token but minted nowhere
- * until {@link mintLink} runs, so a case that never reaches the database
- * still gets as far as its own refusal.
- */
+/** The link the next form carries. */
 let setupToken = "A".repeat(43);
 
 /** A fresh open link, as the founder's mail would carry for one request. */
@@ -115,20 +97,9 @@ async function signUp(form = onboardForm()): Promise<string> {
 }
 
 /**
- * Hydrate a database for the tests that actually reach one, and only those.
- *
- * Two reasons this is not a `beforeEach`. Each call stands up its own ~250MB
- * embedded Postgres, and under a loaded machine that allocation is the thing
- * that fails first — not with a timeout but with PGlite's own "failed to
- * initialize properly", which then surfaces as a puzzling `create_failed`
- * bounce out of `onboardAction`. And the rate-limit test never reaches a
- * database at all: it is refused before `getDb()` is called, so hydrating one
- * for it was pure cost.
- *
- * The snapshot-hydrated database rather than `unseededTestDb`: that one
- * migrates from nothing, which is slower still. Signing up beside a shop that
- * already exists is also the more honest fixture — the slug and email
- * uniqueness checks have something real to miss.
+ * Hydrate a database for the tests that actually reach one, and only those: the rate-limit test is
+ * refused before `getDb()` is called. The snapshot-hydrated database rather than `unseededTestDb`,
+ * which migrates from nothing and is slower still.
  */
 async function useDb(): Promise<TestDb> {
   const db = ctx.db;
@@ -138,13 +109,7 @@ async function useDb(): Promise<TestDb> {
 }
 
 beforeEach(() => {
-  // Off, explicitly (src/lib/platform/configured.ts). DiveDay's origin is compiled in
-  // now, so without this every case here would also issue a real
-  // email-verification token and send the welcome pair — a second write and
-  // two more sends per sign-up, on top of the ~250MB database each one already
-  // stands up, for a file that is about the event and the alert and nothing
-  // else. The owner-facing mail has its own coverage; this keeps these cases
-  // the size they were written to be.
+  // Off, explicitly (src/lib/platform/configured.ts).
   vi.stubEnv("APP_HOST", "");
   hoisted.afterTasks.length = 0;
   vi.mocked(getDb).mockReset();
@@ -217,9 +182,8 @@ describe("onboardAction instrumentation", () => {
     await useDb();
     expect(await signUp()).toBe("/shop/reef-runners");
 
-    // Filtered by kind rather than counting every send: what "once" means here
-    // is one founder alert per sign-up, and that stays true whether or not the
-    // owner-facing mail above it went out.
+    // Filtered by kind rather than counting every send: what "once" means here is one founder alert
+    // per sign-up, and that stays true whether or not the owner-facing mail above it went out.
     const alerts = vi
       .mocked(sendNotification)
       .mock.calls.filter(
@@ -240,9 +204,7 @@ describe("onboardAction instrumentation", () => {
   });
 
   it("counts nothing when the sign-up was refused", async () => {
-    // A refused attempt bounces back to the form. No shop exists, so there is
-    // no shop and nothing to tell the founder about — the same
-    // accuracy rule the demo half is held to.
+    // A refused attempt bounces back to the form.
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false } as never);
 
     expect(await signUp()).toContain("/onboard?");
@@ -327,10 +289,8 @@ describe("onboardAction instrumentation", () => {
   });
 
   it("still signs the new owner in when the alert cannot even open a database", async () => {
-    // The regression this shape was changed for: `getDb()` is awaited as an
-    // argument to `sendNotification`, so it rejects before any `.catch` on the
-    // returned promise exists. The trailing `.catch()` this used to carry
-    // never saw it, and it surfaced as an unhandled rejection.
+    // `getDb()` is awaited as an argument to `sendNotification`, so it rejects before any `.catch`
+    // on the returned promise exists.
     const db = ctx.db;
     await mintLink(db);
     vi.mocked(getDb)

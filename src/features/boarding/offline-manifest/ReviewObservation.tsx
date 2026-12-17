@@ -64,10 +64,8 @@ export function ReviewObservation({
   };
 
   /**
-   * Sends one live mark for the held observation and resolves it only on a
-   * receipt naming this confirmation. An exact no-write refusal releases the
-   * confirmation so the crew can review again or discard; anything else
-   * leaves it held for a retry.
+   * Resolves only on a receipt naming this confirmation; an exact no-write refusal releases it, anything
+   * else leaves it held for a retry.
    */
   const settle = async (
     selected: "boarded" | "not_boarded",
@@ -96,7 +94,6 @@ export function ReviewObservation({
           confirmed: true,
         }),
       });
-      // A receipt counts only when it names this confirmation.
       const receipt = (await response.json()) as {
         confirmationId?: unknown;
         status?: unknown;
@@ -176,9 +173,8 @@ export function ReviewObservation({
   const manifest = current?.manifests.find((entry) => entry.checkpoint === event.checkpoint);
   const person = manifest?.divers.find((diver) => diver.bookingId === event.bookingId);
   const witness = current?.rollCallWitnesses?.[`seat:${event.bookingId}:${event.checkpoint}`];
-  // The live seat this observation can be confirmed onto: the same person
-  // (`sameAssignment` is only ever true for a witnessed seat observation),
-  // on a roster that carries the seat's own witness and meeting day.
+  // The live seat this observation can be confirmed onto: the same person, on a roster carrying the seat's
+  // witness and meeting day.
   const target =
     person &&
     sameAssignment &&

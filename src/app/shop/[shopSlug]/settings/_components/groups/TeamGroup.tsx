@@ -18,9 +18,8 @@ import { SectionNotice, SettingsGroup, type SettingsView, TEAM_GROUP } from "./k
  */
 export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canManageTeam: boolean }) {
   const { shop, shopSlug, t, banner, activeSection } = view;
-  // The target rides on the row while the switch is on: a hub row states what
-  // it holds, and a target nobody can see without opening the row is a target
-  // nobody remembers they set. Off, there is nothing it is measured against.
+  // The target rides on the row while the switch is on: a hub row states what it holds, and a
+  // target nobody can see without opening the row is a target nobody remembers they set.
   const crewScheduleValue = shop.crewScheduleEnabled ? (
     <FactLine
       facts={[
@@ -34,9 +33,6 @@ export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canMana
   return (
     <SettingsGroup group={TEAM_GROUP} label={t(TEAM_GROUP.labelKey)}>
       <InsetGroup>
-        {/* An owner opening Settings to add a colleague used to find no
-          door to Team anywhere on this page — only the nav's "Set up"
-          menu and ⌘K knew it existed. */}
         {canManageTeam ? (
           <SettingsDoorRow
             href={`/shop/${shopSlug}/settings/team`}
@@ -44,12 +40,11 @@ export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canMana
           />
         ) : null}
         {canManageTeam ? (
-          /* **A shop setting** (ADR 20261005-crew-schedule-is-a-setting, on
-             for a new shop): a shop where the owner skippers
-             every boat turns it off, and the Crew view, the crew line on the
-             week and every "No crew" nudge go with it. The switch is a row of
-             the Features page; what stays here is the target it
-             is measured against, and only a shop that plans its crew is. */
+          /*
+           * A shop setting (ADR 20261005-crew-schedule-is-a-setting, on for a new shop): a shop
+           * where the owner skippers every boat turns it off, and the Crew view, the crew line on
+           * the week and every "No crew" nudge go with it.
+           */
           <SettingsRow
             heading={t("settings.main.crewSchedule.heading")}
             value={crewScheduleValue}
@@ -105,9 +100,6 @@ export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canMana
           </SettingsRow>
         ) : null}
 
-        {/* Who did what, across the team (D5). The hub is already owner and
-          manager reading, the log's own gate; the page re-checks it. It sat
-          under Data, where nobody asking "who changed this?" looked. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/activity`}
           heading={t("activity.log.title")}

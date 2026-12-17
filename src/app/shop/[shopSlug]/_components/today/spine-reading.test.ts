@@ -140,8 +140,7 @@ describe("rankBoatRows (A43)", () => {
   });
 
   it("ranks a diver's readiness blocker of a money kind with readiness", () => {
-    // Today's order: the unpaid-seat blocker first, then contact and prep. A
-    // shop that requires payment before boarding raises it as kind `payment`.
+    // Today's order: the unpaid-seat blocker first, then contact and prep.
     const blocked = {
       id: "p1-payment",
       kind: "payment",

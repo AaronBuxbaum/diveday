@@ -4,9 +4,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { KIND_KEYS, NOTICES, recordPaymentNotice } from "./order-detail-keys";
 
 describe("KIND_KEYS", () => {
-  // `e_learning_fee` rendered raw on the order page (visual review A02): every
-  // kind the column can hold has a label, in both languages, and none reads as
-  // the enum value.
+  // `e_learning_fee` rendered raw on the order page: every kind the column can hold has a label, in
+  // both languages, and none reads as the enum value.
   it.each(["en-US", "es-ES"] as const)("labels every order-line kind in %s", (locale) => {
     const t = staffTranslator(locale);
     for (const kind of orderLineItemKind.enumValues) {

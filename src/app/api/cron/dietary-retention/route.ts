@@ -13,10 +13,8 @@ import { log } from "@/lib/platform/log";
 export const maxDuration = 60;
 
 /**
- * Daily privacy sweep, independent of the weekly table prune's budget and
- * backlog: food notes past their window, and Claude call content past its 30
- * days (ADR 20261023-claude-call-content). The response keeps the food-note
- * summary's shape and adds `claudeCallContent`.
+ * Daily privacy sweep, independent of the weekly table prune's budget and backlog: food notes past
+ * their window, and Claude call content past its 30 days (ADR 20261023-claude-call-content).
  */
 export const GET = cronRoute({
   id: "dietary-retention",
@@ -44,9 +42,8 @@ export const GET = cronRoute({
       }
       return { ...summary, claudeCallContent: claude };
     } catch (error) {
-      // Even a connection error can quote credentials or query parameters, so
-      // the helper reports a new error that carries only the class, never the
-      // original message or cause.
+      // Even a connection error can quote credentials or query parameters, so the helper reports a
+      // new error that carries only the class, never the original message or cause.
       throw new Error(`dietary_retention_${errorClassToken(error)}`);
     }
   },

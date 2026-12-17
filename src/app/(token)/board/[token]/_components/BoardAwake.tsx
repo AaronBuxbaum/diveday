@@ -13,17 +13,10 @@ type WakeLockSentinelLike = { release: () => Promise<void> };
 type WakeLockLike = { request: (type: "screen") => Promise<WakeLockSentinelLike> };
 
 /**
- * Keeps a lobby screen on the board: the display awake while the page is
- * showing (`navigator.wakeLock`, taken again each time the tab comes back,
- * since a browser drops it on hide), and the day re-read every minute. A
- * browser with no wake lock still refreshes; the screen's own sleep setting
- * then wins, which is the owner's to change.
- *
- * When no new read has landed for three minutes (the shop's wifi dropped, the
- * server is down), it says "Not updated since" the last one, so nobody at the
- * dock trusts a stage that may have moved. Timed on this screen from the last
- * render it received, so a server and a screen that disagree about the time
- * cannot make it speak.
+ * Keeps a lobby screen on the board: the display awake while the page is showing
+ * (`navigator.wakeLock`, taken again each time the tab comes back, since a browser drops it on
+ * hide), and the day re-read every minute. A browser with no wake lock still refreshes; the
+ * screen's own sleep setting then wins, which is the owner's to change.
  */
 export function BoardAwake({
   renderedAt,

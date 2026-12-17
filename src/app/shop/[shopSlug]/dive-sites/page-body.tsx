@@ -103,9 +103,7 @@ export async function DiveSitesPageBody({
       { query: query || undefined, ...filters },
       { page: Number.isFinite(requestedPage) ? requestedPage : 1 },
     ),
-    // Shop-wide, never page- or search-scoped. It answers one question — does
-    // this shop have a library yet? — which is what separates the day-one
-    // empty state from a search that simply matched nothing.
+    // Shop-wide, never page- or search-scoped.
     diveSiteLibrarySize(db, shop.id),
     // The catalog door's number, over the whole published catalog — never the
     // `total` of a page nobody has fetched yet (ADR 20260827-the-shops-shelves).
@@ -120,10 +118,9 @@ export async function DiveSitesPageBody({
   ]);
   const sites = sitePage.rows;
   const banner = noticeFromParam(notice, NOTICES);
-  // Looked up for exactly the imported sites on this page, not read off the
-  // whole published catalog — that catalog pages now, and indexing one page of
-  // it would quietly drop the "newer version published" badge for every site
-  // sourced from a template past it.
+  // Looked up for exactly the imported sites on this page, not read off the whole published catalog
+  // — that catalog pages now, and indexing one page of it would quietly drop the "newer version
+  // published" badge for every site sourced from a template past it.
   const currentTemplateVersion = await currentGlobalDiveSiteVersions(
     db,
     sites.map((site) => site.sourceTemplateId).filter((id): id is string => Boolean(id)),
@@ -169,11 +166,8 @@ export async function DiveSitesPageBody({
       <FlashParams params={["notice"]} />
       <ShopPageHeader
         title={t("diveSites.list.title")}
-        // An empty library gets no header action: the empty card below is
-        // already the whole page, and it carries both doors. Two identical
-        // primaries on one screen is what principle 8 forbids — so the card
-        // owns them until there is a library to act on.
-        //
+        // An empty library gets no header action: the empty card below is already the whole page,
+        // and it carries both doors.
         actions={
           !mayEdit || librarySize === 0 ? undefined : (
             <Link href={addHref} className={buttonClass()}>
@@ -191,13 +185,9 @@ export async function DiveSitesPageBody({
           body={t("diveSites.list.emptyBody")}
           action={
             !mayEdit || query || librarySize > 0 ? null : (
-              // The only place these two doors exist on an empty library: the
-              // header drops its actions when the library is empty precisely so
-              // this card owns them, and a shop reading "start with a site your
-              // crew knows well" can start from that sentence.
-              // Same pair, same order as the header's: the primary last. A
-              // fragment, not a row of its own: the card's action row already
-              // is one, with its own gap under the body.
+              // The only place these two doors exist on an empty library: the header drops its
+              // actions when the library is empty precisely so this card owns them, and a shop
+              // reading "start with a site your crew knows well" can start from that sentence.
               <>
                 <Link
                   href={catalogHref}

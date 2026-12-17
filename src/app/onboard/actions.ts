@@ -37,11 +37,8 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The fields read before the schema is: the setup link, judged
- * by its shape, the two first-day fields, judged by `parseFirstDayFields`, and
- * the ones a bounce echoes. `unknown`, because each of those judges takes
- * whatever a crafted post put in the box and is the one place that decides;
- * this envelope never refuses.
+ * The fields read before the schema is: the setup link, judged by its shape, the two first-day
+ * fields, judged by `parseFirstDayFields`, and the ones a bounce echoes.
  */
 const onboardEnvelope = z.object({
   [SETUP_LINK_PARAM]: z.unknown().optional(),
@@ -54,34 +51,19 @@ const onboardEnvelope = z.object({
 });
 
 export async function onboardAction(formData: FormData) {
-  // Non-secret fields only — never the password — echoed back so a bounce to
-  // `?error=` doesn't wipe a form a shop owner just spent a minute filling in.
-  // Not the address: a query string is written to request logs and history,
-  // and the form refills it from the request the link was minted for.
+  // Non-secret fields only — never the password — echoed back so a bounce to `?error=` doesn't wipe
+  // a form a shop owner just spent a minute filling in.
   const PRESERVED_FIELDS = ["shopName", "shopSlug", "timezone", "ownerName"] as const;
   // **The door is shut unless an open setup link came with the form** (ADR
-  // 20261009-single-use-setup-links). The page hides the form without one, but
-  // the action is callable by anyone holding its id. This action does not spend
-  // the link. `createSignedUpShop` does, atomically with creating the shop, in
-  // one transaction. Here only the link's *shape* is judged: that decides
-  // whether a bounce may carry it back, and a value that is not 43 base64url
-  // characters never reaches a `Location:` header or the database. The page
-  // re-reads whatever comes back and shows the form only for a link that is
-  // still open.
+  // 20261009-single-use-setup-links).
   const envelope = parseForm(onboardEnvelope, formData);
   const raw: z.infer<typeof onboardEnvelope> = envelope.ok ? envelope.data : {};
   const setupToken = raw[SETUP_LINK_PARAM];
   const tokenShaped = isSetupLinkTokenShape(setupToken);
-  // The form's two optional first-day fields, judged by the one module that
-  // judges them: a bounded name and an `HH:MM`. Junk in either loses that
-  // field and nothing else.
-  //
-  // **Parsed here rather than after the schema, because `backToForm` echoes
-  // them.** A refusal on the password must not cost a shop the boat it typed,
-  // so these ride the bounce like every other non-secret field — but a bounce
-  // writes a `Location:` header, and the raw form value is whatever a crafted
-  // POST put in the box. Echoing the *parsed* value means the header can only
-  // ever carry a name inside `MAX_FIRST_DAY_NAME` and an `HH:MM`.
+  // The form's two optional first-day fields, judged by the one module that judges them: a bounded
+  // name and an `HH:MM`. A refusal on the password must not cost a shop the boat it typed, so these
+  // ride the bounce like every other non-secret field — but a bounce writes a `Location:` header,
+  // and the raw value is whatever a crafted POST put there, so only the parsed value rides.
   const firstDay = parseFirstDayFields({
     boat: raw.boat,
     departure: raw.departure,
@@ -114,15 +96,12 @@ export async function onboardAction(formData: FormData) {
 
   const ip = await clientIp();
   if (!(await checkRateLimit(rateLimitKey("onboard", ip), RATE_LIMITS.onboard)).allowed) {
-    // A code, like every other `backToForm` call below — OnboardPage resolves
-    // every code through ONBOARD_ERROR_MESSAGES into the visitor's own
-    // language. No sentence leaves this action in any path.
+    // A code, like every other `backToForm` call below — OnboardPage resolves every code through
+    // ONBOARD_ERROR_MESSAGES into the visitor's own language.
     return await backToForm(RATE_LIMIT_MESSAGE);
   }
 
-  // After the rate limit, so a submission without a link still spends one of
-  // the five an hour. (The page itself answers a guess unmetered; 32 random
-  // bytes are what make that moot, not this.)
+  // After the rate limit, so a submission without a link still spends one of the five an hour.
   if (!tokenShaped) redirect("/onboard");
 
   const parsed = parseForm(onboardSchema, formData);
@@ -138,10 +117,9 @@ export async function onboardAction(formData: FormData) {
   const { shopName, shopSlug, timezone, ownerName, ownerEmail, ownerPassword } = parsed.data;
 
   // The reserved demo namespace is off limits to a real account. ADR
-  // 20260803-demo-bypass-containment requires that no real shop's account is in
-  // `*.demo.invalid`. This refusal enforces it. Without it, an insider or a bad
-  // migration could set `is_demo` on a tenant that already holds such an
-  // account, and `DEMO_BYPASS_PASSWORD` would then open a real tenant.
+  // 20260803-demo-bypass-containment requires that no real shop's account is in `*.demo.invalid`.
+  // Without it, an insider or a bad migration could set `is_demo` on a tenant that already holds
+  // such an account, and `DEMO_BYPASS_PASSWORD` would then open a real tenant.
   if (isDemoAccountEmail(ownerEmail)) return await backToForm("email_reserved");
 
   const db = await getDb();
@@ -161,10 +139,8 @@ export async function onboardAction(formData: FormData) {
       ),
     });
   } catch (err) {
-    // Never surface a raw exception to an unauthenticated visitor — it can
-    // carry internal detail (a DB driver error, a stack fragment). The real
-    // cause goes to the server log, where the shop's technical owner can see
-    // it; the visitor gets a generic, actionable message (CR-014).
+    // Never surface a raw exception to an unauthenticated visitor — it can carry internal detail (a
+    // DB driver error, a stack fragment).
     log("onboard.create_shop_failed", "error", {
       errorCode: err instanceof Error ? err.name : "unknown_error",
     });
@@ -178,15 +154,9 @@ export async function onboardAction(formData: FormData) {
   const newShopId = createdShop.id;
   const newShopLocale = createdShop.defaultLocale;
 
-  // The first day, if the form was given one: a real hull and a real departure on
-  // tomorrow's board, through the schedule's own create path, so the shop's
-  // first Today has a boat on it rather than an empty line.
-  //
-  // **Awaited, not deferred.** The owner is two seconds from looking at that
-  // board, and `after()` runs once the response is on its way. **And never
-  // fatal:** a failure here leaves a shop with no boat, which is a normal state
-  // of a new shop and thirty seconds of work in the schedule builder; it must
-  // not cost anybody the account they just created.
+  // The first day, if the form was given one: a real hull and a real departure on tomorrow's board,
+  // through the schedule's own create path, so the shop's first Today has a boat on it rather than
+  // an empty line.
   if (createdShop && firstDay.boatName && firstDay.departure) {
     try {
       await createFirstDay(db, createdShop, {
@@ -213,12 +183,8 @@ export async function onboardAction(formData: FormData) {
     const shopId = newShopId;
     const locale = toDiverLocale(newShopLocale);
 
-    // The founder alert needs no link, so it doesn't wait on APP_HOST being
-    // configured the way the owner-facing mail below does.
-    //
-    // try/catch, not a trailing `.catch()`: `getDb()` is awaited as an argument,
-    // so a handle that failed to open rejects before any `.catch` is attached.
-    // The try covers both halves.
+    // The founder alert needs no link, so it doesn't wait on APP_HOST being configured the way the
+    // owner-facing mail below does.
     after(async () => {
       try {
         await sendNotification(await getDb(), {

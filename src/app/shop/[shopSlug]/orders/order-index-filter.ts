@@ -36,11 +36,7 @@ function dayBoundary(
 }
 
 /**
- * Shared page/export URL filtering. Malformed UUIDs
- * are ignored before querying. `all` and `recent` override date bounds;
- * `custom` applies them. Without a recognized range, bounds select `custom`,
- * otherwise the bounded recent window applies. Empty custom bounds impose no
- * date constraint.
+ * Shared page/export URL filtering. `all` and `recent` override date bounds; `custom` applies them.
  */
 export function orderIndexFilter(params: OrderIndexParams, timeZone: string, now: Date) {
   const status = orderStatus.enumValues.find((value) => value === params.status);

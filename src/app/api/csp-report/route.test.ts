@@ -112,9 +112,8 @@ describe("POST /api/csp-report", () => {
   });
 
   it("refuses a body whose stated Content-Length is already past the cap", async () => {
-    // The header is checked before the body is ever read — this proves the
-    // route refuses on the header alone by sending a body far too small to
-    // trip the byte-length fallback on its own.
+    // The header is checked before the body is ever read — this proves the route refuses on the
+    // header alone by sending a body far too small to trip the byte-length fallback on its own.
     const response = await POST(report("{}", { "content-length": "1000000" }));
 
     expect(response.status).toBe(204);

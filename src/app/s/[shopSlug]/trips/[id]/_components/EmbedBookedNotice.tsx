@@ -46,14 +46,7 @@ export function EmbedBookedNotice({
   locale: string;
   trip: Trip;
   confirmed: Confirmed;
-  /**
-   * The page's `?pay=` value. `cancelled`: the diver backed out of the hosted
-   * payment page and Stripe returned them here. `code-used-up`: the code they
-   * typed had nothing left, so no payment page opened. The seat was committed
-   * before checkout ever started either way, so the one thing worth saying is
-   * that it survived — the balance itself is on `/ready`, where every other
-   * payment state now lives. Anything else says nothing.
-   */
+  /** The page's `?pay=` value. */
   payNotice: string | undefined;
   /**
    * The booking's live browser readiness link (`/ready/<token>`), read and
@@ -61,29 +54,20 @@ export function EmbedBookedNotice({
    * the diver then has the emailed one, and no button is drawn.
    */
   readinessLink: string | null;
-  /**
-   * What mail actually went for this booking — see
-   * `bookingConfirmationMailState`. One email per booking: the confirmation, carrying the waiver as
-   * its first
-   * step when one is owed. A walk-in party member with no address of their
-   * own gets none, so the page must not promise it.
-   */
+  /** What mail actually went for this booking — see `bookingConfirmationMailState`. */
   mailState: BookingMailState;
   /**
-   * The hosted Stripe page for this booking, when paying was part of booking
-   * and the diver is inside the embed — where that page cannot be framed, so
-   * the frame says so and opens it at the top level (ADR
-   * 20260901-diveday-reimagined, decision 2: the lightbox's payment "still
-   * opens the real page, stated"). Null when nothing is owed, or after the
-   * diver came back from Stripe.
+   * The hosted Stripe page for this booking, when paying was part of booking and the diver is
+   * inside the embed — where that page cannot be framed, so the frame says so and opens it at the
+   * top level (ADR 20260901-diveday-reimagined, decision 2: the lightbox's payment "still opens the
+   * real page, stated").
    */
   paymentUrl?: string | null;
 }) {
   const t = diverTranslator(locale);
   return (
-    // One block of the page's `space-y-10`, with no margin of its own: the
-    // page sets its distance from the section above (pixel-craft class 4,
-    // K-162), and its own lines keep their rhythm inside it.
+    // One block of the page's `space-y-10`, with no margin of its own: the page sets its distance
+    // from the section above, and its own lines keep their rhythm inside it.
     <div>
       <div role="status" aria-live="polite" aria-atomic="true">
         <EarnedMoment
@@ -103,10 +87,6 @@ export function EmbedBookedNotice({
       </div>
       <StatusInView />
 
-      {/* Where to look next. Claimed only when the mail actually left the
-          building, and the waiver named only when the confirmation carried
-          one, so a diver whose signature still covers this trip is never
-          told a link is coming. */}
       {mailState === "confirmationWithWaiver" ? (
         <p className="mt-3 text-sm text-muted">{t("booking.confirmationWithWaiverOnTheWay")}</p>
       ) : mailState === "confirmation" ? (
@@ -119,9 +99,6 @@ export function EmbedBookedNotice({
         <p className="mt-3 text-sm text-muted">{t("booking.codeUsedUp")}</p>
       ) : null}
 
-      {/* Paying is the one thing this frame cannot do itself. Said in words,
-          and the door is the page's primary — above the readiness link, which
-          is where the balance lives if the diver leaves this for later. */}
       {paymentUrl ? (
         <div className="mt-4">
           <p className="text-sm text-muted">{t("booking.embedPayNext")}</p>

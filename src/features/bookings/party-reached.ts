@@ -1,15 +1,6 @@
 /**
- * **Who a just-seated party's links reached** ("Try it Saturday"): the
- * channels each seat's confirmation and ready link went out on, carried from
- * the party add to its landing ("Party waivers") in one query parameter, so
- * the landing can say who got a link and by what, and offer the counter's QR
- * code to the rest.
- *
- * The parameter holds booking ids and channel letters only, never a name, an
- * address or a number: `<bookingId>.<letters>` per reached seat, joined by
- * `,`. Its presence says "just added"; a seat it leaves out was reached by
- * nothing. A landing opened any other way has no parameter and says nothing
- * about delivery.
+ * The channels each just-seated party member's links went out on, carried to the "Party waivers" landing in one parameter so it can offer the QR code to the rest.
+ * Booking ids and channel letters only, never a name or address: `<bookingId>.<letters>` per reached seat, comma-joined.
  */
 import type { SeatDiverChannel } from "./seat-diver";
 
@@ -19,7 +10,6 @@ const LETTER: Readonly<Record<PartyChannel, string>> = { email: "e", sms: "s", w
 const ORDER: readonly PartyChannel[] = ["email", "sms", "whatsapp"];
 const ENTRY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([esw]{1,3})$/u;
 
-/** The parameter's value for a party's seats; seats reached by nothing are left out. */
 export function partyReachedParam(
   seats: readonly { bookingId: string; reached: readonly PartyChannel[] }[],
 ): string {
@@ -34,11 +24,7 @@ export function partyReachedParam(
     .join(",");
 }
 
-/**
- * The parameter read back: each reached seat's channels, email first. Null
- * when there is no parameter (the landing was not reached from an add). An
- * entry that is not a booking id and channel letters is skipped.
- */
+/** Null with no parameter; malformed entries are skipped. */
 export function readPartyReached(
   param: string | undefined,
 ): ReadonlyMap<string, PartyChannel[]> | null {

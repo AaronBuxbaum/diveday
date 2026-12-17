@@ -82,9 +82,8 @@ export type AgencyCheckCardState =
       /** Pressed on its own row ("one"), or one card of a departure's "Check all". */
       via: "one" | "all";
       /**
-       * The page the server judged, kept only when its match offered the
-       * diver's other cards (layer 3), so a tick posts the same text back,
-       * and dropped once they are filed (S5).
+       * The page the server judged, kept only when its match offered the diver's other cards (layer
+       * 3), so a tick posts the same text back, and dropped once they are filed (S5).
        */
       pageText?: string;
       /** The offer's cards were filed: it stays on screen saying so, with no page kept. */
@@ -122,19 +121,16 @@ type HostValue = {
     kinds: AgencyListedKind[],
   ) => Promise<AgencyListedAddResult>;
   /**
-   * Where a match's other cards are offered: under the diver's row (a
-   * departure, whose rows stay), or in the page's own slot
-   * (`AgencyListedOffersSlot`: Today, whose row leaves with the card it was
-   * about).
+   * Where a match's other cards are offered: under the diver's row (a departure, whose rows stay),
+   * or in the page's own slot (`AgencyListedOffersSlot`: Today, whose row leaves with the card it
+   * was about).
    */
   offersAt: "row" | "slot";
 };
 
 /**
- * The cards a "Check all" would still send: those this page has not already
- * settled with a verdict from the agency's page. A card that came back with
- * no verdict (the extension, DiveDay or a sign-in in the way) goes again, so a
- * re-run never stops at the same diver for the same reason.
+ * The cards a "Check all" would still send: those this page has not already settled with a verdict
+ * from the agency's page.
  */
 export function agencyCheckCardsToRun(
   cards: readonly AgencyCheckableCard[],
@@ -289,9 +285,8 @@ export function AgencyCheckHost({
           () => focusCardAfterSsi(card.certificationId),
         );
         if (!reply.ok) {
-          // Signed out of PADI stops a "Check all" at once, and says why: every
-          // PADI card after it would meet the same sign-in. Any other failure is
-          // a page that could not be read, and its shape goes to DiveDay's log.
+          // Signed out of PADI stops a "Check all" at once, and says why: every PADI card after it
+          // would meet the same sign-in.
           reportFailedCheck(card.agency, reply);
           const failure = agencyCheckFailure(reply.reason);
           settle(null, failure);
@@ -489,11 +484,9 @@ export function AgencyCheckHost({
 }
 
 /**
- * **Where a page that is not a list of rows puts a match's other cards**
- * (layer 3, D8): Today draws it under its Needs you list, because a row whose
- * card the check certified leaves that list on the refresh that follows. Each
- * offer names the diver, linked to their record, where the cards it files will
- * wait for Mark certified. Draws nothing outside a host offering them here.
+ * **Where a page that is not a list of rows puts a match's other cards** (layer 3, D8): Today draws
+ * it under its Needs you list, because a row whose card the check certified leaves that list on the
+ * refresh that follows.
  */
 export function AgencyListedOffersSlot({ shopSlug }: { shopSlug: string }) {
   const host = useAgencyCheckHost();

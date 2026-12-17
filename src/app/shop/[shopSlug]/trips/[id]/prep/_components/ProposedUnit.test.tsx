@@ -16,10 +16,7 @@ function renderRow() {
 }
 
 /**
- * **One line and one text button**: the row
- * says the proposal and holds the picker behind Change. There is no per-row
- * Assign; "Assign all" confirms proposals, and a pick in the picker is the
- * assignment.
+ * **One line and one text button**: the row says the proposal and holds the picker behind Change.
  */
 describe("ProposedUnit", () => {
   it("says the proposal in words, with no Assign and no picker at rest", () => {

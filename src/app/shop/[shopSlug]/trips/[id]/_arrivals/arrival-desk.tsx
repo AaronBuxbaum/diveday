@@ -56,42 +56,21 @@ export type ArrivalDesk = {
 };
 
 /**
- * Whether a departure's arrivals are open now: scheduled, and inside the
- * counter's window (`arrivalsWindow`). A boat next week or one long gone is the
- * roster alone.
+ * Whether a departure's arrivals are open now: scheduled, and inside the counter's window
+ * (`arrivalsWindow`).
  */
 function deskIsOpen(trip: { status: string; startsAt: Date }, now: Date): boolean {
   const window = arrivalsWindow(now);
   return trip.status === "scheduled" && trip.startsAt >= window.from && trip.startsAt <= window.to;
 }
 
-/**
- * **The desk, composed for the Trip page**. The counter
- * used to be a tab of its own that listed the same divers as the roster, with
- * the same blockers and the same fixes; arrival is a state of the roster now,
- * and this is the part of the old counter that the roster does not already
- * have: the count, the check-in tap and its undo, "Not here" and the released
- * seat's next step and the paper pass.
- *
- * Every fix for a blocked diver — the waiver, the paper release, the identity
- * confirm, payment — is the roster row's own, so a blocked row gets no
- * check-in tap: readiness is the gate. It still gets "Not here" and, once
- * arrived, its undo.
- *
- * Returns `null` outside the arrivals window (`deskIsOpen`).
- */
 /** Seats the desk already said are here, still waiting on the boat. */
 async function observedSeatIds(db: AppDb, shopId: string, tripId: string): Promise<Set<string>> {
   const observations = await openBoardingObservationsByTrip(db, shopId, [tripId]);
   return new Set((observations.get(tripId) ?? []).map((row) => row.bookingId));
 }
 
-/**
- * A released seat's one act: "They're here", until the desk has said it. Once
- * said, the departure's conflicts band says why the seat has not come back,
- * and a second tap would only join the first. Nothing once a diver turned away
- * is ashore past the start.
- */
+/** A released seat's one act: "They're here", until the desk has said it. */
 function releasedSeatControl({
   row,
   observedHere,
@@ -127,6 +106,10 @@ function releasedSeatControl({
   );
 }
 
+/**
+ * **The desk, composed for the Trip page**: what the roster does not already have — the count, the
+ * check-in tap and its undo, "Not here", the released seat's next step and the paper pass.
+ */
 export async function buildArrivalDesk({
   db,
   shopId,
@@ -164,10 +147,8 @@ export async function buildArrivalDesk({
 
   const turnAwayFor = (row: CheckInQueueRow) => turnAwayAct({ row, now, t, action: turnAway });
 
-  // **"Not here" opens when the boat leaves without them**, and says something
-  // different once it is gone. `markBookingNoShow` runs the same gate again
-  // against locked rows, so this decides only whether the door is drawn and
-  // which script it carries.
+  // **"Not here" opens when the boat leaves without them**, and says something different once it is
+  // gone.
   const noShowClaimFor = (row: CheckInQueueRow): NoShowClaim | null =>
     noShowGate({
       bookingStatus: row.bookingStatus,
@@ -179,9 +160,8 @@ export async function buildArrivalDesk({
       ? noShowClaim({ startsAt: row.startsAt, now })
       : null;
 
-  // One salvage read for every released seat, and none when the boat holds
-  // none: the board is read once, and the days offered to each are the ones
-  // *that* diver could book (layer 8).
+  // One salvage read for every released seat, and none when the boat holds none: the board is read
+  // once, and the days offered to each are the ones *that* diver could book (layer 8).
   const salvageFor = await noShowSalvage(db, {
     shopId,
     tripId,
@@ -209,9 +189,8 @@ export async function buildArrivalDesk({
       // `turned_away_departed`, `moveBooking`'s `departed`; dde-3 #2, #4+#5).
       const turnedAwayAfterStart =
         row.turnedAwayAt !== null && now.getTime() >= row.startsAt.getTime();
-      // **The released seat, and what to do with it.** The group says "Not
-      // here"; the row's one act is walking it back for the diver who turns up
-      // as the lines come off.
+      // **The released seat, and what to do with it.** The group says "Not here"; the row's one act
+      // is walking it back for the diver who turns up as the lines come off.
       const released = releasedSeatControl({
         row,
         observedHere,
@@ -220,9 +199,8 @@ export async function buildArrivalDesk({
         t,
       });
       if (released) controls.set(row.bookingId, released);
-      // **Turned away says so, in its own words** (H-20261015-who-may-turn-someone): the desk saw this
-      // diver and refused them, which is not "did not arrive". The reason is
-      // the category alone.
+      // **Turned away says so, in its own words** (H-20261015-who-may-turn-someone): the desk saw
+      // this diver and refused them, which is not "did not arrive".
       const turnedAway = isTurnedAwayAtCounter(row) ? (
         <p key="turned-away" className="mt-1 text-sm font-medium text-foreground">
           {t("checkIn.turnAway.line", { reason: row.turnedAwayReason ?? "unstated" })}
@@ -258,8 +236,7 @@ export async function buildArrivalDesk({
     }
     if (row.checkedIn) {
       // **Undo on every arrived row, blocked or not**: a diver who went blocked after arriving
-      // still has to be
-      // walked back, and taking a state away can never add risk.
+      // still has to be walked back, and taking a state away can never add risk.
       controls.set(
         row.bookingId,
         <ArrivalTap
@@ -272,12 +249,9 @@ export async function buildArrivalDesk({
           sendFailedLabel={t("checkIn.sendFailed")}
         />,
       );
-      // **The paper pass, on the arrived and cleared row and nowhere else**
-      // (ADR 20260908-one-hand, decision 6, lever X): for the diver at the
-      // desk with no phone, the moment just after their name is ticked. Never
-      // a pass for a seat readiness refuses. Under the name, not beside
-      // "Checked in": two controls in the row's end broke "Tom Okafor" over
-      // two lines at 390.
+      // **The paper pass, on the arrived and cleared row and nowhere else** (ADR 20260908-one-hand,
+      // decision 6, lever X): for the diver at the desk with no phone, the moment just after their
+      // name is ticked.
       if (ready) {
         below.set(
           row.bookingId,
@@ -295,8 +269,7 @@ export async function buildArrivalDesk({
       }
       continue;
     }
-    // Readiness is the gate: a tap beside the reasons would be an act the
-    // server refuses.
+    // Readiness is the gate: a tap beside the reasons would be an act the server refuses.
     if (ready) {
       controls.set(
         row.bookingId,
@@ -313,14 +286,9 @@ export async function buildArrivalDesk({
     }
     const claim = noShowClaimFor(row);
     if (claim) {
-      // **"Not here" on a blocked row too**:
-      // the diver who never signed is the commonest no-show, and a door that
-      // opened only once the release was on file would invite somebody to
-      // record a release for a person who is not there just to free the seat.
-      //
-      // **Two scripts, because the tap is two different claims**: while the
-      // boat is still there it is about a seat; once it has gone, the same tap
-      // says this person did not dive.
+      // **"Not here" on a blocked row too**: the diver who never signed is the commonest no-show,
+      // and a door that opened only once the release was on file would invite somebody to record a
+      // release for a person who is not there just to free the seat.
       const copy = {
         door: t("checkIn.noShow.door"),
         consequence:
@@ -349,10 +317,9 @@ export async function buildArrivalDesk({
     placeTurnAway(ready ? null : turnAwayFor(row), row.bookingId, act);
   }
 
-  // **"Running late, said 7:42"** (J3): the diver's own word, on a seat still
-  // to arrive, ahead of everything else under the name — it is the answer to
-  // the question the desk is asking about that row. `listCheckInQueue` has
-  // already dropped it from an arrived or released seat.
+  // **"Running late, said 7:42"**: the diver's own word, on a seat still to arrive, ahead of
+  // everything else under the name — it is the answer to the question the desk is asking about that
+  // row.
   for (const row of rows) {
     if (!row.runningLateAt) continue;
     const line = (
@@ -438,9 +405,8 @@ export async function buildArrivalDesk({
     );
   }
 
-  // **Something of theirs is in lost and found**: the
-  // crew wrote it down against their seat on an earlier boat, and today they
-  // are at the counter. Last under the name: it is a hand-over, not a gate.
+  // **Something of theirs is in lost and found**: the crew wrote it down against their seat on an
+  // earlier boat, and today they are at the counter.
   const found = await openLostItemsByPerson(
     db,
     shopId,
@@ -468,10 +434,7 @@ export async function buildArrivalDesk({
     );
   }
 
-  // **The bar** reads off one tally (`src/lib/boarding/check-in.ts`), so nobody has to
-  // subtract. "Here" is arrival: checked in and cleared to board. Whether the
-  // desk is *finished* is the guest list's question (a contact number, a
-  // balance), so the list says whether the cleared line may show.
+  // **The bar** reads off one tally (`src/lib/boarding/check-in.ts`), so nobody has to subtract.
   const { here, expected, cantBoard } = counterTally(rows);
   const instrument =
     rows.length > 0
@@ -492,12 +455,8 @@ export async function buildArrivalDesk({
 }
 
 /**
- * **"Turned away" on a blocked row, before the boat leaves too** (H-20261015-who-may-turn-someone: any
- * active staff, blocked rows only). The door and the writer share one
- * predicate (`turnAwayOffer`, the gate `turnBookingAway` runs again under the
- * seat's lock), so the desk never draws a door the writer refuses: none on the
- * water, none on an arrived diver once the boat has sailed, and on a held seat
- * only the seat's own reasons (layer 3 review).
+ * **"Turned away" on a blocked row, before the boat leaves too** (H-20261015-who-may-turn-someone:
+ * any active staff, blocked rows only).
  */
 function turnAwayAct({
   row,

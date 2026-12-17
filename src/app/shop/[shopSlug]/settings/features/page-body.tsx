@@ -51,11 +51,7 @@ function linkShown(shop: Shop, row: FeatureRow): boolean {
   return row.id === "divingOptions" ? shop.hasBoatDiving : isOn(shop, row);
 }
 
-/**
- * The switch or switches of one row: the sentence is the checkbox's own label.
- * A function rather than a component, so the page's tests read the inputs in
- * its element tree unrendered.
- */
+/** The switch or switches of one row: the sentence is the checkbox's own label. */
 function switches(shop: Shop, row: FeatureRow, t: StaffTranslator) {
   if (row.id === "divingOptions") {
     return (
@@ -118,20 +114,7 @@ function switches(shop: Shop, row: FeatureRow, t: StaffTranslator) {
   );
 }
 
-/**
- * **Features** — every on/off switch a shop owns, in one list.
- * Nine switches were drawn in seven places; each is a row here, under a small
- * group heading, with its own gate (`feature-rows.ts`), a sentence and a switch, and a row that has value
- * settings of its own links to them once it is on. Off hides the feature and
- * deletes nothing it wrote (`shop-features.ts`).
- *
- * **One form, one Save**: a staffer flips what they want
- * and saves once. Each drawn row posts its id in `rows`, so the save writes
- * those rows and leaves every row this reader was not shown as it was. The
- * list is taller than a screen, so Save rides the bottom edge
- * (`StickyFormActions`) with the outcome beside it. The notes for AI, drawn
- * under the AI row while assists are lit, save with the same Save.
- */
+/** **Features** — every on/off switch a shop owns, in one list. */
 export async function FeaturesPageBody({
   surface: { session, db, shop },
   searchParams: { notice },
@@ -161,7 +144,6 @@ export async function FeaturesPageBody({
               <GroupLabel as="h2" id={`features-${group}`}>
                 {t(`settings.features.groups.${group}`)}
               </GroupLabel>
-              {/* Plain rows on hairlines, no card: a switch, its label and one line of what it turns on. */}
               <ul className="divide-y divide-border border-y border-border">
                 {rows.map((row) => (
                   <Fragment key={row.id}>

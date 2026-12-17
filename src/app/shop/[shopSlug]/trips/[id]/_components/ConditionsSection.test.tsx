@@ -64,13 +64,8 @@ function renderSection(trip: Trip, automatedForecast: AutomatedMarineForecast | 
 }
 
 /**
- * **The model's read is what the crew's own prediction is written against**, so
- * it has to be legible in both states.
- *
- * The block used to render only when the forecast carried wind, current or sun,
- * and to say only those three — so the two readings the crew themselves record,
- * water temperature and the sea surface, were the two the model never showed
- * them. A forecast answering with nothing else rendered no block at all.
+ * **The model's read is what the crew's own prediction is written against**, so it has to be
+ * legible in both states.
  */
 describe("ConditionsSection — the automated outlook", () => {
   it("shows the water temperature and the seas with no crew prediction published", () => {
@@ -108,9 +103,8 @@ describe("ConditionsSection — the automated outlook", () => {
   });
 
   /**
-   * **The outlook is the departure's inset note** (pixel-craft class 12): it
-   * was 12px all round at 12px type where every other note on the trip is
-   * `px-3 py-2` at 14px. The heading line keeps the foreground ink.
+   * **The outlook is the departure's inset note**: it was 12px all round at 12px type where every
+   * other note on the trip is `px-3 py-2` at 14px.
    */
   it("sits in the note every departure panel draws", () => {
     renderSection(tripRow(), forecast());
@@ -123,12 +117,9 @@ describe("ConditionsSection — the automated outlook", () => {
 });
 
 /**
- * **Whose water the tide line is**. The turn it names is a
- * height turn rather than slack (ADR 20260907's 2026-09-07 amendment), so a
- * captain who knows the water applies their own site lag to it — and cannot
- * without knowing the station. Until this the name reached one surface, the
- * dive-site editor, which is the page the shop that typed a wrong id never
- * opens again.
+ * **Whose water the tide line is**. The turn it names is a height turn rather than slack, so a
+ * captain who knows the water applies their own site lag to it — and cannot without knowing the
+ * station.
  */
 describe("ConditionsSection — whose tide", () => {
   const TIDE = "Next high water at 1:19 PM; this departure reaches the site on the flood.";
@@ -177,9 +168,8 @@ describe("ConditionsSection — whose tide", () => {
 });
 
 /**
- * **The page streams the outlook in**: it
- * hands the slot the provider calls still in flight, and the slot renders the
- * same outlook once both have answered.
+ * **The page streams the outlook in**: it hands the slot the provider calls still in flight, and
+ * the slot renders the same outlook once both have answered.
  */
 describe("ConditionsOutlookSlot", () => {
   it("holds the outlook inside its own Suspense boundary", () => {

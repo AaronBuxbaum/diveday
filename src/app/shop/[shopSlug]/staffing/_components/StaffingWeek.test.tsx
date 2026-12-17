@@ -11,13 +11,7 @@ import { KEIKO, renderWeek, THURSDAY, WORDS } from "./staffing-week-test-fixture
 
 afterEach(cleanup);
 
-/**
- * Slice 9e of ADR 20260827-the-shops-shelves, pinned as rules rather than
- * pixels. The decision this file guards, in its own words: "a departure
- * needing crew renders in its day cell with the warning word **and its act**
- * (Assign → the trip's crew section)". Everything below is one half of that
- * sentence.
- */
+/** Slice 9e of ADR 20260827-the-shops-shelves, pinned as rules rather than pixels. */
 
 const GAP: WeekGap = {
   tripId: "trip-gap",
@@ -61,12 +55,6 @@ describe("StaffingWeek", () => {
     expect(screen.getAllByText("1:00 PM").length).toBeGreaterThan(0);
   });
 
-  /**
-   * Issue #1853. The week's count reads recorded ratings, so a departure whose
-   * crew list names an instructor can still draw "No instructor or crew". The
-   * chip says why, in the grid and in the phone list, and an ordinary gap
-   * carries no such line.
-   */
   it("says a lapsed rating is why a crewed departure is short, and only then", () => {
     renderWeek({ gaps: [{ ...GAP, gap: "uncrewed_course", ratingLapsed: true }] });
     expect(screen.getAllByText("A crew rating isn’t current").length).toBeGreaterThan(0);
@@ -96,8 +84,7 @@ describe("StaffingWeek", () => {
   it("renders a shift in the shop's own zone, under the day it starts in", () => {
     renderWeek();
 
-    // 10:30 UTC is 6:30 AM in Key Largo. A host-zone render would say 10:30 AM
-    // and no test on a UTC box would notice.
+    // 10:30 UTC is 6:30 AM in Key Largo.
     expect(screen.getAllByText("6:30 AM – 12:00 PM").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dock").length).toBeGreaterThan(0);
   });
@@ -146,9 +133,8 @@ describe("StaffingWeek", () => {
   });
 
   /**
-   * UX review 2026-10-13, item 21: Tuesday's chip for Monday's 11:30 PM boat
-   * printed "11:30 PM – 3:00 AM" above Tuesday's own dawn boat, and read as a
-   * second night boat. The day after says when it ends and which day it left.
+   * Tuesday's chip for Monday's 11:30 PM boat must not read "11:30 PM – 3:00 AM" above Tuesday's
+   * own dawn boat, as a second night boat.
    */
   it("says the tail of an overnight window ends on its own day and left the day before", () => {
     const night = {
@@ -184,18 +170,14 @@ describe("StaffingWeek", () => {
   /**
    * The shop's own divemaster target "binds nothing"
    * (src/features/crew-and-boats/divemaster-ratio.ts) — Today ranks it with the advisory rows and
-   * gives it a neutral tone. Drawn here in the warning fill reserved for a boat
-   * with nobody in the water, it would spend the one alarm channel this surface
-   * has on a nudge, which is the failure `crewShiftCoverage` already guards
-   * against next door.
+   * gives it a neutral tone.
    */
   it("draws the shop's own target quietly and an uncrewed boat loudly", () => {
     const under = renderWeek({
       gaps: [{ ...GAP, gap: "crew_below_target" }],
     });
     expect(screen.getAllByText("Under target").length).toBeGreaterThan(0);
-    // The word is always present; only the volume changes. No warning fill and
-    // no warning glyph on advice.
+    // The word is always present; only the volume changes.
     expect(under.container.querySelector(".bg-warning-tint")).toBeNull();
     under.unmount();
 
@@ -203,36 +185,6 @@ describe("StaffingWeek", () => {
     expect(uncrewed.container.querySelector(".bg-warning-tint")).not.toBeNull();
   });
 
-  /**
-   * Issue #1339. "Ask for this one" beside "Over intro ratio" read, to a
-   * divemaster, as the control that closes the gap. It is not: an intro
-   * session's cap is instructor-to-student and a divemaster adds no seats.
-   * The ask stays — the owner chose to warn, not to refuse — and the warning
-   * is drawn in both layouts, because the phone loses the columns and never
-   * the work.
-   *
-   * **The sentence claims the ratio, never the shop's options.** It shipped as
-   * "Only another instructor closes this gap", which is false: the gap is
-   * `booked > capacity` (src/lib/training/course-ratios.ts), so a manager also closes
-   * it by moving one intro participant to the afternoon — which is exactly
-   * what a one-instructor shop with three walk-ups does at 07:00. Told "only
-   * another instructor" with no other instructor within forty minutes, a crew
-   * learns to skim the warning channel. The siblings had it right all along
-   * (`trips.pulse.overRatioWarningIntro`, `today.overRatioIntro`): what is
-   * true of the cap is that a non-instructor adds no seats to it.
-   *
-   * **`canManage: false` in every fixture here**, which is what a divemaster
-   * actually reads: the ask is the cell's act only for somebody who has no
-   * assignment to make (`gapAct`). A managing viewer gets "Assign ›" and
-   * nothing else.
-   */
-  /**
-   * Issue #1677. The two ratio chips sit in the same column, often with no
-   * sentence beside them, and the difference between them is who a manager
-   * goes to find: a divemaster raises the student cap, and only an instructor
-   * raises the intro (DSD / Try Scuba) cap. Each chip says which, in both
-   * locales, and neither says it in the needs-instructor chip's words.
-   */
   // Past the per-instructor ceiling (12 for the student cap) an assistant buys
   // no seat either, so that case names the instructor too (dive-domain review).
   it.each([
@@ -261,9 +213,8 @@ describe("StaffingWeek", () => {
 
     // Both layouts render at once in jsdom; the note appears in each.
     expect(screen.getAllByText(WORDS.askWontClose).length).toBe(2);
-    // The fixture is the shipped sentence, in both locales, and what each one
-    // claims is the cap — what the reader does not add — never a monopoly on
-    // the fix.
+    // The fixture is the shipped sentence, in both locales, and what each one claims is the cap —
+    // what the reader does not add — never a monopoly on the fix.
     expect(WORDS.askWontClose).toBe(staffTranslator("en-US")("staffing.week.askWontClose"));
     expect(WORDS.askWontClose).toContain("no seats");
     expect(WORDS.askWontClose).not.toMatch(/closes this gap/);
@@ -294,11 +245,8 @@ describe("StaffingWeek", () => {
   });
 
   /**
-   * **One act per gap cell, and which one is a fact about the reader**
-   * (principle 8; the `20260908-one-hand` canvas). A ~120px cell used to draw
-   * "Assign ›" and "Ask for this one" beside each other at link weight on
-   * every gap, in both layouts — two doors onto the same short-handed
-   * departure with nothing saying which one was the reader's to press.
+   * **One act per gap cell, and which one is a fact about the reader** (principle 8; the
+   * `20260908-one-hand` canvas).
    */
   it("gives a manager the assignment and a crew member the ask, never both", () => {
     const crewViewer = { personId: "person-1", isCrew: true, holdsInstructorRole: false };
@@ -313,12 +261,6 @@ describe("StaffingWeek", () => {
     expect(screen.queryByRole("link", { name: "Assign crew to Spiegel Grove" })).toBeNull();
   });
 
-  /**
-   * Issue #1339's other reader. The decider is the one person on this surface
-   * who can close an intro-ratio gap, and the queue told them nothing: a name,
-   * Approve, Decline, and then "Approved, and they're on the crew" about a
-   * session still over ratio.
-   */
   it("tells the decider, beside Approve, when approving would not close the gap", () => {
     const ask = (overrides: Partial<CrewAssignmentRequest> = {}): CrewAssignmentRequest => ({
       id: "r1",
@@ -399,14 +341,12 @@ describe("StaffingWeek", () => {
 });
 
 /**
- * **The clash a week-planning manager was never shown**. One
- * divemaster on two hulls at the same hours is a state `setTripCrew` refuses to
- * write, so a shop only reaches it through a write that moves the **boat**
- * without reading the roster — `moveTrip`, the departure's own Details form, or
- * reinstating a called-off boat (`crewClashes` names all three) — and the Move
- * panel that warned about the first of those closed the moment the move went
- * through, leaving the surface a shop actually plans the week on showing the
- * same person on both boats as if that were a shift pattern.
+ * **The clash a week-planning manager was never shown**. One divemaster on two hulls at the same
+ * hours is a state `setTripCrew` refuses to write, so a shop only reaches it through a write that
+ * moves the **boat** without reading the roster — `moveTrip`, the departure's own Details form, or
+ * reinstating a called-off boat (`crewClashes` names all three) — and the Move panel that warned
+ * about the first of those closed the moment the move went through, leaving the surface a shop
+ * actually plans the week on showing the same person on both boats as if that were a shift pattern.
  */
 describe("StaffingWeek standing crew clash", () => {
   /** Thursday, Key Largo: the 9:00 AM reef drift and the 10:00 AM wreck. */
@@ -444,12 +384,9 @@ describe("StaffingWeek standing crew clash", () => {
 
   /**
    * **Both renderings, asserted separately**. This component draws the week twice — the
-   * seven-column grid
-   * from `lg` up and a day list below it — and jsdom renders both subtrees
-   * whatever the viewport says, so a singular `getByText` here *passed because
-   * the phone branch was missing the line*: two matches throw. The list is the
-   * whole week on a phone and on the portrait tablet a counter actually runs
-   * on, so the branch that was silent is the one that mattered most.
+   * seven-column grid from `lg` up and a day list below it — and jsdom renders both subtrees
+   * whatever the viewport says, so a singular `getByText` here would pass with the line missing
+   * from one branch: two matches throw.
    */
   function branches(container: HTMLElement) {
     const grid = container.querySelector<HTMLElement>('[class~="xl:block"]');
@@ -463,11 +400,8 @@ describe("StaffingWeek standing crew clash", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, WRECK] }] });
     const { grid, list } = branches(container);
 
-    // One clash, one line: the two chips sit
-    // side by side in the same day, so the earlier boat names the later one
-    // and the later one does not say it back. The word is what carries it —
-    // this grid's own rule, and the reason the chip is the blackout's chip
-    // rather than a second warning grammar.
+    // One clash, one line: the two chips sit side by side in the same day, so the earlier boat
+    // names the later one and the later one does not say it back.
     for (const branch of [grid, list]) {
       expect(within(branch).getByText("Also rostered on Spiegel Grove")).toBeVisible();
       expect(within(branch).queryByText("Also rostered on Reef drift")).toBeNull();
@@ -475,10 +409,9 @@ describe("StaffingWeek standing crew clash", () => {
   });
 
   /**
-   * The clash rides inside the day list's own link, so the sentence joins that
-   * link's accessible name — which is why neither rendering needs a live region
-   * of its own, and why the departure page's line is the only announced copy of
-   * this fact.
+   * The clash rides inside the day list's own link, so the sentence joins that link's accessible
+   * name — which is why neither rendering needs a live region of its own, and why the departure
+   * page's line is the only announced copy of this fact.
    */
   it("carries the clash inside the phone list's departure link", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, WRECK] }] });
@@ -491,9 +424,8 @@ describe("StaffingWeek standing crew clash", () => {
   });
 
   /**
-   * The silent case, and the assertion most likely to be dropped: a morning
-   * boat and an afternoon boat are how a divemaster works a day, and the roster
-   * allows it on purpose.
+   * The silent case, and the assertion most likely to be dropped: a morning boat and an afternoon
+   * boat are how a divemaster works a day, and the roster allows it on purpose.
    */
   it("says nothing about an ordinary double shift", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, AFTERNOON] }] });
@@ -509,12 +441,7 @@ describe("StaffingWeek standing crew clash", () => {
   });
 });
 
-/**
- * **The week's geometry, pinned as classes** (docs/design/pixel-craft.md). The
- * probe's `small-target` runs at 390 and 820, where the grid is `hidden`, and
- * shared edges are leads it cannot confirm, so what was measured on the 1280
- * and 390 captures is held here instead.
- */
+/** **The week's geometry, pinned as classes**. */
 describe("StaffingWeek geometry", () => {
   function branches(container: HTMLElement) {
     const grid = container.querySelector<HTMLElement>('[class~="xl:block"]');
@@ -526,12 +453,6 @@ describe("StaffingWeek geometry", () => {
   const horizontalInset = (element: Element | undefined) =>
     [...(element?.classList ?? [])].filter((token) => /^p[xse]-/.test(token));
 
-  /**
-   * K-239: the names and "Needs crew" started 8px inside the column every
-   * other line on the page starts on (the pager, the h1, the ledger's words).
-   * The day columns need an inset for their left rule; the person column has
-   * no rule on its left, so it keeps only the 8px before the first day's.
-   */
   it("starts the person column's words on the page's own edge", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const rows = [...branches(container).grid.querySelectorAll("tr")];
@@ -544,12 +465,7 @@ describe("StaffingWeek geometry", () => {
     }
   });
 
-  /**
-   * And its rules are a ledger row's. Every rule under the grid (the doors,
-   * the credentials) runs 8px past the column with its row's room
-   * (`FILL_ROOM`), so a grid drawing its hairlines on the column stepped 8px
-   * where the two met.
-   */
+  /** And its rules are a ledger row's. */
   it("draws each grid row on the ledger's box, so its rules end where the page's do", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const { grid } = branches(container);
@@ -559,11 +475,6 @@ describe("StaffingWeek geometry", () => {
       expect(row).toHaveClass(...ledgerRowBoxClass.split(" "));
   });
 
-  /**
-   * K-240: a day's label started 2px right of its chips' painted edge and
-   * 6–8px left of their words. The header takes the day cells' inset, so each
-   * label starts on its chips' edge.
-   */
   it("insets each day's label as its day cells inset their chips", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const [header, person, gapRow] = branches(container).grid.querySelectorAll("tr");
@@ -634,12 +545,6 @@ describe("StaffingWeek geometry", () => {
     return { ...rendered, grid, chips };
   }
 
-  /**
-   * K-498: the crew and away chips carried a 1px border and the shift and gap
-   * chips none, so in one day column the chips' words started 1px apart and a
-   * bordered chip stood 2px taller for the same lines. Every kind reserves the
-   * pixel; a kind only colours it.
-   */
   it("reserves one 1px border on every chip kind, so their words share an edge", () => {
     for (const canManage of [true, false]) {
       const { chips, unmount } = renderEveryChip({ canManage });
@@ -659,13 +564,6 @@ describe("StaffingWeek geometry", () => {
     return edge + (padding ? Number(padding[1]) * 4 : 0);
   }
 
-  /**
-   * K-498, carried into the opened shift. The chip reserves a 1px edge
-   * before its 8px, so its words start 9px in; the disclosure under it (the
-   * zoned range, then Remove flush on the column) started at 8px, so the
-   * opened shift was 1px ragged, the defect K-498 removed moved down a line.
-   * The disclosure reserves the same edge, transparent, on its start side.
-   */
   it("starts the opened shift's words on the chip's own inset", () => {
     const { chips } = renderEveryChip();
     const disclosure = chips.shift?.nextElementSibling;
@@ -676,15 +574,8 @@ describe("StaffingWeek geometry", () => {
   });
 
   /**
-   * K-535, K-501: the two chips a manager can press hovered to a translucent
-   * copy of their own fill, which over the page's ground is lighter, not
-   * deeper — `#e6f0ff` to `#eaf1fd` on the crew chip, `#ececf1` to `#eeeef3`
-   * on the shift chip, 0px changed at the state atlas's threshold. Each now
-   * hovers one step past where it rests, and the step is the chip's edge,
-   * never its fill: a fill under the words moves their contrast, and
-   * `bg-border` did — under `prefers-contrast: more` (light) the hovered
-   * shift's time fell to 3.10:1 and a past shift's to 1.84:1, for exactly the
-   * readers who asked for more.
+   * A translucent copy of a chip's own fill is lighter over the page's ground, not deeper, so the
+   * hover steps the fill itself.
    */
   it("hovers each chip a person can press a step past its rest, never a fainter copy of it", () => {
     const { chips } = renderEveryChip();
@@ -711,14 +602,6 @@ describe("StaffingWeek geometry", () => {
     expect(chips.crew).toHaveClass("hover:border-primary/50");
   });
 
-  /**
-   * K-241: the week's one warning glyph was drawn at 10px beside a 4px gap on
-   * the crew chip, 12px beside 6px on the gap chip, and nudged down `mt-0.5`
-   * on both, which set it 1–1.5px below its line's capitals. One line piece
-   * now: the glyph centred in a box its line tall (`h-lh`), at one size and
-   * gap per type size — 12px and 4px beside the chips' `text-xs`, 14px and
-   * 6px beside the phone list's `text-sm`.
-   */
   it("draws the warning glyph one way per type size, centered on its line", () => {
     const { container } = renderWeek({
       people: [
@@ -793,13 +676,6 @@ describe("StaffingWeek geometry", () => {
     }
   });
 
-  /**
-   * K-273: the grid's "Assign ›" was the `text-xs` line box, about 52×16px,
-   * four or five to a week. The probe cannot see it — `small-target` runs at
-   * 390 and 820, where this grid is hidden — so the floor is pinned here. It
-   * is drawn as its slot-mate, the crew member's "Ask for this one", already
-   * is: a flush `sm` link, 44px tall with the button's corner and ring.
-   */
   it("gives the grid's Assign a 44px target, spelled as the ask beside it is", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const { grid } = branches(container);
@@ -819,23 +695,6 @@ describe("StaffingWeek geometry", () => {
     expect(rendersFlush(ask, "link", "sm")).toBe(true);
   });
 
-  /**
-   * K-195: the page's doors drew a ledger row's box under a week that had
-   * already closed itself, so the rule above "Add a shift" was two 1px rules
-   * stacked, and with the consent row after them `last:border-b` never fired
-   * under "Add days away". Both renderings of the week close
-   * themselves; a row hung under them draws its closing rule alone, with a
-   * ledger row's room so the rule ends where the week's do.
-   *
-   * On a phone that holds only if the list ends on a row. An empty week drew
-   * a bare line with no rule under it, and a week whose only entries are
-   * days away drew nothing at all (the list drew a day only for a shift or a
-   * boat), so the first door had no rule above it. The empty line is now a
-   * closed ledger row, and a day someone is away is drawn as the grid draws
-   * it: a recorded holiday is something, and the week never says "nothing"
-   * over one. That rule was `staffWeek`'s `hasEntries`, which only this
-   * line read; the line now reads the list it closes.
-   */
   it("closes itself in both renderings, and hangs a row under it on its closing rule alone", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const { grid, list } = branches(container);

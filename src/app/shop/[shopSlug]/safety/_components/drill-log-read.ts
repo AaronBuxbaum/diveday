@@ -25,10 +25,9 @@ function drillKindLabel(t: StaffTranslator, kind: DrillKind): string {
 }
 
 /**
- * **The drill log on the Safety tab**: how long since each
- * kind of drill, the drills held in the month being read, and what the
- * "Log a drill" form needs (the shop's staff, today). Composed once for the
- * screen and the printed sheet; the sheet draws no form.
+ * **The drill log on the Safety tab**: how long since each kind of drill, the drills held in the
+ * month being read, and what the "Log a drill" form needs (the shop's staff, today). Composed once
+ * for the screen and the printed sheet; the sheet draws no form.
  */
 export async function readDrillLog({
   db,

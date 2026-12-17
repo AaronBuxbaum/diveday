@@ -12,16 +12,10 @@ import { formatCalendarDateRange } from "@/lib/time/format";
 import { SERVICE_WINDOW_REASON_MAX } from "@/lib/trips/service-window";
 
 /**
- * **The certificate and the paper dates** (roadmap N-10), under the boat's
- * own line: the passenger limit, the total-persons limit with the crew and the
- * certificate's own expiry, then the three dates the boat renews.
- * Captioned, because a date box with only a placeholder says nothing once it
- * holds a date. All optional: an empty box is a boat the shop has not dated,
- * and nothing reads it as expired.
- *
- * The boat's radio identity sits with its papers:
- * call sign and MMSI, the facts the departure's emergency card prints in
- * place of the shop-wide vessel line.
+ * **The certificate and the paper dates** (roadmap N-10), under the boat's own line: the passenger
+ * limit, the total-persons limit with the crew and the certificate's own expiry, then the three
+ * dates the boat renews. The boat's radio identity sits with its papers: call sign and MMSI, the
+ * facts the departure's emergency card prints in place of the shop-wide vessel line.
  */
 export function BoatPaperFields({
   boat,
@@ -142,9 +136,6 @@ export function BoatPaperFields({
           className={`${controlClass} font-mono tabular-nums`}
         />
       </Field>
-      {/* The hull in the yard: both days or neither. The
-          builder refuses the boat for a day inside them and the board warns
-          about a departure already on it. */}
       <Field hint={t("boats.optionalHint")} label={t("boats.outOfServiceFromLabel")}>
         <DateField name="outOfServiceFrom" defaultValue={boat?.outOfServiceFrom ?? ""} />
       </Field>
@@ -165,14 +156,9 @@ export function BoatPaperFields({
 }
 
 /**
- * What the row's own numbers say: total occupants over the total-person limit,
- * and a paper inside its last 30 days or past them.
- * Nothing renders for a boat in order.
- *
- * A total-person mismatch prevents a contradictory boat setup; the passenger
- * certificate remains a separate limit on upcoming trip bookings. The papers
- * still only inform, and a lapsed one reads in danger ink, as on the manifest
- * and Today (H-20261015-lapsed-boat-papers-loud).
+ * What the row's own numbers say: total occupants over the total-person limit, and a paper inside
+ * its last 30 days or past them. The papers still only inform, and a lapsed one reads in danger
+ * ink, as on the manifest and Today (H-20261015-lapsed-boat-papers-loud).
  */
 const PAPER_INK = {
   danger: "font-medium text-danger",
@@ -193,8 +179,7 @@ export function BoatPaperFacts({
 }) {
   const papers = boatPaperNotices(boat, todayLocal);
   const overTotalPersons = boatCapacityAboveTotalPersons(boat.capacity, boat.certifiedTotalPersons);
-  // The yard window while it is ahead or under way; a past
-  // one says nothing.
+  // The yard window while it is ahead or under way; a past one says nothing.
   const yard =
     boat.outOfServiceFrom && boat.outOfServiceUntil && boat.outOfServiceUntil >= todayLocal
       ? {

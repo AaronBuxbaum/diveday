@@ -12,7 +12,6 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 export type DeckPerson = {
   id: string;
   name: string;
-  /** Their picture, when the live deck has one; the offline deck carries none. */
   photoPath?: string | null;
   role: string;
   outstanding: boolean;
@@ -65,15 +64,9 @@ type DeckMutation = {
 const DeckMutationContext = createContext<DeckMutation | null>(null);
 export const useDeckMutation = () => useContext(DeckMutationContext);
 
-/** Opens one person, with their exception sheet, from anywhere inside the deck. */
 const DeckOpenPersonContext = createContext<((id: string) => void) | null>(null);
 
-/**
- * **A name that opens that person** on the roll call: a missing person's chip
- * in the count panel. The roll call draws one person at a time, so a link to a
- * row would land nowhere; this opens them with their sheet open. Outside a
- * deck it is the name alone.
- */
+/** A name that opens that person with their sheet; outside a deck it is the name alone. */
 export function DeckPersonChip({
   id,
   label,
@@ -200,7 +193,6 @@ function observationInstant(observation: string, timeZone: string) {
     : undefined;
 }
 
-/** Find, and More: the observation time and the boat's reference. */
 function DeckFooter({
   copy,
   busy,

@@ -5,10 +5,8 @@ const PERSON = "person-1";
 const OTHER = "person-2";
 
 /**
- * The routing half of slice 9h's rule (ADR 20260827-the-shops-shelves): a role
- * refusal lands on the row that produced it, never as a banner above a roster
- * of eleven people. The page's rendering half is pinned in
- * `_components/StaffRolesDisclosure.test.tsx`.
+ * The routing half of slice 9h's rule (ADR 20260827-the-shops-shelves): a role refusal lands on the
+ * row that produced it, never as a banner above a roster of eleven people.
  */
 describe("teamNoticeForm", () => {
   it("never routes a role refusal to the page banner", () => {
@@ -24,8 +22,7 @@ describe("teamNoticeForm", () => {
   });
 
   it("routes to the row each action named, so the code three forms share is never guessed at", () => {
-    // `not-found` can come from the roles disclosure, the languages form, or
-    // the emergency contact. The param, not the code, is what decides.
+    // `not-found` can come from the roles disclosure, the languages form, or the emergency contact.
     expect(teamNoticeForm("not-found", { rolesFor: PERSON })).toBe(TEAM_FORMS.roles(PERSON));
     expect(teamNoticeForm("not-found", { languagesFor: PERSON })).toBe(
       TEAM_FORMS.languages(PERSON),
@@ -49,10 +46,7 @@ describe("teamNoticeForm", () => {
   });
 
   it("cannot place a role refusal that names no row, and says so rather than guessing", () => {
-    // The other half of the first test. Every one of these codes is a refusal,
-    // so the one thing that may not happen is it rendering nowhere: with no
-    // `rolesFor` there is no row to put it on, and the page banner is the only
-    // honest place left.
+    // The other half of the first test.
     for (const code of ROLE_REFUSALS) {
       expect(teamNoticeForm(code, {})).toBe(TEAM_FORMS.page);
     }
@@ -74,10 +68,8 @@ describe("teamNoticeForm", () => {
 });
 
 /**
- * The routing decides where an answer belongs; this decides whether that place
- * is on the page at all. They come apart for the refusal whose own cause is
- * the row's absence — `setStaffRoles` answers `not_found` when the person is
- * not live staff of this shop, and `listShopStaff` drops exactly those people.
+ * The routing decides where an answer belongs; this decides whether that place is on the page at
+ * all.
  */
 describe("teamNoticeOnRoster", () => {
   const ROSTER = [PERSON, OTHER];
@@ -91,9 +83,7 @@ describe("teamNoticeOnRoster", () => {
   });
 
   it("demotes a refusal whose row is gone to the page banner, so it is never swallowed", () => {
-    // The reachable case: a teammate deleted from another tab. Every one of
-    // these would otherwise render nowhere — the row that would have carried
-    // it is the row that stopped existing.
+    // The reachable case: a teammate deleted from another tab.
     const gone = "person-gone";
     for (const form of [
       TEAM_FORMS.roles(gone),

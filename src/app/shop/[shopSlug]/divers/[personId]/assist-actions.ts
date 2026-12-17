@@ -11,13 +11,7 @@ import { callPanelHref } from "@/lib/messages/took-a-call";
 import { uuidParam } from "@/lib/platform/uuid";
 import { diverBound, isLiveStaff } from "./action-helpers";
 
-/**
- * **The composer's two assists** (ADR 20261018-claude-assists; `inbox-draft`
- * and `translate`). Each answers text for the reply box, or null, and writes
- * nothing: the staffer reads it, edits it and sends it with the composer's own
- * Send. The record is the session's shop's, whatever the form carried; a
- * person id that names nobody in it answers null like a dark assist.
- */
+/** **The composer's two assists** (ADR 20261018-claude-assists; `inbox-draft` and `translate`). */
 async function composerContext(ctx: ActionContext, rawPersonId: string) {
   const personId = uuidParam(rawPersonId);
   if (!personId) return null;
@@ -35,11 +29,9 @@ export type ConversationAssistResult =
     };
 
 /**
- * **The conversation's one assist.** Reads the diver's latest message: when it
- * asks for a booking, the Took-a-call form is filled from it and a link to it
- * comes back beside a drafted reply, so the staffer stays where they are;
- * otherwise a reply is drafted into the reply box. Neither records anything. A request that cannot be kept (an unfinished call
- * form is already open) falls back to a reply, and says nothing is lost.
+ * **The conversation's one assist.** Reads the diver's latest message: when it asks for a booking,
+ * the Took-a-call form is filled from it and a link to it comes back beside a drafted reply, so the
+ * staffer stays where they are; otherwise a reply is drafted into the reply box.
  */
 export const assistConversationAction = defineAnswer({
   gate: "staff",

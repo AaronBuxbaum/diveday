@@ -18,10 +18,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { FiltersPopover } from "./FiltersPopover";
 
 /**
- * **One toolbar for both views of the dive sites**, the shop's own and DiveDay's
- * catalog: a search box and one Filters button, with what is on shown as small
- * pills you can drop. Everything is in the URL, so a filtered view reloads,
- * shares and goes back, and the map and the list both read it.
+ * **One toolbar for both views of the dive sites**, the shop's own and DiveDay's catalog: a search
+ * box and one Filters button, with what is on shown as small pills you can drop.
  */
 export function SiteToolbar({
   base,
@@ -87,7 +85,6 @@ export function SiteToolbar({
             <DiveDayIcon name="close" className="size-4" />
           </Link>
         ) : null}
-        {/* The choices the box does not own ride along when it submits. */}
         {view ? <input type="hidden" name="view" value={view} /> : null}
         {filters.difficulty ? (
           <input type="hidden" name="difficulty" value={filters.difficulty} />

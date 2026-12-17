@@ -35,10 +35,9 @@ export function Door({
   children: React.ReactNode;
 }) {
   return (
-    // `data-recap-door` is the door's own hook, the same reach
-    // `data-thread-step` gives the prep spine: an e2e spec has to *open* a door
-    // before the form inside it is on screen, and `e2e/fixtures.ts` filters
-    // every `getBy*` to visible nodes.
+    // `data-recap-door` is the door's own hook, the same reach `data-thread-step` gives the prep
+    // spine: an e2e spec has to *open* a door before the form inside it is on screen, and
+    // `e2e/fixtures.ts` filters every `getBy*` to visible nodes.
     <li data-recap-door={id} className="border-t border-border last:border-b">
       <details id={id} open={open} className="group/door">
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 select-none [&::-webkit-details-marker]:hidden">
@@ -52,10 +51,9 @@ export function Door({
 }
 
 /**
- * The tip door. It renders at all only when the shop can take a tip right now
- * *or* there is a durable tip to report: a shop that disconnects Stripe after
- * a diver already paid must not lose the diver's own confirmation along with
- * the form.
+ * The tip door. It renders at all only when the shop can take a tip right now *or* there is a
+ * durable tip to report: a shop that disconnects Stripe after a diver already paid must not lose
+ * the diver's own confirmation along with the form.
  */
 export function TipDoor({
   t,
@@ -98,10 +96,9 @@ export function TipDoor({
       {tip?.status === "paid" ? (
         <p className="text-base text-muted">{t("recap.tipPaid", { shop: shopName })}</p>
       ) : tipParam === "paid" ? (
-        // Stripe already redirected the diver back with `?tip=paid`, but the
-        // webhook that flips `tip.status` to "paid" can lag a few seconds —
-        // never re-show the payment form or a stale checkout link in that
-        // window, which would read as "you still need to pay."
+        // Stripe already redirected the diver back with `?tip=paid`, but the webhook that flips
+        // `tip.status` to "paid" can lag a few seconds — never re-show the payment form or a stale
+        // checkout link in that window, which would read as "you still need to pay."
         <p className="text-base text-muted">{t("recap.tipConfirming")}</p>
       ) : tip?.status === "pending" && tip.checkoutUrl ? (
         <>
@@ -201,9 +198,6 @@ export function PhotoDoor({
         <p className="mt-4 text-sm text-muted">{t("recap.photoLimitReached")}</p>
       ) : (
         <form action={action} className="mt-4">
-          {/* No separate caption: the control's own button *is* "Add a
-              photo", so a label above it saying the same thing was a second
-              reading of one instruction. */}
           <div className="peer grid grid-cols-2 gap-3 sm:grid-cols-3">
             <ImageFileInput
               name="photo"
@@ -353,9 +347,6 @@ export function FieldGuideDoor({
       <ul className="flex flex-col gap-6">
         {groups.map((site) => (
           <li key={site.siteName}>
-            {/* The site's own name above its faces is what keeps this a
-                statement about a place. Without it the list floats free
-                and reads as the day's tally. */}
             <p className="text-sm font-semibold">{site.siteName}</p>
             <ul className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               {site.cards.map((card) => (

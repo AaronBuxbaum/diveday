@@ -5,11 +5,7 @@ const BUCKET_COUNT =
   Math.floor((EPHEMERAL_PORT_START - DEFAULT_BASE_PORT - WORKER_PORT_STRIDE) / WORKER_PORT_STRIDE) +
   1;
 
-/**
- * Derive a stable port block from the worktree path. The hash makes collisions
- * between concurrent worktrees rare, not impossible; reuseExistingServer is
- * deliberately false so a collision fails loudly instead of using stale state.
- */
+/** Collisions are rare, not impossible; `reuseExistingServer` is false so one fails loudly. */
 export function defaultE2EBasePort(cwd: string): number {
   let hash = 2_166_136_261;
   for (const character of cwd) {

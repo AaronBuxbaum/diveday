@@ -21,9 +21,8 @@ function StatusRow({
   yesLabel: string;
   notYetLabel: string;
 }) {
-  // Badges mark the exceptional state (principle 9): the settled "Yes" reads
-  // as quiet muted text, so a warning pill in this list means something the
-  // moment it appears.
+  // Badges mark the exceptional state (principle 9): the settled "Yes" reads as quiet muted text,
+  // so a warning pill in this list means something the moment it appears.
   return (
     <li className="flex items-center justify-between gap-3 py-1.5 text-sm">
       <span>{label}</span>
@@ -72,10 +71,6 @@ export function MoneyGroup({
             {passThroughRow(view)}
             {buddyCreditRow(view)}
 
-            {/* The one row that opens itself: an unconnected or half-onboarded
-              Stripe account is the difference between taking bookings online
-              and not, so the moment it needs a person it surfaces — and once
-              it is quietly working it folds away like everything else. */}
             <SettingsRow
               heading={t("settings.main.stripe.rowHeading")}
               value={
@@ -96,11 +91,9 @@ export function MoneyGroup({
               <SectionNotice banner={banner} section="stripe" active={activeSection} />
               {!account ? (
                 connectConfigured ? (
-                  // A plain <a>, not <Link>: this route 302s to Stripe's
-                  // OAuth authorize URL, and Next's client-side navigation
-                  // would follow that redirect via fetch — a cross-origin
-                  // request Stripe's CORS policy rejects. A full
-                  // navigation handles the redirect natively.
+                  // A plain <a>, not <Link>: this route 302s to Stripe's OAuth authorize URL, and
+                  // Next's client-side navigation would follow that redirect via fetch — a
+                  // cross-origin request Stripe's CORS policy rejects.
                   <a
                     href={`/shop/${shopSlug}/settings/connect`}
                     className={buttonClass({ className: "mt-4" })}
@@ -144,12 +137,9 @@ export function MoneyGroup({
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     {account.disconnectedAt ? (
                       connectConfigured ? (
-                        // A plain <a>, not <Link>: this route 302s to
-                        // Stripe's OAuth authorize URL, and Next's
-                        // client-side navigation would follow that
-                        // redirect via fetch — a cross-origin request
-                        // Stripe's CORS policy rejects. A full navigation
-                        // handles the redirect natively.
+                        // A plain <a>, not <Link>: this route 302s to Stripe's OAuth authorize URL,
+                        // and Next's client-side navigation would follow that redirect via fetch —
+                        // a cross-origin request Stripe's CORS policy rejects.
                         <a href={`/shop/${shopSlug}/settings/connect`} className={buttonClass()}>
                           {t("settings.main.stripe.reconnect")}
                         </a> // i18n-exempt: JSX ternary punctuation below, not copy — scanner false positive.

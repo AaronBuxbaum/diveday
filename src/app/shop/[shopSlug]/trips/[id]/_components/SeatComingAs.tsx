@@ -9,9 +9,7 @@ import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 
 /**
- * "Coming as": what this seat is for, and the door to change it (ADR
- * 20261007-participant-types). `certRefused` is the one row the card check
- * just refused on joining the dive; only it offers "Change anyway".
+ * "Coming as": what this seat is for, and the door to change it (ADR 20261007-participant-types).
  */
 export function SeatComingAs({
   booking,
@@ -52,11 +50,6 @@ export function SeatComingAs({
           {t("participants.roster.save")}
         </SubmitButton>
       </form>
-      {/* The card check refused joining the dive; the notice above names
-          the card. Only this row offers the way past it, only to a staffer
-          who may make that call, and it only skips the booking-time check:
-          the rail still asks for the card, and a seat already boarded is
-          re-checked as a diver and refused. */}
       {certRefused ? (
         <form action={setParticipantTypeAction} className="mt-3">
           <input type="hidden" name="bookingId" value={booking.id} />

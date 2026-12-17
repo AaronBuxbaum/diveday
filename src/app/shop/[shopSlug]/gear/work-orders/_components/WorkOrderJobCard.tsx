@@ -18,10 +18,8 @@ import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { saveWorkOrderAction } from "../actions";
 
 /**
- * **The job**: problem, promise date, technician, bench notes, and customer
- * line save atomically in one form. A deleted ticket shows these facts read-only.
- *
- * A deleted ticket reads the same words back without the form.
+ * **The job**: problem, promise date, technician, bench notes, and customer line save atomically in
+ * one form.
  */
 export function WorkOrderJobCard({
   workOrder,

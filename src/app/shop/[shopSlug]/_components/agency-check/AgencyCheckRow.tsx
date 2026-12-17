@@ -26,19 +26,10 @@ const LINK_BUTTON = buttonClass({
 });
 
 /**
- * **"Check with <agency>" on one diver's row** — a departure's Trip page, or a
- * "certification pending" row on Today (H-20261008-cert-check-extension).
- *
- * Draws nothing without the DiveDay browser extension: the row's own door to
- * the diver's record is the way to the card then, as it always was. With it,
- * each card the extension can check gets the diver record's own button, and
- * the row keeps what the check came to — the agency's words when it was
- * anything short of a match, with the link to the agency's own page where it
- * answered, or, for a card a departure's "Check all" certified, that card's
- * own Undo.
- *
- * Every state lives in `AgencyCheckHost`, above the rows, because the row
- * re-renders without a card the moment it is certified.
+ * **"Check with <agency>" on one diver's row** — a departure's Trip page, or a "certification
+ * pending" row on Today (H-20261008-cert-check-extension). Draws nothing without the DiveDay
+ * browser extension: the row's own door to the diver's record is the way to the card then, as it
+ * always was.
  */
 export function AgencyCheckRow({
   personId,
@@ -101,11 +92,9 @@ function AgencyCheckRowItem({
   const settled = state?.phase === "settled" ? state : null;
   const match =
     settled?.result?.ok === true && settled.result.verdict === "match" ? settled.result : null;
-  // The agency's page answered, short of a match (or came back without this
-  // diver on it), asked whether the staffer is human, or has changed: the
-  // next step is the staffer on the agency's own page, so the link takes the
-  // button's place rather than standing under it with the same words. A check
-  // that came back with no page keeps the button, for another try.
+  // The agency's page answered, short of a match (or came back without this diver on it), asked
+  // whether the staffer is human, or has changed: the next step is the staffer on the agency's own
+  // page, so the link takes the button's place rather than standing under it with the same words.
   const answered = settled ? agencyCheckSendsToAgency(settled.result, settled.failure) : false;
   const showButton = host.hasExtension && pending && match === null && !answered && copy;
   const outcome =

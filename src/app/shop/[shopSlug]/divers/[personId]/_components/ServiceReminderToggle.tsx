@@ -5,13 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 import { setCustomerGearRemindersAction } from "../../../gear/work-orders/follow-up-actions";
 
-/**
- * **Per-piece opt-out for the service-due reminder** (ADR
- * 20261008-work-order-follow-up). Reminders are on by default, about a month
- * before each due date; this is the one switch that stops them for a piece
- * whose owner has asked, without touching any other piece or any other
- * message the shop sends.
- */
+/** **Per-piece opt-out for the service-due reminder** (ADR 20261008-work-order-follow-up). */
 export function ServiceReminderToggle({
   customerGearItemId,
   personId,

@@ -24,16 +24,8 @@ import {
 import { draftInboxResponseAction } from "../../inbox/assist-actions";
 
 /**
- * `?notice=` codes this page redirects back to itself with. Read through
- * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/platform/staff-notices.ts).
- *
- * A delete has two outcomes: the row went, or it was not there to go. `gone`
- * covers a second click on a row a colleague already deleted, an id belonging
- * to another shop, and an id that is not an id at all — all of which name no
- * row, and all of which leave the staffer in the same place. Marking a sender
- * running late has two more: the seat took it (or already had it), or the seat
- * closed between the read and the tap.
+ * `?notice=` codes this page redirects back to itself with. Read through `noticeFromParam`, never a
+ * bare `NOTICES[notice]` — the param is attacker-supplied (src/lib/platform/staff-notices.ts).
  */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   deleted: { tone: "success", key: "inbox.notices.deleted" },
@@ -44,17 +36,9 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
 };
 
 /**
- * **What divers wrote back** (ADR 20260907-two-way-inbox).
- *
- * A worklist, not a feed (ADR 20260827-people-not-lists): the messages nobody
- * has answered lead, newest first, and the answered ones follow under their
- * own label. The split is the *state*, so no row carries a word for it, and
- * the ordering is `pagedInboxMessages`' — this page adds no rule of its own.
- *
- * **Answering happens on the diver's record**, which is where the rest of the
- * conversation is and where the shop can see who it is talking to. So every
- * row that has a record behind it is a door to it, and the page carries no
- * composer.
+ * **What divers wrote back** (ADR 20260907-two-way-inbox). A worklist, not a feed (ADR
+ * 20260827-people-not-lists): the messages nobody has answered lead, newest first, and the answered
+ * ones follow under their own label.
  */
 export async function InboxPageBody({
   surface: { db, shop },
@@ -67,9 +51,8 @@ export async function InboxPageBody({
   // One clock for the read and the stamps: "Today, 7:00 AM" and the seat it
   // links to are the same today.
   const now = nowDate();
-  // A non-numeric or missing `?page=` reads as page 1; the query clamps it
-  // into range, so a bookmarked page past the end lands on the last real one.
-  // The seats are the departures each message could be about.
+  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into range, so a
+  // bookmarked page past the end lands on the last real one.
   const { messages, assists, seats } = await getInboxPage(db, shop.id, {
     page: Number.parseInt(page ?? "", 10),
     now,
@@ -96,10 +79,9 @@ export async function InboxPageBody({
   const banner = noticeFromParam(notice, NOTICES);
   const base = shopPath(shopSlug, "inbox");
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  // The rows' times are bare; the list names its zone once, on its first group
-  // (visual review A15: a date names its zone once per list), by its generic
-  // name, so a row from the other half of the year is not labeled with
-  // today's daylight-saving abbreviation.
+  // The rows' times are bare; the list names its zone once, on its first group, by its generic
+  // name, so a row from the other half of the year is not labeled with today's daylight-saving
+  // abbreviation.
   const timesIn = t("inbox.timesIn", { zone: formatTimeZoneGeneric(locale, shop.timezone) });
 
   return (
@@ -111,10 +93,8 @@ export async function InboxPageBody({
       ) : (
         <div className="space-y-10">
           {waiting.length > 0 ? (
-            // The count rides in the group label because it is a fact the
-            // whole group shares, and the rows beneath say only who wrote and
-            // what about (design/principles.md #9). It counts this page rather
-            // than the shop: the pager below says how many messages there are.
+            // The count rides in the group label because it is a fact the whole group shares, and
+            // the rows beneath say only who wrote and what about (design/principles.md #9).
             <LedgerGroup
               as="h2"
               label={t("inbox.group.waiting", { count: waiting.length })}

@@ -93,16 +93,13 @@ export function SummaryPanel({
   notBackAboardDivers: ReadonlyArray<{ bookingId: string; fullName: string }>;
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
   /**
-   * The blocked divers the head count speaks of (`blockedAtDock` in
-   * src/lib/boarding/manifests.ts): still to decide about, and marked aboard anyway.
-   * Read at the departure checkpoint only.
+   * The blocked divers the head count speaks of (`blockedAtDock` in src/lib/boarding/manifests.ts):
+   * still to decide about, and marked aboard anyway. Read at the departure checkpoint only.
    */
   blockedAtDock?: { undecided: number; aboard: number };
   /**
-   * Passengers counted aboard past the boat's certificate
-   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts), or null. The
-   * head count wears it; the seats line below stands down while it does,
-   * because the certificate is the lower of the two numbers and the graver.
+   * Passengers counted aboard past the boat's certificate (`passengersAboveCertificateAboard`,
+   * src/lib/safety/boat-safety.ts), or null.
    */
   overCertificate?: { aboard: number; limit: number } | null;
   /** Everyone aboard, crew included, past total persons (dive-domain review D2). */
@@ -193,11 +190,7 @@ export function SummaryPanel({
                 : t("manifest.allAccountedFor");
   // The count row waits for the first diver result to land.
   const rollCallStarted = summary.awaiting < summary.totalDivers;
-  // Who the two danger lines are about. One list for both halves, for the same
-  // reason the roll call asks them together: at the rail the question is "who is
-  // still in the water?", and splitting the answer by whether the person holds
-  // a booking makes a captain read two lists to answer one question. Divers
-  // first, crew marked "(crew)" in the words the buddy panel already uses.
+  // Who the two danger lines are about.
   const missing: Array<{ key: string; id: string; label: string }> = [
     ...notBackAboardDivers.map((diver) => ({
       key: `missing-diver-${diver.bookingId}`,
@@ -282,10 +275,9 @@ export function SummaryPanel({
           <HeadCount
             aboard={summary.boarded}
             out={summary.totalDivers - ashore - summary.notHere}
-            // At the dock only: blocked is a boarding gate, so after a dive it
-            // has nothing left to say about this count — the follow-up is
-            // ashore, and the rows carry it, and a red line here would compete
-            // with the one red that means somebody is in the water (ADR
+            // At the dock only: blocked is a boarding gate, so after a dive it has nothing left to
+            // say about this count — the follow-up is ashore, and the rows carry it, and a red line
+            // here would compete with the one red that means somebody is in the water (ADR
             // 20260827-the-departure-is-two-working-surfaces, decision 4).
             blocked={isDeparture ? blockedAtDock.undecided : 0}
             blockedAboard={isDeparture ? blockedAtDock.aboard : 0}

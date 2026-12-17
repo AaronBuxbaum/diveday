@@ -161,9 +161,8 @@ export async function SecurityPageBody({
       <FlashParams params={["notice"]} />
       <ShopPageHeader
         title={t("settings.security.title")}
-        // **The account's other two pages**:
-        // the identity menu's one "Account settings" row lands here, so the
-        // reader's calendar feed and email are a tap away from it.
+        // **The account's other two pages**: the identity menu's one "Account settings" row lands
+        // here, so the reader's calendar feed and email are a tap away from it.
         meta={
           <nav aria-label={t("settings.security.title")} className="flex flex-wrap gap-x-4">
             {(["calendarFeed", "emailSettings"] as const).map((id) => (
@@ -179,10 +178,6 @@ export async function SecurityPageBody({
         }
       />
       {notice ? <StaffNoticeBanner tone={notice.tone}>{notice.text}</StaffNoticeBanner> : null}
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any card
-          (docs/design/forms-and-controls.md). The cards stood 24px apart,
-          and the step-up card and the notice hung `mt-6` of their own (K-521). */}
       <div className="space-y-10">
         {!purpose && account.person ? <PublicProfileSection person={account.person} t={t} /> : null}
         <StepUpSection
@@ -319,8 +314,6 @@ export async function SecurityPageBody({
               showAll: t("settings.security.sessions.showAll"),
             }}
           />
-          {/* Once, under the list, secondary. It signs out every session,
-              this one included, and its words say so. */}
           <form action={revokeAllSessionsAction} className="mt-4">
             <SubmitButton
               pendingLabel={t("settings.security.revokingAll")}

@@ -38,10 +38,8 @@ const ROSTER_CHANGE_KEYS: Record<
 };
 
 /**
- * Every part of one timeline line after its time: the checkpoint, the act in
- * bold, who recorded it, and whatever that kind of line carries besides. A
- * buddy-team act names its team; a seat change names whose seat, in the same
- * shape, so the two departure-wide kinds of line read alike.
+ * Every part of one timeline line after its time: the checkpoint, the act in bold, who recorded it,
+ * and whatever that kind of line carries besides.
  */
 export function TimelineEntryText({
   entry,
@@ -60,7 +58,6 @@ export function TimelineEntryText({
         </span>
       )}
       <span className="font-semibold">{actText(entry, t)}</span>
-      {/* An erased line names nobody, its recorder included. */}
       {entry.kind === "roster_change" && entry.action === "erased" ? null : (
         <span className="text-muted">
           {t("incidentExport.recordedByName", { name: entry.recordedByName })}
@@ -73,8 +70,6 @@ export function TimelineEntryText({
           })}
         </span>
       ) : null}
-      {/* The recorder vouched that everyone on the team is 18 or over, where nothing on file
-          said so. */}
       {entry.kind === "buddy_team" && entry.adultsConfirmed ? (
         <span className="text-muted">{t("incidentExport.timelineBuddyAdultsConfirmed")}</span>
       ) : null}
@@ -90,11 +85,7 @@ export function TimelineEntryText({
 
 /**
  * **The timeline, one heading per run of marks at a checkpoint**: "Before departure · Oct 24, 5:30
- * AM EDT ·
- * recorded by Sal Moretti", then a line per person. A line recorded by
- * somebody else or at another minute says so on itself, so grouping hides no
- * discrepancy; everything that is not a mark stands alone where it fell
- * (`groupTimeline`). The data read is unchanged.
+ * AM EDT · recorded by Sal Moretti", then a line per person.
  */
 export function TimelineGroups({
   timeline,
@@ -238,11 +229,10 @@ function rollCallActText(entry: RollCallTimelineEntry, t: StaffTranslator): stri
 }
 
 /**
- * **The roster's note, and the seats the desk turned away**:
- * a turned-away seat is off the boat and out of every count on this page,
- * and still stated, so a turn-away before the first dock count leaves a
- * sentence in the record. The category only, in the timeline's own words,
- * never the answers behind it (H-20261015-who-may-turn-someone).
+ * **The roster's note, and the seats the desk turned away**: a turned-away seat is off the boat and
+ * out of every count on this page, and still stated, so a turn-away before the first dock count
+ * leaves a sentence in the record. The category only, in the timeline's own words, never the
+ * answers behind it (H-20261015-who-may-turn-someone).
  */
 export function RosterIntro({
   turnedAway,

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadOfflineManifest, subscribeOfflineManifestChanges } from "@/features/boarding/offline";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
-/** Keep the device summary responsive to worker writes without blocking sync. */
 export function useOfflineManifestSaved(
   tripId: string,
   onReload: (envelope: OfflineManifestEnvelope | null, externalSync: boolean) => void,

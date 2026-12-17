@@ -55,10 +55,8 @@ function diver(overrides: Partial<Record<string, unknown>> = {}): DiverProfile {
 }
 
 /**
- * `acts` is spread rather than passed as two booleans because the component
- * takes them as a union: a reading that offers nothing has no `canManageOrders`
- * to state. The default is the record's own case — it offers the act, to a
- * staffer allowed to perform it.
+ * `acts` is spread rather than passed as two booleans because the component takes them as a union:
+ * a reading that offers nothing has no `canManageOrders` to state.
  */
 function renderStory(
   profile: DiverProfile,
@@ -80,11 +78,7 @@ function renderStory(
   );
 }
 
-/**
- * The three lists this replaced told one story three times — Upcoming, a row
- * per booking in Payments, and the whole history again below. A seat now
- * appears exactly once, in date order.
- */
+/** One story told once: a seat is one row, never again under Upcoming, Payments and history. */
 describe("one seat, one row", () => {
   it("puts a departure still ahead above one already behind, in one list", () => {
     renderStory(diver({ bookings: [BEHIND, AHEAD] }));
@@ -260,9 +254,8 @@ describe("money is a fact of the row", () => {
 
 describe("what came across from the old system", () => {
   /**
-   * An imported row is a booking record the previous system held — evidence a
-   * seat was reserved, not evidence anybody got in the water (ADR
-   * 20260725-import-prior-visits). It is marked, and it is never a door.
+   * An imported row is a booking record the previous system held — evidence a seat was reserved,
+   * not evidence anybody got in the water (ADR 20260725-import-prior-visits).
    */
   it("marks an imported visit and gives it nothing to open", () => {
     renderStory(
@@ -301,9 +294,8 @@ describe("the story's bounds and its foot", () => {
   });
 
   /**
-   * `orders?add=1` refuses outright without a payable Stripe account, so the act
-   * is simply absent rather than a link that bounces — and connecting payments
-   * left the person page with the ADR.
+   * `orders?add=1` refuses outright without a payable Stripe account, so the act is simply absent
+   * rather than a link that bounces — and connecting payments left the person page with the ADR.
    */
   it("offers the invoice door only when the shop can take money", () => {
     renderStory(diver({ bookings: [AHEAD] }), false);
@@ -317,15 +309,9 @@ describe("the story's bounds and its foot", () => {
   });
 
   /**
-   * **The surface agreeing with the door.** `orders?add=1` gates on
-   * `canPersonManageOrders` and bounces a staffer without it to the Orders
-   * index with `notice=not-authorized` — so the link offered a captain an act
-   * they cannot perform, and answered by taking the person off the screen.
-   * The route guard is the boundary and stays; this is the foot
-   * not offering what it knows will be refused.
-   *
-   * `paymentsConnected` stays `true` here: the shop can take money, and the
-   * only thing standing between this reader and an invoice is the reader.
+   * **The surface agreeing with the door.** `orders?add=1` gates on `canPersonManageOrders` and
+   * bounces a staffer without it to the Orders index with `notice=not-authorized` — so the link
+   * would offer a captain an act they cannot perform, and take the person off the screen.
    */
   it("offers no invoice door to a reader who may not raise one", () => {
     renderStory(diver({ bookings: [AHEAD] }), true, {
@@ -333,20 +319,14 @@ describe("the story's bounds and its foot", () => {
       canManageOrders: false,
     });
     expect(screen.queryByRole("link", { name: "New invoice" })).toBeNull();
-    // The record itself is unchanged — a captain reads everything, and is
-    // only refused the one act.
+    // The record itself is unchanged — a captain reads everything, and is only refused the one act.
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
   });
 
   /**
-   * **A reading offers no act at its foot, whatever the shop can do.** The
-   * diver sheet laid over the day (slice 23e) is a reading whose one door is
-   * the record, and an invoice link is a second exit that takes the day off
-   * the screen to open a form somewhere else entirely.
-   *
-   * `paymentsConnected` stays `true` here deliberately: that prop is a fact
-   * about the *shop*, and suppressing the link by lying about it would come
-   * back the moment it gates a second thing.
+   * **A reading offers no act at its foot, whatever the shop can do.** The diver sheet laid over
+   * the day (slice 23e) is a reading whose one door is the record, and an invoice link is a second
+   * exit that takes the day off the screen to open a form somewhere else entirely.
    */
   it("offers no invoice door in a reading, at a shop that can take money", () => {
     renderStory(diver({ bookings: [AHEAD] }), true, { offersInvoice: false });
@@ -357,10 +337,8 @@ describe("the story's bounds and its foot", () => {
 });
 
 /**
- * The record stacks the story with the file groups on one `space-y-10`, and
- * the diver sheet gives it a wrapper of its own. A margin on the story's root
- * would add to either, which is how the record's gaps drifted to
- * 32/40/32/32/0px.
+ * The record stacks the story with the file groups on one `space-y-10`, and the diver sheet gives
+ * it a wrapper of its own.
  */
 describe("the story's own box", () => {
   it("carries no margin of its own: its section has no class at all", () => {

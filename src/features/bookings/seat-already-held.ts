@@ -21,18 +21,8 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Tell the holder of a seat that the booking form was tried with their
- * address**. The form answers with a neutral page, so the answer goes
- * here: to the address that owns it, naming the seat that address already
- * holds.
- *
- * Says nothing about the party the attempt was for, or who tried:
- * the holder learns only their own seat. Bounded per booking
- * (`readinessLinkResendByBooking`'s five an hour, in this note's own key space)
- * so a loop of attempts cannot become a mail bomb to the holder. Carries no link,
- * so it mints no capability that could rotate out a link the holder is using.
- * Never throws: the submitter has been answered already, and a failed note is
- * nothing for them to see.
+ * The form answers with a neutral page, so the address that holds the seat is told instead, about its own seat only.
+ * Five an hour per booking (`readinessLinkResendByBooking`, own key space); no link, so nothing rotates. Never throws.
  */
 export type SeatAlreadyHeldOutcome = "sent" | "not_sent" | "throttled" | "skipped";
 
@@ -99,13 +89,7 @@ export async function tellSeatAlreadyHeld(
   }
 }
 
-/**
- * The live seat an address already holds on a departure, for the note to its
- * holder (`tellSeatAlreadyHeld`). The public booking form's refusal says which
- * party member was refused, not which seat they hold, so it is found again
- * here, after the party rolled back. Null when it cannot be told: a member with
- * no address, or a duplicate inside the same party, whose seat rolled back too.
- */
+/** Found again after the party rolled back: the refusal names the member, not the seat. Null for no address or an in-party duplicate. */
 export async function heldSeatOnTrip(
   db: AppDb,
   input: { shopId: string; tripId: string; email: string },
@@ -128,18 +112,7 @@ export async function heldSeatOnTrip(
   return held ? { shopId: input.shopId, bookingId: held.id } : null;
 }
 
-/**
- * **Tell a party's lead that the party did not book**.
- * `createBookingParty` rolls back every seat when one
- * member already holds one, and the form answers with a neutral page that
- * names nobody, so the outcome goes to the lead's typed address instead, in
- * words that say neither which member nor that anyone holds a seat.
- *
- * Bounded per lead address and departure (five an hour, the held-seat note's
- * own allowance) so a loop of submissions cannot become a mail bomb to
- * whatever address was typed as the lead. Carries no link. Never throws: the
- * submitter has been answered already.
- */
+/** `createBookingParty` rolls back every seat when one member already holds one; the lead's typed address is told without saying who or why. Five an hour per address and departure; no link; never throws. */
 export async function tellPartyNotBooked(
   db: AppDb,
   input: { shopId: string; tripId: string; to: string; leadName: string; locale: DiverLocale },

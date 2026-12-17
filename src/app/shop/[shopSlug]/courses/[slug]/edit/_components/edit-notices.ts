@@ -11,11 +11,8 @@ import {
  * lookup: both params are attacker-supplied (src/lib/platform/staff-notices.ts).
  */
 export function courseEditNotices(t: StaffTranslator) {
-  // No `shown`/`hidden` entry: the visibility form below the save bar neither
-  // redirects nor flashes a notice. The header's own line ("Live at …" /
-  // "Hidden from divers") and the button's own word both flip on the same
-  // render, so a banner repeating them would be a caption on a photograph of
-  // itself (the copy-restraint skill, deletion 1).
+  // No `shown`/`hidden` entry: the visibility form below the save bar neither redirects nor flashes
+  // a notice.
   const messages: Record<string, string> = {
     saved: t("courses.edit.noticeSaved"),
     "template-updated": t("courses.edit.templateUpdates.updated"),
@@ -23,9 +20,7 @@ export function courseEditNotices(t: StaffTranslator) {
   };
   const errors: Record<string, string> = {
     invalid: t("courses.edit.errorInvalid"),
-    // The one refusal this page's own controls can produce. It is reachable
-    // even with the visibility form unrendered, because the gate is the
-    // closure's and a stale tab still holds a posting form.
+    // The one refusal this page's own controls can produce.
     "not-authorized": t("courses.edit.errorNotAuthorized"),
     // Specific, because "something was invalid" on an eight-section form is a
     // scavenger hunt — and a half-filled pair is the one thing this editor
@@ -42,8 +37,7 @@ export function courseEditNotices(t: StaffTranslator) {
     "too-many-photos": t("courses.edit.errorTooManyPhotos", {
       max: MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION,
     }),
-    // A half-edited depth marker. Refused at save rather than left to render
-    // its own braces to a diver — see saveCourseContentAction.
+    // A half-edited depth marker.
     "depth-placeholder": t("courses.edit.errorDepthPlaceholder"),
     "template-update-unavailable": t("courses.edit.templateUpdates.unavailable"),
     // The summary's Spanish rides the one Save, so its two refusals are the save's, in the box's
@@ -54,12 +48,7 @@ export function courseEditNotices(t: StaffTranslator) {
   return { messages, errors };
 }
 
-/**
- * The section a refused save sends the writer back to, from its `?field=`. The
- * save names a field, not always its section's id: the FAQ is posted as
- * `faqsJson`, and Included / Not included sit in what the fee covers. A closed
- * section it names opens, so the box to fix is in view.
- */
+/** The section a refused save sends the writer back to, from its `?field=`. */
 const FIELD_SECTION: Readonly<Record<string, string>> = {
   faqsJson: "faq",
   includes: "fee-covers",

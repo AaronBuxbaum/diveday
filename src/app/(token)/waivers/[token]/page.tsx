@@ -66,9 +66,8 @@ export default async function WaiverPage({
   // unchanged tree and the effect never fires again (see FieldErrorFocus's own docstring).
   const { saved, error, field, q, sent, at } = await searchParams;
   const db = await getDb();
-  // A dead or expired link resolves no shop, so there is no
-  // `shops.default_locale` to fall back to — negotiate from the visitor's own
-  // device alone for those branches.
+  // A dead or expired link resolves no shop, so there is no `shops.default_locale` to fall back to
+  // — negotiate from the visitor's own device alone for those branches.
   const anonT = diverTranslator(await requestLocale());
   // A counter link (a seat's QR, or Copy link on a release with no seat), or
   // a release link mailed for a release with no seat. Nothing
@@ -78,9 +77,8 @@ export default async function WaiverPage({
   const counter = door?.door === "counter";
 
   if (state.state === "unavailable") {
-    // A Sign through this link found its release signed through another door
-    //: what was entered was not saved, and the card says so and
-    // names the shop, never the release.
+    // A Sign through this link found its release signed through another door: what was entered was
+    // not saved, and the card says so and names the shop, never the release.
     const signedElsewhere = error === "signed" ? await signedElsewhereShop(db, token) : null;
     const signedShop = signedElsewhere ? await getShopById(db, signedElsewhere.shopId) : null;
     if (signedShop) {
@@ -107,10 +105,9 @@ export default async function WaiverPage({
       const closedT = diverTranslator(await requestLocale(closedShop.defaultLocale));
       return <DeadLink t={closedT} next={closedT("waiver.counterClosedNext")} shop={closedShop} />;
     }
-    // No record at all reached through this token (garbage, or a completed
-    // link long since replaced) — there is no shop to attribute it to
-    // without weakening the token model's own guarantee that a bearer token
-    // reveals only its own record.
+    // No record at all reached through this token (garbage, or a completed link long since
+    // replaced) — there is no shop to attribute it to without weakening the token model's own
+    // guarantee that a bearer token reveals only its own record.
     return <UnavailableWaiverLink t={anonT} />;
   }
 
@@ -124,9 +121,8 @@ export default async function WaiverPage({
   const t = diverTranslator(locale);
 
   if (state.state === "completed") {
-    // A diver revisiting their own still-live link after a physician cleared
-    // them was told a doctor still had to confirm — one surface saying "held"
-    // while every staff surface said cleared.
+    // A diver revisiting their own still-live link after a physician cleared them was told a doctor
+    // still had to confirm — one surface saying "held" while every staff surface said cleared.
     const needsReview = isUnresolvedMedicalHold(state.record);
     const bookingId = state.record.bookingId;
     const bookingTripId = bookingId
@@ -146,9 +142,8 @@ export default async function WaiverPage({
         // just entered was not saved, and the receipt says so.
         notSaved={counter && error === "signed"}
         medicalState={completedMedicalState(state.record)}
-        // A waiver link opens no thread: a seat's release is on
-        // the holder's own link, and so is its doctor's page; a counter QR's
-        // is printed at the desk.
+        // A waiver link opens no thread: a seat's release is on the holder's own link, and so is
+        // its doctor's page; a counter QR's is printed at the desk.
         showPrepHelp={false}
         readyPath={null}
         doctorPath={null}
@@ -158,9 +153,8 @@ export default async function WaiverPage({
     );
   }
 
-  // A minor on a door the desk never vouched a guardian for, or on a
-  // mailed link to a contact a party's lead typed: Sign would refuse,
-  // so the page says why before anyone fills it in.
+  // A minor on a door the desk never vouched a guardian for, or on a mailed link to a contact a
+  // party's lead typed: Sign would refuse, so the page says why before anyone fills it in.
   if (
     (door?.door === "counter" || door?.door === "release") &&
     (await doorNeedsDeskGuardian(db, door.key))

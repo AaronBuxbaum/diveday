@@ -1,11 +1,8 @@
 import { seenSiteFor } from "@/lib/sites/sightings";
 
 /**
- * **The records Wrapped up points to**: what the crew saw and
- * what was left aboard, each a short row that opens the record where it is
- * kept. Recording stays where it is (the Seen group on Roll call, Left aboard
- * under More); these only say there is something to read. Codes and counts;
- * the page says them, and a record with nothing in it is no row.
+ * **The records Wrapped up points to**: what the crew saw and what was left aboard, each a short
+ * row that opens the record where it is kept.
  */
 export type WrappedRecords = {
   /** Species the crew logged, and the first dive whose Roll call holds them (null: none placed). */

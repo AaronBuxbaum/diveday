@@ -17,15 +17,8 @@ import {
 } from "@/test/staff-session";
 
 /**
- * **One Undo, three removals**. Each removal on the diver record
- * lands with an offer; the page posts that offer, unchanged, to the one
- * `undoAction`. These tests take the offer from the real landing URL (never a
- * hand-built one), post it, and read the row back: an Undo is only worth
- * having if what comes back is exactly what went.
- *
- * Then the other half: every field of the offer is a URL param a stranger can
- * type, so a post that names another shop, another kind, a field its kind does
- * not take, or a role the removal itself refuses is refused, and nothing moves.
+ * **One Undo, three removals**. Each removal on the diver record lands with an offer; the page
+ * posts that offer, unchanged, to the one `undoAction`.
  */
 
 vi.mock("next/navigation", () => ({
@@ -170,10 +163,7 @@ describe("an Undo puts back exactly what was removed", () => {
     }
   });
 
-  /**
-   * Issue #3701: the offer names the note, never its words. The delete is
-   * soft, so the same row comes back, written by whoever wrote it.
-   */
+  /** the offer names the note, never its words. */
   it("a note: the same row back on the same record, by its id", async () => {
     const { db, shop, owner, personId } = await context();
     const body = "Prefers the starboard bench; seasick on the 7am.";
@@ -391,12 +381,8 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 });
 
 /**
- * Issue #3701: a card's Undo puts back only a card a
- * staffer deleted by hand in the last 15 minutes. Anything older, and any card
- * the system archived (an agency check taken back, a self-declared claim a
- * sighted card replaced), is re-entered and sighted instead, because a typed
- * URL could otherwise put a wrong card back `verified`. Every restore is
- * written to the activity log under the staffer who tapped it.
+ * a card's Undo puts back only a card a staffer deleted by hand in the last 15
+ * minutes.
  */
 describe("a card's Undo is bounded to a recent staff delete", () => {
   async function deletedLevelCard(identifier: string) {

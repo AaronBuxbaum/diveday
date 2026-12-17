@@ -4,10 +4,7 @@ import type { StaffMessageKey } from "@/i18n/staff-messages";
 /** Which form on the report page a notice belongs to (`noticeForForm`). */
 export type IncidentForm = "page" | "draft" | "people" | "file" | "addenda" | "discard" | "hold";
 
-/**
- * The report page's `?notice=` codes, each with the form it answers and its
- * words. The codes are written by `../../actions.ts`.
- */
+/** The report page's `?notice=` codes, each with the form it answers and its words. */
 export const INCIDENT_NOTICES: Record<
   string,
   { form: IncidentForm; tone: NoticeTone; key: StaffMessageKey }

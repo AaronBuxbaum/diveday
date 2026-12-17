@@ -32,12 +32,11 @@ import { ShiftFace } from "./staffing-shift-face";
 import { WarningLine } from "./staffing-warning-line";
 import { windowOnThisDay } from "./window-on-this-day";
 
-/** Weekly staffing view (ADR 20260827-the-shops-shelves, decision 3): people by
- * day, with shifts, crew, away time and gaps.
- * Desktop and mobile render the same work and actions; gaps carry words as
- * well as color. Warnings and credentials inform but never gate (H-20260825-staff-credentials-renewal-clock).
- * Dates and shift times arrive formatted for the shop's zone. Native details
- * preserve keyboard and screen-reader access to shift actions. */
+/**
+ * Weekly staffing view (ADR 20260827-the-shops-shelves, decision 3): people by day, with shifts,
+ * crew, away time and gaps. Warnings and credentials inform but never gate
+ * (H-20260825-staff-credentials-renewal-clock).
+ */
 
 function tripHref(shopSlug: string, tripId: string) {
   return `/shop/${shopSlug}/trips/${tripId}?view=edit#crew`;
@@ -102,11 +101,6 @@ function ShiftChip({
       >
         {face}
       </summary>
-      {/* The facts the chip could not fit, then the one act. The zone is
-          spelled out here and nowhere else on the grid: seven columns of
-          "EDT" would be the same word said 40 times. Its inset is the
-          chip's own, a transparent 1px edge and then 8px, so the range and
-          the flush Remove start on the chip's words, not 1px short (K-498). */}
       <div className="mt-1 flex flex-col items-start gap-1 border-s border-transparent ps-2">
         <span className="text-base text-muted tabular-nums">
           {formatTimeRangeTz(shift.startsAt, shift.endsAt, locale, timeZone)}
@@ -151,14 +145,11 @@ function CrewChip({
       <span className="font-medium" title={trip.title}>
         {trip.title}
       </span>
-      {/* Conflicting crew times are advisory; the blackout warning below is
-          also informational and does not change the assignment. */}
       {trip.clashes.map((clash) => (
         <WarningLine key={clash.tripId} size="xs" className="mt-0.5">
           {fill(words.crewClash, { departure: clash.title })}
         </WarningLine>
       ))}
-      {/* Away conflicts inform the shop; they do not remove crew assignments. */}
       {trip.awayBlocks.length > 0 ? (
         <WarningLine size="xs" className="mt-0.5">
           {fill(words.awayConflict, { dates: awayDatesText(trip.awayBlocks, locale) })}
@@ -178,9 +169,7 @@ function AwayChip({ block, words }: { block: AvailabilityBlock; words: StaffingW
   );
 }
 
-/** Show why a departure needs crew and the action available to this viewer.
- * Warning tone marks higher-priority gaps; shop targets stay advisory.
- * Every gap includes a text label so color is never the only signal. */
+/** Show why a departure needs crew and the action available to this viewer. */
 function GapChip({
   gap,
   shopSlug,
@@ -225,12 +214,9 @@ function GapChip({
       <span className={ink}>
         {gap.ratingUnverified ? words.ratingUnverified : gapWords[gap.gap]}
       </span>
-      {/* A lapsed rating explains the gap without blocking assignment. */}
       {gap.ratingLapsed && !gap.ratingUnverified ? (
         <span className={ink}>{words.ratingLapsed}</span>
       ) : null}
-      {/* Keep requests with their gap; approval uses the normal assignment
-          path and can still be refused by domain rules. */}
       {gap.requests.map((request) => (
         <span key={request.id} className="flex flex-col gap-1 border-t border-border/60 pt-1">
           <span className="font-medium text-muted">
@@ -240,7 +226,6 @@ function GapChip({
                   request.state === "approved" ? words.requestApproved : words.requestDeclined
                 }`}
           </span>
-          {/* Show the approval outcome warning only to viewers who can decide. */}
           {canDecide && request.askWontClose ? (
             <span className="text-warning-strong">{words.requestWontClose}</span>
           ) : null}
@@ -254,7 +239,6 @@ function GapChip({
           ) : null}
         </span>
       ))}
-      {/* Render only the action this viewer may take. */}
       {act === "none" ? null : (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {act === "assign" ? (
@@ -282,8 +266,6 @@ function GapChip({
           )}
         </span>
       )}
-      {/* A request may remain available even when approval would not clear the
-          underlying advisory warning. */}
       {gap.viewerAskWontClose ? (
         <span className="text-warning-strong">{words.askWontClose}</span>
       ) : null}
@@ -411,8 +393,7 @@ export function StaffingWeek({
 }) {
   // Preserve calendar-day labels; shift instants are formatted in shop time.
   const dayFaces = weekDayFaces(week.days, locale);
-  // Below desktop the week is a calendar strip with one day opened under it. The open day is the
-  // reader's `?day=`, else today, else the first day with anything on it.
+  // Below desktop the week is a calendar strip with one day opened under it.
   const perDay = dayFaces.map((day, index) => {
     const rows = week.people
       .map((person) => ({ person, cell: person.days[index] }))
@@ -458,13 +439,10 @@ export function StaffingWeek({
         {picker}
       </div>
 
-      {/* Table semantics for the weekday and person headers; the rows lay
-          out on the grid. Paper is the rota sheet (`StaffingRotaSheet`). */}
       <table className="mt-4 hidden w-full xl:block">
         <StaffingWeekHeader days={dayFaces} words={words} grid={WEEK_GRID} />
 
         <tbody className="block">
-          {/* Empty gap rows say nothing; only short-handed departures render. */}
           {week.hasGaps ? (
             <tr className={WEEK_GRID.row}>
               <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
@@ -551,7 +529,6 @@ export function StaffingWeek({
         {listDays.map(({ day, rows, departures }) => {
           return (
             <div key={day.date} className="mt-6 first:mt-0">
-              {/* Day headings follow the page heading in the document outline. */}
               <GroupLabel as="h2" tone={day.isToday ? "primary" : "muted"}>
                 {day.label}
                 {day.isToday ? ` · ${words.today}` : ""}
@@ -603,8 +580,6 @@ export function StaffingWeek({
                             {words.ratingLapsed}
                           </p>
                         ) : null}
-                        {/* Keep request decisions and warnings available on
-                            mobile. Use a div because this content contains forms. */}
                         {gap.requests.map((request) => (
                           <div key={request.id} className="mt-1 text-base text-muted">
                             {request.state === "pending"
@@ -614,7 +589,6 @@ export function StaffingWeek({
                                     ? words.requestApproved
                                     : words.requestDeclined
                                 }`}
-                            {/* Keep the warning with the decision controls. */}
                             {canDecide && request.askWontClose ? (
                               <span className="block text-warning-strong">
                                 {words.requestWontClose}
@@ -642,7 +616,6 @@ export function StaffingWeek({
                             </SubmitButton>
                           </form>
                         ) : null}
-                        {/* The advisory remains visible alongside the request. */}
                         {gap.viewerAskWontClose ? (
                           <p className="mt-1 text-base text-warning-strong">{words.askWontClose}</p>
                         ) : null}
@@ -669,7 +642,6 @@ export function StaffingWeek({
             </div>
           );
         })}
-        {/* The open day says so when it holds nothing. */}
         {listDays.length === 0 ? (
           <LedgerRow as="div">
             <p className="text-base text-muted">{weekIsEmpty ? words.empty : words.emptyDay}</p>

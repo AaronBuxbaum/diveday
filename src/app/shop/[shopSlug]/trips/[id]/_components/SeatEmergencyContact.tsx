@@ -6,17 +6,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { GuestFact } from "./GuestFact";
 
-/**
- * The seat's emergency contact: on file or not, with its form under it. Staff
- * record or correct a contact from the same form wherever it is rendered — in
- * the open when the seat has none (that is work), behind the disclosure when
- * it does (that is reference).
- *
- * On a **held seat** (`held`) the contact is the seat's own
- * (`bookings.held_emergency_contact_*`), never the matched record's: the same
- * form writes it onto the booking (`recordBookingEmergencyContact`), and the
- * manifest shows it in place of the withheld one.
- */
+/** The seat's emergency contact: on file or not, with its form under it. */
 export function SeatEmergencyContact({
   bookingId,
   contact,
@@ -36,9 +26,8 @@ export function SeatEmergencyContact({
   saveEmergencyContactAction: (formData: FormData) => void;
 }) {
   const hasEmergencyContact = Boolean(contact.name && contact.phone);
-  // Staff record or correct a contact from the same form wherever it is
-  // rendered — in the open when the seat has none (that is work), behind
-  // the disclosure when it does (that is reference).
+  // Staff record or correct a contact from the same form wherever it is rendered — in the open when
+  // the seat has none (that is work), behind the disclosure when it does (that is reference).
   const contactForm = (
     <form
       action={saveEmergencyContactAction}

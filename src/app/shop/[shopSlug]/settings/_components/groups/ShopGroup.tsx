@@ -24,14 +24,7 @@ import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, SHOP_GROUP } from "./kit";
 import { searchListingRow, seasonRow } from "./shop-rows";
 
-/**
- * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
- * back zone ids and group keys — data with no language in it — and this is
- * where those become headings, the same division every other domain-layer code
- * in this file goes through. Sign-up has its own copy of this map against the
- * *diver* bundle (src/app/onboard/page.tsx): the two pages speak to different
- * audiences, and the structure they share lives in `TimezoneOptions`.
- */
+/** The words for the timezone picker's structure. */
 const TIMEZONE_GROUP_KEYS: Record<CuratedTimezoneGroupKey | "allZones", StaffMessageKey> = {
   americas: "settings.main.timezone.groups.americas",
   caribbean: "settings.main.timezone.groups.caribbean",
@@ -41,10 +34,8 @@ const TIMEZONE_GROUP_KEYS: Record<CuratedTimezoneGroupKey | "allZones", StaffMes
 };
 
 /**
- * A curated zone's label — how a shop owner names the place rather than how
- * IANA does ("Cancún / Cozumel", not "America/Cancun"). Only the pinned
- * shortcuts get one; every other zone reads as its own id, which needs no
- * translation and cannot drift from what gets stored.
+ * A curated zone's label — how a shop owner names the place rather than how IANA does ("Cancún /
+ * Cozumel", not "America/Cancun").
  */
 const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, StaffMessageKey> = {
   "America/New_York": "settings.main.timezone.zones.eastern",
@@ -74,10 +65,9 @@ const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, StaffMessageKey> = {
 };
 
 /**
- * The Shop group: the timezone every date is read through, the units a shop
- * reads its own numbers in, and where it is, then the season, the diving
- * options and the search listing (once "Rarely changed"), and the
- * doors to the shop's registers. The contact row is Messages'.
+ * The Shop group: the timezone every date is read through, the units a shop reads its own numbers
+ * in, and where it is, then the season, the diving options and the search listing (once "Rarely
+ * changed"), and the doors to the shop's registers.
  */
 export function ShopGroup({
   view,
@@ -100,8 +90,7 @@ export function ShopGroup({
   const zoneId = shop.timezone || DEFAULT_TIMEZONE;
   const timezoneValue =
     zoneId in CURATED_TIMEZONE_KEYS ? t(CURATED_TIMEZONE_KEYS[zoneId as CuratedTimeZone]) : zoneId;
-  // A row that states several facts does it through `FactLine`, so a line
-  // wraps only between facts (K-235).
+  // A row that states several facts does it through `FactLine`, so a line wraps only between facts.
   const addressValue =
     [shop.addressStreet, shop.addressLocality].filter(Boolean).join(", ") || notSet;
   const unitsValue = (
@@ -120,16 +109,6 @@ export function ShopGroup({
   return (
     <SettingsGroup group={SHOP_GROUP} label={t(SHOP_GROUP.labelKey)}>
       <InsetGroup>
-        {/* First editable row, because it is the setting every other date
-          and time on every surface is read through — the board's day
-          headers, "sailing today", a departure's 08:30. Sign-up asked once
-          and nothing could change it afterwards, so a shop that clicked
-          past the picker read its own schedule in US Eastern forever.
-
-          Every "Save" submit on this page renders `secondary`, not the
-          default primary — this is a settings hub (docs/design/forms-and-
-          controls.md, "Settings hubs are the one place..."), so only the
-          Stripe "Connect"/"Reconnect" CTA below keeps primary weight. */}
         <SettingsRow
           heading={t("settings.main.timezone.heading")}
           value={timezoneValue}
@@ -140,9 +119,6 @@ export function ShopGroup({
           <SectionNotice banner={banner} section="timezone" active={activeSection} />
           <FieldGrid as="form" action={saveTimezoneAction} columns={1} className="mt-4">
             <Field label={t("settings.main.timezone.label")}>
-              {/* No device detection here, unlike sign-up: a stored zone is
-                an answer somebody already gave, and the whole point of this
-                row is to change it deliberately. */}
               <select
                 name="timezone"
                 required
@@ -189,15 +165,8 @@ export function ShopGroup({
           value={unitsValue}
           sectionId="units"
           activeSection={activeSection}
-          // The setup checklist's currency-and-depth step links to
-          // `settings#units`, and for as long as this row carried neither
-          // of these that link did **nothing**: the page loaded at the top
-          // with the row still shut, leaving a brand-new shop to hunt for
-          // the one setting it had just been sent to answer. The row is a
-          // `<details>`, so a fragment only reveals it when the target is
-          // *inside* it (`anchorId`) or `AutoOpenDetails` opens it on a
-          // client navigation (`openOnHash`) — which is why the three rows
-          // that already had deep links have both.
+          // The setup checklist's currency-and-depth step links to `settings#units`: this row is
+          // the section that link lands on.
         >
           <SectionNotice banner={banner} section="units" active={activeSection} />
           {/* What Stripe reports for the connected account is advisory, so a
@@ -216,10 +185,6 @@ export function ShopGroup({
             </div>
           ) : null}
           <FieldGrid as="form" action={saveUnitsAction} columns={2} className="mt-4">
-            {/* The explanations render as plain helper text, not InfoHint
-              buttons — inside an open disclosure the reader has already
-              asked for detail, and three ⓘ controls hiding three facts
-              fail remove-until-it-breaks. */}
             <Field label={t("settings.main.units.depthLabel")}>
               <select name="depthUnit" defaultValue={shop.depthUnit} className={controlClass}>
                 <option value="meters">{t("settings.main.units.meters")}</option>
@@ -368,20 +333,11 @@ export function ShopGroup({
 
         {searchListingRow(view)}
 
-        {/* **Not gated on boat diving.** A shore operation's crew needs a chamber number exactly as much as a
-            boat's does. Its own row rather than a line inside another
-            because it is the one thing on this page a crew reads when
-            something has gone wrong. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/emergency-reference`}
           heading={t("settings.main.emergency.heading")}
         />
 
-        {/* **The registers are doors, not settings** (glossary "Register and setting"): each is a table of the shop's things that a
-            departure points at, at its own address beside gear, with a
-            permission of its own. Settings links to them and holds none. A
-            shore-and-pool shop has no hulls to name, so the fleet's door is
-            gone rather than empty. */}
         {shop.hasBoatDiving ? (
           <SettingsDoorRow
             href={`/shop/${shopSlug}/boats`}

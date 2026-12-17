@@ -8,42 +8,24 @@ import { seatSailed } from "@/features/bookings/seat-sailed";
 import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 
-/**
- * How long after the boat is home the Trip page keeps saying what each diver
- * could do next. The diver dripping on the dock is the sale; a list a week old
- * is a mailing list, which is somebody else's job.
- */
+/** The diver on the dock is the sale; a list a week old is a mailing list. */
 export const REBOOK_WINDOW_MS = 24 * HOUR_MS;
 
-/** How far ahead an open day is worth naming at the dock: the rest of their stay, roughly. */
 const REBOOK_HORIZON_MS = 7 * DAY_MS;
 
-/** Candidates asked together in one diver's walk, as the no-show salvage does. */
 const REBOOK_STEP = 4;
 
-/** What the sailed list says beside one diver, as codes. */
 export type SailedRebooking =
-  /** They already hold a later seat: "Booked Sat 11:30 AM". */
   | { kind: "booked"; tripId: string; startsAt: Date }
-  /** Nothing else booked, and a day they could take: "Thu 7:00 AM has 3 seats". */
   | { kind: "open"; tripId: string; title: string; startsAt: Date; seatsLeft: number };
 
-/**
- * The finished departure's roll call, as its record already reads it: each
- * seat's standing dock result (`listDepartureRollCallByTrip`) and standing
- * after-dive result (`listAfterDiveRollCallByTrip`), keyed by booking id.
- */
+/** Each seat's standing dock and after-dive results, keyed by booking id. */
 export type SailedRollCall = {
   dock: ReadonlyMap<string, "boarded" | "not_boarded">;
   afterDive: ReadonlyMap<string, "boarded" | "missing_after_dive">;
 };
 
-/**
- * Whether a seat gets a rebooking line: the diver sailed (`seatSailed`) and,
- * when the crew counted after a dive, was counted back aboard. A standing
- * miss is a diver nobody has accounted for yet, and the one row that means
- * that never wears a sales line.
- */
+/** Sailed (`seatSailed`) and, when counted after a dive, counted back aboard. A standing miss never wears a sales line. */
 function cameBackAboard(bookingId: string, rollCall: SailedRollCall): boolean {
   const afterDive = rollCall.afterDive.get(bookingId);
   const sailed = seatSailed({
@@ -54,28 +36,11 @@ function cameBackAboard(bookingId: string, rollCall: SailedRollCall): boolean {
   return sailed && (afterDive === undefined || afterDive === "boarded");
 }
 
-/** One seat's line, with the diver it names (the offer is sent to them). */
 export type SailedRebookingRow = { personId: string; personName: string; next: SailedRebooking };
 
 /**
- * **When the boat is home, the sailed list becomes the rebooking list**.
- *
- * For each seat still standing on the departure (not cancelled, not a no-show,
- * whose own salvage panel already speaks) whose diver sailed and came back
- * aboard (`cameBackAboard`), keyed by booking id:
- *
- * - their soonest later seat at this shop, when they hold one, so the desk
- *   stays quiet about a diver already coming back;
- * - otherwise one day they could book from a link right now, the same promise
- *   the no-show salvage makes (`departureOpenToDiver`): a similar departure
- *   first (`similarDepartures`, same course, then same site), then the soonest
- *   public day with room in the next week;
- * - otherwise nothing, and the row says nothing.
- *
- * Only for `REBOOK_WINDOW_MS` after the boat is home: the earlier of the
- * scheduled end and the crew's standing Home tap, so a boat that tied up early
- * sells while the divers are still on the dock. An empty map before that, after
- * the window, and for a departure that is gone.
+ * When the boat is home, the sailed list becomes the rebooking list. Per standing seat whose diver came back aboard: their soonest later seat here, else one bookable day (`departureOpenToDiver`, similar departures first), else nothing.
+ * Only for `REBOOK_WINDOW_MS` from the earlier of the scheduled end and the crew's Home tap.
  */
 export async function sailedRebooking(
   db: AppDb,
@@ -84,7 +49,6 @@ export async function sailedRebooking(
     tripId: string;
     now: Date;
     rollCall: SailedRollCall;
-    /** When the crew said Home, while that word stands (`boatStageOf`); null otherwise. */
     homeAt: Date | null;
   },
 ): Promise<Map<string, SailedRebookingRow>> {
@@ -145,8 +109,7 @@ export async function sailedRebooking(
   ]);
   const laterByPerson = new Map(later.map((row) => [row.personId, row]));
 
-  // The board's own one-hour buffer reaches back past `now`; a day already
-  // under way is not one to offer.
+  // A day already under way is not one to offer.
   const horizon = now.getTime() + REBOOK_HORIZON_MS;
   const ahead = board.trips.filter(
     (candidate) =>

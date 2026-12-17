@@ -10,10 +10,9 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 
 /**
- * The e2e fleet reaches this component only through `seed-evening`, which
- * moves a day's departures behind the frozen `DIVEDAY_CLOCK` (one
- * process-wide instant at 09:30 shop-local, so nothing seeded is `ended`
- * otherwise). These are the assertions that would need a browser to hold
+ * The e2e fleet reaches this component only through `seed-evening`, which moves a day's departures
+ * behind the frozen `DIVEDAY_CLOCK` (one process-wide instant at 09:30 shop-local, so nothing
+ * seeded is `ended` otherwise). These are the assertions that would need a browser to hold
  * otherwise.
  */
 describe("the settled station's post-trip recap note", () => {
@@ -107,11 +106,8 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("says the recap is waiting to send exactly once, open or closed", () => {
-    // The station always passes `recapStatusSummary` — the same
-    // status text the summary row and the send line would
-    // otherwise both say. Closed, only the summary row's line is visible;
-    // open, the send line at the foot (with the live countdown and Send/Pause) is the
-    // one place saying it — the plain paragraph in between is gone.
+    // The station always passes `recapStatusSummary` — the same status text the summary row and the
+    // send line would otherwise both say.
     render(
       <RecapNoteEditor
         context={{
@@ -265,19 +261,7 @@ describe("the recap row at rest", () => {
     );
   }
 
-  /**
-   * **The sentence keeps the words that are its meaning** (pixel-craft class 8,
-   * K-150). One truncated line was sized for a staff-written note, and the
-   * same span carries the status sentence, whose last words are when it goes:
-   * at 390 it ran 360px in a 316px box and lost "3 hours." to the ellipsis.
-   *
-   * Two lines until `md`, not `sm`. From `sm` the note sits beside the
-   * kind's 104px column (K-260), about W − 242px wide in the card, and the
-   * es-ES sentence ("…se enviará automáticamente en aproximadamente 45
-   * minutos.") runs about 450px: one line holds it only from about 700px, so a
-   * phone on its side lost the time again. From `md` (526px and up) one line
-   * is wide enough.
-   */
+  /** **The sentence keeps the words that are its meaning**. */
   it("gives the status sentence two lines until one holds it, rather than lose its time", () => {
     renderClosed();
     const note = screen.getByText(WAITING);
@@ -287,15 +271,7 @@ describe("the recap row at rest", () => {
     expect(note).not.toHaveClass("max-sm:line-clamp-2");
   });
 
-  /**
-   * **One row anatomy under the settled station's rule** (pixel-craft class 3,
-   * K-260). The unsold-seats row above is a `LedgerRow` with a kind: its word in
-   * the kind's column, its sentence a `gap-3` after it. The recap led with its
-   * caret and set its note `gap-2` after the word, so "Recap" started 20px right
-   * of "Unsold seats" and its note 35px left of that row's sentence. The word
-   * takes the kind's column, the note the row's gap, and the caret goes to the
-   * row's end, where a door's glyph is.
-   */
+  /** **One row anatomy under the settled station's rule**. */
   it("lays its word and note on the ledger's kind column and sentence edge", () => {
     const { container } = renderClosed();
     const summary = container.querySelector("summary");
@@ -312,21 +288,7 @@ describe("the recap row at rest", () => {
     expect(note.className).not.toMatch(/(?:^|\s)ps-/);
   });
 
-  /**
-   * **The card's last line sits as far from its foot as its first from its
-   * top** (pixel-craft class 5, K-453). From `sm` the summary is one 20px line
-   * in a 44px target, the card's last thing, so 12px of invisible target sat
-   * between the Recap line and the card's 24px padding: 38px of card under
-   * the last ink against 28px over the first. Closed, the target keeps its
-   * 44px and overhangs the padding by the excess (`sm:-mb-3`); open, the form
-   * follows it and the margin goes. Below `sm` the stacked word and note fill
-   * the target already.
-   *
-   * The excess is padding (`sm:py-3`), not the room left round a centred
-   * line: between `sm` and `md` the note may take two lines (K-150), and a
-   * 40px note centred in 44 would have hung 10px of text into the card's
-   * padding. Padded, the note's last line always ends where the margin does.
-   */
+  /** **The card's last line sits as far from its foot as its first from its top**. */
   it("lets its target overhang the card's foot at rest, and only at rest", () => {
     const { container } = renderClosed();
     const summary = container.querySelector("summary");

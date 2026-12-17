@@ -32,20 +32,10 @@ import { boatCertificateError, boatRowId } from "./certificate-error";
 import { boatNoticeMessages, boatValidationError } from "./notices";
 
 /**
- * **The shop's hulls, on a page of their own** — the second half of the
- * settings directory's rule (ADR 20260827-clearwater-surface-language,
- * decision 6): a row states an answer and opens the form that changes it, and
- * a row whose "form" is a list of boats with a Save and a Delete on each one
- * is not a row, it is a page wearing a disclosure. The hub lists it as a door
- * now; this is what the door opens.
- *
- * The register states each hull's name, seats and paper warnings before its
- * editor opens. The same actions and history-aware delete remain in that editor.
- *
- * A shore-and-pool shop has no hulls to name, so this route does not exist for
- * them: `hasBoatDiving` is the same condition that used to decide whether the
- * hub drew the row, and turning boat diving back on brings the fleet back
- * exactly as it was (nothing is deleted when the option goes off).
+ * **The shop's hulls, on a page of their own** — the second half of the settings directory's rule
+ * (ADR 20260827-clearwater-surface-language, decision 6): a row states an answer and opens the form
+ * that changes it, and a row whose "form" is a list of boats with a Save and a Delete on each one
+ * is not a row, it is a page wearing a disclosure.
  */
 export async function BoatsSettingsPageBody({
   surface: { db, session, shop },
@@ -68,9 +58,8 @@ export async function BoatsSettingsPageBody({
 
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // **How much history each hull carries**, so the confirm can say so before a
-  // shop taps Delete: one grouped read beside the fleet, where it used to be
-  // one count per hull after it.
+  // **How much history each hull carries**, so the confirm can say so before a shop taps Delete:
+  // one grouped read beside the fleet, where it used to be one count per hull after it.
   const { boats: shopBoats, departures: boatDepartures } = await getBoatsPage(
     db,
     session.user.shopId,
@@ -161,8 +150,6 @@ export async function BoatsSettingsPageBody({
                       className={`${controlClass} tabular-nums`}
                     />
                   </Field>
-                  {/* Descriptions are sentences up to 200 characters; the textarea avoids the
-                      mid-word clipping noted in K-446, grows with its text, and shows two lines. */}
                   <Field
                     hint={t("boats.optionalHint")}
                     label={t("boats.descriptionLabel")}
@@ -205,9 +192,6 @@ export async function BoatsSettingsPageBody({
                   error={error?.text}
                 />
                 {error ? <ErrorToast message={error.text} /> : null}
-                {/* Keep Save and Delete in the update form's action row. Delete's `formAction`
-                    submits the hidden boat ID; Save comes first so Enter submits the update.
-                    Wrapping gives an armed confirmation message its own line. */}
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 w-full sm:w-auto justify-end">
                   <SubmitButton
                     pendingLabel={t("words.busy.saving")}
@@ -263,8 +247,6 @@ export async function BoatsSettingsPageBody({
           );
         })}
 
-        {/* Give each empty-form field a visible caption; placeholders alone do not identify the
-            fields, especially when narrow boxes truncate their text (K-145). */}
         <DisclosureRow
           id={boatRowId("new")}
           heading={t("boats.createTitle")}

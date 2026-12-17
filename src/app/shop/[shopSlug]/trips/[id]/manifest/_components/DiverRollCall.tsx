@@ -57,8 +57,6 @@ export function DiverRollCall({
       tabIndex={-1}
       className={`outline-none ${rollCallScrollMargin(isDeparture)}`}
     >
-      {/* The checklist above folds when the checkpoint changes; this keeps the
-          list where the crew's thumb was instead of letting it jump. */}
       {context.paper ? null : <HoldPlace holdKey={checkpoint} />}
       {/* **"Skip to roll call" lands here, below the pinned count card**
           (pixel-craft class 9). With no scroll margin the section landed on
@@ -85,7 +83,6 @@ export function DiverRollCall({
       {showsDecompressionReminder ? (
         <DecompressionReminder text={t("manifest.decompressionReminder")} />
       ) : null}
-      {/* On a sheet each row restates its own advisory in full (`DiverRowPrint`). */}
       {context.paper ? null : (
         <SharedDepthAdvisories sharedAdvisories={sharedAdvisories} locale={locale} t={t} />
       )}

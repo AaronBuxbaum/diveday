@@ -96,8 +96,7 @@ function ShopQuestionControl({
   const name = shopAnswerField(question.id);
   const anchor = shopQuestionAnchor(question.id);
   const hint = question.required ? undefined : t("common.optional");
-  // Read by `WaiverPacing`, which settles the Questions step once nothing
-  // required is blank.
+  // Read by `WaiverPacing`, which settles the Questions step once nothing required is blank.
   const requiredMark = question.required ? { "data-shop-question-required": "" } : {};
 
   if (question.kind === "yes_no" || question.kind === "choice") {

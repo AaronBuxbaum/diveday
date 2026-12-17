@@ -18,16 +18,11 @@ export const metadata: Metadata = {
 };
 
 /**
- * Deliberately does not confirm on the bare GET: a corporate link-prescanner
- * pre-fetching this URL would otherwise burn the one-time token before the
- * person ever clicks it. The button's own submit is what consumes it
- * (20260725-account-lifecycle-emails).
+ * Deliberately does not confirm on the bare GET: a corporate link-prescanner pre-fetching this URL
+ * would otherwise burn the one-time token before the person ever clicks it. The button's own submit
+ * is what consumes it (20260725-account-lifecycle-emails).
  */
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export default async function VerifyAccountPage({
@@ -43,10 +38,8 @@ export default async function VerifyAccountPage({
   const db = await getDb();
   const t = diverTranslator(await requestLocale());
 
-  // Never trust the query param alone — it's caller-controlled, so a garbage
-  // token with a forged `?confirmed=1` must still read as failed rather than
-  // as a false success (security review finding). Only a token this exact
-  // request actually consumed earns the success notice.
+  // Never trust the query param alone — it's caller-controlled, so a garbage token with a forged
+  // `?confirmed=1` must still read as failed rather than as a false success.
   if (confirmed === "1") {
     const consumed = await wasAccountTokenConsumed(db, { token, purpose: "email_verification" });
     if (consumed) {
@@ -64,11 +57,9 @@ export default async function VerifyAccountPage({
   }
 
   const check = await checkAccountToken(db, { token, purpose: "email_verification" });
-  // **Terse on purpose, and decided rather than inherited**.
-  //
-  // Same as /reset-password: an account token belongs to a person, not a shop,
-  // so there is nobody to name — and a fresh verification email is one tap from
-  // signing in.
+  // **Terse on purpose, and decided rather than inherited**. Same as /reset-password: an account
+  // token belongs to a person, not a shop, so there is nobody to name — and a fresh verification
+  // email is one tap from signing in.
   if (!check) {
     // No shop to attribute an account token to, but always a way back to sign in, the same
     // recovery `/invite` and `/reset-password` offer their own dead links.

@@ -27,10 +27,9 @@ function shownWhere(line: number, lines: HeroLines): string {
 }
 
 /**
- * One box per line, each the line's own height (`h-lh` inside the type it
- * stands for) and stacked with no gap, as `SkeletonLineBars` draws them; that
- * one knows a phone and `sm` only, and this hero wraps differently again at
- * `lg` and `xl`.
+ * One box per line, each the line's own height (`h-lh` inside the type it stands for) and stacked
+ * with no gap, as `SkeletonLineBars` draws them; that one knows a phone and `sm` only, and this
+ * hero wraps differently again at `lg` and `xl`.
  */
 function LineBars({ lines, type, width }: { lines: HeroLines; type: string; width: string }) {
   const most = Math.max(lines.base, lines.sm, lines.lg, lines.xl);
@@ -46,23 +45,10 @@ function LineBars({ lines, type, width }: { lines: HeroLines; type: string; widt
 }
 
 /**
- * **A feature page's hero, as bars**: what paints while the localized body
- * streams (the page's own `<Suspense>`) and while `params` resolves (the
- * segment's `loading.tsx`). Nothing in it can be tapped, on purpose: a
- * fallback with links throws a visitor's tap away when the real body swaps in
+ * **A feature page's hero, as bars**: what paints while the localized body streams (the page's own
+ * `<Suspense>`) and while `params` resolves (the segment's `loading.tsx`). Nothing in it can be
+ * tapped, on purpose: a fallback with links throws a visitor's tap away when the real body swaps in
  * (FU-20260812-marketing-suspense-swap-discards-interaction).
- *
- * Shaped like the hero above the fold, at the hero's own grid and margins,
- * and sized from the twelve pages as they render (with the feature hero and demo note):
- * with the feature hero and demo note):
- * the title is five lines on a phone and three from `sm`, five again from
- * `lg` where the claim takes half the width, and four from `xl`; the lede
- * five, three, four and three; the demo note three lines on a phone and two
- * from `sm`. The screen is
- * the middle of the twelve drawings' heights at each width, and its three
- * notes wrap as most of the pages' do. Every page wears the same skeleton, so
- * a page that wraps a line further than these bars moves the page below it by
- * that line when the words land, and no further.
  */
 export function FeaturePageSkeleton() {
   return (

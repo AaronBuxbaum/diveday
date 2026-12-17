@@ -23,11 +23,10 @@ import {
 import { type ManifestNote, StaffNotes } from "./StaffNotes";
 
 /**
- * **The person sheet's panel** — everything the rail does not need this
- * second, one tap away (decision 2): the blockers and their one fix at the
- * dock, a depth advisory the shared strip does not already name, the contact
- * facts, the quiet pills, the staff notes and the note form, and the two
- * deliberate roll-call steps that may never sit on the row (decision 3).
+ * **The person sheet's panel** — everything the rail does not need this second, one tap away
+ * (decision 2): the blockers and their one fix at the dock, a depth advisory the shared strip does
+ * not already name, the contact facts, the quiet pills, the staff notes and the note form, and the
+ * two deliberate roll-call steps that may never sit on the row (decision 3).
  */
 export function DiverRowPanel({
   context,
@@ -62,9 +61,8 @@ export function DiverRowPanel({
   } = context;
   const { rc, rowState, blockedAtDock, capsuleKind, medicalHoldInPanel } = state;
   const depthAdvisory = depthAdvisoryIn(diver.advisories);
-  // No box round the whole panel any more:
-  // the emergency contact alone sits in the card, and the one roll-call step
-  // stands at the sheet's foot, outside it.
+  // No box round the whole panel any more: the emergency contact alone sits in the card, and the
+  // one roll-call step stands at the sheet's foot, outside it.
   return (
     <div>
       {/* Blockers, and their one fix, at the dock only. After a
@@ -251,7 +249,6 @@ export function DiverRowPanel({
         — retracting a mark may never be harder than making
         one, and asserting aboard over a missing mark is not a
         thumb-under-a-list act). */}
-      {/* No roll-call control at all on a closed cancelled departure. */}
       {rowState.notBackAboard && !rollCallClosed ? (
         <RollCallBackAboardControl
           kind="diver"
@@ -275,9 +272,6 @@ export function DiverRowPanel({
         checkpoint={checkpoint}
         t={t}
       />
-      {/* The deliberate second step. It is here, and nowhere
-        else on this page, because reaching it has to cost a
-        tap on the person's own name first (decision 3). */}
       {rollCallClosed ? null : (
         <RollCallExceptionControl
           kind="diver"

@@ -45,11 +45,8 @@ const SUMMARY_CLASS =
   "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 py-2 text-sm font-medium text-primary focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden";
 
 /**
- * Every active session, one row per device:
- * "Chrome · Linux", how many sessions and when one was last seen, and each
- * session's own Revoke inside the row's "Show sessions". The five most
- * recently seen devices show; "Show all" opens the rest. A Server Component,
- * so `labels` can carry the line formatters.
+ * Every active session, one row per device: "Chrome · Linux", how many sessions and when one was
+ * last seen, and each session's own Revoke inside the row's "Show sessions".
  */
 export function AccountSessionsList({
   rows,

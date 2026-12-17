@@ -15,12 +15,8 @@ function listOf(locale: string, items: readonly string[]): string {
 }
 
 /**
- * **The trip's facts, while it fills** (ADR 20261117-trip-page-clock, Filling):
- * crew, plan, price and who can book, one quiet line under the sentence. Each
- * value is the door to its own section of Edit trip; nothing is edited here.
- * What is not set yet is one link naming all of it ("Add crew, plan, and
- * price"), to the first of those sections, not a "Not set" apiece.
- * Facts only; what is missing for the day is the fix list's, from Getting ready.
+ * **The trip's facts, while it fills** (ADR 20261117-trip-page-clock, Filling): crew, plan, price
+ * and who can book, one quiet line under the sentence.
  */
 export function TripFactsLine({
   crew,
@@ -71,7 +67,6 @@ export function TripFactsLine({
         ))}
       {unset[0] ? (
         <div>
-          {/* A term-less group: the link's words are the term. */}
           <dd>
             <Link
               href={editHref(unset[0].section)}
@@ -93,9 +88,8 @@ export function TripFactsLine({
 }
 
 /**
- * **Gear to pack** (Getting ready): the Gear page's own list read as four
- * lines, with the Pull list one tap away. Buddy teams sit here when the shop
- * runs them.
+ * **Gear to pack** (Getting ready): the Gear page's own list read as four lines, with the Pull list
+ * one tap away.
  */
 export function GearToPackCard({
   gear,
@@ -193,9 +187,8 @@ export function GearToPackCard({
 }
 
 /**
- * **Tomorrow's water** (Getting ready): the model's read and the tide, the same
- * `ConditionsOutlook` Edit trip shows, and the door to call the trip off for
- * weather. Informs; gates nothing. Says so plainly when no provider answered.
+ * **Tomorrow's water** (Getting ready): the model's read and the tide, the same `ConditionsOutlook`
+ * Edit trip shows, and the door to call the trip off for weather.
  */
 export async function TomorrowsWaterCard({
   automatedForecast,
@@ -248,9 +241,8 @@ export async function TomorrowsWaterCard({
 }
 
 /**
- * **Check-in's quiet line** (drawing `22-clock-checkin`): gear, crew, the
- * water, and what comes next, one fact row each in a card at the foot,
- * nothing to do.
+ * **Check-in's quiet line** (drawing `22-clock-checkin`): gear, crew, the water, and what comes
+ * next, one fact row each in a card at the foot, nothing to do.
  */
 export function CheckInQuietLine({
   rentalSets,

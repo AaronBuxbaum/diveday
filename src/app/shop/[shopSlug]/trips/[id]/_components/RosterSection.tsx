@@ -72,11 +72,9 @@ function RosterSeatGroup({
 }
 
 /**
- * **The guests ledger** — every seat on the departure filed under its group
- * ("Still to clear", "Ready", and once arrivals open "Checked in" and "Not
- * here"), then whatever the page slots in beneath them. Which group a seat
- * files under is `groupRoster` (`roster-model.ts`); each seat is a `RosterRow`.
- * One grouped ledger whose bands own the state words (ADR
+ * **The guests ledger** — every seat on the departure filed under its group ("Still to clear",
+ * "Ready", and once arrivals open "Checked in" and "Not here"), then whatever the page slots in
+ * beneath them. One grouped ledger whose bands own the state words (ADR
  * 20260827-the-departure-is-two-working-surfaces, slice 5d).
  */
 export function RosterSection({
@@ -139,9 +137,8 @@ export function RosterSection({
   // Before the boat is home: the fix list, at Check-in with the desk's taps.
   const fixRows = record ? null : guestFixRows(context, { phase, tripFixes, after: afterReady });
   const hasTripFixes = (tripFixes?.length ?? 0) > 0;
-  // This departure's cards the browser extension can check, in roster order:
-  // the whole of what its "Check all" may touch (H-20261008-cert-check-extension). Held seats are never
-  // in the map (`getTripGuests`).
+  // This departure's cards the browser extension can check, in roster order: the whole of what its
+  // "Check all" may touch (H-20261008-cert-check-extension).
   const agencyCards = actions.agencyCheckAction
     ? roster.flatMap(({ person }) => rows.agencyCheckCardsByPerson?.get(person.id) ?? [])
     : [];
@@ -171,9 +168,8 @@ export function RosterSection({
           </div>
         ) : null}
         {actions.agencyCheckAction ? (
-          // `empty:hidden`: the button draws nothing without the agency
-          // extension, and its wrapper must not keep the gap (it pushed the
-          // Booked card below the trip's facts beside it).
+          // `empty:hidden`: the button draws nothing without the agency extension, and its wrapper
+          // must not keep the gap (it pushed the Booked card below the trip's facts beside it).
           <div className="mb-10 empty:hidden">
             <AgencyCheckAll cards={agencyCards} copy={agencyCheckAllCopy(t, agencyCards.length)} />
           </div>
@@ -311,10 +307,9 @@ function crewNotCountedLines(
 }
 
 /**
- * **Paper passes, the day before**: each seat readiness clears,
- * not released and not held for an identity check, carries the door to its
- * pass, so the desk can print one for a diver without a phone ahead of the
- * morning. Never a pass for a seat readiness refuses, as at the counter.
+ * **Paper passes, the day before**: each seat readiness clears, not released and not held for an
+ * identity check, carries the door to its pass, so the desk can print one for a diver without a
+ * phone ahead of the morning.
  */
 type PassDoors = Map<string, ReactNode>;
 

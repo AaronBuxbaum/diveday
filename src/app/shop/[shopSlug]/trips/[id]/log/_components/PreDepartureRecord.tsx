@@ -6,9 +6,8 @@ import type {
 } from "@/lib/safety/incident-export-document";
 
 /**
- * **The log's pre-departure check**: each line of the shop's checklist with
- * who checked it when, and under it the snags open when the boat sailed.
- * Absence is stated, never blank: a shop with no checklist says so.
+ * **The log's pre-departure check**: each line of the shop's checklist with who checked it when,
+ * and under it the snags open when the boat sailed.
  */
 export function PreDepartureRecord({
   checks,
@@ -26,8 +25,7 @@ export function PreDepartureRecord({
       {checks.length === 0 ? (
         <p className="mt-1 max-w-prose text-sm text-muted">{t("incidentExport.checklistEmpty")}</p>
       ) : (
-        // No scroll floor: two columns share a phone's width and wrap. The
-        // roll-call tables keep theirs, which grow a column per dive.
+        // No scroll floor: two columns share a phone's width and wrap.
         <Table shellClassName="mt-3">
           <THead>
             <Th>{t("incidentExport.checklistColItem")}</Th>
@@ -56,11 +54,8 @@ export function PreDepartureRecord({
 }
 
 /**
- * **What the crew knew when the boat left** (dive-domain review of fifth-loop
- * item 1): the boat's snags open at the scheduled start, under the
- * pre-departure check they were written against. Nothing for a boat that
- * sailed with none; the content hash leaves an empty list out for the same
- * reason.
+ * **What the crew knew when the boat left**: the boat's snags open at the scheduled start, under
+ * the pre-departure check they were written against.
  */
 export function SailedWithSnags({
   snags,

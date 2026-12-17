@@ -2,11 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
-/**
- * `?show=` names a departure on a shop's own website. A truncated or
- * hand-typed id names no trip, so the frame is a 404 and the database is
- * never asked: a `uuid` column raises on a malformed literal, which is a 500.
- */
+/** `?show=` names a departure on a shop's own website. */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({

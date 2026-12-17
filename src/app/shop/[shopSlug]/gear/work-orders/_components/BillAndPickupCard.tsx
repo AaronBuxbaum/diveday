@@ -94,18 +94,9 @@ function readyLine(
 }
 
 /**
- * **What the customer has heard, and what they owe** (ADR
- * 20261008-work-order-follow-up): the ready message and the bill, on a
- * customer's ticket only — a ticket on the shop's own unit has nobody to tell
- * and nobody to bill, so the card is not drawn.
- *
- * Reads its own facts rather than widening the ticket's detail read, so the
- * ticket page only mounts it.
- *
- * The bill is the Stripe order path, never a second one: Send the bill raises
- * one order from the parts and labor, an owner or manager only, and the card
- * then shows that order's own status. With no Stripe account connected there
- * is no button, only the total and where it is paid.
+ * **What the customer has heard, and what they owe** (ADR 20261008-work-order-follow-up): the ready
+ * message and the bill, on a customer's ticket only — a ticket on the shop's own unit has nobody to
+ * tell and nobody to bill, so the card is not drawn.
  */
 export async function BillAndPickupCard({
   db,
@@ -219,11 +210,6 @@ export async function BillAndPickupCard({
                   </Link>
                 </p>
               ) : null}
-              {/* **Paid at pickup**: cash or the
-                shop's card machine, recorded as the ticket's bill so it reads
-                Paid here and reaches Reports' Gear bench line. Any staff, with
-                or without Stripe; the line that stood here said "Collected at
-                the counter." on an unpaid ticket, which read as paid. */}
               {!mayBillAgain || lineCount === 0 ? null : workOrder.status === "picked_up" ? (
                 <details className="group mt-3" open={outcome?.form === "bill" || undefined}>
                   <summary

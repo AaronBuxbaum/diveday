@@ -2,9 +2,8 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { telHref } from "@/lib/messages/contact-links";
 
 /**
- * The signing page's closing line: where to ask for help, linked to the shop's
- * email when it has one and its phone otherwise, plain words when it has
- * neither.
+ * The signing page's closing line: where to ask for help, linked to the shop's email when it has
+ * one and its phone otherwise, plain words when it has neither.
  */
 export function WaiverHelpLine({
   shop,

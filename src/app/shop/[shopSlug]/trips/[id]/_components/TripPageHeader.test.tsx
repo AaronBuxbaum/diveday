@@ -30,17 +30,8 @@ function renderHeader(actions?: ReactNode, stackActionsOnPhone = false) {
   );
 }
 
-/**
- * The header the manifest, prep, guests and the printed packet share. Pinned
- * as structure, since jsdom has no layout; the pixel probe re-measures it.
- */
+/** The header the manifest, prep, guests and the printed packet share. */
 describe("TripPageHeader", () => {
-  /**
-   * K-196 and K-357: the manifest's 48px ••• sat in a grid cell beside the
-   * 16px eyebrow on a phone. Phone polish 2026-11-20: sharing the title's row
-   * on a phone, "Roll call" and "More" squeezed the title into three lines.
-   * Below `sm` the actions follow the facts; from it they end the title's row.
-   */
   it("ends the title's row with one small door at every width", () => {
     renderHeader(<button type="button">More</button>);
 
@@ -151,13 +142,7 @@ const lineType = (element: Element | null) =>
 const spacing = (element: Element | null | undefined) =>
   (element?.className ?? "").split(" ").filter((token) => /^(?:sm:)?mt-/.test(token));
 
-/**
- * **`TripPageHeader` drawn as bars** (K-188). `/prep` stood in for it with
- * `<ShopPageHeader pending>`, which is the other header: no eyebrow where this one
- * always has its way back, a 44px title line where this one's is 26px on a
- * phone and 38px from `sm`, and a description bar this one never draws. The
- * packing list moved 12px when it landed at 1280.
- */
+/** **`TripPageHeader` drawn as bars**. */
 describe("TripPageHeaderSkeleton", () => {
   it("opens with a bar in the eyebrow's 16px line", () => {
     const loaded = loadedHeader();

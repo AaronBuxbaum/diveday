@@ -19,9 +19,8 @@ export type AgencyListedOfferCopy = Pick<
 >;
 
 /**
- * What a panel posts: `addAgencyListedCardsAction`, given the card the check
- * matched, the page's text the check judged, and the ticks. The server judges
- * the page again and files only kinds its own offer holds.
+ * What a panel posts: `addAgencyListedCardsAction`, given the card the check matched, the page's
+ * text the check judged, and the ticks.
  */
 export function agencyListedForm(
   certificationId: string,
@@ -36,16 +35,8 @@ export function agencyListedForm(
 }
 
 /**
- * **"PADI also shows these certifications. Add them?"** (layer 3 of the
- * agency check). After a match, the diver's other cards the same page lists,
- * one tick each, all ticked. Adding files them as pending, with the agency's
- * words, for a staffer's Mark certified: never certified from here.
- *
- * Shown on the diver record under the card the check certified, on a
- * departure's Trip page under the diver's row (after a "Check all" has
- * finished, never during it), and on Today under the Needs you list, naming
- * the diver with a link to their record, because the diver's row may have
- * left with the card it was about.
+ * **"PADI also shows these certifications. Add them?"**: each ticked card is filed as pending for
+ * a staffer's Mark certified, never certified from here.
  */
 export function AgencyListedOffer({
   lead,

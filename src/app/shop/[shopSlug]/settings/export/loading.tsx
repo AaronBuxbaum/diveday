@@ -4,20 +4,13 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { settingsPaneClass } from "../_components/settings-pane";
 
 /**
- * Header, the bundle's (collapsed) summary card and
- * the crew-sheet card, so the route never blocks blank.
- *
- * The bundle's file list used to be modelled here as eight card-shaped bars,
- * because the section rendered open. It is a closed `<details>` now — a
- * heading and a file count — and a skeleton that promised the taller shape
- * would collapse the moment the page arrived, which is the jump these files
- * exist to prevent.
+ * Header, the bundle's (collapsed) summary card and the crew-sheet card, so the route never blocks
+ * blank.
  */
 export default function Loading() {
   return (
     <main className={settingsPaneClass()}>
       <Pending>
-        {/* The download button sits beside the title. */}
         <ShopPageHeader pending titleWidth="w-56" description={false} actions />
         <div className="space-y-10">
           <SectionCard as="div" pending padding="lg">

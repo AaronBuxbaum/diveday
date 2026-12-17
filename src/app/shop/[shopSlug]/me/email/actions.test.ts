@@ -2,10 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * A Server Action's arguments come off the wire whatever its signature says,
- * so `wanted` is checked to be a real boolean before it reaches the row
- * (security review): a string "false" is truthy, and a stored non-boolean would
- * read back as neither answer.
+ * A Server Action's arguments come off the wire whatever its signature says, so `wanted` is checked
+ * to be a real boolean before it reaches the row: a string "false" is truthy, and a stored
+ * non-boolean would read back as neither answer.
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));

@@ -65,9 +65,8 @@ export function agencyCheckFailure(reason: ExtensionFailureReason): AgencyCheckF
 export const PADI_SIGN_IN_URL = "https://pro.padi.com/";
 
 /**
- * The link under a check's sentence, whatever it came to (extension-certs-08):
- * the agency's own page, or, when the staffer must sign in first, the page
- * that signs them in.
+ * The link under a check's sentence, whatever it came to (extension-certs-08): the agency's own
+ * page, or, when the staffer must sign in first, the page that signs them in.
  */
 export function agencyCheckLink(
   failure: AgencyCheckFailure,
@@ -78,9 +77,8 @@ export function agencyCheckLink(
 }
 
 /**
- * Whether the staffer's next step is the agency's own page: it answered short
- * of a match, or asked whether they are human, or has changed, or this copy
- * of the extension does not check it. Its link takes the button's place.
+ * Whether the staffer's next step is the agency's own page: it answered short of a match, or asked
+ * whether they are human, or has changed, or this copy of the extension does not check it.
  */
 export function agencyCheckSendsToAgency(
   result: AgencyCheckResult,
@@ -123,11 +121,8 @@ export function agencyCheckMatchedText(
 }
 
 /**
- * The sentence beside the card, or null when the card says it itself (a match
- * certifies it; an Undo puts it back). Anything short of a match is a warning
- * the staffer reads, with the link back to the agency's own page beside it.
- * `name` is the diver as the lookup typed them: a page that came back without
- * them is said as that diver's, not as the page's.
+ * The sentence beside the card, or null when the card says it itself (a match certifies it; an Undo
+ * puts it back).
  */
 export function agencyCheckOutcomeText(
   result: AgencyCheckResult,
@@ -183,9 +178,8 @@ export function agencyCheckAnswered(result: AgencyCheckResult): boolean {
 }
 
 /**
- * What the action is posted for one card: the card and the page's text,
- * nothing the browser decided. A "Check all" card adds `refresh=later`, so the
- * page repaints once when the run ends rather than after every card.
+ * What the action is posted for one card: the card and the page's text, nothing the browser
+ * decided.
  */
 export function agencyCheckForm(
   certificationId: string,
@@ -214,9 +208,8 @@ export function agencyCheckForm(
 }
 
 /**
- * Whether a verdict leaves room for another spelling of the diver's name: the
- * agency found nobody by it, someone by it with other details, or a page
- * without them on it (extension-certs-10).
+ * Whether a verdict leaves room for another spelling of the diver's name: the agency found nobody
+ * by it, someone by it with other details, or a page without them on it (extension-certs-10).
  */
 export function agencyCheckMissedName(result: AgencyCheckResult): boolean {
   return (
@@ -228,9 +221,8 @@ export function agencyCheckMissedName(result: AgencyCheckResult): boolean {
 }
 
 /**
- * **A card's last check, short of a match** (extension-certs-12): who ran it
- * and when, then what it came to, in the words the check said at the time.
- * `when` is the time already written in the shop's zone; `name` the diver.
+ * **A card's last check, short of a match** (extension-certs-12): who ran it and when, then what it
+ * came to, in the words the check said at the time.
  */
 export function agencyCheckLastText(
   last: AgencyCheckLast,

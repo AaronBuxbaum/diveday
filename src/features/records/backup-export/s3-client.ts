@@ -9,19 +9,9 @@ import {
 export { encodeS3KeyPath } from "@/lib/platform/s3-signing";
 
 /**
- * A minimal S3-compatible client: AWS Signature Version 4 over `fetch`, PUT
- * only, path-style addressing. Hand-signed with `node:crypto` rather than
- * pulling in an SDK — the whole surface this feature needs is one signed
- * request, and the AWS SDK is a large runtime dependency with its own config
- * resolution (env vars, shared credential files, IMDS probing) that must never
- * run against a *shop's* credential (ADR 20260804-shop-owned-backup-export).
- *
- * Path-style (`https://endpoint/bucket/key`) rather than virtual-host style,
- * because it works unchanged across AWS S3, Cloudflare R2, Backblaze B2, and
- * MinIO without per-provider DNS assumptions.
- *
- * Correctness is pinned by AWS's published SigV4 example requests in
- * `s3-client.test.ts` — change the signing path only with those tests green.
+ * A minimal S3-compatible client: SigV4 over `fetch`, PUT only, hand-signed with `node:crypto`. The AWS
+ * SDK's credential resolution must never run against a shop's credential
+ * (ADR 20260804-shop-owned-backup-export). Pinned by AWS's SigV4 examples in `s3-client.test.ts`.
  */
 
 export type S3Credentials = {
@@ -31,26 +21,17 @@ export type S3Credentials = {
 
 export type SignRequestInput = {
   method: string;
-  /** Full request URL. The query string must be empty — this client never signs one. */
   url: URL;
-  /** Extra headers to sign and send, beyond host/x-amz-date/x-amz-content-sha256. */
   headers?: Record<string, string>;
-  /** Hex SHA-256 of the request payload (of the empty string for bodyless requests). */
   payloadSha256Hex: string;
   credentials: S3Credentials;
   region: string;
   now: Date;
 };
 
-/**
- * The signed header set for one request: everything passed in plus `host`,
- * `x-amz-date`, `x-amz-content-sha256`, and the derived `authorization`.
- * Pure — same inputs, same signature — which is what lets the AWS test
- * vectors assert it byte for byte.
- */
+/** Pure, so the AWS test vectors assert it byte for byte. */
 export function signS3Request(input: SignRequestInput): Record<string, string> {
-  // The pathname arrives already segment-encoded; signing it as-is preserves
-  // the exact path bytes sent by this caller.
+  // The pathname arrives segment-encoded; signed as sent.
   return signS3RequestHeaders({
     ...input,
     accessKeyId: input.credentials.accessKeyId,
@@ -58,13 +39,7 @@ export function signS3Request(input: SignRequestInput): Record<string, string> {
   });
 }
 
-/**
- * Why an upload did not land, as a closed set of codes the UI translates
- * (ADR 20260731-domain-layer-copy-leaks). Deliberately coarse: the settings
- * page needs "fix your credentials" vs "fix your bucket" vs "unreachable",
- * not the provider's error prose — which this client never reads, because a
- * response body from a misconfigured endpoint is untrusted input.
- */
+/** Coarse codes the UI translates (ADR 20260731-domain-layer-copy-leaks). The response body is untrusted and never read. */
 export type BackupUploadErrorCode =
   | "upload_unauthorized"
   | "bucket_not_found"
@@ -76,29 +51,15 @@ export type PutObjectResult = { ok: true } | { ok: false; errorCode: BackupUploa
 const UPLOAD_TIMEOUT_MS = 120_000;
 
 /**
- * How the bucket is named in the request URL.
- *
- * - `path` (default) puts it in the path: `https://endpoint/bucket/key`. The
- *   portable choice, and the only one that works unchanged across Cloudflare
- *   R2, Backblaze B2 and MinIO, so it stays the default for the shop-owned
- *   destinations this client was built for.
- * - `virtual-hosted` puts it in the host: `https://bucket.endpoint-host/key`.
- *   What AWS S3 itself wants -- AWS has deprecated path-style addressing, and
- *   although it still answers such requests today, a *backup* is the last path
- *   that should depend on a deprecation staying unenforced.
- *
- * SigV4 needs no special handling either way: `signS3Request` reads `host` off
- * the URL it is given and signs the path as sent, so moving the bucket from one
- * to the other changes the canonical request correctly and automatically.
+ * `path` (default) is portable across R2, B2 and MinIO; `virtual-hosted` is what AWS S3 wants, since path
+ * style is deprecated there. `signS3Request` signs the host and path as sent either way.
  */
 export type S3Addressing = "path" | "virtual-hosted";
 
 export type PutObjectInput = {
-  /** HTTPS origin of the S3-compatible API, e.g. "https://<account>.r2.cloudflarestorage.com". */
   endpoint: string;
   region: string;
   bucket: string;
-  /** Object key, un-encoded ("diveday/backup.zip"); encoded per segment here. */
   key: string;
   body: Uint8Array;
   contentType: string;
@@ -106,16 +67,13 @@ export type PutObjectInput = {
   now: Date;
   addressing?: S3Addressing;
   /**
-   * Tests only. The default is `publicOnlyFetch`, which refuses a private,
-   * loopback or link-local address at connection time: the
-   * endpoint's hostname passed `backupEndpointRefusal` when it was saved, but
-   * what it resolves to is the DNS owner's choice, then and on every upload.
+   * Tests only. The default `publicOnlyFetch` refuses private addresses at connection time: what the saved
+   * hostname resolves to is the DNS owner's choice.
    */
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 };
 
-/** The request URL for one object under the chosen addressing style. */
 export function s3ObjectUrl(input: {
   endpoint: string;
   bucket: string;
@@ -127,20 +85,14 @@ export function s3ObjectUrl(input: {
   if (input.addressing !== "virtual-hosted") {
     return new URL(`${base}/${encodeS3KeySegment(input.bucket)}/${encodedKey}`);
   }
-  // The bucket becomes a host label, so it is never percent-encoded: an S3
-  // bucket name is already restricted to DNS-safe characters, and encoding one
-  // would produce a host that does not resolve rather than a signing error.
+  // A bucket name is DNS-safe already; encoding it would yield a host that does not resolve.
   const url = new URL(base);
   url.host = `${input.bucket}.${url.host}`;
   url.pathname = `/${encodedKey}`;
   return url;
 }
 
-/**
- * PUT one object. Never throws — every failure is a code the caller records.
- * A refused private address is `network_unreachable`: the honest answer to
- * "why didn't it land" is that DiveDay would not reach that endpoint.
- */
+/** Never throws. A refused private address is `network_unreachable`. */
 export async function putS3Object(input: PutObjectInput): Promise<PutObjectResult> {
   const fetchImpl = input.fetchImpl ?? publicOnlyFetch();
   const url = s3ObjectUrl(input);
@@ -163,14 +115,10 @@ export async function putS3Object(input: PutObjectInput): Promise<PutObjectResul
       headers,
       body: input.body as BodyInit,
       signal: controller.signal,
-      // Never follow a redirect: the endpoint is owner-configured, and a
-      // redirecting "bucket" could bounce the signed PUT (body and all) at an
-      // address the private-host check already refused. S3-compatible PUTs
-      // have no legitimate redirect to follow — a 307 from AWS means the
-      // endpoint/region is wrong, which is exactly an `upload_rejected`.
+      // Never follow a redirect: it could bounce the signed PUT to an address the private-host check refused.
       redirect: "manual",
     });
-    // The body is never read (it is untrusted prose); release the connection.
+    // The body is never read; release the connection.
     await response.body?.cancel().catch(() => undefined);
     if (response.ok) return { ok: true };
     if (response.status === 401 || response.status === 403) {

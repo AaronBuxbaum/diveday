@@ -13,9 +13,8 @@ type Waiver = SignedWaiverRecord["waiver"];
 
 /**
  * **What a signed release says, once, for its screen and its sheet**. The record page and its
- * printed sheet read the same facts, seal,
- * medical line and empty-questionnaire sentence from here, so the paper never
- * says something the screen does not.
+ * printed sheet read the same facts, seal, medical line and empty-questionnaire sentence from here,
+ * so the paper never says something the screen does not.
  */
 export function signedWaiverView({
   waiver,
@@ -138,9 +137,8 @@ export function signedWaiverView({
 }
 
 /**
- * Which kind of door an online signature came through: the
- * question a counter code and a mailed link to one release leave open. A
- * release signed before it was recorded says only "Online".
+ * Which kind of door an online signature came through: the question a counter code and a mailed
+ * link to one release leave open. A release signed before it was recorded says only "Online".
  */
 function onlineDoorText(t: StaffTranslator, signedVia: WaiverSignedVia | null): string {
   if (signedVia === "thread") return t("waiversStaff.record.howThread");

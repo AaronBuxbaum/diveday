@@ -11,29 +11,13 @@ import type {
 } from "@/lib/safety/incident-export-document";
 
 /**
- * **How it went** (glossary): the owner's short account of one departure,
- * read after the boat is back. Three parts, each from a record and never from
- * the clock or a guess:
- *
- * - **Head counts**: one row per checkpoint, the dock then after each planned
- *   dive: the divers and the crew recorded aboard (never summed: one person
- *   may hold a seat and crew), who was not back, who the counts disagree on,
- *   and who has no result. After a dive, "no result" names everyone recorded
- *   aboard at an earlier count, even when nobody started this one: a count
- *   nobody took is never read as everyone back (glossary, "Unaccounted for").
- *   A diver recorded not back and later back aboard keeps both marks.
- * - **Sorted before boarding**: for a diver the dock count recorded aboard,
- *   each waiver signed, card checked (as captured at boarding when it was)
- *   and rental fit stated during the departure and no later than that dock
- *   mark. Without a dock count it is not known, and says so. Then who the
- *   desk turned away and why, and who was counted aboard while readiness
- *   said blocked (the snapshot the boarding event kept, never recomputed).
- * - **Waivers**: signed ahead, signed during the departure (a paper release
- *   says so), signed after it, waiting on a doctor, not cleared by one, and
- *   not signed. Held seats are left out, because the record would be the
- *   matched person's.
- *
- * Codes and data only; the page and the email say it.
+ * How it went (glossary): the owner's short account of one departure, from records, never the clock.
+ * - Head counts per checkpoint, divers and crew never summed. After a dive "no result" names everyone
+ *   aboard at an earlier count, even when nobody started this one.
+ * - Sorted before boarding: fixes made during the departure no later than the dock mark; unknown without
+ *   a dock count. Counted-aboard-while-blocked reads the snapshot the boarding event kept.
+ * - Waivers by state. Held seats are left out: the record would be the matched person's.
+ * Codes and data only.
  */
 
 type HowItWentFixKind = "waiver" | "card" | "rentalFit";
@@ -42,34 +26,26 @@ type HowItWentFix = { kind: HowItWentFixKind; at: string };
 
 export type HowItWentCount = {
   checkpoint: RollCallCheckpoint;
-  /** 0 for the dock count. */
   dive: number;
-  /** The site the crew logged for that dive, else null. */
   site: string | null;
-  /** False when nobody has a settled mark at this checkpoint. */
+  /** False when nobody has a settled mark here. */
   taken: boolean;
-  /** Seats recorded aboard, settled. */
   divers: number;
-  /** Crew recorded aboard, settled. */
   crew: number;
-  /** Recorded not back aboard after a dive. */
   notBack: string[];
-  /** Two marks disagree, or a mark waits on the crew's review: not counted either way. */
+  /** Disagreeing or awaiting review: counted neither way. */
   unsettled: string[];
-  /** No result here, though expected: everyone after a taken dock count, or aboard at an earlier count. */
+  /** Expected here: everyone after a taken dock count, or aboard at an earlier count. */
   notRecorded: string[];
-  /** Left ashore at the dock count. */
   ashore: string[];
-  /** Recorded not back aboard at this checkpoint, then back aboard. */
   recovered: { name: string; notBackAt: string; backAt: string }[];
-  /** The latest mark at this checkpoint and who made it. */
   at: string | null;
   by: string | null;
 };
 
 export type HowItWent = {
   counts: HowItWentCount[];
-  /** Null when no dock count was taken: what was sorted before boarding is not known. */
+  /** Null without a dock count: unknown. */
   sorted: { name: string; fixes: HowItWentFix[] }[] | null;
   turnedAway: { name: string; reason: TurnAwayReason | null; thenBoarded?: true }[];
   boardedBlocked: { name: string; dive: number; blockers: ReadinessBlocker[] }[];
@@ -80,7 +56,7 @@ export type HowItWent = {
     doctorPending: string[];
     doctorDeclined: string[];
     notSigned: string[];
-    /** Seats held for an identity review: their waiver is not shown. */
+    /** Held for an identity review: their waiver is not shown. */
     held: number;
   };
 };
@@ -92,20 +68,14 @@ export type HowItWentInput = {
   turnedAway: readonly (IncidentTurnedAwayEntry & { thenBoarded?: true })[];
   executedDives: readonly Pick<IncidentExecutedDive, "diveNumber" | "actualSiteName">[];
   timeline: readonly IncidentTimelineEntry[];
-  /** Seats the dock or a later count recorded aboard while readiness said blocked. */
   countedAboardBlocked: ReadonlyMap<string, CountedAboardBlocked>;
-  /**
-   * Marks the live manifest does not settle, per checkpoint: a seat's booking
-   * id or a crew member's name whose marks disagree or wait on review.
-   */
   unsettled: ReadonlyMap<string, ReadonlySet<string>>;
-  /** When each seat's rental fit was last stated, by booking; absent or null when none. */
   fitStatedAt: ReadonlyMap<string, Date | null>;
-  /** The departure's dates in the shop's zone: its first day's start to its last day's end. */
+  /** In the shop's zone: first day's start to last day's end. */
   span: { from: Date; to: Date };
 };
 
-/** A release a staffer recorded watching signed on paper (`src/lib/waivers/signatures.ts`). */
+/** Recorded watching a paper signature (`src/lib/waivers/signatures.ts`). */
 const isPaper = (method: string | null) => method?.startsWith("in_person_attested") ?? false;
 
 const ms = (at: string | Date) => new Date(at).getTime();
@@ -161,8 +131,7 @@ function countAt(
     }
   }
   const taken = latest !== null;
-  // Who this count owes a result: at the dock, everyone once the count began;
-  // after a dive, everyone an earlier count recorded aboard, begun or not.
+  // At the dock everyone once the count began; after a dive everyone an earlier count recorded aboard.
   const notRecorded = awaiting
     .filter((person) =>
       dive === 0
@@ -325,11 +294,8 @@ export function howItWent(input: HowItWentInput): HowItWent {
 }
 
 /**
- * Everyone the desk turned away, whatever the boat recorded first. The departure log lets a seat
- * the boat recorded at any count stay on its roster, so it leaves `turnedAway`; the desk's refusal
- * (and its reason) still stands on the seat's row, and this page names it from there. A seat the
- * crew later boarded is back to `booked` and its row has forgotten the refusal, so `refused`
- * (the refusals the activity trail kept) names it as turned away, then boarded.
+ * Everyone the desk turned away. A seat the crew later boarded is `booked` again, so `refused` (from the
+ * activity trail) names it as turned away, then boarded.
  */
 export function seatsTurnedAway(
   logged: readonly IncidentTurnedAwayEntry[],

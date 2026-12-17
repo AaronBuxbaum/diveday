@@ -12,9 +12,8 @@ import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { settingsPaneClass } from "../_components/settings-pane";
 
 /**
- * **Messages your divers get** (notifications-15): each message a diver can
- * receive, as the email and as the text, in either language, rendered by the
- * real renderers from sample facts. Nothing is sent.
+ * **Messages your divers get** (notifications-15): each message a diver can receive, as the email
+ * and as the text, in either language, rendered by the real renderers from sample facts.
  */
 export async function DiverMessagesPageBody({
   surface: { shop },

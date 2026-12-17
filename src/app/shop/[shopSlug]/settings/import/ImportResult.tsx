@@ -25,9 +25,6 @@ export function ImportResult({
         persistent
       >
         <p className="font-medium">
-          {/* Two counts, so two pairs and a template holding only their
-                  order — see the same shape on the departure board's boarding
-                  line. */}
           {fill(copy.result.summary, {
             addedPart: fill(
               pluralForm(state.summary.peopleCreated, {
@@ -57,11 +54,6 @@ export function ImportResult({
           </p>
         ) : null}
         <p className="mt-1 text-sm">
-          {/* `{cards}` is a *formatted list* ("3 certifications and 1
-                  nitrox"), not a count — so the sentence around it agrees with
-                  the total across the three, which is the number a Spanish
-                  reader hears. At a total of one the list is a single singular
-                  phrase and the sentence has to be singular with it. */}
           {fill(
             pluralForm(
               state.summary.cardsAdded + state.summary.specialtyAdded + state.summary.nitroxAdded,
@@ -111,8 +103,6 @@ export function ImportResult({
             ? fill(copy.result.rowsSkippedNote, { count: state.summary.rowsSkipped })
             : ""}
         </p>
-        {/* Never folded into "already on file": that number belongs to a
-                different diver, so nothing was written for this one. */}
         {state.summary.cardsHeldByAnotherDiver > 0 ? (
           <p className="mt-1 text-sm">
             {fill(copy.result.cardsHeldByAnother, {
@@ -210,9 +200,6 @@ export function ImportResult({
             )}
           </p>
         ) : null}
-        {/* Counted here because the per-row warning lives in the preview,
-                and a shop importing four hundred rows will not catch twelve of
-                them there before tapping through. */}
         {state.summary.sizesDeclined > 0 ? (
           <p className="mt-1 text-sm">
             {fill(

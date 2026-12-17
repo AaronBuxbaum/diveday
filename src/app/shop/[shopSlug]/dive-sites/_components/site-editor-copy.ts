@@ -9,19 +9,8 @@ import type { FieldGuideCatalogEntry, FieldGuideEditorCopy } from "./FieldGuideE
 import type { LandmarkEditorCopy } from "./LandmarkEditor";
 
 /**
- * Words for the two list editors on the dive-site form.
- *
- * Resolved here, on the server, for the same reason `route-editor-copy.ts`
- * exists beside it: both editors are Client Components, staff copy is
- * server-side only, and anything with a `{count}` in it has to be pluralised
- * where the bundle can see it (AGENTS.md).
- */
-/**
- * What `{name}` is replaced back to, so the client can substitute the row's own
- * name into an otherwise fully translated sentence. Interpolating the token
- * *out* here and back in there keeps the whole sentence — word order, particles,
- * whatever a language needs around a name — in the bundle, where a translator
- * can move it; the component only ever swaps one placeholder.
+ * What `{name}` is replaced back to, so the client can substitute the row's own name into an
+ * otherwise fully translated sentence.
  */
 // i18n-exempt: a substitution token, not a word anyone reads.
 const NAME_TOKEN = "{name}";
@@ -78,19 +67,9 @@ export function fieldGuideEditorCopy(t: StaffTranslator): FieldGuideEditorCopy {
 }
 
 /**
- * DiveDay's species catalog, resolved and flattened for the picker's
- * `<datalist>`.
- *
- * The **diver** translator, on a staff form, deliberately: this list is a
- * preview of what a diver will read, so showing the staffer different words
- * than the briefing renders would be the bug. Both dive-site pages already
- * resolve `requestLocale()`, so the staffer sees it in their own language.
- *
- * The whole catalog rides to the browser — about 330 short records, roughly
- * the weight of one of the photos on this same form — because a `<datalist>` is a
- * real autocomplete only when it holds the options. Searching over the network
- * per keystroke would trade that for a round trip and a spinner on a
- * configure-once form.
+ * DiveDay's species catalog, resolved and flattened for the picker's `<datalist>`. The whole
+ * catalog rides to the browser — about 330 short records, roughly the weight of one of the photos
+ * on this same form — because a `<datalist>` is a real autocomplete only when it holds the options.
  */
 export function marineLifeCatalogEntries(t: DiverTranslator): FieldGuideCatalogEntry[] {
   return marineLifeCatalogCards(t).map((card) => ({
@@ -99,10 +78,8 @@ export function marineLifeCatalogEntries(t: DiverTranslator): FieldGuideCatalogE
     scientificName: card.scientificName,
     kind: card.kind,
     description: card.description,
-    // Minted here, on the server, and passed into the `"use client"` editor as
-    // data — which is what lets the capture rewrite read a server-only flag.
-    // `h-16 w-20` is an 80px box; capture-only, see
-    // `src/lib/sites/marine-life-tiles.ts`.
+    // Minted here, on the server, and passed into the `"use client"` editor as data — which is what
+    // lets the capture rewrite read a server-only flag.
     imageUrl: capturePhoto(card.imageUrl, 80),
   }));
 }

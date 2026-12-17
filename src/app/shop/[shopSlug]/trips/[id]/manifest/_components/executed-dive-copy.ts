@@ -172,10 +172,9 @@ function executedDivePlanned({
 }
 
 /**
- * The dive log's inputs that come from the reads rather than the request: the
- * plan with its collapsed lines, what was recorded, the sites a crew may name,
- * the species pickers, and the words — resolved here because `ExecutedDiveLog`
- * is a Client Component.
+ * The dive log's inputs that come from the reads rather than the request: the plan with its
+ * collapsed lines, what was recorded, the sites a crew may name, the species pickers, and the words
+ * — resolved here because `ExecutedDiveLog` is a Client Component.
  */
 export function executedDiveLogView({
   plannedDives,

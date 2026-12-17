@@ -96,12 +96,7 @@ export const startShopifyConnectionAction = defineAction({
     const appHost = publicAppUrl();
     if (!parsed.ok || !config || !appHost || secureStorageNotice())
       done(path, !parsed.ok ? "invalid" : "not-configured");
-    // Normalized *before* the state row is minted. The schema only bounds the
-    // length, and `shopifyAuthorizationUrl` throws on anything that is not
-    // `*.myshopify.com` -- so a shop typing its own name or its storefront
-    // domain, which is the likeliest first attempt, got Next's error boundary
-    // instead of the refusal this action already has a notice for, and left an
-    // orphaned OAuth state row behind it.
+    // Normalized *before* the state row is minted.
     const shopDomain = normalizeShopifyDomain(parsed.data.shopDomain);
     if (!shopDomain) done(path, "invalid");
     const state = await createIntegrationOAuthState(db, {
@@ -271,10 +266,8 @@ export const disconnectIntegrationAction = defineAction({
 const earlierForm = z.object({ integrationId: single(z.uuid()), since: formValue() });
 
 /**
- * **"Send earlier checkouts"**: queue the checkouts, tips and
- * refunds this provider has never been handed. Owner only, checked live on
- * every call and not only by the page drawing the card; the preview the owner
- * confirmed is not trusted, the run recomputes what is unsent.
+ * **"Send earlier checkouts"**: queue the checkouts, tips and refunds this provider has never been
+ * handed.
  */
 export const sendEarlierCheckoutsAction = defineAction({
   gate: "staff",
@@ -294,8 +287,7 @@ export const sendEarlierCheckoutsAction = defineAction({
     });
     if (!result.ok) done(path, "earlier-invalid");
     const sent = result.sent.checkouts + result.sent.tips + result.sent.refunds;
-    // Provider, how many, from which day: no ids and no diver. Skipped when the
-    // run sent nothing, so a re-run is not a line.
+    // Provider, how many, from which day: no ids and no diver.
     if (sent > 0) {
       await recordShopActivity(db, {
         shopId: session.user.shopId,

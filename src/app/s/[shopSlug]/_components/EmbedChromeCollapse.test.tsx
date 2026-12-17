@@ -36,9 +36,8 @@ const { default: EmbeddedSchedulePage } = await import("../embed/calendar/page")
 const { default: EmbeddedTripPage } = await import("../embed/trip/[id]/page");
 
 /**
- * The layout's chrome bar as it stands in the static shell, beside a framed
- * segment's own render: the rule has to reach across from one to the other.
- * The real bar is `PublicShopShell.tsx`'s placeholder, rendered below.
+ * The layout's chrome bar as it stands in the static shell, beside a framed segment's own render:
+ * the rule has to reach across from one to the other.
  */
 function barBeside(segment: ReactElement): HTMLElement {
   const { container } = render(
@@ -53,10 +52,9 @@ function barBeside(segment: ReactElement): HTMLElement {
 }
 
 /**
- * **A frame's static shell draws no chrome bar** (K-382). The layout holds
- * the header band's height above every public page, and a frame's real chrome
- * is nothing, so inside a frame that bar painted 57px above the skeleton and
- * then vanished, taking the whole frame up with it.
+ * **A frame's static shell draws no chrome bar**. The layout holds the header band's height above
+ * every public page, and a frame's real chrome is nothing, so inside a frame that bar painted 57px
+ * above the skeleton and then vanished, taking the whole frame up with it.
  */
 describe("the framed segments' chrome collapse", () => {
   it("hides the bar it names, and nothing hides it without it", () => {

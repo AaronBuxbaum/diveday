@@ -7,16 +7,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Read your release", standing on Today until the shop does**. The checklist above goes the
- * moment a first departure is
- * saved, and an owner who adds a boat first never saw its release step again
- * while divers kept signing DiveDay's sample. So that one step stays, as a
- * door like the checklist's own rows, for as long as the live release is the
- * sample: a fact of the data, never a dismissal.
- *
- * Only for the owner or manager, who are the ones who may edit the release
- * (`canManageWaiverTemplates`); a door the reader cannot walk through is not
- * drawn. Not on a demo shop, whose release is the sample on purpose, and not
- * while the checklist itself is showing, which already carries the step.
+ * moment a first departure is saved, and an owner who adds a boat first would never see its release
+ * step again while divers keep signing DiveDay's sample.
  */
 export async function ReleaseStillSample({
   db,

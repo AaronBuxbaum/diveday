@@ -70,9 +70,8 @@ export async function SignedWaiverPageBody({
     t,
   });
   const showsAnswers = readsMedicalAnswers && waiver.medicalAnswersOnFile;
-  // A refusal retired off its seat (`retireMedicalRefusal`) is not replaced by
-  // anything yet: it still blocks the diver, and saying "replaced" would read
-  // as void.
+  // A refusal retired off its seat (`retireMedicalRefusal`) is not replaced by anything yet: it
+  // still blocks the diver, and saying "replaced" would read as void.
   const retiredRefusal =
     waiver.supersededAt && waiver.medicalClearanceDeclinedAt && !waiver.medicalClearedAt;
   return (

@@ -55,8 +55,7 @@ const CHANNEL_STATE: Record<
   { edge: ButtonEdge; ink: string; mark: WaiverDeliveryMarkName }
 > = {
   sent: { edge: "success", ink: "text-success", mark: "sent" },
-  // Not the success edge: nothing was delivered. A staffer has the URL, and
-  // whether the diver does is a thing that happened off this screen.
+  // Not the success edge: nothing was delivered.
   copied: { edge: "strong", ink: "text-muted", mark: "copied" },
   failed: { edge: "danger", ink: "text-danger", mark: "failed" },
   not_configured: { edge: "warning", ink: "text-warning", mark: "unavailable" },
@@ -71,11 +70,8 @@ function stateWord(state: WaiverChannelDeliveryState, copy: WaiverDeliveryCopy):
 }
 
 /**
- * The one-line toast for an outcome the buttons' own rings can't carry: a
- * genuine send (names who it reached), a double-tap that changed nothing, or
- * a hard failure unrelated to any one channel. `null` for everything a
- * ring/mark already says (sent/failed/unavailable) or that the caller handles
- * itself (the "Copy link" clipboard write, which needs its own async result).
+ * The one-line toast for an outcome the buttons' own rings can't carry: a genuine send (names who
+ * it reached), a double-tap that changed nothing, or a hard failure unrelated to any one channel.
  */
 function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | null {
   if (state.sent.length > 0) return fill(copy.sent, { names: state.sent.join(", ") });
@@ -91,18 +87,7 @@ function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | nu
   return null;
 }
 
-/**
- * One button per way of handing a release over, all three submitting the **same
- * form**.
- *
- * That is the whole reason this exists rather than three `WaiverSendControl`s
- * side by side: three forms would be three independent `useActionState`s, so a
- * text send and an email send would each render their own outcome and the row
- * would end up claiming two different things at once. One form means one
- * in-flight submit, one result, and one place the answer appears. The channel
- * rides along as the submitter's own `name`/`value`, which is how a form knows
- * *which* button sent it.
- */
+/** One button per way of handing a release over, all three submitting the **same form**. */
 function ChannelButton({
   channel,
   icon,
@@ -138,10 +123,9 @@ function ChannelButton({
       disabled={pending}
       aria-busy={busy}
       onClick={() => onTap(channel)}
-      // The state is the box's own edge (`edge` in `ui/button.ts`), never a
-      // ring outside `secondary`'s hairline: that drew two stacked edges and,
-      // taking no room, left two outlined buttons 4px apart in this `gap-2`
-      // row. The edge swaps the hairline and keeps the box's width.
+      // The state is the box's own edge (`edge` in `ui/button.ts`), never a ring outside
+      // `secondary`'s hairline: that drew two stacked edges and, taking no room, left two outlined
+      // buttons 4px apart in this `gap-2` row.
       className={buttonClass({
         variant: "secondary",
         size: "sm",
@@ -208,10 +192,9 @@ export function WaiverDeliveryActions({
    */
   children?: React.ReactNode;
 }) {
-  // Email and text hold for eight seconds with Undo in the row (ADR
-  // 20260906-before-you-ask, decision 2); "Copy link" is a copy, not a send,
-  // and the server releases it at once. The outcome lands here in the shape
-  // the toast below has always read.
+  // Email and text hold for eight seconds with Undo in the row (ADR 20260906-before-you-ask,
+  // decision 2); "Copy link" is a copy, not a send, and the server releases it at once. The outcome
+  // lands here in the shape the toast below has always read.
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   const [tapped, setTapped] = useState<WaiverSendChannel | null>(null);
   // Bumped on every tap so a repeat of the same outcome still remounts the

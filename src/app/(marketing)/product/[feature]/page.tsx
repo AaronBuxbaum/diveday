@@ -22,11 +22,10 @@ import { FeaturePageSkeleton } from "../_components/FeaturePageSkeleton";
 // `next build` audits the claim (ADR 20260804-instant-navigation).
 export const instant = true;
 
-// Only the registered pages are routes. `dynamicParams` is not compatible with
-// Cache Components, so an unregistered slug is refused in `src/proxy.ts`, which
-// judges the segment against this same list before anything streams
-// (`src/features/public-site/public-route-shape.ts`); what this buys is the prerendered shell
-// of each page.
+// Only the registered pages are routes. `dynamicParams` is not compatible with Cache Components, so
+// an unregistered slug is refused in `src/proxy.ts`, which judges the segment against this same
+// list before anything streams (`src/features/public-site/public-route-shape.ts`); what this buys
+// is the prerendered shell of each page.
 export function generateStaticParams() {
   return FEATURE_PAGE_SLUGS.map((feature) => ({ feature }));
 }
@@ -39,9 +38,8 @@ export async function generateMetadata({
   const { feature } = await params;
   const page = getFeaturePage(feature);
   if (!page) return { title: "Features — DiveDay" };
-  // Fixed to the default locale, like every marketing page's metadata:
-  // negotiating here would read request headers and cost the pages their
-  // prerendered shells.
+  // Fixed to the default locale, like every marketing page's metadata: negotiating here would read
+  // request headers and cost the pages their prerendered shells.
   const t = diverTranslator(DEFAULT_DIVER_LOCALE);
   const title = `${t(`marketing.featurePages.${page.key}.metaTitle`)} — DiveDay`;
   const description = t(`marketing.featurePages.${page.key}.metaDescription`);

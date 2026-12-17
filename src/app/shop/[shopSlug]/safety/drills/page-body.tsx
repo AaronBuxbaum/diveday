@@ -12,11 +12,8 @@ import { readDrillLog } from "../_components/drill-log-read";
 import { drillNoticeMessages } from "../_components/drill-notices";
 
 /**
- * **The Drills tab of Safety**: how long since each kind of drill, the drills
- * held in the last year, and the form to log one. It was the foot of the
- * overview, below the month's lists, where a drill logged in one month read as
- * missing from the next; a tab of its own reads the same whatever month the
- * overview is on. The Safety overview's gate, re-read against the database.
+ * **The Drills tab of Safety**: how long since each kind of drill, the drills held in the last
+ * year, and the form to log one. The Safety overview's gate, re-read against the database.
  */
 export async function SafetyDrillsPageBody({
   surface: { session, db, shop },

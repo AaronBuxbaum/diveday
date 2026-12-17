@@ -3,12 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
-/**
- * The public reviews archive pages with the shared `Pager`, in the diver's
- * words. It used to hand-copy the staff pager's old `justify-between` row,
- * with an empty `<span>` standing in for whichever link a page lacks: the
- * shape that put the staff readout 28px off centre.
- */
+/** The public reviews archive pages with the shared `Pager`, in the diver's words. */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
@@ -112,9 +107,7 @@ describe("a shop that switched reviews off", () => {
 
 /**
  * **A distribution with empty bars reads as fabricated**: "83 reviews" over three zero bars and
- * four written
- * reviews. A bar shows once it has a count, and the line names ratings and
- * written reviews apart.
+ * four written reviews.
  */
 describe("the rating summary", () => {
   async function renderSummary(written: number) {

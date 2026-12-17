@@ -13,12 +13,7 @@ import {
 import { defineTokenAction, go, linkDoor } from "@/features/platform/token-action";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 
-/**
- * The leader's page's five acts. Each re-opens the leader's link itself (the
- * group writers take the token): the token is the whole of the leader's
- * authority, and a dead one does nothing but land back on the page, which
- * says so.
- */
+/** The leader's page's five acts. */
 
 const page = (token: string, done?: string) => go(`/group/${token}${done ? `?done=${done}` : ""}`);
 

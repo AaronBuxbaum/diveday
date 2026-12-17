@@ -8,15 +8,8 @@ import {
 import type { TripStage } from "@/lib/trips/trip-stages";
 
 /**
- * **Where the boat stands, from what the crew recorded** (ADR
- * 20261117-trip-page-clock, On the water). Read off the roll call's own
- * manifests, one per count (the dock, then after each planned dive), and the
- * crew's latest stage word. Never from the clock: a person is "not back" only
- * where a count says so, and "not yet recorded" only where the latest count
- * has no result for them. There is no home count; the trip's return is the
- * crew's Home or the schedule.
- *
- * Codes and data only; `water-copy.ts` says it.
+ * **Where the boat stands, from what the crew recorded** (ADR 20261117-trip-page-clock, On the
+ * water).
  */
 
 type Seat = {
@@ -88,8 +81,7 @@ export type WaterStop =
       logged: LoggedDive | null;
       /**
        * The crew's standing record that this planned dive was not made, who and when; null once any
-       * count speaks for the dive, since a
-       * dive somebody counted was made. Optional for a stop drawn by hand.
+       * count speaks for the dive, since a dive somebody counted was made.
        */
       notMade?: DiveNotMade | null;
     }
@@ -137,9 +129,8 @@ export type WaterStanding = {
   lastAboard: string[];
   timeline: WaterStop[];
   /**
-   * Seats the dock count never placed (no record, not released by the desk):
-   * `blocked` when readiness blocks them, `noRecord` otherwise. Named plainly
-   * once the boat has left; never a button.
+   * Seats the dock count never placed (no record, not released by the desk): `blocked` when
+   * readiness blocks them, `noRecord` otherwise.
    */
   unplaced: { noRecord: string[]; blocked: string[] };
 };
@@ -238,9 +229,8 @@ function countResult(count: WaterCount, counts: readonly WaterCount[]): CountRes
 }
 
 /**
- * A seat the desk released with no word from the boat at any count is not a
- * body to expect: out of the fraction and the list, as the roll
- * call's own count panel has it.
+ * A seat the desk released with no word from the boat at any count is not a body to expect: out of
+ * the fraction and the list, as the roll call's own count panel has it.
  */
 function expectedNowhere(seat: Seat, counts: readonly WaterCount[]): boolean {
   if (!seat.notHere) return false;
@@ -327,9 +317,8 @@ function outstandingPeople(
 }
 
 /**
- * One person's standing at the latest count, or null when it recorded them
- * aboard or they never left the dock. A missing-diver alert outranks every
- * count; a "did not come back" stands until a later count says otherwise.
+ * One person's standing at the latest count, or null when it recorded them aboard or they never
+ * left the dock.
  */
 function personStatus(
   checkpoint: RollCallCheckpoint,

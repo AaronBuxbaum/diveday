@@ -6,11 +6,7 @@ import { defineAnswer } from "@/features/platform/server-action";
 
 type Found = { customers: OrderableCustomer[]; more: boolean };
 
-/**
- * **The order forms' customer search**, asked as a staffer types.
- * Scoped to the signed-in staffer's own shop, live people only; a few matches
- * and whether there are more, never the whole shop.
- */
+/** **The order forms' customer search**, asked as a staffer types. */
 export const searchOrderCustomersAction = defineAnswer({
   gate: "staff",
   takes: "args",

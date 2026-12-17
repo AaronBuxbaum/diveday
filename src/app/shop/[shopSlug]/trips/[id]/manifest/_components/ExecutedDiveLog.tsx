@@ -41,11 +41,7 @@ export type ExecutedDiveLabels = {
   onMorningReport: string;
   notRecordedDepth: string;
   observedSpecies: string;
-  /**
-   * The six words that say this is not an internal note. It reaches every
-   * diver's recap, on a form otherwise made entirely of record-keeping, and a
-   * crew member noting something for their own log would be surprised.
-   */
+  /** The six words that say this is not an internal note. */
   observedSpeciesHint: string;
   /** The empty option: a dive where nothing stood out is an ordinary dive. */
   observedSpeciesNone: string;
@@ -53,9 +49,8 @@ export type ExecutedDiveLabels = {
   speciesAddTyped: string;
   speciesPlaceholder: string;
   /**
-   * **Why the boat did not dive the plan**.
-   * Four coded reasons plus an empty option, because this one reaches a diver's
-   * own record and has to arrive in their language.
+   * **Why the boat did not dive the plan**. Four coded reasons plus an empty option, because this
+   * one reaches a diver's own record and has to arrive in their language.
    */
   planChangeReason: string;
   planChangeReasonOptions: Record<PlanChangeReason, string>;
@@ -70,13 +65,9 @@ export type ExecutedDiveLabels = {
 };
 
 /**
- * One dive's log, for the checkpoint the crew is standing at.
- *
- * **Every field is controlled, deliberately.** A refusal has to leave what the
- * divemaster typed exactly where it was — that is the whole harm this fixes
- * — and an uncontrolled form is at the mercy of React's own
- * post-action form reset. Holding the values in state makes "nothing is lost"
- * a property of the component rather than a hope about the framework.
+ * One dive's log, for the checkpoint the crew is standing at. Every field is controlled,
+ * deliberately: a refusal must leave what the divemaster typed where it was, and an uncontrolled
+ * form is reset by React after the action.
  */
 export function ExecutedDiveLog({
   idPrefix,
@@ -99,17 +90,13 @@ export function ExecutedDiveLog({
   row: inList,
 }: {
   /**
-   * Drawn as one row of a list rather than a card of its own: this replaces
-   * the collapsed line, and the row opens in place to the form (Wrapped up's
-   * What happened, one dives block).
+   * Drawn as one row of a list rather than a card of its own: this replaces the collapsed line, and
+   * the row opens in place to the form (Wrapped up's What happened, one dives block).
    */
   row?: ReactNode;
   /** Scopes this section's element ids to one departure — see `scopedId`. */
   idPrefix?: string;
-  /**
-   * Whether this log carries its own section heading. The Trip page lists one
-   * log per counted dive under a single heading, so each of those is unheaded.
-   */
+  /** Whether this log carries its own section heading. */
   headed?: boolean;
   /**
    * `diveLabel` and `plannedSiteLabel` arrive already composed. Both interpolate
@@ -132,27 +119,20 @@ export function ExecutedDiveLog({
   }>;
   liveDiveSites: ReadonlyArray<{ id: string; name: string }>;
   /**
-   * Every species DiveDay carries, in catalog order — the domain of "what did
-   * you see".
-   *
-   * Resolved on the server because the names are DiveDay's copy in the
-   * reader's own language (`marineLifeCard`, ADR
-   * 20260813-marine-life-is-diveday-copy) and a Client Component has no
-   * translator.
+   * Every species DiveDay carries, in catalog order — the domain of "what did you see". Resolved on
+   * the server because the names are DiveDay's copy in the reader's own language (`marineLifeCard`,
+   * ADR 20260813-marine-life-is-diveday-copy) and a Client Component has no translator.
    */
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   /**
-   * Each live site's field guide, keyed by site id — the faces that reef is
-   * named for, which *order* the picker rather than bounding it.
-   *
-   * Keyed by site rather than flattened because the ordering follows the
-   * *actual site* select above it, which the crew can change mid-form.
+   * Each live site's field guide, keyed by site id — the faces that reef is named for, which
+   * *order* the picker rather than bounding it. Keyed by site rather than flattened because the
+   * ordering follows the *actual site* select above it, which the crew can change mid-form.
    */
   speciesBySite: Readonly<Record<string, ReadonlyArray<{ slug: string; name: string }>>>;
   /**
-   * Whether the shop has sightings on (Features). Off, the species field is
-   * not drawn and the logged species rides along unseen, so saving the dive
-   * never erases it.
+   * Whether the shop has sightings on (Features). Off, the species field is not drawn and the
+   * logged species rides along unseen, so saving the dive never erases it.
    */
   sightingsOn?: boolean;
   /** The shop publishes a Morning Report, so visibility and current are public words. */
@@ -195,7 +175,6 @@ export function ExecutedDiveLog({
                   20261117-trip-page-clock: one form, one place), never on the
                   Roll call screen where a crew is counting bodies. The same
                   treatment `PreDepartureCheckList` took in slice 5a. */}
-        {/* "Log this dive" lands here by its hash, and opens it. */}
         <AutoOpenDetails openOnHash={scopedId(idPrefix, "executed-dive")} className="group/dive">
           <summary
             className={cardSummaryClass({
@@ -204,8 +183,6 @@ export function ExecutedDiveLog({
                 : "group/summary min-h-14 px-4 py-4",
             })}
           >
-            {/* In a list the caret leads in the row's inset, so the row's
-                columns stay on its neighbours' (a fact list's label column). */}
             {inList ? (
               <span className="absolute start-1 top-3 sm:start-2.5">
                 <SummaryCaret className="group-open/dive:rotate-90" />
@@ -345,9 +322,8 @@ function ExecutedDiveForm({
   // `aria-invalid` and `aria-describedby` for a reader who never sees the row.
   const timesError = result?.status === "error" && result.reason === "times_transposed";
   const depthError = result?.status === "error" && result.reason === "depth_out_of_range";
-  // A note with no reason above it names the *reason* field, not the note: the
-  // fix is choosing one, and the box the divemaster already filled in is
-  // correct. A note that is too long names the note.
+  // A note with no reason above it names the *reason* field, not the note: the fix is choosing one,
+  // and the box the divemaster already filled in is correct.
   const planChangeReasonError =
     result?.status === "error" && result.reason === "plan_change_note_without_reason";
   const planChangeNoteError =

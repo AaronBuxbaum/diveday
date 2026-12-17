@@ -60,16 +60,13 @@ export async function TeamSettingsPageBody({
   ]);
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // One resolution, then `noticeForForm` hands each form its own: the invite
-  // box, the invite form, and — per person — roles, languages, and the
-  // emergency contact. What is left for the page banner is what is genuinely
-  // about the page (`./notices.ts`).
+  // One resolution, then `noticeForForm` hands each form its own: the invite box, the invite form,
+  // and — per person — roles, languages, and the emergency contact.
   const resolved = noticeFromParam(notice, noticeMessages(t));
-  // `teamNoticeOnRoster` is the second half, and it is not decoration: three of
-  // these codes are emitted precisely *because* the person is no longer live
-  // staff of this shop, which is the same condition `listShopStaff` filters on
-  // — so the row the answer names is the one row that is not here to render it.
-  // Without the demotion that refusal renders nowhere at all.
+  // `teamNoticeOnRoster` is the second half, and it is not decoration: three of these codes are
+  // emitted precisely *because* the person is no longer live staff of this shop, which is the same
+  // condition `listShopStaff` filters on — so the row the answer names is the one row that is not
+  // here to render it.
   const pageNotice: FormNotice | undefined =
     notice && resolved
       ? {
@@ -84,8 +81,7 @@ export async function TeamSettingsPageBody({
   const inviteStatus = noticeForForm(pageNotice, TEAM_FORMS.invite);
   const pageBanner = noticeForForm(pageNotice, TEAM_FORMS.page);
   const undoRolesFor = parseRoles(priorRoles);
-  // Through the clock and the shop's zone: this decides which renewals read
-  // as due soon or expired.
+  // Through the clock and the shop's zone: this decides which renewals read as due soon or expired.
   const today = calendarDateInTimezone(nowDate(), shop.timezone);
   const credentialRows = credentialRowsFor(credentials, today, locale, t);
   const needReview = credentialRows.filter((row) => !row.reviewed).length;
@@ -140,15 +136,8 @@ export async function TeamSettingsPageBody({
         <StaffNoticeBanner tone={pageBanner.tone}>{pageBanner.text}</StaffNoticeBanner>
       ) : null}
 
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any card
-          (docs/design/forms-and-controls.md). */}
       <div className="space-y-10">
-        {/* The team first; inviting is a button under its heading (item 58). */}
         <section id="credentials" className="scroll-mt-24">
-          {/* Not a card — a heading over a list of them, so a bare `h2` at
-              `SECTION_TITLE_CLASS`, the rung `SectionCard` draws its own title
-              at and `card.tsx` prescribes for a heading over a plural body. */}
           <h2 className={SECTION_TITLE_CLASS}>{t("settings.team.current.heading")}</h2>
           <InviteStaffDisclosure
             emailError={inviteEmailError}
@@ -183,8 +172,6 @@ export async function TeamSettingsPageBody({
               ))}
             </InsetGroup>
           )}
-          {/* Every credential is read, reviewed and removed on its person's
-              card above (A09); adding one is the door under the team. */}
           <AddCredentialDisclosure staff={staff} credentialFor={credentialFor} t={t} />
         </section>
       </div>

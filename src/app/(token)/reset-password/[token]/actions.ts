@@ -17,12 +17,10 @@ import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * Consumes the token and sets the new password atomically — a failure
- * between the two must not burn a one-time link while leaving the password
- * unchanged (security review finding) — then notifies the account of the
- * change and signs the owner straight in: the same "reset and land in the
- * shop" flow onboarding already uses, rather than bouncing back to /sign-in
- * to re-enter what was just typed.
+ * Consumes the token and sets the new password atomically — a failure between the two must not burn
+ * a one-time link while leaving the password unchanged — then notifies the account of the change
+ * and signs the owner straight in: the same "reset and land in the shop" flow onboarding already
+ * uses, rather than bouncing back to /sign-in to re-enter what was just typed.
  */
 export const submitPasswordReset = defineTokenAction({
   door: throttledLinkDoor(
@@ -41,9 +39,8 @@ export const submitPasswordReset = defineTokenAction({
     }
 
     const db = await getDb();
-    // Hashed before the transaction opens — bcrypt's cost factor is deliberately
-    // slow, and there's no reason to hold the transaction (and its row locks)
-    // open for it.
+    // Hashed before the transaction opens — bcrypt's cost factor is deliberately slow, and there's
+    // no reason to hold the transaction (and its row locks) open for it.
     const hashedPassword = await hashPassword(parsed.data.password);
     const claimed = await db.transaction(async (tx) => {
       const claim = await consumeAccountToken(tx, { token, purpose: "password_reset" });
@@ -56,9 +53,8 @@ export const submitPasswordReset = defineTokenAction({
     const account = await getAccountContact(db, claimed.userAccountId);
     if (!account) return go(base);
 
-    // Deferred with after(), not awaited: a slow or hanging Resend call must
-    // not risk timing out the sign-in response the owner is waiting on
-    // (security review finding).
+    // Deferred with after(), not awaited: a slow or hanging Resend call must not risk timing out
+    // the sign-in response the owner is waiting on.
     const origin = publicAppUrl();
     after(async () => {
       await sendNotification(db, {

@@ -4,14 +4,9 @@ import type { UndoOffer } from "@/features/platform/undo";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **The Undo a removal declared**, drawn the one way every such
- * Undo is drawn: the page reads the offer its landing carried
- * (`readUndoOffer(searchParams)`) and renders this, which says what was
- * removed and posts the same offer back to the one `undoAction`. A page adds
- * no inverse action, no hidden fields and no toast wiring of its own.
- *
- * The words are the kind's, chosen here because this is the renderer; `by` is
- * the name of whoever removed a card, when the landing carried it.
+ * **The Undo a removal declared**, drawn the one way every such Undo is drawn: the page reads the
+ * offer its landing carried (`readUndoOffer(searchParams)`) and renders this, which says what was
+ * removed and posts the same offer back to the one `undoAction`.
  */
 export function OfferedUndo({
   offer,

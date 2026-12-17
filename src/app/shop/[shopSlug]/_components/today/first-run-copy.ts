@@ -7,11 +7,7 @@ import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import { catalogAreasForShop } from "@/lib/shop-setup/curated-defaults";
 import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 
-/**
- * Every sentence the first-run checklist shows, in this reader's language.
- * The dive-site step's body names how many catalog sites lie in the shop's own
- * dive areas, and asks for the shop's own first site where none do.
- */
+/** Every sentence the first-run checklist shows, in this reader's language. */
 export function firstRunChecklistCopy(
   t: StaffTranslator,
   shop: Shop,

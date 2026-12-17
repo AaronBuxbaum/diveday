@@ -88,7 +88,7 @@ describe("MoneyBlock — the lines that do not render", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B20: one diver and nothing else to add, the
+   * One diver and nothing else to add, the
    * fare line said the pay line's figure twice ("$95 × 1 diver $95", then
    * "Due now $95"). The pay line says it once, in the hero's format.
    */

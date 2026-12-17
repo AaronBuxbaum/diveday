@@ -56,27 +56,21 @@ export async function GearUnitPageBody({
   const state = gearServiceState(clocks, todayLocal);
   const banner = noticeFromParam(notice, NOTICES);
   /**
-   * A deleted unit keeps this record — the service history is the reason the
-   * row survives the delete, and reaching it used to mean restoring the unit
-   * onto the live register to read it. Read-only, without
-   * exception: every writer in `src/db/gear/gear.ts` refuses a deleted row, so a
-   * rendered form would be a control that cannot work.
+   * A deleted unit keeps this record — the service history is the reason the row survives the
+   * delete, and it reads here without restoring the unit onto the live register.
    */
   const deletedAt = item.deletedAt;
   const openReservations = deletedAt
     ? []
     : reservations.filter((reservation) => !reservation.returnedAt);
-  // On a deleted unit the rental record is the whole list: nothing here is
-  // actionable, and a "where is it" panel would be answering about a unit the
-  // shop has taken off the wall.
+  // On a deleted unit the rental record is the whole list: nothing here is actionable, and a "where
+  // is it" panel would be answering about a unit the shop has taken off the wall.
   const settled = deletedAt ? reservations : reservations.filter((r) => r.returnedAt);
 
   /**
-   * A refused delete is about the unit's reservations, so it is worded from
-   * them rather than from the redirect: the same rule that keeps the holder's
-   * name out of the query string keeps the sentence true to what the page is
-   * showing. `deleteGearItem` refuses on exactly this shape — still out, or
-   * spoken for today or later.
+   * A refused delete is about the unit's reservations, so it is worded from them rather than from
+   * the redirect: the same rule that keeps the holder's name out of the query string keeps the
+   * sentence true to what the page is showing.
    */
   const holding =
     notice === "unit-held"
@@ -93,8 +87,6 @@ export async function GearUnitPageBody({
     : null;
 
   // Safety kit names its hull ("the AED on Mantis I"): part of what it *is*.
-  // The rest of the record is the summary panel's list, so the masthead does
-  // not say it twice.
   const identity = [gearItemKindLabel(t, item.kind), aboardText(hull, t)]
     .filter(Boolean)
     .join(" · ");
@@ -117,9 +109,8 @@ export async function GearUnitPageBody({
           description={identity}
           meta={
             deletedAt ? (
-              // The one fact that explains the whole page: no forms, and a
-              // Restore where the Delete was. A live unit's status is the
-              // summary panel's first line, so it does not also render here.
+              // The one fact that explains the whole page: no forms, and a Restore where the Delete
+              // was.
               <Badge tone="warning">{t("gear.unit.deleted.badge")}</Badge>
             ) : state.state === "due_soon" || state.state === "overdue" ? (
               <span
@@ -147,8 +138,6 @@ export async function GearUnitPageBody({
       ) : null}
 
       <div className="mt-8 space-y-10">
-        {/* Eight words don't need a card of their own: the panel exists only
-            when there are reservations carrying actions. */}
         {deletedAt ? null : openReservations.length === 0 ? (
           <p className="text-sm text-muted">{t("gear.unit.where.inShop")}</p>
         ) : (
@@ -161,8 +150,6 @@ export async function GearUnitPageBody({
                     key={reservation.reservationId}
                     className="flex flex-wrap items-center gap-x-4 gap-y-2"
                   >
-                    {/* Full first line on phone, one row from `sm` up — the
-                        same wrap rule as the register's returns panel. */}
                     <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                       <p className="font-medium">
                         {reservation.tripTitle
@@ -248,11 +235,6 @@ export async function GearUnitPageBody({
           zone={shop.timezone}
         />
 
-        {/* Service and history render only when they hold rows. A unit with
-            neither says so in one line, and the log door stands on it, since
-            logging the first service is how the card comes to exist. With no
-            notes either, "Add a note" joins that line instead of an empty
-            Notes card (visual review A19); an opened door takes the full row. */}
         {hasService ? (
           <ServiceCard
             item={item}
@@ -309,22 +291,6 @@ export async function GearUnitPageBody({
                       until: formatCalendarDate(reservation.reservedUntil, locale),
                     })}
                   </p>
-                  {/* **How it came home**, which is the whole
-                      reason the counter is asked. `return_note` has been
-                      written since the register shipped and read by nothing at
-                      all — the detail was there and invisible.
-
-                      A concern is warning-toned and carries its words, because
-                      this is the page a technician is standing on when they
-                      decide whether to log bench time. It is a flag they
-                      promote, never a `gear_service_events` row written behind
-                      them: the clocks only mean "this needs a technician" for
-                      as long as somebody chose to say so.
-
-                      Nothing at all when nobody answered — silence is not
-                      "all good", and inventing the reassuring word for a set
-                      closed by a cancellation is what would make the other two
-                      not worth reading. */}
                   {reservation.returnOutcome ? (
                     <p
                       className={`mt-1 text-sm ${
@@ -360,9 +326,6 @@ export async function GearUnitPageBody({
           </SectionCard>
         ) : null}
 
-        {/* A deleted unit with no notes ever written has an empty card and no
-            form to fill it, so it gets no card at all; a live one with none
-            carries its door on the empty line above. */}
         {(deletedAt && notes.length === 0) || notesOnLine ? null : (
           <GearItemNotes
             gearItemId={item.id}

@@ -24,13 +24,7 @@ export const NOTICES: Record<
   "restore-failed": { tone: "danger", key: "promos.notice.restoreFailed" },
 };
 
-/**
- * The refusals that belong on one box in the new-code form, not in a banner
- * above it. `Field`'s `error` renders each under its own control and wires the
- * `aria-invalid`/`aria-describedby` pair; `FieldErrorFocus` then puts the
- * cursor on the first one, so "that discount is out of range" arrives *on the
- * discount box* rather than four fields above it.
- */
+/** The refusals that belong on one box in the new-code form, not in a banner above it. */
 export const NOTICE_FIELD: Record<string, "code" | "discount" | "startsAt"> = {
   "invalid-code": "code",
   duplicate: "code",
@@ -38,11 +32,7 @@ export const NOTICE_FIELD: Record<string, "code" | "discount" | "startsAt"> = {
   "invalid-window": "startsAt",
 };
 
-/**
- * The rest of what the new-code form can say. Everything not listed here or in
- * `NOTICE_FIELD` is about the *list* below the form — a code enabled, deleted,
- * restored — and keeps the page-level banner.
- */
+/** The rest of what the new-code form can say. */
 export const CREATE_FORM_NOTICES = new Set([
   "created",
   "invalid",

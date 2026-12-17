@@ -93,16 +93,7 @@ function courseSeatActions(actions: RosterRowContext["actions"]) {
   };
 }
 
-/**
- * **What one seat on the guests ledger knows about itself**, read once from
- * the row's context: its readiness, waiver, identity hold, the particulars a
- * held seat withholds, and the actions it can take. Every part of
- * `RosterRow` draws from this one object.
- */
-/**
- * A row's blockers, each in its own sentence. A waiver opened for signing that
- * no email or text could carry says so, never "sent" (`reachable`).
- */
+/** A row's blockers, each in its own sentence. */
 function rowBlockerTexts(
   readiness:
     | { status: string; blockers: Parameters<typeof heldSeatBlockers>[0] }
@@ -133,6 +124,11 @@ function rowBlockerTexts(
   }));
 }
 
+/**
+ * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
+ * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
+ * take.
+ */
 export function rosterSeat(entry: RosterEntry, settled: boolean, context: RosterRowContext) {
   const settledRow = settled;
   const { booking, person } = entry;
@@ -214,11 +210,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     moveSeat,
   } = actions;
   // A course student whose learning materials nobody has marked done (ADR
-  // 20261008-course-learning-materials). Bookkeeping, never a gate: it is a
-  // quiet capsule on the name line and nothing in readiness reads it.
-  // "Done" is the person's, across every departure of the course
-  // (`courseMaterialsDoneByPerson`); this seat's own stamp is the fallback. The
-  // capsule stops once the session's last day has ended.
+  // 20261008-course-learning-materials).
   const materialsDone =
     courseMaterialsDoneByPerson?.get(person.id) ??
     (booking.courseMaterialsDoneAt
@@ -281,20 +273,14 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
   const currentWaiver = waiverByBooking.get(booking.id)?.waiver ?? null;
   // **The seat's waiver word is the diver record's** (`seatWaiverStanding`): a release the diver
-  // outlived reads lapsed, a minor's solo
-  // signature reads guardian-missing, and a retired refusal still governs the
-  // seat (its reason line stays) while the control speaks for the fresh release
-  // the seat now carries: sent, expired, lapsed against changed terms, or not
-  // yet (`retireMedicalRefusal`). A row whose readiness read failed closed has
-  // only the record to go on.
+  // outlived reads lapsed, a minor's solo signature reads guardian-missing, and a retired refusal
+  // still governs the seat (its reason line stays) while the control speaks for the fresh release
+  // the seat now carries: sent, expired, lapsed against changed terms, or not yet
+  // (`retireMedicalRefusal`).
   const seatWaiver = rosterSeatWaiver(seatRow, currentWaiver);
   const waiverStatus = seatWaiver.standing;
   const { refusalRetired } = seatWaiver;
-  // An email or a text can reach the seat. Its email is the seat's address
-  // (`bookingAddress`): a guest on a shared inbox holds none of their own, and
-  // their mail goes to the inbox (`bookings.delivery_email`). With neither, a
-  // release opened for signing was sent nowhere: its control says Send (which
-  // hands over the link to copy), never "Waiver sent".
+  // An email or a text can reach the seat.
   const reachable =
     Boolean(booking.deliveryEmail ?? person.email) || rows.textableBookings.has(booking.id);
   const waiverControl =
@@ -359,11 +345,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
   const notes = notesByBooking.get(booking.id) ?? [];
-  // This row's blockers, each in its own sentence. The held-identity one
-  // names both people the guess was between (`identityReasonText`), so the
-  // two answers under the reason lines need no words of their own. A held
-  // seat says nothing measured against the matched person
-  // (`heldSeatBlockers`), the same rule as its particulars above.
+  // This row's blockers, each in its own sentence.
   const blockerTexts = rowBlockerTexts(readiness, {
     t,
     bookedAs: booking.identityBookedAs,
@@ -373,9 +355,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   const depthText = depthWarningOrNull(t, depth);
   const depthShared = depthText !== null && sharedAdvisoryTexts.has(depthText);
   // A diver in a drysuit, theirs or ours, with no drysuit card on file
-  // (H-20260916-rental-fit-describe-shop). Behind the same confirmation as the sizes and the nitrox word
-  // below, because both halves of the question are the matched person's own
-  // record.
+  // (H-20260916-rental-fit-describe-shop).
   const drysuitCard = showsPersonDetail
     ? checkDrysuitCard(
         rentalFitByBooking.get(booking.id)?.divesDry ?? false,
@@ -389,9 +369,8 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat, said in
-  // its Remove confirm and its move: those seats stay booked, and still need
-  // the card to board.
+  // The charter seats sold only on this course seat, said in its Remove confirm and its move: those
+  // seats stay booked, and still need the card to board.
   const carried = dependentCharters?.get(booking.id) ?? [];
   const carriedChartersNote =
     carried.length > 0

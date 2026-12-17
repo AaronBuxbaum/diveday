@@ -29,13 +29,7 @@ function renderBand(booked: number) {
   );
 }
 
-/**
- * **The band is a card in a tone** (pixel-craft class 3). It hand-rolled `p-5`
- * where every card on the roster is `p-4 sm:p-5`, so on a phone "MINIMUM HEAD
- * COUNT" and its heading started 4px right of the About and roster cards
- * above and below it (x 38 against 34 at 390), and it sat without the bed
- * every other panel rests on.
- */
+/** **The band is a card in a tone**. */
 describe("MinimumSeatsBand", () => {
   it("takes the tone panel's geometry, keeping its own tone", () => {
     const { container } = renderBand(1);
@@ -45,10 +39,8 @@ describe("MinimumSeatsBand", () => {
   });
 
   /**
-   * A heading that wraps shares its words between its lines (pixel-craft
-   * class 8, K-543): at 390 "3 divers short of the 6 this departure needs"
-   * left "needs" alone on the second line. The app ramp leaves balance to
-   * each heading that wraps, and this one does.
+   * A heading that wraps shares its words between its lines: at 390 "3 divers short of the 6 this
+   * departure needs" left "needs" alone on the second line.
    */
   it("balances its heading's lines", () => {
     const { getByRole } = renderBand(1);

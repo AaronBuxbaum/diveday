@@ -41,14 +41,7 @@ export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: 
     "refund-not-authorized": { tone: "danger", key: "blowout.notices.refundNotAuthorized" },
   };
 
-/**
- * The blow-out, a state of its departure (`?blowout=1`), in one of two modes. Before the call it
- * is the confirmation — the one deliberate step between the captain's word
- * and cancelling real bookings (guardrail: one tap, one confirm, never
- * zero). After the call it is the cascade record: who was messaged, who has
- * rebooked, who is still unresolved — the surface the blow-out morning is
- * worked from until that last column empties.
- */
+/** The blow-out, a state of its departure (`?blowout=1`), in one of two modes. */
 export async function BlowoutPageBody({
   shopSlug,
   tripId,
@@ -76,12 +69,10 @@ export async function BlowoutPageBody({
 
   const header = (
     <ShopPageHeader
-      // The way up is the departure this is about, in the word its own tab
-      // uses — the page used to spend its eyebrow on a second copy of its own
-      // name ("Weather blow-out", above an `<h1>` already reading "Call a
-      // blow-out?") and put the only link back to the trip in the actions slot
-      // as a secondary button, where it competed with the one act on the page
-      // (principle 10).
+      // The way up is the departure this is about, in the word its own tab uses — the page used to
+      // spend its eyebrow on a second copy of its own name ("Weather blow-out", above an `<h1>`
+      // already reading "Call a blow-out?") and put the only link back to the trip in the actions
+      // slot as a secondary button, where it competed with the one act on the page (principle 10).
       eyebrow={t("trips.surfaces.trip")}
       returnTo={shopPath(shopSlug, "trips", tripId)}
       title={t(blowoutTitleKey(blowout))}

@@ -6,22 +6,10 @@ import { CourseRoster, type CourseRosterRow, groupCoursesByAgency } from "./Cour
 afterEach(cleanup);
 
 /**
- * Slice 9g of ADR 20260827-the-shops-shelves: the roster is one ledger grouped
- * by agency, in place of a tab strip that showed one agency at a time.
- *
- * What is pinned here is the rule, never the layout. Two of them, and both
- * regress silently:
- *
- * - **Progression order survives the grouping.** The order a shop teaches in
- *   is the query's (`progressionOrder`, agency-major since this slice), and a
- *   component that sorted its own rows — alphabetically, or by grouping into a
- *   map and reading the keys back — would put Advanced Open Water above Open
- *   Water and look tidy doing it. So the grouper walks consecutive runs and
- *   the render preserves the order it was handed.
- * - **A course the shop has hidden says the word.** Hidden is the roster's one
- *   exceptional state and its one badge; the greyed title is not allowed to be
- *   the only thing carrying it (20260827-clearwater-surface-language: every
- *   colour-carried state also carries a word).
+ * The roster is one ledger grouped by agency, in progression order (ADR
+ * 20260827-the-shops-shelves). Hidden is the roster's one exceptional state and
+ * its one badge; the greyed title is not allowed to be the only thing carrying it
+ * (20260827-clearwater-surface-language: every colour-carried state also carries a word).
  */
 
 const LADDER: CourseRosterRow[] = [
@@ -84,9 +72,8 @@ describe("grouping the roster by agency", () => {
   });
 
   it("starts a second group when an agency's run resumes, rather than merging it", () => {
-    // The query sorts agency-major so this cannot happen; if it ever stopped,
-    // the roster must draw the break rather than quietly gather rows out of
-    // the progression order they were read in.
+    // The query sorts agency-major so this cannot happen; if it ever stopped, the roster must draw
+    // the break rather than quietly gather rows out of the progression order they were read in.
     const interleaved = [LADDER[0], LADDER[3], LADDER[1]].filter(
       (row): row is CourseRosterRow => row !== undefined,
     );

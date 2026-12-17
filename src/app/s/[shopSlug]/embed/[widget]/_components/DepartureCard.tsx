@@ -2,12 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
 
-/**
- * One departure as a card. A full boat has no Book button: the muted "Full" says so, and when the
- * shop keeps a wait
- * list one link goes to it on the trip page, whose wait-list form carries the
- * same `#book` anchor.
- */
+/** One departure as a card. */
 export function DepartureCard({
   title,
   when,
@@ -39,9 +34,6 @@ export function DepartureCard({
       {site ? <p className="text-sm text-muted">{site}</p> : null}
       {unavailable ? <p className="text-sm text-muted">{unavailable}</p> : null}
       <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-        {/* The price at the footer's own size, as a course card's price in
-            the same slot of the same grid; only the seats step down. Both
-            were `text-sm`, so "$95" stood 2px shorter than "$175" (K-377). */}
         <span>
           {price ? <span className="font-semibold tabular-nums">{price}</span> : null}
           {!unavailable ? (

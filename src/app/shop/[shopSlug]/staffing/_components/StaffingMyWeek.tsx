@@ -21,8 +21,7 @@ const STATUS: Record<AwayStatus, { tone: BadgeTone; key: "Pending" | "Approved" 
 /**
  * **Your own week on the Shifts tab**, one row per day, built for the crew member reading it: the
  * shifts you work, the days off you asked for with where each one stands (and the owner's reason
- * when it was declined), and an "Add" on every day that opens right there. Everyone else's week
- * is the Crew tab.
+ * when it was declined), and an "Add" on every day that opens right there.
  */
 export function StaffingMyWeek({
   days,

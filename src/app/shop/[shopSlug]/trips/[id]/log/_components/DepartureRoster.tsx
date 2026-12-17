@@ -14,11 +14,7 @@ type Props = {
   checkpointClass: string;
 };
 
-/**
- * The roster, at the sheet's width. Six checkpoints are nine columns, too many
- * for the page, so a roster that long is three readable two-checkpoint
- * sections, on screen as on paper.
- */
+/** The roster, at the sheet's width. */
 export function DepartureRoster(props: Props) {
   const checkpoints = props.doc.meta.checkpoints;
   if (checkpoints.length <= 5) return <RosterTable {...props} checkpoints={checkpoints} />;
@@ -65,18 +61,7 @@ function RosterTable({
             <Td>
               <NumberedName number={index + 1} name={diver.fullName} />
             </Td>
-            {/* The name may wrap; the number may not. This is the one
-                    document a shop hands an insurer or an authority, and a
-                    phone number broken across lines at its hyphens is a number
-                    somebody has to reassemble while reading it aloud in a
-                    hurry. `Td numeric` would nowrap it, but it
-                    would also right-align the whole cell and make a name a
-                    figure — so the rule goes on the number itself. The dot
-                    before it is glued to the name by a no-break space, so a
-                    narrow cell never starts a line with "·". */}
             <Td muted label={t("incidentExport.colEmergencyContact")}>
-              {/* A held seat's contact would be the matched person's next
-                      of kin: said, never "Not on file". */}
               {diver.identityWithheld ? (
                 t("incidentExport.identityWithheld")
               ) : diver.emergencyContactName && diver.emergencyContactPhone ? (

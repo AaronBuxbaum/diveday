@@ -3,13 +3,8 @@ import type { ImportField, ImportIssueCode } from "@/lib/records/import";
 import type { ImportActionErrorCode } from "./actions";
 
 /**
- * Every word this wizard renders, resolved on the server and passed down as
- * plain data — see the note in `src/i18n/staff-messages.ts`. Several of these
- * are ICU-flavored templates (`{name}`, and `{count, plural, one {…} other
- * {…}}`) because the values they interpolate — a parsed CSV's row counts, an
- * import result's summary counts — are only known once this client component
- * runs; `fill()` below resolves them locally, the same syntax `staffTranslator`
- * resolves on the server.
+ * Every word this wizard renders, resolved on the server and passed down as plain data — see the
+ * note in `src/i18n/staff-messages.ts`.
  */
 export type ImportWizardCopy = {
   heading: string;
@@ -89,10 +84,9 @@ export type ImportWizardCopy = {
    */
   issues: Record<ImportIssueCode, string | { one: string; other: string }>;
   /**
-   * Every `ImportActionErrorCode` — both the client-computed `prepared.fatal`
-   * (before submit) and the server action's `state` (after submit) resolve
-   * through this one map, since the action passes `prepared.fatal`'s own code
-   * straight through unchanged.
+   * Every `ImportActionErrorCode` — both the client-computed `prepared.fatal` (before submit) and
+   * the server action's `state` (after submit) resolve through this one map, since the action
+   * passes `prepared.fatal`'s own code straight through unchanged.
    */
   errors: Record<ImportActionErrorCode, string>;
   result: {
@@ -139,9 +133,8 @@ export type ImportWizardCopy = {
 };
 
 /**
- * Every word the client-side wizard renders, resolved on the server — a staff
- * Client Component takes copy as props, never a translator (see
- * `src/i18n/staff-messages.ts`).
+ * Every word the client-side wizard renders, resolved on the server — a staff Client Component
+ * takes copy as props, never a translator (see `src/i18n/staff-messages.ts`).
  */
 export function importWizardCopy(t: StaffTranslator, sourceSystem: string): ImportWizardCopy {
   const fieldLabels: Record<ImportField, string> = {

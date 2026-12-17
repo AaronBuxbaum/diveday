@@ -2,12 +2,7 @@ import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextHeadersStub } from "@/test/next-headers";
 
-/**
- * The sign-in form's one action. The credentials check, the rate limit and the
- * second factor all live behind `signInDiveDayCredentials` (src/db/accounts/auth.ts);
- * what this file owns is the answer: every refusal is the same `?error=1`
- * except the two second-factor ones, and success lands on the staffer's own shop.
- */
+/** The sign-in form's one action. */
 
 const hoisted = vi.hoisted(() => ({
   completeDiveDaySignIn: vi.fn(async (_input: unknown) => ({

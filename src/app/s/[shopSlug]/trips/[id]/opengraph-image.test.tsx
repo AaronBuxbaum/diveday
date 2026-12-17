@@ -70,10 +70,8 @@ describe("trip Open Graph image", () => {
     expect(text).not.toContain("spots left");
   });
 
-  // Each crawler fetch read the shop, the trip with its booked list, and
-  // rasterized, under Next's default `max-age=0` (code review 2026-10-13b,
-  // item 27). The card carries a seat count, so it is held as long as
-  // availability.json holds its own: five minutes at the CDN.
+  // Each crawler fetch reads the shop and the trip with its booked list, then rasterizes; Next's
+  // default would be `max-age=0`.
   it("lets the CDN hold the card as long as the seat counts it shows", async () => {
     mocks.getDb.mockResolvedValue({});
     mocks.getShopBySlug.mockResolvedValue({

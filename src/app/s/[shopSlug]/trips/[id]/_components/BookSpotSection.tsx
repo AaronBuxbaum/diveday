@@ -49,26 +49,17 @@ export type BookSpotSectionContext = {
   /** False when the page anchors the conditions and this section together. */
   withAnchor?: boolean;
   /**
-   * The snorkeler and rider seats this departure sells publicly, each at its
-   * own price and deposit, resolved server-side (ADR
-   * 20261007-participant-types). Empty on a departure that sells diver seats
-   * only, and then the form asks nothing new.
+   * The snorkeler and rider seats this departure sells publicly, each at its own price and deposit,
+   * resolved server-side (ADR 20261007-participant-types).
    */
   otherSeatOffers?: ReadonlyArray<Omit<MoneyBlockSeatLine, "count">>;
   errorMessage?: string;
   /**
-   * Whether the booking takes the card now, and `"test-mode"` when the checkout
-   * it hands off to is Stripe test mode: only ever the canonical demo's (ADR
-   * 20261009-demo-test-mode-payments). The same form and the same Stripe page;
-   * the line under the button tells a visitor which card to use and that
-   * nothing is charged.
+   * Whether the booking takes the card now, and `"test-mode"` when the checkout it hands off to is
+   * Stripe test mode: only ever the canonical demo's (ADR 20261009-demo-test-mode-payments).
    */
   payAtBooking: boolean | "test-mode";
-  /**
-   * Whether a code could apply to this booking at all (`tripMayTakeACode`).
-   * The code box shows only then: an empty box on every paid booking sends a
-   * diver hunting for a discount the shop never made.
-   */
+  /** Whether a code could apply to this booking at all (`tripMayTakeACode`). */
   offerCodeField?: boolean;
   perDiverPriceCents: number | null;
   /** The shop's currency — this is a list price, so it follows the shop, not a payment row. */
@@ -80,23 +71,14 @@ export type BookSpotSectionContext = {
   /** A shop-configured third-party charge, shown separately from shop fare. */
   passThroughFee?: PassThroughFee | null;
   /**
-   * Whether Stripe Tax is on for this shop (ADR
-   * 20260826-stripe-tax-is-opt-in-and-provider-owned). When it is, the figure
-   * above is not what the card is charged: tax is exclusive, computed by Stripe
-   * from an address this page does not have, and added on top. The one number a
-   * booking page must not surprise anyone with is the one they commit to, so
-   * the page says so rather than quoting a total it cannot compute.
+   * Whether Stripe Tax is on for this shop (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
    */
   taxEnabled?: boolean;
-  /**
-   * How the shop takes money at the desk, said
-   * under "Due at the shop". Null says nothing.
-   */
+  /** How the shop takes money at the desk, said under "Due at the shop". */
   deskPayment?: DeskPayment | null;
   /**
-   * A course session's two priced halves, per diver (`courseCharges`), resolved
-   * by the page so the arithmetic stays server-side. Null on an ordinary
-   * charter, and each hides its own line in `MoneyBlock`.
+   * A course session's two priced halves, per diver (`courseCharges`), resolved by the page so the
+   * arithmetic stays server-side.
    */
   courseFeeCents?: number | null;
   eLearningFeeCents?: number | null;
@@ -110,9 +92,8 @@ export type BookSpotSectionContext = {
   /** The shop's zone. A date rendered without one reads in the host's (UTC). */
   timeZone: string;
   /**
-   * The one sentence of fine print under the button (`TripTerms`) — the free
-   * cancellation window, server-rendered by the page. Null when the shop
-   * states none. Every *figure* moved into `MoneyBlock`.
+   * The one sentence of fine print under the button (`TripTerms`) — the free cancellation window,
+   * server-rendered by the page.
    */
   terms?: React.ReactNode;
   /**
@@ -121,9 +102,8 @@ export type BookSpotSectionContext = {
    */
   junior?: JuniorFacts;
   /**
-   * The diver this page was opened by, through their own handoff (ADR
-   * 20260906-before-you-ask, decision 3): the panel's worded facts plus the
-   * lead fields' prefill. Null on every cold visit, where nothing renders.
+   * The diver this page was opened by, through their own handoff (ADR 20260906-before-you-ask,
+   * decision 3): the panel's worded facts plus the lead fields' prefill.
    */
   knownDiver?:
     | (KnownDiverPanelProps & {
@@ -133,9 +113,8 @@ export type BookSpotSectionContext = {
       })
     | null;
   /**
-   * A signed-in diver's trip credit, when it covers the full fare of a plain
-   * seat here (ADR 20261125-diver-sign-in). The attempt id makes a resubmit of
-   * this form the same spend. Null for everyone else.
+   * A signed-in diver's trip credit, when it covers the full fare of a plain seat here (ADR
+   * 20261125-diver-sign-in).
    */
   tripCredit?: { balanceCents: number; fareCents: number; attemptId: string } | null;
   /**
@@ -143,32 +122,15 @@ export type BookSpotSectionContext = {
    * file. Fire-and-forget — the form never hears back.
    */
   offerHandoff?: (email: string) => void;
-  /**
-   * Who this trip is for, already worded ("This trip is for divers with
-   * …"), or null. The form's first line: one sentence, no box, read with the
-   * party-size control it governs rather than above the card.
-   */
+  /** Who this trip is for, already worded ("This trip is for divers with …"), or null. */
   requirement?: string | null;
 };
 
 /**
- * **The form, terminal** — the last thing on the page, with the money resolved
- * once directly above the button (ADR 20260827-the-divers-thread, decision 2).
- *
- * Three things this composition is not allowed to drift back into:
- *
- * - **No nested boxes.** Party, gear and the rest are hairline-separated steps
- *   of one sheet. The card is the only edge; every bordered fieldset inside it
- *   read as a second frame around a third.
- * - **One figure.** `MoneyBlock` owns every amount this card states, and it
- *   states exactly one at or above `text-lg`, inside the live people/date/total
- *   summary. The hero states the per-diver price; this block states the booking
- *   total and preserves the itemized fees, gear, deposit and balance.
- * - **Nothing under the button but fine print.** The free-cancellation sentence
- *   (`TripTerms`) and the counter-payment reassurance sit below the action. The requirement note is the
- *   form's first line, one sentence with no box around it: a sunken box here
- *   was a box inside a box, and a line above the card floated free of the
- *   party-size control it governs.
+ * **The form, terminal** — the last thing on the page, with the money resolved once directly above
+ * the button (ADR 20260827-the-divers-thread, decision 2). The hero states the per-diver price;
+ * this block states the booking total and preserves the itemized fees, gear, deposit and balance.
+ * Nothing under the button but fine print.
  */
 export function BookSpotSection({ context }: { context: BookSpotSectionContext }) {
   const {
@@ -204,17 +166,15 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   const tRoot = useTranslations();
   const money = (cents: number) => formatMoneyScanned(cents, currency, locale);
   const [state, formAction] = useActionState(bookSpot.bind(null, tripRef), INITIAL_BOOKING_STATE);
-  // `BookingPartyFields` owns the party-count control, so it reports changes
-  // back up rather than this section duplicating that state — `MoneyBlock`
-  // multiplies the fare by it.
+  // `BookingPartyFields` owns the party-count control, so it reports changes back up rather than
+  // this section duplicating that state — `MoneyBlock` multiplies the fare by it.
   const initialSize = initialBookingPartySize(context.requestedPartySize ?? 1, remaining);
   const [partySize, setPartySize] = useState(initialSize);
   const [holdChoice, setHoldChoice] = useState(false);
   const [creditChoice, setCreditChoice] = useState(true);
   const groupHold = Boolean(payAtBooking && partySize > 1 && holdChoice);
-  // What each person in the party is coming as, reported up by
-  // `BookingPartyFields` the same way the size is. Only read when the
-  // departure sells more than diver seats.
+  // What each person in the party is coming as, reported up by `BookingPartyFields` the same way
+  // the size is.
   const [partyTypes, setPartyTypes] = useState<ParticipantType[]>(() =>
     Array.from({ length: initialSize }, () => "diver"),
   );
@@ -260,9 +220,8 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   }, []);
   const showGearFields = !groupHold && payAtBooking && hasAnyRentalPricing(rentalPricing);
   const passThroughTotalCents = (passThroughFee?.amountCents ?? 0) * partySize;
-  // Shrinking the party leaves a stale subtotal behind for the dropped slot
-  // (BookingGearFields unmounts, but its last report stays in state) — sum
-  // only the indexes still in play.
+  // Shrinking the party leaves a stale subtotal behind for the dropped slot (BookingGearFields
+  // unmounts, but its last report stays in state) — sum only the indexes still in play.
   const activeGearIndexes = new Set(
     Array.from({ length: partySize }, (_, index) => index)
       .filter((index) => rentsGear(typeOf(index)))
@@ -284,20 +243,15 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
       ? tRoot("fallback.full")
       : tRoot("fallback.spotsLeft", { count: capacityLabelValue.remaining });
   return (
-    // The page's one neutral raised card: the booking form is what this page
-    // exists for. Every supporting section sits flatter than this, sunken into
-    // the page. The two weather warnings stand on the bed as tone panels, but
-    // never beside this card: a conditions hold replaces it, and conditions
-    // changed is shown only to a diver already booked.
+    // The page's one neutral raised card: the booking form is what this page exists for.
     <SectionCard
       id={withAnchor ? "book" : undefined}
       // `padding="lg"` is `p-5 sm:p-6` — the exact spelling this card already
       // carried by hand, so the one raised card on the page keeps its geometry
       // and only its heading steps to the shared size.
       padding="lg"
-      // No top margin, here or on any state that stands in this slot: the
-      // page's `space-y-10` sets the distance above (pixel-craft class 4,
-      // K-162), where each state used to carry a top margin of its own.
+      // No top margin, here or on any state that stands in this slot: the page's `space-y-10` sets
+      // the distance above.
       className="scroll-mt-4"
       title={t(trip.course ? "courseHeading" : "heading")}
       actions={

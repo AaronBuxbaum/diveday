@@ -39,20 +39,11 @@ import { formatShortDate, formatTimeRange } from "@/lib/time/format";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import { capacityLabel } from "@/lib/trips/trips";
 
-// `instant = true`: the frame paints from this segment's `loading.tsx` while
-// every request-scoped read below streams into it (ADR
-// 20260804-instant-navigation). A page a search result opens cold is the one
-// that can least afford to wait on a database round trip for its first pixel.
+// `instant = true`: the frame paints from this segment's `loading.tsx` while every request-scoped
+// read below streams into it (ADR 20260804-instant-navigation).
 export const instant = true;
 
-/**
- * The site row a public URL names, with its shop — or nothing, twice over.
- *
- * Memoized for the render: `generateMetadata` and the page body below both
- * need the same shop and the same site, and they used to read each of them
- * twice. `cache()` here is request-scoped, so a site the shop
- * renames is renamed on the next load.
- */
+/** The site row a public URL names, with its shop — or nothing, twice over. */
 const resolveSite = cache(async (shopSlug: string, siteSlug: string) => {
   const slug = parseDiveSiteSlug(siteSlug);
   if (!slug) return null;
@@ -88,9 +79,7 @@ export async function generateMetadata({
   const { shop, site } = resolved;
   const canonical = publicDiveSitePath(shop.slug, site.slug);
   const title = `${site.name} — ${shop.name}`;
-  // The shop's own one-line summary of the place, or nothing. Never the
-  // briefing's longer prose: a `<meta description>` assembled out of the first
-  // paragraph of a dive plan reads as a truncated sentence in a search result.
+  // The shop's own one-line summary of the place, or nothing.
   const description = site.description ?? undefined;
   return {
     title,
@@ -101,23 +90,7 @@ export async function generateMetadata({
   };
 }
 
-/**
- * **One dive site, as the shop already wrote it** (N-48).
- *
- * A composition, not new content: every word here is on the `dive_sites` row
- * the shop filled in for its own briefings, and the three beats are the same
- * components the departure page renders them with — `TripRoutes`,
- * `TripSiteNotes`, `TripLookFor`. A diver who reads about
- * Molasses Reef here and then opens a Saturday going there sees the same
- * words in the same shapes, because they are the same components.
- *
- * The page exists because the search a diver actually runs is "Molasses Reef
- * diving", not the name of a shop they have never heard of. It is the one
- * public surface addressed by a *place*, and it ends where every DiveDay
- * public surface ends: on the departures a diver can book.
- *
- * Auth-exempt like the rest of `/s/**` — no session is read anywhere on it.
- */
+/** **One dive site, as the shop already wrote it** (N-48). */
 export default async function DiveSitePage({
   params,
 }: {
@@ -139,11 +112,9 @@ export default async function DiveSitePage({
     listDiveSiteBriefingExtras(db, shop.id, [siteRow.id]),
     listUpcomingDeparturesForSite(db, shop.id, siteRow.id),
   ]);
-  // One "briefing", for one site and no tank: the beats read the place and
-  // its field guide, and nothing about a dive
-  // (`SiteBriefing`). The species words are DiveDay's, resolved here where the
-  // reader's locale is known — never the shop's (ADR
-  // 20260813-marine-life-is-diveday-copy).
+  // One "briefing", for one site and no tank: the beats read the place and its field guide, and
+  // nothing about a dive (`SiteBriefing`). The species words are DiveDay's, resolved here where the
+  // reader's locale is known — never the shop's (ADR 20260813-marine-life-is-diveday-copy).
   const briefings: SiteBriefing[] = [
     {
       diveSite: site,
@@ -151,10 +122,8 @@ export default async function DiveSitePage({
     },
   ];
 
-  // The recorded range in the shop's unit, the same line the departure page's
-  // day rows print, so the two surfaces never name different depths for one
-  // reef. The shop's note stands in only where no depth is recorded. The
-  // reader's unit follows the shop's when it differs.
+  // The recorded range in the shop's unit, the same line the departure page's day rows print, so
+  // the two surfaces never name different depths for one reef.
   const readerDepth = (await requestReaderUnits(locale)).depth;
   const depth = diveSiteDepthText(t, site, shop.depthUnit, readerDepth);
   const difficulty = site.difficultyLevel ? diveSiteDifficultyLabel(site.difficultyLevel, t) : null;
@@ -179,22 +148,16 @@ export default async function DiveSitePage({
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
       <JsonLd data={diveSitePageJsonLd(shop, site, publicAppUrl())} />
       <ShopPageHeader
-        // The eyebrow is the way back up (principle 10's one grammar for up),
-        // and the schedule is genuinely this page's parent: a site is a place
-        // the board sends boats to.
+        // The eyebrow is the way back up (principle 10's one grammar for up), and the schedule is
+        // genuinely this page's parent: a site is a place the board sends boats to.
         eyebrow={t("schedule.title")}
         title={site.name}
         description={site.description ?? undefined}
         meta={
           facts.length > 0 ? <p className="text-sm text-muted">{facts.join(" · ")}</p> : undefined
         }
-        // The page's one act, above the fold. Everything between here and the
-        // departures is the shop's own briefing — a route, a field guide, the
-        // photographs divers brought back — and on a phone that is three
-        // screens of reading before the dates. A reader who already knows they
-        // want this reef should not have to scroll past the argument for it.
-        // One control, not a second copy of the list: it lands on the same
-        // rows, which stay where the pitch-then-ask grammar puts them (ADR
+        // The page's one act, above the fold. One control, not a second copy of the list: it lands
+        // on the same rows, which stay where the pitch-then-ask grammar puts them (ADR
         // 20260827-the-divers-thread, decision 2).
         actions={
           departures.length > 0 ? (
@@ -204,12 +167,6 @@ export default async function DiveSitePage({
           ) : undefined
         }
       />
-      {/* The shop's own photograph of the place, where it uploaded one. `alt`
-          is empty on purpose: the `<h1>` two lines above says which reef this
-          is, and an alt text repeating it makes a screen reader say the name
-          twice for a picture that carries no other fact. */}
-      {/* A lone second photo joins the cover in one strip; it stood alone under the cover, a third of the
-          width, with nothing beside it. */}
       {cover && gallery.length === 1 ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <StoredPhoto
@@ -237,10 +194,6 @@ export default async function DiveSitePage({
               priority
             />
           ) : null}
-          {/* **Every photo the shop uploaded, not only the first.** The form takes
-            six and this page drew one, so five reached no diver. The rest sit
-            under the cover as a grid of tiles: two across on a phone, three
-            from `sm`. Decorative for the same reason the cover is. */}
           {gallery.length > 0 ? (
             <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {gallery.map((url) => (
@@ -261,11 +214,6 @@ export default async function DiveSitePage({
       <TripSiteNotes briefings={briefings} locale={locale} />
       <TripLookFor briefings={briefings} locale={locale} />
 
-      {/* The page's one act. Everything above answers "would I like this
-          reef?"; this answers "when can I go?", and each row is the door to
-          the departure that already owns capacity, readiness and payment.
-          `mt-6`, the step every beat above it stands at (pixel-craft class 4,
-          K-509). */}
       <section id="departures" className="mt-6 scroll-mt-8">
         <GroupLabel as="h2">{t("site.page.departuresHeading")}</GroupLabel>
         {departures.length === 0 ? (

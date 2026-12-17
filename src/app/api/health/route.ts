@@ -2,9 +2,8 @@ import { connection } from "next/server";
 import { readEnv } from "@/lib/platform/env";
 
 /**
- * A liveness probe should answer fast or not at all — a slow answer is itself
- * the failure a monitor is looking for. Well under any sane monitor timeout,
- * and far below the daily cron's budget, because nothing here does work.
+ * A liveness probe should answer fast or not at all — a slow answer is itself the failure a monitor
+ * is looking for.
  */
 export const maxDuration = 5;
 
@@ -77,12 +76,10 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
  * when the string is gone.
  */
 export async function GET() {
-  // The check must observe *this* request, not a build-time snapshot of it.
-  // With `cacheComponents` enabled a GET route handler is prerendered unless it
-  // touches runtime data, and a probe answered from the build output would
-  // report that the deployment was alive at the moment it was compiled — green
-  // forever, including while it is down. This is what keeps the route dynamic
-  // now that no database read does it incidentally.
+  // The check must observe *this* request, not a build-time snapshot of it. With `cacheComponents`
+  // enabled a GET route handler is prerendered unless it touches runtime data, and a probe answered
+  // from the build output would report that the deployment was alive at the moment it was compiled
+  // — green forever, including while it is down.
   await connection();
 
   // Vercel sets this on the deployment; anything else (local, a self-hosted

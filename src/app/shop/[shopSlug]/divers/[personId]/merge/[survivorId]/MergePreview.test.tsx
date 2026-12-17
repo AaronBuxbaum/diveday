@@ -95,8 +95,7 @@ describe("the merge preview", () => {
     expect(screen.queryByRole("radio", { name: /maya@example\.com/ })).toBeNull();
   });
 
-  // Layer 5 visual triage: the kept email split "…example.co / m". It may
-  // break after its "@" and before a dot, and never inside a word.
+  // Never "…example.co / m".
   it("breaks an email only after its @ and before its dots", () => {
     renderPreview(preview());
     const email = within(screen.getAllByRole("table")[0]).getByText("maya@example.com");
@@ -106,8 +105,6 @@ describe("the merge preview", () => {
     expect(email.innerHTML).toBe("maya@<wbr>example<wbr>.com");
   });
 
-  // Layer 7: the kept email still wrapped at 1280 inside a third of the card.
-  // Its row spans the card, the label on its own line under the name.
   it("gives the email row the card's whole width, under its own label line", () => {
     renderPreview(preview());
     const cell = within(screen.getAllByRole("table")[0])

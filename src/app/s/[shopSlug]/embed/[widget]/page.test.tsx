@@ -3,15 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
-/**
- * **A framed course reads in the shop's unit, never as a marker** (K-376).
- * A course's prose carries its depths as `{depth18}`-style placeholders that a
- * rendering page resolves into the shop's unit (src/lib/training/courses.ts). The
- * widgets rendered `course.summary` raw, so a blog post framing the course
- * list showed "How to dive between {depth18n} and {depth40}…", and once the
- * phone clamp let the summary run to two lines the markers reached every
- * phone as well.
- */
+/** **A framed course reads in the shop's unit, never as a marker**. */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 const shopRow = {
@@ -112,13 +104,7 @@ describe("the embed widgets' course prose", () => {
   });
 });
 
-/**
- * **The reviews widget** (K3): the shop's published archive, framed on its own
- * website. It quotes only what the public archive already shows, signed the
- * way the archive signs, and says nothing at all below the storefront shelf's
- * own threshold — a frame reading "no reviews yet" on a shop's homepage is a
- * warning the shop never asked DiveDay to publish.
- */
+/** **The reviews widget** (K3): the shop's published archive, framed on its own website. */
 describe("the reviews widget", () => {
   const marta = {
     id: "review-1",
@@ -212,9 +198,8 @@ describe("the reviews widget", () => {
 
 /**
  * **The course the frame sells is the course the page sells**. The widget printed the fee alone
- * ("$499") where
- * the course page charges fee and eLearning together ("$709"), and it listed
- * every agency's ladder flat, sixty cards on a shop's homepage.
+ * ("$499") where the course page charges fee and eLearning together ("$709"), and it listed every
+ * agency's ladder flat, sixty cards on a shop's homepage.
  */
 describe("the courses widget's catalog", () => {
   const course = (
@@ -295,9 +280,8 @@ describe("the courses widget's catalog", () => {
 });
 
 /**
- * **A full boat has no Book button**. The card
- * says "Full" in muted text and, when the shop keeps a wait list, one link
- * offers to tell the diver; the date reads as the trip page's, zone named
+ * **A full boat has no Book button**. The card says "Full" in muted text and, when the shop keeps a
+ * wait list, one link offers to tell the diver; the date reads as the trip page's, zone named
  * (B33).
  */
 describe("the departure card", () => {

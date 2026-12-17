@@ -4,23 +4,9 @@ import { carriedPreparationForDiver, type ReadyPageData } from "@/features/board
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 
 /**
- * **What survived a day that did not happen**.
- *
- * A blown-out departure leaves this diver on a terminal card, holding a link to
- * a boat that is not going. The card already says so warmly and points at the
- * schedule; what it could not say is that the preparation they did was not
- * wasted. It was not — the release, the card and the sizes are filed against
- * the *person and the shop*, not the seat, so nothing here carries anything
- * anywhere. It reads facts that are already true.
- *
- * **Show-only, by the owner's ruling on the ticket**: no offer, no automatic
- * rebooking, no notification. Money is absent because what a blown-out booking
- * is owed stays a per-booking staff decision, and a gear reservation is absent
- * because it is held for a date nobody is diving.
- *
- * Renders nothing when nothing carried, including when the readiness lookup
- * itself did not answer — `carriedPreparation` fails closed, and an empty
- * panel on a cancellation is worse than the silence it replaced.
+ * **What survived a day that did not happen**. A blown-out departure leaves this diver on a
+ * terminal card, holding a link to a boat that is not going. **Show-only, by the owner's ruling on
+ * the ticket**: no offer, no automatic rebooking, no notification.
  */
 export async function CarriedPreparation({
   db,

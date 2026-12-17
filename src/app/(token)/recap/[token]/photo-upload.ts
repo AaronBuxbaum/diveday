@@ -17,30 +17,19 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { storeRecapImage } from "@/lib/platform/storage";
 
 /**
- * The recap photo upload, shared by the two doors that take one: the recap
- * link's own action (`actions.ts`) and the readiness link's
- * (`ready/[token]/recap-photo-actions.ts`), which alone may share with the
- * boat. Not a `"use server"` module: nothing here is callable from the client.
+ * The recap photo upload, shared by the two doors that take one: the recap link's own action
+ * (`actions.ts`) and the readiness link's (`ready/[token]/recap-photo-actions.ts`), which alone may
+ * share with the boat.
  */
 
 /** A photo's caption; the photos themselves are read with `getAll` below. */
 const captionForm = z.object({ caption: z.string().default("") });
 
 /**
- * A diver attaches one or more photos to their own recap in a single submit,
- * one page reload for a whole pick. The only
- * credential is the signed recap token already in the URL — it resolves to
- * the booking the photos scope to, and shop/trip are derived from that
- * booking, never trusted from the form. The endpoint is public, so the
- * booking/cancelled/cap gate runs *before* bytes are stored (no orphaned blob
- * on a rejected upload), and only a lost race against the cap can leave a
- * stored object — which is then retired through the durable deletion ledger. Every file shares the
- * one caption field the form offers; an unconfigured provider or a rejected
- * file surfaces as a notice.
- *
- * `shareWithBoat` is the caller's to decide, never the form's alone: the
- * recap link passes false whatever was posted, and only the readiness link's
- * action passes the diver's tick through.
+ * A diver attaches one or more photos to their own recap in a single submit, one page reload for a
+ * whole pick. The endpoint is public, so the booking/cancelled/cap gate runs *before* bytes are
+ * stored (no orphaned blob on a rejected upload), and only a lost race against the cap can leave a
+ * stored object — which is then retired through the durable deletion ledger.
  */
 export async function uploadRecapPhotos(
   token: string,
@@ -83,8 +72,6 @@ export async function uploadRecapPhotos(
 
   // Gate before the expensive side effect: refuse a cancelled/no-show or already-capped booking
   // without ever writing to blob storage, with its own notice rather than "try a smaller file".
-  // A recap the page would not show takes no photo either: a held recap, a held seat, a diver
-  // left at the dock.
   if (!(await isRecapOpen(db, bookingId))) return go(`${back}?photo=cancelled`);
   const eligibility = await canAddRecapPhoto(db, bookingId);
   if (!eligibility.ok) {
@@ -92,11 +79,9 @@ export async function uploadRecapPhotos(
       `${back}?photo=${eligibility.reason === "limit" ? "limit" : eligibility.reason === "cancelled" ? "cancelled" : "error"}`,
     );
   }
-  // The recap link is the diver's own, and this is a form they just submitted
-  // from their own device — first-hand evidence of the language they read
-  // (docs ADR 20260731-per-person-notification-locale). Recorded only once the
-  // upload is allowed, so a refused one (recap photos switched off, a closed
-  // recap, a full album) leaves nothing behind.
+  // The recap link is the diver's own, and this is a form they just submitted from their own device
+  // — first-hand evidence of the language they read (docs ADR
+  // 20260731-per-person-notification-locale).
   await recordDiverOwnLocaleForBooking(db, {
     shopId,
     bookingId,

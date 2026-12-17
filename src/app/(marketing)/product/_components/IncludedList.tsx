@@ -15,15 +15,9 @@ const ROW_CLASS =
   "flex gap-3 border-b border-border py-3.5 leading-6 first:border-t sm:[&:nth-child(2)]:border-t";
 
 /**
- * **A feature page's "What's in it" list**. The list is the whole
- * group from the capability index, ten to sixteen lines, and on a phone it ran
- * for two screens between the steps and the first question. Below `sm` it
- * shows its first five lines and a button that names the full count; from `sm`
- * up, where it sets in two columns, every line is always shown and the button
- * is gone. The hidden lines stay in the document, so the page reads the same
- * to a search engine and nothing loads on the tap.
- *
- * The words arrive translated from the server page, so this needs no provider.
+ * **A feature page's "What's in it" list**. The list is the whole group from the capability index,
+ * ten to sixteen lines, so on a phone it folds behind one button rather than run two screens
+ * between the steps and the first question.
  */
 export function IncludedList({ items, showAllLabel }: { items: string[]; showAllLabel: string }) {
   const [expanded, setExpanded] = useState(false);

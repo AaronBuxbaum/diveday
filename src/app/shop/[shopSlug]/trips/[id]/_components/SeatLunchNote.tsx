@@ -9,11 +9,9 @@ import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 
 /**
- * **A seat's lunch note, and the desk's way to write it** (fifth-loop ideas,
- * item 56; dive-domain review F8): for a walk-up, a phone booking, or one
- * person who answered for a whole group. Drawn only on a departure that serves
- * lunch aboard (the action is absent otherwise), or when a note is already
- * there. A meal preference for the galley; the hint says an allergy is medical.
+ * **A seat's lunch note, and the desk's way to write it**: for a walk-up, a phone booking, or one
+ * person who answered for a whole group. A meal preference for the galley; the hint says an allergy
+ * is medical.
  */
 export function SeatLunchNote({
   booking,

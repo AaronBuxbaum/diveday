@@ -44,9 +44,8 @@ function renderPacking(overrides: { waterTemperatureC: number | null }) {
 
 describe("PackingSection — its place on the page", () => {
   it("brings no outer margin of its own", () => {
-    // `/ready` sets its sections 40px apart once, with `space-y-10`; a
-    // built-in `mt-10` here was one of five per-child margins that stepped the
-    // column 32, 24 and 40 (K-233).
+    // `/ready` sets its sections 40px apart once, with `space-y-10`; a built-in `mt-10` here was
+    // one of five per-child margins that stepped the column 32, 24 and 40.
     const { container } = renderPacking({ waterTemperatureC: null });
     expect(container.querySelector("section")?.className ?? "").not.toMatch(/(^|\s)m[ty]?-/);
   });
@@ -108,11 +107,8 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
   });
 
   it("centers each step's circle on its time's line", () => {
-    // The 24px circle sat `top-0.5` beside a 20px `text-sm` line, so its
-    // centre fell 14px down the row against the time's 10: the circles hung
-    // 3–4px below their times on every row (K-160). One 24px line box for the
-    // time and its label, and the circle at the row's top, share a centre at
-    // 12 — with no nudge left to compensate for.
+    // The 24px circle sat `top-0.5` beside a 20px `text-sm` line, so its centre fell 14px down the
+    // row against the time's 10: the circles hung 3–4px below their times on every row.
     const { container } = renderRhythm({ meetingPointLabel: null, meetingPointAddress: null });
     const rows = container.querySelectorAll("ol > li");
     expect(rows.length).toBeGreaterThan(0);
@@ -133,11 +129,8 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
 });
 
 /**
- * **No logbook for a student with nothing to log**. The shop's
- * own flag decides whether a logbook is suggested at all; on a try-dive session
- * it is left off for a student holding no certification. An Open Water student
- * keeps it: training dives are logged. Never decided by finding "Logbook" in
- * the shop's free-text list.
+ * **No logbook for a student with nothing to log**. The shop's own flag decides whether a logbook
+ * is suggested at all; on a try-dive session it is left off for a student holding no certification.
  */
 describe("PackingSection — the logbook line", () => {
   function renderBring(options: {

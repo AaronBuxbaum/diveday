@@ -57,16 +57,8 @@ function row(request: Partial<DateInterestRow> = {}) {
 }
 
 /**
- * **Neither a tint nor a pill** (ADR 20260827-people-not-lists, decision 5).
- *
- * A request in a day's group because it *can* make that day used to arrive as a
- * `bg-surface-sunken` card wearing a neutral `Badge` — a second pill grammar
- * and a filled panel at rest, both of which the Clearwater language spends its
- * rules closing (20260827-clearwater-surface-language, decisions 1 and 3).
- *
- * Since this row renders only under the day the diver actually named
- * (`RequestReferenceRow` carries the rest), there is no longer a soft state to
- * mark at all — so this asserts the absence, which is the whole contract.
+ * **Neither a tint nor a pill** (ADR 20260827-people-not-lists, decision 5): no sunken card and no
+ * neutral `Badge` at rest (20260827-clearwater-surface-language, decisions 1 and 3).
  */
 describe("a request row renders flat, in one shape", () => {
   const FILL = /\bbg-(surface-sunken|[a-z-]+-tint)\b/;
@@ -97,17 +89,7 @@ function lineOf(words: string): string {
   return (line?.textContent ?? "").replaceAll(" ", " ");
 }
 
-/**
- * **A fact stays whole when its line wraps** (pixel-craft class 8, K-462).
- * The facts were one joined string and the number bare text, so a 230px body
- * beside a 112px "Create a booking" column split "Asked Fri, Jul" from "17"
- * and "+1-305-555-" from "0433" — four split units in one capture at 390.
- * Each whole fact and the number are their own unbreakable run now, where the
- * diver is up to is a phrase and wraps like one, and each separator is glued
- * to what it follows, so a line breaks only after a dot. And below `sm` the
- * row is `stacked`: the booking link drops beneath the request, which takes
- * the row's whole width.
- */
+/** **A fact stays whole when its line wraps**. */
 describe("where a request's lines may break", () => {
   const unbroken = (words: string) => screen.getByText(words).closest(".whitespace-nowrap");
 
@@ -167,25 +149,14 @@ describe("where a request's lines may break", () => {
     ).toContain("date=2027-03-06");
   });
 
-  /**
-   * **As much room under the link as over the request** (pixel-craft class 5).
-   * On its own line at the row's foot, the link's 44px box keeps 12px it draws
-   * nothing in under its 20px word, and that sat on the row's 12px inset: 24px
-   * from "Create a booking" to the rule against 12px from the rule to the
-   * request's first line, on every request at 390. `block-end-phone` sinks
-   * that half into the inset below `sm`, where the link has its own line, and
-   * the box then ends on the rule, so its ring is drawn inside it.
-   */
+  /** **As much room under the link as over the request**. */
   it("sinks the last act's unseen lower half into the row's inset below sm", () => {
     row({});
     expect(screen.getByRole("button", { name: "Mark done" })).toHaveClass("min-h-11", "px-3");
   });
 });
 
-/**
- * The row's quiet facts, stated once each. The day above owns the date and the
- * counts; the row owns who asked and what for.
- */
+/** The row's quiet facts, stated once each. */
 describe("what one request says", () => {
   it("names the ask, the party size and where the diver is up to", () => {
     row({});
@@ -243,11 +214,10 @@ describe("what one request says", () => {
 });
 
 /**
- * **The name is the door, and only when there is somewhere to go.** An interest is
- * tied to a diver on file by exact email match at capture time and never
- * back-filled (`src/db/bookings/interest-dates.ts`), so most requests are strangers
- * with no record to open — and a row that looks tappable and is not is worse
- * than one that never claimed to be.
+ * **The name is the door, and only when there is somewhere to go.** An interest is tied to a diver
+ * on file by exact email match at capture time and never back-filled
+ * (`src/db/bookings/interest-dates.ts`), so most requests are strangers with no record to open —
+ * and a row that looks tappable and is not is worse than one that never claimed to be.
  */
 describe("the door", () => {
   it("opens the diver record when the interest is linked to one", () => {
@@ -264,14 +234,7 @@ describe("the door", () => {
     expect(screen.getByText("Tomás Ferreira")).toBeTruthy();
   });
 
-  /**
-   * **Both of the row's own links are thumb-sized, and neither grows its
-   * line** (principles.md §2; pixel-craft class 7, K-458). The name was a
-   * 121×24 target and each address a 17px one (188×17, 182×17, 177×17 at 390).
-   * A `min-h-11` box would push every line under it 20px down, so each link
-   * keeps its line and stretches its `::after` to 44px — the name's 24px flex
-   * box by 10px a side, the address's 20px inline block by 12.
-   */
+  /** **Both of the row's own links are thumb-sized, and neither grows its line**. */
   it("gives the diver link a 44px target that overhangs its 24px line", () => {
     row({ personId: "aaaaaaaa-1111-4222-8333-444444444444" });
     expect(screen.getByRole("link", { name: "Tomás Ferreira" })).toHaveClass(

@@ -17,13 +17,10 @@ import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 afterEach(cleanup);
 
 /**
- * The rules slice 5d ships on (ADR
- * 20260827-the-departure-is-two-working-surfaces): the roster is **one
- * grouped ledger** whose group bands own the state word and the count, a
- * cleared seat is a name and a drawn mark with no per-row state word, open
- * work keeps its sentence and its fix in the open, and the filter chips are
- * gone because the groups are the filter. Pinned as rules, never pixels —
- * a restyle may move everything here except what these assert.
+ * The rules slice 5d ships on (ADR 20260827-the-departure-is-two-working-surfaces): the roster is
+ * **one grouped ledger** whose group bands own the state word and the count, a cleared seat is a
+ * name and a drawn mark with no per-row state word, open work keeps its sentence and its fix in the
+ * open, and the filter chips are gone because the groups are the filter.
  */
 
 describe("the decompression reminder on the roster (H-20261017-decompression-departure-reminds-crew)", () => {
@@ -80,24 +77,20 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
 describe("the guests ledger (slice 5d)", () => {
   /**
    * **The bands are the Trip page's second level**. The departure page draws the roster under its
-   * own H1 with no
-   * summary heading, and the bands were H3: a screen reader moving by level
-   * found nothing at 2 on the page the desk uses most.
+   * own H1 with no summary heading, and the bands were H3: a screen reader moving by level found
+   * nothing at 2 on the page the desk uses most.
    */
 
   /**
    * **A blocker is said on its own diver, however many share it**. "1 blocker shared with other
-   * divers, listed above" named
-   * neither the problem nor the fix, and there is no batched action for a
-   * blocker that a shared line could stand for.
+   * divers, listed above" named neither the problem nor the fix, and there is no batched action for
+   * a blocker that a shared line could stand for.
    */
 
   it("keeps a diver's re-entry ask in the open, and off the cleared group", () => {
-    // The ask is the one line on this row the diver wrote, and a request the
-    // crew has not answered is still to clear — the same rule the free-text
-    // preference note carried before D12 replaced it (ADR
-    // 20260904-reef-all-the-way-down, D18). It reads as a fact beside a name:
-    // no warning colour, no mark that means careful.
+    // The ask is the one line on this row the diver wrote, and a request the crew has not answered
+    // is still to clear — the same rule the free-text preference note carried before D12 replaced
+    // it (ADR 20260904-reef-all-the-way-down, D18).
     renderRoster({
       roster: [entry("c", "Yara Halabi", { reEntryAsk: "deck_word" })],
       readiness: new Map([["c", readinessRow("ready")]]) as ReadinessByBooking,
@@ -122,8 +115,7 @@ describe("the guests ledger (slice 5d)", () => {
 
   /**
    * **A finished departure's Trip page is its record**: "Sailed" and "Didn't sail", never "Still to
-   * clear",
-   * "Ready" or a Blocked capsule on a boat that is home.
+   * clear", "Ready" or a Blocked capsule on a boat that is home.
    */
   it("files a finished departure as who sailed and who did not, with nothing to clear", () => {
     renderRoster({
@@ -225,37 +217,19 @@ describe("the guests ledger (slice 5d)", () => {
   });
 
   /**
-   * A cleared seat with no notes and no arrival has nothing to put at the end
-   * of its name line, and the pixel probe found the trailing slot rendered
-   * anyway: an empty `div` that still took the line's 12px gap on every such
-   * row of ten trip captures, and on a phone wrapped to a line of its own
-   * whose 4px row gap put the name 2px above the row's centre.
+   * A cleared seat with no notes and no arrival has nothing to put at the end of its name line, and
+   * the pixel probe found the trailing slot rendered anyway: an empty `div` that still took the
+   * line's 12px gap on every such row of ten trip captures, and on a phone wrapped to a line of its
+   * own whose 4px row gap put the name 2px above the row's centre.
    */
 });
 
 /**
- * Pixel-craft geometry the audit measured on the roster
- * (docs/design/pixel-craft.md). jsdom has no layout, so each case pins the
- * class arithmetic that puts the pixels where they belong; the pixel probe
- * re-measures the rendered rows.
+ * Pixel-craft geometry the audit measured on the roster. jsdom has no layout, so each case pins the
+ * class arithmetic that puts the pixels where they belong; the pixel probe re-measures the rendered
+ * rows.
  */
 describe("the roster's row geometry", () => {
-  /**
-   * K-157: the mark was pinned at `top-2.5`, the row's top padding when the
-   * `li` was `py-2.5`. The `li` went to `py-1` and the 44px name line moved up
-   * 6px; the mark stayed, 6px under the name and the "Blocked" pill on every
-   * row. The mark's top is the `li`'s own padding, so the two 44px boxes share
-   * one band.
-   */
-
-  /** A row that opens on a mark, then its words: the mark stands on the words' first line. */
-
-  /**
-   * K-494: a bare 16px mark in a stretched `flex gap-2` row stood at the top
-   * of the words' 20px line, 2.5–3px above its centre, on every blocker and
-   * warning line. Each mark is now the row's `StatusMarkColumn`, a block one
-   * line of the row's text tall with the mark centred in it.
-   */
   it("keeps requirement remedies and preparation instructions visible on their guest", () => {
     const rusty = entry("r", "Olga Rust");
     renderRoster({
@@ -283,30 +257,6 @@ describe("the roster's row geometry", () => {
     expect(warning.closest("details")).toBeNull();
   });
 
-  /**
-   * K-181: the band aligns its title on the first baseline of the facts
-   * beside it. Each fact line was `items-start` with a bare mark first, so
-   * its baseline was the mark's foot and "STILL TO CLEAR · 3" sat 5px under
-   * the sentence. The line is `items-baseline` now, its mark a column with a
-   * line of its own, so the fact's words set the baseline the title meets.
-   */
-
-  /**
-   * K-267: the facts' column right-aligned each line (`sm:items-end`), so
-   * the red marks in front of them stepped left line by line (x 888, 827,
-   * 741 on minimum-seats). The column stays at the band's end, placed there
-   * by the band's `justify-between`; its lines start on one edge.
-   */
-
-  /**
-   * K-278 and K-364, the name line's trailing capsules. From `sm` they sit at
-   * the line's end, against the mark, and the verdict is the last of them, so
-   * "Blocked" meets the chevron whether or not a "Depth advisory" chip rides
-   * with it (it was first, and jumped 136px when the chip was there). On a
-   * phone the capsules wrap under the name and start on its column, verdict
-   * first, like the name's own wrap (they right-aligned to the mark's edge, 6px
-   * off the name, on no shared edge).
-   */
   it("opens the guest in place with one name, every remedy before the facts", () => {
     const { container } = renderRoster({ ...fixtures, selectedBookingId: null, phase: "ready" });
     fireEvent.click(screen.getByRole("button", { name: blocked.person.fullName }));
@@ -320,12 +270,6 @@ describe("the roster's row geometry", () => {
     expect(container.querySelector('details[id^="guest-reference-"]')).toBeNull();
   });
 
-  /**
-   * K-174: the roster drew its waiver send as a hand-rolled pill (fully
-   * round, 16px inset, no `pressable`, no disabled state) while the diver
-   * record draws the same act as the app's `sm` button. Both are the one
-   * button now.
-   */
   it("draws the waiver's send as the app's own sm button, as the diver record does", () => {
     const unsent = entry("n", "Nadia Petrov");
     const lapsed = entry("x", "Xavier Lind");
@@ -357,21 +301,6 @@ describe("the roster's row geometry", () => {
     expect(send).not.toHaveClass("rounded-full");
   });
 
-  /**
-   * K-352: the notes row is the last thing in a row with open work, and its
-   * body had no padding of its own below the form, so the bordered "Add
-   * private note" button ended 4px above the row's rule: the `li`'s `py-1`,
-   * which was sized for the 44px summary's own air. The body keeps 8px, so
-   * the button clears the rule by the form's own 12px step.
-   */
-  /**
-   * K-551: "Review certifications →" is 14px of text in a 44px box, and the
-   * next line's `mt-3` stacked on the box's unseen 12px below it: 45px from
-   * the link's ink to the note row's, where the row's other steps are 24–26.
-   * The link gives that unseen half back (`-mb-3`, with `align-bottom` so its
-   * line's strut keeps none of it, as `buttonClass`'s `outdent` does), and the
-   * target stays whole.
-   */
   it("gives back the unseen lower half of the certification link's target", () => {
     renderRoster(fixtures);
 
@@ -380,12 +309,7 @@ describe("the roster's row geometry", () => {
   });
 });
 
-/**
- * **On the departure page the roster is spaced by the page** (K-262). It hung
- * `mt-5` there, one of five different steps between the page's sections; the
- * page's one `space-y-10` spaces it now. A roster outside that stack keeps its
- * own step.
- */
+/** **On the departure page the roster is spaced by the page**. */
 describe("the roster's place on the departure page", () => {
   it("carries no top margin of its own", () => {
     const { container } = renderRoster({
@@ -399,12 +323,7 @@ describe("the roster's place on the departure page", () => {
   });
 });
 
-/**
- * **Every seat is one line, and the line says why** (dive-domain review the same day). The fixes
- * fold behind the row; the facts a
- * crew must read before boarding never do, and a row filed under "Still to
- * clear" always says what keeps it there.
- */
+/** **Every seat is one line, and the line says why**. */
 describe("the one-line row", () => {
   it("says each blocker under the name, outside the fold", () => {
     renderRoster({
@@ -465,9 +384,7 @@ describe("the one-line row", () => {
 
 /**
  * **A snorkeler held on a medical is told how to board them riding only**
- * (H-20261009-rider-snorkeler-medical). Staff switch the seat to rider; the rider chip carries
- * the warning. No new clearance exists, so the hint is only a pointer, and only
- * on a seat that is in the water on a medical hold.
+ * (H-20261009-rider-snorkeler-medical).
  */
 describe("a snorkeler held on a medical", () => {
   const hint = /change this seat to Rider/i;
@@ -598,9 +515,8 @@ describe("the guest folio workflow", () => {
 });
 
 /**
- * **Paper passes the day before**: in Getting ready, a guest
- * readiness clears carries the door to their pass when opened; a blocked guest
- * never does, and Filling has none.
+ * **Paper passes the day before**: in Getting ready, a guest readiness clears carries the door to
+ * their pass when opened; a blocked guest never does, and Filling has none.
  */
 describe("paper passes in Getting ready", () => {
   const open = (name: string) => {

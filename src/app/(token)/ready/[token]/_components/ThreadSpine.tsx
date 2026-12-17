@@ -56,9 +56,8 @@ export function ThreadStatus({
   /** "Next: sign your waiver", the nothing-on-your-side line, or the all-set words. */
   lead: string;
   /**
-   * "0 of 4 done", one phrase so a screen reader hears the figure and its
-   * denominator as one sentence. No `role="progressbar"`: this is a
-   * statement, not a widget.
+   * "0 of 4 done", one phrase so a screen reader hears the figure and its denominator as one
+   * sentence.
    */
   progress: string;
   /** Everything is done: `lead` renders as a settled success line, never coral. */
@@ -67,10 +66,9 @@ export function ThreadStatus({
   return (
     <div data-testid={THREAD_STATUS_TEST_ID} className="mt-8">
       {settled ? (
-        // Plain success ink, deliberately not an `EarnedMoment`: the thread
-        // spends coral exactly three times (booked, the waiver's completed
-        // state, welcome home), and "you have finished your paperwork" is the
-        // waiver page's moment already. One moment does not fire twice.
+        // Plain success ink, deliberately not an `EarnedMoment`: the thread spends coral exactly
+        // three times (booked, the waiver's completed state, welcome home), and "you have finished
+        // your paperwork" is the waiver page's moment already.
         <p>
           <SettledCheck
             settled
@@ -102,9 +100,8 @@ export type ThreadSpineStep = {
   /** The state in words, for anything not settled — colour never carries a state alone. */
   stateWord: string | null;
   /**
-   * The one fact this step states: a settled line ("Signed and on file"), or
-   * what the shop is still doing. Rendered under the title on a line of its
-   * own, and inside the body on a step that opens.
+   * The one fact this step states: a settled line ("Signed and on file"), or what the shop is still
+   * doing.
    */
   line: string | null;
   /** The step's form. A step with no body is a line and never opens. */
@@ -112,9 +109,8 @@ export type ThreadSpineStep = {
 };
 
 /**
- * One step's row between its hairlines, open or closed, settled or not: the
- * `<summary>` of a step that opens is this row too, so a closed step centres
- * its name exactly where a settled line does.
+ * One step's row between its hairlines, open or closed, settled or not: the `<summary>` of a step
+ * that opens is this row too, so a closed step centres its name exactly where a settled line does.
  */
 const STEP_ROW_CLASS = "flex min-h-14 flex-col justify-center gap-1 py-3";
 
@@ -139,9 +135,8 @@ const OPEN_STEP_HEAD_CLASS = "group-open/step:min-h-12 group-open/step:pb-1";
  * route change would otherwise leave collapsed.
  */
 /**
- * The engine's spine as the figure draws it: each step's title and state word
- * in the diver's language, the one open at rest marked current, and the line
- * and body the page composed for it.
+ * The engine's spine as the figure draws it: each step's title and state word in the diver's
+ * language, the one open at rest marked current, and the line and body the page composed for it.
  */
 export function threadSpineSteps(
   spine: Pick<ThreadSpineModel, "steps" | "current">,
@@ -155,8 +150,7 @@ export function threadSpineSteps(
     current: step.id === spine.current,
     title: t(THREAD_STEP_TITLE_KEYS[step.id]),
     // "Your turn" names the one step that is next and no other. A step waiting on the shop still
-    // says so; a done step speaks
-    // through its own settled line.
+    // says so; a done step speaks through its own settled line.
     stateWord:
       step.state === "done" || (step.state === "your_turn" && step.id !== spine.current)
         ? null
@@ -173,10 +167,8 @@ export function ThreadSpine({
 }: {
   steps: ThreadSpineStep[];
   /**
-   * The checklist's name, for a screen reader only: the step bodies hold H3s
-   * ("Want a morning pickup?", "I could use a hand") that otherwise sat under
-   * the page's H1 with nothing between. The status
-   * line above already says it to a sighted reader.
+   * The checklist's name, for a screen reader only: the step bodies hold H3s ("Want a morning
+   * pickup?", "I could use a hand") that otherwise sat under the page's H1 with nothing between.
    */
   heading?: string;
   className?: string;
@@ -215,12 +207,6 @@ export function ThreadSpine({
                 >
                   <StepHead step={step} />
                 </summary>
-                {/* `pt-2`: the summary's focus ring reaches 5px below it, and
-                  the body is a later sibling that paints over whatever it
-                  overlaps — flush, "Sign your waiver" hid the ring's bottom
-                  arm (K-161). The open head lends these 8px from its own
-                  bottom (`OPEN_STEP_HEAD_CLASS`), so the fact still stands
-                  12px over the form. */}
                 <div className="pt-2 pb-6">{step.body}</div>
               </AutoOpenDetails>
             ) : (
@@ -259,7 +245,6 @@ function StepHead({ step }: { step: ThreadSpineStep }) {
           </span>
         ) : null}
       </span>
-      {/* Hung on the name's own edge: the mark's width plus its gap. */}
       {step.line ? (
         <span className={`${SETTLED_CHECK_TEXT_INSET} text-sm text-muted`}>{step.line}</span>
       ) : null}
@@ -268,13 +253,9 @@ function StepHead({ step }: { step: ThreadSpineStep }) {
 }
 
 /**
- * The step's mark and its name, as one object.
- *
- * `SettledCheck` is Clearwater 6a's settle mark and the only one this page
- * draws: filled and green once the step is done, an open ring while it is not.
- * Its label is a required prop rather than an option, which is the
- * accessibility commitment ("every colour-carried state also carries a word")
- * enforced by the component's own type rather than by a reviewer.
+ * The step's mark and its name, as one object. `SettledCheck` is Clearwater 6a's settle mark and
+ * the only one this page draws: filled and green once the step is done, an open ring while it is
+ * not.
  */
 function StepMark({ step }: { step: ThreadSpineStep }) {
   return (

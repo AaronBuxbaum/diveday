@@ -59,18 +59,15 @@ describe("the import wizard's client-composed copy", () => {
             }),
             { count },
           );
-          // The whole failure this is about: an unresolved template reaching a
-          // shop's screen. Nothing may survive with a brace in it.
+          // The whole failure this is about: an unresolved template reaching a shop's screen.
           expect(rendered, `${locale} ${key} at ${count}`).not.toContain("{");
           expect(rendered.length, `${locale} ${key} at ${count}`).toBeGreaterThan(0);
         }
       });
 
       it(`resolves the three-count cards line in ${locale} at ${count}`, () => {
-        // The one that could not be a single One/Other pair: three independent
-        // plurals in one sentence. Three separately-pluralized fragments joined
-        // by `Intl.ListFormat`, which also fixes the English — three counts
-        // crammed into one clause read badly at every value.
+        // The one that could not be a single One/Other pair: three independent plurals in one
+        // sentence.
         const fragments = CARD_FRAGMENTS.map((fragment) =>
           fill(
             pluralForm(count, {
@@ -80,10 +77,9 @@ describe("the import wizard's client-composed copy", () => {
             { count },
           ),
         );
-        // The sentence around the list agrees with the **total** across the
-        // three fragments, not with any one of them: `{cards}` holds a
-        // formatted list, so the number a Spanish reader hears is how many
-        // cards arrived altogether.
+        // The sentence around the list agrees with the **total** across the three fragments, not
+        // with any one of them: `{cards}` holds a formatted list, so the number a Spanish reader
+        // hears is how many cards arrived altogether.
         const total = count * CARD_FRAGMENTS.length;
         const rendered = fill(
           pluralForm(total, {
@@ -139,9 +135,8 @@ describe("the import wizard's client-composed copy", () => {
   });
 
   it("mixes counts in the cards line rather than forcing them to agree", () => {
-    // The shape the old single-pair fix could not express, and the reason this
-    // one is three fragments: 1 certification, 2 specialties, 0 nitrox is an
-    // ordinary import result.
+    // The shape the old single-pair fix could not express, and the reason this one is three
+    // fragments: 1 certification, 2 specialties, 0 nitrox is an ordinary import result.
     const counts = { cardsCertifications: 1, cardsSpecialty: 2, cardsNitrox: 0 };
     const fragments = CARD_FRAGMENTS.map((fragment) =>
       fill(

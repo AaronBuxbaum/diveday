@@ -48,9 +48,8 @@ const REFUSED_KEYS = {
 } as const;
 
 /**
- * **The trip leader's page** (glossary, "Group list"): who is ready, a nudge
- * for the rest, and the list sent to the boat. The leader's emailed link is
- * the whole of their access; every act below re-opens it.
+ * **The trip leader's page** (glossary, "Group list"): who is ready, a nudge for the rest, and the
+ * list sent to the boat.
  */
 export default async function LeaderPage({
   params,

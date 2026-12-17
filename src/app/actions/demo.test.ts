@@ -8,16 +8,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * **`switchDemoRoleAction` takes a role string from an unauthenticated caller.**
- *
- * It used to cast that string straight into `eq(personRoles.role, …)`. Anything
- * outside the `person_role` enum reached Postgres as an invalid enum literal —
- * a driver error out of an action that needs no session, i.e. an unauthenticated
- * 500. Pre-existing and incidental to the change that found it, fixed here.
- *
- * Runs against the real seeded demo shop and the real query, because the bug
- * only exists at the database boundary: a mocked db would happily accept
- * `"crew'; --"` and prove nothing.
+ * **`switchDemoRoleAction` takes a role string from an unauthenticated caller**, so the string
+ * never reaches `eq(personRoles.role, …)` unchecked.
  */
 
 const hoisted = vi.hoisted(() => ({

@@ -66,11 +66,8 @@ export function VoidCounterOrderForm({ orderId, t }: { orderId: string; t: Staff
 
 /**
  * **Record payment: cash / card machine / room** on an open invoice. Cash and the card machine are
- * one tap each, held eight
- * seconds with Undo before anything is recorded (H-20260906-diveday-fill-already-knows,
- * `CounterPaymentHold`). A room charge opens to
- * ask which room, and which hotel where the shop serves more than one, and
- * records on its confirm.
+ * one tap each, held eight seconds with Undo before anything is recorded
+ * (H-20260906-diveday-fill-already-knows, `CounterPaymentHold`).
  */
 export function RecordPaymentForm({
   orderId,

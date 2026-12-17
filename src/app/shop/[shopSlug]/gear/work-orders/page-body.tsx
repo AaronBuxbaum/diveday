@@ -45,16 +45,9 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
 };
 
 /**
- * **The bench** (ADR 20261008-gear-work-orders): every open ticket grouped by
- * status in counter order, the recently collected under them, and one door to
- * open a new one: the bench's own add panel (`?add=1`).
- *
- * It sits beside the register as the Gear section's second tab, because the
- * two are one pillar: a customer's regulator and the shop's own rental
- * regulator run the same clocks and are worked by the same technician.
- *
- * The Deleted chip is the way back from a mistaken delete, and the only one
- * besides the undo toast, which lasts as long as a toast.
+ * **The bench** (ADR 20261008-gear-work-orders): every open ticket grouped by status in counter
+ * order, the recently collected under them, and one door to open a new one: the bench's own add
+ * panel (`?add=1`).
  */
 export async function WorkOrdersPageBody({
   surface,

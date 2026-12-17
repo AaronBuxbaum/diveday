@@ -59,9 +59,8 @@ export const deleteChecklistItemAction = defineAction({
 });
 
 /**
- * Swap one item with its neighbor and write the whole order back —
- * `reorderChecklistItems` takes the list whole, and a short shop list makes
- * that cheaper than a dedicated single-row move.
+ * Swap one item with its neighbor and write the whole order back — `reorderChecklistItems` takes
+ * the list whole, and a short shop list makes that cheaper than a dedicated single-row move.
  */
 export const moveChecklistItemAction = defineAction({
   gate,

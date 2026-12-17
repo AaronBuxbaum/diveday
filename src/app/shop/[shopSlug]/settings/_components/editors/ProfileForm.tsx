@@ -31,10 +31,7 @@ import type { SettingsShop } from "../groups/kit";
 import { PickField } from "./PickField";
 
 /**
- * **The storefront's profile and branding** — the editor that was the Website
- * group's first row on the settings hub and is a page of its own now
- * (`/settings/profile`). The markup is the row's own, unchanged; only
- * where it renders moved.
+ * **The storefront's profile and branding**, on a page of its own (`/settings/profile`).
  */
 export function ProfileForm({
   shop,
@@ -51,8 +48,7 @@ export function ProfileForm({
   // it had to be darkened so the owner learns here, not on the storefront.
   const brandTheme = shop.brandColor ? deriveBrandTheme(shop.brandColor) : null;
   const brandNightTheme = shop.brandColor ? deriveDarkBrandTheme(shop.brandColor) : null;
-  // The logo's and the cover photo's pickers, in the words every photo
-  // picker in the app uses.
+  // The logo's and the cover photo's pickers, in the words every photo picker in the app uses.
   const imageInputCopy = {
     choose: t("shared.imageInput.choose"),
     chooseAnother: t("shared.imageInput.chooseAnother"),
@@ -129,17 +125,11 @@ export function ProfileForm({
           className={textareaClassFor(3)}
         />
       </Field>
-      {/* `htmlFor` the picker: wrapped in the caption's label, with a
-          logo on file "Logo" labelled the remove box before it, and
-          a click on the caption ticked it (K-13 review). */}
       <Field
         label={t("settings.main.profile.logo")}
         hint={t("settings.main.profile.logoHint")}
         htmlFor="settings-logo-file"
       >
-        {/* The stored logo is taken back off the way every stored
-            photo is (K-247 follow-up), in the square it is drawn as
-            on the storefront. */}
         <div className="flex flex-wrap items-start gap-3">
           {shop.logoUrl ? (
             <RemovablePhoto
@@ -169,8 +159,7 @@ export function ProfileForm({
       <FieldGrid columns={2} className="device-text-profile-grid">
         <Field
           label={t("settings.main.profile.brandColor")}
-          // The shade the storefront uses, shown as a swatch rather than
-          // spelled as a hex code.
+          // The shade the storefront uses, shown as a swatch rather than spelled as a hex code.
           hint={
             brandTheme?.adjusted ? (
               <ShadeHint shade={brandTheme.primary}>
@@ -221,9 +210,6 @@ export function ProfileForm({
         hint={t("settings.main.profile.heroHint")}
         htmlFor="settings-cover-photo-file"
       >
-        {/* One cell of the gallery grid, as the course hero is: a
-            full-width field holding one photo draws it at a
-            gallery cell's size (RemovablePhoto's grid doc). */}
         <div className={removablePhotoGridClass}>
           {shop.brandHeroImageUrl ? (
             <RemovablePhoto
@@ -265,9 +251,6 @@ export function ProfileForm({
           />
         </Field>
       </FieldGrid>
-      {/* A group of choices, so a legend over them: as a `Field` the
-          caption's label wrapped every badge and named the first
-          (K-13 review). */}
       <ChoiceFieldset
         legend={t("settings.main.profile.badges")}
         hint={t(
@@ -289,7 +272,6 @@ export function ProfileForm({
         ))}
       </ChoiceFieldset>
       <FieldActions>
-        {/* Save alone: the storefront is a text link in the page header. */}
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
           {t("settings.main.profile.submit")}
         </SubmitButton>

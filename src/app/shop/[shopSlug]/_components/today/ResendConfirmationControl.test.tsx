@@ -26,11 +26,10 @@ const copy = {
 };
 
 /**
- * **A fix in a ledger row is the row's size.** Today's queue puts this button
- * in a `LedgerRow` beside the other fixes, which are all `sm` (44px, 14px);
- * this one was the default `md` (48px, 16px), and the pixel probe measured the
- * same row's waiver send 2px under its top hairline and 1px over its bottom
- * one (`button.ts`: "a ledger row, a table cell or a chip row takes `sm`").
+ * **A fix in a ledger row is the row's size.** Today's queue puts this button in a `LedgerRow`
+ * beside the other fixes, which are all `sm` (44px, 14px); this one was the default `md` (48px,
+ * 16px), and the pixel probe measured the same row's waiver send 2px under its top hairline and 1px
+ * over its bottom one (`button.ts`: "a ledger row, a table cell or a chip row takes `sm`").
  */
 describe("ResendConfirmationControl", () => {
   it("draws its button at the ledger row's size", () => {

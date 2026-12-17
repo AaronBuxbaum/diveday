@@ -24,13 +24,7 @@ const CHIP_OK = `${CHIP} bg-success-tint text-success-strong`;
 const CHIP_WARN = `${CHIP} bg-warning-tint text-warning-strong`;
 const CHIP_PLAIN = `${CHIP} border border-border text-muted`;
 
-/**
- * **One list instead of three tools** (marketing concept 04). The
- * patchwork a shop runs today (a booking calendar, a waiver app, a clipboard)
- * drawn beside the one list that replaces it, a table of who enters each
- * record once, and the honest edge: what DiveDay does not replace. The sample
- * names are the marketing mocks' own and are not read from the product.
- */
+/** **One list instead of three tools** (marketing concept 04). */
 export function OneListBand({ t }: { t: DiverTranslator }) {
   const k = (key: string) => `marketing.product.oneList.${key}` as never;
   return (
@@ -106,8 +100,6 @@ export function OneListBand({ t }: { t: DiverTranslator }) {
           <Eyebrow as="h3">{t(k("whereEyebrow"))}</Eyebrow>
           <p className={`mt-3 ${SECTION_TITLE_CLASS} text-balance`}>{t(k("whereTitle"))}</p>
         </div>
-        {/* A phone reads each row as a card: three columns at 390 clipped the
-            third off the edge (phone polish). */}
         <ul className="mt-6 space-y-3 sm:hidden">
           {WHERE_ROWS.map((row) => (
             <li key={row} className="rounded-xl border border-border bg-background p-4">
@@ -189,7 +181,6 @@ function Row({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3">
       <div>
-        {/* i18n-exempt: sample diver name used only in marketing mockups */}
         <p className="text-sm font-semibold">{name}</p>
         <p className="text-xs text-muted">{detail}</p>
       </div>
@@ -199,10 +190,8 @@ function Row({
 }
 
 /**
- * A small drawing of each tool the one list replaces: a month grid with a
- * few seats marked, a release with a signature line, a clipboard with a tally.
- * Strokes are `currentColor` (muted) with the one accent in `primary`, so the
- * drawings follow the theme.
+ * A small drawing of each tool the one list replaces: a month grid with a few seats marked, a
+ * release with a signature line, a clipboard with a tally.
  */
 function ToolArt({ tool }: { tool: (typeof TOOLS)[number] }) {
   return (

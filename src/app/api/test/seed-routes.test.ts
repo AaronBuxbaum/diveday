@@ -1,16 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The auth gate on every handler under `/api/test/*`, found by walking the
- * route files rather than listed: each must be made by `defineTestRoute`
- * (`src/features/platform/e2e-test-routes/rules.ts`) and must refuse before it
- * reads a body or touches the database, so none of these tests needs a
+ * The auth gate on every handler under `/api/test/*`, found by walking the route files rather than
+ * listed: each must be made by `defineTestRoute` (`src/features/platform/e2e-test-routes/rules.ts`)
+ * and must refuse before it reads a body or touches the database, so none of these tests needs a
  * hydrated PGlite.
- *
- * Why it matters most here: the door's `accountToken` fact mints a real, valid
- * password-reset or invite token for any account by email, so a route that
- * answered on a misconfigured deployment would be account takeover
- * (docs/product/archive/specialist-optimization-audit-20260731.md §5).
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -119,9 +113,8 @@ describe.each(handlers)(
 );
 
 /**
- * The door's teardown takes a caller-supplied slug and deletes a whole tenant,
- * so an unguarded copy is the worst of the set, and its refusals of the
- * canonical fixture come before any lookup.
+ * The door's teardown takes a caller-supplied slug and deletes a whole tenant, so an unguarded copy
+ * is the worst of the set, and its refusals of the canonical fixture come before any lookup.
  */
 describe("DELETE /api/test/shop", () => {
   function dropRequest(slug: string, authorization?: string) {
@@ -165,11 +158,10 @@ describe("DELETE /api/test/shop", () => {
 });
 
 /**
- * **The door's slug is the caller's**, and the `isDemo` check is the whole
- * guarantee that a real tenant is never written: it sits after the lookup, so
- * asserting the refusal against a non-demo shop is asserting the thing that
- * keeps a real tenant out, the bearer guard being no help to anyone who has
- * the secret and a slug.
+ * **The door's slug is the caller's**, and the `isDemo` check is the whole guarantee that a real
+ * tenant is never written: it sits after the lookup, so asserting the refusal against a non-demo
+ * shop is asserting the thing that keeps a real tenant out, the bearer guard being no help to
+ * anyone who has the secret and a slug.
  */
 describe("POST /api/test/shop — the caller-supplied slug", () => {
   function connectRequest(body: unknown) {
@@ -201,14 +193,11 @@ describe("POST /api/test/shop — the caller-supplied slug", () => {
 });
 
 /**
- * **One demo-fixture gate, one refusal**. Every fact, and every
- * route that reads a shop, reaches it through `requireDemoTenant`
- * (`src/features/platform/e2e-test-routes/rules.ts`; `check:e2e-fixtures` refuses one that does
- * not): past the bearer guard, a real shop and a missing one get the same
- * `not_available` 404 the guard itself answers with, so a caller holding the
- * secret cannot tell a real tenant's slug from no shop at all, and nothing is
- * written. A demo shop goes through. Each row is a request that reaches the
- * shop lookup; the door has one per fact in the registry.
+ * **One demo-fixture gate, one refusal**. Every fact, and every route that reads a shop, reaches it
+ * through `requireDemoTenant` (`src/features/platform/e2e-test-routes/rules.ts`;
+ * `check:e2e-fixtures` refuses one that does not): past the bearer guard, a real shop and a missing
+ * one get the same `not_available` 404 the guard itself answers with, so a caller holding the
+ * secret cannot tell a real tenant's slug from no shop at all, and nothing is written.
  */
 type DemoFixtureRoute = {
   slug: string;
@@ -222,11 +211,7 @@ type DemoFixtureRoute = {
 const SHOP = "a-minted-shop";
 const EMAIL = "diver@example.com";
 
-/**
- * Arguments for every fact that takes some, so each one is asked for through
- * the door below. A fact added to the registry with arguments and no row here
- * fails "every fact has a sample", which is the registry's half of this file.
- */
+/** Arguments for every fact that takes some, so each one is asked for through the door below. */
 const FACT_SAMPLES: Record<string, Record<string, unknown>> = {
   standingCrewShifts: { title: "Standing Crew fixture" },
   causalRollCallConflict: { role: "diver" },
@@ -289,9 +274,8 @@ describe.each(demoFixtureRoutes.map((route) => ({ ...route, label: route.label ?
   "/api/test/$label — demo tenants only, one refusal (issue #2751)",
   ({ slug, method, query, body }) => {
     /**
-     * A database that records every method a route touches and then throws:
-     * a refusal must touch none of them, and a demo shop's request reaching
-     * one is the proof it went past the gate.
+     * A database that records every method a route touches and then throws: a refusal must touch
+     * none of them, and a demo shop's request reaching one is the proof it went past the gate.
      */
     const touched: string[] = [];
     const recordingDb = new Proxy(

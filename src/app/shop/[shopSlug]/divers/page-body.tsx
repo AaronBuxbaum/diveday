@@ -26,19 +26,15 @@ import { DiverList, type RosterBadge, type RosterRow } from "./_components/Diver
 import { RosterOrderLine, rosterHref } from "./_components/RosterOrderLine";
 
 /**
- * One entry per notice, carrying its own tone and message key — the shape the
- * diver record's own banner already uses. This was a seven-deep ternary with a
- * separate hand-maintained `noticeIsError` disjunction beside it: adding a
- * refusal to one and not the other rendered a failure in success green, and
- * both lists had to be read end-to-end to answer "what can this page say?".
+ * One entry per notice, carrying its own tone and message key — the shape the diver record's own
+ * banner already uses.
  */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   duplicate: { tone: "danger", key: "divers.page.noticeDuplicate" },
   deleted: { tone: "success", key: "divers.page.noticeDeleted" },
   restored: { tone: "success", key: "divers.page.noticeRestored" },
-  // `restoreDiver` refused: an active diver has since claimed this one's email
-  // (CR-008), or the record was erased and has no way back. Distinct from
-  // `invalid`, which is about the add-a-diver form's three fields.
+  // `restoreDiver` refused: an active diver has since claimed this one's email (CR-008), or the
+  // record was erased and has no way back.
   "restore-refused": { tone: "danger", key: "divers.page.noticeRestoreRefused" },
   erased: { tone: "success", key: "divers.page.noticeErased" },
   // The erasure landed locally and deleted what it could at Stripe, but
@@ -128,20 +124,8 @@ export async function DiversPageBody({
   };
 
   /**
-   * **The row's badges, and there are only ever three kinds** (ADR
-   * 20260827-people-not-lists, decision 2: "only exceptional badges").
-   *
-   * Worst first, and every one of them is a thing a staffer has to do
-   * something about: this diver cannot board a departure they are on, an
-   * invoice against them is standing open, or two records look like one
-   * person. A clear diver's row carries none — the silence is what makes the
-   * three readable in a scan of a hundred names, and it is what
-   * `DiverList.test.tsx` pins.
-   *
-   * The certification counts the row used to carry are deliberately not here.
-   * A card awaiting a look is real work, but it is the *whole* content of the
-   * "Needs attention" view, whose chip already says so; badging it on every
-   * row of that view is the same fact at two volumes.
+   * **The row's badges, and there are only ever three kinds** (ADR 20260827-people-not-lists,
+   * decision 2: "only exceptional badges").
    */
   const badgesFor = (personId: string): RosterBadge[] => {
     const row = facts.get(personId);
@@ -159,10 +143,8 @@ export async function DiversPageBody({
   };
 
   /**
-   * The row's one quiet fact, worded here because this is the only layer that
-   * knows both the reader's language and the shop's zone. Which fact a row
-   * gets is `rosterRowFact`'s call (`src/lib/people/roster-rows.ts`); this only
-   * spells it.
+   * The row's one quiet fact, worded here because this is the only layer that knows both the
+   * reader's language and the shop's zone.
    */
   const factFor = (personId: string, lastDivedAt: Date | null): string | null => {
     // Ordered or narrowed by the last dive, the row says when it was (item 27).
@@ -176,9 +158,8 @@ export async function DiversPageBody({
     const fact = rosterRowFact(row);
     if (!fact) return null;
     if (fact.kind === "imported") return t("divers.list.importedOnly");
-    // Where the record came from, dated: "signed up at the counter" this
-    // morning is the person standing there, and in March is a returning diver
-    // the shop has still never seated.
+    // Where the record came from, dated: "signed up at the counter" this morning is the person
+    // standing there, and in March is a returning diver the shop has still never seated.
     if (fact.kind === "selfRegistered") {
       return t("divers.list.selfRegistered", {
         date: formatShortDate(fact.at, locale, shop.timezone),
@@ -209,19 +190,14 @@ export async function DiversPageBody({
   const noticeText = banner ? t(banner.key) : null;
   const noticeIsError = banner?.tone === "danger";
   /**
-   * Removal is a land-then-undo action like every other reversible one in the
-   * app, so it wears the app's undo affordance rather than a banner. The banner
-   * below is still the fallback for a `?notice=deleted` that arrives with no
-   * offer to act on (a hand-typed or truncated URL).
+   * Removal is a land-then-undo action like every other reversible one in the app, so it wears the
+   * app's undo affordance rather than a banner.
    */
   const offered = readUndoOffer(flash);
   const undoRemoval = notice === "deleted" && offered?.undo === "diver-removal" ? offered : null;
 
   return (
     <StaffPage width="full">
-      {/* The offer goes with `notice`: it carries the id the undo toast acts on,
-          and a person id left sitting in the address bar after the toast has
-          been read is nobody's business and nothing's input. */}
       <FlashParams params={["notice", ...UNDO_PARAMS]} />
       <ShopPageHeader title={t("divers.page.title")} />
 
@@ -281,11 +257,8 @@ export async function DiversPageBody({
           viewRemoved: t("divers.list.viewRemoved"),
           viewsAriaLabel: t("divers.list.viewsAriaLabel"),
           removedNote: t("divers.list.removedNote"),
-          // How many people the list below holds, under whichever view is on —
-          // and while a search is on, how many of them matched it. Quiet text
-          // beside the box rather than a badge on a "People" heading: the count
-          // is a fact about the list, not a status, and the heading it hung off
-          // named the thing the page is already called.
+          // How many people the list below holds, under whichever view is on — and while a search
+          // is on, how many of them matched it.
           countLabel: query
             ? t("divers.page.matchingCount", { count: diverPage.total })
             : t("divers.list.pagination.total", { count: diverPage.total }),

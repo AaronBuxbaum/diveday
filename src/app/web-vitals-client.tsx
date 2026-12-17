@@ -6,25 +6,9 @@ import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability/web-vitals";
 
 /**
- * Reports Core Web Vitals to `/api/vitals` — the browser half of DiveDay's
- * Speed Insights equivalent (ADR 20260806-cloudwatch-rum-and-vitals).
- *
- * No SDK and no new dependency: `useReportWebVitals` is Next's own hook over
- * the `web-vitals` library it already bundles, so this costs a few hundred
- * bytes rather than a third analytics client on a diver's hotel wifi.
- *
- * **One batch per hide, only changed measurements.** Metrics remain pending until
- * sendBeacon accepts the batch. Resuming a tab can update INP/CLS, and bfcache
- * restores can start new metric IDs; both must remain observable. An unchanged
- * measurement is never replayed by a second hide/pagehide event. Acceptance is
- * browser queueing, not evidence of server delivery.
- *
- * **Attribution is per page load, not per client navigation.** The route is
- * captured when the first metric arrives. LCP, FCP and TTFB genuinely belong to
- * that load; INP and CLS accumulate across any soft navigations that followed
- * and are attributed to the entry route. That is a known, deliberate
- * simplification — the alternative is threading router events through this
- * component for a per-route split the dashboard does not currently show.
+ * Reports Core Web Vitals to `/api/vitals` — the browser half of DiveDay's Speed Insights
+ * equivalent (ADR 20260806-cloudwatch-rum-and-vitals). Acceptance is browser queueing, not evidence
+ * of server delivery.
  */
 
 const REPORTED = new Set<string>(WEB_VITAL_NAMES);
@@ -76,10 +60,9 @@ export function WebVitals() {
       }
     };
 
-    // `visibilitychange` to hidden is the only event every browser reliably
-    // fires before a tab goes away; `pagehide` covers the bfcache path Safari
-    // takes instead. Both call the same guarded send, so a browser that fires
-    // both still sends once.
+    // `visibilitychange` to hidden is the only event every browser reliably fires before a tab goes
+    // away; `pagehide` covers the bfcache path Safari takes instead. Both call the same guarded
+    // send, so a browser that fires both still sends once.
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") send();
     };

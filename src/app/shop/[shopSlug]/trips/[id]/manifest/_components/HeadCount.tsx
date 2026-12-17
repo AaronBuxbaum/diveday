@@ -55,18 +55,16 @@ export function HeadCount({
   /** The population the count is about: everyone at the dock, or everyone who went out. */
   out: number;
   /**
-   * Blocked divers still to decide about (`summary.blockedUndecided`), said
-   * beside the count — the dock only; the caller passes 0 after a dive, where
-   * blocked gates nothing.
+   * Blocked divers still to decide about (`summary.blockedUndecided`), said beside the count — the
+   * dock only; the caller passes 0 after a dive, where blocked gates nothing.
    */
   blocked?: number;
   /** Blocked divers the crew marked aboard anyway (`summary.blockedAboard`); the dock only. */
   blockedAboard?: number;
   t: StaffTranslator;
   /**
-   * The boat carries snorkelers or riders too (ADR
-   * 20261007-participant-types), so the sentence counts people, not divers.
-   * The figure is the same either way: everyone aboard is counted.
+   * The boat carries snorkelers or riders too (ADR 20261007-participant-types), so the sentence
+   * counts people, not divers.
    */
   people?: boolean;
   /**
@@ -78,16 +76,13 @@ export function HeadCount({
    */
   overCertificate?: { limit: number } | null;
   /**
-   * More people counted aboard, crew included, than the certificate's total
-   * persons (`personsAboveTotalPersonsAboard`, dive-domain review D2). Same
-   * danger, its own line; it caps no sale.
+   * More people counted aboard, crew included, than the certificate's total persons. Same danger,
+   * its own line; it caps no sale.
    */
   overTotalPersons?: { limit: number } | null;
   /**
-   * What is still open when nothing is an emergency — "3 crew members still
-   * to call", "All accounted for" — as the count's own last row. It floated under the card; inside
-   * it, the crew
-   * still to call sit with the head count they belong to.
+   * What is still open when nothing is an emergency — "3 crew members still to call", "All
+   * accounted for" — as the count's own last row.
    */
   statusLine?: string | null;
   className?: string;

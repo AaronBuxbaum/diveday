@@ -58,8 +58,7 @@ export function levelCardCheck(
   selfDeclared: boolean,
 ) {
   const offered = !selfDeclared && agencyCheckOffered(card.agency, shop);
-  // What the record lacks for the agency's form, said in the button's place
-  // (extension-certs-11).
+  // What the record lacks for the agency's form, said in the button's place (extension-certs-11).
   const lookup = offered
     ? agencyCheckLookup({
         agency: card.agency,
@@ -84,11 +83,9 @@ export function levelCardCheck(
 }
 
 /**
- * A nitrox or specialty card's check: the lookup, or null for a
- * card that is confirmed through a card sighting instead (a diver's own tick,
- * a card the shop issued, a listed card with no number), where the page does
- * not stand in for the card in a staffer's hand. The same rule the action
- * judges by (`checkableListedQuery`, src/features/certifications/agency-check.ts).
+ * A nitrox or specialty card's check: the lookup, or null for a card that is confirmed through a
+ * card sighting instead (a diver's own tick, a card the shop issued, a listed card with no number),
+ * where the page does not stand in for the card in a staffer's hand.
  */
 function listedCardCheck(
   card: CheckedCard & {

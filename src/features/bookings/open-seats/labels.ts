@@ -2,20 +2,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { OpenSeatsDebrief } from "./rules";
 
-/**
- * **The open-seats debrief, as one sentence**.
- *
- * One to three clauses joined by the locale's own conjunction, wrapped in the
- * sentence that leads with the count. `cachedListFormat` rather than a bare
- * `new Intl.ListFormat`: a formatter costs about twelve times what reusing one
- * does, and the Details tab formats on every sailed departure
- * (Biome's `intlCache` rule).
- *
- * Null when there is no clause to make, which is the ADR's standing rule that
- * a widening renders nothing when it is not true. `openSeatsDebrief` has
- * already refused a departure that filled and one that never sailed, so
- * anything arriving here has seats to explain.
- */
+/** The open-seats debrief as one sentence. `cachedListFormat`: the Details tab formats on every sailed departure (Biome's `intlCache`). Null when there is no clause. */
 export function openSeatsDebriefText(
   t: StaffTranslator,
   locale: string,
@@ -26,8 +13,7 @@ export function openSeatsDebriefText(
   if (debrief.lastBookingDaysOut !== null) {
     clauses.push(t("trips.openSeats.lastBooking", { days: debrief.lastBookingDaysOut }));
   }
-  // Only the *absent* deal is a clause. A deal that went out is the shop having
-  // already done the thing, which needs no sentence about it.
+  // Only the absent deal is a clause.
   if (!debrief.dealSent) clauses.push(t("trips.openSeats.noDeal"));
   if (debrief.comparable) {
     clauses.push(

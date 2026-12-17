@@ -33,36 +33,28 @@ export type TripPageSearchParams = {
   /** `1`: the page is the departure's blow-out, the call-off confirmation or its record. */
   blowout?: string;
   /**
-   * `1` opens the Trip page with the cursor in its add band: where every
-   * "Add a booking" door that knows the departure lands. It stays in the URL
-   * while the band is open, because every refresh draws the page from the URL:
-   * a staff action whose session cookie renews mid-paste refreshes the page,
-   * and that refresh closed the band under the staffer.
+   * `1` opens the Trip page with the cursor in its add band: where every "Add a booking" door that
+   * knows the departure lands.
    */
   add?: string;
   /**
-   * The date request the band seats from (`readSeatRequest`): its card, its
-   * asker, and the id every seat posts. Kept in the URL while a party is
-   * still being seated.
+   * The date request the band seats from (`readSeatRequest`): its card, its asker, and the id every
+   * seat posts.
    */
   request?: string;
   /**
-   * A diver id the add band preselects (`addBandFor`): where the no-show and
-   * sailed rebook links land, so a namesake is never the one the desk picks.
-   * Read by id in this shop; an unknown or already-aboard id is ignored.
+   * A diver id the add band preselects (`addBandFor`): where the no-show and sailed rebook links
+   * land, so a namesake is never the one the desk picks.
    */
   person?: string;
   /**
-   * A refused Paid mark's status, amount (in cents) and method, so the sheet
-   * reopens holding them. Read through `readMarkRetry`, never raw.
+   * A refused Paid mark's status, amount (in cents) and method, so the sheet reopens holding them.
    */
   markStatus?: string;
   markAmount?: string;
   markMethod?: string;
   /**
-   * A party payment waiting to be confirmed: the lead's seat, the
-   * amount in cents and the method. The page works the split out again from the
-   * database; none of these is shown as typed.
+   * A party payment waiting to be confirmed: the lead's seat, the amount in cents and the method.
    */
   partyLead?: string;
   partyAmount?: string;

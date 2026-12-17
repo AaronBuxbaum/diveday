@@ -10,19 +10,7 @@ import { formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/forma
 import { counterRowId } from "../../trips/[id]/_arrivals/focus";
 import { ArrivalSearch } from "./ArrivalSearch";
 
-/**
- * **Which boat is this diver on?** — Today's arrival lookup.
- *
- * The counter is each departure's own Trip page once arrivals open (ADR 20261001-logbook), which
- * answers "who is still to come on *this* boat". The one
- * question it cannot answer is the desk's first one when a diver walks up with
- * a name and no idea which departure they booked, so that lookup lives here,
- * over the day: type a name, email, phone or scanned booking id, and each
- * match opens the boat's counter, where the tap that checks them in is.
- *
- * The rows are `listCheckInQueue` with the query — the counter's own arrivals
- * window and readiness, so a match here is exactly a row on that tab.
- */
+/** **Which boat is this diver on?** — Today's arrival lookup. */
 export function ArrivalLookup({
   query,
   rows,
@@ -47,9 +35,6 @@ export function ArrivalLookup({
 }) {
   return (
     <section aria-labelledby="arrival-search-heading" className="mb-10">
-      {/* The box's own name, said: the placeholder
-          promised what the header search promises, and the label that says
-          this one is about arrivals was a screen reader's alone. */}
       <h2 id="arrival-search-heading" className="mb-2 text-sm font-medium">
         {t("shopHome.arrivals.label")}
       </h2>

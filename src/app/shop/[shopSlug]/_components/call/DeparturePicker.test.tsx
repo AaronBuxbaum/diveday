@@ -6,14 +6,7 @@ import { DeparturePicker, type DeparturePickerDay } from "./DeparturePicker";
 afterEach(cleanup);
 
 /**
- * Slice 9g of ADR 20260827-the-shops-shelves: the Add-booking picker is one
- * ledger grouped by day.
- *
- * The rule pinned here is the one the composition exists for — **the day is
- * said once, by the header, and never again down the rows**. Putting the date
- * back on each row is the regression, and it is the natural one: a row that
- * carries its own date reads fine in isolation, which is exactly how the flat
- * list got that way.
+ * Slice 9g of ADR 20260827-the-shops-shelves: the Add-booking picker is one ledger grouped by day.
  */
 
 const DAYS: DeparturePickerDay[] = [
@@ -99,16 +92,7 @@ describe("the departure picker", () => {
     expect(screen.getAllByText(/requests?$/)).toHaveLength(1);
   });
 
-  /**
-   * **Every title starts on one edge** (pixel-craft class 3, K-455). The time
-   * sat in a box as wide as its own words, so each title started a `gap-x-3`
-   * after a different string — "2:30 PM – 6:00 PM" is 123px, "11:00 AM – 2:30
-   * PM" 131px — and the titles down one day ran on an 11px spread. From `sm`
-   * the time is a fixed 144px column (the longest 12-hour range, "10:00 AM –
-   * 11:30 AM", is about 140px; es-ES reads 24-hour and is narrower), and the
-   * line stops wrapping, so a long title wraps inside its own column rather
-   * than dropping under the time.
-   */
+  /** **Every title starts on one edge**. */
   it("starts every title on one edge from sm up", () => {
     renderPicker();
     for (const time of ["7:00 AM — 11:00 AM", "1:00 PM — 4:30 PM", "7:30 AM — 12:30 PM"]) {

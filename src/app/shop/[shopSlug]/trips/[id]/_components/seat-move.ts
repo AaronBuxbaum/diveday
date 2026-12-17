@@ -7,11 +7,8 @@ import { moveSeatAction } from "../roster-seating-actions";
 import type { SeatMove } from "./roster-model";
 
 /**
- * The roster's "Move to another departure" (ADR 20261013-staff-move-a-seat):
- * the departures a seat here may move to, each worded with its date and zone,
- * and the action bound to this departure. Undefined when there is nowhere to
- * go. Once the departure has left it says so (`departed`); a seat the desk
- * turned away moves only until the scheduled start (`started`, `seatMoveForRow`).
+ * The roster's "Move to another departure" (ADR 20261013-staff-move-a-seat): the departures a seat
+ * here may move to, each worded with its date and zone, and the action bound to this departure.
  */
 export async function seatMoveFor(input: {
   db: AppDb;

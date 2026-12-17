@@ -51,10 +51,9 @@ import type {
 } from "./types";
 
 /**
- * **The guests ledger's four inputs** (`RosterSection`), named for what they
- * are rather than passed as forty-odd loose props: the departure's facts, the
- * seats and everything read per seat, the server actions the rows post to,
- * and the groups the page slots in beneath the seats.
+ * **The guests ledger's four inputs** (`RosterSection`), named for what they are rather than passed
+ * as forty-odd loose props: the departure's facts, the seats and everything read per seat, the
+ * server actions the rows post to, and the groups the page slots in beneath the seats.
  */
 
 /** The departure, and what this staffer may do on it. */
@@ -74,51 +73,34 @@ export type RosterTrip = {
   /** The trip's own shop-local calendar date — when age and birthdays are measured. */
   tripDate: CalendarDate;
   requiresPayment: boolean;
-  /**
-   * Whether the shop has a Stripe account that can actually take money.
-   * `orders?add=1` refuses without one, so the per-seat "Create order" link
-   * is withheld rather than a click that bounces straight back.
-   */
+  /** Whether the shop has a Stripe account that can actually take money. */
   paymentsConnected: boolean;
   /** When free cancellation closes, so staff see a refund cue on paid seats; null = no stated window. */
   cancellationDeadline: Date | null;
   /**
-   * Whether this staffer may set `waived` or `refunded` — a decision about
-   * money rather than a record of it, gated by `canRefund` everywhere else.
-   * Recording counter cash stays open to the whole crew.
+   * Whether this staffer may set `waived` or `refunded` — a decision about money rather than a
+   * record of it, gated by `canRefund` everywhere else.
    */
   mayWriteOffPayment: boolean;
-  /**
-   * Whether this staffer may raise an invoice (`canPersonManageOrders`). The
-   * per-seat "Create order" needs this *and* `paymentsConnected`: without it
-   * `orders?add=1` bounces the reader to the Orders index. Hiding
-   * the link is a courtesy; the route and its action refuse on their own.
-   */
+  /** Whether this staffer may raise an invoice (`canPersonManageOrders`). */
   canManageOrders: boolean;
   /**
-   * The shop's own rental catalog (`shops.rental_items`), so this ledger reads
-   * a diver's fit the way the packing list does.
-   *
-   * A stored `rents_*` flag outlives the shop dropping that item, deliberately,
-   * and the fit line marks such a piece as no longer rented.
-   * Omitted, every piece reads as offered. The drysuit consequences (weight
-   * check, fin sizing, the card advisory) do not read it: they follow
-   * `dives_dry`, what the diver wears (H-20260916-rental-fit-describe-shop).
+   * The shop's own rental catalog (`shops.rental_items`), so this ledger reads a diver's fit the
+   * way the packing list does. The drysuit consequences (weight check, fin sizing, the card
+   * advisory) do not read it: they follow `dives_dry`, what the diver wears
+   * (H-20260916-rental-fit-describe-shop).
    */
   shopRentalItems?: readonly string[];
   /** This seat's departure is a course with a minimum age, so a split must take a date of birth. */
   splitAsksDateOfBirth?: boolean;
   /**
-   * The rung this course issues (`courses.certifies_level`) —
-   * where the "Certify diver" select opens, so the instructor confirms rather
-   * than hunts. Still a choice per diver: a student who finished a different
-   * rung, or a specialty, is one change of the select away.
+   * The rung this course issues (`courses.certifies_level`) — where the "Certify diver" select
+   * opens, so the instructor confirms rather than hunts.
    */
   certifyDefaultLevel?: CertificationLevel | null;
   /**
-   * This departure teaches a course with learning materials on it, so each
-   * seat says whether a staffer has marked them done (ADR
-   * 20261008-course-learning-materials).
+   * This departure teaches a course with learning materials on it, so each seat says whether a
+   * staffer has marked them done (ADR 20261008-course-learning-materials).
    */
   courseHasMaterials?: boolean;
   /** The course outline's step titles, in order: what a student can be ticked through. */
@@ -196,9 +178,8 @@ export type RosterRows = {
    */
   sameNamePeople?: ReadonlyMap<string, ReadonlyArray<SameNamePerson>>;
   /**
-   * Per course seat, the charter seats its student was sold only on this
-   * course (`chartersRelyingOnCourseSeats`): named in the seat's
-   * Remove confirm and its move.
+   * Per course seat, the charter seats its student was sold only on this course
+   * (`chartersRelyingOnCourseSeats`): named in the seat's Remove confirm and its move.
    */
   dependentCharters?: ReadonlyMap<string, ReadonlyArray<{ title: string; startsAt: Date }>>;
   /**
@@ -211,38 +192,24 @@ export type RosterRows = {
   /** Per seat, the Paid mark's money and the seat's balance (`paymentMarkFactsForTrip`). */
   paymentMarksByBooking?: ReadonlyMap<string, PaymentMarkFacts>;
   /**
-   * The booking a staffer just acted on (`?bid=`), if any — a saved contact,
-   * an updated payment. Acting on a row can move what they touched into the
-   * reference panel or settle the row into the Ready group, and a control
-   * must never leave from under the finger that used it: this row renders
-   * with its panel open on the way back.
+   * The booking a staffer just acted on (`?bid=`), if any — a saved contact, an updated payment.
    */
   keepOpenBookingId?: string;
   /** The Paid mark that just bounced: reopens that seat's sheet holding what was typed. */
   paymentMarkRetry?: { bookingId: string } & MarkRetry;
   /** A party payment waiting on its confirm. */
   partyPreview?: PartyPreview;
-  /**
-   * The seat whose paper release was just refused for a co-signer sharing the
-   * diver's name. That one row's form offers the staffer's
-   * namesake confirmation; every other minor's does not.
-   */
+  /** The seat whose paper release was just refused for a co-signer sharing the diver's name. */
   namesakeRefusedBookingId?: string;
   /**
-   * The seat whose change into diving the card check just refused (ADR
-   * 20261007-participant-types). That one row's "Coming as" opens and offers
-   * "Change anyway"; no other row does. The page passes it only to an owner,
-   * manager or instructor (`canOverrideCertBlock`).
+   * The seat whose change into diving the card check just refused (ADR 20261007-participant-types).
+   * The page passes it only to an owner, manager or instructor (`canOverrideCertBlock`).
    */
   participantTypeCertBookingId?: string;
 };
 
 /** The server actions a row posts to. */
-/**
- * The server's own split of a party payment, shown before it is taken.
- * `amountCents` and `method` ride the confirm form; the
- * shares are for reading, and the confirm works them out again.
- */
+/** The server's own split of a party payment, shown before it is taken. */
 export type PartyPreview = {
   leadBookingId: string;
   amountCents: number;
@@ -263,11 +230,7 @@ export type RosterActions = {
   /** Step two: take the payment. */
   markPartyPaidAction: (formData: FormData) => void;
   removeBookingAction: (formData: FormData) => void;
-  /**
-   * "Coming as": change what this seat is for (ADR
-   * 20261007-participant-types). Absent where the staffer may not change a
-   * booking, and then the row only shows the type.
-   */
+  /** "Coming as": change what this seat is for (ADR 20261007-participant-types). */
   setParticipantTypeAction?: (formData: FormData) => void;
   confirmIdentityAction: (formData: FormData) => void;
   /** "Different person": the held seat becomes a new diver (`splitBookingIdentity`). */
@@ -275,20 +238,15 @@ export type RosterActions = {
   /** "Another diver on file": the held seat moves to that namesake, still held (`repointHeldBooking`). */
   repointIdentityAction: (formData: FormData) => void;
   /**
-   * "Send a new waiver" on a seat a physician refused: retires the refusal from
-   * the seat and emails a fresh release. Absent for staff who may not
-   * (`canRetireMedicalRefusal`), and then the row offers no such door.
+   * "Send a new waiver" on a seat a physician refused: retires the refusal from the seat and emails
+   * a fresh release.
    */
   sendNewWaiverAction?: (formData: FormData) => void;
   addNoteAction: (formData: FormData) => void;
   deleteNoteAction: (formData: FormData) => void;
   /** Staff record or correct a diver's emergency contact from their row. */
   saveEmergencyContactAction: (formData: FormData) => void;
-  /**
-   * The one path from "this shop taught and ran this course" to a
-   * certifications row. Present only on a course session's own
-   * roster — a fun dive has no completion to certify.
-   */
+  /** The one path from "this shop taught and ran this course" to a certifications row. */
   certifyDiverAction?: (formData: FormData) => void;
   /** Record a course form signed on paper (ADR 20261008-course-forms). */
   recordPaperCourseFormAction?: (formData: FormData) => void;
@@ -297,17 +255,15 @@ export type RosterActions = {
   clearTrainingDiveAction?: (formData: FormData) => void;
   /**
    * What this student does next, in the instructor's own words — present under exactly the same
-   * condition as `certifyDiverAction`,
-   * because both are acts of teaching a course session and a roster that
-   * offered one without the other would be a roster that half-taught.
+   * condition as `certifyDiverAction`, because both are acts of teaching a course session and a
+   * roster that offered one without the other would be a roster that half-taught.
    */
   saveCourseNextStepAction?: (formData: FormData) => void;
   /** Tick a card this session issued processed with its agency, or take it back. */
   markCardProcessedAction?: (formData: FormData) => void;
   /**
    * Tick a student's learning materials done, or take the tick back (ADR
-   * 20261008-course-learning-materials). Present only on a course session
-   * whose course carries materials.
+   * 20261008-course-learning-materials).
    */
   setCourseMaterialsDoneAction?: (formData: FormData) => void;
   /** Tick one outline step of a student's course done, or take it back. Course sessions with an outline only. */
@@ -322,9 +278,8 @@ export type RosterActions = {
     formData: FormData,
   ) => Promise<ElearningCheckResult>;
   /**
-   * `agencyCheckAction` bound to the shop (H-20261008-cert-check-extension): each row's "Check with SSI"
-   * and the departure's "Check all", one card at a time. The same action, gate
-   * and stamp as the diver record's.
+   * `agencyCheckAction` bound to the shop (H-20261008-cert-check-extension): each row's "Check with
+   * SSI" and the departure's "Check all", one card at a time.
    */
   agencyCheckAction?: AgencyCheckHostAction;
   /** Files the other cards a match's page listed, ticked under the diver's row (layer 3). */
@@ -333,9 +288,8 @@ export type RosterActions = {
   /** The desk's lunch note for a seat (item 56, review F8); only on a lunch-aboard departure. */
   updateDietaryNoteAction?: (formData: FormData) => void;
   /**
-   * "Move to another departure" (ADR 20261013-staff-move-a-seat): the action
-   * and the departures it may move to. Absent once the departure has left, or
-   * when there is nowhere to go.
+   * "Move to another departure" (ADR 20261013-staff-move-a-seat): the action and the departures it
+   * may move to.
    */
   moveSeat?: SeatMove;
 };
@@ -359,21 +313,11 @@ export type SeatMove = {
   departed: boolean;
   /** The departure's scheduled start has passed: a turned-away seat no longer moves. */
   started: boolean;
-  /**
-   * On a party lead's row only: how many seats (the lead and its followers)
-   * move together. The form says so and posts `party=1`.
-   */
+  /** On a party lead's row only: how many seats (the lead and its followers) move together. */
   partySeats?: number;
 };
 
-/**
- * Whether this row offers "Move to another departure". A booked seat, while
- * the boat is in; checked in or absent is the day's own record. A seat the
- * desk turned away moves until the boat's scheduled start (layer 3 review,
- * dde-2 #3; re-review dde-3 #4+#5): the desk's money line sends staff here,
- * and `moveBooking` books it on the new departure. From the start its door
- * is Remove.
- */
+/** Whether this row offers "Move to another departure". */
 export function seatMoveForRow(
   booking: { status: string; turnedAwayAt: Date | null },
   /** The desk has them seen on this departure: `moveBooking` refuses. */
@@ -391,14 +335,10 @@ export function seatMoveForRow(
 }
 
 /**
- * What the desk adds to the roster once arrivals open, already drawn by the
- * page (`buildArrivalDesk`): the count above the list, each seat's tap at the
- * end of its name line, what stands under the row (the "Not here" door, a
- * released seat's next step), and which seats the crew has boarded.
- *
- * The count is drawn here rather than by the page because whether the desk is
- * *finished* is this list's question: "Everyone's checked in" must never show
- * over a row still in "Still to clear".
+ * What the desk adds to the roster once arrivals open, already drawn by the page
+ * (`buildArrivalDesk`): the count above the list, each seat's tap at the end of its name line, what
+ * stands under the row (the "Not here" door, a released seat's next step), and which seats the crew
+ * has boarded.
  */
 /** A rare desk act on one guest ("Not here", "Turn away"): its menu row and its confirm. */
 export type ArrivalAct = { key: string; label: string; sheet: ReactNode };
@@ -414,9 +354,8 @@ export type RosterArrival = {
 
 /**
  * **A finished departure's Trip page is its record**: once the boat is home there is nothing to
- * clear, check in or sell,
- * so the list says who sailed and who did not, seat by seat, by the evening
- * count's own rule (`seatSailed`, src/features/bookings/seat-sailed.ts).
+ * clear, check in or sell, so the list says who sailed and who did not, seat by seat, by the
+ * evening count's own rule (`seatSailed`, src/features/bookings/seat-sailed.ts).
  */
 export type RosterRecord = {
   /** Each seat's standing result at the dock (`listDepartureRollCallByTrip`). */
@@ -424,18 +363,13 @@ export type RosterRecord = {
   /** Seats with a standing after-dive result (`listAfterDiveRollCallByTrip`). */
   afterDive: ReadonlySet<string>;
   /**
-   * Whether the crew took the departure roll call at all: any dock event
-   * recording a result, whatever has happened to its booking since
-   * (`departureRollCallTakenTripIds`). Never inferred from a boarded seat, so
-   * a boat whose whole roster stayed ashore, or whose boarded seats were
-   * later cancelled, never reads "No roll call taken".
+   * Whether the crew took the departure roll call at all: any dock event recording a result,
+   * whatever has happened to its booking since (`departureRollCallTakenTripIds`).
    */
   rollCallTaken: boolean;
   /**
-   * Seats the crew said did not come back aboard at an after-dive checkpoint
-   * and nobody has counted since (`listUnaccountedForByTrip`). They sailed,
-   * and a record that filed them under "Sailed" beside a diver still in the
-   * water would be the lie this group exists to refuse.
+   * Seats the crew said did not come back aboard at an after-dive checkpoint and nobody has counted
+   * since (`listUnaccountedForByTrip`).
    */
   unaccounted: ReadonlySet<string>;
   /**
@@ -446,42 +380,29 @@ export type RosterRecord = {
   countedAboardBlocked: ReadonlyMap<string, CountedAboardBlocked>;
   /**
    * Seats no started after-dive count included, mapped to the first such dive
-   * (`readDepartureStage`). Not missing: nobody said they were.
-   * Not Sailed either: the record says which count left them out.
+   * (`readDepartureStage`).
    */
   notCountedAfterDive?: ReadonlyMap<string, number>;
   /**
-   * Crew no started after-dive count included, by name and first such dive
-   * (`readDepartureStage`): the Home count includes
-   * them, so the record names them too.
+   * Crew no started after-dive count included, by name and first such dive (`readDepartureStage`):
+   * the Home count includes them, so the record names them too.
    */
   crewNotCountedAfterDive?: readonly { personId: string; name: string; dive: number }[];
   /**
-   * How many the record named as not counted after a dive when the crew said
-   * Home, the largest any Home on this departure stored
-   * (`trip_stage_events.not_counted`). A fact about that moment:
-   * a count recorded since moves the names, never this.
+   * How many the record named as not counted after a dive when the crew said Home, the largest any
+   * Home on this departure stored (`trip_stage_events.not_counted`).
    */
   homeNotCounted?: number;
   /**
-   * Under a seat, what that diver could do next ("Booked Sat 11:30 AM", or an
-   * open day with Add them and Email them this date), keyed by booking id.
-   * Absent says nothing.
+   * Under a seat, what that diver could do next ("Booked Sat 11:30 AM", or an open day with Add
+   * them and Email them this date), keyed by booking id.
    */
   below?: ReadonlyMap<string, ReactNode>;
 };
 
 /** What the page slots into the ledger beneath the seats. */
 export type RosterSlots = {
-  /**
-   * **The desk, once arrivals open** (`_arrivals/arrival-desk.tsx`). The
-   * Trip page and the old Check-in tab were one list drawn twice, with the
-   * same blockers and the same fixes on both, so arrival is
-   * now a state of this list rather than a tab of its own: a cleared seat's row
-   * ends in its check-in tap, an arrived seat sinks into "Checked in", and a
-   * released one into "Not here". Absent outside the arrivals window, and the
-   * roster is exactly what it was.
-   */
+  /** **The desk, once arrivals open** (`_arrivals/arrival-desk.tsx`). */
   arrival?: RosterArrival;
   /** The departure is finished: the ledger is its record, never the desk. */
   record?: RosterRecord;
@@ -498,12 +419,7 @@ export type RosterSlots = {
 /** Everything the enum holds — for a staffer who may write money off. */
 export const PAYMENT_STATUSES_ALL: readonly PaymentStatus[] = HAND_MARK_STATUSES;
 
-/**
- * Recording money received or not yet received. Counter cash at the dock is
- * front-desk work and stays open to the whole crew; `waived` (a free seat) and
- * `refunded` (which reduces reported revenue without moving any money) are not
- * here.
- */
+/** Recording money received or not yet received. */
 export const PAYMENT_STATUSES_RECORDING_ONLY: readonly PaymentStatus[] = [
   "unpaid",
   "deposit_paid",
@@ -511,9 +427,8 @@ export const PAYMENT_STATUSES_RECORDING_ONLY: readonly PaymentStatus[] = [
 ];
 
 /**
- * **The seat's waiver standing**: what readiness resolved for the
- * seat (`ReadinessRow.seatWaiver`), or, for a row whose readiness read failed
- * closed, what the seat's one record says alone.
+ * **The seat's waiver standing**: what readiness resolved for the seat (`ReadinessRow.seatWaiver`),
+ * or, for a row whose readiness read failed closed, what the seat's one record says alone.
  */
 export function rosterSeatWaiver(
   row: { seatWaiver?: SeatWaiverStanding } | undefined,
@@ -531,10 +446,7 @@ export function rosterSeatWaiver(
   );
 }
 
-// The whole waiver collapses to a single control per diver. Its face is the
-// status; its click is the only sensible next action. `action: null` means
-// there is nothing left to send — the waiver is signed, or a medical answer
-// decides it — and the row has no control at all.
+// The whole waiver collapses to a single control per diver.
 type WaiverControlKeys = {
   labelKey: StaffMessageKey;
   hintKey?: StaffMessageKey;
@@ -573,9 +485,8 @@ const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
     action: null,
     confirm: false,
   },
-  // Signed and outlived, or signed by a minor alone: the way out is a fresh
-  // link (a guardian's signature rides on the same one), the act the diver
-  // record draws.
+  // Signed and outlived, or signed by a minor alone: the way out is a fresh link (a guardian's
+  // signature rides on the same one), the act the diver record draws.
   lapsed: {
     labelKey: "trips.roster.waiverLapsed",
     variant: "secondary",
@@ -601,10 +512,7 @@ const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
     action: null,
     confirm: false,
   },
-  // Danger where the review above it is warning: a hold might still clear, and
-  // this one will not. `action: null` for the same reason as `signed` —
-  // there is no next tap here, and a refusal is the one waiver state where
-  // sending another link would be the wrong thing to offer.
+  // Danger where the review above it is warning: a hold might still clear, and this one will not.
   medical_not_cleared: {
     labelKey: "trips.roster.waiverMedicalNotCleared",
     action: null,
@@ -654,10 +562,8 @@ export function rosterPaymentStatusCopy(t: StaffTranslator): PaymentStatusContro
       deposit_paid: t("trips.roster.paymentDepositPaid"),
       paid: t("trips.roster.paymentPaid"),
       waived: t("trips.roster.paymentWaived"),
-      // Between `waived` and `refunded` because this object's key order is the
-      // select's option order (`PaymentStatusControl`), and the money states
-      // read low-to-high. It is never *selectable* — no entry in
-      // `PAYMENT_STATUSES_ALL` — only shown when the seat is already in it.
+      // Between `waived` and `refunded` because this object's key order is the select's option
+      // order (`PaymentStatusControl`), and the money states read low-to-high.
       partly_refunded: t("trips.roster.paymentPartlyRefunded"),
       refunded: t("trips.roster.paymentRefunded"),
     },
@@ -677,11 +583,7 @@ export function rosterPaymentStatusCopy(t: StaffTranslator): PaymentStatusContro
   };
 }
 
-/**
- * **Which group every seat files under**, and the facts the bands say once.
- * Pure: the ledger's rules for "Still to clear", "Ready", "Checked in" and
- * "Not here", read off the same per-seat maps the rows draw from.
- */
+/** **Which group every seat files under**, and the facts the bands say once. */
 export function groupRoster({
   t,
   rows,
@@ -700,18 +602,9 @@ export function groupRoster({
   const { roster, readinessByBooking, waiverByBooking } = rows;
   if (record) return recordGroups(t, roster, record);
   const WAIVER_CONTROLS = controls;
-  // A depth advisory whose sentence renders identically for much of the boat
-  // is one fact about the dive plan, not N facts about N divers (principle 9):
-  // it renders once, under the group band, and each affected row wears a
-  // capsule. **Blockers never group this way**: "1 blocker
-  // shared with other divers, listed above" told a staffer neither what was
-  // wrong nor what to do, and a blocker is fixed diver by diver, so there is
-  // no batched action a shared line could stand for. Each row says its own.
-  //
-  // The advisory is measured against the record the seat is attached to, so
-  // on a held seat it is a fact about the matched person — `junior_age` says
-  // they are a minor, `no_card` or a ceiling says what card they hold — and is
-  // withheld wherever it would show or count.
+  // A depth advisory whose sentence renders identically for much of the boat is one fact about the
+  // dive plan, not N facts about N divers (principle 9): it renders once, under the group band, and
+  // each affected row wears a capsule.
   const seatDepthAdvisory = (booking: RosterEntry["booking"]) => {
     const row = readinessByBooking.get(booking.id);
     const held =
@@ -737,11 +630,8 @@ export function groupRoster({
     .map(([sentence, count]) => ({ sentence, count }));
 
   /**
-   * **What the desk still owes this seat**: readiness clear, waiver signed
-   * with no medical hold, identity confirmed, an emergency contact on file
-   * (name and number), and the money recorded. A checked-in seat files under
-   * "Checked in" only once these are done, because the moment the diver is in
-   * front of a staffer is the one moment to get a number or a payment.
+   * **What the desk still owes this seat**: readiness clear, waiver signed with no medical hold,
+   * identity confirmed, an emergency contact on file (name and number), and the money recorded.
    */
   const deskTasksClear = ({ booking, person }: RosterEntry): boolean => {
     const readiness = readinessByBooking.get(booking.id)?.readiness;
@@ -775,12 +665,8 @@ export function groupRoster({
     );
   };
   /**
-   * The desk tasks above, plus what the crew reads before the dive: an
-   * unanswered re-entry ask, a depth advisory particular to this diver, a long
-   * gap since their last dive. Those are talked through with the diver at the
-   * desk, so once they have checked in they no longer hold the row in "Still
-   * to clear" — a band that never empties trains a crew to stop reading it.
-   * Before arrival they still do.
+   * The desk tasks above, plus what the crew reads before the dive: an unanswered re-entry ask, a
+   * depth advisory particular to this diver, a long gap since their last dive.
    */
   const isSettled = (entry: RosterEntry): boolean => {
     const { booking } = entry;
@@ -829,15 +715,6 @@ export function groupRoster({
         : t("checkIn.settledSomeBoarded", { count: hereBoarded });
   // The queue's own rule, stated once (src/features/boarding/roster-filters.ts): an absent
   // readiness row is not a blocked diver.
-  //
-  // Deliberately narrower than the "Still to clear" group above it: the
-  // earned moment says "Everyone's cleared to dive", which is readiness and
-  // only readiness — a missing emergency contact or an unpaid balance is
-  // desk work, not dive clearance (principle 3 rations the moment to "the
-  // last blocker of the morning clearing"). Driving it from the group's own
-  // `isSettled` would also let a diver's buddy-group note — which keeps a
-  // row open forever by design — suppress the moment on any boat carrying
-  // one.
   const blockedCount = roster.filter(({ booking }) =>
     rosterRowIsBlocked(readinessByBooking.get(booking.id)?.readiness),
   ).length;

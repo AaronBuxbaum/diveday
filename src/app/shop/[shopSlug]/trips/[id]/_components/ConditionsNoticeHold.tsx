@@ -22,9 +22,8 @@ type ConditionsNoticeCopy = {
 export type ConditionsNoticeSnapshot = { ticket: HeldTicket; copy: ConditionsNoticeCopy };
 
 /**
- * **The divers hear the crew's call** (notifications-11): "Telling divers about
- * the hold…" with Undo under the saved conditions, then what the send did. The
- * save already held the notice; Undo takes it back, and the call stays saved.
+ * **The divers hear the crew's call** (notifications-11): "Telling divers about the hold…" with
+ * Undo under the saved conditions, then what the send did.
  */
 export function ConditionsNoticeHold({ initial }: { initial: ConditionsNoticeSnapshot | null }) {
   const [notice] = useState(initial);

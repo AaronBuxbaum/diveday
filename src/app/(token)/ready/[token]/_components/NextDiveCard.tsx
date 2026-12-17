@@ -32,9 +32,8 @@ export function NextDiveCard({
   t: DiverTranslator;
   shopSlug: string;
   /**
-   * The booking page with this diver's handoff on it (ADR
-   * 20260906-before-you-ask, decision 3), so the door remembers who opened
-   * it. Falls back to the bare public path when none was minted.
+   * The booking page with this diver's handoff on it (ADR 20260906-before-you-ask, decision 3), so
+   * the door remembers who opened it.
    */
   href?: string | null;
   /** Null renders nothing — an empty board is not a heading over an absence. */

@@ -16,11 +16,8 @@ afterEach(() => {
 
 describe("RentalFitForm defaults", () => {
   /**
-   * The post-booking form keeps seeding from `RentableItem.defaultRented` — it
-   * is a *plan*, not a charge, and a diver with nothing on file is best served
-   * by the shop's usual kit already ticked. Only the checkout picker
-   * (`BookingGearFields`) deliberately ignores that flag, because there the
-   * same tick puts money on a card.
+   * The post-booking form keeps seeding from `RentableItem.defaultRented` — it is a *plan*, not a
+   * charge, and a diver with nothing on file is best served by the shop's usual kit already ticked.
    */
   it("still pre-checks the shop's usual kit for a diver with no fit on file", () => {
     renderDiver(
@@ -89,9 +86,8 @@ describe("RentalFitForm geometry", () => {
     /(?:^|\s)gap-(\d\S*)/.exec(grid?.className ?? "")?.[1];
 
   it("splits the items' grid on the size fields' gutter", () => {
-    // The checkbox grid was hand-rolled at `gap-2` over size fields laid out by
-    // `FieldGrid` at `gap-x-4`, so the two grids' column edges stood 4px apart
-    // either side of the gutter (K-475: 644 against 648).
+    // The checkbox grid was hand-rolled at `gap-2` over size fields laid out by `FieldGrid` at
+    // `gap-x-4`, so the two grids' column edges stood 4px apart either side of the gutter.
     renderPriced();
     const items = screen.getByRole("checkbox", { name: /^BCD/ }).closest(".sm\\:grid-cols-2");
     const sizes = screen.getByLabelText(/BCD size/).closest(".sm\\:grid-cols-2");
@@ -103,10 +99,6 @@ describe("RentalFitForm geometry", () => {
 
   it("holds every item's info marker on one line, whatever its price's length", () => {
     // The marker sits before the price, so the price's width places it.
-    // Proportional figures walked it 2px between "$15.00" and "$35.00"
-    // (K-476); tabular ones still walked it a whole figure between "$8.00"
-    // and "$35.00" (K-476 review). Each price now keeps the widest price's
-    // width, in tabular figures, and ends on the pill's edge.
     renderDiver(
       <RentalFitForm
         action={mockAction}
@@ -149,10 +141,8 @@ describe("RentalFitForm geometry", () => {
 
 describe("RentalFitForm scope", () => {
   it("no longer carries the free-text note — it is its own question now (issue 627)", () => {
-    // "Anything else the crew should know?" is a category of its own on
-    // `/ready`, saved on its own (`saveDayOfDetailsFromReady`), so it is no longer a
-    // trailing field of the gear form. Two boxes for one answer is how a diver
-    // ends up writing it in the one the crew is not reading.
+    // "Anything else the crew should know?" is a category of its own on `/ready`, saved on its own
+    // (`saveDayOfDetailsFromReady`), so it is no longer a trailing field of the gear form.
     renderDiver(
       <RentalFitForm
         action={mockAction}
@@ -175,9 +165,8 @@ describe("RentalFitForm scope", () => {
 
 describe("RentalFitForm nitrox gate", () => {
   it("drops the nitrox box on a course taught on air", () => {
-    // The same two gates the booking page applies (`nitroxAvailableOn`), so a
-    // diver cannot be offered enriched air here after being refused it at
-    // checkout — or the other way round.
+    // The same two gates the booking page applies (`nitroxAvailableOn`), so a diver cannot be
+    // offered enriched air here after being refused it at checkout — or the other way round.
     renderDiver(
       <RentalFitForm
         action={mockAction}
@@ -240,11 +229,8 @@ describe("RentalFitForm nitrox card gate", () => {
   }
 
   it("never asks for the card here — it is a certification, and it is captured with the others", async () => {
-    // The two boxes this form used to grow when the request was ticked now live
-    // behind the "Add your nitrox card" disclosure in the certification
-    // checklist row, beside the level and specialty cards. Asking twice for one
-    // card is how a diver ends up filing it in the place the shop is not
-    // looking.
+    // The nitrox card boxes live behind the "Add your nitrox card" disclosure in the
+    // certification checklist row, beside the level and specialty cards.
     const user = userEvent.setup();
     renderNitrox({
       wantsNitrox: true,
@@ -257,9 +243,6 @@ describe("RentalFitForm nitrox card gate", () => {
   });
 
   it("hides the request entirely until a card is on file (issue 627)", () => {
-    // Was a disabled checkbox under a line pointing at the card disclosure. A
-    // control a diver cannot use is a question they have to work out the answer
-    // to; the section simply is not here until the card that makes it real is.
     renderNitrox({
       wantsNitrox: false,
       nitroxCardVerified: false,
@@ -271,9 +254,8 @@ describe("RentalFitForm nitrox card gate", () => {
   });
 
   it("shows the request the moment a card is on file, sighted or not", () => {
-    // A card the shop has not verified yet is enough: the diver has said what
-    // they hold, and the fill gate (`authorizesNitroxFill`) is a separate,
-    // stricter question asked at the tank.
+    // A card the shop has not verified yet is enough: the diver has said what they hold, and the
+    // fill gate (`authorizesNitroxFill`) is a separate, stricter question asked at the tank.
     renderNitrox({
       wantsNitrox: false,
       nitroxCardVerified: false,
@@ -283,10 +265,9 @@ describe("RentalFitForm nitrox card gate", () => {
   });
 
   it("never hides a request the diver already has, so saving cannot erase it", () => {
-    // An absent checkbox submits nothing, and `saveFitFromReady` writes that
-    // absence as `wantsNitrox: false` — so hiding a live request would delete
-    // it the next time this form was saved for any other reason. The booking
-    // form gates nothing, which is exactly where such a request comes from.
+    // An absent checkbox submits nothing, and `saveFitFromReady` writes that absence as
+    // `wantsNitrox: false` — so hiding a live request would delete it the next time this form was
+    // saved for any other reason.
     renderNitrox({
       wantsNitrox: true,
       nitroxCardVerified: false,
@@ -298,10 +279,9 @@ describe("RentalFitForm nitrox card gate", () => {
   });
 
   it("leaves the request standing on a page offering no card disclosure", () => {
-    // A departure gating on nothing renders no certification row, so `/ready`
-    // offers no card entry — and a diver can still arrive here carrying a
-    // request made on the booking form, which gates nothing. Hiding the box
-    // there would strand that request with nowhere on the page to restate it.
+    // A departure gating on nothing renders no certification row, so `/ready` offers no card entry
+    // — and a diver can still arrive here carrying a request made on the booking form, which gates
+    // nothing.
     renderNitrox({ wantsNitrox: true, nitroxCardVerified: false });
     expect(screen.getByRole("checkbox", { name: /nitrox/i })).toBeEnabled();
     expect(screen.queryByText(/check your nitrox card/i)).not.toBeInTheDocument();
@@ -494,11 +474,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
   });
 });
 
-/**
- * **The suit is one choice** (H-20260916-rental-fit-describe-shop). A diver dives one
- * suit, and most drysuit divers own theirs; two independent ticks could say
- * neither of those things.
- */
+/** **The suit is one choice** (H-20260916-rental-fit-describe-shop). */
 describe("RentalFitForm suit choice", () => {
   function renderSuit(fit: DiverRentalFit | null, rentalItems: string[]) {
     return renderDiver(
@@ -523,8 +499,7 @@ describe("RentalFitForm suit choice", () => {
   });
 
   it("keeps a rented drysuit selected after the shop stops renting them", () => {
-    // Left off the list, the next save would post the diver's answer as a
-    // different one (issue #1755's rule, applied to a radio).
+    // Left off the radio list, the next save would post the diver's answer as a different one.
     renderSuit({ ...emptyFit, rentsDrysuit: true, divesDry: true }, ["bcd", "wetsuit"]);
     expect(screen.getByRole("radio", { name: /^Rent a drysuit/ })).toBeChecked();
   });
@@ -591,8 +566,7 @@ describe("RentalFitForm currency (task 35)", () => {
       />,
     );
 
-    // JPY stores whole yen, so 1500 is ¥1,500 — a literal `/ 100` would
-    // quote the BCD at ¥15.
+    // JPY stores whole yen, so 1500 is ¥1,500 — a literal `/ 100` would quote the BCD at ¥15.
     expect(screen.getByText("¥1,500")).toBeInTheDocument();
   });
 

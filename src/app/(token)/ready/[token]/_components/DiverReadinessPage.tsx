@@ -58,17 +58,14 @@ export async function DiverReadinessPage({
   const yourDays = <OwnPhotoAndDays {...{ db, token, bookingId, data, delivered, locale, t }} />;
 
   if (detail.cancelled) {
-    // The shop took this seat off the boat and this diver still holds a live
-    // link: the read above won a race against the capability revoke. Rare, and
-    // the one path a diver learns from this page, not the shop. Money is read
-    // from the payment row. `alone(null)` is the exit under the booked header.
+    // The shop took this seat off the boat and this diver still holds a live link: the read above
+    // won a race against the capability revoke.
     return alone(null) ?? cancelledNoticeForReady(db, data, bookingId, locale, t);
   }
 
   /**
-   * The shop's own published identity, in the shape the terminal notices below
-   * hand to `ExpiredLinkCard`. A live token has already resolved the shop, and
-   * a diver holding a phone on a day that went wrong needs somebody to ask.
+   * The shop's own published identity, in the shape the terminal notices below hand to
+   * `ExpiredLinkCard`.
    */
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
@@ -106,17 +103,11 @@ export async function DiverReadinessPage({
   });
 
   /**
-   * What sits under the opening: the one-shot flash cleanup, the notice, the
-   * device memory of who just booked, and the thread. Under the booked card
-   * (`underBookedHeader`) this is the whole of what this function renders: the
-   * card, the shell and the provider already painted from the booking's own row.
+   * What sits under the opening: the one-shot flash cleanup, the notice, the device memory of who
+   * just booked, and the thread.
    */
   const below = (
     <>
-      {/* `booked` among them: the celebration is the moment a seat was taken,
-          not a property of the link. Leaving it in the URL would replay
-          "You've got a seat" every time a diver reopened this page from
-          their history three days later. */}
       <FlashParams params={["saved", "error", "pay", "booked"]} />
       {notice ? (
         <div className="mt-6">
@@ -125,11 +116,7 @@ export async function DiverReadinessPage({
           </ShopNotice>
         </div>
       ) : null}
-      {/* Keep the server's offline snapshot on the phone, on both openings. */}
       <ReadyOfflineCopy copy={readyOfflineWords(t)} />
-      {/* The spine, the arrival card, the packing list and the cancel door
-          read seven more things between them, and arrive behind a body-shaped
-          fallback rather than holding the opening above them (UX audit #5). */}
       <Suspense fallback={<ReadyCards.ReadyThreadFallback />}>{threadBody}</Suspense>
     </>
   );

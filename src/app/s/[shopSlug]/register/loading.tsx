@@ -20,9 +20,8 @@ function FieldBars({ label, description = false }: { label: string; description?
 }
 
 /**
- * A `<fieldset>` of `RegisterForm` as bars: the `LEAD_TITLE_CLASS` legend's
- * 32px line, its `mt-1 mb-4` hint (two lines on a phone, one from `sm`), then
- * the fields on `FieldGrid`'s own gutters.
+ * A `<fieldset>` of `RegisterForm` as bars: the `LEAD_TITLE_CLASS` legend's 32px line, its `mt-1
+ * mb-4` hint (two lines on a phone, one from `sm`), then the fields on `FieldGrid`'s own gutters.
  */
 function GroupBars({
   legend,
@@ -49,18 +48,8 @@ function GroupBars({
 }
 
 /**
- * The register page's own Suspense boundary — body-shaped, so a client
- * navigation into the segment paints the form's frame rather than a spinner
- * (ADR 20260804-instant-navigation).
- *
- * **Drawn from the form, box for box** (pixel-craft class 11, K-384). It
- * predated `RegisterForm`'s two legend groups — six fields in one grid under a
- * 36px title bar, and a pill for the submit — so every field below the first
- * row arrived lower than its grey box. It now stands the header's own lines
- * (`<ShopPageHeader pending>`: no eyebrow; the title two lines on a phone, the
- * intro three, one and two from `sm`), then the form's `gap-8` column: the
- * contact fields (the email's hint under its box), the certification group,
- * the sizes group, and the `md` submit's 48px.
+ * The register page's own Suspense boundary — body-shaped, so a client navigation into the segment
+ * paints the form's frame rather than a spinner (ADR 20260804-instant-navigation).
  */
 export default function Loading() {
   return (

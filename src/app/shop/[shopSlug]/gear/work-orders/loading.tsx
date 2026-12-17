@@ -6,10 +6,9 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { StaffSectionTabsSkeleton } from "../../_components/StaffSectionTabs";
 
 /**
- * Body-shaped skeleton for the bench (design principle 1): the section's tab
- * strip, then two status groups of hairline rows, each row three lines deep —
- * whose it is, what is wrong, and the quiet line of pieces, technician and
- * promised day — because that is what a loaded row stands at.
+ * Body-shaped skeleton for the bench (design principle 1): the section's tab strip, then two status
+ * groups of hairline rows, each row three lines deep — whose it is, what is wrong, and the quiet
+ * line of pieces, technician and promised day — because that is what a loaded row stands at.
  */
 export default function WorkOrdersLoading() {
   return (

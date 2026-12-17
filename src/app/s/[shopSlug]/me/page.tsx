@@ -42,9 +42,8 @@ export async function generateMetadata({
 }
 
 /**
- * **My profile** (ADR 20261125-diver-sign-in): what this shop holds about the
- * signed-in diver, read by the person their session names and nobody else.
- * Signed out, the page is the sign-in page.
+ * **My profile** (ADR 20261125-diver-sign-in): what this shop holds about the signed-in diver, read
+ * by the person their session names and nobody else.
  */
 export default async function DiverProfilePage({
   params,
@@ -208,7 +207,6 @@ function TripList({
     <ul className="divide-y divide-border">
       {trips.map((trip) => (
         <li key={trip.bookingId} className="py-2">
-          {/* A plain link: the route mints the seat's page link, so nothing prefetches it. */}
           <a
             href={publicOwnTripPath(shopSlug, trip.bookingId)}
             className="flex min-h-11 flex-col justify-center hover:underline sm:flex-row sm:items-center sm:justify-between sm:gap-4"

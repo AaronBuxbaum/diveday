@@ -19,13 +19,7 @@ import {
   type SettingsView,
 } from "./kit";
 
-/**
- * **Messages**: how divers reach the shop and how the shop answers. The address
- * divers write to (and replies are routed to), the desk's hours, reviews, the
- * review link and the shop's own WhatsApp sender. A staffer's own Monday email
- * and after-hours ping are about the staffer, not the shop, so they live in the
- * My account menu.
- */
+/** **Messages**: how divers reach the shop and how the shop answers. */
 export function MessagesGroup({
   view,
   canManageMessaging,
@@ -49,9 +43,8 @@ export function MessagesGroup({
   const deskTime = (minute: number) =>
     formatTime(deskTimeOn(minute, now, shop.timezone), locale, shop.timezone);
   const contactText = <FactLine facts={[shop.contactEmail, shop.contactPhone]} empty={notSet} />;
-  // An address the shop has not yet confirmed is the one exceptional state on
-  // this row: until the link sent there is opened, diver replies are not
-  // routed to it. Confirmed is the quiet default and says nothing.
+  // An address the shop has not yet confirmed is the one exceptional state on this row: until the
+  // link sent there is opened, diver replies are not routed to it.
   const contactUnconfirmed = Boolean(shop.contactEmail && !shop.contactEmailConfirmedAt);
   const contactValue = contactUnconfirmed ? (
     <>
@@ -122,8 +115,6 @@ export function MessagesGroup({
           ) : null}
         </SettingsRow>
 
-        {/* When somebody is at the desk. A diver message outside these hours
-          pings the staff who asked, from their own email settings. */}
         <SettingsRow
           heading={t("settings.main.deskHours.heading")}
           value={t("settings.main.deskHours.value", {
@@ -163,10 +154,6 @@ export function MessagesGroup({
           </FieldGrid>
         </SettingsRow>
 
-        {/* One of the few rows another surface links straight to: the Reviews
-          page's empty state names this box, so it opens itself on the
-          `#reviewLink` fragment rather than dropping a shop at a closed
-          row. */}
         <SettingsRow
           heading={t("settings.main.reviewLink.heading")}
           value={reviewLinkValue}
@@ -201,8 +188,6 @@ export function MessagesGroup({
           </FieldGrid>
         </SettingsRow>
 
-        {/* Owner/manager only, like the payment rows: the credential it
-          stores can send messages as the business. */}
         {canManageMessaging ? (
           <SettingsDoorRow
             href={`/shop/${shopSlug}/settings/whatsapp`}

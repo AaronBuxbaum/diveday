@@ -91,10 +91,7 @@ function CrewFacts({
             ) : null}
           </>
         ) : (
-          // Said in words rather than left blank. Nobody is asked for a crew
-          // contact at hire, so absence is the common case — and an empty space
-          // on the sheet reads as "nothing to say here" rather than "we do not
-          // know who to call for the divemaster".
+          // Said in words rather than left blank.
           t("manifest.notOnFile")
         )}
       </span>
@@ -102,10 +99,7 @@ function CrewFacts({
   );
 }
 
-/**
- * The crew half of the head count (DOM-H1, ADR
- * 20260804-crew-roll-call-is-per-person).
- */
+/** The crew half of the head count (DOM-H1, ADR 20260804-crew-roll-call-is-per-person). */
 export function CrewRollCall({
   crew,
   selectedPersonId,
@@ -145,9 +139,8 @@ export function CrewRollCall({
   crewRollCallAction: RollCallAction;
   crewRollCallButtonCopy: RollCallButtonCopy;
   /**
-   * "Start a missing diver report" and "Missing diver, alert owners now"
-   * for a crew member marked not back aboard, bound to the
-   * departure; each null for a reader who may not start a report.
+   * "Start a missing diver report" and "Missing diver, alert owners now" for a crew member marked
+   * not back aboard, bound to the departure; each null for a reader who may not start a report.
    */
   missingDiver?: MissingDiverRowActions;
   /**
@@ -247,10 +240,7 @@ export function CrewRollCall({
               const rowState = rollCallRowState(checkpoint, rc);
               const { impliedNotBoarded } = rowState;
               const recordedTone = rollCallRecordedTone(rowState);
-              // The same one line under the name a diver's row carries: who
-              // said what, and when. Nothing said yet says nothing.
-              // Time, not a timestamp — the same rule, and the same reason, as
-              // a diver's row: same-day at the rail, full on the sheet below.
+              // The same one line under the name a diver's row carries: who said what, and when.
               const auditLabel = rollCallLabelText(t, rollCallLabel(checkpoint, rc));
               // Crew wear the same capsule rule as a diver — exceptions only,
               // at most one — so a split team reads identically on a
@@ -317,10 +307,9 @@ export function CrewRollCall({
               return (
                 <li
                   key={member.id}
-                  // A jump target, exactly as every diver row is: the count
-                  // panel's not-back-aboard chips name crew too, and this row
-                  // sits below the whole diver roster — so on a phone the chip
-                  // is often several screens from the person it names.
+                  // A jump target, exactly as every diver row is: the count panel's not-back-aboard
+                  // chips name crew too, and this row sits below the whole diver roster — so on a
+                  // phone the chip is often several screens from the person it names.
                   id={scopedId(idPrefix, crewRowId(member.id))}
                   // `break-inside-avoid` for the same reason a diver's row
                   // carries it: this sheet is printed and goes ashore, and a
@@ -338,10 +327,6 @@ export function CrewRollCall({
                         : ROLL_CALL_ROW_TONE.awaiting
                   }`}
                 >
-                  {/* The row's hairline sits on this box, in the rule colour and
-                      off the list's first row
-                      (`rollCallRuleClass`, K-165); the sheet lays the name and
-                      the mark out inside it as one centred row (K-266). */}
                   <div className={rollCallRuleClass(index === 0)}>
                     {paper ? (
                       // The packet's paper (B03): the name line, no sheet or mark.
@@ -393,8 +378,6 @@ export function CrewRollCall({
                         }
                         trigger={crewTrigger}
                       >
-                        {/* The card holds the contact facts alone; the roll-call
-                          step stands at the sheet's foot, outside it (B08). */}
                         <div>
                           <div className={ROW_DISCLOSURE_PANEL_CLASS}>
                             <CrewFacts
@@ -421,9 +404,6 @@ export function CrewRollCall({
                               t={t}
                             />
                           ) : null}
-                          {/* The report, from the row that raised it, on the
-                            same terms as a diver's:
-                            the staffer is named in it as affected. */}
                           <MissingDiverControls
                             actions={missingDiver}
                             notBackAboard={rowState.notBackAboard}
@@ -432,8 +412,6 @@ export function CrewRollCall({
                             checkpoint={checkpoint}
                             t={t}
                           />
-                          {/* The deliberate second step, on the same terms as a
-                            diver's. */}
                           {rollCallClosed ? null : (
                             <RollCallExceptionControl
                               kind="crew"
@@ -450,9 +428,6 @@ export function CrewRollCall({
                       </PersonSheet>
                     )}
                   </div>
-                  {/* Paper keeps what the person sheet hides on screen: the
-                      recorded state as a word, the team, and the contact. The
-                      name line above carries the name, role and who-and-when. */}
                   {paper ? (
                     <div className="px-4 pb-4">
                       <p className="flex flex-wrap items-center gap-2">
@@ -496,9 +471,7 @@ export function CrewRollCall({
       )}
 
       {crewAssigned > 0 && !paper ? (
-        // Crew change on the morning — a hand calls in sick, a second
-        // divemaster is added. The roll call names whoever the trip names
-        // *now*, so the way to correct it is the trip's own crew list.
+        // Crew change on the morning — a hand calls in sick, a second divemaster is added.
         <Link
           href={`/shop/${shopSlug}/trips/${tripId}?view=edit#crew`}
           className={buttonClass({ variant: "secondary", className: "mt-4" })}

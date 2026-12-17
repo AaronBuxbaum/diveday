@@ -9,16 +9,11 @@ const INVOICE_ROWS = ["setup", "logins", "tiers", "cut", "cards", "contract", "l
 const CONTAINER = "mx-auto w-full max-w-7xl px-6";
 
 /**
- * The `/pricing` segment's `<Suspense>` boundary, and what a client navigation
- * into it paints (ADR 20260804-instant-navigation). Same arrangement, and the
- * same reason, as `src/app/(marketing)/product/loading.tsx`: the page's `requestLocale()`
- * read sits above everything it renders, so the chrome is here too, and the
- * body is bars rather than a second English render of itself.
- *
- * Shaped like the page: one
- * container, start-aligned; the hero's eyebrow, title, figure and lock line;
- * the invoice beside one "Notes" list; the button pair; then the fee anchor
- * and the FAQ.
+ * The `/pricing` segment's `<Suspense>` boundary, and what a client navigation into it paints (ADR
+ * 20260804-instant-navigation). Same arrangement, and the same reason, as
+ * `src/app/(marketing)/product/loading.tsx`: the page's `requestLocale()` read sits above
+ * everything it renders, so the chrome is here too, and the body is bars rather than a second
+ * English render of itself.
  */
 export default function PricingLoading() {
   return (
@@ -38,7 +33,6 @@ export default function PricingLoading() {
             <Bone className="mt-4 h-6 w-32" />
             <Bone className="mt-2 h-6 w-96 max-w-full" />
 
-            {/* The annotated invoice, and the one Notes list beside it. */}
             <div className="mt-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
               <div className="divide-y divide-border border-y border-border">
                 {INVOICE_ROWS.map((row) => (
@@ -61,7 +55,6 @@ export default function PricingLoading() {
               </div>
             </div>
 
-            {/* The two doors, and the hero's footnotes under them. */}
             <div className="mt-12 flex flex-col gap-3 sm:flex-row">
               <Bone shape="control" className="h-12 w-full sm:w-48" />
               <Bone shape="control" className="h-12 w-full sm:w-36" />
@@ -72,7 +65,6 @@ export default function PricingLoading() {
           </div>
         </section>
 
-        {/* The fee anchor: heading, two quiet rows, the one line in full ink. */}
         <section className="border-b border-border">
           <div className={`${CONTAINER} py-16 lg:py-24`}>
             <div className="max-w-3xl">

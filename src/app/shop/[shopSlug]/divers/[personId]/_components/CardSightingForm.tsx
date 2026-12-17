@@ -8,40 +8,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { AGENCY_KEYS } from "./shared";
 
-/**
- * **The card in the staffer's hand, for a row that is so far only a diver's
- * word.**
- *
- * Every other pending card on this page certifies on one tap, and that is right:
- * a staffer already held something and typed its number, so the tap only records
- * that the number checked out. A **self-declared** card (a diver named their own
- * level on one of the three public forms that ask —
- * `cards.selfDeclaredAt`) has no number *the shop holds* and would
- * otherwise inherit that same tap, promoting a stranger's typing to `verified` —
- * the state readiness and the nitrox fill gate read. A number the diver typed
- * beside their level lands in `declaredIdentifier` and changes nothing here: it
- * is the thing being checked, never the check.
- *
- * So this is the exception, and it is deliberately the *same work* as capturing
- * a card rather than an extra attestation checkbox: name the agency, type the
- * number, **and say which rung the card shows**. That is the moment the diver's
- * claim stops being the evidence. It is enforced twice behind this form —
- * `reviewCertification` refuses without a number, and so does the database's own
- * `cards_identifier_present_unless_unsighted`, which refuses a blank one and not
- * merely a NULL.
- *
- * The level select is the part that is easy to leave out and shouldn't be. A
- * diver who overstates their level is the *likely* wrong claim, not the exotic
- * one, and without this control a staffer holding a genuine Open Water card
- * would type its number and unknowingly certify "Instructor". It is prefilled
- * with the claim so the ordinary case is still one glance and one tap — but the
- * glance is the whole point, so the words ask what the card says rather than
- * what the diver said.
- *
- * Collapsed by default so the row still reads as a list item rather than a form
- * — and because "certify this" is not the common answer to a self-declaration.
- * Often the right one is to leave it, or delete it.
- */
+/** **The card in the staffer's hand, for a row that is so far only a diver's word.** */
 export function CardSightingForm({
   t,
   action,
@@ -55,21 +22,11 @@ export function CardSightingForm({
   certificationId: string;
   /** `nitrox` routes the shared specialty action to the nitrox cards (`cards`, kind = nitrox). */
   cardType?: "nitrox";
-  /**
-   * The rung the diver claimed, prefilling the level select. Absent on the
-   * nitrox twin, whose table has no level — and its absence is what leaves that
-   * form as agency + number, exactly as it was.
-   */
+  /** The rung the diver claimed, prefilling the level select. */
   claimedLevel?: CertificationLevel;
   /**
-   * Why the number they typed was refused, in the shop's language — the
-   * `card-number-implausible` refusal, routed here rather than to the section's
-   * action row because it is about one box.
-   *
-   * Set, it also **opens the disclosure**. A refusal rendered inside a shut
-   * `<details>` is worse than the page-top banner it replaces: invisible rather
-   * than merely far away, which is the state that taught staff to go around
-   * this form instead of using it.
+   * Why the number they typed was refused, in the shop's language — the `card-number-implausible`
+   * refusal, routed here rather than to the section's action row because it is about one box.
    */
   numberError?: string;
 }) {
@@ -94,13 +51,7 @@ export function CardSightingForm({
         {cardType ? <input type="hidden" name="cardType" value={cardType} /> : null}
         <Field
           label={t("divers.certifications.agency")}
-          /* The nitrox twin needs its own sentence, not a shorter version of
-             this one. "Type what the card in your hand says" reads as *the
-             nitrox card* — and a RAID or GUE diver has no standalone enriched-
-             air card, because the gas is part of their level certification. A
-             staffer holding that diver's only card was being told, in effect,
-             that the right card did not exist, with a required number field
-             underneath. */
+          /* The nitrox twin needs its own sentence, not a shorter version of this one. */
           description={t(
             cardType === "nitrox"
               ? "divers.certifications.sightNitroxCardHint"
@@ -131,16 +82,10 @@ export function CardSightingForm({
         ) : null}
         <Field
           label={t("divers.certifications.cardNumber")}
-          // Visible, not only the input's `title`. A tooltip does not exist on
-          // the phone or the wet tablet this form is actually used on, and the
-          // two fields above it already state their rules in the open — so the
-          // one field with a shape a submit can be refused for was the only one
-          // keeping its rule hidden.
+          // Visible, not only the input's `title`.
           description={t("divers.certifications.cardNumberShapeHint")}
           error={numberError}
         >
-          {/* The description and title explain the expected shape; the server
-              action remains the validation gate so its inline refusal is visible. */}
           <input
             name="sightedIdentifier"
             required
@@ -154,10 +99,6 @@ export function CardSightingForm({
         >
           {t("divers.certifications.markCertified")}
         </SubmitButton>
-        {/* No `field` id: two sighting forms can in principle render at once and
-            a shared id would be a duplicate, so this takes `Field`'s own
-            `aria-invalid` marker instead. Keyed on the message so an identical
-            repeat refusal still re-fires. */}
         {numberError ? <FieldErrorFocus key={numberError} /> : null}
       </FieldGrid>
     </details>

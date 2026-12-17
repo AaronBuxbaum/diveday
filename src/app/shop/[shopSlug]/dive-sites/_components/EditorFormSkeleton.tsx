@@ -3,10 +3,7 @@ import { sectionCardClass } from "@/components/ui/card";
 
 /**
  * The long-form editors' body while they load: the sections that open, each a label over two fields
- * on a hairline,
- * then the closed ones as rows of one card, then the sticky Save. Shared by
- * the dive-site and course editors, whose loaded pages draw the same shape,
- * so the streamed form lands where the bars stood.
+ * on a hairline, then the closed ones as rows of one card, then the sticky Save.
  */
 export function EditorFormSkeleton({ open, closed }: { open: number; closed: number }) {
   return (
@@ -39,7 +36,6 @@ export function EditorFormSkeleton({ open, closed }: { open: number; closed: num
           </div>
         ))}
       </div>
-      {/* The one Save, in its sticky row. */}
       <div className="border-t border-border pt-3">
         <div className="h-11 w-24 rounded-lg bg-surface-sunken" />
       </div>

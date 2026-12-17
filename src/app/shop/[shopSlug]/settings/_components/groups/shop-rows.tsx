@@ -15,21 +15,13 @@ import { SettingsRow } from "../SettingsRows";
 import { SectionNotice, type SettingsView } from "./kit";
 
 /**
- * **The facts of the shop a shop sets once and rarely opens again**, as rows of
- * the Shop group: when its season starts and whether search engines list it.
- * (Which kinds of diving it runs is a switch now, on the Features page.) They sat in a "Rarely changed" group, defined
- * by how often it was opened rather than by what it held; each is a fact about
- * the shop, so each lives with the other facts of the shop. Functions rather
- * than components, so the rows are part of their group's own element tree (the
- * hub's tests read that tree unrendered). Every `#fragment` and `?saved=` id is
- * unchanged: only the group around them moved.
+ * **The facts of the shop a shop sets once and rarely opens again**, as rows of the Shop group:
+ * when its season starts and whether search engines list it.
  */
 
 /**
- * When the counting starts: the denominator behind the home's one fact of
- * scale (ADR 20260904-reef-all-the-way-down, Budget rule 3). A dive shop's year
- * rarely starts in January, and "your 400th diver of the season" is only true
- * against a date the shop chose.
+ * When the counting starts: the denominator behind the home's one fact of scale (ADR
+ * 20260904-reef-all-the-way-down, Budget rule 3).
  */
 export function seasonRow(view: SettingsView) {
   const { shop, t, locale, banner, activeSection } = view;
@@ -58,12 +50,6 @@ export function seasonRow(view: SettingsView) {
           </select>
         </Field>
         <Field label={t("settings.main.season.dayLabel")}>
-          {/* A number rather than a second select: the days a month
-                has depend on the month, and the action and the table both
-                refuse a date the calendar does not have (`parseSeasonStart`
-                and the `shops_season_start_day_in_month` constraint), so a
-                31 chosen in April comes back as a refusal on the field
-                rather than as a silently clamped 30. */}
           <input
             type="number"
             name="seasonStartDay"
@@ -83,10 +69,6 @@ export function seasonRow(view: SettingsView) {
           </SubmitButton>
         </FieldActions>
       </FieldGrid>
-      {/* The other date a season has: when the boat goes back out. Only
-              the public page's empty board reads it (`src/features/trips/off-season.ts`),
-              and only while it is still ahead, so it is its own small form
-              rather than a third field the counting would have to ignore. */}
       <FieldGrid as="form" action={saveReopensOnAction} columns={2} className="mt-6">
         <Field
           label={t("settings.main.season.reopensLabel")}

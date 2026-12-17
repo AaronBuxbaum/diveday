@@ -292,10 +292,9 @@ const RESCUE_PARAM: Record<ReadinessLinkRescue, string> = {
 };
 
 export const emailFreshReadinessLinkAction = defineTokenAction({
-  // Two nets, because they bound different abuses: the shared per-IP bucket —
-  // the same one every other action on this page spends from — stops one client
-  // hammering many tokens, and the narrow bucket below stops many clients
-  // hammering one diver's inbox.
+  // Two nets, because they bound different abuses: the shared per-IP bucket — the same one every
+  // other action on this page spends from — stops one client hammering many tokens, and the narrow
+  // bucket below stops many clients hammering one diver's inbox.
   door: throttledLinkDoor(
     "readiness-token",
     RATE_LIMITS.capabilityAction,

@@ -66,19 +66,7 @@ function tripIdsParam(value: string | string[] | undefined): string[] {
   return values.filter((entry) => uuidParam(entry));
 }
 
-/**
- * **One weather call for a whole morning or day** (ADR
- * 20261009-day-weather-call). Every departure of the shop's day, each with how
- * many people are booked on it and who is crewing it. Nothing is selected until
- * the staffer chooses: a preset selects all of them or those before noon, and
- * any selection is theirs. **Two steps**, both deliberate: "Review the call"
- * shows exactly what will be cancelled — "Cancel 2 departures, 5 divers" — and
- * only that button calls it. Each called departure then goes through the
- * single-trip page's blow-out, and its cascade record is a link away.
- *
- * Owner, manager and captain only (`canCallDayBlowout`); the single-trip call
- * stays open to all staff.
- */
+/** **One weather call for a whole morning or day** (ADR 20261009-day-weather-call). */
 export async function DayBlowoutPageBody({
   surface: { db, shop },
   params: { shopSlug, date },
@@ -111,8 +99,7 @@ export async function DayBlowoutPageBody({
   const reviewed = review && review.callable.length > 0 ? review.callable : null;
   const alternativeOptions = nonBoatPickerOptions(nonBoatOffers, locale, shop.timezone, t);
   const pick: DayBlowoutPick | null = isDayBlowoutPick(query.pick) ? query.pick : null;
-  // A selection carried back from the review wins over a preset; neither means
-  // nothing is selected.
+  // A selection carried back from the review wins over a preset; neither means nothing is selected.
   const ticked = new Set(
     submitted.length > 0
       ? submitted

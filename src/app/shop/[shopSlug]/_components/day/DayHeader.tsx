@@ -3,16 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * **The top of the day** — ADR 20261001-logbook, decision 4, which retires the
- * sky band ADR 20260919-one-idea's slice 23a put here.
- *
- * The date is the page's name, the weekday sits above it, and the day is said
- * in one line under it. The sky band, the sun-arc strip and the sunrise line
- * that stood here were cut in the Logbook restart: they were a picture of the
- * day standing above the day's work, and Today now opens on the work.
- *
- * Every word arrives already worded and zoned: a staff component takes words
- * as props (`staffTranslator` is server-side only).
+ * **The top of the day** — ADR 20261001-logbook, decision 4, which retires the sky band ADR
+ * 20260919-one-idea's slice 23a put here.
  */
 export function DayHeader({
   weekday,

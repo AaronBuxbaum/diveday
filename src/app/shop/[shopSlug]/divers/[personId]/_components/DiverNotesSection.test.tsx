@@ -6,8 +6,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { DiverNotesSection } from "./DiverNotesSection";
 
-// The add and delete forms reach server actions, and with them the whole Next
-// server runtime. This suite is about how a note's lines are drawn.
+// The add and delete forms reach server actions, and with them the whole Next server runtime.
 vi.mock("../note-actions", () => ({ addDiverNoteAction: vi.fn(), deleteDiverNoteAction: vi.fn() }));
 
 afterEach(cleanup);
@@ -33,13 +32,7 @@ function tripNote(): Note {
 }
 
 describe("a note that came with a booking", () => {
-  /**
-   * **The departure it came from is a 44px target** (pixel-craft class 7). The
-   * "From <trip> · <date>" link under the note was a line of 14px text, 20px
-   * tall on one line and 40px on two at 390, under the floor a thumb needs.
-   * It takes the shared link floor, which also gives it the room its `mt-1`
-   * used to stand in for.
-   */
+  /** **The departure it came from is a 44px target**. */
   it("links to its departure through a full tap target", () => {
     render(
       <DiverNotesSection

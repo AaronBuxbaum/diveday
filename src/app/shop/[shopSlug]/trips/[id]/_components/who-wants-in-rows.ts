@@ -20,12 +20,7 @@ import { formatShortDate } from "@/lib/time/format";
 import type { WhoWantsInGroup } from "./FillSeatsCard";
 import type { Waitlist } from "./types";
 
-/**
- * One row of **Who wants in**, in the words the panel prints. Every group
- * (this departure, this date, around these dates) is turned into this shape by
- * its own builder, so the panel draws one row grammar and a later group is a
- * new builder, not a new component.
- */
+/** One row of **Who wants in**, in the words the panel prints. */
 export type WhoWantsInRow = {
   interestId: string;
   /** The known diver behind the ask; null for a name and address given with it. */
@@ -43,11 +38,10 @@ export type WhoWantsInRow = {
 };
 
 /**
- * **The "Asked for this departure" rows**: the departure-scope interests, a diver's
- * own ask and the shop's own invitation alike, in the order people asked. Never
- * ranked or filtered by fit (ADR 20260813-wait-list-is-a-lead-list): the
- * below-the-bar mark is a fact printed on the row, the same predicate the deal
- * list uses.
+ * **The "Asked for this departure" rows**: the departure-scope interests, a diver's own ask and the
+ * shop's own invitation alike, in the order people asked. Never ranked or filtered by fit (ADR
+ * 20260813-wait-list-is-a-lead-list): the below-the-bar mark is a fact printed on the row, the same
+ * predicate the deal list uses.
  */
 export function departureInterestRows(input: {
   interests: Waitlist;
@@ -99,15 +93,8 @@ export function departureInterestRows(input: {
 }
 
 /**
- * **One person, one row.** Offering a seat to a date or anytime interest writes a
- * departure row for it (`parent_interest_id`), so the same ask can be read from two
- * groups. This decides which group draws it:
- *
- * - **Not offered yet**: the ask stays in its own group (a date or anytime row),
- *   and an attached-but-unoffered child stays in "Asked for this departure"
- *   reading "from a request"; the date group leaves that interest out.
- * - **Offered**: the ask stays in its own group and reads "offered", and the
- *   child row leaves "Asked for this departure".
+ * **One person, one row.** Offering a seat to a date or anytime interest writes a departure row for
+ * it (`parent_interest_id`), so the same ask can be read from two groups.
  */
 export function whoWantsInSources(input: {
   departureInterests: Waitlist;
@@ -155,13 +142,8 @@ export function whoWantsInSources(input: {
 const MESSAGE_QUOTE_LIMIT = 60;
 
 /**
- * **The "Asked for this date" rows**: open date requests that could make this
- * departure's day (`listDateInterestsInReach`), in the order people asked. An interest
- * already copied to this departure (attached from the schedule builder, or
- * offered a seat) is its child row's business: that row is in the first group,
- * reading "from a request", so it is left out here rather than drawn twice. A
- * request with no person keeps the name and address it was made with and has no
- * card to weigh; one that matched a diver carries their card.
+ * **The "Asked for this date" rows**: open date requests that could make this departure's day
+ * (`listDateInterestsInReach`), in the order people asked.
  */
 export function dateInterestRows(input: {
   interests: readonly DateInterestInReach[];
@@ -213,12 +195,9 @@ export function dateInterestRows(input: {
 }
 
 /**
- * **The "Around these dates" rows**: the last-minute list divers whose window
- * covers this day, risky names first (`reviewLastMinuteRecipients`), the first
- * `limit` as `shown` and the rest as `more` behind "Show N more". The list is
- * already the deal's audience (nobody below the bar reaches it), so `belowBar`
- * marks only a self-declared level that still ranks under it. Without a
- * `limit` every row is shown.
+ * **The "Around these dates" rows**: the last-minute list divers whose window covers this day,
+ * risky names first (`reviewLastMinuteRecipients`), the first `limit` as `shown` and the rest as
+ * `more` behind "Show N more".
  */
 export function anytimeInterestRows(input: {
   recipients: readonly AnytimeRecipient[];
@@ -258,10 +237,9 @@ export function anytimeInterestRows(input: {
 }
 
 /**
- * **The panel's three groups for one departure**, from what `getTripGuests`
- * read: "Asked for this departure", "Asked for this date" and "Around these
- * dates" (the last-minute list, which is empty while the shop has it off).
- * `whoWantsInSources` decides which group draws an ask that is in two.
+ * **The panel's three groups for one departure**, from what `getTripGuests` read: "Asked for this
+ * departure", "Asked for this date" and "Around these dates" (the last-minute list, which is empty
+ * while the shop has it off).
  */
 export function whoWantsInGroupsOf(input: {
   guests: Pick<

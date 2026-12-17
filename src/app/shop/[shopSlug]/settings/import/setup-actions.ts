@@ -12,12 +12,7 @@ import {
 const siteForm = z.object({ site: z.string().max(500).default("") });
 const lineForm = z.object({ key: z.string().max(64).default("") });
 
-/**
- * **Set up from the website** (ADR 20261018-claude-assists; the `setup`
- * assist). Reading a site stores proposals and writes nothing to the shop;
- * each accepted line is one narrow write, the owner's own tap. Gated like the
- * settings these lines land in, and re-checked on every post.
- */
+/** **Set up from the website** (ADR 20261018-claude-assists; the `setup` assist). */
 const gate = [
   {
     allow: canPersonManageShopSettings,

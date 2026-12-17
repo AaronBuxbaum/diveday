@@ -57,12 +57,8 @@ function row(
 }
 
 /**
- * **The same interest, said once.**
- *
- * A request lands in every group it could make, and each of those used to print
- * the whole four-line body: five divers appeared twice on one screen, identical
- * down to the phone number. The full record renders under the day the diver
- * named (`homeDate`, `src/lib/bookings/date-requests.ts`); everywhere else it is this.
+ * **The same interest, said once.** A request lands in every group it could make, so only one of
+ * them prints the whole four-line body.
  */
 describe("a request seen from a day it did not name first", () => {
   it("says who and how many, and nothing else the full row already says", () => {
@@ -75,9 +71,8 @@ describe("a request seen from a day it did not name first", () => {
     expect(screen.queryByRole("link", { name: "Create a booking" })).toBeNull();
   });
 
-  // A23: the day that holds the full record is
-  // named in plain words, a label rather than a destination, so the page's
-  // only link on the row is its act.
+  // A23: the day that holds the full record is named in plain words, a label rather than a
+  // destination, so the page's only link on the row is its act.
   it("names the group holding the full record in words, not a link", () => {
     const item = row();
     // The date is one unit on the line (src/lib/time/date-parts.ts): U+00A0 binds

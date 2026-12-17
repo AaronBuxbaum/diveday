@@ -31,37 +31,10 @@ import { savePersonPhotoAction } from "./photo-actions";
 import { deletePersonAction } from "./record-actions";
 
 /**
- * **The diver record, which answers one question**: can this diver dive with
- * us, and what's the story so far? (ADR 20260827-people-not-lists; the language
- * is 20260827-clearwater-surface-language.)
- *
- * The composition, top to bottom, and each part is load-bearing:
- *
- * 1. **The masthead** — who this is, how to reach them, and the page's *one*
- *    primary control (Book a departure). `_lib/record-primaries.test.ts` fails
- *    the build if a second joins it.
- * 2. **The status ledger** — the open items the file below cannot hold
- *    (money, a seat to change on its departure), worst first, each with its
- *    one fix. A gap whose fix is in a file row's door — a missing contact, an
- *    unsigned release, a card to add or verify — is said by that row instead
- *    (`splitDiverStatus`), so nothing on the record is named twice. It renders
- *    **nothing at all** when there is nothing to hold, which is the other
- *    pinned rule.
- * 3. **The file** — inset groups in the settings grammar: waiver,
- *    certifications, contact details, conversation, gear and sizes, notes, and
- *    the folded activity trail — the boarding gates first, worst first. A row with a gap wears it: its fact in warning ink, or danger when
- *    the gap keeps the diver off a departure, with that departure beneath.
- * 4. **The story** — one chronological ledger of bookings, imported visits and
- *    person-level orders, each row carrying its own money fact.
- * 5. **The quiet foot** — the things you do *to* a record: download it, merge a
- *    duplicate, delete it, and (on a deleted record, for an owner only) erase
- *    it.
- *
- * What this replaced: ten stacked sections under a jump nav, four stat tiles
- * restating facts the sections below them already carried, two near-identical
- * certification components, and three divided lists of the same bookings. It
- * led with money, and its heaviest control was Book-an-activity, seven sections
- * down.
+ * **The diver record, which answers one question**: can this diver dive with us, and what's the
+ * story so far? (ADR 20260827-people-not-lists; the language is
+ * 20260827-clearwater-surface-language.) A row with a gap wears it: its fact in warning ink, or
+ * danger when the gap keeps the diver off a departure, with that departure beneath.
  */
 export async function DiverDetailPageBody({
   surface: { session, db, shop },
@@ -97,10 +70,7 @@ export async function DiverDetailPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const now = nowDate();
-  // Shop-scoped from the session, never the slug (`getDiverRecord`). A removed
-  // diver's record stays reachable: it is where the way back lives
-  // (`RestoreDiver`), and this page drops the controls that would put a removed
-  // person back into shop work by the back door.
+  // Shop-scoped from the session, never the slug (`getDiverRecord`).
   const record = await getDiverRecord(db, shop, personId, {
     viewerPersonId: session.user.personId,
     activityPage: Number.parseInt(activity ?? "", 10),
@@ -138,13 +108,7 @@ export async function DiverDetailPageBody({
     lastDive,
     computerDiveCount,
   } = record;
-  /**
-   * The page's `?notice=` resolved once, to words *and* to the group those
-   * words belong beside. Each group is handed its own below with
-   * `noticeForForm`; `pageNotice` is what is left over — a refusal that
-   * bounced the staffer here from somewhere else, or one whose group this
-   * staffer's role means the page never rendered.
-   */
+  /** The page's `?notice=` resolved once, to words *and* to the group those words belong beside. */
   const diverNotice = resolveDiverNotice({
     notice,
     form,
@@ -156,16 +120,11 @@ export async function DiverDetailPageBody({
     canRaiseInvoice: collectHasSomewhereToGo,
   });
   const detailsStatus = noticeForForm(diverNotice, "details");
-  // Each gap is said once: by its own file row when the fix is in that row's
-  // door, and in the ledger above the story only when it is not (money, or a
-  // seat to change on its departure).
+  // Each gap is said once: by its own file row when the fix is in that row's door, and in the
+  // ledger above the story only when it is not (money, or a seat to change on its departure).
   const gaps = splitDiverStatus(status);
   const pageNotice = noticeForForm(diverNotice, "page");
-  // A removal that offered Undo has one outcome: the toast. The `card-deleted`
-  // and `note-deleted` notices remain their sections' fallback for an old or
-  // malformed link that carries no offer, but showing both on the normal path
-  // repeats the same confirmation in two places. Only this record's own
-  // offers are drawn here.
+  // A removal that offered Undo has one outcome: the toast.
   const offered = readUndoOffer(query);
   const undo =
     offered &&
@@ -177,11 +136,8 @@ export async function DiverDetailPageBody({
       : null;
   const cardsStatus = undo?.undo === "diver-card" ? undefined : noticeForForm(diverNotice, "cards");
   const notesStatus = undo?.undo === "diver-note" ? undefined : noticeForForm(diverNotice, "notes");
-  // **The record's one earned moment**, and the only accent ink this page may
-  // carry (20260827-clearwater-surface-language, decision 11). Derived by the
-  // action that redirected here — from a post-mutation `buildDiverStatus` that
-  // came back empty — and stripped out of the URL by `FlashParams`, so a
-  // reload never re-celebrates it.
+  // **The record's one earned moment**, and the only accent ink this page may carry
+  // (20260827-clearwater-surface-language, decision 11).
   const cleared = detailsStatus?.code === "diver-clear" ? detailsStatus : undefined;
   // Who this person is to the shop, in one line (item 36); money only for a reader who may see it.
   const standing = diverStanding(diver, { now, shop, showMoney: canManageOrders });
@@ -255,10 +211,8 @@ export async function DiverDetailPageBody({
             </EarnedMomentLine>
           ) : null
         }
-        // No new bookings for a removed diver: seating one would walk them
-        // straight back onto a manifest and a prep list without anybody
-        // deciding to restore them. Their existing story still shows — removal
-        // takes a person off the lists, it does not rewrite what happened.
+        // No new bookings for a removed diver: seating one would walk them straight back onto a
+        // manifest and a prep list without anybody deciding to restore them.
         book={
           removed ? null : (
             <BookActivity
@@ -293,19 +247,7 @@ export async function DiverDetailPageBody({
         timezone={shop.timezone}
         shopSlug={shopSlug}
       />
-      {/* **One rhythm, owned here.** The file and the story are the record's
-          two sections, and they stack on this wrapper's `space-y-10`
-          (forms-and-controls.md, "Section rhythm"). A group that renders
-          nothing (a diver who never wrote, an empty activity log) takes no
-          row in the file.
-
-          **The file comes first** because it is where a gap is said now
-          (`splitDiverStatus`): a release that keeps the diver off Friday's
-          boat is the first thing under the masthead, in its own row with its
-          own door, rather than a ledger line pointing at a row below a long
-          story. */}
       <div className="mt-10 space-y-10">
-        {/* **The file is one list**, one row per group (`DiverFile`). */}
         <DiverFile
           diver={diver}
           shop={shop}

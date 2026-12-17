@@ -121,7 +121,6 @@ export function CatalogMapLayout({
         />
       </div>
 
-      {/* Companion Ledger */}
       <div className="min-w-0 w-full">{children}</div>
     </div>
   );

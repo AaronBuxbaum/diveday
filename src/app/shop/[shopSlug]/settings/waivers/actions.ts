@@ -237,10 +237,7 @@ export const saveCourseFormAction = defineAction({
   },
 });
 
-/**
- * Delete a course form (soft). Every course that asked for it stops asking;
- * the records students already signed stay on file with the words they signed.
- */
+/** Delete a course form (soft). */
 export const deleteCourseFormAction = defineAction({
   gate: "staff",
   run: async (ctx, _input) => {

@@ -34,9 +34,8 @@ import { billingNoticeMessages } from "../sub-page-notices";
 import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
 
 /**
- * The badge beside the plan. A shop with no card has none: that is the
- * ordinary free state (ADR 20261124-free-shops-no-trial), and the Add a card
- * button already says it.
+ * The badge beside the plan. A shop with no card has none: that is the ordinary free state (ADR
+ * 20261124-free-shops-no-trial), and the Add a card button already says it.
  */
 type BadgedStatus = Exclude<BillingStatus, "no_card">;
 
@@ -55,18 +54,7 @@ const STATUS_KEY: Record<Exclude<BadgedStatus, "free_term">, StaffMessageKey> = 
 
 /**
  * **What this shop pays DiveDay, and the one button that changes it** (ADR
- * 20261007-subscription-billing). One card: the plan, where the shop stands,
- * the next date money moves, and a door to Stripe.
- *
- * Owner only. Everything on it is read from `shop_subscriptions`, which only
- * the billing webhook writes; the button opens Checkout or the Customer
- * Portal, and Stripe does the rest, including emailing every invoice.
- *
- * Until the three `BILLING_STRIPE_*` values are set the card states that billing
- * is not on and offers no button; the plan still reads true, because it is
- * DiveDay's own fact. Nothing anywhere locks or degrades on
- * what this page shows (no paywall; `isInGoodStanding` is the seam a future
- * gate would read).
+ * 20261007-subscription-billing).
  */
 export async function BillingSettingsPageBody({
   surface: { db, shop },
@@ -78,7 +66,6 @@ export async function BillingSettingsPageBody({
   const { subscription: row } = await getBillingPage(db, shop.id);
   const now = nowDate();
   // Resolve the configured offer, preserving this shop’s subscription terms.
-  // Percentage billing also requires its metered price and meter.
   const terms = shopPricing(row, pricingConfig());
   const percentPlan = terms.plan === "percent_of_volume";
   const billingOn = billingConfigFromEnvironment() !== null;
@@ -103,8 +90,7 @@ export async function BillingSettingsPageBody({
       </Badge>
     );
 
-  // The one date money next moves, or stops: a scheduled charge, an end the
-  // owner chose.
+  // The one date money next moves, or stops: a scheduled charge, an end the owner chose.
   const dateFact = standing.nextChargeAt
     ? { label: t("billing.plan.nextCharge"), value: date(standing.nextChargeAt) }
     : standing.endsAt
@@ -182,9 +168,8 @@ export async function BillingSettingsPageBody({
   }
   const canAct = configured && !shop.isDemo;
   const canCancel = standing.hasSubscription && standing.nextChargeAt !== null;
-  // Which button, decided on the row as the actions decide it: a subscription
-  // that has not ended — even one whose status Stripe has not sent yet — is
-  // managed in the Portal, never added to.
+  // Which button, decided on the row as the actions decide it: a subscription that has not ended —
+  // even one whose status Stripe has not sent yet — is managed in the Portal, never added to.
   const live = holdsLiveSubscription(row);
   // Back from Checkout before its webhook, or linked with no status yet: say
   // Stripe is still confirming instead of offering the card button again.

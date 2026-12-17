@@ -16,11 +16,8 @@ export const HUB_PREVIEW_BAND_CLASS = "border-y border-border bg-surface";
 export const HUB_PREVIEW_BOX_CLASS = "mx-auto max-w-4xl px-6 py-16 lg:py-20";
 
 /**
- * How far each guide's summary wraps in its hub row, keyed by the guide's slug
- * (`spreadsheet` for the spreadsheet guide): counted in en-US on the hub's
- * capture, 28px lines at 390 and 1280. How far a page's words
- * wrap is the page's business, not the row skeleton's. Copy edits move these;
- * `hub.test.tsx` holds every row the hub lists to an entry.
+ * How far each guide's summary wraps in its hub row, keyed by the guide's slug (`spreadsheet` for
+ * the spreadsheet guide): counted in en-US on the hub's capture, 28px lines at 390 and 1280.
  */
 export const HUB_ROW_SUMMARY_LINES: Record<string, SkeletonLines> = {
   spreadsheet: { base: 3, sm: 1 },
@@ -64,7 +61,6 @@ export function SwitchHubBodySkeleton() {
     <main className="flex-1 animate-pulse">
       <section className={HUB_HERO_CLASS}>
         <div className={`h-5 w-44 ${bar}`} />
-        {/* `DISPLAY_TITLE_CLASS`'s 40px lines, `sm:text-5xl`'s 48: two lines at 390 and 1280. */}
         <div className="mt-4">
           <SkeletonLineBars lines={2} height="h-10 sm:h-12" width="w-full max-w-xl" />
         </div>
@@ -74,7 +70,6 @@ export function SwitchHubBodySkeleton() {
       </section>
 
       <section className={HUB_LIST_SECTION_CLASS}>
-        {/* The index: the spreadsheet row, the alongside row, then one per incumbent guide. */}
         <ul className="border-t border-border">
           {["spreadsheet", "alongside", ...MIGRATION_GUIDES.map((guide) => guide.slug)].map(
             (slug) => (
@@ -82,7 +77,6 @@ export function SwitchHubBodySkeleton() {
             ),
           )}
         </ul>
-        {/* The "not listed here" row that closes the list. */}
         <div className={HUB_CLOSING_ROW_CLASS}>
           <div>
             <div className={`h-7 w-40 ${bar}`} />
@@ -93,9 +87,6 @@ export function SwitchHubBodySkeleton() {
         </div>
       </section>
 
-      {/* The import preview band: eyebrow, the heading's 36px lines (40 from
-          sm), the mock at the height it renders (446px at 390, 414 from sm),
-          four one-line notes (two lines on a phone) and the door's line. */}
       <section className={HUB_PREVIEW_BAND_CLASS}>
         <div className={HUB_PREVIEW_BOX_CLASS}>
           <div className={`h-5 w-56 ${bar}`} />
@@ -114,7 +105,6 @@ export function SwitchHubBodySkeleton() {
               </div>
             ))}
           </div>
-          {/* The door is a link-weight md button: 8px above, a 48px line. */}
           <div className="mt-2 flex h-12 items-center">
             <div className={`h-5 w-56 ${bar}`} />
           </div>

@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextHeadersStub } from "@/test/next-headers";
 import { POST } from "./route";
 
-/**
- * The beacon endpoint is public, unauthenticated, and writes to a paid log
- * stream. Everything here is about what it refuses.
- */
+/** The beacon endpoint is public, unauthenticated, and writes to a paid log stream. */
 
 vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": "203.0.113.7" } }));
 

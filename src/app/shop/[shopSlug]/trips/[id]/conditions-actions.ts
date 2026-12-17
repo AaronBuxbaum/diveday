@@ -21,11 +21,10 @@ import { tripBound, tripPage } from "./trip-config";
 
 /**
  * Water temperature and visibility arrive in whatever units the shop works in
- * (`shops.temperature_unit` / `shops.depth_unit`), so the real bounds can only
- * be applied once the unit is known — these are the loose outer guards, and
- * `saveConditionsAction` re-reads the shop and re-checks against the shop-unit
- * bounds before converting to the canonical Celsius/metres that get stored.
- * Same shape the dive-site depth entry uses (`dive-sites/new`).
+ * (`shops.temperature_unit` / `shops.depth_unit`), so the real bounds can only be applied once the
+ * unit is known — these are the loose outer guards, and `saveConditionsAction` re-reads the shop
+ * and re-checks against the shop-unit bounds before converting to the canonical Celsius/metres that
+ * get stored.
  */
 const conditionsSchema = z.object({
   conditionsHold: z.string().optional(),
@@ -54,10 +53,7 @@ export const saveConditionsAction = defineAction({
     const parsed = conditionsSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(back, "invalid", { extra: { form: "conditions" } });
     const db = ctx.db;
-    // The units come from the shop row, never from the form. A hidden input would
-    // let a crafted post store a 27 typed as °C as if it were °F — a 16-degree
-    // error on every diver's brief — the same reason the dive-site depth entry
-    // re-reads the shop rather than trusting what was submitted.
+    // The units come from the shop row, never from the form.
     const shop = await getShopById(db, s.user.shopId);
     if (!shop) return land(back, "invalid", { extra: { form: "conditions" } });
     const temperatureUnit = temperatureUnitFor(shop);
@@ -88,9 +84,8 @@ export const saveConditionsAction = defineAction({
       conditionsHold: parsed.data.conditionsHold === "on",
       changeActorPersonId: s.user.personId,
     });
-    // The divers hear the call, held so the save returns at once and Undo can
-    // take it back (notifications-11): a published hold, or "we're going" when
-    // it lifts. The send re-checks the call when the hold drains.
+    // The divers hear the call, held so the save returns at once and Undo can take it back
+    // (notifications-11): a published hold, or "we're going" when it lifts.
     const held =
       saved && (holdStarted || holdEnded)
         ? await holdSend(db, {
@@ -115,8 +110,7 @@ export const clearConditionsAction = defineAction({
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const back = tripPage(ctx, tripId);
-    // Crew-entered conditions (see saveConditionsAction) — operating work, open to
-    // all staff.
+    // Crew-entered conditions (see saveConditionsAction) — operating work, open to all staff.
     const s = ctx.session;
     const { trip: saved } = await editTripConditions(ctx.db, s.user.shopId, tripId, {
       changeActorPersonId: s.user.personId,

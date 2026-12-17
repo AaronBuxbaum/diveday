@@ -10,12 +10,7 @@ import {
 import { defineAnswer } from "@/features/platform/server-action";
 import { isAllowedPushEndpoint } from "@/lib/messages/notifications";
 
-/**
- * Alerts on this phone (ADR 20261204-staff-alerts-follow-the-person). Each
- * action takes the shop and person from the session, never from the client.
- * The endpoint is a URL this server later POSTs to, so it is checked against
- * the known push services (`isAllowedPushEndpoint`), not merely parsed.
- */
+/** Alerts on this phone (ADR 20261204-staff-alerts-follow-the-person). */
 const pushEndpointSchema = z.string().refine(isAllowedPushEndpoint);
 const pushSubscriptionSchema = z.object({
   endpoint: pushEndpointSchema,

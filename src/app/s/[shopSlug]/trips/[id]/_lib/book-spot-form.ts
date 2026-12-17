@@ -64,11 +64,7 @@ export const bookingForm = z
   })
   .catchall(formValue());
 
-/**
- * The banner code for a booking `createBookingParty` refused. Anything not
- * named here is `unavailable`, which is deliberate for the refusals that
- * describe the person behind a typed email (see `ErrorCode`).
- */
+/** The banner code for a booking `createBookingParty` refused. */
 export function bookingRefusalCode(reason: string): ErrorCode {
   const codes: Record<string, ErrorCode> = {
     trip_full: "full",
@@ -101,11 +97,7 @@ export async function consumeHandoffFromForm(
   }
 }
 
-/**
- * **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one.
- * Read from the edge's cookie, never a form field, and matched against this shop, so another
- * shop's link books as an unreferred visit. Never throws: a seat is a seat either way.
- */
+/** **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one. */
 export async function creditBuddyReferral(
   dbi: Awaited<ReturnType<typeof getDb>>,
   input: { shopId: string; shopSlug: string; bookingId: string },
@@ -136,9 +128,8 @@ export async function creditBuddyReferral(
 }
 
 /**
- * The hosted payment page for these fresh bookings, or a null url when
- * pay-at-booking can't run — with `promoUsedUp` when the reason is a capped
- * code that has nothing left.
+ * The hosted payment page for these fresh bookings, or a null url when pay-at-booking can't run —
+ * with `promoUsedUp` when the reason is a capped code that has nothing left.
  */
 export async function startCheckoutUrl(
   dbi: Awaited<ReturnType<typeof getDb>>,

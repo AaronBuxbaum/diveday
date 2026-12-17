@@ -19,11 +19,7 @@ describe("certifying a student from a course session's roster (issue #2059)", ()
     expect(awardSelect().value).toBe("advanced_open_water");
   });
 
-  /**
-   * **No level is put in front of the instructor when the course issues
-   * none** (dive-domain review). Opening on Open Water there turned a stray
-   * "Certify" tap into a verified card nobody chose.
-   */
+  /** **No level is put in front of the instructor when the course issues none**. */
   it("opens on an empty, required choice when the course issues no level", () => {
     renderRoster({ ...fixtures, certifyDefaultLevel: null });
     const select = awardSelect();

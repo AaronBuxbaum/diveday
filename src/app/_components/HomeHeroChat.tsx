@@ -34,9 +34,8 @@ function face(src: string) {
 }
 
 /**
- * The demo shop's crew in a group chat the night before the 7:30 boat, beside
- * the homepage headline. The cast is the sample shop's own (`src/db/seed/cast.ts`),
- * so the faces here are the ones a visitor meets in the demo.
+ * The demo shop's crew in a group chat the night before the 7:30 boat, beside the homepage
+ * headline.
  */
 export function HomeHeroChat({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);

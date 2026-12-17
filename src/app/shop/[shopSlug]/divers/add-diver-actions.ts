@@ -35,15 +35,9 @@ const diverSchema = z
   .refine(({ fullName, email, phone }) => Boolean(fullName || email || phone));
 
 /**
- * The roster's add-diver panel, from whichever door opened it: the roster's "Add diver",
- * or a seat flow (`surface` + `tripId`, and `waitlist` from a full trip) that
- * sent the staffer here to type someone the search did not find.
- *
- * A name that matches someone on file goes back to the panel with the typed
- * values as `confirm*` params, so the staffer picks the existing diver or says
- * `force` and creates anyway. Every door's context is a claim from the form:
- * the seat and wait-list actions it hands on re-prove the trip against the
- * session's shop, and the tenant here is the session's own.
+ * The roster's add-diver panel, from whichever door opened it: the roster's "Add diver", or a seat
+ * flow (`surface` + `tripId`, and `waitlist` from a full trip) that sent the staffer here to type
+ * someone the search did not find.
  */
 export const createDiverFormAction = defineAction({
   gate: "staff",
@@ -73,10 +67,9 @@ export const createDiverFormAction = defineAction({
       return land(buildNewDiverUrl(search));
     }
 
-    // **A family or group**: party rows, or a first person
-    // ticked "Under 18" or settled on the party's on-file prompt, send the whole
-    // form to the party seating, which runs its own on-file check over every
-    // name. A malformed party goes there too, to be refused rather than trimmed.
+    // **A family or group**: party rows, or a first person ticked "Under 18" or settled on the
+    // party's on-file prompt, send the whole form to the party seating, which runs its own on-file
+    // check over every name.
     const party = readParty(formData.entries());
     if (
       activeSurface === "departure" &&

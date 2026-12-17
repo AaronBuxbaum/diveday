@@ -15,51 +15,30 @@ import {
 } from "@/lib/records/import";
 
 /**
- * **A trip's passenger list, pasted onto one departure**: rows copied out of
- * a spreadsheet or a booking tool's manifest
- * download, or a CSV file's text, read into the people to seat.
- *
- * Name, email and phone in any column order, with a header row or without.
- * A header is read through the importer's own aliases (`importFieldForHeader`),
- * so "Customer Name", "Mobile" and "E-mail" mean here what they mean there.
- * Without one, a column is what most of its cells look like: an address, a
- * number, or words.
- *
- * Framework-free and pure: the server reads the text twice, once for the
- * preview and again on confirm, and never trusts what the browser kept.
+ * A passenger list pasted onto one departure: name, email and phone in any column order, header or not. Headers read through `importFieldForHeader`; without one, a column is what most of its cells look like.
+ * Pure: the server reads the text again on confirm and never trusts what the browser kept.
  */
 
-/**
- * The most people one paste seats. Bounded far below the importer's row limit
- * because each one is a seat transaction in a single request, and no boat
- * carries more than this.
- */
+/** Each person is a seat transaction in one request; no boat carries more. */
 export const PASTE_LIST_MAX_ROWS = 200;
 
-/**
- * The field each person's on-file choice posts under: once per person, in
- * list order, so the confirm lines the choices up with the list read again.
- */
+/** Once per person in list order, so the confirm lines choices up with the re-read list. */
 export const PASTE_CHOICE_FIELD = "choice";
 
-/** A contact the row had that could not be read, so it was left off. */
 type PastedContactDrop = "email" | "phone";
 
 export type PastedPerson = {
-  /** The row's number in what was pasted, from 1, header included. */
+  /** From 1, header included. */
   row: number;
   fullName: string;
   email?: string;
   phone?: string;
-  /** What the row carried that was not an address or a number, and is left off. */
   dropped: PastedContactDrop[];
 };
 
-/** A row left out for having no name to seat. */
 export type PastedSkip = {
-  /** The row's number in what was pasted, from 1, header included. */
+  /** From 1, header included. */
   row: number;
-  /** The row's cells as pasted, blanks dropped. */
   text: string;
 };
 
@@ -75,16 +54,9 @@ export type PasteListRead =
   | {
       ok: true;
       people: PastedPerson[];
-      /**
-       * Rows with no name to seat (a blank name, one with no letters, one too
-       * long to be a name), each as its cells read, so staff see what was left out.
-       */
+      /** Each as its cells read, so staff see what was left out. */
       skipped: PastedSkip[];
-      /**
-       * Rows that repeat an earlier one exactly, name, email and phone, and
-       * carry an email or a phone: two "Maria Garcia" with nothing else may be
-       * two people, and both are kept.
-       */
+      /** Exact repeats carrying an email or phone; two bare "Maria Garcia" may be two people, so both stay. */
       duplicates: number;
     }
   | { ok: false; reason: PasteListRefusal };
@@ -108,10 +80,7 @@ function looksLikeName(cell: string): boolean {
   return LETTER.test(cell) && !cell.includes("@") && !looksLikePhone(cell);
 }
 
-/**
- * A spreadsheet copies as tabs; a CSV file or a typed list uses commas, and a
- * European spreadsheet's CSV export semicolons. Read off the first line.
- */
+/** Tabs from a spreadsheet, commas from CSV or typing, semicolons from a European CSV export. */
 function delimiterOf(text: string): "\t" | "," | ";" {
   const first = text.split(/\r\n?|\n/).find((line) => line.trim()) ?? "";
   if (first.includes("\t")) return "\t";
@@ -120,7 +89,6 @@ function delimiterOf(text: string): "\t" | "," | ";" {
   return ",";
 }
 
-/** The header's columns, when the first row is one; null when it is a person. */
 function headerColumns(first: readonly string[]): Columns | null {
   if (first.some((cell) => looksLikeEmail(cell) || looksLikePhone(cell))) return null;
   const columns: Columns = {};
@@ -143,14 +111,12 @@ function headerColumns(first: readonly string[]): Columns | null {
   return Object.keys(columns).length > 0 ? columns : null;
 }
 
-/** The share of a column's non-blank cells that pass `test`. */
 function share(body: readonly string[][], column: number, test: (cell: string) => boolean) {
   const cells = body.map((row) => row[column] ?? "").filter((cell) => cell);
   if (cells.length === 0) return 0;
   return cells.filter(test).length / cells.length;
 }
 
-/** Columns read from what the cells look like, for a list with no header. */
 function contentColumns(body: readonly string[][], width: number, known: Columns): Columns {
   const columns: Columns = { ...known };
   const claimed = () =>
@@ -204,7 +170,6 @@ function nameOf(row: readonly string[], columns: Columns): string {
     .trim();
 }
 
-/** Read a pasted list, or say why it could not be read. */
 export function readPastedList(text: string): PasteListRead {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
     return { ok: false, reason: "too_large" };
@@ -233,9 +198,7 @@ export function readPastedList(text: string): PasteListRead {
   body.forEach((row, index) => {
     const rowNumber = index + 1 + (header ? 1 : 0);
     const fullName = nameOf(row, columns);
-    // A name with letters is somebody, digits and all ("Ana López 2", "Sam
-    // (+1)"): staff see them in the preview and leaving out a real diver is
-    // the worse mistake. A booking number or a rule of dashes has no letters.
+    // A name with letters is somebody; leaving out a real diver is the worse mistake.
     if (!LETTER.test(fullName) || fullName.length > DIVER_NAME_MAX) {
       skipped.push({ row: rowNumber, text: row.filter((cell) => cell).join(", ") });
       return;

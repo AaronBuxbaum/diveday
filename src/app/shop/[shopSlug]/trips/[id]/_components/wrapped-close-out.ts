@@ -5,16 +5,11 @@ import { waterSentence } from "./water-copy";
 import { type WaterStanding, wasLogged } from "./water-standing";
 
 /**
- * **What is left to close out once the boat is back** (ADR
- * 20261117-trip-page-clock, Wrapped up), worst first: a roll call that still
- * has people not recorded back (or a dive whose count nobody finished, after
- * people boarded at the dock), no roll call at all, guests whose flying
- * guidance needs a follow-up, rental units that went
- * out and are not back, a dive whose count was taken but has no log, and an
- * incident report left in draft. Each from a record, never from the clock: a
- * dive with no count is not said to have happened, and it is never read as
- * everyone back either (glossary, "Unaccounted for"). A planned dive the crew
- * recorded not made closes its own roll-call item only.
+ * **What is left to close out once the boat is back** (ADR 20261117-trip-page-clock, Wrapped up),
+ * worst first: a roll call that still has people not recorded back (or a dive whose count nobody
+ * finished, after people boarded at the dock), no roll call at all, guests whose flying guidance
+ * needs a follow-up, rental units that went out and are not back, a dive whose count was taken but
+ * has no log, and an incident report left in draft.
  */
 export type CloseOutItem =
   | { kind: "rollCall"; names: string[]; dive: number }
@@ -114,11 +109,9 @@ function rollCallItems(standing: WaterStanding, cancelled: boolean): CloseOutIte
 }
 
 /**
- * **Where "Not made" is offered**: the dive a close-out
- * roll-call row is about, when that dive is planned, no count of it has begun,
- * and nobody is outstanding: no open missing-diver alert and nobody not
- * recorded back, whose row is never closed this way. Null otherwise. The dock
- * count is never a dive.
+ * **Where "Not made" is offered**: the dive a close-out roll-call row is about, when that dive is
+ * planned, no count of it has begun, and nobody is outstanding: no open missing-diver alert and
+ * nobody not recorded back, whose row is never closed this way.
  */
 export function notMadeOfferFor(
   standing: WaterStanding,

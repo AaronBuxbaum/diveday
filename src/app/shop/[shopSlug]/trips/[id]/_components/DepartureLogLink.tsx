@@ -6,16 +6,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 
-/**
- * The departure log's door on the Details tab (ADR 20260804-incident-export-owner-gate). It reaches
- * every
- * departure, live or back; the
- * Today card is a briefing and no longer carries it.
- *
- * Owner-only and absent for everyone else: the gate is read against the
- * database here, so a demotion takes effect at once. The log route checks it
- * again, so this render is never the only gate.
- */
+/** The departure log's door on the Details tab (ADR 20260804-incident-export-owner-gate). */
 export async function DepartureLogLink({
   shop,
   personId,

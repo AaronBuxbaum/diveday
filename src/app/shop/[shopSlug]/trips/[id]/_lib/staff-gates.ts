@@ -6,18 +6,7 @@ import {
 } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 
-/**
- * The staff gates the departure page draws controls from, each read live from
- * the database. The page only decides what to *offer*; every action re-checks.
- *
- * - `canManageOrders`: the per-seat "Create order" door, read for
- *   itself, not borrowed from the discount gate.
- * - `mayOverrideCertBlock`: who is offered "Change anyway" past a missing card.
- * - `mayInviteFromWaitlist`: who is offered Invite, the audience of Today's
- *   wait-list row, which `holdSendAction` holds the same line on.
- * - `mayDiscount`: who is offered "with a discount" on the Offer, and the deals
- *   sent (money work, `canPersonManagePaymentSettings`).
- */
+/** The staff gates the departure page draws controls from, each read live from the database. */
 export async function readStaffGates(db: AppDb, shopId: string, personId: string) {
   const [canManageOrders, mayOverrideCertBlock, mayInviteFromWaitlist, mayDiscount] =
     await Promise.all([

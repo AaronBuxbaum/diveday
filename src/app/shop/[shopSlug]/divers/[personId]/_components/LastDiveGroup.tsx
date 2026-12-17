@@ -20,10 +20,8 @@ export function monthsSince(from: CalendarDate, to: CalendarDate): number {
 }
 
 /**
- * The diver's own word on `/ready`, when it is newer than the date the record
- * shows: the band they picked for a trip after that day. It never moves the
- * date — a band is not a day — but a staffer reading "Mar 2024" beside a diver
- * who said "this season" last week should see both and ask.
+ * The diver's own word on `/ready`, when it is newer than the date the record shows: the band they
+ * picked for a trip after that day.
  */
 export function newerSaid(
   diver: Pick<DiverProfile, "bookings">,
@@ -45,17 +43,7 @@ export function newerSaid(
   return { band: answered.band, day: answered.day };
 }
 
-/**
- * **When they last dived, and the place to say so** (ADR 20261023-last-known-dive). Shops ask this
- * at the counter before anything
- * else, so it is its own row in the file with the date on its face, one tap
- * from a date box.
- *
- * The date is the later of what staff wrote and the diver's own last day
- * with the shop (`lastKnownDive`), so a trip with the shop moves it forward
- * on its own and nothing moves it back. It gates nothing: a long gap is a
- * refresher conversation for a divemaster, not a refusal.
- */
+/** **When they last dived, and the place to say so** (ADR 20261023-last-known-dive). */
 export function LastDiveGroup({
   diver,
   known,

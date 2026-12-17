@@ -18,10 +18,8 @@ import { CARD_HEADING, CARD_INSET } from "../trip-ink";
 const BUDDY_TEAMS_ID = "buddy-teams";
 
 /**
- * **Buddy teams** (ADR 20261117-trip-page-clock: Getting ready, then Roll
- * call): the team builder, under Getting ready's cards and Check-in's list,
- * for a shop with the feature on. Closed at rest; each act lands back here
- * with it open (`buddyActLandsAt`).
+ * **Buddy teams** (ADR 20261117-trip-page-clock: Getting ready, then Roll call): the team builder,
+ * under Getting ready's cards and Check-in's list, for a shop with the feature on.
  */
 export async function BuddyTeamsCard({
   context,

@@ -4,10 +4,8 @@ import { tripPageJsonLd } from "@/lib/public-site/structured-data";
 type JsonLdArgs = Parameters<typeof tripPageJsonLd>;
 
 /**
- * The departure's one `Event`, its price the per-diver price the form quotes
- * and its organizer carrying the shop's rating (docs ADR
- * 20260729-booking-page-structured-data). The page asks for it on the
- * canonical standalone page only.
+ * The departure's one `Event`, its price the per-diver price the form quotes and its organizer
+ * carrying the shop's rating (docs ADR 20260729-booking-page-structured-data).
  */
 export function departureJsonLd(
   shop: JsonLdArgs[0],

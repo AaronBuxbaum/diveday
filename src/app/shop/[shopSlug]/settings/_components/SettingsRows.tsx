@@ -34,11 +34,7 @@ import type { SectionId } from "../settings-groups";
  * reader has already asked for more.
  */
 
-/**
- * Where a row's value sits on a phone. `stack` (the default) puts it on a line
- * of its own under the heading, where a long answer has the full width;
- * `inline` keeps it on the heading's line, as it sits from `sm` up.
- */
+/** Where a row's value sits on a phone. */
 type SettingsValuePlacement = "stack" | "inline";
 
 function RowSummary({
@@ -55,40 +51,9 @@ function RowSummary({
    * the rail's scroll-spy has one measurable element per section. */
   anchorId?: string;
 }) {
-  // A heading nested in a `<summary>` (implicit `button` role) is flattened
-  // by some screen readers' heading navigation — a known trade, kept because
-  // the whole row must be the disclosure control and the visual hierarchy
-  // still needs the h3 level (the door rows' h3s remain navigable).
-  //
-  // On a phone the value stacks under the heading at full width instead of
-  // truncating beside it — the row exists to *state* the answer, and the
-  // dock test's device is exactly where an email or address would otherwise
-  // be cut to "hello@demo.inva…". From `sm` up it is never cut either: it
-  // wraps in its own column, ending at the caret, and the row grows. It used
-  // to `truncate` there, and at 640–767px and 1024–1279px, where the pane is
-  // narrowest, Contact, Profile and Diving options were ellipsised.
-  //
-  // **A row with no value is its heading line alone on a phone.** The value's
-  // wrapper used to render regardless, holding only the desktop caret, which
-  // is `hidden` below `sm`: the wrapper collapsed to 0px and still took the
-  // column's `gap-1`, so the pixel probe measured "The counter card" and every
-  // other valueless label 2px above its row's centre. Without a value the
-  // caret is the summary's own last item instead, and `hidden` takes it out
-  // of the phone's column entirely; from `sm` up it sits at the row's end,
-  // where the wrapper used to put it.
-  //
-  // **A badge value stays on the heading's line** (`valuePlacement="inline"`).
-  // Stacked, a text value's line carries half-leading under its baseline, so
-  // the column still looks centred; a `Badge` paints its whole 28px box, that
-  // air is gone, and "Online payments" over "Not connected" sat 2.5px low in
-  // its row. A status pill is word-sized, so it takes the heading line's end
-  // on a phone — the place it holds from `sm` up, where the heading line then
-  // fills the row so the value and its caret end where every other row's do.
-  // The pill is kept whole: the heading and it are one wrapping line, so where
-  // the two do not fit ("Pagos en línea" and "Todavía no está lista" at 390,
-  // "Online payments" and "Not connected" at 360) the pill drops under the
-  // heading, where a stacked value sits, instead of both shrinking and the
-  // pill's words breaking inside its rounded box. The caret stays at the end.
+  // A heading nested in a `<summary>` (implicit `button` role) is flattened by some screen readers'
+  // heading navigation — a known trade, kept because the whole row must be the disclosure control
+  // and the visual hierarchy still needs the h3 level (the door rows' h3s remain navigable).
   const desktopCaret = (
     <DisclosureCaret
       direction="down"
@@ -150,19 +115,15 @@ export function SettingsRow({
   children,
 }: {
   /**
-   * Which section of the hub this row is — the id `?saved=<id>` names, the id
-   * the rail points at, and the `#anchor` it answers to. One prop rather than three, so a row cannot be reopenable
-   * by one mechanism and invisible to the others.
+   * Which section of the hub this row is — the id `?saved=<id>` names, the id the rail points at,
+   * and the `#anchor` it answers to.
    */
   sectionId?: SectionId;
   /** The section `?saved=` named, if any: that row comes back open. */
   activeSection?: SectionId | null;
   /**
-   * Told whether the row is now open, for the rare body that should not do its
-   * work until somebody asks for it — `CounterQrCard`'s QR encoder is the one
-   * caller, and ~50 KB of it. A row whose body is ordinary markup passes
-   * nothing and stays a plain native disclosure. (The same prop, for the same
-   * reason, as `CompactDisclosureRow`'s.)
+   * Told whether the row is now open, for the rare body that should not do its work until somebody
+   * asks for it — `CounterQrCard`'s QR encoder is the one caller, and ~50 KB of it.
    */
   onToggle?: (open: boolean) => void;
   heading: string;
@@ -176,11 +137,8 @@ export function SettingsRow({
   detail?: string;
   children: ReactNode;
 }) {
-  // **A row opens for one reason: the reader asked, or the save they just made
-  // landed here.** "Online payments" used to force itself open whenever the
-  // shop had no Stripe account — so the one row on a directory of twenty-seven
-  // arrived expanded, showing a warning box its own summary already states as
-  // "Not connected". A row that shouts is a row the eye learns to skip past.
+  // **A row opens for one reason: the reader asked, or the save they just made landed here.**
+  // A row whose summary already states a warning ("Not connected") still opens closed.
   const open = Boolean(sectionId != null && activeSection === sectionId);
   const body = (
     <>
@@ -192,8 +150,6 @@ export function SettingsRow({
       />
       <div className="px-4 pb-6 sm:px-5">
         {description ? <p className="text-sm text-muted">{description}</p> : null}
-        {/* `mt-1` is the step down from a description; with none above it,
-            the detail is the body's first line and starts where one would. */}
         {detail ? (
           <p className={description ? "mt-1 text-sm text-muted" : "text-sm text-muted"}>{detail}</p>
         ) : null}
@@ -242,19 +198,14 @@ export function SettingsDoorRow({
   /** An errand behind the door, in a line under the heading (the fleet's missing radio identity). */
   note?: string;
 }) {
-  // **Focus is ringed on the stretched overlay, the row a pointer has**, drawn
-  // inset like a setting's summary (`LIST_ROW_SUMMARY_RING`) and bent into the
-  // group's corners at either end, so a keyboard reader sees one ring shape
-  // down the whole hub. The link's own ring is off, so focus is drawn once —
-  // `RowLink` (src/components/ui/table.tsx) is the same pattern, and both are
-  // named in `FOCUS_SHOWN_ELSEWHERE` (scripts/check-focus-rings.mjs).
+  // **Focus is ringed on the stretched overlay, the row a pointer has**, drawn inset like a
+  // setting's summary (`LIST_ROW_SUMMARY_RING`) and bent into the group's corners at either end, so
+  // a keyboard reader sees one ring shape down the whole hub.
   const linkClass =
     "font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:focus-ring-inset group-first/door:after:rounded-t-panel group-last/door:after:rounded-b-panel";
-  // The outer box is what the group's `divide-y` hangs its rule on, and the
-  // row's height lives on the box inside it — the shape a setting has, whose
-  // `<details>` takes the rule and whose `<summary>` is 56px. With `min-h-14`
-  // on the bordered box, the rule came out of the 56px and every door drew 1px
-  // shorter than the settings it sits among.
+  // The outer box is what the group's `divide-y` hangs its rule on, and the row's height lives on
+  // the box inside it — the shape a setting has, whose `<details>` takes the rule and whose
+  // `<summary>` is 56px.
   return (
     <div className="group/door" data-settings-door>
       <div className="relative flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-brand hover:bg-surface-sunken sm:px-5">

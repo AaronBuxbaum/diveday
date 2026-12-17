@@ -46,7 +46,6 @@ export async function CounterDoctorFormPageBody({
           </p>
         </div>
         <PrintButton label={t("trips.partyWaiverQueue.doctorPrint")} />
-        {/* What the diver carries, in the shop's own words for divers. */}
         <DoctorReferralSheet referral={referral} shop={shop} t={diverTranslator(diverLocale)} />
       </div>
     </StaffPage>

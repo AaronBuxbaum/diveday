@@ -15,9 +15,8 @@ import { type ReviewActionResult, reviewRowAction } from "../actions";
 import { ReviewHideForm } from "./ReviewHideForm";
 
 /**
- * Every word this control renders, translated on the server ahead of it —
- * staff client components take their words as props and never translate
- * (ADR 20260730-staff-copy-localization).
+ * Every word this control renders, translated on the server ahead of it — staff client components
+ * take their words as props and never translate (ADR 20260730-staff-copy-localization).
  */
 export type ReviewRowCopy = {
   publish: string;
@@ -59,14 +58,7 @@ const REVIEW_SECONDARY_ACTION_CLASS = buttonClass({
   className: "whitespace-nowrap",
 });
 
-/**
- * What the tap did, as a sentence and a tone — or nothing.
- *
- * A successful **hide** deliberately returns nothing: the land-then-undo toast
- * is that outcome's confirmation, and a second sentence in the row beside it
- * would be the same news twice, one of them without the Undo that is the whole
- * point of announcing it.
- */
+/** What the tap did, as a sentence and a tone — or nothing. */
 function statusOf(
   result: ReviewActionResult,
   reviewId: string,
@@ -100,21 +92,8 @@ function statusOf(
 }
 
 /**
- * **The row action's state, held above the list rather than inside a row.**
- *
- * The same reasoning as `PublishAllProvider`, one scale up, and the reason the
- * row's own `useActionState` had to leave: this page renders three independent
- * `<ul>`s — waiting, published, hidden — and the *whole point* of every control
- * in the bar is to move a review from one of them to another. React reparents
- * nothing; it unmounts the row from the list it left and mounts a new one in
- * the list it joined. So a state living in the row was destroyed by exactly the
- * act it existed to report: publish a waiting review and the confirmation, the
- * refusal and the hide's Undo all vanished with the `<li>`, silently, on the
- * three surfaces a moderator uses most.
- *
- * Hoisted here it outlives the move. One state serves every row, so each row
- * matches `result.reviewId` against its own before saying anything — see
- * `statusOf`.
+ * **The row action's state, held above the list rather than inside a row.** React reparents
+ * nothing; it unmounts the row from the list it left and mounts a new one in the list it joined.
  */
 const ReviewRowContext = createContext<{
   result: ReviewActionResult;
@@ -122,17 +101,8 @@ const ReviewRowContext = createContext<{
 } | null>(null);
 
 /**
- * Holds the rows' one outcome, and draws **the hide's land-then-undo toast**
- * once above the lists when given the words for it.
- *
- * The toast used to live inside the row, and a hide is precisely the act that
- * takes that row off the page: the review leaves the Published group, and on a
- * shop with more moderated reviews than fit one page it leaves this *page* — so
- * there was no row left to render the toast, and the Undo that is the whole
- * point of announcing a hide could not be offered at all. The provider is the
- * one thing on the page that outlives every row, so the toast is drawn here. A
- * toast is page furniture anyway — fixed to the bottom of the viewport, not
- * part of any row.
+ * Holds the rows' one outcome, and draws **the hide's land-then-undo toast** once above the lists
+ * when given the words for it.
  */
 export function ReviewRowProvider({
   children,
@@ -208,38 +178,26 @@ export function ReviewRowActions({
   reasons: readonly { value: string; label: string }[];
   copy: ReviewRowCopy;
   /**
-   * The disclosure's accessible name, naming the reviewer — twenty rows of
-   * "More" is twenty identical links to anybody reading the page by its
-   * landmarks. Per-row, so it arrives beside the row rather than in `copy`.
+   * The disclosure's accessible name, naming the reviewer — twenty rows of "More" is twenty
+   * identical links to anybody reading the page by its landmarks.
    */
   moreLabel: string;
 }) {
   const { result, run: formAction } = useReviewRow();
   const status = statusOf(result, reviewId, copy);
-  // Hiding a review, and featuring one, are both rare. Neither is offered at
-  // all on a row the shop has already taken down, so such a row draws no
-  // disclosure either.
+  // Hiding a review, and featuring one, are both rare.
   const hasQuietActs = !isHidden || canStandout || crewThanks !== null;
   // Whether the "⋯" panel shows the hide's reason picker instead of the list.
-  // Reset whenever the panel closes, so it always reopens on the list.
   const [hiding, setHiding] = useState(false);
 
   return (
     <>
-      {/* The row's trailing slot, not a bar across the bottom of a card: the
-          hairline above the row is the ledger's, and a second rule inside every
-          row would be a card drawn in pieces. `ListItemActions` gives this
-          slot the same full phone line and inline desktop line as the other
-          responsive list surfaces; the disclosure still gets its own width. */}
+      {/* The row's trailing slot, not a bar across the bottom of a card. */}
       <ListItemActions>
         {!isPublished ? (
           <form action={formAction} className="shrink-0">
             <input type="hidden" name="reviewId" value={reviewId} />
             <input type="hidden" name="publish" value="true" />
-            {/* Secondary, not primary. A ledger of held reviews is a column of
-                rows each offering the same act; a stack of solid buttons down
-                it makes the page shout, and the one act that carries the page's
-                weight is the group header's "Publish all N". */}
             <SubmitButton pendingLabel={copy.saving} className={REVIEW_SECONDARY_ACTION_CLASS}>
               {isHidden ? copy.republish : copy.publish}
             </SubmitButton>
@@ -254,13 +212,7 @@ export function ReviewRowActions({
           </ThanksRulingForm>
         ) : null}
         {hasQuietActs ? (
-          /* **The rare acts are revealed, not standing.** Hide and the standout
-             toggle used to sit on every row: twenty-four links down a page
-             whose job is reading what divers wrote, for two acts a shop
-             performs a handful of times a month. They live behind the row's
-             "⋯" (`RowMenu`), which floats its list beside the button rather
-             than opening it inside the row. Publish keeps its own place
-             outside: it is the one act a waiting row is on the page for. */
+          /* The rare acts are revealed, not standing. */
           <RowMenu
             label={moreLabel}
             panelClassName={hiding ? "w-72" : "w-48"}
@@ -268,12 +220,10 @@ export function ReviewRowActions({
           >
             {(close) =>
               hiding ? (
-                /* Hiding states a case, so it cannot be a bare button (ADR
-                   20260813-review-moderation-has-a-floor). The reason list
-                   takes the menu's place, in the same panel, so the form
-                   opens where the reader's eye already is. Available before
-                   publication as well: hiding a waiting review records the
-                   decision and keeps it out of the public set. */
+                /*
+                 * Hiding states a case, so it cannot be a bare button (ADR
+                 * 20260813-review-moderation-has-a-floor).
+                 */
                 <ReviewHideForm
                   reviewId={reviewId}
                   action={formAction}
@@ -323,8 +273,6 @@ export function ReviewRowActions({
             }
           </RowMenu>
         ) : null}
-        {/* `basis-full` drops it onto its own line of the wrapping slot, so a
-            refusal never squeezes the controls it is about off the row. */}
         {status ? (
           <FormStatus tone={status.tone} className="basis-full w-64 max-w-[70vw] justify-end">
             {status.text}

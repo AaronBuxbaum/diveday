@@ -14,13 +14,10 @@ export const metadata: Metadata = {
   title: "Reports — DiveDay",
 };
 
-// Checked against the database, not the JWT, so a revoked manager loses
-// revenue access immediately (see canPersonViewShopReports).
-//
-// A refusal lands on Today, the nearest parent surface with a notice code it handles, because
-// a refusal that redirects saying nothing reads as a dead link. The nav already hides this
-// destination from non-owners/managers (ADR 20260724-role-gated-surfaces-hide-not-explain);
-// this landing is for a bookmark, a deep link, or a role that changed.
+// Checked against the database, not the JWT, so a revoked manager loses revenue access immediately
+// (see canPersonViewShopReports). The nav already hides this destination from non-owners/managers
+// (ADR 20260724-role-gated-surfaces-hide-not-explain); this landing is for a bookmark, a deep link,
+// or a role that changed.
 export default staffPage(ReportsPageBody, {
   allow: canPersonViewShopReports,
   refusal: { notice: "reports-not-authorized" },

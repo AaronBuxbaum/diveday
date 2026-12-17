@@ -72,8 +72,6 @@ beforeEach(() => {
 });
 
 // The same fail-closed posture as /api/cron/retention and /api/cron/reminders.
-// This route sends mail and reads two vendors' billing APIs; neither should be
-// reachable by an unauthenticated probe.
 describe("GET /api/cron/usage — auth gate", () => {
   it("is unavailable when no CRON_SECRET is configured", async () => {
     vi.stubEnv("CRON_SECRET", "");
@@ -169,8 +167,7 @@ describe("GET /api/cron/usage — alerting", () => {
   });
 
   it("sends anyway when the claim itself could not be taken", async () => {
-    // A cost alert seen twice costs a duplicate email; one never seen costs
-    // money. The tie is broken toward sending.
+    // A cost alert seen twice costs a duplicate email; one never seen costs money.
     vi.mocked(claimUsageAlert).mockRejectedValue(new Error("claim table gone"));
     vi.mocked(collectUsageSamples).mockResolvedValue(
       samples({ vercel_spend: { status: "measured", value: 100 } }),

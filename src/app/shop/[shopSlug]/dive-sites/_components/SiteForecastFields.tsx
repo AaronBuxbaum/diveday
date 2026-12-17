@@ -10,9 +10,8 @@ import { TIDE_PREFERENCES } from "@/lib/sites/tides";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**
- * The forecast section's fields: the coordinates the forecast is read at, the
- * NOAA tide station (with what NOAA calls it, and the far-station prompt) and
- * the tide the site dives best on.
+ * The forecast section's fields: the coordinates the forecast is read at, the NOAA tide station
+ * (with what NOAA calls it, and the far-station prompt) and the tide the site dives best on.
  */
 export function SiteForecastFields({
   t,
@@ -25,17 +24,10 @@ export function SiteForecastFields({
   values?: SiteFieldValues;
   tideStation?: TideStationEcho | null;
 }) {
-  // The first line is NOAA's own answer to the id, so a wrong one is legible as a wrong
-  // *place*; the second is advice about a station implausibly far from the coordinates two
-  // fields up, worded as what the distance costs on the water (eighty kilometres down a chain
-  // moves the predicted turn by the better part of an hour). It refuses nothing, and a failed
-  // lookup renders neither line.
-  //
-  // **And it can be answered.** A genuinely remote site has no nearer station to pick, and a
-  // warning that is always wrong is one a crew learns to click past. So the box below the fields
-  // is the answer, the sentence stops once it is ticked, and the box stays so the shop can take
-  // the answer back. The id saves either way, and nothing here reaches a readiness or admission
-  // rule.
+  // The first line is NOAA's own answer to the id, so a wrong one is legible as a wrong *place*;
+  // the second is advice about a station implausibly far from the coordinates two fields up, worded
+  // as what the distance costs on the water (eighty kilometres down a chain moves the predicted
+  // turn by the better part of an hour).
   const stationFar = Boolean(tideStation?.far && tideStation.distanceKm !== null);
   const stationConfirmed = values?.tideStationConfirmed ?? false;
   const tideStationNote = tideStation ? (
@@ -145,17 +137,6 @@ export function SiteForecastFields({
           </select>
         </Field>
       </FieldGrid>
-      {/* Only while there is something to answer. A station inside the
-          threshold, a site with no coordinates to measure against and a
-          lookup that answered nothing all leave the question unasked, and
-          a tick box for a question nobody put is furniture. It follows the
-          grid rather than sitting inside it because the grid's rows are a
-          subgrid two tracks deep per field, and a checkbox belongs beside
-          its own words the way the nitrox box does. No margin of its
-          own: it is an item in the section's `gap-5` column, where a
-          margin adds to the gap, and `mt-4` stood it 36px under the
-          warning it answers, nearer the next section than its question
-          (K-424). */}
       {stationFar ? (
         <ChoiceRow
           name="tideStationConfirmed"

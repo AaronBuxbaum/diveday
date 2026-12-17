@@ -5,26 +5,15 @@ import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { OPERATIONAL_MAX_TRIPS, operationalWindow } from "@/lib/day/operational-window";
 import { DAY_MS } from "@/lib/time/clock";
 
-/**
- * **A quiet day's suggestions**. A quiet day has nothing waiting
- * inside the queue's one-week horizon (`spineIsQuiet`), so the useful work it
- * can offer lies just past it: the boats of the week after that already carry
- * a blocked diver. Starting on their waivers and cards today is the head start
- * the horizon cannot give.
- *
- * At most two, soonest first, and none when nothing is blocked: the quiet day
- * stays calm, and a suggestion is always a boat with a real name to clear.
- */
+/** A quiet day's suggestions: boats of the week past the horizon that already carry a blocked diver. At most two, soonest first; none when nothing is blocked. */
 export const QUIET_DAY_SUGGESTION_LIMIT = 2;
 
-/** How far past the horizon the suggestions look: the week after. */
 const QUIET_DAY_SUGGESTION_REACH_MS = 7 * DAY_MS;
 
 export type QuietDaySuggestion = {
   tripId: string;
   title: string;
   startsAt: Date;
-  /** Bookings on that boat whose readiness is blocked. */
   blocked: number;
 };
 
@@ -45,11 +34,7 @@ export function quietDaySuggestions(
     .slice(0, limit);
 }
 
-/**
- * The departures of the week past the horizon and their blocked divers, read
- * through the same readiness pass the queue uses, so a boat named here shows
- * the same blocked count once it comes inside the horizon.
- */
+/** Read through the queue's readiness pass, so a boat named here shows the same blocked count once inside the horizon. */
 export async function readQuietDaySuggestions(
   db: AppDb,
   shopId: string,

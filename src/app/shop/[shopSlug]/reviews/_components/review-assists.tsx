@@ -14,11 +14,9 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Claude's read of the review queue** (ADR 20261018-claude-assists): chips
- * on a waiting comment worth a second read (`review-flags`), and, for whoever
- * runs the settings, this month's themes across the published words
- * (`themes`). Both show what earlier visits stored; the asking runs after the
- * response, so the queue never waits on Claude. Dark, both are empty.
+ * **Claude's read of the review queue** (ADR 20261018-claude-assists): chips on a waiting comment
+ * worth a second read, and, for whoever runs the settings, this month's themes across the published
+ * words (`themes`).
  */
 export type ReviewAssists = {
   flags: ReadonlyMap<string, ReviewFlag[]>;

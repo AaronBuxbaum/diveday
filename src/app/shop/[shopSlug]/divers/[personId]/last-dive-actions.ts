@@ -5,12 +5,7 @@ import { defineAction, land } from "@/features/platform/server-action";
 import { nowDate } from "@/lib/time/clock";
 import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
 
-/**
- * Save or clear a diver's last dive anywhere (ADR 20261023-last-known-dive).
- * Any staff member on the record may: it is a fact somebody read off a
- * logbook at the counter, and it gates nothing. The rules are the writer's
- * (`recordLastDive`); this only routes its answer back to the row.
- */
+/** Save or clear a diver's last dive anywhere (ADR 20261023-last-known-dive). */
 export const saveLastDiveAction = defineAction({
   gate: "staff",
   bound: diverBound,

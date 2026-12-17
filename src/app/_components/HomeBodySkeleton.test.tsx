@@ -36,16 +36,9 @@ function shownAt(lines: Element[]) {
 }
 
 /**
- * **The landing's skeleton is the hero it stands in for** (docs/design/
- * pixel-craft.md, class 11; K-393).
- *
- * It still drew the bordered three-field "try it" panel the hero lost when
- * shops began to be set up by hand, a guessed phone, and two title bars and
- * two description bars for a title of six lines on a phone. Deleting the panel
- * alone would have lifted the phone 390px on a phone, so the claim is drawn a
- * line box per line, as the page sets it. The 2026-10-05 rewrite (H-20261005-public-pages-sell) moved
- * every count: a four-line title on a phone (three from sm and at 1280), a
- * five-line lede, and a phone that renders 544px tall, not the 450 drawn here.
+ * **The landing's skeleton is the hero it stands in for** (H-20261005-public-pages-sell): a
+ * four-line title on a phone (three from sm and at 1280), a five-line lede, and a phone that
+ * renders 544px tall.
  */
 describe("the landing's skeleton", () => {
   it("draws no try-it panel under the hero's doors", () => {
@@ -113,10 +106,9 @@ describe("the landing skeleton's first step", () => {
     expect(copy.lastElementChild).toHaveClass("h-12");
   });
 
-  // The page dissolves the copy column below lg (`contents`) and orders its
-  // parts around the screen, so a phone reads the title, the screen, then the
-  // notes that caption it; a skeleton stacked copy-then-screen put the 323px
-  // box where the notes land.
+  // The page dissolves the copy column below lg (`contents`) and orders its parts around the
+  // screen, so a phone reads the title, the screen, then the notes that caption it; a skeleton
+  // stacked copy-then-screen put the 323px box where the notes land.
   it("stacks a phone's step as the page does: the title, the screen, the notes, the link", () => {
     const { container } = render(<HomeBodySkeleton />);
     const { copy, screen } = firstStep(container);

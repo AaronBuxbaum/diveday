@@ -44,10 +44,9 @@ const CERT_ENTRY_CODES = new Set<ReadinessBlockerCode>([
 ]);
 
 /**
- * Where "I'm not certified yet" is offered: the
- * shop holds nothing for the diver, so a first-timer is looking at agency,
- * level and number with nothing to pick. Never on `insufficient`, where a card
- * is on file and the statement would be refused (`card_on_file`).
+ * Where "I'm not certified yet" is offered: the shop holds nothing for the diver, so a first-timer
+ * is looking at agency, level and number with nothing to pick. Never on `insufficient`, where a
+ * card is on file and the statement would be refused (`card_on_file`).
  */
 const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
   "certification_missing",
@@ -70,25 +69,15 @@ const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
 const SPECIALTY_ENTRY_CODES = new Set<ReadinessBlockerCode>(["specialty_missing"]);
 
 /**
- * A nitrox card, likewise. `nitrox_self_declared` is here because a claim is
- * exactly the state a number resolves; `nitrox_pending` is not, because it
- * means a staffer already holds one.
+ * A nitrox card, likewise. `nitrox_self_declared` is here because a claim is exactly the state a
+ * number resolves; `nitrox_pending` is not, because it means a staffer already holds one.
  */
 const NITROX_ENTRY_CODES = new Set<ReadinessBlockerCode>([
   "nitrox_missing",
   "nitrox_self_declared",
 ]);
 
-/**
- * One collapsed disclosure, the shell every card-entry form on this page wears.
- *
- * Collapsed, because the row above has already said what is outstanding and a
- * diver short three cards was being handed three stacked forms — nine fields of
- * agency/level/number between them, all open at once, on a phone.
- * Shut, the same three read as a list of three things to do, and each one is a
- * tap. `<details>` carries the open state to a screen reader itself, which is
- * why the caret is decorative (`DisclosureCaret`).
- */
+/** One collapsed disclosure, the shell every card-entry form on this page wears. */
 function CertificationDisclosure({
   summary,
   optionalLabel,
@@ -99,11 +88,8 @@ function CertificationDisclosure({
   /** Rendered as a pill beside the summary. Present only on an offer the trip does not require. */
   optionalLabel?: string;
   /**
-   * The step's own card: at rest its summary is the step's one action, a
-   * filled primary like "Sign your waiver" and "Save rental fit". Open, the summary steps out of
-   * sight, its words
-   * head the form, and the form's save is the primary; the summary stays the
-   * focused control, so a keyboard can still close it.
+   * The step's own card: at rest its summary is the step's one action, a filled primary like "Sign
+   * your waiver" and "Save rental fit".
    */
   lead?: boolean;
   children: React.ReactNode;
@@ -117,10 +103,6 @@ function CertificationDisclosure({
           {summary}
         </summary>
         <div className="rounded-inset border border-border bg-surface-sunken/50 p-4">
-          {/* Open, the summary is out of sight, so its words head the form
-              : the step keeps its heading
-              above the fields. Hidden from a screen reader, which still has
-              the summary itself. */}
           <p aria-hidden="true" className="mb-3 text-base font-semibold">
             {summary}
           </p>
@@ -194,9 +176,8 @@ export function CertificationEntries({
   for (const blocker of item.actionable) forms.push(...entriesFor(blocker));
   function entriesFor(blocker: DiverChecklistItem["actionable"][number]): React.ReactNode[] {
     if (CERT_ENTRY_CODES.has(blocker.code)) {
-      // The filled primary only where the shop holds nothing (B26 review,
-      // dde-a F2): on `insufficient` a card is on file, re-typing it reads
-      // "Nothing more to do", and the step's own line sends the diver to the
+      // The filled primary only where the shop holds nothing: on `insufficient` a card is on file,
+      // re-typing it reads "Nothing more to do", and the step's own line sends the diver to the
       // shop, so the form stays the quiet disclosure it was.
       const entries = [
         ...(blocker.code === "certification_insufficient" &&
@@ -246,9 +227,8 @@ export function CertificationEntries({
     }
     return [];
   }
-  // Never both: a trip that demands nitrox already rendered the required one
-  // above, and a second disclosure calling the same card optional would be the
-  // page contradicting itself.
+  // Never both: a trip that demands nitrox already rendered the required one above, and a second
+  // disclosure calling the same card optional would be the page contradicting itself.
   if (offerNitrox && !nitroxRequired) {
     forms.push(<NitroxEntry key="nitrox-optional" token={token} optional t={t} />);
   }
@@ -290,9 +270,8 @@ function CertificationEntry({
               minLength={2}
               maxLength={60}
               autoComplete="off"
-              // A card number is printed in caps and read off plastic at arm's
-              // length; a phone keyboard's own autocorrect is nothing but a
-              // source of wrong digits here.
+              // A card number is printed in caps and read off plastic at arm's length; a phone
+              // keyboard's own autocorrect is nothing but a source of wrong digits here.
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
@@ -400,11 +379,9 @@ function NotYetAnswer({ token, t }: { token: string; t: DiverTranslator }) {
 }
 
 /**
- * Once the diver has said "not yet": the shop's try-it course, the one door
- * that gets a non-diver into the water. Absent when the shop publishes none,
- * and the checklist line already says the shop will get in touch. Worded as
- * where to start, not "first": the trip may be gated well above Open Water,
- * and this component never sees its level.
+ * Once the diver has said "not yet": the shop's try-it course, the one door that gets a non-diver
+ * into the water. Worded as where to start, not "first": the trip may be gated well above Open
+ * Water, and this component never sees its level.
  */
 function IntroCourseDoor({
   course,

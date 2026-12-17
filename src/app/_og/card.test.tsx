@@ -10,14 +10,9 @@ import { OG_COLORS, OG_MARK_SIZE, ogMarkCircles } from "./card";
 afterEach(cleanup);
 
 /**
- * The link-preview cards render in someone else's chat window and nowhere
- * else, so nothing in the normal loop — no page, no screenshot, no visual
- * baseline — ever shows a person that the brand mark on them is wrong. That is
- * how a single plain circle stood in for the three-bubble mark on all four
- * cards, and how a 40px-to-48px rescale then landed on one card and left the
- * other three behind, each still individually plausible (FU-20260812).
- *
- * This file holds the mark's geometry; the Biome rules `ogCardChrome`,
+ * The link-preview cards render in someone else's chat window and nowhere else, so nothing in the
+ * normal loop — no page, no screenshot, no visual baseline — ever shows a person that the brand
+ * mark on them is wrong. This file holds the mark's geometry; the Biome rules `ogCardChrome`,
  * `ogShopCard`, `ogOwnCard` and `ogRootRenderer` hold each card's source.
  */
 
@@ -41,9 +36,8 @@ async function cardFiles(): Promise<string[]> {
 
 describe("the mark's geometry has one home", () => {
   it("derives the card's bubbles from LogoMark's viewBox coordinates", () => {
-    // The 48px box is the 24px viewBox at 2x: a center-and-radius circle
-    // becomes a top-left corner and a diameter. These are the numbers the four
-    // cards used to carry by hand.
+    // The 48px box is the 24px viewBox at 2x: a center-and-radius circle becomes a top-left corner
+    // and a diameter.
     expect(ogMarkCircles(48)).toEqual([
       { left: 4, top: 24, size: 20, color: OG_COLORS.primary, opacity: 1 },
       { left: 24, top: 11, size: 14, color: OG_COLORS.primary, opacity: 0.75 },

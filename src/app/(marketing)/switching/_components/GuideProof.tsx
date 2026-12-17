@@ -10,8 +10,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { FunnelSource } from "@/lib/reports/funnel";
 import { GUIDE_BAND_CLASS } from "./guide";
 
-/** A switch needs a reason before it needs an export. Prove the shared crew workflow
- * with the existing product drawing, then offer the demo on that same Today screen. */
+/** A switch needs a reason before it needs an export. */
 export function GuideProof({ locale, source }: { locale: DiverLocale; source: FunnelSource }) {
   const t = diverTranslator(locale);
   return (

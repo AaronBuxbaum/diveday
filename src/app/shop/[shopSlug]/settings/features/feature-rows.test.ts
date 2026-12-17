@@ -4,9 +4,8 @@ import { ALL_SWITCHES_ON, SHOP_FEATURES } from "@/lib/shop-setup/shop-features";
 import { FEATURE_ROWS } from "./feature-rows";
 
 /**
- * **Every switch has its row** (the guard in `src/lib/shop-setup/feature-coverage.ts`):
- * a switch the page does not draw could never be turned off, and a row with
- * no words would draw a key.
+ * **Every switch has its row** (the guard in `src/lib/shop-setup/feature-coverage.ts`): a switch
+ * the page does not draw could never be turned off, and a row with no words would draw a key.
  */
 describe("the Features page rows", () => {
   const switches = Object.keys(ALL_SWITCHES_ON);

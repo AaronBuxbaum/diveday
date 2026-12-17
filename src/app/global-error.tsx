@@ -1,7 +1,6 @@
 "use client";
-// i18n-exempt-file: root crash boundary — it replaces the layout that would
-// normally resolve a locale, and must render without depending on any state
-// that might be what crashed.
+// i18n-exempt-file: root crash boundary — it replaces the layout that would normally resolve a
+// locale, and must render without depending on any state that might be what crashed.
 
 import { useEffect } from "react";
 import { LogoMark } from "@/components/Logo";
@@ -33,9 +32,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  // A tab older than the last deploy crashes on its first button press, and
-  // `reset()` re-renders the same stale script. Load the page again instead,
-  // once a minute: a second crash straight after is a real one and stays on screen.
+  // A tab older than the last deploy crashes on its first button press, and `reset()` re-renders
+  // the same stale script.
   const stale = isStaleDeployError(error);
   useEffect(() => {
     if (!stale) {

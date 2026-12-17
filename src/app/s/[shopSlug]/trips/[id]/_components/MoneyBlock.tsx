@@ -69,19 +69,12 @@ export type MoneyBlockContext = {
   partySize: number;
   /** Rental gear for the whole party, already summed. `0` hides the line. */
   gearCents: number;
-  /**
-   * A course session's two priced halves, per diver, from `courseCharges`.
-   * When either is present they *replace* the plain fare line rather than
-   * sitting beside it — the fare on a course session **is** their sum
-   * (`perDiverBookingPriceCents`), so rendering both would show the same money
-   * twice and read as a total nearly double what the card is charged.
-   */
+  /** A course session's two priced halves, per diver, from `courseCharges`. */
   courseFeeCents: number | null;
   eLearningFeeCents: number | null;
   /**
-   * The shop's third-party charge as words, already composed from
-   * `parsePassThroughFee` by the caller. `null` hides the line — and a caller
-   * with no fee to state passes `0` for its total.
+   * The shop's third-party charge as words, already composed from `parsePassThroughFee` by the
+   * caller.
    */
   passThroughFeeLine: string | null;
   passThroughTotalCents: number;
@@ -89,9 +82,8 @@ export type MoneyBlockContext = {
   taxLine: "checkout" | "none";
   dueNow: MoneyBlockDueNow;
   /**
-   * How the shop takes money at the desk, said under "Due at the shop".
-   * Read only in `"at_shop"` mode; null or
-   * absent says nothing.
+   * How the shop takes money at the desk, said under "Due at the shop". Read only in `"at_shop"`
+   * mode; null or absent says nothing.
    */
   deskPayment?: DeskPayment | null;
   /**
@@ -105,11 +97,7 @@ export type MoneyBlockContext = {
   locale: string;
   /** The shop's zone: a date rendered without one reads in the host's (UTC). */
   timeZone: string;
-  /**
-   * Snorkelers and riders in the party, one line per kind. `partySize` then
-   * counts the divers alone, and a party of no divers drops the diver line
-   * rather than showing "× 0 divers".
-   */
+  /** Snorkelers and riders in the party, one line per kind. */
   otherSeats?: ReadonlyArray<MoneyBlockSeatLine>;
 };
 
@@ -144,8 +132,7 @@ export function MoneyBlock({
   const money = (cents: number) => formatMoneyScanned(cents, currency, locale);
   if (dueNow === "none") return null;
 
-  // The deposit is a checkout mechanism. In `at_shop` mode nothing is charged
-  // now, so there is no "now" for a deposit to be due at.
+  // The deposit is a checkout mechanism.
   const deposit = dueNow === "checkout" ? depositCents : null;
   const extrasCents = gearCents + passThroughTotalCents;
   const seats = otherSeats.filter((seat) => seat.count > 0);
@@ -163,9 +150,8 @@ export function MoneyBlock({
     (deposit === null ? 0 : (fareCents - deposit) * partySize) + (otherTotalCents - otherNowCents);
   const anyDeposit = deposit !== null || otherNowCents < otherTotalCents;
   const courseLines = courseFeeCents !== null || eLearningFeeCents !== null;
-  // One diver and nothing else to add: the line would say the pay line's
-  // figure twice ("$95 × 1 diver $95", then "Due at the shop $95"). The pay
-  // line states it once.
+  // One diver and nothing else to add: the line would say the pay line's figure twice ("$95 × 1
+  // diver $95", then "Due at the shop $95").
   const onlyAddend =
     partySize <= 1 &&
     seats.length === 0 &&
@@ -270,8 +256,6 @@ export function MoneyBlock({
             balance: money(balanceCents),
             when: formatShortDate(balanceDueAt, locale, timeZone),
           })}
-          {/* The balance is paid on arrival too, so how the desk takes it
-              follows it (dive-domain review N4 of layer r5-3). */}
           {deskPayment ? ` ${t(DESK_PAYMENT_BOOKING_KEYS[deskPayment])}` : null}
         </div>
       ) : null}

@@ -37,10 +37,8 @@ export async function GET(
   const bookingToken = request.nextUrl.searchParams.get("booking")?.trim();
   if (!bookingToken) return new NextResponse("Not found", { status: 404 });
 
-  // Before the hash comparison, like every other capability door: an
-  // unthrottled version would let one caller walk tokens. Refused as the same
-  // 404 as every other refusal, so a throttle can answer no question the token
-  // could not.
+  // Before the hash comparison, like every other capability door: an unthrottled version would let
+  // one caller walk tokens.
   if (
     !(
       await checkRateLimit(
@@ -57,11 +55,10 @@ export async function GET(
     token: bookingToken,
     purpose: "readiness",
   });
-  // Scoped to the departure in the path: a live token is a token for *one*
-  // booking, and it must not resolve through some other trip's URL. The
-  // cancelled booking and the called-off departure are `verifyBookingCapability`'s
-  // own refusals, so the card reads three fields off the capability rather
-  // than paying for the whole readiness page to learn them.
+  // Scoped to the departure in the path: a live token is a token for *one* booking, and it must not
+  // resolve through some other trip's URL. The cancelled booking and the called-off departure are
+  // `verifyBookingCapability`'s own refusals, so the card reads three fields off the capability
+  // rather than paying for the whole readiness page to learn them.
   if (!capability || capability.tripId !== id) {
     return new NextResponse("Not found", { status: 404 });
   }
@@ -89,19 +86,14 @@ export async function GET(
   const customAddress = trip.meetingPointAddress?.trim() || null;
   const label = customLabel ?? shop.name;
   const addressText = customAddress ?? shopAddressLines(address).join(", ");
-  // The one link inside a file the diver keeps, so it is built from the
-  // canonical origin rather than this request's `Host`. A Host-derived link is
-  // fine for a redirect back to a sibling page and wrong on paper: whatever
-  // hostname the download happened to be made through — a preview deployment,
-  // a proxy, a forged header — is printed into a card nobody can correct
-  // afterwards. `publicAppUrl` exists for exactly this and refuses to come
-  // from a header; the request's own origin stays as the fallback for a
-  // deployment whose `APP_HOST` does not validate.
+  // The one link inside a file the diver keeps, so it is built from the canonical origin rather
+  // than this request's `Host`. A Host-derived link is fine for a redirect back to a sibling page
+  // and wrong on paper: whatever hostname the download happened to be made through — a preview
+  // deployment, a proxy, a forged header — is printed into a card nobody can correct afterwards.
   const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl() ?? request.url).toString();
   const support = [shop.contactPhone, shop.contactEmail].filter(Boolean).join(" · ");
-  // The "be at the dock by" line `/ready` gives, on the paper a diver has at
-  // the dock — omitted, as there, for a diver being collected
-  // from their hotel, and when the shop asks for no lead time.
+  // The "be at the dock by" line `/ready` gives, on the paper a diver has at the dock — omitted, as
+  // there, for a diver being collected from their hotel, and when the shop asks for no lead time.
   const pickupTime = await getBookingPickupTime(db, shop.id, capability.bookingId);
   const courseSession = trip.courseId !== null;
   const meetingDays = courseSession ? await listTripScheduleDays(db, shop.id, id) : [];

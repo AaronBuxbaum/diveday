@@ -12,9 +12,7 @@ const elearningCodeForm = z.object({ bookingId: text(), give: formValue() });
 
 /**
  * **Hand a student an eLearning code from the roster, or take theirs back into stock** (ADR
- * 20261120-course-elearning-codes). Any live staffer, like the materials tick: the desk that hears
- * "I never got my code" is not always the instructor. The writer refuses a departure with no course
- * and another shop's seat, and an empty stock says so rather than failing. Informs, never gates.
+ * 20261120-course-elearning-codes).
  */
 export const setElearningCodeAction = defineAction({
   gate: "staff",

@@ -1,16 +1,7 @@
 /**
  * **One reader for the Gear tab's numbers**: the summary line and "Assign all {n} proposed units"
- * read their counts
- * here, from the same rows and the same picks, so the two can never say two
+ * read their counts here, from the same rows and the same picks, so the two can never say two
  * different things about one departure.
- *
- * - `assigned`: units already reserved for a diver on this departure.
- * - `needed`: every piece the renting divers take, assigned or not.
- * - `missing`: pieces with no unit yet (`needed − assigned`).
- * - `proposed`: of those, the ones DiveDay can propose a free unit for; the
- *   button assigns exactly these, and the rest stay for a person to pick.
- * - `diversWaiting`: divers with at least one piece still missing — the one
- *   count the summary leads with.
  */
 export type AssignmentCounts = {
   assigned: number;

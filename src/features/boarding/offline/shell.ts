@@ -1,9 +1,6 @@
 "use client";
 
-// The live manifest page primes this in the background on mount, and every
-// automatic/manual save primes it again — sharing one in-flight promise keeps
-// overlapping callers from kicking off a second concurrent register/cache
-// round trip.
+// Shared so overlapping callers never start a second register/cache round trip.
 let primeInFlight: Promise<void> | null = null;
 
 const SHELL_CACHE_ACK_TIMEOUT_MS = 10_000;
@@ -19,10 +16,8 @@ export function primeOfflineManifestShell(): Promise<void> {
       await navigator.serviceWorker.ready;
       const active = registration.active;
       if (!active) throw new Error("This browser does not support offline mode");
-      // Wait for the worker's own confirmation that the shell (and every
-      // asset it references) actually finished caching — an already-active
-      // worker can still fail this (storage quota, a dropped fetch), and a
-      // save must not announce "up to date" while that failed silently.
+      // Wait for the worker's confirmation: an active worker can still fail to cache, and a save must not
+      // announce "up to date" then.
       await new Promise<void>((resolve, reject) => {
         const channel = new MessageChannel();
         const timeout = setTimeout(() => {
@@ -47,12 +42,8 @@ export function primeOfflineManifestShell(): Promise<void> {
 const SHELL_VERSION_ACK_TIMEOUT_MS = 3_000;
 
 /**
- * Asks the currently active service worker (if any) which shell version it
- * last installed — see `OFFLINE_MANIFEST_SHELL_VERSION` in
- * `offline-manifests.ts` for why this comparison exists. Resolves `null`
- * (not an error) when service workers aren't supported, no worker is active
- * yet, or it doesn't answer in time: those are all "nothing to warn about"
- * for the caller, not evidence of a stale shell.
+ * The active worker's last installed shell version, or null when there is nothing to compare: no worker,
+ * none active, or no timely answer.
  */
 export async function getActiveOfflineShellVersion(): Promise<string | null> {
   if (!("serviceWorker" in navigator)) return null;

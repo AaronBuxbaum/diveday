@@ -2,9 +2,8 @@ import type { TripPrep } from "@/features/trips/trip-prep";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **What every section of the packing list reads**, handed down as one typed
- * object rather than seven props apiece: the departure's prep, the words, and
- * where its links and ids point.
+ * **What every section of the packing list reads**, handed down as one typed object rather than
+ * seven props apiece: the departure's prep, the words, and where its links and ids point.
  */
 export type PrepView = {
   prep: TripPrep;

@@ -9,36 +9,14 @@ import { hasReturned } from "@/lib/trips/trips";
 import { listRollCallGaps } from "./roll-call-gaps";
 
 /**
- * **A shop's safety record: four counts and the days they cover** (glossary "Safety record").
- * Computed from the rows the crew already
- * write, shown on the shopfront only when the owner turns it on
- * (`shops.safety_record_enabled`, off for a new shop), and a statement of
- * nothing beyond the numbers.
- *
- * - **Departures run**: a departure that has come home (`hasReturned`), was
- *   not cancelled, was not a rehearsal and had at least one booked seat. A
- *   departure where every diver the crew counted stayed ashore is left out; one
- *   nobody counted stays in. A boat still out is not counted yet.
- * - **Boardings**: diver seats the crew counted aboard at the dock, each
- *   departure on its own (`listStandingDepartureMarksByTrip`, the reader every
- *   other "who was aboard" answer comes from). Snorkelers and riders are not
- *   counted. A diver on three departures is three.
- * - **Departures with every head count closed**: the detector finds no open gap
- *   (`listRollCallGaps`, in its `historical` mode, so a count that aged out of
- *   Today's queue is still read) and at least one diver was counted aboard.
- * - **Departures with every diver cleared to board**: at least one diver was counted
- *   aboard and every one of them was recorded `ready` when counted. A diver
- *   counted while blocked, or with no readiness recorded, keeps the
- *   departure out of this count (ADR 20261015-roll-call-records-readiness).
- *
- * **No minimum and no floor.** One departure reads as one (the house rule in
- * ADR 20260729-verified-diver-reviews), and a shop with no departure run has no
- * record at all: `null`, never four zeros.
+ * A shop's safety record: four counts and the days they cover (glossary "Safety record"), shown only
+ * when the owner turns it on. Departures run: home, not cancelled or a rehearsal, with a booked seat and
+ * not everyone counted ashore. Boardings: diver seats counted aboard at the dock. Closed: no gap in
+ * `listRollCallGaps`'s `historical` mode. Cleared: every diver `ready` when counted
+ * (ADR 20261015-roll-call-records-readiness). No minimum; no run departure is `null`, never four zeros.
  */
 export type SafetyRecord = {
-  /** The shop-local day of the first departure counted. */
   startsOn: CalendarDate;
-  /** The shop-local day of the last departure counted. */
   endsOn: CalendarDate;
   departures: number;
   boardings: number;
@@ -46,7 +24,7 @@ export type SafetyRecord = {
   readinessCompleted: number;
 };
 
-/** Departures read per statement; the readers take an id list, and one list should stay short. */
+/** The readers take an id list, kept short. */
 const CHUNK = 100;
 
 export async function readSafetyRecord(
@@ -94,7 +72,7 @@ export async function readSafetyRecord(
     const [marks, gaps, others] = await Promise.all([
       listStandingDepartureMarksByTrip(db, shopId, ids),
       listRollCallGaps(db, shopId, now, ids, { historical: true }),
-      // Snorkelers and riders are counted aboard too; they are not divers boarded.
+      // Snorkelers and riders are counted aboard too, but are not divers boarded.
       db
         .select({ id: bookings.id })
         .from(bookings)
@@ -113,7 +91,6 @@ export async function readSafetyRecord(
         .filter(([bookingId]) => !notDivers.has(bookingId))
         .map(([, mark]) => mark);
       const aboard = standing.filter((mark) => mark.status === "boarded");
-      // Everybody counted stayed ashore: the boat did not go out with divers.
       if (standing.length > 0 && aboard.length === 0) continue;
       ran.push(trip);
       boardings += aboard.length;

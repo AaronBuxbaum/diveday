@@ -57,12 +57,7 @@ function boatDescription(form: BoatForm): string | null {
 
 /**
  * The certificate's two limits (passengers, and total persons with the crew) and the boat's four
- * paper dates, as the fleet row posts them. Every
- * one optional, and an empty box is a cleared value; anything that is not a
- * whole number of people or a real calendar day refuses the save rather than
- * being dropped, so a typo is never stored as "nothing said" (roadmap N-10).
- * The radio identity rides with them: an MMSI that is
- * not nine digits refuses the save the same way.
+ * paper dates, as the fleet row posts them.
  */
 function boatPapers(
   form: BoatForm,
@@ -131,9 +126,8 @@ function boatPapers(
 }
 
 /**
- * Redirects with the fleet row's field error when the boat's numbers break
- * the certificate (H-20261009-certificate-caps-seats). `boat` names the row the error belongs on ("new"
- * for the add form), and the numbers ride along so the sentence can say them.
+ * Redirects with the fleet row's field error when the boat's numbers break the certificate
+ * (H-20261009-certificate-caps-seats).
  */
 function certificateRefusal(page: string, boat: string, refusal: BoatSeatsRefusal | null) {
   if (!refusal) return;
@@ -252,10 +246,8 @@ export const updateBoatAction = defineAction({
     }
 
     const db = ctx.db;
-    // H-20261009-certificate-caps-seats, on every save of the row: a hull already over its certificate
-    // keeps sailing, but this is the save that has to put it right. Upcoming
-    // departures are read too, so a certificate cannot be lowered under seats
-    // a departure is still selling — checked and written in one transaction.
+    // H-20261009-certificate-caps-seats, on every save of the row: a hull already over its
+    // certificate keeps sailing, but this is the save that has to put it right.
     const saved = await editBoatWithinCertificate(db, {
       shopId: session.user.shopId,
       boatId,

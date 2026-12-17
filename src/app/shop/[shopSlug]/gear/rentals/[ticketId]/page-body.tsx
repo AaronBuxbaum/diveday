@@ -167,7 +167,6 @@ export async function CounterRentalTicketPageBody({
             locale={locale}
             timezone={shop.timezone}
           />
-          {/* Where each unit stands, which the slip never says. */}
           <ul
             className={sectionCardClass({
               padding: "none",

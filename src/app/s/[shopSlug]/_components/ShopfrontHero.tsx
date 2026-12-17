@@ -8,11 +8,8 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
 import { BadgeWall } from "./BadgeWall";
 
 /**
- * The shop's identity band. It shows the shop name and authored copy, with
- * contact details kept in `PublicShopFooter`. Ratings appear only when earned,
- * with the star as the single accent. A cover photo carries the name when
- * present; otherwise the name sits directly on the page surface (design
- * canvas 20260919-one-idea, slice 23d).
+ * The shop's identity band. A cover photo carries the name when present; otherwise the name sits
+ * directly on the page surface (design canvas 20260919-one-idea, slice 23d).
  */
 export function ShopfrontHero({
   name,
@@ -69,10 +66,9 @@ export function ShopfrontHero({
           <StoredPhoto
             src={heroImage.url}
             alt={heroImage.alt}
-            // 16:9 on a phone, so the picture still reads as a picture above
-            // the band; 16:7 from `sm` up, and 2:1 from `lg` when it shares
-            // the row with the next boat and a narrower column would make
-            // 16:7 a letterbox.
+            // 16:9 on a phone, so the picture still reads as a picture above the band; 16:7 from
+            // `sm` up, and 2:1 from `lg` when it shares the row with the next boat and a narrower
+            // column would make 16:7 a letterbox.
             className={`aspect-video w-full sm:aspect-[16/7] ${beside ? "lg:aspect-[2/1]" : ""}`}
             sizes={
               beside
@@ -81,12 +77,6 @@ export function ShopfrontHero({
             }
             priority
           />
-          {/* Paper on a flat band of solid ink under the photograph, whatever
-              the picture: legibility does not depend on the shop choosing a
-              dark one. Opaque and below the photo rather than a fade over it
-              (ADR 20261001-logbook: no gradients), so the name reads at the
-              ink's own contrast and a two-line name on a phone does not bury
-              the picture it sat on. */}
           <div className="bg-device-frame px-5 py-4 text-device-frame-foreground sm:px-8 sm:py-5">
             <Heading className={`font-brand-display ${PAGE_TITLE_CLASS} text-balance sm:text-5xl`}>
               {name}
@@ -115,18 +105,12 @@ export function ShopfrontHero({
             tone="accent"
             className="text-base"
           />
-          {/* The number leads as a figure rather than as another line of small
-              muted text (decision 3), and it is formatted for the reader's own
-              locale — "4,3" to half the divers who read it. */}
           <span className="text-base font-semibold text-foreground tabular-nums">
             {cachedFormatter("num", Intl.NumberFormat, locale, {
               minimumFractionDigits: 1,
               maximumFractionDigits: 1,
             }).format(average)}
           </span>{" "}
-          {/* The dot is a fragment of its own, so the row's gap falls evenly
-              either side of it; the spaces are for anything reading the text,
-              and a flex row renders none of them. */}
           <span aria-hidden="true">·</span>{" "}
           <span className="tabular-nums">
             {t("reviews.ratingsCount", { count: aggregate.count })}

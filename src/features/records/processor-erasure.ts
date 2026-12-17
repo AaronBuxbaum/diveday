@@ -1,36 +1,9 @@
 /**
- * The processor half of diver erasure (ADR 20260803-processor-erasure-obligations).
- *
- * `anonymizeDiver` (src/features/records/anonymize/) empties every column DiveDay owns.
- * Three tables keep pointers at records that live at Stripe instead — `orders`,
- * `tips` and `booking_checkouts` — and this module is what happens to them:
- *
- *   - **`stripe_customer_id` → deleted.** `DELETE /v1/customers/{id}` on the
- *     shop's connected account removes the customer's sensitive data and leaves
- *     charges, invoices, refunds and disputes standing, so the shop's tax and
- *     chargeback trail survives it. DiveDay creates no subscriptions on
- *     connected accounts, so the cancel-subscriptions side effect does not
- *     apply here. (The intuitive objection — "deleting the customer destroys the
- *     shop's financial records" — is wrong, and the ADR records why so nobody
- *     re-litigates it from memory.)
- *   - **`stripe_invoice_id` → recorded, not deleted.** Stripe snapshots
- *     `customer_name`/`customer_email` onto an invoice at finalization, and no
- *     API call rewrites that copy; Stripe handles Invoice/PaymentIntent/Charge
- *     through its own data-deletion request flow. That is a genuinely manual
- *     step, so it is recorded as one rather than quietly implied to be done.
- *   - **`stripe_session_id` → recorded, not deleted.** A Checkout Session holds
- *     `customer_email` as DiveDay handed it over and `customer_details` once the
- *     diver completes it. Stripe has no delete for a session — `expire` closes
- *     it and rewrites neither field — so it is the same manual shape as the
- *     invoice. `tips` and `booking_checkouts` both carry one, which is how a
- *     diver who only ever tipped now reaches this ledger at all.
- *
- * **The delete never runs inside the erasure transaction, and never gates it.**
- * The obligation row commits with the scrub; the Stripe call happens after. A
- * dead network, a Stripe outage or a revoked Connect token must not roll back an
- * erasure a diver asked for — it must leave a visible, retryable `owed` row,
- * which is exactly the `mediaDeletionAttempts` shape (CR-012) one processor
- * over.
+ * The processor half of diver erasure (ADR 20260803-processor-erasure-obligations):
+ * - `stripe_customer_id` is deleted on the connected account; charges, invoices and refunds stand.
+ * - `stripe_invoice_id` and `stripe_session_id` are recorded, not deleted: no API rewrites their customer
+ *   snapshot, so the shop clears them through Stripe's data-deletion request.
+ * The delete never runs inside or gates the erasure transaction: a failure leaves a retryable `owed` row.
  */
 
 import { and, asc, eq, lt } from "drizzle-orm";
@@ -49,14 +22,7 @@ import { ERASURE_FAILURE_DETAIL } from "@/lib/money/payments/erasure-failure";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
-/**
- * How many delete attempts a `stripe_customer` obligation gets from the
- * automatic retry before it stops being retried on a schedule. It stays `owed`
- * and owner-visible forever after that — the point of a cap is that a
- * permanently broken delete (a revoked Connect token, a deleted account) stops
- * burning a Stripe call every night and starts being a human's problem, not
- * that DiveDay forgets it.
- */
+/** After the cap a row stays `owed` and owner-visible, and stops costing a Stripe call every night. */
 export const MAX_AUTOMATIC_DELETE_ATTEMPTS = 5;
 
 export type ProcessorErasureTargetInput = {
@@ -67,17 +33,13 @@ export type ProcessorErasureTargetInput = {
 
 export type RecordProcessorErasureObligationsInput = {
   shopId: string;
-  /** The erasure that raised these — already anonymized by the time this runs. */
   personId: string;
   targets: ProcessorErasureTargetInput[];
 };
 
 /**
- * Drop what cannot become a row, and say so: a handle with no account is an
- * erasure that will report finished while Stripe still holds the object, which
- * must not be silent. A blank handle is no
- * object at all and drops quietly. The log carries the target and the ids,
- * never the handle.
+ * A handle with no account is dropped loudly (the erasure would report finished while Stripe holds the
+ * object); a blank handle quietly. The log never carries the handle.
  */
 function recordableTargets(
   input: RecordProcessorErasureObligationsInput,
@@ -95,19 +57,8 @@ function recordableTargets(
 }
 
 /**
- * Raise one obligation per processor record the local scrub could not reach.
- * Written inside the erasure transaction on purpose: an obligation that only
- * commits if some later step also succeeds is exactly the "we forgot we owed
- * this" failure the ledger exists to prevent, and unlike the delete call itself
- * there is no network here to keep out of the transaction.
- *
- * Idempotent on `(shop_id, target, external_id)`. A replayed erasure, or a
- * second diver whose orders point at the same customer object, folds onto the
- * existing row rather than raising a duplicate for work that is one delete
- * either way.
- *
- * Returns the rows this call created, so the caller can attempt exactly those
- * deletes once the transaction has committed.
+ * Inside the erasure transaction: an obligation must never depend on a later step. Idempotent on
+ * `(shop_id, target, external_id)`. Returns the rows created, for the post-commit deletes.
  */
 export async function recordProcessorErasureObligations(
   db: DbExecutor,
@@ -143,22 +94,14 @@ export async function recordProcessorErasureObligations(
 }
 
 export type AttemptProcessorErasureOutcome =
-  /** The customer is gone from Stripe (this call did it, or it already was). */
   | { status: "discharged" }
-  /** The call was made or could not be made; the row stays `owed` and visible. */
   | { status: "failed"; error: string }
-  /** Not a target any API can discharge — a snapshot needs a human. */
+  /** A snapshot needs a human. */
   | { status: "manual" };
 
 /**
- * Attempt the one obligation that has an API behind it, and record the outcome.
- *
- * Deliberately takes an already-loaded row rather than an id: the caller is
- * `anonymizeDiver`, immediately after its transaction commits, and it holds the
- * rows it just wrote. Nobody's *permission* is re-checked here — the erasure
- * that raised the row was owner-gated, and this is that decision being carried
- * out — but the connected account the row names is re-proved to still belong to
- * the row's shop before any destructive call goes out (see below).
+ * Takes the loaded row from `anonymizeDiver`. Permission is not re-checked, but the account is re-proved
+ * to belong to the row's shop before any destructive call.
  */
 export async function attemptProcessorErasure(
   db: DbExecutor,
@@ -168,30 +111,15 @@ export async function attemptProcessorErasure(
   if (obligation.target !== "stripe_customer") return { status: "manual" };
   if (obligation.status === "discharged") return { status: "discharged" };
 
-  // Re-prove the snapshotted account still belongs to this obligation's shop
-  // before firing a destructive call at it. The `(stripeAccountId, externalId)`
-  // pair was genuinely shop-owned when the row was raised and is deliberately
-  // never re-derived, but the delete goes out on the *platform* key, which can
-  // act on every connected account: if shop A reconnected under a new account
-  // (freeing `acct_X`) and shop B has since connected `acct_X`, A's old
-  // obligation would aim `DELETE /v1/customers` at a tenant that never asked
-  // for it. Exotic, and cheap to make impossible. An account that maps to
-  // nobody is refused too — an unprovable pair is not a pair to fire at, and
-  // the platform has no authorization on a deauthorized account anyway, so the
-  // call could only have failed. Either way the row stays `owed` and the owner
-  // can close it by attestation.
+  // The delete goes out on the platform key, which can act on every connected account: a reconnected
+  // `acct_X` now held by another shop must not be hit. Unprovable pairs are refused; the row stays `owed`.
   const owned = await accountBelongsToShop(db, obligation.stripeAccountId, obligation.shopId);
   if (!owned) return recordFailedAttempt(db, obligation, ERASURE_FAILURE_DETAIL.accountNotOwned);
 
   const result = await provider.deleteCustomer(
     obligation.stripeAccountId,
     obligation.externalId,
-    // The attempt ordinal is part of the key on purpose. Stripe caches the
-    // response for an idempotency key for 24h *including errors*, so a key
-    // derived from the obligation id alone replayed the cached failure at an
-    // owner who had just fixed the problem and clicked Retry: attempts went up,
-    // `last_error` never changed, and no call was really made. Deletion is
-    // idempotent by construction, so a distinct key per attempt costs nothing.
+    // The attempt ordinal is in the key: Stripe caches errors for 24h, so a fixed key replays the old failure.
     idempotencyKeyFor(obligation.id, `customer-delete-${obligation.attempts + 1}`),
   );
 
@@ -204,8 +132,7 @@ export async function attemptProcessorErasure(
         attempts: obligation.attempts + 1,
         lastError: null,
       })
-      // Still owed: an owner's attestation that landed while Stripe was being
-      // called keeps its own timestamp and attempt count.
+      // Still owed: an attestation landing meanwhile keeps its own stamps.
       .where(
         and(
           eq(processorErasureObligations.id, obligation.id),
@@ -215,20 +142,13 @@ export async function attemptProcessorErasure(
     return { status: "discharged" };
   }
 
-  // `not_configured` is a failure like any other here, and deliberately so: a
-  // deployment with no Stripe key has not erased anything at the processor, and
-  // a ledger that quietly discharged the row would be claiming otherwise.
+  // `not_configured` is a failure: nothing was erased at the processor.
   const error =
     result.status === "not_configured" ? ERASURE_FAILURE_DETAIL.notConfigured : result.error;
   return recordFailedAttempt(db, obligation, error);
 }
 
-/**
- * Is this connected account still the one the shop holds? Read directly rather
- * than through `getShopStripeAccountByAccountId` so the shop predicate is in
- * the query — a row that has moved to another tenant must come back as "no",
- * not as somebody else's row for the caller to compare.
- */
+/** The shop predicate is in the query, so a moved account reads "no". */
 async function accountBelongsToShop(
   db: DbExecutor,
   stripeAccountId: string,
@@ -247,13 +167,7 @@ async function accountBelongsToShop(
   return !!row;
 }
 
-/**
- * One place that burns an attempt and records why, so every failure path —
- * Stripe's, and the ones that never reach Stripe — leaves the same shape on
- * the row: still `owed`, still visible, with the detail behind it. An owner
- * reads it as a code in shop words (`erasureFailureOf`,
- * src/lib/money/payments/erasure-failure.ts), never as Stripe's own string.
- */
+/** Every failure path leaves the same shape: still `owed`, with a code the owner reads in shop words. */
 async function recordFailedAttempt(
   db: DbExecutor,
   obligation: ProcessorErasureObligation,
@@ -271,13 +185,7 @@ async function recordFailedAttempt(
   return { status: "failed", error };
 }
 
-/**
- * Attempt every obligation a just-committed erasure raised. Failures are
- * swallowed by design — the local erasure has already happened and is not
- * reversible, so the only thing a throw here could accomplish is to make a
- * completed erasure look like it failed. The count of what is still owed is the
- * honest signal, and it is what the caller returns.
- */
+/** Failures are swallowed: the local erasure is done, and a throw would only make it look failed. */
 export async function attemptProcessorErasures(
   db: DbExecutor,
   obligations: ProcessorErasureObligation[],
@@ -291,17 +199,12 @@ export async function attemptProcessorErasures(
       if (outcome.status === "discharged") discharged += 1;
       else stillOwed += 1;
     } catch (error) {
-      // The provider seam already turns a network failure into a `failed`
-      // result, so reaching here means something further out broke — the
-      // bookkeeping UPDATE, say. The row is still `owed` in that case, which is
-      // the safe direction, and one obligation's problem must not stop the
-      // others from being attempted.
+      // The row stays `owed`, and one obligation's problem must not stop the others.
       stillOwed += 1;
       log("anonymize.processor_erasure_attempt_threw", "error", {
         shopId: obligation.shopId,
         obligationId: obligation.id,
-        // The class, never the message: a thrown text can carry a request
-        // fragment or an address.
+        // The class, never the message.
         errorCode: error instanceof Error ? error.name : "unknown_error",
       });
     }
@@ -311,15 +214,9 @@ export async function attemptProcessorErasures(
 
 export type RetryProcessorErasureResult =
   | { ok: true; outcome: AttemptProcessorErasureOutcome }
-  /** No owed obligation with this id at this shop — wrong shop, or already discharged. */
   | { ok: false; reason: "not_found" };
 
-/**
- * The owner-visible "Retry" for one obligation, scoped to the shop. Mirrors
- * `retryMediaDeletion` (src/db/platform/media-deletions.ts): re-read the row *under the
- * shop scope* before doing anything with it, so an id from another tenant
- * resolves to nothing rather than to a delete on somebody else's account.
- */
+/** Re-read under the shop scope, as `retryMediaDeletion`, so another tenant's id resolves to nothing. */
 export async function retryProcessorErasure(
   db: AppDb,
   shopId: string,
@@ -341,20 +238,9 @@ export async function retryProcessorErasure(
 }
 
 /**
- * Bounded cross-shop retry for the nightly tick, mirroring
- * `retryPendingMediaDeletions`: a transient Stripe outage must not require an
- * owner to notice the reports panel and click Retry by hand. Only
- * `stripe_customer` rows under the attempt cap are eligible — neither snapshot
- * kind has an API to retry, and a row past the cap is a standing human problem
- * rather than a nightly Stripe call.
- *
- * **The cap is in the query, not in the caller.** A capped row stays `owed`
- * forever by design and keeps its original `created_at`, so it sits at the head
- * of this oldest-first, cross-shop scan permanently. Filtering after a `LIMIT`
- * meant that once ~`limit` capped rows existed *anywhere on the platform*, the
- * scan fetched the same dead rows every night, discarded them all, and returned
- * `attempted: 0` — every other shop's genuinely transient failure silently
- * stopped being retried, and the log read exactly like "nothing due".
+ * Bounded cross-shop retry for the nightly tick, `stripe_customer` rows under the cap only. The cap is in
+ * the query, not after the `LIMIT`: capped rows keep their `created_at` and would fill every oldest-first
+ * page, silently stopping every other shop's retries.
  */
 export async function retryPendingProcessorErasures(
   db: AppDb,
@@ -391,17 +277,9 @@ export type DischargeProcessorErasureResult =
   | { ok: false; reason: "not_found" };
 
 /**
- * Mark one obligation done on a human's word. This is the *only* way a
- * `stripe_invoice_snapshot` or `stripe_checkout_session_snapshot` row ever
- * closes — nothing automated can reach the name/email a finalized invoice or a
- * Checkout Session copied, so an owner attests they filed Stripe's
- * data-deletion request. It also stays available for a
- * `stripe_customer` row whose delete cannot be made to work (an account that no
- * longer exists, say) and which the owner has resolved by other means.
- *
- * `status` and `dischargedAt` move together (the table's check constraint
- * enforces it), and the `status = 'owed'` predicate makes a double-submit a
- * no-op rather than a rewritten attestation.
+ * Mark one obligation done on a human's word: the only way a snapshot row closes (the owner filed Stripe's
+ * data-deletion request), and available for a customer delete that cannot work. `status = 'owed'` makes a
+ * double-submit a no-op.
  */
 export async function dischargeProcessorErasure(
   db: AppDb,

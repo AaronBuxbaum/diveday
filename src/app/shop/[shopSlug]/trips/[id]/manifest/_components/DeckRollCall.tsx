@@ -107,9 +107,8 @@ export function DeckRollCall({
             ),
           })
         : undefined,
-      // Only recorded evidence says missing or conflicting. A cancelled
-      // departure nobody counted on takes no writes: its people are not
-      // counted, never missing.
+      // Only recorded evidence says missing or conflicting. A cancelled departure nobody counted on
+      // takes no writes: its people are not counted, never missing.
       record:
         missing || conflict ? (
           <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
@@ -224,8 +223,7 @@ export function DeckRollCall({
   });
   const people = [...guestPeople, ...crewPeople];
   const totalPeople = physicalPeople(divers, crew);
-  // Every role still needs its own evidence. A missing/conflicting role keeps
-  // that physical person unresolved even when their other role is aboard.
+  // Every role still needs its own evidence.
   const outstandingPeople = physicalPeople(
     divers.filter((_diver, index) => guestPeople[index].outstanding),
     crew.filter((_member, index) => crewPeople[index].outstanding),

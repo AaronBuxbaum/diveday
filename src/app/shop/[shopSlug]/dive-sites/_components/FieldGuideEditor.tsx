@@ -9,13 +9,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
-/**
- * One catalog species as the picker needs it, already in the reader's language.
- *
- * Resolved on the server by `marineLifeCatalogEntries` — a Client Component
- * cannot reach a translator, and these are the same words the briefing will
- * render, which is the point of showing them here at all.
- */
+/** One catalog species as the picker needs it, already in the reader's language. */
 export type FieldGuideCatalogEntry = {
   slug: string;
   name: string;
@@ -35,12 +29,7 @@ export type FieldGuideEditorCopy = {
   requestSpecies: string;
   requestSent: string;
   remove: string;
-  /**
-   * These three carry a literal `{name}` for the row they sit on. Templates
-   * rather than functions because a Server Component may not hand a function to
-   * a Client one — Next refuses the whole render. One token substituted below;
-   * the sentences themselves still come from the bundle.
-   */
+  /** These three carry a literal `{name}` for the row they sit on. */
   removeAriaLabel: string;
   moveUp: string;
   moveUpAriaLabel: string;
@@ -88,9 +77,8 @@ export function FieldGuideEditor({
   const [sending, startSending] = useTransition();
   const listId = useId();
   const full = chosen.length >= MAX_SITE_CREATURES;
-  // Memoized on the catalog rather than rebuilt per render: this component
-  // re-renders on every keystroke in the search box, and the catalog is 93
-  // entries that never change during a session.
+  // Memoized on the catalog rather than rebuilt per render: this component re-renders on every
+  // keystroke in the search box, and the catalog is 93 entries that never change during a session.
   const bySlug = useMemo(() => new Map(catalog.map((entry) => [entry.slug, entry])), [catalog]);
 
   const move = (index: number, delta: number) =>
@@ -103,15 +91,7 @@ export function FieldGuideEditor({
       return next;
     });
 
-  /**
-   * Add whatever is in the box, by common name or by Latin binomial.
-   *
-   * Anything the catalog does not carry is refused and said so, where it used
-   * to become a blank card the staffer filled in by hand. That escape hatch is
-   * gone with the text fields: a species DiveDay has no words for is a species
-   * DiveDay cannot render in two languages, and half a translated guide reads
-   * worse than one species fewer.
-   */
+  /** Add whatever is in the box, by common name or by Latin binomial. */
   function addFromQuery() {
     const typed = query.trim();
     if (!typed || full) return;
@@ -135,15 +115,8 @@ export function FieldGuideEditor({
     // "Field guide" section, which carries the name and the sentence under it
     // (ADR 20260827-the-shops-shelves, the long-form editor pattern).
     <div>
-      {/* The record the form posts. Always present, even when empty: clearing
-          the last species has to be savable too. */}
       <input type="hidden" name="creatures" value={JSON.stringify(chosen)} />
 
-      {/* One `md` row: the box and Add. The box's type is 16px, and Add was
-          `sm`, a 14px word beside it at the same height (`dive-site-edit`), so Add takes `md` and the box stands at md's 48px.
-          The caption is `Field`'s own label, above the box: a hand-built
-          label wrapping caption and box stood in the row as one tall block
-          of text beside Add. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <Field label={copy.searchLabel} className="flex-1 sm:min-w-56">
           <input
@@ -215,9 +188,8 @@ export function FieldGuideEditor({
       {full ? <p className="mt-2 text-sm text-muted">{copy.full}</p> : null}
 
       {chosen.length === 0 ? (
-        // Nested inside the editor's own box, so no icon — the shared dashed
-        // panel is what makes "nothing picked yet" read the same here as it
-        // does on a page-level list.
+        // Nested inside the editor's own box, so no icon — the shared dashed panel is what makes
+        // "nothing picked yet" read the same here as it does on a page-level list.
         <EmptyState title={copy.empty} icon={false} className="mt-4" />
       ) : (
         <ul className="mt-4 space-y-3">
@@ -225,9 +197,8 @@ export function FieldGuideEditor({
             const entry = bySlug.get(slug);
             if (!entry) return null;
             return (
-              // The species is the card's title — its photo, kind and name — and
-              // Remove sits at the head as on every repeating item; the sentence
-              // and the Up/Down pair are the body.
+              // The species is the card's title — its photo, kind and name — and Remove sits at the
+              // head as on every repeating item; the sentence and the Up/Down pair are the body.
               <RepeatingItemCard
                 as="li"
                 key={slug}

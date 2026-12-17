@@ -1,13 +1,8 @@
 /**
- * Where this device keeps its sealed copies of departures and the key that
- * opens them (ADR 20260804-ios-native-shell). The manifest store
- * (`src/features/boarding/offline/`) owns the format, the encryption and
- * every rule about what a copy may hold; an adapter only keeps bytes and
- * answers the few compare-and-write steps that must be atomic. IndexedDB is
- * the web adapter. The key stays page-side, a non-extractable CryptoKey in
- * IndexedDB, on every adapter: a native adapter keeps only sealed records and
- * small values in the app's own files and takes the key from IndexedDB, so no
- * native code ever holds key bytes. Every adapter passes `contract.test.ts`.
+ * Where this device keeps its sealed copies and the key (ADR 20260804-ios-native-shell). The store owns
+ * format, encryption and rules; an adapter keeps bytes and the atomic compare-and-write steps. The key is
+ * always a non-extractable CryptoKey in IndexedDB, so no native code holds key bytes. Every adapter passes
+ * `contract.test.ts`.
  */
 
 /** One sealed departure. The plaintext fields are non-name metadata the store rechecks without decrypting. */

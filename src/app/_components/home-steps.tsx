@@ -21,23 +21,7 @@ import type { FeaturePageSlug } from "@/lib/public-site/feature-pages";
 /**
  * **Priya's booking, one slide at a time, from the shop's website to the boat and home again.**
  * Every slide is its own step: its own heading and notes about the one screen beside it, and (where
- * a feature page tells the rest) a link to that page. The slide's drawing is a pair of the same
- * screen, `before` a tap and `screen` after it (the tapped control marked `data-tap-target`), and the
- * walk (`HomeWalkthrough`) shows the first, lands a fingertip on the control, and swaps to the
- * second. Every tap is Priya's or the crew's on her row, never another diver's.
- *
- * A reader without the player sees the `listed` slides only, one drawing each, in the order a diver
- * meets the shop and the order an owner's doubts arrive in: will they book, does the paperwork come
- * back, who catches the diver who isn't cleared, does the roll call on the boat hold, and what does
- * the diver take home. The rest are the walk's: they are in the page, hidden until it runs
- * (`WALK_CLASSES`), so the server HTML stays the one place the story is written.
- *
- * Every slide carries its own words under `marketing.home.steps.<id>`: what is going on and why it is
- * good for the shop, in a sentence or two, never a list of what the screen holds.
- *
- * `id` is the bundle namespace under `marketing.home.steps` and the caption's under
- * `marketing.home.walk.captions`, never a rendered string. The order of this list is the order of the
- * story: Priya's day is a slide per entry, about ten seconds each.
+ * a feature page tells the rest) a link to that page.
  */
 export type StepId =
   | "browse"
@@ -176,8 +160,7 @@ export const STEPS: readonly {
     screen: (locale) => <CaptainRollCallFallback locale={locale} state="afterDive" />,
   },
   {
-    // The report goes out by itself a few hours after the boat is due back. She scrolls it for the whole slide (`lead`), so the page
-    // reaches its end as the slide does. Its drawing carries the label `RecapPageFallback` names.
+    // The report goes out by itself a few hours after the boat is due back.
     id: "recap",
     lead: 9000,
     tapMs: 0,
@@ -200,15 +183,6 @@ export const STEPS: readonly {
   },
 ];
 
-/**
- * What the list does once the player has marked it (`data-walk`): one slide at a time. Without the
- * mark (no script, or before it runs) the `listed` slides show and the rest are hidden, which is the
- * list this page always was.
- *
- * A slide draws both screens in one grid cell (so it never changes height) and the player's
- * `data-walk-phase` says which shows: `before`, then `tap` (the same screen, a finger landing on its
- * `data-tap-target`), then `after` (its `data-walk-pop` marks settle in). With no phase (no script,
- * reduced motion, a paused walk) the finished screen shows.
- */
+/** What the list does once the player has marked it (`data-walk`): one slide at a time. */
 export const WALK_CLASSES =
   "[&:not([data-walk])>li:not([data-walk-listed])]:hidden [&[data-walk]>li:not([data-walk-current])]:hidden [&:not([data-walk-phase=before]):not([data-walk-phase=tap])_[data-walk-before]]:invisible [&[data-walk-phase=before]_[data-walk-after]]:invisible [&[data-walk-phase=tap]_[data-walk-after]]:invisible";

@@ -5,10 +5,7 @@ import { parseAnswersForm } from "@/features/groups/group-forms";
 import { recordDiverAnswers } from "@/features/groups/group-list";
 import { defineTokenAction, go, linkDoor } from "@/features/platform/token-action";
 
-/**
- * A diver saves their answers. Any of them may be blank, so a half-filled
- * form saves too and the diver comes back to it by the same link.
- */
+/** A diver saves their answers. */
 export const saveAnswersAction = defineTokenAction({
   door: linkDoor,
   run: async (token, _input, { form: formData }) => {

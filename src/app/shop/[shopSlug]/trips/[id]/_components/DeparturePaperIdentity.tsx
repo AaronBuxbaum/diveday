@@ -61,10 +61,8 @@ export function departurePaperRule(
 ): string {
   pageName = pageName.toLowerCase();
   if (!/^departure-[a-z0-9-]+$/.test(pageName)) throw new Error("Invalid departure page name");
-  // `display: block` on paper: a named page applies to a box, and on screen
-  // the wrapper is `contents`.
-  // Reserve space for wrapping rather than painting a fixed overlay over roster rows.
-  // At 8pt a conservative 60 characters fit in the printable width of A4/Letter.
+  // `display: block` on paper: a named page applies to a box, and on screen the wrapper is
+  // `contents`. At 8pt a conservative 60 characters fit in the printable width of A4/Letter.
   const facts = identity.flatMap((fact) => paperFactLines(fact));
   const lines = facts.length;
   const margin = 12 + lines * 4;

@@ -11,10 +11,9 @@ import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { emailFreshWaiverLinkAction } from "./actions";
 
 /**
- * What the rescue send actually did, as one-word codes on the URL — the
- * action never puts a sentence (or an address, or a token) in the query
- * string, so this page picks the words in the reader's own language, the same
- * pattern `/ready`'s notices use.
+ * What the rescue send actually did, as one-word codes on the URL — the action never puts a
+ * sentence (or an address, or a token) in the query string, so this page picks the words in the
+ * reader's own language, the same pattern `/ready`'s notices use.
  */
 const RESCUE_NOTICES: Record<
   string,
@@ -22,10 +21,8 @@ const RESCUE_NOTICES: Record<
 > = {
   ok: { tone: "success", key: "waiver.freshLinkSent" },
   signed: { tone: "success", key: "waiver.freshLinkAlreadySigned" },
-  // A newer link for this booking is still signable, so nothing was reissued —
-  // reissuing would have killed it and taken the diver's saved answers with it.
-  // Point them at their inbox without naming the address, same as every other
-  // notice on this card.
+  // A newer link for this booking is still signable, so nothing was reissued — reissuing would have
+  // killed it and taken the diver's saved answers with it.
   live: { tone: "success", key: "waiver.freshLinkCurrentLive" },
   none: { tone: "neutral", key: "waiver.freshLinkNoEmail" },
   unavailable: { tone: "danger", key: "waiver.freshLinkUnavailable" },
@@ -94,8 +91,7 @@ export function UnavailableWaiverLink({ t }: { t: DiverTranslator }) {
 
 /**
  * A Sign through a link whose release another door signed first: what was entered was not saved. It
- * names the shop to tell, and
- * nothing of the signed release.
+ * names the shop to tell, and nothing of the signed release.
  */
 export function SignedElsewhereCard({
   shop,

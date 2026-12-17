@@ -5,10 +5,9 @@ import { toRentableKinds } from "@/lib/gear/rentals";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * **The crew's standing word on one seat**: the result at the `departure`
- * checkpoint, and the strongest one standing at any after-dive checkpoint
- * (`boarded` outranks `missing_after_dive`, as `listAfterDiveRollCallByTrip`
- * reads it). Null where the crew said nothing.
+ * **The crew's standing word on one seat**: the result at the `departure` checkpoint, and the
+ * strongest one standing at any after-dive checkpoint (`boarded` outranks `missing_after_dive`, as
+ * `listAfterDiveRollCallByTrip` reads it).
  */
 type StorySeatRollCall = {
   dock: "boarded" | "not_boarded" | null;
@@ -21,12 +20,7 @@ export type StoryNoteBooking = {
     id: string;
     status: string;
     paidRentalKinds?: readonly string[] | null;
-    /**
-     * Set when the desk turned this diver away (H-20261015-who-may-turn-someone). Required, so the story
-     * can never say "no-show" over somebody the desk saw and refused. The
-     * category may be null on a turned-away seat (erasure clears it and keeps
-     * `turnedAwayAt`).
-     */
+    /** Set when the desk turned this diver away (H-20261015-who-may-turn-someone). */
     turnedAwayReason: string | null;
     turnedAwayAt: Date | null;
     /** A held seat (H-20260724-one-person-per-email) sits on this story on a guess. */
@@ -41,12 +35,7 @@ export type StoryNoteBooking = {
   rollCall: StorySeatRollCall;
 };
 
-/**
- * What became of one seat behind the diver, strongest statement first. The
- * sailed-or-not half is `seatSailed` (src/features/bookings/seat-sailed.ts), the one rule every
- * count of who the boat carried reads, so the story and the evening's souls on
- * board can never disagree about a seat.
- */
+/** What became of one seat behind the diver, strongest statement first. */
 type SeatOutcome =
   | "cancelled"
   | "tripCalledOff"
@@ -66,28 +55,15 @@ function seatOutcome(entry: StoryNoteBooking): SeatOutcome {
     afterDiveResultStands: afterDive !== null,
   });
   // The crew's last word is that this diver was not back aboard after a dive.
-  // The seat still counts as sailed (the boat carried them out), but the story
-  // never says the ordinary "sailed" over it, nor credits gear, stars or a
-  // first dive to it.
   if (sailed) return afterDive === "missing_after_dive" ? "notCountedBack" : "sailed";
   // Ashore at the dock is the crew's own statement, and it outranks the desk.
-  // A later checkpoint that counted them aboard means they were picked up
-  // after the boat left: not "sailed" (the vessel did not leave with them),
-  // and not "stayed ashore" either.
   if (dock === "not_boarded") return afterDive === "boarded" ? "joinedLater" : "stayedAshore";
   return "noShow";
 }
 
 const isBoat = (entry: StoryNoteBooking) => (entry.trip.diveMode ?? "boat") === "boat";
 
-/**
- * Notes describe only the notable history behind a seat. Crew dock and
- * after-dive roll call outrank booking status through `seatSailed`; turn-away
- * remains distinct from no-show and removal. A turn-away story is suppressed
- * when its held seat's identity is unconfirmed. A seat joined after departure
- * keeps rental and rating notes, never first-dive credit. The caller selects
- * `firstSailed` only when imported history cannot predate the known bookings.
- */
+/** Notes describe only the notable history behind a seat. */
 export function storyNotes(
   entry: StoryNoteBooking,
   { ahead, firstSailed }: { ahead: boolean; firstSailed: boolean },
@@ -97,8 +73,7 @@ export function storyNotes(
   // A turn-away is distinct from a later no-show or removal; crew roll call
   // overrides it when the diver was counted aboard.
   if (entry.booking.turnedAwayAt) {
-    // Suppress this turn-away story when the held seat's identity is
-    // unconfirmed.
+    // Suppress this turn-away story when the held seat's identity is unconfirmed.
     if (entry.booking.identityUnconfirmedAt) return [];
     const reason = entry.booking.turnedAwayReason ?? "unstated";
     if (entry.booking.status === "no_show") return [t("divers.story.turnedAway", { reason })];
@@ -154,10 +129,8 @@ export function seatWentToSea(entry: StoryNoteBooking): boolean {
 }
 
 /**
- * Whether a seat may be the one `firstSailed` is chosen from: it sailed, and
- * no `not_boarded` stands anywhere on it. A seat the crew spoke against at any
- * checkpoint is never the diver's "first dive with us", even where the crew's
- * silence elsewhere still counts it as sailed.
+ * Whether a seat may be the one `firstSailed` is chosen from: it sailed, and no `not_boarded`
+ * stands anywhere on it.
  */
 export function seatMayBeFirstDive(entry: StoryNoteBooking): boolean {
   if (seatOutcome(entry) !== "sailed") return false;

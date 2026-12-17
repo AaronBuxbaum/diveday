@@ -94,9 +94,8 @@ async function renderRota(week = "2026-10-26", person?: string) {
 }
 
 /**
- * **The crew rota is a sheet** (layer 2): the Crew screen's Print
- * door lands here, and what comes out of the printer is this page's one
- * `PaperSheet`, with no control on it.
+ * **The crew rota is a sheet** (layer 2): the Crew screen's Print door lands here, and what comes
+ * out of the printer is this page's one `PaperSheet`, with no control on it.
  */
 describe("the crew rota page", () => {
   it("renders the week as one sheet of the shop's paper with no control inside", async () => {

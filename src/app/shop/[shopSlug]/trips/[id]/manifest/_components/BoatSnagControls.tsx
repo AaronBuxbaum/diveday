@@ -87,12 +87,9 @@ export function SnagAnswer({
 }
 
 /**
- * **Note a problem**, once for the whole list:
- * a fold with an item picker ("Which item?"), one box ("What's wrong?") and a
- * save. One action at the foot rather than one under every line, so the list
- * reads as a list. Closed at rest; a saved note appears under the line it
- * names, and the box empties for the next one. A note informs the next crew
- * and holds nothing (H-20261025-shop-authored-pre-departure).
+ * **Note a problem**, once for the whole list: a fold with an item picker ("Which item?"), one box
+ * ("What's wrong?") and a save. A note informs the next crew and holds nothing
+ * (H-20261025-shop-authored-pre-departure).
  */
 export function SnagNoteForm({
   items,
@@ -115,7 +112,6 @@ export function SnagNoteForm({
         <SummaryCaret className="group-open/snag:rotate-90" />
         {copy.noteProblem}
       </summary>
-      {/* `key` empties the box once a note is saved: the form remounts. */}
       <form
         key={result?.ok ? "saved" : "draft"}
         action={formAction}

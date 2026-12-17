@@ -23,13 +23,7 @@ import { nowMs } from "@/lib/time/clock";
 import { recordPaymentNotice } from "./order-detail-keys";
 import { postedCollection, postedOrderId, postedRoom } from "./order-form";
 
-/**
- * Void an order paid at the counter, to correct a mistake (ADR
- * 20261009-counter-payments). Local only: nothing reached Stripe, so there is
- * no demo guard. `voidCounterOrder` re-checks owner/manager against live roles
- * and refuses anything but a paid counter order; the page hides the control
- * from everyone else.
- */
+/** Void an order paid at the counter, to correct a mistake (ADR 20261009-counter-payments). */
 export const voidCounterAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
@@ -60,14 +54,7 @@ export const voidCounterAction = defineAction({
 
 /**
  * **Record payment: cash / card machine**: one tap with an eight-second Undo hold
- * (H-20260906-diveday-fill-already-knows). The tap holds the payment; nothing is recorded until
- * the hold runs out (`releaseHeldSendAction`, or the hourly sweep for a screen that went
- * elsewhere), and Undo leaves the order as it was. Any active staff member, as any counter money
- * is, with no step-up: money coming in is not money going out. A second tap on the same order
- * inside the hold is the same hold (`holdCounterPayment`).
- *
- * On a demo shop the release records locally; on a real shop it tells Stripe so the diver is
- * not asked again. Which path runs is the shop row's call at record time, never the form's.
+ * (H-20260906-diveday-fill-already-knows).
  */
 export type HoldCounterPaymentResult =
   | { ok: true; ticket: HeldTicket; collection: "cash" | "card_machine" }
@@ -90,8 +77,7 @@ export const holdCounterPaymentAction = defineAnswer({
     });
     if (!held) return failed;
     const pending = await pendingCounterPayment(db, session.user.shopId, orderId);
-    // `holdMs` on the server's clock; the screen counts it down on its own
-    // (see `HeldTicket`). A second tap gets what is left of the first hold.
+    // `holdMs` on the server's clock; the screen counts it down on its own (see `HeldTicket`).
     return {
       ok: true,
       ticket: {
@@ -105,8 +91,7 @@ export const holdCounterPaymentAction = defineAnswer({
   },
 });
 
-/** A countdown can find its hold consumed by this page's leave request or another screen.
- * Read the actual payment; a missing hold alone proves neither payment nor Undo. */
+/** A countdown can find its hold consumed by this page's leave request or another screen. */
 export const settledCounterPaymentHrefAction = defineAnswer({
   gate: "staff",
   takes: "args",
@@ -129,10 +114,8 @@ export const settledCounterPaymentHrefAction = defineAnswer({
 });
 
 /**
- * **Charge to room**: asks which room, so it is a
- * form with a confirm rather than a tap, and records at once. A demo shop has
- * no rooms to charge (its invoices are made up), so it is refused there, as
- * Refresh and Void are (`actions.ts`).
+ * **Charge to room**: asks which room, so it is a form with a confirm rather than a tap, and
+ * records at once.
  */
 export const recordRoomChargeAction = defineAction({
   gate: "staff",

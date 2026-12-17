@@ -17,11 +17,10 @@ import { ExpiredLink, UnavailableReadyLink } from "./ExpiredLink";
 import { TripCancelledCard } from "./TripCancelledCard";
 
 /**
- * **What a readiness link that no longer verifies says.** The page calls this
- * from inside its `!capability` block and nowhere else: every branch here
- * starts from a token `verifyBookingCapability` refused, so each one resolves
- * the token a relaxed way, for one honest terminal card, and authorizes
- * nothing.
+ * **What a readiness link that no longer verifies says.** The page calls this from inside its
+ * `!capability` block and nowhere else: every branch here starts from a token
+ * `verifyBookingCapability` refused, so each one resolves the token a relaxed way, for one honest
+ * terminal card, and authorizes nothing.
  */
 export async function readyDeadLink({
   db,
@@ -90,15 +89,13 @@ export async function readyDeadLink({
   const stranded = await resolveRevokedBookingCapability(db, { token, purpose: "readiness" });
   if (stranded) {
     const data = await getReadyPageData(db, stranded.bookingId);
-    // A cancelled *booking* keeps its own path above; this is the diver whose
-    // seat is still live under a departure that is not (`callTripBlowout`
-    // cancels the trip and leaves every booking active, because whether each
-    // seat is refunded stays a per-booking staff decision).
+    // A cancelled *booking* keeps its own path above; this is the diver whose seat is still live
+    // under a departure that is not (`callTripBlowout` cancels the trip and leaves every booking
+    // active, because whether each seat is refunded stays a per-booking staff decision).
     if (data?.departureCancelled && !data.detail.cancelled) {
       const locale = await requestLocale(data.shop.defaultLocale);
-      // The move offer only on a link the strict
-      // stranded check accepts, the one the action itself opens with: a
-      // revoked link still reads the card, and is offered nothing on it.
+      // The move offer only on a link the strict stranded check accepts, the one the action itself
+      // opens with: a revoked link still reads the card, and is offered nothing on it.
       const live = await verifyStrandedBookingCapability(db, { token });
       const moveAsk =
         live?.bookingId === stranded.bookingId

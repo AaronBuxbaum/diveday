@@ -110,11 +110,9 @@ function CardRow({
       state={state}
       imported={imported}
       actions={actions}
-      // The anchor is an attribute on the row's own action group, never a
-      // wrapper around it: a wrapper that appears and disappears as the anchor
-      // moves changes the subtree's element type, and React unmounts the
-      // controls under it. Marking a card verified is what moves the anchor, so
-      // that took the success toast and its Undo down with it.
+      // The anchor is an attribute on the row's own action group, never a wrapper around it: a
+      // wrapper that appears and disappears as the anchor moves changes the subtree's element type,
+      // and React unmounts the controls under it.
       actionsId={anchor ? AWAITING_ANCHOR : undefined}
       rowId={rowAnchor}
     />
@@ -151,9 +149,8 @@ function PendingCardFoot({
   };
   awaiting: boolean;
   /**
-   * The agency check, for a card the extension may check: the
-   * link becomes a button when the extension is here. Rendered for a settled
-   * card too, so a check that just certified it keeps its Undo toast.
+   * The agency check, for a card the extension may check: the link becomes a button when the
+   * extension is here.
    */
   check?: ComponentProps<typeof AgencyCheckLink>["check"];
 }) {
@@ -175,9 +172,8 @@ function PendingCardFoot({
 }
 
 /**
- * A card an agency check listed with no number of its own (an agency that
- * numbers each card, its page showing none): confirmed through the sighting,
- * as an unsighted self-declaration is.
+ * A card an agency check listed with no number of its own (an agency that numbers each card, its
+ * page showing none): confirmed through the sighting, as an unsighted self-declaration is.
  */
 function listedWithoutANumber(card: {
   status: "pending" | "verified";
@@ -283,9 +279,8 @@ function cardsOnFile(
       tone: unchecked ? "warning" : "muted",
     };
   }
-  // "Not certified yet" is unverified too, and it is the row a staffer most
-  // needs to catch before a two-tank charter goes out to it — the same reading
-  // `certificationSummaryUnchecked` gives it.
+  // "Not certified yet" is unverified too, and it is the row a staffer most needs to catch before a
+  // two-tank charter goes out to it — the same reading `certificationSummaryUnchecked` gives it.
   if (noCertificationDeclared) {
     return { text: t("shared.certificationSummary.notCertified"), tone: "warning" };
   }
@@ -462,18 +457,12 @@ export function CertificationsGroup({
         imported={isImportedCard(card) ? { source: card.importedFromLabel } : undefined}
         title={
           <>
-            {/* `other` is the enum's "unstated", and naming it beside a level
-                would read as an agency somebody gave. */}
             {card.agency === "other" ? null : <>{t(AGENCY_KEYS[card.agency])} · </>}
             {t(CERTIFICATION_LEVEL_KEYS[card.level])}
           </>
         }
         detail={
           <>
-            {/* Three states, exclusive on purpose. A number the diver typed
-                says "diver says <number>" — the provenance and the evidence in
-                one phrase. A claim with nothing at all still says so. Anything
-                else is a number the shop holds. */}
             {declaredNumber
               ? t("divers.certifications.declaredNumber", { number: declaredNumber })
               : claimWithoutANumber
@@ -482,8 +471,6 @@ export function CertificationsGroup({
                   ? t("divers.certifications.shopIssuedNoNumberLabel")
                   : card.identifier}
             {isShopIssuedCard(card) ? <> · {t("divers.certifications.shopIssuedLabel")}</> : null}
-            {/* Rendered for a settled card too: a check that just certified
-                it keeps its Undo toast through the re-render (`AgencyCheck`). */}
             <AgencyCheckLink
               agency={card.agency}
               t={t}
@@ -615,10 +602,6 @@ export function CertificationsGroup({
         detail={
           <>
             {selfDeclared ? null : card.identifier}
-            {/* A self-declared nitrox card is the diver's word with no card
-                sighted: its agency is often the "other" placeholder and its
-                title drops the agency, so a lookup link would send the staffer
-                to an agency nobody named. The sighted claim gets one. */}
             <PendingCardFoot
               t={t}
               card={card}
@@ -673,10 +656,9 @@ export function CertificationsGroup({
       stacked
     >
       <InsetGroup
-        // A list of cards is a list: each row is one record a staffer can act
-        // on, so the shell is a `<ul>` and every row a real `<li>`. A screen
-        // reader gets the count before it starts reading, which a run of
-        // `<div>`s cannot give it.
+        // A list of cards is a list: each row is one record a staffer can act on, so the shell is a
+        // `<ul>` and every row a real `<li>`. A screen reader gets the count before it starts
+        // reading, which a run of `<div>`s cannot give it.
         bodyAs="ul"
       >
         {notCertified ? <TripNeedsRow t={t} lines={tripNeedsLines(t, gap)} /> : null}

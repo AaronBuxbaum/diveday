@@ -21,10 +21,7 @@ const ORDER: Omit<OrderExportLine, "line"> = {
   tripStartsAt: new Date("2026-10-15T12:30:00Z"),
 };
 
-/**
- * One row per order line, the money as numbers, and each order's own figures
- * counted once.
- */
+/** One row per order line, the money as numbers, and each order's own figures counted once. */
 describe("ordersCsv", () => {
   it("writes a line per row and the order's figures on its first line only", () => {
     const csv = ordersCsv(

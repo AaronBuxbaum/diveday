@@ -49,11 +49,9 @@ const contactSchema = z.object({
 });
 
 const addressSchema = z.object({
-  // Every text field is required in the form but may be empty: a geocoded
-  // place may carry no postcode, and an all-empty submission is the card's
-  // Remove control walking the whole address back to nothing. The write is a
-  // whole-address replacement (setShopAddress), so the parsed fields are the
-  // complete address.
+  // Every text field is required in the form but may be empty: a geocoded place may carry no
+  // postcode, and an all-empty submission is the card's Remove control walking the whole address
+  // back to nothing.
   addressStreet: z.string().trim().max(200),
   addressLocality: z.string().trim().max(120),
   addressRegion: z.string().trim().max(120),
@@ -92,28 +90,9 @@ export const saveJuniorBuddyPolicyAction = defineAction({
 });
 const seasonStartForm = z.object({ seasonStartMonth: formValue(), seasonStartDay: formValue() });
 /**
- * The three units a shop reads its own numbers in — depth, water temperature,
- * and money — saved together from one card.
- *
- * The first two are display and entry only: every stored depth stays metres and
- * every stored reading stays Celsius (`trips.water_temperature_c`), so
- * switching back and forth is lossless and no recorded site depth moves. They
- * are also independent of each other, which is why the shop picks both — a
- * Caribbean operator serving American divers publishes feet and Celsius.
- *
- * Currency is the odd one out on both counts, and the card's own copy says so.
- * It is not lossless: stored amounts are integer minor units and nothing is
- * converted, so `setShopCurrency` refuses a switch once the shop holds money,
- * and the whole submission lands as "units-currency-fixed". And it is owner/manager work
- * (H-20260724-staff-role-reach) rather than anything a divemaster may do, because it decides what a
- * diver's card is charged in.
- *
- * That gate is enforced twice. The page renders the currency `<select>` only
- * for an actor who passes it, and a submission that carries a `currency` field
- * anyway is re-checked here against live roles. A refusal drops the *whole*
- * submission rather than quietly saving the depth and temperature halves: a
- * staffer who posted three values and got back "not authorized" should not have
- * to guess which two landed.
+ * The three units a shop reads its own numbers in — depth, water temperature, and money — saved
+ * together from one card. It is owner/manager work (H-20260724-staff-role-reach) rather than
+ * anything a divemaster may do, because it decides what a diver's card is charged in.
  */
 export const saveUnitsAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -133,9 +112,8 @@ export const saveUnitsAction = defineAction({
     let currency: ShopCurrency | null = null;
     if (submittedCurrency !== null) {
       if (!(await allowed())) refuse();
-      // Not `toShopCurrency`: that coerces anything unknown to usd, which would
-      // silently save dollars for a shop that submitted a typo. An unrecognized
-      // value is a refusal.
+      // Not `toShopCurrency`: that coerces anything unknown to usd, which would silently save
+      // dollars for a shop that submitted a typo.
       if (!isShopCurrency(submittedCurrency)) {
         return land(settings, "units-invalid", { extra: { saved: "units" } });
       }
@@ -145,9 +123,8 @@ export const saveUnitsAction = defineAction({
       return land(settings, "units-currency-fixed", { extra: { saved: "units" } });
     }
 
-    // One transaction: the unit and the prose it carries land together or not
-    // at all, so a failed conversion leaves the shop on its old unit and a retry
-    // still has a switch to make.
+    // One transaction: the unit and the prose it carries land together or not at all, so a failed
+    // conversion leaves the shop on its old unit and a retry still has a switch to make.
     const sites = await db.transaction(async (tx) => {
       const before = await lockShopDepthUnit(tx, shopId);
       await setShopDepthUnit(tx, shopId, depthUnit.data);
@@ -175,18 +152,7 @@ export const saveUnitsAction = defineAction({
   },
 });
 
-/**
- * The address a diver who is not booking yet writes to. Published, so an empty
- * box is a real answer — it takes the "Get in touch" composer off the shop's
- * course pages rather than publishing a blank contact.
- */
-/**
- * Sends the shop its confirmation link. A link already out keeps
- * working; the email goes to the front-desk address and nowhere else,
- * so opening it is the proof. Degrades like every send: with SES unconfigured
- * the notification resolves `not_configured` and the row simply stays
- * unconfirmed, which costs the shop nothing but Reply-To.
- */
+/** Sends the shop its confirmation link for the address a diver not yet booking writes to. */
 async function sendContactEmailConfirmation(shop: {
   id: string;
   name: string;
@@ -196,11 +162,8 @@ async function sendContactEmailConfirmation(shop: {
 }): Promise<boolean> {
   const origin = publicAppUrl();
   if (!origin) return false;
-  // Per shop and per recipient: the form
-  // takes any address and a demo owner login is one click away, so without
-  // these a resend loop is a branded-mail relay to a victim's inbox. A refused
-  // send leaves the address saved and unconfirmed; the resend control is
-  // still there once the bucket refills.
+  // Per shop and per recipient: the form takes any address and a demo owner login is one click
+  // away, so without these a resend loop is a branded-mail relay to a victim's inbox.
   const [byShop, byRecipient] = await Promise.all([
     checkRateLimit(
       rateLimitKey("contact-confirmation", "shop", shop.id),
@@ -241,11 +204,8 @@ export const saveContactAction = defineAction({
   async run({ db, shopId, path }, contact) {
     const before = await getShopById(db, shopId);
     const shop = await setShopContact(db, shopId, contact);
-    // Only an address that actually changed gets a link from a save: it is
-    // unconfirmed by construction (setShopContact cleared the proof), and the
-    // link is what confirms it. Saving an unchanged, still-unconfirmed address
-    // -- a phone edit, say -- sends nothing; the resend control is the one door
-    // for that, and it is rate-limited.
+    // Only an address that actually changed gets a link from a save: it is unconfirmed by
+    // construction (setShopContact cleared the proof), and the link is what confirms it.
     const changed =
       (shop?.contactEmail?.toLowerCase() ?? null) !== (before?.contactEmail?.toLowerCase() ?? null);
     const sent =
@@ -311,18 +271,7 @@ export const saveAddressAction = defineAnswer({
   },
 });
 
-/**
- * The zone this shop's whole schedule is read and written in.
- *
- * Sign-up asks for it once and nothing could change it afterwards, so a shop
- * that clicked past the picker — or moved — was stuck reading its own
- * departures in US Eastern with no way out but a support request. Not a
- * display preference like the two below: every wall-clock time a staff member
- * types is interpreted through this, so changing it re-reads existing
- * departures at their new local times rather than moving them. That is the
- * right answer for the case this exists for, and the description on the card
- * says so before anyone touches it.
- */
+/** The zone this shop's whole schedule is read and written in. */
 export const saveTimezoneAction = defineAction({
   gate: [SETTINGS_GATE],
   input: timezoneForm,
@@ -340,12 +289,8 @@ export const saveTimezoneAction = defineAction({
 });
 
 /**
- * The shop's season start — the denominator behind the home's one fact of
- * scale (ADR 20260904-reef-all-the-way-down, Budget rule 3).
- *
- * `parseSeasonStart` refuses exactly what the table's CHECK constraints
- * refuse, so a 31 chosen in April is a refusal on the form rather than a
- * clamped 30 the shop never asked for.
+ * The shop's season start — the denominator behind the home's one fact of scale (ADR
+ * 20260904-reef-all-the-way-down, Budget rule 3).
  */
 export const saveSeasonStartAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -360,9 +305,7 @@ export const saveSeasonStartAction = defineAction({
 });
 
 /**
- * When the shop is back on the water, for the public page's off-season line
- * (`shops.reopens_on`). Blank clears it; anything that is not a real calendar
- * date is refused on the form rather than stored.
+ * When the shop is back on the water, for the public page's off-season line (`shops.reopens_on`).
  */
 const reopensOnForm = z.object({ reopensOn: trimmedText() });
 
@@ -375,9 +318,8 @@ export const saveReopensOnAction = defineAction({
     if (submitted !== "" && !isValidCalendarDate(submitted)) {
       return land(settings, "reopens-invalid", { extra });
     }
-    // A typo ("2062") would reach the public schedule; a date more than eighteen
-    // months past the shop's today is refused with the same notice. A past date
-    // is stored as typed and cleared by the nightly roll.
+    // A typo ("2062") would reach the public schedule; a date more than eighteen months past the
+    // shop's today is refused with the same notice.
     if (submitted !== "") {
       const shop = await getShopById(db, shopId);
       if (shop && reopensOnTooFar(submitted, calendarDateInTimezone(nowDate(), shop.timezone))) {
@@ -437,10 +379,9 @@ export const suggestAddressAction = defineAnswer({
       rateLimitKey("address-lookup", session.user.personId),
       RATE_LIMITS.addressLookup,
     );
-    // Its own answer, not `failed`: the hour's billed-request budget being spent
-    // is a temporary, self-healing state, and reporting it as the same dead-end
-    // sentence a broken geocoder shows is what made a resting lookup read as one
-    // that simply does not work.
+    // Its own answer, not `failed`: the hour's billed-request budget being spent is a temporary,
+    // self-healing state, and reporting it as the same dead-end sentence a broken geocoder shows is
+    // what made a resting lookup read as one that simply does not work.
     if (!allowed.allowed) return { status: "rate_limited" };
 
     const config = addressLookupConfigFromEnvironment();
@@ -448,21 +389,7 @@ export const suggestAddressAction = defineAnswer({
     // in a sentence rather than offering a box that answers nothing.
     if (!config) return { status: "not_configured" };
 
-    // Where to look from. `Suggest` refuses a request with no geographic anchor
-    // at all, so this ladder always tries to produce one, best signal first:
-    //
-    //  1. **A dive site's own coordinate.** The most precise thing this app
-    //     holds — a shop's storefront is near the water it takes people to.
-    //     Frequently absent, though: the field is the *offshore forecast point*
-    //     and is optional ("Leave both blank to keep crew-only conditions"), so
-    //     a shop that never wanted marine forecasts has none.
-    //  2. **The shop's timezone.** Coarse — a longitude band, not a street — but
-    //     `shops.timezone` is `notNull`, so every shop has one. A bias only
-    //     ranks and never excludes, which is what makes a rough anchor safe and
-    //     still useful: it puts the right region ahead of the wrong hemisphere.
-    //
-    // Null only for a timezone the anchor table has never placed; the adapter
-    // then searches the whole globe rather than inventing a centre.
+    // Where to look from.
     const shop = await getShopById(db, session.user.shopId);
     const bias =
       (await shopSearchAnchor(db, session.user.shopId)) ??

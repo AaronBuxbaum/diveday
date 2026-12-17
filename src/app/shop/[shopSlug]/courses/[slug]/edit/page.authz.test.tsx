@@ -130,10 +130,9 @@ const COURSE = {
 };
 
 /**
- * The bound action is the `action` of one form on the page, so the test
- * reaches it the way the browser does: off the element the page returned. Walking the tree rather than the DOM, because React renders a
- * function `action` as its own transport and the attribute is not the
- * function.
+ * The bound action is the `action` of one form on the page, so the test reaches it the way the
+ * browser does: off the element the page returned. Walking the tree rather than the DOM, because
+ * React renders a function `action` as its own transport and the attribute is not the function.
  */
 function visibilityActionOf(node: ReactNode): (() => Promise<void>) | null {
   if (Array.isArray(node)) {
@@ -192,11 +191,7 @@ describe("the course editor's visibility toggle", () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * Anyone who runs a course may schedule it; only an owner or manager
-   * rewrites it. The editor is not drawn for anyone else: a published course
-   * lands them on the board with it preselected.
-   */
+  /** Anyone who runs a course may schedule it; only an owner or manager rewrites it. */
   it("sends a reader who may not edit templates to the board with this course", async () => {
     vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
     await expect(renderPage()).rejects.toThrow(
@@ -204,11 +199,7 @@ describe("the course editor's visibility toggle", () => {
     );
   });
 
-  /**
-   * The gate itself is `setCourseVisibilityAction`'s, pinned in
-   * `actions.test.ts`. What the page owns is the wiring: the form posts that
-   * action with the slug and the id it rendered, and nothing the reader typed.
-   */
+  /** The gate itself is `setCourseVisibilityAction`'s, pinned in `actions.test.ts`. */
   it("binds the toggle to this course's slug and id", async () => {
     vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(true);
     const action = visibilityActionOf(await renderPage());

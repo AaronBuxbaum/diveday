@@ -7,11 +7,9 @@ afterEach(cleanup);
 
 describe("a numbered name on the departure log's roster", () => {
   /**
-   * The row number and the name were one inline string, "01 Theo Lindqvist",
-   * so a name that wrapped in the 144px Diver column returned under its
-   * number: "Lindqvist" at x = 169, 22px left of "Theo" (K-553,
-   * DEPARTURE-4-49). The number is a box of its own that never shrinks, and
-   * the name wraps inside the box beside it.
+   * The row number and the name were one inline string, "01 Theo Lindqvist", so a name that wrapped
+   * in the 144px Diver column returned under its number: "Lindqvist" at x = 169, 22px left of
+   * "Theo".
    */
   it("hangs the name in a column of its own beside the row number", () => {
     render(<NumberedName number={1} name="Theo Lindqvist" />);

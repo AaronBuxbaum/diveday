@@ -9,17 +9,9 @@ import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 
 /**
- * Why a check the extension could not finish ended, for DiveDay's log: the
- * agency, a fixed reason, the extension's version, and the page's shape in
- * form words only (`src/lib/certifications/page-shape.ts`). One line per failed check
- * (`agency_check.page_shape`), so the runbook can count an agency's failures
- * and read what its page looked like. A signed-out PADI check sends nothing:
- * that is the staffer's sign-in, not the page.
- *
- * Nothing is written to the database and nothing comes back. The shop comes
- * off the session; the post is refused by its contents, not answered, and
- * past a staffer's or a shop's hour's allowance it is dropped unread
- * (`RATE_LIMITS.agencyCheckReportByPerson`, `agencyCheckReportByShop`).
+ * Why a check the extension could not finish ended, for DiveDay's log: the agency, a fixed reason,
+ * the extension's version, and the page's shape in form words only
+ * (`src/lib/certifications/page-shape.ts`).
  */
 const agencyCheckReportForm = z.object({
   agency: formValue(),
@@ -82,12 +74,9 @@ const tryReportSchema = z.object({
 });
 
 /**
- * **"Send to DiveDay"** from Settings' card-check details: what the
- * extension's own steps came to in this browser (versions, each sample
- * lookup's result, PADI's sign-in state, the browser), logged as one
- * `cert_check.try_report` line with the shop off the session. The sample
- * diver is made up and no agency was searched, so nothing about a person is
- * in it. Dropped unread past a staffer's hour's allowance.
+ * **"Send to DiveDay"** from Settings' card-check details: what the extension's own steps came to
+ * in this browser (versions, each sample lookup's result, PADI's sign-in state, the browser),
+ * logged as one `cert_check.try_report` line with the shop off the session.
  */
 export const sendCertCheckTryReportAction = defineAnswer({
   gate: "staff",

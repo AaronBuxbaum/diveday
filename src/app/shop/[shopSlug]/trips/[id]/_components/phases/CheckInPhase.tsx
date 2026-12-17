@@ -4,9 +4,8 @@ import type { PhaseRecordContext } from "./WaterPhase";
 import { IncidentsLine } from "./WrappedPanels";
 
 /**
- * **Check-in** (ADR 20261117-trip-page-clock): the front desk's phase on the
- * day, until the boat leaves. The guest list with the arrival desk, then the
- * quiet line: gear, crew, the water and roll call next.
+ * **Check-in** (ADR 20261117-trip-page-clock): the front desk's phase on the day, until the boat
+ * leaves.
  */
 export async function CheckInPhase({
   guests,

@@ -5,9 +5,8 @@ import type { DiverLocale } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 
 /**
- * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision
- * 3), worded on the server where the locale and the shop's zone are, so they
- * reach the client already said.
+ * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision 3), worded on the
+ * server where the locale and the shop's zone are, so they reach the client already said.
  */
 export function knownDiverFactLines(
   facts: KnownDiver["facts"],
@@ -37,9 +36,8 @@ export function knownDiverFactLines(
 }
 
 /**
- * The booking form's known-diver panel, built from the handoff's read: who it
- * is, their facts said in their language, and the gear they took last time.
- * Null when the handoff named nobody.
+ * The booking form's known-diver panel, built from the handoff's read: who it is, their facts said
+ * in their language, and the gear they took last time.
  */
 export function knownDiverPanelFor(
   knownDiver: KnownDiver | null,

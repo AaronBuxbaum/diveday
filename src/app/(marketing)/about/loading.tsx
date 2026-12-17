@@ -27,14 +27,10 @@ export default function AboutLoading() {
   return (
     <div className="flex flex-1 flex-col">
       <Pending as="main" className="flex-1">
-        {/* Hero: the story on the left, the artifact it built on the right. */}
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[1fr_0.8fr] lg:items-center lg:py-24">
             <div className="max-w-2xl">
               <Bone className="h-4 w-32" />
-              {/* The story: `text-xl leading-8`, `sm:text-2xl sm:leading-9`,
-                  so a 24px bar plus the 8px gap is one line below `sm` and a
-                  28px bar plus the gap is one line from it. */}
               <Bone className="mt-6 h-6 w-full sm:h-7" />
               <Bone className="mt-2 h-6 w-full sm:h-7" />
               <Bone className="mt-2 h-6 w-full sm:h-7" />
@@ -44,22 +40,12 @@ export default function AboutLoading() {
               <Bone className="mt-2 h-6 w-full max-w-xl" />
               <Bone className="mt-2 h-6 w-1/2 max-w-lg" />
             </div>
-            {/* The phone at the height `CaptainPhoneFrame` renders it, which
-                is its mockup's, not a ratio: 468px in the 320px `max-w-xs`
-                column below `lg`, where the roll call wraps one more line,
-                and 450px in the 384px one from `lg`, where the phone sets the
-                hero's height. It was a guessed 480px, and the page under it
-                rose 30px on arrival (K-394). */}
             <div className="mx-auto w-full max-w-xs lg:max-w-sm">
               <div className="h-[468px] rounded-[2.5rem] border border-border bg-surface lg:h-[450px]" />
             </div>
           </div>
         </section>
 
-        {/* The band that follows the hero: who is behind DiveDay, heading
-            beside two paragraphs on the surface fill, with the same grid and
-            gaps the page uses so the streamed band lands where the bars
-            stood. */}
         <section className="border-b border-border bg-surface">
           <div className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-24">
             <div className="grid gap-5 lg:grid-cols-[0.9fr_1fr] lg:items-start lg:gap-10">

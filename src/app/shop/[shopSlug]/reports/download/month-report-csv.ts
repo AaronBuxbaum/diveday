@@ -4,19 +4,8 @@ import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { BY_LINE_KEYS } from "../_components/MonthMoneyDetail";
 
 /**
- * **The month's report as one tidy table**.
- *
- * The file was three tables in one CSV, a summary, the money by line and the
- * trips, each under its own header row, which a spreadsheet opens as one sheet
- * with three headers that has to be cut apart by hand. It is now one header and
- * one fact per row: which part of the report it belongs to, what it is about
- * (a line of money, a departure, or nothing for a headline figure), the
- * departure's date where there is one, the measure, and its value. A
- * spreadsheet filters or pivots it as it comes.
- *
- * The money by line is the page's own rows in the page's words, off the one
- * query that feeds both, so the screen and the file cannot
- * disagree.
+ * **The month's report as one tidy table**: the summary, the money by line and the trips under one
+ * header row, told apart by `Section`, so a spreadsheet need not be cut apart by hand.
  */
 export const MONTH_REPORT_CSV_HEADER = ["Section", "Item", "Date", "Measure", "Value"];
 

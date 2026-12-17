@@ -133,13 +133,7 @@ describe("redactCapabilityUrl", () => {
     expect(redactCapabilityUrl("/s/blue-hole/trips/trip-123")).toBe("/s/blue-hole/trips/trip-123");
   });
 
-  /**
-   * Not a bearer token — the `?gate=` signature unlocks a sentence, not a
-   * resource. Redacted for what it *says*: on the diver-record refusal the URL
-   * pairs a person id in the path with the certification level that person
-   * actually holds, and that pair has no business in Analytics or a Sentry
-   * breadcrumb (security review of the 2026-08-15 `noticeUrl` change).
-   */
+  /** Not a bearer token — the `?gate=` signature unlocks a sentence, not a resource. */
   it("redacts the trip-admission ?gate=, which pairs a person id with their cert level", () => {
     const redacted = redactCapabilityUrl(
       "/shop/blue-hole/divers/person-1?notice=trip-prerequisite&gate=~~deep~0.sig",
@@ -207,11 +201,6 @@ describe("redactEvent", () => {
     expect(event.request?.query_string).toBe("from=pricing");
   });
 
-  // Issue #2334, security review. The SDK collects request bodies, cookies and
-  // headers by default; a Stripe webhook body carries a customer's name, email
-  // and address, a server action's carries a form, and a cookie is a session.
-  // `SENTRY_DATA_COLLECTION` turns collection off, and this is the second layer
-  // for anything an integration attaches anyway.
   it("drops the request body, the cookies and the credential headers", () => {
     const event = redactEvent({
       type: undefined,

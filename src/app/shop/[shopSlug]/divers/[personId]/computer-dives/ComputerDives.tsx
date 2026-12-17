@@ -565,8 +565,7 @@ export function ComputerDives({
     mutate,
     download,
   } = useComputerDives(personId);
-  // Upload, review and history own independent actions. Their buttons align to each section,
-  // not one repeated column: history downloads sit beside the history heading on desktop.
+  // Upload, review and history own independent actions.
   const hasFileErrors = preview?.files.some((file) => file.error);
   return (
     <div className="mt-6 space-y-10">

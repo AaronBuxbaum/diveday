@@ -11,25 +11,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * **The demo half of the marketing funnel: the event, and the founder's alert**
- * (docs ADR 20260805-demo-try-alerts).
- *
- * `demo_entered` and its alert are the kind of code that stops working
- * silently — nothing renders, nothing 500s, the number just stops moving and
- * the inbox just goes quiet. So the assertions here are about *when* it fires
- * as much as *that* it fires:
- *
- * - exactly once, on a demo that actually got minted;
- * - never for an attempt the rate limiter refused, which is what it used to do
- *   when the event sat at the top of the action — a throttled visitor counted
- *   as an entry and inflated every demo-to-trial ratio read off the pair;
- * - carrying the three anonymous fields and nothing else;
- * - and never, ever taking the demo down with it when the alert fails.
- *
- * `after()` is stubbed to run its callback rather than defer it, so the
- * deferred work is observable; in production Next runs it once the redirect
- * response is already on its way (`after` fires even when the response ends in
- * `redirect` — node_modules/next/dist/docs/.../after.md).
+ * **The demo half of the marketing funnel: the event, and the founder's alert** (docs ADR
+ * 20260805-demo-try-alerts).
  */
 
 const hoisted = vi.hoisted(() => ({
@@ -101,14 +84,9 @@ function demoForm(fields: Record<string, string>): FormData {
 }
 
 /**
- * Hydrate a database for the tests that actually mint a demo, and only those.
- *
- * Deliberately not a `beforeEach`: each call stands up its own ~250MB embedded
- * Postgres, and three of the tests here never reach one at all (the rate-limit
- * refusal redirects first, the server-action check is a module inspection, and
- * the failing-handle case wants `getDb` to reject). Paying for a hydration in
- * those was enough extra load to time this file out when the suite runs it
- * beside the other database-heavy specs.
+ * Hydrate a database for the tests that actually mint a demo, and only those: each hydration is an
+ * embedded Postgres, and one per test is enough load to time this file out beside the other
+ * database-heavy specs.
  */
 async function useDb(): Promise<void> {
   vi.mocked(getDb).mockResolvedValue(ctx.db);
@@ -177,10 +155,9 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("defaults an untagged CTA to the owner view and an unknown source", async () => {
-    // The primary CTA sends no picker option and no tag; clamping happens in
-    // the action, not the caller, so an unregistered tag can never open its own
-    // bucket in the event stream (src/lib/reports/funnel.ts). A landing off the closed
-    // list is clamped the same way, back to Today (src/lib/demo/demo-landings.ts).
+    // The primary CTA sends no picker option and no tag; clamping happens in the action, not the
+    // caller, so an unregistered tag can never open its own bucket in the event stream
+    // (src/lib/reports/funnel.ts).
     await useDb();
     const landing = await enterDemo(
       demoForm({ source: "not-a-real-page", landing: "../../settings/team" }),
@@ -231,12 +208,9 @@ describe("enterDemoAction instrumentation", () => {
     // The alert names the very shop the visitor was just sent to.
     expect(landing).toContain((notification as { shopSlug: string }).shopSlug);
 
-    // The security property of this path, pinned as an exact key set rather
-    // than a spot check: a future field carrying an IP, a user agent, a
-    // referrer, or the generated demo-owner email fails here. Asserted on the
-    // same entry rather than a second one — a whole demo shop is minted per
-    // entry, and there is nothing a fresh mint would tell us that this one
-    // doesn't.
+    // The security property of this path, pinned as an exact key set rather than a spot check: a
+    // future field carrying an IP, a user agent, a referrer, or the generated demo-owner email
+    // fails here.
     expect(Object.keys(notification).sort()).toEqual([
       "event",
       "kind",
@@ -251,10 +225,6 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("counts nothing when the rate limiter refused the attempt", async () => {
-    // The regression this file was written for. The event used to fire at the
-    // top of the action, so a throttled visitor — who never saw a demo at all
-    // — was booked as an entry, and the founder got mail about a shop that was
-    // never minted.
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false } as never);
 
     expect(await enterDemo(demoForm({ role: "owner", source: "pricing" }))).toBe(
@@ -304,10 +274,9 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("still alerts, and still lands the visitor, when telemetry throws", async () => {
-    // `trackEvent` swallows its own provider failures in production, so this
-    // is the belt-and-braces case — and it is the one that found the bug it
-    // now guards: with a single try block around both observers, a throw
-    // escaping the analytics seam skipped the founder's mail silently.
+    // `trackEvent` swallows its own provider failures in production, so this is the belt-and-braces
+    // case — and it is the one that found the bug it now guards: with a single try block around
+    // both observers, a throw escaping the analytics seam skipped the founder's mail silently.
     await useDb();
     vi.mocked(trackEvent).mockRejectedValue(new Error("collector down"));
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -322,22 +291,13 @@ describe("enterDemoAction instrumentation", () => {
 
 describe("announceDemoEntry failure paths", () => {
   it("is not a server action — it must never become a callable endpoint", async () => {
-    // Security review of this change's own diff. `demo.ts` carries
-    // `"use server"`, and every exported async function in such a module is a
-    // callable endpoint that needs no session — `enterDemoAction` is reachable
-    // by anyone by design. Exported from there, `announceDemoEntry` would take
-    // a caller-supplied slug, role, and source: junk tags sprayed into the
-    // funnel, founder mail about demo tries that never happened, and — with a
-    // *real* shop's slug — a poisoned row written into that tenant's
-    // `notification_send_queue`. The TypeScript signature stops none of it.
     const serverActionModule = await import("./demo");
     expect(serverActionModule).not.toHaveProperty("announceDemoEntry");
   });
 
   it("sends no alert for a shop that is no longer there", async () => {
-    // The minted shop is reaped after 7 days and can be deleted by the
-    // fleet-wide cap at any time; a slug that no longer resolves is a missing
-    // alert, never a thrown one.
+    // The minted shop is reaped after 7 days and can be deleted by the fleet-wide cap at any time;
+    // a slug that no longer resolves is a missing alert, never a thrown one.
     await useDb();
     const { announceDemoEntry } = await import("./demo-instrumentation");
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});

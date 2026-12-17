@@ -40,24 +40,16 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { eventSource } from "@/lib/reports/funnel";
 import { nowDate } from "@/lib/time/clock";
-// A plain module, deliberately not a second server action — see its own file
-// comment: exporting it from here would publish it as an unauthenticated
-// endpoint taking a caller-supplied shop slug.
+// A plain module, deliberately not a second server action — see its own file comment: exporting it
+// from here would publish it as an unauthenticated endpoint taking a caller-supplied shop slug.
 import { createDemoEntryTiming } from "./demo-entry-timing";
 import { announceDemoEntry } from "./demo-instrumentation";
 
 const ENTERABLE_DEMO_ROLES: ReadonlySet<string> = new Set(DEMO_ROLE_IDS);
 
 /**
- * Everything `switchDemoRoleAction` will look at — the enterable roles plus
- * `manager`, which the switcher offers and which resolves to the shop's owner.
- *
- * The action takes its `role` as a plain string from the caller and used to
- * cast it straight into `eq(personRoles.role, …)`. Anything outside the
- * `person_role` enum then reached Postgres as an invalid enum literal: a
- * driver error, an unhandled rejection, and a 500 out of an action that needs
- * no session at all. Checked membership first, refused the way the action
- * already handles a role nobody in the shop holds.
+ * Everything `switchDemoRoleAction` will look at — the enterable roles plus `manager`, which the
+ * switcher offers and which resolves to the shop's owner.
  */
 const SWITCHABLE_DEMO_ROLES = new Set<string>([
   "owner",
@@ -103,11 +95,7 @@ async function takeDemoSeat(shopId: string): Promise<void> {
   });
 }
 
-/**
- * Where a demo door that could not open lands. It used to be `/sign-in?error=1`,
- * which told a prospect their password was wrong for a demo that has none; the
- * sign-in page words this one for the demo instead.
- */
+/** Where a demo door that could not open lands. */
 const DEMO_UNAVAILABLE_PATH = "/sign-in?error=demo";
 
 /**
@@ -150,17 +138,15 @@ export async function enterDemoAction(formData?: FormData) {
 
   const db = await getDb();
   timing?.mark("entry.preflight");
-  // Retry once on the astronomically-rare generated-slug/email collision
-  // (23505) so it degrades to a fresh identity rather than a 500 (security
-  // review, minor). createDemoShop never redirects, so nothing here swallows a
+  // Retry once on the astronomically-rare generated-slug/email collision (23505) so it degrades to
+  // a fresh identity rather than a 500. createDemoShop never redirects, so nothing here swallows a
   // NEXT_REDIRECT.
   let minted: { slug: string; ownerEmail: string } | null = null;
   for (let attempt = 0; attempt < 2 && !minted; attempt++) {
     try {
       minted = await mintDemoShop(db, { onTiming: timing?.record, defer: (work) => after(work) });
     } catch (err) {
-      // Protected evidence leaves no safe slot to mint. Do not retry or count
-      // a demo entry; the normal unavailable redirect runs after this loop.
+      // Protected evidence leaves no safe slot to mint.
       if (err instanceof DemoSightingCleanupBlocked) break;
       const isUniqueViolation = (err as { code?: string } | null)?.code === "23505";
       if (attempt === 0 && isUniqueViolation) continue;
@@ -171,17 +157,10 @@ export async function enterDemoAction(formData?: FormData) {
   timing?.mark("entry.mint-transaction");
   const { slug, ownerEmail } = minted;
 
-  // Only now is the demo *entered*: the mint succeeded and this visitor has a
-  // shop to look at. Counting it at the top of the action instead — where it
-  // used to be — booked a throttled visitor and a failed mint as entries, which
-  // is the one thing a funnel number must never do (it inflates the numerator
-  // of every demo-to-trial ratio read off it). Deferred with after() for the
-  // same reason the trial half is (src/app/onboard/actions.ts): a redirect the
-  // visitor is waiting on must not queue behind a telemetry or mail round trip.
-  //
+  // Only now is the demo *entered*: the mint succeeded and this visitor has a shop to look at.
   // Skipped whole for a browser the founder marked as his own
-  // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox
-  // nor a prospect for the funnel.
+  // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox nor a
+  // prospect for the funnel.
   const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
   if (!quiet) after(() => announceDemoEntry({ slug, role, source }));
 
@@ -320,11 +299,7 @@ export const resetDemoAction = defineAnswer({
   },
 });
 
-/**
- * Closes the demo banner's "Start here" strip for good. No session is asked for:
- * the strip shows on public pages too, the slug is the visitor's own demo, and
- * the worst a stranger can do with it is hide a hint.
- */
+/** Closes the demo banner's "Start here" strip for good. */
 export const dismissDemoStartsAction = defineTokenAnswer({
   door: publicDoor(z.string()),
   run: async (shopSlug): Promise<void> => {
@@ -334,19 +309,15 @@ export const dismissDemoStartsAction = defineTokenAnswer({
   },
 });
 
-/**
- * Switch the active session to a different demo role.
- * Works for both seeded and dynamically created trials.
- */
+/** Switch the active session to a different demo role. */
 export const switchDemoRoleAction = defineTokenAnswer({
   door: publicDoor(z.tuple([z.string(), z.string(), z.string().optional()])),
   run: ([role, shopSlug, start]) => switchDemoRole(role, shopSlug, start),
 });
 
 async function switchDemoRole(role: string, shopSlug: string, start?: string): Promise<void> {
-  // The slug is the caller's word, and every demo slug is three dictionary
-  // words: throttle per IP before it is looked up, so the space cannot be
-  // walked.
+  // The slug is the caller's word, and every demo slug is three dictionary words: throttle per IP
+  // before it is looked up, so the space cannot be walked.
   const ip = await clientIp();
   if (!(await checkRateLimit(rateLimitKey("demo-switch", ip), RATE_LIMITS.demoSwitch)).allowed) {
     redirect("/");
@@ -356,9 +327,8 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
   const shop = await getShopBySlug(db, shopSlug);
   if (!shop?.isDemo) redirect("/");
 
-  // A role this app has never heard of is the same non-event as a role nobody
-  // in this shop holds: back to the shop, no query, no error page. It must not
-  // become a Postgres enum error below (see `SWITCHABLE_DEMO_ROLES`).
+  // A role this app has never heard of is the same non-event as a role nobody in this shop holds:
+  // back to the shop, no query, no error page.
   if (!SWITCHABLE_DEMO_ROLES.has(role)) redirect(`/shop/${shopSlug}`);
 
   if (role === "diver") {
@@ -377,17 +347,12 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
         throw error;
       }
     }
-    // Nobody was signed in, so there was nothing to sign out of — an ordinary
-    // navigation, and deliberately *outside* the `try`. `redirect()` unwinds by
-    // throwing, and the `catch` above sorts throws by shape (`instanceof
-    // APIError`): a redirect written inside was a refusal handed to error
-    // handling that never asked for it. One edit to that catch and the diver
-    // preview would have gone nowhere, silently (scripts/lint-rules/redirectInTry.grit).
+    // Nobody was signed in, so there was nothing to sign out of — an ordinary navigation, and
+    // deliberately *outside* the `try`.
     redirect(publicSchedulePath(shopSlug));
   } else {
-    // A staff seat is only for somebody already in this shop: signed in here,
-    // or holding the seat entering the demo or its diver preview left behind.
-    // A session elsewhere, or none, cannot name a slug and become its owner.
+    // A staff seat is only for somebody already in this shop: signed in here, or holding the seat
+    // entering the demo or its diver preview left behind.
     const session = await auth();
     const seated =
       session?.user?.shopId === shop.id ||

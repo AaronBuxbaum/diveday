@@ -80,7 +80,6 @@ function OfflineCrewAttention({
   );
 }
 
-/** One saved trip on this device, as the crew works it with no signal. */
 export function OfflineTripScreen({
   view,
   controls,
@@ -104,13 +103,8 @@ export function OfflineTripScreen({
   const { t } = controls;
   const openedGap = view.previousGaps.get(view.checkpoint);
   const priorMissing = openedGap?.kind === "unmarked" && openedGap.missing > 0;
-  // **The saved copy's paper is a state of this page**: the
-  // door swaps the screen for the sheet, so nothing that taps is ever on the
-  // page the printer sees. Held here, never in the URL, because this page
-  // works with no network to navigate on. **Never for an expired copy**: it
-  // is not a boarding source (the H-20260724-product-now-uses-explicit stop
-  // rule), and paper would outlive the banner that says so. The sheet asks
-  // the clock again at every print and drops back here once the copy expires.
+  // The paper is a state of this page, never the URL: no network to navigate on. Never for an expired
+  // copy; the sheet re-checks the clock at every print.
   const [paper, setPaper] = useState<{ origin: string } | null>(null);
   const leavePaper = useCallback(() => setPaper(null), []);
   if (paper && !view.expired) {
@@ -125,13 +119,7 @@ export function OfflineTripScreen({
   }
 
   return (
-    // **A paper page with a column on it**:
-    // Boat mode's paper fills the window and the copy reads in one centred
-    // `max-w-3xl` column, rather than a column floating on the body's grey.
-    // **The screen never prints** (layer 7 review A1/S1): the paper a crew
-    // boards from is the saved copy's sheet, dated and refused once the copy
-    // expires, so on paper this page is one line that says so
-    // (`ScreenNotPrinted`).
+    // The screen never prints: on paper it is one line pointing at the saved copy's sheet.
     <>
       <ScreenNotPrinted>
         {t(
@@ -234,11 +222,7 @@ export function OfflineTripScreen({
                     </p>
                   )}
 
-                  {/* **Above the roster, deliberately.** This is the one document a crew has
-          with no signal, and the numbers on it are the ones you reach for while
-          somebody is bent — not after the boat is back. Everything below is who
-          is aboard; this is what to do about it. Rides in the snapshot, so it is
-          here in airplane mode. */}
+                  {/* Above the roster: the numbers reached for while somebody is bent. Rides in the snapshot. */}
                   <section id="offline-emergency-reference" tabIndex={-1} className="scroll-mt-24">
                     <EmergencyReferenceCard
                       className="mt-6"
@@ -257,29 +241,18 @@ export function OfflineTripScreen({
                     />
                   </section>
 
-                  {/* Opt-in by presence, the same rule the gear register follows: a shop
-          with no checklist items renders nothing here, not an empty card.
-          Above the checkpoint switcher because the check happens once,
-          before the boat leaves — not once per checkpoint. */}
-                  {/* The hull's papers and safety kit as the live Boat tab said them at
-          the save, above the boat check for the same reason the live page
-          puts them there. Words, not codes: nothing here can word them. */}
+                  {/* Opt-in by presence; above the checkpoint switcher because the check happens once. */}
+                  {/* Words, not codes: nothing here can word them. */}
                   {envelope.snapshot.boatSafety ? (
                     <BoatSafetyNotices className="mt-6" {...envelope.snapshot.boatSafety} />
                   ) : null}
-                  {/* What the last crew said about this hull, above the check it was
-          written against, as the live page carries it. */}
                   <OfflineSnags view={view} />
                   <OfflineChecklist view={view} controls={controls} />
 
-                  {/* **The desk, with no signal** (ADR
-          20260907-the-counter-survives-offline). Above the checkpoint switcher
-          for the same reason the checklist is: arriving happens once, before
-          the boat leaves, not once per dive. It is deliberately a separate
-          list from the roll call below rather than a second control on those
-          rows — arrived and aboard are two different questions asked in two
-          different places, and a row that answered both would be the first
-          step toward a queue answering the second. */}
+                  {/*
+                    The desk with no signal (ADR 20260907-the-counter-survives-offline): a separate list from the roll
+                    call, because arrived and aboard are different questions.
+                  */}
                   <OfflineCounter view={view} controls={controls} />
                   <OfflineArrivalRefusals view={view} controls={controls} />
 
@@ -295,7 +268,6 @@ export function OfflineTripScreen({
             />
           </PullToRefresh>
         </div>
-        {/* The words for a press the touch guard refused. */}
         <RollCallTouchCue message={t("manifest.touchRefused")} />
       </main>
     </>

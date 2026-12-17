@@ -13,8 +13,7 @@ export function admissionDisplay(
   site: Requirement | null,
   t: StaffTranslator,
 ): string {
-  // Course admission replaces the trip and site certification gates. The course
-  // row is live; the trip requirement can be an older snapshot of that row.
+  // Course admission replaces the trip and site certification gates.
   if (course) {
     return (
       [

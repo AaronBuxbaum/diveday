@@ -7,20 +7,9 @@ import {
 } from "@/features/reports/year-card";
 
 /**
- * **The shop's year as one 3:2 image** (ADR 20260908-one-hand, decision 6,
- * lever T) — the pass's shape at card size, in the shop's colour, with the
- * year's sentence, three facts and the strip of days.
- *
- * Drawn by the staff act on the year page ("Print the card").
- *
- * **Divers, boats and sites only.** No money, and never a diver's name: the card leaves the shop, so the figures it carries are
- * the ones a shop hands a landlord, not the ones it hands an accountant. The
- * words arrive already translated — satori rasterizes to a bitmap and cannot
- * reach a message bundle.
- *
- * Hex and `rgba` values, deliberately: there is no stylesheet behind a satori
- * render, so a custom property has nothing to resolve against. They all come
- * from `src/features/reports/year-card.ts`, which is where the shop's colour becomes a sea.
+ * **The shop's year as one 3:2 image** (ADR 20260908-one-hand, decision 6, lever T) — the pass's
+ * shape at card size, in the shop's colour, with the year's sentence, three facts and the strip of
+ * days. Drawn by the staff act on the year page ("Print the card").
  */
 
 /** Every string on the card, resolved by the route that renders it. */
@@ -115,10 +104,8 @@ export function YearCard({
 }
 
 /**
- * The strip at card size: the same fifty-odd columns of seven the year page
- * draws, in the ink at four strengths rather than in the lagoon. Laid out as
- * explicit columns because satori implements a subset of flexbox and no CSS
- * grid at all.
+ * The strip at card size: the same fifty-odd columns of seven the year page draws, in the ink at
+ * four strengths rather than in the lagoon.
  */
 function YearCardStrip({ year, palette }: { year: ShopYearSummary; palette: YearCardPalette }) {
   const columns: ShopYearSummary["strip"][] = [];

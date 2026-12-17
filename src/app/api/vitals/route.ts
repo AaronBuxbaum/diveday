@@ -64,20 +64,14 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   if (!webVitals.success) return new NextResponse(null, { status: 204 });
 
-  // Two steps, in this order, and this is the copy that counts — the
-  // client-side redaction is a courtesy to whatever is on the wire, while this
-  // is the boundary a waiver/ready/recap token must not cross into a log group.
-  // `normalizeBeaconPath` first, so an anonymous caller cannot write an
-  // absolute URL or 2KB of anything else into the `route` field a dashboard
-  // query groups on; `redactCapabilityUrl` last, so redaction is the final word
-  // and fails closed on anything it cannot parse.
+  // Two steps, in this order, and this is the copy that counts — the client-side redaction is a
+  // courtesy to whatever is on the wire, while this is the boundary a waiver/ready/recap token must
+  // not cross into a log group.
   const route = redactCapabilityUrl(normalizeBeaconPath(webVitals.data.url));
 
   log("web_vital.reported", "info", webVitalsLogContext(webVitals.data, route));
 
-  // A beacon fires as the page is going away, so this response is nobody's
-  // latency. Awaiting the flush is what keeps a single-page visit's numbers from
-  // depending on the instance surviving long enough to be asked again.
+  // A beacon fires as the page is going away, so this response is nobody's latency.
   await flushLogs();
 
   return new NextResponse(null, { status: 204 });

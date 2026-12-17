@@ -7,15 +7,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents } from "@/lib/time/format";
 
-/**
- * **The bench, grouped by where each ticket is** (ADR 20261008-gear-work-orders).
- *
- * The group heading carries status; rows repeat it only for customer gear
- * ready to collect or a shop unit's recorded outcome. Open work precedes
- * collected tickets. Each row identifies the owner or unit, problem, and lateness.
- *
- * A Server Component: staff copy never crosses to the client.
- */
+/** **The bench, grouped by where each ticket is** (ADR 20261008-gear-work-orders). */
 export function WorkOrderBoard({
   groups,
   shopSlug,
@@ -68,9 +60,6 @@ export function WorkOrderBoard({
                       </span>
                       <span className="font-medium">{row.personName ?? row.gearItemLabel}</span>
                       {row.late ? <Badge tone="warning">{t("workOrders.board.late")}</Badge> : null}
-                      {/* The group says the status; a row adds one only where
-                          it says more: a customer's gear ready to collect, or
-                          how a shop unit left the bench. */}
                       {row.status === "ready" || (row.gearItemId && row.status === "picked_up") ? (
                         <Badge tone={workOrderStatusTone(row.status)}>
                           {workOrderStatusLabel(

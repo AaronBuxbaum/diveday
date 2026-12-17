@@ -66,14 +66,9 @@ export type FixListSection = {
 };
 
 /**
- * **The guest list as a fix list** (ADR 20261117-trip-page-clock): who can't
- * board yet, each with the one button that fixes it; who is worth a minute;
- * at Check-in who is still to come, each with Check in; and everyone else
- * folded into one line. Tapping a name opens that guest in place: the rest of
- * the page stays put, one guest is open at a time, and the open guest is in
- * the URL (`#booking-…`), so a refused action lands back on them.
- *
- * Opening a guest never performs a booking, arrival or presence action.
+ * **The guest list as a fix list** (ADR 20261117-trip-page-clock): who can't board yet, each with
+ * the one button that fixes it; who is worth a minute; at Check-in who is still to come, each with
+ * Check in; and everyone else folded into one line.
  */
 export function GuestFixList({
   sections,

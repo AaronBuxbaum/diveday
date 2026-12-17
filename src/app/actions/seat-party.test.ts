@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 
 /**
- * **A family seated in one pass**: the
- * on-file check names the rows that matched, a per-row choice settles each
- * one, an overlong party is refused rather than trimmed, and a seated party
- * leaves no draft of the lead's details behind.
+ * **A family seated in one pass**: the on-file check names the rows that matched, a per-row choice
+ * settles each one, an overlong party is refused rather than trimmed, and a seated party leaves no
+ * draft of the lead's details behind.
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));

@@ -3,18 +3,10 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 
 /**
- * **The month rail** above the public schedule: the month being read, and an
- * arrow to step a month either way.
- *
- * A labeled region rather than a `<nav>` landmark, matching the month grid it
- * replaced: the embed widget promises "no page chrome" as literally zero
- * navigation landmarks inside the iframe (e2e/schedule-embed.spec.ts), and two
- * month arrows don't merit one.
- *
- * The arrows sit beside the label they page, not floated to the far edge of the
- * viewport — a control detached from its object is a control the reader has to
- * go looking for (principle 10; the lone `›` at the right margin read as a
- * stray glyph on a phone).
+ * **The month rail** above the public schedule: the month being read, and an arrow to step a month
+ * either way. A labeled region rather than a `<nav>` landmark:
+ * the embed widget promises "no page chrome" as literally zero navigation landmarks inside the
+ * iframe (e2e/schedule-embed.spec.ts), and two month arrows don't merit one.
  */
 export function MonthRail({
   "aria-label": label,

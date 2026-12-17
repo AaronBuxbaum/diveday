@@ -78,10 +78,8 @@ describe("a second tap on Certify", () => {
       })
       .from(trips)
       .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.status, "booked")))
-      // A seat the roster's Certify can certify: a certifying course's diver
-      // whose identity is confirmed, picked in a fixed order. An unordered
-      // pick could land on an intro course or a passenger under load, and the
-      // second tap then read as a failure (flaked in a full run).
+      // A seat the roster's Certify can certify: a certifying course's diver whose identity is
+      // confirmed, picked in a fixed order.
       .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.isIntroCourse, false)))
       .where(
         and(

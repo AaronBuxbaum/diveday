@@ -17,16 +17,8 @@ import { addCalendarDays, shopDayBounds, utcToWallTime, wallTimeToUtc } from "@/
 const WEEK_DAYS = 7;
 
 /**
- * **"Your week"** — a crew member's next three departures, under the day on
- * Today: the boat, when, their job, and the one thing still missing on it.
- * Today already badges the boat they crew today ("You're crewing"); this is
- * the Sunday-night question, answered without the owner's staffing page or
- * an iCalendar feed. Renders nothing for a reader rostered on nothing.
- *
- * **Any role with an assignment**: an instructor
- * rostered on Thursday's wreck charter never saw it, because the strip was the
- * boat lens's. Whoever holds the assignment reads it here, less what "Your
- * sessions" above already lists.
+ * **"Your week"** — a crew member's next three departures, under the day on Today: the boat, when,
+ * their job, and the one thing still missing on it.
  */
 export async function YourWeek({
   db,
@@ -101,8 +93,7 @@ export function YourWeekList({
                   ? "today.yourWeek.diversAtTheDock"
                   : "today.yourWeek.atTheDock",
                 {
-                  // A call the evening before names its own day, never
-                  // the departure's (dive-domain review of layer 1).
+                  // A call the evening before names its own day, never the departure's.
                   dock: isSameCalendarDay(line.crewCall.at, line.startsAt, timeZone)
                     ? formatTime(line.crewCall.at, locale, timeZone)
                     : formatWeekdayTime(line.crewCall.at, locale, timeZone),
@@ -123,8 +114,6 @@ export function YourWeekList({
                 <p className="font-medium break-words">
                   {line.boatName ? `${line.boatName} · ${line.title}` : line.title}
                 </p>
-                {/* A separator stays on the end of the fact before it (a no-break space
-                  ties it), so a wrapped line never opens with "·". */}
                 <p className="mt-0.5 text-sm text-muted tabular-nums">
                   {`${formatShortDate(line.startsAt, locale, timeZone)}\u00a0· ${when}\u00a0· ${role}`}
                 </p>

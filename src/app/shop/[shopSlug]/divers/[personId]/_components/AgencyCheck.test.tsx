@@ -19,9 +19,8 @@ const { requestAgencyPage } = await import("@/components/useCertCheckExtension")
 const { reportAgencyCheckPageAction } = await import("@/app/actions/agency-check-report");
 
 /**
- * A PADI card on the diver record at a shop whose PADI checks are off
- * (H-20261014-padi-divechek): the link stays, and with the extension here a muted line says who
- * can turn the checks on.
+ * A PADI card on the diver record at a shop whose PADI checks are off (H-20261014-padi-divechek):
+ * the link stays, and with the extension here a muted line says who can turn the checks on.
  */
 const t = staffTranslator("en-US");
 const OFF =

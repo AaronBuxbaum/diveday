@@ -3,13 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
 /**
- * **A held seat's paid gear follows the answer to "who is this?"**
- *
- * The checkout keeps a held seat's paid rental pieces on the booking, never on
- * the matched person's fit. Once the desk
- * answers, they belong on a fit: on "Same person" only when the staffer keeps
- * the offer ticked, since it rewrites a standing record; on "Different person"
- * always, since the record is brand new and the gear is the seat's own.
+ * **A held seat's paid gear follows the answer to "who is this?"** The checkout keeps a held seat's
+ * paid rental pieces on the booking, never on the matched person's fit.
  */
 
 vi.mock("next/navigation", () => ({

@@ -19,9 +19,8 @@ const HEADING = "px-4 pt-4 font-semibold sm:px-6";
 const LINK = QUIET_ACTION;
 
 /**
- * **Repeats**, one line (ADR 20261117-trip-page-clock): the run's cadence and
- * the door to the series page under Schedule, where the run is changed or
- * called off. A one-time trip says so and has no door.
+ * **Repeats**, one line (ADR 20261117-trip-page-clock): the run's cadence and the door to the
+ * series page under Schedule, where the run is changed or called off.
  */
 export function RepeatsCard({
   line,
@@ -93,9 +92,8 @@ export function PrintCard({
 }
 
 /**
- * **Call it off**, last: the weather call for this boat (and, to the roles
- * that may, the whole day), then cancelling the trip behind its own confirm.
- * The same doors and actions as before; only while the trip may still change.
+ * **Call it off**, last: the weather call for this boat (and, to the roles that may, the whole
+ * day), then cancelling the trip behind its own confirm.
  */
 export function CallOffCard({
   shop,
@@ -118,8 +116,6 @@ export function CallOffCard({
       aria-label={t("trips.clock.edit.callOff")}
       className={`${CARD} scroll-mt-24`}
     >
-      {/* **One quiet door at rest** (design review of the final screens): the weather call, the day's and cancelling are destructive, so
-          they wait behind "Call it off…"; an answer arrives with it open. */}
       <AutoOpenDetails
         openOnHash="call-off"
         open={Boolean(lifecycleStatus?.text)}

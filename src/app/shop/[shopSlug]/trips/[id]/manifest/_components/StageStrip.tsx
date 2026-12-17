@@ -32,10 +32,7 @@ export type StageStripAction = (
 export type StageStripCopy = {
   legend: string;
   errorRefusal: string;
-  /**
-   * The five taps, in the order the crew works through them. `shortLabel` is
-   * the word a phone shows; the full label stays the accessible name.
-   */
+  /** The five taps, in the order the crew works through them. */
   taps: { stage: TripStage; label: string; shortLabel: string }[];
   /** "Keiko Tanaka · 7:04 AM", composed server-side, or undefined if nobody has said anything. */
   recordedLine?: string;
@@ -58,9 +55,8 @@ export type StageStripCopy = {
     plan?: { label: string; href: string };
   };
   /**
-   * The last after-dive count is still open (`homewardCheckpointGap`), so
-   * Home asks first and names the count. The crew's word stays
-   * final: the confirm records Home all the same.
+   * The last after-dive count is still open (`homewardCheckpointGap`), so Home asks first and names
+   * the count.
    */
   homeConfirm?: { question: string; confirmLabel: string; backLabel: string };
   /** The shown Home was said with people not counted: "Home with 2 not counted". */

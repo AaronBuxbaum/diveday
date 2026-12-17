@@ -20,14 +20,7 @@ import { wholeCard } from "@/test/whole-card";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/**
- * **A card certified by the agency's own page** (H-20261008-cert-check-extension).
- *
- * The extension hands back whatever text the agency's page showed; the verdict
- * is the server's, from the card and the diver as the database holds them.
- * These tests are about what that page text can and cannot do: certify the
- * one card it names, at the level it names, and nothing else.
- */
+/** **A card certified by the agency's own page** (H-20261008-cert-check-extension). */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -136,9 +129,8 @@ describe("agencyCheckAction", () => {
   });
 
   /**
-   * An imported card was `verified` on arrival: the agency's page confirms it
-   * rather than certifying it, and the staffer is told which (as Mark
-   * certified tells them).
+   * An imported card was `verified` on arrival: the agency's page confirms it rather than
+   * certifying it, and the staffer is told which (as Mark certified tells them).
    */
   it("says an imported card was confirmed, not certified", async () => {
     const { db, shop, personId } = await context();
@@ -177,12 +169,7 @@ describe("agencyCheckAction", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  /**
-   * Tenant isolation. The shop is the session's and the diver and card are
-   * read under it, so another shop's card certifies nothing and undoes
-   * nothing, whether its ids are posted under this shop's slug or under the
-   * other shop's.
-   */
+  /** Tenant isolation. */
   it("refuses another shop's diver and card, under either shop's slug", async () => {
     const { db } = await context();
     const { shop: theirShop } = await otherShop(db);
@@ -203,9 +190,8 @@ describe("agencyCheckAction", () => {
   });
 
   /**
-   * The same action answers the diver record, a departure's Trip page, the
-   * Today list and each card of a "Check all": the page it was pressed on has
-   * to settle, whichever that is.
+   * The same action answers the diver record, a departure's Trip page, the Today list and each card
+   * of a "Check all": the page it was pressed on has to settle, whichever that is.
    */
   it("refreshes the page it was pressed on after a write, and only after one", async () => {
     const { db, shop, personId } = await context();
@@ -223,9 +209,8 @@ describe("agencyCheckAction", () => {
   });
 
   /**
-   * The check is any live staffer's, as Mark certified is: the same gate as
-   * every card action on the record (`requireDiverActionContext`), whichever
-   * page the button was on. An account no longer staff here writes nothing.
+   * The check is any live staffer's, as Mark certified is: the same gate as every card action on
+   * the record (`requireDiverActionContext`), whichever page the button was on.
    */
   it("refuses an account that is no longer staff here, wherever it was pressed", async () => {
     const { db, shop, personId } = await context();
@@ -371,12 +356,7 @@ describe("agencyCheckAction", () => {
   });
 });
 
-/**
- * **The page's other cards, filed as pending** (layer 3). After a match the
- * staffer is offered the diver's nitrox and specialty cards the same page
- * lists. The server believes only the page's text and the ticks, and the
- * ticks only where the page, judged again, offers them.
- */
+/** **The page's other cards, filed as pending** (layer 3). */
 describe("addAgencyListedCardsAction", () => {
   const LISTING = `${NAUI_PAGE}\nEnriched Air Nitrox Diver\nDeep Diver`;
 
@@ -629,10 +609,7 @@ describe("addAgencyListedCardsAction", () => {
     ]);
   });
 
-  /**
-   * D2: SDI numbers each card. A listed card takes the number on its own line,
-   * or none, and then its confirm is the card sighting.
-   */
+  /** D2: SDI numbers each card. */
   it("takes each card's own number where the agency numbers each card, or none", async () => {
     const { db, shop, owner, personId } = await context();
     const card = await pendingCard(db, shop.id, personId, {

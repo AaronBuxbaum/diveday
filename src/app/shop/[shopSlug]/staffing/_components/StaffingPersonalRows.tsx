@@ -37,7 +37,6 @@ export function StaffingPersonalRows({
       {personal.map(({ person, cell }) => (
         <LedgerRow key={person.personId} stacked>
           <p className="text-base font-semibold">{person.name}</p>
-          {/* Each shift and away fact keeps its existing 44px touch target. */}
           <div className="mt-1 flex flex-col">
             {cell?.shifts.map((shift) => (
               <div

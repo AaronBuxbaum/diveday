@@ -7,11 +7,8 @@ import { crewSheetFile } from "../../settings/export/crew-sheet/crew-sheet-file"
 import { type MonthFileShop, monthReportFile } from "./month-report-file";
 
 /**
- * **A month's three files for the bookkeeper**: the
- * report, the orders and the crew sheet, built by the same functions their
- * own download doors use. One list, read by "Download month-end files" on
- * Reports (one zip) and by the month-end email (three attachments), so the
- * download and the email always carry the same files.
+ * **A month's three files for the bookkeeper**: the report, the orders and the crew sheet, built by
+ * the same functions their own download doors use.
  */
 export async function monthEndFiles(
   db: DbExecutor,

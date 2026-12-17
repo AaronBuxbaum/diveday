@@ -8,18 +8,8 @@ import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { FACT_SEPARATOR } from "./notice-rows";
 
 /**
- * **"Owed: $1,283 on 6 open orders, the oldest from Sep 18 · $95 on 1 seat
- * that sailed unpaid"**. Filtered to Open, the
- * ledger listed six amounts and no total, and seats owing money with no order
- * behind them were on no money page at all. One quiet line answers "what are
- * we owed", and its orders half opens the Open filter across all dates.
- *
- * Renders nothing when nothing is owed: a calm ledger has no line about
- * money nobody is waiting on.
- *
- * The page mounts it for a Reports-grade reader only, the gate the Monday
- * email gives the same figure: its seats half is an aggregate no other crew
- * surface states (security review of layer r4-3).
+ * **"Owed: $1,283 on 6 open orders, the oldest from Sep 18 · $95 on 1 seat that sailed unpaid"**.
+ * The total the Open ledger's amounts add to, and the seats owing money with no order behind them.
  */
 export async function OwedLine({
   db,
@@ -36,9 +26,7 @@ export async function OwedLine({
   if (!owesAnything(owed)) return null;
   const money = (cents: number) => formatMoneyCents(cents, owed.currency, locale);
   return (
-    // One line from `sm`; on a phone the label and each sum take a line of
-    // their own. Run together, the link's 44px box broke the line after
-    // "Owed:" and left a "·" hanging at the end of it (`orders`).
+    // One line from `sm`; on a phone the label and each sum take a line of their own.
     <div className="mb-6 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-1">
       <span className="font-medium">{t("orders.index.owed.label")}</span>
       {owed.orders.cents > 0 ? (

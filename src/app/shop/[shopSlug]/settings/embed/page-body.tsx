@@ -68,10 +68,7 @@ export async function EmbedSettingsPageBody({
       label: `${parts.weekday} ${parts.day} ${parts.month} · ${formatTime(trip.startsAt, locale, shop.timezone)} — ${trip.title}`,
     };
   });
-  // The courses widget can frame one course. Active only, and in
-  // the roster's progression order rather than alphabetically — the same order
-  // `listActiveCourses` gives every other surface, so a shop picking "Open
-  // Water" finds it where it always is.
+  // The courses widget can frame one course.
   const courseChoices = courses.map((course) => ({
     id: course.slug,
     label: course.title,
@@ -157,9 +154,6 @@ export async function EmbedSettingsPageBody({
           ),
         })}
       </p>
-      {/* The board's "Coming from FareHarbor" line: each widget FareHarbor
-          sells has its equivalent here, and the guide is where the mapping
-          is written out. */}
       <p className="mt-2 text-sm text-muted">
         {t.rich("settings.embed.fromFareharbor", {
           link: (chunks) => (

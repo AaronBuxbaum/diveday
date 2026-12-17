@@ -27,13 +27,7 @@ import {
   staffSession,
 } from "@/test/staff-session";
 
-/**
- * **A switched-off feature's actions write nothing** (the Features page).
- * Its pages redirect and its forms are gone, but a hand-built post still
- * reaches the action, so each one asks the switch before it writes. These run
- * the real actions as the owner, who passes every role gate, so the switch is
- * the only thing refusing.
- */
+/** **A switched-off feature's actions write nothing** (the Features page). */
 
 const ctx = fileScopedShopContext();
 

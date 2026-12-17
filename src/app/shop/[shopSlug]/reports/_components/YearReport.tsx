@@ -12,28 +12,16 @@ import { StripLegend } from "./StripLegend";
 import { YearStrip, type YearStripCopy } from "./YearStrip";
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): the log
- * read from far enough away. The sentence the year says, the strip of days,
- * four figures, and the sites in the order the shop dived them — above the
- * month page, which keeps its own shape and its own
- * money and is reached by the same segmented control that reached this.
- *
- * **No money here, on any of it.** The printed card this data draws leaves
- * the shop, so the figure a shop would least like a stranger to read is absent from
- * the read itself rather than filtered out at the last surface — see
- * `getShopYear` in `src/features/reports/reporting/store.ts`.
- *
- * How many sites the ledger names before it folds the rest into one line. Five
- * is what the canvas draws and it is the number a reader takes in without
- * counting; the remainder row keeps the total honest rather than truncating it.
+ * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): the log read from far enough
+ * away. The printed card this data draws leaves the shop, so the figure a shop would least like a
+ * stranger to read is absent from the read itself rather than filtered out at the last surface —
+ * see `getShopYear` in `src/features/reports/reporting/store.ts`.
  */
 const SITES_SHOWN = 5;
 
 /**
- * **The year's money**: net revenue, tax and tips
- * for the departures that have sailed this year, the figures an owner pages
- * ten months to add in January. Already formatted; the CSV is twelve month
- * rows of the same.
+ * **The year's money**: net revenue, tax and tips for the departures that have sailed this year,
+ * the figures an owner pages ten months to add in January.
  */
 export type YearMoney = {
   report: Pick<MonthlyReport, "revenueCents" | "taxCents" | "tipsCents" | "tipCount">;
@@ -52,10 +40,7 @@ export function YearReport({
   t,
 }: {
   year: ShopYearSummary;
-  /**
-   * Last year's figure under this year's, already worded ("291 by this date in 2025"). Absent until
-   * the shop has a second season.
-   */
+  /** Last year's figure under this year's, already worded ("291 by this date in 2025"). */
   lastYear?: { divers?: string; boats?: string };
   /** Quiet lines under the figures: the weather days, the cards issued here. */
   lines?: readonly string[];
@@ -82,10 +67,7 @@ export function YearReport({
     ? (months[year.quietestMonth.month - 1] ?? "")
     : null;
 
-  // The four figures, in reading order. Two of them are a fact about a day and
-  // a fact about a month, so their figure is the count and their line names
-  // *which* day and which month — the same shape the month's Seats figure uses
-  // for its own denominator.
+  // The four figures, in reading order.
   const figures: MonthFigure[] = [
     {
       key: "divers",
@@ -98,9 +80,8 @@ export function YearReport({
       key: "boats",
       label: t("reports.year.figures.boatsLabel"),
       value: String(year.boatsOut),
-      // A shop that names no hull on its departures still went to sea; the
-      // figure says so and the line under it stays empty rather than inventing
-      // a boat.
+      // A shop that names no hull on its departures still went to sea; the figure says so and the
+      // line under it stays empty rather than inventing a boat.
       detail:
         year.boats.length > 0
           ? year.boats
@@ -163,12 +144,6 @@ export function YearReport({
         </ul>
       ) : null}
 
-      {/* **One rhythm between the sections, and the stack owns it.** The strip
-          used to take `mt-8`, the figures nothing, and the sites
-          `mt-10`, so the pixel probe measured 0 then 40px between them and the
-          strip's legend sat about 4px above the figures' top hairline. One
-          `space-y-10` here, and no `mt-*` on anything inside it
-          (forms-and-controls.md). */}
       <div className="mt-8 space-y-10">
         <section aria-label={t("reports.year.stripLabel")}>
           <YearStrip
@@ -261,15 +236,7 @@ export function stripCopy(t: StaffTranslator, locale: string, firstDay: string):
   };
 }
 
-/**
- * One site and the times the shop dived it, with the bar beside the number.
- *
- * A site the shop has since deleted still counts — the year is what happened —
- * but the page behind it is gone, so that row is a fact rather than a door.
- * Two calls rather than a spread props object: the door is a discriminated
- * union on `href`, deliberately, so a row cannot carry a link with no name for
- * it.
- */
+/** One site and the times the shop dived it, with the bar beside the number. */
 function SiteRow({
   site,
   shopSlug,
@@ -282,8 +249,6 @@ function SiteRow({
   const times = (
     <span className="flex items-center gap-3 text-sm text-muted tabular-nums">
       {t("reports.year.siteTimes", { count: site.times })}
-      {/* The one place on this page a meter carries a count, and it is
-          decorative: the number beside it is the same number. */}
       <ProgressBar
         aria-hidden="true"
         className="hidden h-[5px] w-24 shrink-0 lg:block"
@@ -309,12 +274,7 @@ function SiteRow({
   );
 }
 
-/**
- * Which column each month starts in, for the markers above the strip. Read off
- * the strip itself rather than computed from the calendar, so a shop that
- * opened in May is labelled from May and the markers cannot drift from the
- * squares they name.
- */
+/** Which column each month starts in, for the markers above the strip. */
 function monthMarkersFor(
   cells: ShopYearCell[],
   months: string[],

@@ -45,9 +45,8 @@ function CourseSwitch({
 }
 
 /**
- * The kinds a course fee can include: what the shop rents, plus anything the
- * course already includes that the shop has since stopped renting, so a save
- * never quietly drops it. Catalog order.
+ * The kinds a course fee can include: what the shop rents, plus anything the course already
+ * includes that the shop has since stopped renting, so a save never quietly drops it.
  */
 function includableKinds(
   rentalItems: readonly string[],
@@ -57,21 +56,9 @@ function includableKinds(
 }
 
 /**
- * **How the course runs, in the shop's own answers**: whether it may run on
- * enriched air (`nitroxAvailableOn`, src/lib/gear/rentals.ts), and which rental
- * gear is part of the course fee,
- * which takes those prices off a student's `/ready` and those pieces off
- * their "Bring" list.
- *
- * The gear is one box, as it was, and the kinds open under it only once it is
- * ticked, preset to the scuba unit (`SCUBA_UNIT_PRESET`): a shop that does
- * nothing sees one row, and a shop that ticks it and stops there gets what the
- * yes/no meant. The reveal is CSS (`group-has`), so the page needs no script
- * for it, and the action ignores the kinds while the box is unticked.
- *
- * One item each in the section's `gap-5` column, with no margin of its own.
- * Each hint is the next line of its own words at a `Field` description's 12px
- * (K-414).
+ * **How the course runs, in the shop's own answers**: whether it may run on enriched air
+ * (`nitroxAvailableOn`, src/lib/gear/rentals.ts), and which rental gear is part of the course fee,
+ * which takes those prices off a student's `/ready` and those pieces off their "Bring" list.
  */
 export function CourseSwitches({
   course,

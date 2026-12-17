@@ -4,10 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * `buttonClass` bakes in `text-sm`, and a plain `text-base` in `className` loses
- * the cascade because Tailwind emits `.text-sm` after `.text-base`. This waiver
- * is read at arm's length on a dock, so its actions keep their 16px label via
- * the token-valued utility, which does win.
+ * `buttonClass` bakes in `text-sm`, and a plain `text-base` in `className` loses the cascade
+ * because Tailwind emits `.text-sm` after `.text-base`.
  */
 const labelTextBase = "text-(length:--text-base) leading-6";
 
@@ -80,14 +78,12 @@ export function WaiverSignBlock({
         <button
           type="submit"
           formAction={saveAction}
-          // Drafts intentionally accept partial answers — the `required`
-          // on signerName/acknowledged (and the pre-existing one on each
-          // medical radio) would otherwise let the browser block a
-          // legitimate "save what I have so far" submit.
+          // Drafts intentionally accept partial answers — the `required` on signerName/acknowledged
+          // (and the pre-existing one on each medical radio) would otherwise let the browser block
+          // a legitimate "save what I have so far" submit.
           formNoValidate
-          // `link`, flush: reads as inline text and still claims the
-          // 44px target `base` bakes in — the wrapper's own answer to
-          // "a control that is not the primary act".
+          // `link`, flush: reads as inline text and still claims the 44px target `base` bakes in —
+          // the wrapper's own answer to "a control that is not the primary act".
           className={buttonClass({
             variant: "link",
             size: "sm",

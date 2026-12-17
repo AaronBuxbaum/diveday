@@ -8,9 +8,8 @@ import { TripFullSection } from "./TripFullSection";
 import type { Trip } from "./types";
 
 /**
- * The per-diver price on the booking form is a list price, so it follows
- * `shops.currency` — Ingrid booking a Cozumel dive is quoted pesos, not
- * dollars (task 35, docs ADR 20260731-shop-currency).
+ * The per-diver price on the booking form is a list price, so it follows `shops.currency` — Ingrid
+ * booking a Cozumel dive is quoted pesos, not dollars (task 35, docs ADR 20260731-shop-currency).
  */
 function trip(overrides: Partial<Trip> = {}): Trip {
   return {
@@ -105,12 +104,7 @@ describe("BookSpotSection price currency (task 35)", () => {
   });
 });
 
-/**
- * ADR 20260827-the-divers-thread, decision 2. The card said the money five
- * ways — a description under the heading, a party total, a running checkout
- * total, a fee line and a tax line — and the hero shouted a sixth figure a page
- * above. It says it once now, in `MoneyBlock`, directly above the button.
- */
+/** ADR 20260827-the-divers-thread, decision 2. */
 describe("BookSpotSection — the money says itself once", () => {
   it("renders exactly one figure at total scale when the diver pays now", () => {
     renderDiver(
@@ -179,9 +173,7 @@ describe("BookSpotSection — the money says itself once", () => {
   });
 
   it("still calls itself Grab a seat, because the party still defaults to one", () => {
-    // The SPEC allows a plural heading *if and only if* the count defaults
-    // above 1. It does not, so no second heading key exists — the plural was
-    // never a design preference, only a consequence.
+    // The SPEC allows a plural heading *if and only if* the count defaults above 1.
     renderDiver(
       <BookSpotSection
         context={{
@@ -204,8 +196,7 @@ describe("BookSpotSection — the money says itself once", () => {
   });
 
   it("no longer quotes the per-diver price under its own heading", () => {
-    // The hero says the price once, at figure scale. A card description
-    // repeating it was the second of five places this form said the money.
+    // The hero says the price once, at figure scale.
     renderDiver(
       <BookSpotSection
         context={{
@@ -227,11 +218,7 @@ describe("BookSpotSection — the money says itself once", () => {
   });
 });
 
-/**
- * The fine print under the button, and nothing else under it. `TripTerms`
- * arrives as a node from the page; the retired full-terms disclosure must not
- * leave a second, redundant surface behind.
- */
+/** The fine print under the button, and nothing else under it. */
 describe("BookSpotSection — under the button", () => {
   function renderWithTerms(payAtBooking: boolean) {
     renderDiver(
@@ -276,10 +263,8 @@ describe("BookSpotSection — under the button", () => {
 });
 
 /**
- * The requirement note was a sunken bordered panel inside this raised card (a
- * box inside a box), then a line of the page's floating above the card, away
- * from the party-size control it governs. It is the form's first line now:
- * one sentence, no box.
+ * The requirement note was a sunken bordered panel inside this raised card (a box inside a box),
+ * then a line of the page's floating above the card, away from the party-size control it governs.
  */
 describe("BookSpotSection — no box inside the box", () => {
   it("states who the trip is for as the form's first line, unboxed", () => {
@@ -360,8 +345,7 @@ const pricedRentals: RentalPricing = {
 };
 
 /**
- * **The card's groups are captioned one way** (docs/design/pixel-craft.md,
- * class 12): "People" and "Your details" were each spelled their
+ * **The card's groups are captioned one way**: "People" and "Your details" were each spelled their
  * own way — two spellings of one thing in one card.
  */
 describe("BookSpotSection — the group captions", () => {
@@ -467,13 +451,6 @@ describe("BookSpotSection rental gear at checkout", () => {
   });
 });
 
-/**
- * Issue #1019. With Stripe Tax on, every line is tax-*exclusive*: Stripe
- * computes tax at the session from an address this page has never seen and adds
- * it on top. The quoted total is therefore lower than the card is charged — on
- * the one figure a booking page must not surprise anyone with. The page cannot
- * compute the number, so it says the number is not the whole story.
- */
 describe("BookSpotSection tax disclosure", () => {
   it("says tax is added at checkout when the shop has Stripe Tax on", () => {
     renderDiver(
@@ -523,11 +500,9 @@ describe("BookSpotSection tax disclosure", () => {
 });
 
 /**
- * **A full boat stops being the end of the conversation**.
- *
- * The restraint is the half worth guarding hardest: this surface already links
- * to the whole schedule, so a list of vaguely-similar departures would be that
- * page with extra steps. Relevant, or nothing.
+ * **A full boat stops being the end of the conversation**. The restraint is the half worth guarding
+ * hardest: this surface already links to the whole schedule, so a list of vaguely-similar
+ * departures would be that page with extra steps.
  */
 describe("TripFullSection — the shop's own better answer", () => {
   const alternative = {
@@ -571,8 +546,7 @@ describe("TripFullSection — the shop's own better answer", () => {
     expect(screen.getByText("Next date with room, Thu, Aug 7")).toBeInTheDocument();
   });
 
-  // Two joiners from one couple, each "party of 2", read as four seats of
-  // demand (dive-domain review r4-4, N8). One line says one of them is enough.
+  // Two joiners from one couple, each "party of 2", read as four seats of demand.
   it("says one joiner is enough for the whole party", () => {
     renderFull();
     expect(
@@ -606,9 +580,7 @@ describe("TripFullSection — the shop's own better answer", () => {
   });
 
   it("renders no list at all when nothing is similar, and still offers the wait list", () => {
-    // The ordinary case. A heading over an empty list is the furniture this
-    // whole surface is written not to build, and the wait list is still the
-    // page's real next step.
+    // The ordinary case.
     renderFull([]);
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.getAllByText("Join the wait list").length).toBeGreaterThan(0);
@@ -616,9 +588,8 @@ describe("TripFullSection — the shop's own better answer", () => {
 });
 
 /**
- * The demo's checkout is Stripe test mode (ADR
- * 20261009-demo-test-mode-payments): the same form and the same hand-off, and
- * the line under the button says which card to use and that nothing is
+ * The demo's checkout is Stripe test mode (ADR 20261009-demo-test-mode-payments): the same form and
+ * the same hand-off, and the line under the button says which card to use and that nothing is
  * charged, in place of the usual one.
  */
 describe("BookSpotSection on the demo's test-mode checkout", () => {
@@ -678,10 +649,9 @@ describe("TripFullSection with the wait list off", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B57: the panel opens on its heading, then the
-   * alternatives, then a wait list of name and email. No "the reef isn't
-   * going anywhere", no phone and texting consent, no certification
-   * question, and no last-minute list link.
+   * The panel opens on its heading, then the alternatives, then a
+   * wait list of name and email. No "the reef isn't going anywhere", no phone and texting consent,
+   * no certification question, and no last-minute list link.
    */
   it("asks a name and an email and nothing else a seat would ask", () => {
     renderDiver(

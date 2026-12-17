@@ -41,13 +41,8 @@ function cancelConfirmText(
 export type OffCadenceDate = { id: string; title: string; label: string; booked: number };
 
 /**
- * **The cadence, edited on the run's page under Schedule** (ADR
- * 20261117-trip-page-clock); the three series-wide acts sit below it
- * (`SeriesMoreActions`).
- *
- * Narrowing a run is still never a silent bulk cancellation: the dates that no
- * longer fit are listed here, with their head counts, and taken off the board
- * only if staff say so.
+ * **The cadence, edited on the run's page under Schedule** (ADR 20261117-trip-page-clock); the
+ * three series-wide acts sit below it (`SeriesMoreActions`).
  */
 export function SeriesCadenceEditor({
   intervalWeeks,
@@ -75,11 +70,7 @@ export function SeriesCadenceEditor({
   offCadence: OffCadenceDate[];
   /** The seven weekday names for the request locale, Sunday first. */
   weekdayNames: string[];
-  /**
-   * What the last series action did — apply, cadence, repeat, or cancel. One
-   * status for all of them: they are one subject and only one can have just run,
-   * and this is where the run's page puts the answer.
-   */
+  /** What the last series action did — apply, cadence, repeat, or cancel. */
   status?: FormNotice;
   cadenceAction: (formData: FormData) => void;
   cancelOffCadenceAction: () => void;
@@ -93,10 +84,6 @@ export function SeriesCadenceEditor({
     <div className="flex flex-col gap-4 pt-1">
       <FormStatus tone={status?.tone}>{status?.text}</FormStatus>
 
-      {/* The dates the *saved* cadence no longer fires on. Above the editor,
-          not below it, because it is the one thing here that is a consequence
-          of what staff just did rather than an offer — and it is never acted on
-          for them. Absent entirely except after somebody narrows a run. */}
       {offCadence.length > 0 ? (
         <form
           action={cancelOffCadenceAction}
@@ -198,10 +185,9 @@ export function SeriesMoreActions({
   locale,
 }: {
   /**
-   * The run as `getTripSeriesSummary` reads it: its upcoming dates, the divers
-   * booked on them ("cancel every upcoming date" reaches those), how many of
-   * them have money with the shop, whether it carries a standing crew, and its
-   * last date (null when it simply keeps going).
+   * The run as `getTripSeriesSummary` reads it: its upcoming dates, the divers booked on them
+   * ("cancel every upcoming date" reaches those), how many of them have money with the shop,
+   * whether it carries a standing crew, and its last date (null when it simply keeps going).
    */
   series: {
     futureScheduledCount: number;
@@ -256,9 +242,6 @@ export function SeriesMoreActions({
         </form>
       ) : null}
 
-      {/* One switch, two directions — a series that was stopped (or arrived
-          finite from before this feature existed) can be turned back on, so
-          "stop repeating" is never a door that only shuts. */}
       <form action={repeatAction}>
         <input type="hidden" name="keepRepeating" value={repeating ? "no" : "yes"} />
         <SubmitButton

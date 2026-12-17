@@ -47,21 +47,10 @@ import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults
 
 const removeDepartureForm = z.object({ tripId: z.uuid() });
 
-/* -------------------------------------------------------------------------- *
- * The schedule builder
- *
- * Four small mutations behind the staff board's inline controls: put a
- * departure on the board, slide one to another day, copy one forward, and take
- * an untouched one back off. Each is a whole edit on its own — the builder never
- * holds a half-finished draft, so a staff member who closes the tab mid-thought
- * has changed exactly what they already saved and nothing more.
- *
- * "Add a departure" is the *only* way a trip is created — the whole former
- * `/trips/new` form lives here behind a "More options" disclosure (ADR
- * 20260806-one-trip-create-form). Everything about a departure that already
- * exists — crew, conditions, the roster, requirements — stays on the trip's own
- * page. Creating is one place; editing is the other.
- * -------------------------------------------------------------------------- */
+/*
+ * The schedule builder "Add a departure" is the *only* way a trip is created; the full form lives
+ * here behind a "More options" disclosure (ADR 20260806-one-trip-create-form).
+ */
 
 const boardPath = (ctx: ActionContext) => ctx.path("schedule", "board");
 
@@ -77,17 +66,10 @@ async function requireBoardAuthor(ctx: ActionContext) {
   return { session: ctx.session, db: ctx.db, shop: await ctx.shop() };
 }
 
-/**
- * Everything the one trip form asks. The quick path posts only the first
- * handful; every field the "More options" disclosure adds is optional or
- * defaulted, so a collapsed submission and a fully expanded one parse through
- * the same schema — this *is* the old `trips/new` `formSchema`, plus the
- * board's own `diveSiteId`.
- */
+/** Everything the one trip form asks. */
 const addSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  // Absent entirely from a collapsed submission, so optional rather than
-  // required-but-empty.
+  // Absent entirely from a collapsed submission, so optional rather than required-but-empty.
   description: z.string().trim().max(500).optional(),
   isPrivate: z.preprocess(
     (value) => value === "true" || value === true,
@@ -119,10 +101,8 @@ const addSchema = z.object({
     (value) => (value === "" || value === undefined ? MIN_TRIP_DAYS : value),
     z.coerce.number().int().min(MIN_TRIP_DAYS).max(MAX_TRIP_DAYS),
   ),
-  // Optional, and optional in the honest sense: an empty box still puts the
-  // departure on the board, and the row wears the "No price set" badge until
-  // somebody prices it. Same preprocess as every other price box in the app —
-  // an empty string is "not answered", not zero.
+  // Optional, and optional in the honest sense: an empty box still puts the departure on the board,
+  // and the row wears the "No price set" badge until somebody prices it.
   priceDollars: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().nonnegative().finite().optional(),
@@ -135,9 +115,8 @@ const addSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(0).max(720).optional(),
   ),
-  // The head count this departure needs to run, and how long before it leaves
-  // the shop makes that call. Blank is every trip that exists today — the boat
-  // goes with whoever booked (src/lib/trips/minimum-seats.ts).
+  // The head count this departure needs to run, and how long before it leaves the shop makes that
+  // call.
   minimumBookings: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(1).max(MAX_MINIMUM_BOOKINGS).optional(),
@@ -148,9 +127,7 @@ const addSchema = z.object({
   ),
   courseId: z.preprocess((value) => value || undefined, z.uuid().optional()),
   diveSiteId: z.preprocess((value) => value || undefined, z.uuid().optional()),
-  // "0" means it does not repeat; any other value is the number of weeks between
-  // firing weeks. The days *within* a firing week arrive separately, as
-  // `repeatWeekday` checkboxes — see `repeatWeekdaysFrom` below.
+  // "0" means it does not repeat; any other value is the number of weeks between firing weeks.
   repeatIntervalWeeks: z.preprocess(
     (value) => (value === "" || value === undefined ? "0" : value),
     z.coerce.number().int().min(0).max(MAX_INTERVAL_WEEKS),
@@ -220,9 +197,8 @@ export const addDepartureAction = defineAction({
     } = parsed.data;
     // A charter request's departure is private, whatever the box said.
     const isPrivate = parsed.data.isPrivate || (await requestsAskForCharter(db, shop.id, formData));
-    // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a
-    // series would re-mint practice days on the board every night. Refused
-    // with its own sentence rather than quietly dropping the cadence.
+    // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a series would re-mint
+    // practice days on the board every night.
     if (isRehearsal && repeatIntervalWeeks > 0) {
       await trackEvent({
         name: "schedule_builder_action",
@@ -233,8 +209,7 @@ export const addDepartureAction = defineAction({
     }
     const crewPersonIds = crewPersonIdsFrom(formData);
     if (!crewPersonIds) return await invalid();
-    // One date per later day when the course skips days. Absent or empty is the consecutive
-    // run; `meetingDaysFor` refuses a list that disagrees with the count.
+    // One date per later day when the course skips days.
     const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
     if (!laterDates.success) return await invalid();
     // Each later day's own hours; none is day one's on every day.
@@ -283,10 +258,9 @@ export const addDepartureAction = defineAction({
       return land(`${back}&builder=${refused.builder}${returnWeek}`);
     }
     const { startsAt, endsAt, scheduleDays } = details.patch;
-    // **A repeating departure ends before its next one begins.** Named days can
-    // stretch one departure over weeks; on a weekly cadence that would lay each
-    // occurrence over the next, two rosters for the same students. Refused with
-    // its own sentence rather than trimmed.
+    // **A repeating departure ends before its next one begins.** Named days can stretch one
+    // departure over weeks; on a weekly cadence that would lay each occurrence over the next, two
+    // rosters for the same students.
     const lastDay = scheduleDays.at(-1);
     if (
       repeatIntervalWeeks > 0 &&
@@ -326,9 +300,8 @@ export const addDepartureAction = defineAction({
     };
 
     if (repeatIntervalWeeks > 0) {
-      // No fallback set: the panel pre-checks the chosen date's own weekday the
-      // moment a cadence is picked, so an empty set here is a malformed
-      // submission, not a shop that meant "Saturdays".
+      // No fallback set: the panel pre-checks the chosen date's own weekday the moment a cadence is
+      // picked, so an empty set here is a malformed submission, not a shop that meant "Saturdays".
       const weekdays = repeatWeekdaysFrom(formData);
       if (!isValidWeekdaySet(weekdays)) return await invalid();
       // A series does not count out a batch of dates any more: it carries the
@@ -366,8 +339,7 @@ export const addDepartureAction = defineAction({
           crewIncomplete ||= !assigned;
         }
       }
-      // One line for the series, on its first instance, rather than one per
-      // week it repeats (D5).
+      // One line for the series, on its first instance, rather than one per week it repeats (D5).
       await recordShopActivity(db, {
         shopId: shop.id,
         actorPersonId: session.user.personId,
@@ -409,11 +381,8 @@ export const addDepartureAction = defineAction({
     }
     // A rehearsal answers nobody's request, and the writer skips it.
     await attachRequestedInterests(db, shop.id, created.id, session.user.personId, formData);
-    // "Add it as well": the pattern's second departure, read back off the board
-    // here rather than taken from the form, so what goes up is what the shop
-    // actually ran. Its own fields where the days agreed; this submission's
-    // where they did not. Never on the repeat path — a series carries one
-    // departure, and a second one on the anchor date alone would be a stray.
+    // "Add it as well": the pattern's second departure, read back off the board here rather than
+    // taken from the form, so what goes up is what the shop actually ran.
     const also =
       alsoUsualStart && !isRehearsal
         ? (await weekdayPatternFor(db, shop.id, date, shop.timezone))?.alsoUsual
@@ -444,13 +413,7 @@ export const addDepartureAction = defineAction({
   },
 });
 
-/**
- * The pattern's second departure on the same day. Its return time, when the
- * days disagreed, keeps this submission's — the desk can move it once it is on
- * the board, and a departure that is there is easier to fix than one that is
- * not. A shape the details reader refuses (a hull too small, an end before its
- * start) simply is not added; the first departure still lands.
- */
+/** The pattern's second departure on the same day. */
 async function addPatternDeparture(
   db: AppDb,
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>,

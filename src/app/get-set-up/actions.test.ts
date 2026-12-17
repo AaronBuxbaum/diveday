@@ -12,9 +12,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * The public set-up form's action (ADR 20261007-setup-request-form): what it
- * stores, what it refuses, and what it tells a bot. `after()` runs its task
- * where the test can wait on it, so the mail and the event are observable.
+ * The public set-up form's action (ADR 20261007-setup-request-form): what it stores, what it
+ * refuses, and what it tells a bot.
  */
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
@@ -145,9 +144,8 @@ describe("submitSetupRequestAction", () => {
     });
   });
 
-  // Issue 2834: the address is typed into a public form and nothing has proved
-  // who owns it, so the mail carrying the setup link never sets it as
-  // Reply-To. The founder writes to it from the body, on purpose.
+  // The address is typed into a public form and nothing has proved who owns it, so the
+  // mail carrying the setup link never sets it as Reply-To.
   it("stores a boatless shop's answers as asked (issue 4319)", async () => {
     const form = setUpForm({ runsShore: "yes", runsPool: "yes" });
     form.delete("runsBoat");
@@ -187,9 +185,8 @@ describe("submitSetupRequestAction", () => {
   });
 
   /**
-   * "Which one?": the system a reader names is stored, named in
-   * the onboarding mail, and carried to the thank-you page, which links its
-   * guide. After any other answer a value in the field is dropped everywhere.
+   * "Which one?": the system a reader names is stored, named in the onboarding mail, and carried to
+   * the thank-you page, which links its guide.
    */
   it("stores, mails and carries the system a reader named", async () => {
     expect(await submit(setUpForm({ currentSystemGuide: "fareharbor" }))).toEqual({
@@ -213,9 +210,8 @@ describe("submitSetupRequestAction", () => {
   });
 
   /**
-   * The mail carries the request's own single-use setup link (ADR
-   * 20261009-single-use-setup-links), and that link opens the form with the
-   * request's answers. The reader of the thank-you page is never handed it.
+   * The mail carries the request's own single-use setup link (ADR 20261009-single-use-setup-links),
+   * and that link opens the form with the request's answers.
    */
   it("mails onboarding a setup link that opens the form for this request, once", async () => {
     const { openSetupLink, spendSetupLink } = await import("@/features/shop-setup/setup-links");

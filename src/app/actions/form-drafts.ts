@@ -17,12 +17,8 @@ function sameOrigin(origin: DraftOrigin, session: DiveDaySession): boolean {
 }
 
 /**
- * The two moves of a form draft (ADR 20260906-before-you-ask, decision 3):
- * keep what was typed, and Start over. Both read the person and shop off the
- * session; a draft is never addressed by id from the client. The originating
- * identity is bound by the server-rendered form and compared with that live
- * session, so a queued old form cannot write or discard after account changes.
- * Bound values are only a precondition; they never authorize a database target.
+ * The two moves of a form draft (ADR 20260906-before-you-ask, decision 3): keep what was typed, and
+ * Start over.
  */
 const origin = z.custom<DraftOrigin>((value) => typeof value === "object" && value !== null);
 

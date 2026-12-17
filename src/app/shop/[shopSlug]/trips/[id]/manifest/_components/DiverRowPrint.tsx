@@ -15,9 +15,8 @@ import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRowState } from "./diver-row-state";
 
 /**
- * **The row on paper**: every fact the person sheet tucks away, restated
- * unconditionally, because the sheet contributes nothing to print and the
- * printed manifest is the document that goes ashore.
+ * **The row on paper**: every fact the person sheet tucks away, restated unconditionally, because
+ * the sheet contributes nothing to print and the printed manifest is the document that goes ashore.
  */
 export function DiverRowPrint({
   diver,
@@ -32,9 +31,8 @@ export function DiverRowPrint({
 }: {
   diver: TripManifest["divers"][number];
   /**
-   * The diver's own words, only on a packet printed **with** the medical
-   * alerts, which recorded the print on their trail first.
-   * Absent on every other print: the flag only.
+   * The diver's own words, only on a packet printed **with** the medical alerts, which recorded the
+   * print on their trail first. Absent on every other print: the flag only.
    */
   printedAlert?: string;
   state: DiverRowState;
@@ -90,8 +88,6 @@ export function DiverRowPrint({
             {diver.pickupTime ? ` · ${diver.pickupTime}` : ""}
           </Badge>
         ) : null}
-        {/* A minor's age stays a warning chip; an adult's is a quiet fact
-          on the line below (visual review polish, B03). */}
         {diver.minor && diver.age !== null && diver.age !== undefined && capsuleKind !== "minor" ? (
           <Badge tone="warning" tabularNums>
             {t("manifest.minorAge", { age: diver.age })}
@@ -123,7 +119,6 @@ export function DiverRowPrint({
         // Critical on paper (`.claude/rules/print-ink.md`): the 2px outline.
         <div data-print-critical className="mt-2 px-3 py-2">
           <p className="text-sm font-semibold">{t("manifest.medicalAlertHeading")}</p>
-          {/* The diver's own words, line breaks kept. */}
           <p className="text-base whitespace-pre-wrap [overflow-wrap:anywhere]">{printedAlert}</p>
           {/* Under every alert, so each printed page with words says what to
               do with the paper (domain review 1, S3). */}

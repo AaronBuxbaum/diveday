@@ -10,10 +10,9 @@ import { readSeatRequest, type SeatRequest } from "../_lib/seat-request";
 import type { SeatRequestContext } from "./AddDiverSection";
 
 /**
- * A date request, as the add band shows and carries it: the card naming who
- * asked, for what and how many are left to seat, the id the band's booking
- * seats post, the prefill for someone not on file (the party's first seat
- * only: after it, the asker's details would only seat the asker again), and
+ * A date request, as the add band shows and carries it: the card naming who asked, for what and how
+ * many are left to seat, the id the band's booking seats post, the prefill for someone not on file
+ * (the party's first seat only: after it, the asker's details would only seat the asker again), and
  * the asker on file as the band's one match when nothing was typed.
  */
 export function seatRequestBand(
@@ -67,9 +66,8 @@ export function seatRequestBand(
 }
 
 /**
- * What the departure page's URL asks of the add band: `?add=1` opens it with
- * the cursor in it, and `?request=` seats a date request's party. A request that is gone says so in its
- * card's place, and the band seats nobody against it.
+ * What the departure page's URL asks of the add band: `?add=1` opens it with the cursor in it, and
+ * `?request=` seats a date request's party.
  */
 export async function addBandFor(
   db: AppDb,
@@ -108,11 +106,9 @@ export async function addBandFor(
 }
 
 /**
- * **The person a rebook link names, picked by id**. The no-show
- * and sailed rebook links carry `?person=<id>`, never a name to search, so two
- * divers who share a name are never left for the desk to choose between. The
- * name stays as the search text. What the staffer typed wins, and an id that
- * is not a diver of this shop, or is already on this boat, reads as no id.
+ * **The person a rebook link names, picked by id**. The no-show and sailed rebook links carry
+ * `?person=<id>`, never a name to search, so two divers who share a name are never left for the
+ * desk to choose between.
  */
 async function readSalvagePerson(
   db: AppDb,

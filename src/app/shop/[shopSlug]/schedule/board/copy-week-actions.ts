@@ -11,11 +11,9 @@ import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-da
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Last year's week, copied onto this empty one**.
- * Its own file so the builder's actions stay one page; the gate is the
- * builder's own: the reader must define trips (H-20260724-staff-role-reach),
- * re-checked against live roles. The week must name its Monday; anything else
- * is refused as invalid.
+ * **Last year's week, copied onto this empty one**. Its own file so the builder's actions stay one
+ * page; the gate is the builder's own: the reader must define trips (H-20260724-staff-role-reach),
+ * re-checked against live roles.
  */
 export const copyLastYearWeekAction = defineAction({
   gate: "staff",

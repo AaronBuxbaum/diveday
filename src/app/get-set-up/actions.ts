@@ -33,9 +33,8 @@ import { announceSetupRequest } from "./announce";
 const ECHO_MAX = 400;
 
 /**
- * The form as `FormData.get` reads it, field by field: what the reader typed
- * (narrowed and validated by `parseSetupRequest`), the honeypot and where the
- * reader came from.
+ * The form as `FormData.get` reads it, field by field: what the reader typed (narrowed and
+ * validated by `parseSetupRequest`), the honeypot and where the reader came from.
  */
 const setupForm = z.object({
   ...(Object.fromEntries(SETUP_FIELDS.map((field) => [field, formValue()])) as Record<
@@ -48,22 +47,7 @@ const setupForm = z.object({
 
 /**
  * Store one set-up request and send the reader to the thank-you page (ADR
- * 20261007-setup-request-form). Public: no session, so every guard is here.
- *
- * In this order, each for a reason:
- * 1. **Per-IP rate limit** first, so a bot pays for every attempt, honeypot or
- *    not.
- * 2. **The honeypot**: a tripped one gets the thank-you page and nothing else
- *    — no row, no mail, no event, nothing the bot can tell apart from success.
- * 3. **Validation**, answered field by field with what the reader typed handed
- *    back, so a refusal never empties the form.
- * 4. **The global limit**, after the two checks that cost nothing, so junk
- *    cannot drain the bucket an honest request needs: the in-memory bucket as
- *    a first filter, then the real cap, counted in `setup_requests` over the
- *    last hour, because the bucket is per server instance.
- *
- * The mail and the event run in `after()`: the row is written before the
- * redirect, and nothing the reader is waiting on queues behind SES.
+ * 20261007-setup-request-form).
  */
 export async function submitSetupRequestAction(
   _prev: SetupRequestFormState,
@@ -129,8 +113,7 @@ export async function submitSetupRequestAction(
   after(() => announceSetupRequest(row));
   after(() => sendSetupRequestReceipt(row.id));
 
-  // What they use today, and which system, and nothing else, ride to the next
-  // page.
+  // What they use today, and which system, and nothing else, ride to the next page.
   redirect(
     setupSentPath(SET_UP_SENT_PATH, parsed.data.currentSystem, parsed.data.currentSystemGuide),
   );

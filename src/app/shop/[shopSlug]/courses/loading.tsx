@@ -4,14 +4,9 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Roster-shaped skeleton for the staff course list (design principle 1).
- *
- * Shaped to the page as ADR 20260827-the-shops-shelves recomposed it: an
- * agency group label over a run of hairline rows, twice — not the four
- * bordered cards it painted while the roster was a card wrapping a divided
- * list. A skeleton of the previous composition is a layout jump on every
- * navigation into the route, which is the one thing this file exists to
- * prevent.
+ * Roster-shaped skeleton for the staff course list (design principle 1). Shaped to the page as ADR
+ * 20260827-the-shops-shelves recomposed it: an agency group label over a run of hairline rows,
+ * twice.
  */
 export default function StaffCoursesLoading() {
   return (
@@ -21,18 +16,14 @@ export default function StaffCoursesLoading() {
         <div className="mt-8 space-y-8">
           {[0, 1].map((group) => (
             <div key={group}>
-              {/* The group's small-caps label: a 16px line, the bar inside it. */}
               <div className="flex h-4 items-center">
                 <Bone className="h-3 w-16" />
               </div>
               <div className="mt-2">
                 {[0, 1, 2].map((row) => (
-                  // The loaded row at 390 and 1280 alike (measured):
-                  // `py-3` around the name's 24px line and the 20px line
-                  // under it, 2px apart, so 71px with its rule; its one
-                  // 44px act sits in the row's `-my-2` and adds nothing. A
-                  // course whose content needs a warning line is taller, and
-                  // only that row moves.
+                  // The loaded row at 390 and 1280 alike (measured): `py-3` around the name's 24px
+                  // line and the 20px line under it, 2px apart, so 71px with its rule; its one 44px
+                  // act sits in the row's `-my-2` and adds nothing.
                   <div
                     key={row}
                     className={`flex min-h-13 items-center gap-3 py-3 ${ledgerRowBoxClass}`}

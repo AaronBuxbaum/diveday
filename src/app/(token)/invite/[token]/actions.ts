@@ -11,10 +11,9 @@ import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
 
 /**
- * Consumes the invite token and activates the account atomically — a
- * failure between the two must not burn a one-time link while leaving the
- * account stuck `invited` (mirrors submitPasswordReset's same reasoning) —
- * then signs the new staff member straight into their shop.
+ * Consumes the invite token and activates the account atomically — a failure between the two must
+ * not burn a one-time link while leaving the account stuck `invited` (mirrors submitPasswordReset's
+ * same reasoning) — then signs the new staff member straight into their shop.
  */
 export const acceptStaffInvite = defineTokenAction({
   door: throttledLinkDoor(
@@ -33,9 +32,8 @@ export const acceptStaffInvite = defineTokenAction({
     }
 
     const db = await getDb();
-    // Hashed before the transaction opens — bcrypt's cost factor is deliberately
-    // slow, and there's no reason to hold the transaction (and its row locks)
-    // open for it.
+    // Hashed before the transaction opens — bcrypt's cost factor is deliberately slow, and there's
+    // no reason to hold the transaction (and its row locks) open for it.
     const hashedPassword = await hashPassword(parsed.data.password);
     const claimed = await claimStaffInvite(db, { token, hashedPassword });
     if (!claimed) return go(base);

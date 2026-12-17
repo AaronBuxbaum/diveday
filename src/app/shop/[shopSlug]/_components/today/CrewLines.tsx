@@ -4,9 +4,8 @@ import { formatMoneyScanned, monthNames } from "@/lib/time/format";
 
 /**
  * The reader's share of the week's paid tips on boats they crewed (`crewTipShare`): the crew seeing
- * the shop pass
- * tips on. A plain line, never coral. The only shop money shown below the
- * money gate, and not precedent for more (H-20261015-crew-see-tips-on). Zero renders nothing.
+ * the shop pass tips on. The only shop money shown below the money gate, and not precedent for more
+ * (H-20261015-crew-see-tips-on).
  */
 function CrewTipsLine({
   cents,
@@ -27,12 +26,7 @@ function CrewTipsLine({
   );
 }
 
-/**
- * **The reader's month on the boats**: "October:
- * 14 boats · 26 dives · 31 hours on the water." Their own working record,
- * counted from the departures they crewed (`crewMonth`). Quiet, under the
- * tips line; nothing when they have not crewed this month.
- */
+/** **The reader's month on the boats**: "October: 14 boats · 26 dives · 31 hours on the water." */
 function CrewMonthLine({
   season,
   locale,
@@ -56,9 +50,8 @@ function CrewMonthLine({
 }
 
 /**
- * **A diver said thanks**: the line a diver left under their
- * review for this reader, in the diver's words and without their name. At most
- * two, newest first, and only those staff passed on. Plain, never coral.
+ * **A diver said thanks**: the line a diver left under their review for this reader, in the diver's
+ * words and without their name.
  */
 function CrewThanksLines({ thanks, t }: { thanks: CrewReading["thanks"]; t: StaffTranslator }) {
   return (
@@ -74,14 +67,7 @@ function CrewThanksLines({ thanks, t }: { thanks: CrewReading["thanks"]; t: Staf
   );
 }
 
-/**
- * All the crew lines, in the spine's order: the week's tips, thanks, then the month.
- *
- * **One block, so the spine's `gap-10` falls around the lines and not between them.** Each line is
- * a single sentence; left as siblings in the spine's column they stood 40px apart, which read as
- * three stray notes rather than one small reading. Nothing is drawn when there is nothing to say,
- * so an empty block never costs the column a gap.
- */
+/** All the crew lines, in the spine's order: the week's tips, thanks, then the month. */
 export function CrewLines({
   crew,
   currency,

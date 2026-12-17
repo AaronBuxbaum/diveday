@@ -20,11 +20,7 @@ export function SpineRow({
   trailing?: ReactNode;
   /** `false` inside a station's panel, whose own edge closes the list. */
   closed?: boolean;
-  /**
-   * Where the row's own tap goes, and its name for a screen reader. One object,
-   * not two props: `LedgerRow`'s door is a union, so a link never reaches a
-   * reader without an accessible name. Absent on a row that performs its fix.
-   */
+  /** Where the row's own tap goes, and its name for a screen reader. */
   door?: { href: string; linkLabel: string };
   /** The sentence's words. */
   children: ReactNode;
@@ -38,11 +34,9 @@ export function SpineRow({
       // sentence takes the width beneath them, which is the phone artboard's
       // reading and the only one where a full sentence has room to be read.
       stacked
-      // The row's glyph — the first of the anatomy's four parts (glyph, one
-      // word of kind, one sentence, one fix), drawn from the shipped status
-      // family and never from the illustration hand: a status glyph is a
-      // status, and the ADR keeps drawings out of that job. The kind word
-      // beside it carries the meaning; the glyph is what a scan reads first.
+      // The row's glyph — the first of the anatomy's four parts (glyph, one word of kind, one
+      // sentence, one fix), drawn from the shipped status family and never from the illustration
+      // hand: a status glyph is a status, and the ADR keeps drawings out of that job.
       leading={<RowGlyph tone={tone} icon={icon} />}
       kind={{ word: kind, tone }}
       trailing={trailing}

@@ -52,11 +52,7 @@ async function ownerOrders(prepare?: (db: AppDb, shopId: string) => Promise<void
   });
 }
 
-/**
- * **The demo opens on its orders, not on a setup ask** (fourth review, item
- * 53). "Take payments with DiveDay" stood above 156 paid orders on a shop
- * presented as running; Billing already says a demo is never billed.
- */
+/** **The demo opens on its orders, not on a setup ask**. */
 describe("the payments setup card", () => {
   it("is not shown on the demo shop", async () => {
     expect(findElements(await ownerOrders(), PaymentsSetupCard)).toHaveLength(0);

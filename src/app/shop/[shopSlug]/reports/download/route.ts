@@ -19,22 +19,8 @@ import { monthReportFile } from "./month-report-file";
 import { yearReportCsv } from "./year-report-csv";
 
 /**
- * A CSV of one month's report — "just this month's numbers" for an owner's
- * accountant, distinct from the full-shop export (the right tool for a
- * bookkeeper, the wrong one for this). Same gate as the page itself
- * (canPersonViewShopReports), re-checked against the database for the same
- * reason: revenue access has to close the instant a manager is demoted or
- * disabled, not at their next sign-in.
- *
- * One tidy table (`monthReportCsv`): the headline numbers, the money by line
- * (the page's own query) and the trip breakdown, one fact per
- * row under one header, through buildCsv (src/lib/records/export.ts) rather than a
- * second serializer. `?month=` is read directly, not re-clamped to
- * the shop's own earliest month the way the page's picker is: a hand-edited
- * out-of-range month downloads an honest, empty report rather than a page
- * that needs a floor to stay usable. `?year=` cuts the year instead, as
- * twelve month rows (`yearReportCsv`). A slug that is not the session's shop
- * is a 404 rather than this shop's file under that shop's name.
+ * A CSV of one month's report — "just this month's numbers" for an owner's accountant, distinct
+ * from the full-shop export (the right tool for a bookkeeper, the wrong one for this).
  */
 export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
@@ -52,9 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const search = new URL(request.url).searchParams;
   const yearParam = search.get("year");
   if (yearParam !== null) {
-    // The year as twelve month rows. Parsed, never
-    // trusted: four digits, no later than this year. The year is the shop's
-    // season, as on the page.
+    // The year as twelve month rows.
     const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
     const year = /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
     if (year === null || year > currentShopSeason(now, shop.timezone, seasonStart).year) {

@@ -46,80 +46,18 @@ import { EveningReadings } from "./TomorrowFromTonight";
 import { WeekHorizon } from "./WeekHorizon";
 
 /**
- * **The shop home is the day's spine** — ADR
- * 20260827-clearwater-surface-language, decision 4.
- *
- * One composition replaced the urgency/by-departure view pair: today's
- * departures as stations in clock order, each carrying its own work as ledger
- * rows, and everything bound to no boat pooled under one "At the desk" group.
- * Tomorrow and the rest of the week collapse to single count-carrying rows.
- *
- * Three things this file is deliberately *not*:
- *
- * - **A second detector.** Every row here came out of `getTodayWork` and was
- *   ranked by `src/features/day/today/today.ts`; `assembleDaySpine` only decides which
- *   station it files under. There is no query, no blocker rule and no urgency
- *   arithmetic on this page.
- * - **A mode.** There is no view control and no phase switch — the ADR rejected
- *   one outright, because the clock already knows which part of the day it is.
- * - **A place a departure's facts get repeated.** The station header owns the
- *   boat; a row under it leads with the person or the chore (principle 9).
- *
- * **The evening is a state, not a mode** (slice 6d, H-20260827-close-out-remain-own). There is still no
- * phase control and no second view: the stations settle one at a time as their
- * head counts close, a settled one renders {@link ClosingStation} in its own
- * place in clock order, and the day's takings appear beneath the spine once
- * every departure of the shop day has settled. There is nothing to press to
- * end the day: it is over when the boats are home.
- *
- * **Day zero is a state of this spine, never a wizard** (ADR
- * 20260827-first-light, decision 6; slice 10d). A shop that has never had a
- * departure gets `FirstRunChecklist`'s setup ledger as the spine's
- * *leading group* — passed in as `firstRun`, because the page owns the five
- * persisted reads behind it — and the spine below it is simply empty. The one
- * thing that changes for its sake is the queue's own "nothing is waiting on
- * you" state, which stands down: that is a claim about a roster this shop does
- * not have yet. It never co-renders with the quiet-day
- * composition either, and that rule is `spineIsQuiet`'s to keep, not this
- * file's.
- *
- * **One coral element, ever.** This surface has four candidates and they are
- * resolved here, in one place, in one order: the recorded close (a panel, the
- * moment kept), then the evening's all-boats-home line, then the shop's first
- * booking ever, then the morning all-clear (drawn in success, not coral, but still resolved here so
- * two good-news lines never stack). More than one can be true at once —
- * a day whose boats are all clear *and* all home; a first booking on Saturday
- * while today's empty boat comes home — and the ADR's coral table allows a
- * surface exactly one, so the later moment wins and, between two moments of the
- * same morning, the once-in-a-shop's-life one outranks the daily one. Whichever
- * loses renders nothing at all: a suppressed moment is not a moment drawn
- * quietly.
+ * **The shop home is the day's spine** — ADR 20260827-clearwater-surface-language, decision 4.
+ * **The evening is a state, not a mode** (slice 6d, H-20260827-close-out-remain-own). **Day zero is
+ * a state of this spine, never a wizard** (ADR 20260827-first-light, decision 6; slice 10d).
  */
 
 /** One of the reader's fresh form drafts, with the door back to it. */
 export type SpineDraft = { form: FormDraftKind; href: string };
 
 /**
- * A horizon's panel: the tideline, the panel radius, no bed (a sunken panel
- * sits *in* the sand rather than on it), and the same inset padding on the
- * summary row and the week row so the two doors align. From `sm` up only —
- * on a phone the two horizons keep the row grammar they always had, one under
- * the other, because a panel's own padding was what pushed "Tomorrow · Wed,
- * Jul 22" onto two lines at 390px.
- *
- * **A hover shows on the panel's edge** (pixel-craft class 7, K-261). The rows
- * inside hover to `bg-surface-sunken`, which on this sunken panel is #ececf1
- * on #ececf1: hovering either door painted nothing at all. So the panel's
- * edge steps to `border-strong` while its door — Tomorrow's summary, the
- * week's row, each the panel's direct child — is under the pointer. An inset
- * ring, not a border: it is drawn at rest too, clear, so neither the hover nor
- * its arrival moves a pixel. The rows keep their fills for the phone, where no
- * panel is painted under them.
- *
- * **Only where a pointer can hover.** Every `hover:` utility carries
- * Tailwind's `@media (hover: hover)` gate; a `:hover` written inside `has-[]`
- * does not, so on a touch tablet a tap that opened Tomorrow left the whole
- * panel ringed until the next tap somewhere else. The step names the gate.
+ * A horizon's panel: the tideline, the panel radius, no bed (a sunken panel sits *in* the sand
+ * rather than on it), and the same inset padding on the summary row and the week row so the two
+ * doors align.
  */
 const HORIZON_PANEL_CLASS =
   "sm:rounded-panel sm:bg-surface-sunken sm:px-5 sm:py-1 sm:inset-ring sm:inset-ring-transparent sm:[@media(hover:hover)]:has-[>summary:hover,>li:hover]:inset-ring-border-strong";
@@ -140,13 +78,10 @@ function DraftRows({ drafts, t }: { drafts: readonly SpineDraft[]; t: StaffTrans
 }
 
 /**
- * **The high-wind rows, streamed**. The
- * forecast is the one read on this page that is not the database, so the queue
- * answers without it (`getTodayWork`'s `highWind`) and these rows arrive under
- * their own `<Suspense>` once the provider does — after the rows they rank
- * beside, which is why they render below them rather than pushing painted rows
- * down. They are not in any count on the page: the list's total, the summary
- * under the date and the empty state all read the queue as it answered.
+ * **The high-wind rows, streamed**. The forecast is the one read on this page that is not the
+ * database, so the queue answers without it (`getTodayWork`'s `highWind`) and these rows arrive
+ * under their own `<Suspense>` once the provider does — after the rows they rank beside, which is
+ * why they render below them rather than pushing painted rows down.
  */
 async function HighWindRows({
   rows,
@@ -199,11 +134,8 @@ async function WindGate({
 
 /**
  * **A claim a wind row would contradict waits for the wind**. "Today's boats are all clear" and
- * "nothing is waiting on you" are statements about every row, and the
- * high-wind rows stream in after the queue: painted first, either line could
- * stand above a 25 kt warning a second later. So each renders only once the
- * forecast has answered and `show` agrees; nothing else on the page waits.
- * Without a forecast promise it decides at once, from no wind.
+ * "nothing is waiting on you" are statements about every row, and the high-wind rows stream in
+ * after the queue: painted first, either line could stand above a 25 kt warning a second later.
  */
 function UnlessWindy({
   wind,
@@ -288,18 +220,11 @@ function Stations({
 }
 
 /**
- * One place in the day's column of times: a departure still ahead (or in
- * progress), or one whose evening has begun. Discriminated rather than
- * inferred from a null, because the two halves come from two readers and the
- * compiler is the only thing that can promise they never render twice.
+ * One place in the day's column of times: a departure still ahead (or in progress), or one whose
+ * evening has begun.
  */
 
-/**
- * Everything the evening reading needs, read once by the page and handed down
- * whole. Absent on a morning that has nothing settled — and absent is the
- * honest default, because a spine with no closing state is exactly the spine
- * this component rendered before 6d.
- */
+/** Everything the evening reading needs, read once by the page and handed down whole. */
 export type EveningReading = {
   /** The day's departures with their closing state (`src/features/day/today/closeout.ts`). */
   close: EveningClose;
@@ -316,18 +241,11 @@ export type EveningReading = {
    * settled — the amendment to ADR 20260804-incident-export-owner-gate is
    * explicit that the document is offered on a boat that has not come home.
    */
-  /**
-   * **What today made**, or null — the evening's one money reading. Null means either of the two
-   * things the page resolves and a spine
-   * must never ask about: the reader fails `canPersonViewShopReports`, or the
-   * day took nothing at all. The third absence — a day still sailing — is the
-   * `closing` condition this component already holds.
-   */
+  /** **What today made**, or null — the evening's one money reading. */
   takings: DayTakingsReading | null;
   /**
-   * No earlier day of this shop holds a sailed departure, so tonight is the
-   * first boat that ever came home. The once-ever wording the coral table
-   * sanctions — condition-derived, self-expiring, never stored.
+   * No earlier day of this shop holds a sailed departure, so tonight is the first boat that ever
+   * came home.
    */
   firstEver: boolean;
 };
@@ -373,28 +291,20 @@ export type DaySpineContext = {
    */
   drafts?: readonly SpineDraft[];
   /**
-   * The desk group's one presence-derived row: the shop has departures, cannot
-   * accept payments, and has never taken an order
-   * (ADR 20260827-first-light, decision 6). Gone forever at connection.
+   * The desk group's one presence-derived row: the shop has departures, cannot accept payments, and
+   * has never taken an order (ADR 20260827-first-light, decision 6).
    */
   showPaymentsRow?: boolean;
   /**
-   * The setup ledger, for a shop that has never had a departure — the spine's
-   * leading group (ADR 20260827-first-light, decision 6). Composed by the page,
-   * which owns the five persisted reads behind it.
+   * The setup ledger, for a shop that has never had a departure — the spine's leading group (ADR
+   * 20260827-first-light, decision 6).
    */
   firstRun?: React.ReactNode;
-  /**
-   * The shop's first booking ever, while it is still the only one
-   * (`shopFirstBooking`). Present means the moment is live; the coral
-   * resolution above decides whether it renders.
-   */
+  /** The shop's first booking ever, while it is still the only one (`shopFirstBooking`). */
   firstBooking?: FirstBooking | null;
   /**
-   * The season's one fact of scale, on the day it is true (`factOfScaleFor`;
-   * ADR 20260904-reef-all-the-way-down, decision 2, Budget rule 3). Present
-   * means the fact holds today; the coral resolution above decides whether it
-   * renders, and on most days it is null.
+   * The season's one fact of scale, on the day it is true (`factOfScaleFor`; ADR
+   * 20260904-reef-all-the-way-down, decision 2, Budget rule 3).
    */
   factOfScale?: FactOfScale | null;
   /** The reader's own crew lines: this week's tips, this month's boats (`CrewLines`). */
@@ -699,11 +609,9 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
               as="h2"
               folded
               summaryVariant="row"
-              // On a phone the pair is ruled like any ledger list: Tomorrow's
-              // own top rule, the week row's top rule between them, and its
-              // `last:border-b` under the pair — or, with no week row, a
-              // closing rule of Tomorrow's own. Taking Tomorrow's top rule
-              // away left the pair open above (pixel-craft K-230).
+              // On a phone the pair is ruled like any ledger list: Tomorrow's own top rule, the
+              // week row's top rule between them, and its `last:border-b` under the pair — or, with
+              // no week row, a closing rule of Tomorrow's own.
               className={`${HORIZON_PANEL_CLASS} open:sm:col-span-2 sm:[&>summary]:border-0 sm:[&>summary]:rounded-panel ${
                 spine.week.jobs > 0 ? "" : "max-sm:[&>summary]:border-b"
               }`}

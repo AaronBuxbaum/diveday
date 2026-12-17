@@ -19,10 +19,8 @@ import type { FormNotice } from "@/lib/platform/staff-notices";
 import { inviteStaffAction } from "../actions";
 
 /**
- * The invite form's role picker. A roster row's is `StaffRolesDisclosure` —
- * the per-row disclosure that saves on close (ADR 20260827-the-shops-shelves,
- * slice 9h). This one stays a plain fieldset because it is one part of a form
- * with its own Send invite: there is nothing to close, and nothing to save yet.
+ * The invite form's role picker. A roster row's is `StaffRolesDisclosure` — the per-row disclosure
+ * that saves on close (ADR 20260827-the-shops-shelves, slice 9h).
  */
 function RoleCheckboxes({
   name,
@@ -52,10 +50,7 @@ function RoleCheckboxes({
 }
 
 /**
- * **Inviting is a button under the team**: the
- * page used to open on a blank invite form above the people it was about. The
- * form opens in place under the button, and opens itself when the invite just
- * failed or a link points at `#invite` (the roster's empty state).
+ * **Inviting is a button under the team**, not a blank form above the people it is about.
  */
 export function InviteStaffDisclosure({
   emailError,

@@ -23,9 +23,8 @@ function renderAssignments(
 
 /**
  * **A proposal for every piece the register can answer**: a proposed row says which unit in words
- * and offers
- * Change, never a select; a row with no proposal says so and offers Pick, the
- * same idiom; and the section offers every proposal in one tap.
+ * and offers Change, never a select; a row with no proposal says so and offers Pick, the same
+ * idiom; and the section offers every proposal in one tap.
  */
 describe("proposed units on the Gear tab", () => {
   function withProposal(
@@ -116,10 +115,9 @@ describe("proposed units on the Gear tab", () => {
   });
 
   /**
-   * **One count that matters**: the
-   * summary leads with how many divers still need gear, and its muted tail
-   * is the button's own number, "· 1 proposed", so the summary and "Assign
-   * all" never read as two counts.
+   * **One count that matters**: the summary leads with how many divers still need gear, and its
+   * muted tail is the button's own number, "· 1 proposed", so the summary and "Assign all" never
+   * read as two counts.
    */
   it("leads with the divers still needing gear and ends on the button's number", () => {
     renderAssignments(withProposal());
@@ -160,9 +158,8 @@ describe("proposed units on the Gear tab", () => {
 });
 
 /**
- * **A diver flagged for a staff fit keeps their pickers**. The
- * row says the diver needs a staff fit, offers a picker for each piece opened
- * on the placeholder, and proposes nothing.
+ * **A diver flagged for a staff fit keeps their pickers**. The row says the diver needs a staff
+ * fit, offers a picker for each piece opened on the placeholder, and proposes nothing.
  */
 describe("a diver flagged for a staff fit on the Gear tab", () => {
   function flaggedPrep(): TripPrep {
@@ -225,12 +222,7 @@ describe("a diver flagged for a staff fit on the Gear tab", () => {
   });
 });
 
-/**
- * **An assigned unit keeps its care labels** (second dive-domain review of the
- * proposals). The picker said "service concern" or "service overdue" in the
- * option; the assigned line says it too, in the same words, and the cart line
- * counts it.
- */
+/** **An assigned unit keeps its care labels**. */
 describe("an assigned unit that needs care", () => {
   function withAssigned(unit: {
     serviceState: GearServiceState;
@@ -336,9 +328,8 @@ describe("an assigned unit that needs care", () => {
 });
 
 /**
- * **How the packing list is drawn** (docs/design/pixel-craft.md). jsdom has no
- * layout, so each case pins the classes whose arithmetic the pixel probe
- * measured wrong; the probe re-measures the pixels.
+ * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
+ * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
  */
 describe("the packing list's geometry", () => {
   it("keeps a diver's header row to their name's line when a ticket link sits beside it (K-280)", () => {
@@ -389,9 +380,8 @@ describe("a diver holding a counter rental over the departure", () => {
 });
 
 /**
- * **One way home per unit**: once the boat is home,
- * "Back from the boat" asks per unit, so the per-diver set return and the
- * hand-over give way to it.
+ * **One way home per unit**: once the boat is home, "Back from the boat" asks per unit, so the
+ * per-diver set return and the hand-over give way to it.
  */
 describe("the set controls once the boat is home", () => {
   function outPrep(checkedOut: boolean): TripPrep {
@@ -427,12 +417,7 @@ describe("the set controls once the boat is home", () => {
   });
 });
 
-/**
- * **A diver's kit as tiles, the diver's acts on the name's line** (2026-10-23: the surface was
- * "really ugly"). The hand-over sits beside the
- * name rather than under the last piece, and the kit list holds only pieces,
- * so the grid of tiles is never broken by a button between them.
- */
+/** **A diver's kit as tiles, the diver's acts on the name's line**. */
 describe("the diver's row", () => {
   it("puts the hand-over on the name's line, outside the kit grid", () => {
     const { container } = renderAssignments(everyPanelPrep());

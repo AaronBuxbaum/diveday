@@ -13,13 +13,7 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowMs } from "@/lib/time/clock";
 
-/**
- * The trip page's "Note to everyone" (batch 4, J4): the hold half of a held
- * send. Undo and release are the shared `undoHeldSendAction` /
- * `releaseHeldSendAction`, and the send re-runs every check below when the
- * hold drains. The shop comes off the session, never the form; the trip id is
- * bound by the page.
- */
+/** The trip page's "Note to everyone": the hold half of a held send. */
 
 export type HoldDepartureNoteResult =
   | { ok: true; ticket: HeldTicket }

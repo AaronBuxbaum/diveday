@@ -10,12 +10,7 @@ import {
   staffSession,
 } from "@/test/staff-session";
 
-/**
- * One diver's record as a ZIP (a subject-access answer). The gates, in order:
- * a malformed id is a 404 before anything is read; a staffer who may not
- * export the shop's data is a 403; a person who is not this shop's is a 404.
- * Only a delivered file leaves a `record_exported` line on the diver's trail.
- */
+/** One diver's record as a ZIP (a subject-access answer). */
 
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();

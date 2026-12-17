@@ -43,8 +43,7 @@ export async function PartyWaiversPageBody({
     not_required: t("trips.partyWaiverQueue.notRequired"),
     unknown: t("trips.partyWaiverQueue.unknown"),
   };
-  // Landed here from the add: say who the links went to, and by what. The QR
-  // code is then the second way, for whoever nothing reached or who signs here.
+  // Landed here from the add: say who the links went to, and by what.
   const reached = readPartyReached(typeof reachedParam === "string" ? reachedParam : undefined);
   const channelWords: Record<PartyChannel, string> = {
     email: t("trips.partyWaiverQueue.channelEmail"),
@@ -91,7 +90,6 @@ export async function PartyWaiversPageBody({
         <EyebrowWayUp>{t("trips.partyWaiverQueue.back")}</EyebrowWayUp>
         <div>
           <h1 className={PAGE_TITLE_CLASS}>
-            {/* A solo seat nobody can reach signs here too. */}
             {solo ? t("trips.partyWaiverQueue.titleSolo") : t("trips.partyWaiverQueue.title")}
           </h1>
           <p className="mt-1 text-muted">{queue.tripTitle}</p>

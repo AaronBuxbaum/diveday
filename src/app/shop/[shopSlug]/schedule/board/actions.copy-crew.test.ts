@@ -16,9 +16,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **"Copy" keeps the crew**: the copy panel's
- * "Same crew", ticked by default, puts the source's crew on the copy through
- * `setTripCrew`, and the copy still stands when that write refuses.
+ * **"Copy" keeps the crew**: the copy panel's "Same crew", ticked by default, puts the source's
+ * crew on the copy through `setTripCrew`, and the copy still stands when that write refuses.
  */
 
 vi.mock("next/navigation", () => ({

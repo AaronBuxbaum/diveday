@@ -25,10 +25,9 @@ const DRILL_ICONS = {
 } as const;
 
 /**
- * **The drill log**: one line per kind of drill saying how
- * long ago the shop last held it, the drills held in the month being read,
- * and the form to log one. On the printed sheet (`paper`) it is the lines and
- * the month's drills, with no form and no control.
+ * **The drill log**: one line per kind of drill saying how long ago the shop last held it, the
+ * drills held in the month being read, and the form to log one. On the printed sheet (`paper`) it
+ * is the lines and the month's drills, with no form and no control.
  */
 export function DrillLog({ view, paper = false }: { view: DrillLogView; paper?: boolean }) {
   const { form } = view;

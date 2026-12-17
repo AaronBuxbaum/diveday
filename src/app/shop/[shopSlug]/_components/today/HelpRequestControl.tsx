@@ -55,8 +55,7 @@ export function HelpRequestProvider({
 }) {
   const [result, run] = useActionState(helpRequestAction, null);
   const completed = result?.ok && result.effect === "completed" ? result : null;
-  // A handled request has no row on Today, so a refused undo is said here,
-  // where its toast was. Without it the desk would think the request was back.
+  // A handled request has no row on Today, so a refused undo is said here, where its toast was.
   const refusedUndo =
     result && !result.ok && result.intent === "undo"
       ? result.reason === "stale"
@@ -136,9 +135,7 @@ export function HelpRequestControl({
     trigger.current?.focus({ preventScroll: true });
   };
   const assigned = Boolean(helperPersonId && helperPersonName);
-  // The picker starts on the saved helper only while they are still on the
-  // crew list. A helper who left would otherwise fall through to whoever is
-  // listed first, and Confirm would promise the diver the wrong person.
+  // The picker starts on the saved helper only while they are still on the crew list.
   const preselected =
     assigned && crew.some((member) => member.personId === helperPersonId)
       ? (helperPersonId ?? "")
@@ -310,11 +307,7 @@ export type HandledHelpRow = {
   reopenAriaLabel: string;
 };
 
-/**
- * Handled requests stay reachable after the undo toast is gone. Each Reopen runs the same
- * `undo` transition the toast does, with the same guards: a stale revision or a changed helper
- * comes back as the provider's own refusal line.
- */
+/** Handled requests stay reachable after the undo toast is gone. */
 export function HandledHelpRequests({
   summary,
   rows,

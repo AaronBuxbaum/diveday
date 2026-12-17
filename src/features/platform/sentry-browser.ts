@@ -1,22 +1,8 @@
 import type * as SentrySdk from "@sentry/nextjs";
 
 /**
- * **The browser's Sentry, loaded when the page is idle** (ADR
- * 20260727-sentry-error-monitoring-q7fk2p).
- *
- * `src/instrumentation-client.ts` used to `import * as Sentry` at the top, so
- * the SDK was about 55 to 60 KB of the shared first-load floor: every diver,
- * marketing and staff route downloaded and evaluated it before it painted.
- * Before the first idle moment the reporter has one job, to remember what was
- * thrown, and two listeners do that. Once the page is idle the SDK loads,
- * initialises (installing its own global handlers), and is handed the errors
- * that arrived before it, marked unhandled as its own handlers would have
- * marked them. An explicit root-boundary report starts loading immediately
- * and waits for initialization. A load that fails (an extension blocking the
- * chunk) lets the page go: a broken reporter must never break a page.
- *
- * Framework-free and handed its `window`, its loader and its idle scheduler,
- * so the test drives every step.
+ * The browser's Sentry, loaded when idle (ADR 20260727-sentry-error-monitoring-q7fk2p), off the first-load floor. Until then two listeners remember errors and hand them over marked unhandled; a root-boundary report loads it at once.
+ * A failed load lets the page go: a broken reporter must never break a page.
  */
 export type SentryBrowserSdk = Pick<
   typeof SentrySdk,
@@ -25,7 +11,7 @@ export type SentryBrowserSdk = Pick<
 
 type Listener = (event: unknown) => void;
 
-/** Early errors kept for the SDK; a page throwing in a loop does not grow without end. */
+/** Bounded, for a page throwing in a loop. */
 const EARLY_ERROR_LIMIT = 20;
 
 export function deferSentry<Sdk extends SentryBrowserSdk>(options: {
@@ -91,7 +77,7 @@ export function deferSentry<Sdk extends SentryBrowserSdk>(options: {
     captureException(error) {
       if (loaded) capture(loaded, error);
       else {
-        // Keep the explicit root error even if a noisy page filled the buffer.
+        // Keep the explicit root error even when the buffer is full.
         if (early.length === EARLY_ERROR_LIMIT) early.shift();
         early.push({ error });
         start();

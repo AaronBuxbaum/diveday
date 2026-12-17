@@ -5,12 +5,8 @@ import { DoorChevron } from "@/components/ui/ledger";
 import { WEEK_LEDGER_FOLLOWER_CLASS, WeekLedger, type WeekLedgerRow } from "./WeekLedger";
 
 /**
- * The week ledger's pins for ADR 20260827-clearwater-surface-language,
- * decision 8 — the rules, never the pixels. Every "renders nothing" assertion
- * here is guarding one of the design's silences: the requirement slot on a
- * departure that demands nothing, the price on a departure with no price (its
- * column stays, empty, so the row's seat state holds its x), and the second
- * detail line that used to stack under every title.
+ * The week ledger's pins for ADR 20260827-clearwater-surface-language, decision 8 — the rules,
+ * never the pixels.
  */
 afterEach(cleanup);
 
@@ -70,11 +66,10 @@ describe("a week row is a link, never a button", () => {
   });
 
   /**
-   * The day rule pins over the list, 60px tall, and the page's scroll inset
-   * clears only the chrome above it: a row focused anywhere from 56 to 116px
-   * down counted as in view and stayed under its own rule (pixel-craft class
-   * 9). The row's door keeps 64px — the rule and 4px — clear of the top, on
-   * the page (on top of the chrome's inset) and in the embed.
+   * The day rule pins over the list, 60px tall, and the page's scroll inset clears only the chrome
+   * above it: a row focused anywhere from 56 to 116px down counted as in view and stayed under its
+   * own rule. The row's door keeps 64px — the rule and 4px — clear of the top, on the page (on top
+   * of the chrome's inset) and in the embed.
    */
   it("keeps a focused row's door clear of the day rule pinned above it", () => {
     render(<WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-(--chrome-h)" />);
@@ -106,10 +101,9 @@ describe("a week row is a link, never a button", () => {
   });
 
   /**
-   * The row fills when its door has focus, and the fill asked for any focused
-   * link inside it: tabbing to the nested course link lit the whole row as if
-   * the row were focused, beside the course link's own ring (pixel-craft class
-   * 7). Only the row's own door — the overlay link, a direct child — lights it.
+   * The row fills when its door has focus, and the fill asked for any focused link inside it:
+   * tabbing to the nested course link lit the whole row as if the row were focused, beside the
+   * course link's own ring.
    */
   it("lights the row for its own door's focus, not the nested course link's", () => {
     render(
@@ -126,18 +120,16 @@ describe("a week row is a link, never a button", () => {
     const course = screen.getByRole("link", { name: "Open Water Diver" });
     expect(box).toHaveClass("has-[>a:focus-visible]:bg-surface");
     expect(box?.className).not.toContain("has-[a:focus-visible]");
-    // The course link is inside the row but not a child of it, so `>a` never
-    // matches it.
+    // The course link is inside the row but not a child of it, so `>a` never matches it.
     expect(box?.contains(course)).toBe(true);
     expect(course.parentElement).not.toBe(box);
   });
 });
 
 /**
- * The time rail was sized for the seed's seven-digit ranges: "12:00 PM – 4:00
- * PM" is 153px, so a digit is 11px and an eight-digit range ("10:00 AM – 12:30
- * PM") about 166px, which ran 7px out of a 160px rail toward the title
- * (pixel-craft class 8, latent). The rail is 176px.
+ * The time rail was sized for the seed's seven-digit ranges: "12:00 PM – 4:00 PM" is 153px, so a
+ * digit is 11px and an eight-digit range ("10:00 AM – 12:30 PM") about 166px, which ran 7px out of
+ * a 160px rail toward the title.
  */
 describe("the time rail", () => {
   it("is wide enough for an eight-digit range", () => {
@@ -250,14 +242,7 @@ describe("one meta line, and nothing stacked under it", () => {
   });
 });
 
-/**
- * **A fact moves to the next line whole** (pixel-craft class 8). The meta line
- * wrapped at every space, so on a phone a fact broke in two — "Advanced Open /
- * Water or higher", "Scuba / Refresher" — five times on the schedule at 390.
- * Each fragment is one inline box, so the line breaks at a " · " between
- * facts, and only a fact longer than the whole line wraps inside itself. Not
- * `whitespace-nowrap`: a long site name would run past the column.
- */
+/** **A fact moves to the next line whole**. */
 describe("a fact on the meta line moves whole", () => {
   it("sets every fragment as one box", () => {
     render(
@@ -326,8 +311,7 @@ describe("the requirement slot's silence", () => {
 
     const item = screen.getByRole("listitem");
     expect(metaLine(item)).toBe("Christ of the Abyss");
-    // No "no certification needed", and no fit words standing in for a rule
-    // that is simply absent.
+    // No "no certification needed", and no fit words standing in for a rule that is simply absent.
     expect(item.textContent).not.toMatch(/certification/i);
   });
 
@@ -346,9 +330,8 @@ describe("the requirement slot's silence", () => {
     expect(metaLine(item)).toBe(
       "Molasses Reef and French Reef · Advanced Open Water or higher · Above your level",
     );
-    // Quiet is *measured* ink on the title, never a wrapper opacity — an
-    // `opacity-60` over the row dims every token below its measured contrast
-    // (principles.md, tokens).
+    // Quiet is *measured* ink on the title, never a wrapper opacity — an `opacity-60` over the row
+    // dims every token below its measured contrast (principles.md, tokens).
     expect(item.querySelector(".opacity-60")).toBeNull();
     expect(screen.getByRole("heading", { level: 3 }).className).toContain("text-muted");
   });
@@ -375,11 +358,7 @@ describe("seat state and price", () => {
     expect(full.className).not.toMatch(/\bbg-/);
   });
 
-  /**
-   * Visual review 2026-10-24, B19: two seats read as plainly as twelve. The
-   * amber "Only 2 seats left" chip is gone; every open count is the same
-   * muted words.
-   */
+  /** Two seats read as plainly as twelve. */
   it("gives two seats the same muted words as twelve, never a chip", () => {
     render(
       <WeekLedger
@@ -399,11 +378,7 @@ describe("seat state and price", () => {
     expect(two.className).not.toContain("bg-warning-tint");
   });
 
-  /**
-   * Top-aligned with the title, the price and chevron sat 2–3px below the
-   * title's line (pixel-craft class 1). On one baseline the seat words, the
-   * price and the title share a line.
-   */
+  /** Top-aligned with the title, the price and chevron sat 2–3px below the title's line. */
   it("sets the time, the title and the seat state on one baseline", () => {
     render(
       <WeekLedger
@@ -427,11 +402,9 @@ describe("seat state and price", () => {
   });
 
   /**
-   * Below `sm` the row is a column, so the trailing group is stretched to the
-   * row's width and packs from the start: the chevron sat just after each
-   * row's seat words and price, 14 rows at 14 x's across 114px at 390
-   * (pixel-craft class 3). `ms-auto` pins it to the row's end; from `sm` up
-   * the group has no free space and it does nothing.
+   * Below `sm` the row is a column, so the trailing group is stretched to the row's width and packs
+   * from the start: the chevron sat just after each row's seat words and price, 14 rows at 14 x's
+   * across 114px at 390.
    */
   it("pins the chevron to the end of the row", () => {
     render(<WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-(--chrome-h)" />);
@@ -441,10 +414,9 @@ describe("seat state and price", () => {
   });
 
   /**
-   * The chevron was the square `chevron-right`, whose ink stops 5px inside its
-   * 16px box: pinned to a phone row's end, its arrow ended 5px short of the day
-   * rule's hairline, where every other ledger's door arrow ends on the edge
-   * its row ends on (pixel-craft class 2). It draws the doors' own glyph.
+   * The chevron was the square `chevron-right`, whose ink stops 5px inside its 16px box: pinned to
+   * a phone row's end, its arrow ended 5px short of the day rule's hairline, where every other
+   * ledger's door arrow ends on the edge its row ends on.
    */
   it("draws the doors' ink-cropped chevron, so its arrow ends on the row's edge", () => {
     const { container } = render(
@@ -476,12 +448,9 @@ describe("seat state and price", () => {
   });
 
   /**
-   * The price was rendered only when there was one, so a departure with no
-   * price slid its seat state and chevron into the price's column: "Only 2
-   * spots left" at x 952.7 on one row and 995.3 on the next at 1280
-   * (pixel-craft class 3). The column now stands on every row, as wide as the
-   * list's longest price and ending on one edge, and empty where there is no
-   * price.
+   * The price was rendered only when there was one, so a departure with no price slid its seat
+   * state and chevron into the price's column: "Only 2 spots left" at x 952.7 on one row and 995.3
+   * on the next at 1280.
    */
   it("keeps the price's column when a departure has no price, so the seat state holds its x", () => {
     render(
@@ -508,16 +477,6 @@ describe("seat state and price", () => {
     expect(priced[1]).not.toHaveClass("max-lg:hidden");
   });
 
-  /**
-   * The column was a fixed 5.5ch: a four-figure dollar or euro price and
-   * nothing longer. "$145.50" (a price with cents keeps them) is about 6.25ch,
-   * and a rupiah, yen or Egyptian pound shop's ordinary prices ("Rp 1.500.000",
-   * "¥15,000", "EGP 2,500") run far past it, so each such row's price set its
-   * own column and the seat states went ragged again. The list sizes the
-   * column to its own longest price: a character a `ch` — a tabular digit is
-   * exactly 1ch, a separator narrower — and half a digit more for a currency
-   * sign a little wider than a digit (€ is about 1.1ch).
-   */
   it("sizes the price's column to the list's longest price, in any currency", () => {
     render(
       <WeekLedger
@@ -560,13 +519,7 @@ describe("seat state and price", () => {
   });
 });
 
-/**
- * **The list ends at its last row's words** (pixel-craft class 4). A row keeps
- * `py-4 sm:py-5` of room for its hover fill, unpainted at rest, and the last
- * row's lower half stacked on the next section's own margin: last meta line to
- * "Courses" measured 78px at 1280 and 75px at 390, against the page's 56px
- * section gap. The list hands the same room back below itself.
- */
+/** **The list ends at its last row's words**. */
 describe("the list's close", () => {
   it("hands back its last row's unpainted room, so what follows measures from the words", () => {
     render(<WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-(--chrome-h)" />);
@@ -577,10 +530,9 @@ describe("the list's close", () => {
   });
 
   /**
-   * A row that belongs under the list — the pager's "Show later departures" —
-   * takes the handed-back room into its own margin, which is spelled here
-   * beside the hand-back so the two cannot drift apart: 20px (five steps)
-   * under the last row's box at every width, where it sat before the list
+   * A row that belongs under the list — the pager's "Show later departures" — takes the handed-back
+   * room into its own margin, which is spelled here beside the hand-back so the two cannot drift
+   * apart: 20px (five steps) under the last row's box at every width, where it sat before the list
    * handed anything back.
    */
   it("gives a row under the list the margin that takes that room back in", () => {
@@ -625,26 +577,18 @@ describe("the day rule", () => {
       <WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-(--chrome-h)" />,
     );
 
-    // The full page pins the rule *below* the bar, by the token the bar sets
-    // its own height from. At `top-0` the bar covers it and the day never
-    // shows once the list starts sticking (ADR
+    // The full page pins the rule *below* the bar, by the token the bar sets its own height from.
+    // At `top-0` the bar covers it and the day never shows once the list starts sticking (ADR
     // 20260827-clearwater-surface-language, decision 10).
     expect(container.querySelector(".sticky")?.className).toContain("top-(--chrome-h)");
 
     rerender(<WeekLedger rows={[row()]} listLabel="Upcoming trips" stickyTop="top-0" />);
 
-    // An embed has no chrome above it, so the top of the frame is the top of
-    // the list.
+    // An embed has no chrome above it, so the top of the frame is the top of the list.
     expect(container.querySelector(".sticky")?.className).toContain("top-0");
   });
 
-  /**
-   * **Every part of the rule stands in a fixed column** (pixel-craft class 3).
-   * The numeral and the weekday block were shrink-wrapped and the hairline
-   * took what was left, so it started at the weekday's ink edge + 15px: nine
-   * rules at 1280 started at nine x's across 9px, and a one-digit day would
-   * have moved its weekday and hairline a further 19px left.
-   */
+  /** **Every part of the rule stands in a fixed column**. */
   it("sets a one-digit day in a two-digit box", () => {
     render(
       <WeekLedger

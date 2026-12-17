@@ -160,9 +160,8 @@ describe("each settings group renders as its own component", () => {
       ),
     ).toContain(`${base}/settings/billing`);
 
-    // The activity log needs no gate of its own here: the hub is already
-    // owner and manager reading, the log's own set, and the page re-checks.
-    // So Team draws for a reader who cannot manage staff, with only that door.
+    // The activity log needs no gate of its own here: the hub is already owner and manager reading,
+    // the log's own set, and the page re-checks.
     const team = TeamGroup({ view, canManageTeam: false });
     expect(shape(team).rows).toEqual([]);
     expect(hrefsIn(team)).toEqual([`${base}/settings/activity`]);

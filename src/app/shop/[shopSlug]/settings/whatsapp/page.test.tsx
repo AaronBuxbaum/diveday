@@ -12,9 +12,8 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as ../team/page.test.tsx: the page is invoked directly,
-// outside Next's request scope, so the db handle, better-auth and request
-// headers are stubbed and nothing else.
+// Same mocking shape as ../team/page.test.tsx: the page is invoked directly, outside Next's request
+// scope, so the db handle, better-auth and request headers are stubbed and nothing else.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -65,13 +64,7 @@ async function statusCard() {
   return card as ReactElement<CardProps>;
 }
 
-/**
- * **The status sentence sits where every card's sentence sits** (K-315). With
- * no number connected it was the card's body, behind `SectionCard`'s `mt-4`,
- * so it stood 28px under its title where the security and team cards' own
- * sentences stand 15px (`description`, `mt-1`). It is the card's description
- * now; unavailable signup has no inert action beneath it.
- */
+/** **The status sentence sits where every card's sentence sits**. */
 describe("the WhatsApp status card with no number connected", () => {
   it("states availability without offering a disabled connection action", async () => {
     vi.stubEnv("META_APP_ID", "");

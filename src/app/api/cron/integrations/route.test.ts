@@ -63,9 +63,8 @@ describe("GET /api/cron/integrations", () => {
   });
 
   /**
-   * An unauthorized probe must never be able to tell the monitor that the drain
-   * happened — that would turn the dead-man's switch into a thing anyone on the
-   * internet can hold open.
+   * An unauthorized probe must never be able to tell the monitor that the drain happened — that
+   * would turn the dead-man's switch into a thing anyone on the internet can hold open.
    */
   it("opens no check-in for a request that never passed the bearer gate", async () => {
     await GET(cronRequest());
@@ -114,11 +113,8 @@ describe("GET /api/cron/integrations", () => {
   });
 
   /**
-   * The database being unreachable is the case ADR
-   * 20260919-health-check-does-not-wake-the-database leans on: `/api/health` no
-   * longer notices it, so the cron monitors are what do. An `error` check-in
-   * rather than a silent 503 is the difference between Sentry alerting and
-   * nobody hearing about it.
+   * The database being unreachable is the case ADR 20260919-health-check-does-not-wake-the-database
+   * leans on: `/api/health` no longer notices it, so the cron monitors are what do.
    */
   it("sends an error check-in when the database itself is unreachable", async () => {
     vi.mocked(getDb).mockRejectedValue(new Error("ECONNREFUSED"));

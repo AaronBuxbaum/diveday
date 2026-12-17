@@ -98,12 +98,7 @@ describe("/api/test/clock — moving the frozen clock", () => {
   });
 });
 
-/**
- * **A clock moved past the boat at sea brings her home** (item 1a). The one-day simulation steps
- * the clock through the
- * afternoon; the seed's boat at sea, due back at 10:00 with dive 2's count
- * open, would otherwise read "back with dive 2 uncounted" from then on.
- */
+/** **A clock moved past the boat at sea brings her home**. */
 describe("/api/test/clock — the boat at sea", () => {
   it("leaves her at sea while she is out, and brings her home once the clock passes her", async () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-07-21T13:30:00.000Z");

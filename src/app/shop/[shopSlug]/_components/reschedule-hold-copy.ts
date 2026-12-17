@@ -4,20 +4,14 @@ import type { RescheduleHoldCopy } from "./RescheduleHold";
 
 type CountForms = { one: string; other: string };
 
-/**
- * The line for one actual count: the plural form for `locale`, then `{count}`
- * filled in. A seat booked while the hold drains still counts, so any count the
- * send reports is spoken, not only those a prebuilt table reached.
- */
+/** The line for one actual count: the plural form for `locale`, then `{count}` filled in. */
 export function rescheduleCountLine(forms: CountForms, count: number, locale: string): string {
   return fill(pluralForm(count, forms, locale), { count });
 }
 
 /**
- * Words for `RescheduleHold`, resolved server-side for the seats the
- * hold was made for (the house pattern for a staff Client Component).
- * `placeOnly` is a notice about the meeting point alone. The count
- * lines travel as templates; the client fills the one count it needs.
+ * Words for `RescheduleHold`, resolved server-side for the seats the hold was made for (the house
+ * pattern for a staff Client Component).
  */
 export function rescheduleHoldCopy(
   t: StaffTranslator,

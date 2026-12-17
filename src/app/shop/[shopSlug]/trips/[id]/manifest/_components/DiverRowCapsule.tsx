@@ -10,10 +10,9 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { DiverRowState } from "./diver-row-state";
 
 /**
- * **The row's one capsule**, drawn from the kind `diverRowState` chose —
- * or nothing (one chain decides it, so screen and paper
- * agree). A function rather than a component because the row asks whether
- * there *is* one before it draws the line that holds it.
+ * **The row's one capsule**, drawn from the kind `diverRowState` chose — or nothing (one chain
+ * decides it, so screen and paper agree). A function rather than a component because the row asks
+ * whether there *is* one before it draws the line that holds it.
  */
 export function diverCapsule(
   diver: TripManifest["divers"][number],
@@ -59,8 +58,6 @@ export function diverTypeBadge(
   t: StaffTranslator,
 ): ReactNode {
   // **Snorkeler or rider, in words** (ADR 20261007-participant-types).
-  // Neutral and outside the one-capsule chain, like the not-here pill:
-  // it is not an exception to act on, it is who this body is.
   const seatNote = staffSeatTypeNote(t, diver);
   const typeBadge = seatNote ? (
     <Badge tone="warning" wraps className="max-w-full">

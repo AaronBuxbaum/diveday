@@ -8,10 +8,8 @@ import { formatShortDate } from "@/lib/time/format";
 import { cardName } from "./card-name";
 
 /**
- * **Cards to validate**: every card a diver has on file that nobody has
- * checked with its agency yet (still `pending`, so it clears no gate), oldest
- * first. Each row opens the diver's certifications, where the card is looked
- * up and marked verified. Renders nothing when every card on file is checked.
+ * **Cards to validate**: every card a diver has on file that nobody has checked with its agency yet
+ * (still `pending`, so it clears no gate), oldest first.
  */
 export function CardsToValidate({
   cards,

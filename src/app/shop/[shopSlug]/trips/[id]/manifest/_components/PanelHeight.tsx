@@ -3,10 +3,8 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 /**
- * The custom property the pinned count card publishes its height on, and the
- * one `rollCallScrollMargin` (`RollCallControls.tsx`) reads. That file spells
- * it inside a Tailwind class, which has to be a literal for the scanner to see
- * it, so `RollCallControls.test.ts` ties the two spellings together.
+ * The custom property the pinned count card publishes its height on, and the one
+ * `rollCallScrollMargin` (`RollCallControls.tsx`) reads.
  */
 export const ROLL_CALL_PANEL_HEIGHT_VAR = "--roll-call-panel-h";
 
@@ -43,15 +41,13 @@ export function PanelHeight({
         window.innerHeight,
         window.visualViewport?.height ?? window.innerHeight,
       );
-      // A panel taller than the usable viewport must not cover boarding
-      // targets or conceal the count in a nested scroller. Leave the entire
-      // panel in ordinary page flow in that case (ADR 20260907-in-your-hands,
-      // 19d). This also covers zoom/keyboard viewports with a 16px root.
+      // A panel taller than the usable viewport must not cover boarding targets or conceal the
+      // count in a nested scroller. Leave the entire panel in ordinary page flow in that case (ADR
+      // 20260907-in-your-hands, 19d).
       const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       // One 3.5rem boat target plus its existing 1rem scroll clearance.
       const rowRoom = Math.max(44, rootSize * 4.5);
       // Desktop chrome still occupies the panel's resolved sticky inset.
-      // Budget the space below that inset, not the whole viewport.
       const pinnedTop = Math.max(0, Number.parseFloat(getComputedStyle(card).top) || 0);
       const flows = naturalHeight > viewport - pinnedTop - rowRoom;
       card.style.position = flows ? "static" : "";

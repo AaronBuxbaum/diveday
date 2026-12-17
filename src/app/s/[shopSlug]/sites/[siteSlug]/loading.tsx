@@ -3,15 +3,9 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for a public dive-site page (ADR
- * 20260804-instant-navigation): the header block, the cover band the shop's
- * photograph fills, a run of prose bars for the briefing, and the hairline
- * rows the departures land in.
- *
- * The width tracks the page's own `max-w-4xl` column — without a file of its
- * own the route would fall back to the *schedule* skeleton at `max-w-6xl`, so
- * a diver would watch day headers at the wrong width and then land on a
- * narrower page.
+ * Body-shaped skeleton for a public dive-site page (ADR 20260804-instant-navigation): the header
+ * block, the cover band the shop's photograph fills, a run of prose bars for the briefing, and the
+ * hairline rows the departures land in.
  */
 export default function DiveSitePageLoading() {
   return (

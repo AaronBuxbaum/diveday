@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { type WeekdaySet, weekdaySetFrom } from "@/lib/trips/recurrence";
 
-/**
- * The crew chips the pattern offered, minus any the desk took off. Repeats of
- * one name, so read off the form directly like the weekday checkboxes.
- */
+/** The crew chips the pattern offered, minus any the desk took off. */
 export function crewPersonIdsFrom(formData: FormData): string[] | null {
   const parsed = z.array(z.uuid()).safeParse(formData.getAll("crewPersonIds"));
   return parsed.success ? parsed.data : null;

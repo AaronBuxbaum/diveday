@@ -11,10 +11,8 @@ import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import type { Shop, Trip, TripMeetingDay } from "./types";
 
 /**
- * A snorkeler's and a rider's own prices, said once under the diver's figure,
- * so a family deciding who comes reads every price before the form (ADR
- * 20261007-participant-types). Empty on a dive-only departure. The hero and
- * the departure's sheet both say them.
+ * A snorkeler's and a rider's own prices, said once under the diver's figure, so a family deciding
+ * who comes reads every price before the form (ADR 20261007-participant-types).
  */
 export function otherSeatPriceLines(
   trip: Trip,
@@ -37,14 +35,8 @@ export function otherSeatPriceLines(
 }
 
 /**
- * The masthead answers exactly what a diver arrives with — when is it, what is
- * it, how much — with type scale and space, not a stack of same-weight muted
- * lines. It used to carry up to nine of those (meeting days, course link,
- * minimum age, description, price, fee breakdown, deposit, cancellation,
- * contact links), which made the date indistinguishable from the fine print.
- * The money terms now live beside the booking button (`TripTerms`), where the
- * decision they inform is actually made, and the minimum age is stated by the
- * booking form's own attestation checkbox rather than twice.
+ * The masthead answers exactly what a diver arrives with — when is it, what is it, how much — with
+ * type scale and space, not a stack of same-weight muted lines.
  */
 export function TripHeader({
   shop,
@@ -57,16 +49,12 @@ export function TripHeader({
 }: {
   shop: Shop;
   trip: Trip;
-  /**
-   * Exact meeting details are a booked-diver benefit. Public booking pages
-   * still answer when and how much without publishing the arrival destination.
-   */
+  /** Exact meeting details are a booked-diver benefit. */
   showMeetingPoint?: boolean;
   /**
-   * Every day this departure meets on, in order. One entry is an
-   * ordinary single-day trip; more is an Open Water weekend or a liveaboard,
-   * and until now the diver was never told: the hero printed day one's date and
-   * time range and stopped, so a three-day course read as a Tuesday morning and
+   * Every day this departure meets on, in order. One entry is an ordinary single-day trip; more is
+   * an Open Water weekend or a liveaboard, and until now the diver was never told: the hero printed
+   * day one's date and time range and stopped, so a three-day course read as a Tuesday morning and
    * a student found out about Wednesday and Thursday from the shop.
    */
   meetingDays: TripMeetingDay[];
@@ -83,9 +71,8 @@ export function TripHeader({
    */
   embed: boolean;
   /**
-   * A repeating departure's run, already worded: "Runs every Saturday · next
-   * Sat, Oct 24", so a regular sees the habit under
-   * the date. Null for a one-off, or a run with no later date.
+   * A repeating departure's run, already worded: "Runs every Saturday · next Sat, Oct 24", so a
+   * regular sees the habit under the date.
    */
   runLine?: string | null;
 }) {
@@ -98,10 +85,9 @@ export function TripHeader({
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const multiDay = meetingDays.length > 1;
   const otherSeatPrices = otherSeatPriceLines(trip, currency, locale, t);
-  // The header opens the column, with no margin of its own above it: the page
-  // stands in the public pages' frame, and the staff preview bar keeps its own
-  // `mb-6`. A wrapping `mt-4` put the eyebrow 84px under the chrome's rule
-  // where every sibling page's sits 36–44 (pixel-craft class 3, K-170).
+  // The header opens the column, with no margin of its own above it: the page stands in the public
+  // pages' frame, and the staff preview bar keeps its own `mb-6`. A wrapping `mt-4` put the eyebrow
+  // 84px under the chrome's rule where every sibling page's sits 36–44.
   return (
     <ShopPageHeader
       eyebrow={embed ? shop.name : t("trip.backToAllTrips")}
@@ -118,24 +104,8 @@ export function TripHeader({
         : {})}
       meta={
         <>
-          {/* The one line on the one page where a diver decides to buy a
-              seat, so it names the clock it is on: `formatTimeRangeTz` rather
-              than the bare `formatTimeRange` the schedule list uses (review
-              finding I18N-L2). A booker two timezones away reading "7:30 AM –
-              11:00 AM" here has nothing else to tell them whose morning that
-              is, and the confirmation they get afterwards has said "EDT" all
-              along — which made this the one step of the flow that could
-              disagree with the two around it. Foreground weight on purpose:
-              "when" is one of the two facts this page exists to answer, and
-              it spent its whole life in the muted ink reserved for asides. */}
           {multiDay ? (
-            // A multi-day departure leads with its whole span, then names
-            // every day. The days are listed rather than summarised as a
-            // range because they are what a student has to clear a calendar
-            // for, and because each carries its own hours — the staff editor
-            // repeats one wall-clock window across the days, but a day edited
-            // afterwards keeps its own, and this must show that rather than
-            // imply day one's times run the week.
+            // A multi-day departure leads with its whole span, then names every day.
             <>
               <p className="text-lg font-medium">
                 {t("trip.meetingDaysSummary", {

@@ -30,24 +30,12 @@ export type RouteEditorCopy = {
   zoomOut: string;
   undo: string;
   clear: string;
-  /**
-   * Live status, one resolved sentence per waypoint count (index 0 through
-   * `MAX_ROUTE_POINTS`). An array rather than a template with `{count}` in it
-   * because the count is client state and staff copy is resolved server-side —
-   * interpolating here would put pluralisation in a component, which is the one
-   * place it cannot be translated (AGENTS.md).
-   */
+  /** Live status, one resolved sentence per waypoint count (index 0 through `MAX_ROUTE_POINTS`). */
   status: string[];
   mapAriaLabel: string;
 };
 
-/**
- * Draw a route on the site's terrain view. Waypoints are percentages of a
- * persisted frame (`src/lib/sites/dive-site-route.ts`): only the site coordinates
- * and saved zoom move it, so the briefing reproduces the same geometry.
- * Drawing uses a named pointer surface; route points remain in a hidden input,
- * and label, note, and zoom remain ordinary controls.
- */
+/** Draw a route on the site's terrain view. */
 export function RouteEditor({
   initialPoints,
   initialLabel,
@@ -120,15 +108,12 @@ export function RouteEditor({
   return (
     // The form's route section supplies the legend (ADR 20260827-the-shops-shelves).
     <div ref={rootRef}>
-      {/* The record the form posts. Always present, even with no coordinates:
-          clearing a route has to be savable too. */}
       <input type="hidden" name="routePoints" value={JSON.stringify(points)} />
       <input type="hidden" name="routeZoom" value={zoom} />
 
       {coordinates ? (
         <>
           <div className="overflow-hidden rounded-lg border border-border">
-            {/* A panned map would break the persisted percentage frame. */}
             <MapEmbed
               title={copy.mapAriaLabel}
               latitude={coordinates.lat}
@@ -136,7 +121,6 @@ export function RouteEditor({
               zoom={zoom}
               className="h-[calc(18rem+4rem)]"
             >
-              {/* A named button supports keyboard focus and taps without dragging. */}
               <button
                 type="button"
                 aria-label={copy.mapAriaLabel}
@@ -161,7 +145,6 @@ export function RouteEditor({
                   />
                 ) : null}
               </svg>
-              {/* Separate dots stay circular over the stretched route frame (K-413). */}
               {byPlace(points, (point, index) => (
                 <RouteWaypoint
                   point={point}
@@ -177,7 +160,6 @@ export function RouteEditor({
             </MapEmbed>
           </div>
 
-          {/* Keep each control pair together and align wrapped rows (K-268). */}
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
             <p className="me-auto text-sm text-muted" aria-live="polite">
               {status}

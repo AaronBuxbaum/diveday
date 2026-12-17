@@ -11,9 +11,8 @@ import { nowDate } from "@/lib/time/clock";
 const t = diverTranslator(DEFAULT_DIVER_LOCALE);
 
 /**
- * The card an area page is shared with: the place, and this morning's wind and
- * water in American units, since the areas are all in Florida. With no
- * forecast it is the place alone.
+ * The card an area page is shared with: the place, and this morning's wind and water in American
+ * units, since the areas are all in Florida.
  */
 export const alt = t("linkCards.water.alt");
 

@@ -81,36 +81,23 @@ import { settingsShortcutsFor } from "../settings/settings-groups";
  * `cache` is what keeps them one set of queries and one tenant gate.
  */
 const loadShopChrome = cache(async (shopSlug: string) => {
-  // This chrome owns the first shop query on the staff shell. It runs beside
-  // the page, so the page's request boundary cannot protect this read.
+  // This chrome owns the first shop query on the staff shell.
   await connection();
   const db = await getDb();
-  // The shop row and the session don't depend on one another, so they resolve together, and
-  // nothing else is read until the two refusals below have run. `shopBySlugCached` is the
-  // per-request memo every reader of the shop by its slug shares, so a page beside the chrome
-  // costs no second read.
+  // The shop row and the session don't depend on one another, so they resolve together, and nothing
+  // else is read until the two refusals below have run. `shopBySlugCached` is the per-request memo
+  // every reader of the shop by its slug shares, so a page beside the chrome costs no second read.
   const [shop, session] = await Promise.all([shopBySlugCached(shopSlug), auth()]);
 
-  // INVARIANT: staff chrome and counts are scoped to the session's own shop —
-  // a mismatched slug renders nothing of the other tenant.
-  //
-  // This component resolves the shop from the URL slug, but every staff *page*
-  // beside it reads its data from `session.user.shopId`. Without this check the
-  // two disagree the moment someone signed into shop A opens
-  // /shop/shop-b/anything: the page shows A's rows while the shell around it
-  // shows B's name, B's next departure, and B's pending-work counts (reviews
-  // awaiting moderation, blocked divers — which include medical review). Those
-  // counts are another tenant's operational data, and no page-level gate can
-  // catch them because they are read here, in the shell. Since the public
-  // namespace split (ADR 20260803-public-shop-namespace) everything under
-  // /shop is staff-only, so a cross-tenant visit has no public carve-out:
-  // it is refused outright rather than rendered as a mix of two shops.
+  // INVARIANT: staff chrome and counts are scoped to the session's own shop — a mismatched slug
+  // renders nothing of the other tenant. Since the public namespace split (ADR
+  // 20260803-public-shop-namespace) everything under /shop is staff-only, so a cross-tenant visit
+  // has no public carve-out: it is refused outright rather than rendered as a mix of two shops.
   const ownShop = Boolean(session?.user && shop && session.user.shopId === shop.id);
   if (session?.user && shop && !ownShop) notFound();
-  // An unknown slug is nobody's shop: without this, a signed-in staffer
-  // visiting /shop/no-such-shop/divers would get their *own* roster rendered
-  // under a foreign-looking URL — not a leak, but a phishing-shaped breach of
-  // the "slug and session agree" invariant above.
+  // An unknown slug is nobody's shop: without this, a signed-in staffer visiting
+  // /shop/no-such-shop/divers would get their *own* roster rendered under a foreign-looking URL —
+  // not a leak, but a phishing-shaped breach of the "slug and session agree" invariant above.
   if (session?.user && !shop) notFound();
   // The shell renders in a pass of its own (`src/features/boarding/blockers.ts`), so it
   // reports its own line; see `src/lib/platform/observability/query-timing.ts`.
@@ -147,18 +134,10 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     }
   }
 
-  // Staff, not merely this shop's session. `OfflineManifestAutoSave` below
-  // already asks both questions; the nav asked only the first, and it carries
-  // the blocked-diver count — divers held back by medical review — as well as
-  // the shop's next departure. Nothing can reach here without a staff role
-  // today (`verifyCredentials` refuses a non-staff sign-in and the proxy
-  // bounces one), but neither of those is this file's boundary to lean on.
+  // Staff, not merely this shop's session.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
-  // **The blocked-diver count for Today's nav badge streams into the badge** rather than
-  // holding the nav: it is the chrome's one expensive read, a readiness pass of about twenty
-  // statements. Until it lands there is no badge at all, so a screen reader never hears
-  // "0 blocked" for an unknown count. The pass is the one Today reads
-  // (`sharedInHorizonReadiness`), so on the shop home the badge and the page share it.
+  // **The blocked-diver count for Today's nav badge streams into the badge** rather than holding
+  // the nav: it is the chrome's one expensive read, a readiness pass of about twenty statements.
   const now = nowDate();
   // One clock for the badge and the boarding door, so both read the same day.
   const clock = shop ? shopClock(shop, now) : null;
@@ -262,10 +241,6 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           }}
         />
       ) : null}
-      {/* Every /shop page fronts ShopNav's 10-15 header tab stops (persona 14,
-          ux-personas-20260730-findings.md) — this jumps a keyboard user past it and the
-          demo banner straight to the page's own content. Unconditional, like
-          the manifest's own skip link. */}
       <SkipLink href="#shop-main-content" label={staffT("shared.skipToContent")} level="shell" />
       {ownShop && showBanner && demoT ? (
         <LazyDemoBanner
@@ -342,10 +317,8 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
 }
 
 /**
- * **The sidebar, beside the page from `lg` up** (ADR 20261001-logbook). Its own
- * boundary in the layout, reading the same cached chrome as the bar. Sticky
- * under the bar and the window's height below it, so the nav never scrolls
- * away; nothing renders below `lg`, where the tab bar stands instead.
+ * **The sidebar, beside the page from `lg` up** (ADR 20261001-logbook). Its own boundary in the
+ * layout, reading the same cached chrome as the bar.
  */
 export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
@@ -367,10 +340,7 @@ export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: 
 const SIDEBAR_CLASS =
   "sticky top-(--chrome-h) hidden h-[calc(100dvh-var(--chrome-h))] w-(--sidebar-w) shrink-0 overflow-y-auto border-e border-border bg-surface lg:block";
 
-/**
- * The sidebar's own width, held while the chrome streams in. Marked as a
- * placeholder like the bar below, for the same reason.
- */
+/** The sidebar's own width, held while the chrome streams in. */
 export function ShopSidebarSkeleton() {
   return (
     <div

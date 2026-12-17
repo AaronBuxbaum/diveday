@@ -3,10 +3,8 @@ import type { DiverTranslator } from "@/i18n/messages";
 import type { WaiverRailLabels } from "./WaiverStepRail";
 
 /**
- * The rail's names, in the reader's own language: the three every release
- * has, and Questions when the shop asks its own. One resolver, because both
- * states that render a rail — the page a diver is filling in and the
- * completed state — have to say the same words.
+ * The rail's names, in the reader's own language: the three every release has, and Questions when
+ * the shop asks its own.
  */
 export function railLabels(t: DiverTranslator, withShopQuestions = false): WaiverRailLabels {
   return {

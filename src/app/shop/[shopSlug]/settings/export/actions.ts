@@ -38,13 +38,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * parameter, or a log line.
  */
 
-/**
- * Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks).
- *
- * Spelled lower-case kebab, because on this page the code *is* the message-bundle
- * key — the banner renders `backup.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
- */
+/** Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks). */
 export type Notice =
   | "saved"
   | "invalid"
@@ -88,11 +82,9 @@ async function backupContext(): Promise<{
 }
 
 /**
- * `SaveBackupDestinationRefusal` rides along beside `Notice` because the feature
- * module answers in its own snake_case domain spelling; `noticeUrl` normalises
- * it to the kebab the bundle key uses, so the refusal arrives worded rather than
- * silent. `reason` is a delivery error code, not a notice — it keeps its own
- * spelling (`backup.deliveryError.<code>`) and simply drops out when absent.
+ * `SaveBackupDestinationRefusal` rides along beside `Notice` because the feature module answers in
+ * its own snake_case domain spelling; `noticeUrl` normalises it to the kebab the bundle key uses,
+ * so the refusal arrives worded rather than silent.
  */
 const done: NoticeRedirect<Notice | SaveBackupDestinationRefusal> = revalidateWithNotice;
 
@@ -118,10 +110,8 @@ export const saveBackupDestinationAction = defineAction({
 });
 
 /**
- * Run a real backup right now — the same bundle, the same upload path the
- * weekly cron takes — so "is this bucket actually reachable with this key"
- * is answered by a delivery row, not by hope. The outcome lands in the
- * history either way; the notice just saves a scroll.
+ * Run a real backup right now — the same bundle, the same upload path the weekly cron takes — so
+ * "is this bucket actually reachable with this key" is answered by a delivery row, not by hope.
  */
 export const testBackupAction = defineAction({
   gate: "staff",

@@ -19,11 +19,9 @@ function renderTanks(prep: TripPrep) {
 
 describe("PrepTanks", () => {
   it("states where the tank total comes from, beside the total", () => {
-    // The two facts a crew argues about, and the reason this line exists at
-    // all: `/prep`'s page header used to carry it and the departure page has
-    // no such header, so "6" stood over a roster of two with nothing on
-    // screen saying the number is per *dive* and that the diving crew's own
-    // tanks are in it (dive-domain review 20260920).
+    // The two facts a crew argues about: the departure page has no header to carry them, so without
+    // this line "6" stands over a roster of two with nothing saying the number is per *dive* and
+    // that the diving crew's own tanks are in it.
     renderTanks(prepFor());
     const derivation = screen.getByText(/one tank per diver per dive/);
     expect(derivation.textContent).toContain("2 divers");

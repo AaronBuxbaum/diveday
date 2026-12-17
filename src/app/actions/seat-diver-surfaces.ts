@@ -7,29 +7,13 @@ import type { TripAdmissionGateScope } from "@/lib/bookings/trip-admission-gate"
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * The per-door half of seating a diver (`src/features/bookings/seat-diver.ts` owns the other
- * half — the consequences, which are identical everywhere).
- *
- * There are two staff doors, named for where the staffer starts: **from a
- * departure** ("who is joining this boat" — the roster's Add diver, the
- * global Add booking once it has a boat) and **from a
- * diver** ("put this person on a boat" — the diver's own record). What
- * legitimately differs between them is *presentation*: where the staffer lands
- * afterwards and which words their page already speaks. Those live here as data, one row per door,
- * so a reviewer can read the whole matrix at once instead of diffing action
- * files. Kept out of the `"use server"`
- * module beside it — such a module may only export async functions — the same
- * split as `./waiver-send-types.ts`.
- *
- * Notice codes, not sentences: each page still looks these up in its own
- * `?notice=` map against the staff bundle.
+ * The per-door half of seating a diver (`src/features/bookings/seat-diver.ts` owns the other half —
+ * the consequences, which are identical everywhere).
  */
 
 /**
- * The one notice every door shares: the seat transaction waited its five
- * seconds for a held departure and gave up (`isLockWaitRefusal`). Shared
- * because the words are the same everywhere ("busy, tap again"), so each
- * landing page maps this one code to `seatDiver.busy`.
+ * The one notice every door shares: the seat transaction waited its five seconds for a held
+ * departure and gave up (`isLockWaitRefusal`).
  */
 export const SEAT_BUSY_NOTICE = "seat-busy";
 
@@ -50,68 +34,32 @@ export type SeatSurface = {
   /** Where a refusal or an unparseable submission lands. */
   refusedPath: (landing: SeatLanding) => string;
   /**
-   * What the `?gate=` signature is bound to on this surface — the id the
-   * landing route holds as a path segment, which is the only value its reader
-   * can re-derive without trusting the query (src/lib/bookings/trip-admission-gate.ts).
-   * The trip surfaces bind to the departure; the diver record has no departure
-   * in its URL and binds to the person. `null` means this surface never carries
-   * the structured detail at all.
+   * What the `?gate=` signature is bound to on this surface — the id the landing route holds as a
+   * path segment, which is the only value its reader can re-derive without trusting the query
+   * (src/lib/bookings/trip-admission-gate.ts).
    */
   gateScope: (landing: SeatLanding) => TripAdmissionGateScope | null;
   seatedNotice: string;
   /**
-   * The same seating, when the waiver it triggered could not be emailed —
-   * `SeatDiverWaiver`'s `not_delivered` / `failed` (src/features/bookings/seat-diver.ts). The
-   * diver is seated either way, so this is still a success notice; what it adds
-   * is the one fact `seatedNotice` would otherwise hide, that nothing went out
-   * and the link has to be handed over from the diver's row.
-   *
-   * Every door needs one. It is not the edge case here: a diver is added on a
-   * name alone whenever the shop has no address, and `no_email` is what that
-   * produces.
-   *
-   * A separate notice code rather than a token in the URL: a waiver link is its
-   * own capability, and a redirect query is exactly where one must never go
-   * (docs/engineering/capability-telemetry-runbook.md). The landing page already
-   * carries the real link on the diver's own row, behind `WaiverSendControl` /
-   * `WaiverFallbackLink`; this notice points there.
+   * The same seating, when the waiver it triggered could not be emailed — `SeatDiverWaiver`'s
+   * `not_delivered` / `failed` (src/features/bookings/seat-diver.ts).
    */
   seatedWaiverUndeliveredNotice: string;
   /**
-   * The same seating, when the seat it made is **held** — `createBooking`
-   * attached it to an existing person on something short of proof and stamped
-   * `identityUnconfirmedAt`, so the boarding gate refuses it until a staffer
-   * confirms the identity (H-20260724-one-person-per-email).
-   *
-   * Still a seating, so still a success code; what it adds is the fact
-   * `seatedNotice` hid. Without it every door answered a plain "Added" and the
-   * staffer met the hold on the next tap instead — a check-in refusal pointing
-   * at a confirm control on the trip roster, which is three screens and a
-   * queue away from the counter that made the seat.
-   *
-   * Ranked **above** the waiver notice below when both apply: a held seat
-   * withholds the matched person's particulars, the waiver control among them
-   * (`RosterSection.tsx`'s `showsPersonDetail`), so "hand them the waiver link"
-   * is not yet an instruction anyone can follow.
-   *
-   * Every door needs one, including the diver's own record — which seats a
-   * person the staffer already picked by identity and so has never raised the
-   * flag. The flag is decided inside `createBooking`, not at the door, and a
-   * door with no sentence for it would fall back to "Added", which is the
-   * exact hole this closes.
+   * The same seating, when the seat it made is **held** — `createBooking` attached it to an
+   * existing person on something short of proof and stamped `identityUnconfirmedAt`, so the
+   * boarding gate refuses it until a staffer confirms the identity
+   * (H-20260724-one-person-per-email).
    */
   seatedIdentityUnconfirmedNotice: string;
   /**
-   * The same seating, when the departure has not sailed (or, at the counter,
-   * is on a later day) and the diver was sent the booking confirmation (`SeatDiverConfirmation`'s
-   * `sent`). "Diver added to the trip." left the staffer guessing
-   * whether a phone booker had been told anything; this says they were.
+   * The same seating, when the departure has not sailed (or, at the counter, is on a later day) and
+   * the diver was sent the booking confirmation (`SeatDiverConfirmation`'s `sent`).
    */
   seatedConfirmationSentNotice: string;
   /**
    * Whether the settle URL carries the new booking id — the roster's
-   * scroll-to-the-new-row-and-toast affordance. Surfaces without a roster to
-   * scroll leave it off rather than trailing a meaningless query param.
+   * scroll-to-the-new-row-and-toast affordance.
    */
   carriesBookingId: boolean;
   invalidNotice: string;
@@ -119,25 +67,12 @@ export type SeatSurface = {
   refusalNotice: Record<SeatDiverRefusal, string>;
 };
 
-/**
- * Every path below is built with `shopPath`, which escapes each segment.
- *
- * A `SeatLanding` is built from raw form fields precisely when zod *failed* —
- * the staffer must still land back on the page they submitted from — so the
- * segments here are, on that path, unvalidated submitted values. No path here
- * can become an open redirect (each starts with a literal `/shop/`), but an id
- * carrying `?`, `#`, or a slash would still rewrite the query the notice is
- * appended to, or point at a different route than the one named. This used to
- * be a local `segment()` helper doing the same job; it is `shopPath`'s job now
- * (src/lib/platform/staff-notices.ts), so every staff URL in the app escapes the same
- * way.
- */
+/** Every path below is built with `shopPath`, which escapes each segment. */
 const tripPath = ({ shopSlug, tripId }: SeatLanding) => shopPath(shopSlug, "trips", tripId);
 
 /**
- * The one refusal vocabulary a boat's page speaks — one distinct notice per
- * gate, for every add on a boat (the counter once kept a second, parallel
- * map of the same twelve refusals).
+ * The one refusal vocabulary a boat's page speaks — one distinct notice per gate, for every add on
+ * a boat (the counter once kept a second, parallel map of the same twelve refusals).
  */
 const TRIP_REFUSAL_NOTICE: Record<SeatDiverRefusal, string> = {
   trip_full: "diver-full",
@@ -162,14 +97,8 @@ const TRIP_REFUSAL_NOTICE: Record<SeatDiverRefusal, string> = {
 
 export const SEAT_SURFACES: Record<SeatSurfaceId, SeatSurface> = {
   /**
-   * **From a departure**: the roster's hand entry and returning-diver picker,
-   * and the global Add booking once a boat is chosen.
-   * Seated or refused, the staffer lands on that boat's Trip page, where the
-   * add-diver form and the signed `?gate=` sentence both live.
-   *
-   * A name on its own is enough: email and phone are optional everywhere but
-   * the wait list, `people.email` being nullable. A diver
-   * who comes back is matched to their record by whatever the shop has.
+   * **From a departure**: the roster's hand entry and returning-diver picker, and the global Add
+   * booking once a boat is chosen.
    */
   departure: {
     entry: "roster",
@@ -185,11 +114,7 @@ export const SEAT_SURFACES: Record<SeatSurfaceId, SeatSurface> = {
     invalidNotice: "diver-seat-invalid",
     refusalNotice: TRIP_REFUSAL_NOTICE,
   },
-  /**
-   * **From a diver**: "Book on an upcoming trip", from a diver's own record.
-   * Stays on the record — the staffer is working that one diver, not that one
-   * boat.
-   */
+  /** **From a diver**: "Book on an upcoming trip", from a diver's own record. */
   diver: {
     entry: "roster",
     refusals: "specific",

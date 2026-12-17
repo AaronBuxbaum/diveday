@@ -1,7 +1,4 @@
-/**
- * State for the one-tap "resend confirmation" control on the Today queue. Kept
- * out of the `"use server"` action file, which may only export async functions.
- */
+/** State for the one-tap "resend confirmation" control on the Today queue. */
 export type ResendState =
   | { status: "idle" }
   | { status: "sent" }

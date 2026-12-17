@@ -10,10 +10,8 @@ import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { DockBoardPanel } from "./DockBoardPanel";
 
 /**
- * **The Dock Board's switch** (glossary): whether a screen in the shop shows
- * today's boats, when it was last opened, and the one place a link to it is
- * made. Beside it, the shop's public Morning Report, while its Features
- * switch is on.
+ * **The Dock Board's switch** (glossary): whether a screen in the shop shows today's boats, when it
+ * was last opened, and the one place a link to it is made.
  */
 export async function DockBoardSettingsPageBody({
   surface: { db, shop },

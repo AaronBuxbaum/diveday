@@ -5,8 +5,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
 
 /**
  * **Wait-listing from a date request's band keeps the request in view**. The landing carries
- * `?add=1&request=` only for a real uuid; a junk id
- * is dropped. The request is a place to land, never linked to the entry.
+ * `?add=1&request=` only for a real uuid; a junk id is dropped.
  */
 
 vi.mock("next/navigation", () => ({

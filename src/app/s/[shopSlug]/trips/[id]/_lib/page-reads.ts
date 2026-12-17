@@ -39,10 +39,8 @@ import { payAtBookingFor } from "./pay-at-booking";
 export { bookingFormTrip } from "./booking-form-trip";
 
 /**
- * **The departure, read once per render**:
- * `generateMetadata` and the page body both need the row, and two calls to
- * `getTripWithBooked` were two statements for one fact. Keyed on the shop id and
- * the trip id, request-scoped like `shopBySlugCached`.
+ * **The departure, read once per render**: `generateMetadata` and the page body both need the row,
+ * and two calls to `getTripWithBooked` were two statements for one fact.
  */
 export const publicTripRecord = cache(async (shopId: string, tripId: string) =>
   getTripWithBooked(await getDb(), shopId, tripId),
@@ -69,11 +67,7 @@ export type TripPageRequest = {
   now: Date;
 };
 
-/**
- * **Everything the public trip page reads after the shop**, sent as one wave.
- * Lifted out of `page.tsx` so the route stays a renderer; the page owns what
- * each answer means, and this owns only when each one is asked.
- */
+/** **Everything the public trip page reads after the shop**, sent as one wave. */
 export async function readTripPage(
   db: AppDb,
   shop: Shop,
@@ -88,16 +82,10 @@ export async function readTripPage(
     now,
   }: TripPageRequest,
 ) {
-  // **Every read this page makes is one wave**. A read that
-  // needs another's answer chains off that one promise inside the wave — the
-  // booking off its verified capability, the briefings off the day's dives,
-  // the payment account and the other boats off the trip — rather than
-  // waiting for the whole wave before it. A cancelled departure, which renders
-  // its own notice below, pays for the wave like any other; it is the rare
-  // visit, and every booking visit used to pay a dozen round trips for it.
-  // Seats on sale are capped at the boat's certificate.
-  // The description in the shop's own Spanish for a reader in Spanish, when
-  // the shop saved one for these words (`shop-translate`); the original else.
+  // **Every read this page makes is one wave**. A read that needs another's answer chains off that
+  // one promise inside the wave — the booking off its verified capability, the briefings off the
+  // day's dives, the payment account and the other boats off the trip — rather than waiting for the
+  // whole wave before it.
   const locale = await requestLocale(shop.defaultLocale);
   const tripRead = publicTripRecord(shop.id, tripId)
     .then((row) => row && seatsOnSale(row))
@@ -120,9 +108,8 @@ export async function readTripPage(
             capability ? getBookingForTrip(db, shop.id, tripId, capability.bookingId) : null,
         )
       : Promise.resolve(null);
-  // The browser's own readiness link for that booking, **read, never minted**
-  //: the booking action issued it before landing here, and an
-  // anonymous GET writes nothing. Gone (revoked, expired) means no button.
+  // The browser's own readiness link for that booking, **read, never minted**: the booking action
+  // issued it before landing here, and an anonymous GET writes nothing.
   const readinessLinkRead = confirmedRead.then(async (booked) => {
     if (!booked) return null;
     const token = await liveBookingLink(db, {
@@ -158,41 +145,24 @@ export async function readTripPage(
     run,
     readinessLink,
   ] = await Promise.all([
-    // A staffer looking at their own shop's booking page is *previewing* it, and
-    // this page used to answer that with a redirect straight back to the
-    // management view — so "View booking page" on the trip overview could never
-    // show the booking page at all, it just bounced to where the click came
-    // from. A banner says the same thing without taking the page away, and it
-    // also serves the staffer who followed a shared /s/ link and wants the
-    // management view. Never in embed mode: that destination isn't in the
-    // framing allowlist, so an embedded staff preview would show a blocked
-    // frame instead of the compact booking widget. Live-checked:
-    // the "manage this trip" link it discloses is separately live-gated on
-    // click, but the banner itself used to trust the cached JWT alone.
+    // A staffer looking at their own shop's booking page is *previewing* it, so it renders rather
+    // than redirecting to the management view.
     !isEmbed && session.then((reader) => isLiveShopStaff(db, shop.id, reader)),
     tripRead,
     tripDivesRead,
-    // Shop-scoped by the query's own join on `trips.shop_id`, like every other
-    // read on this page. A departure always has at least one of these rows.
+    // Shop-scoped by the query's own join on `trips.shop_id`, like every other read on this page.
     listTripScheduleDays(db, shop.id, tripId),
     tripCrewSpokenLanguages(db, shop.id, tripId),
-    // Only the crew who said yes. Empty for every shop that
-    // has switched nothing on, which is every shop until somebody does. Marked
-    // away as /ready marks them, so both diver doors say "to be confirmed".
+    // Only the crew who said yes.
     tripRead.then((found) => (found ? diverCrewWithAway(db, shop.id, found, shop.timezone) : [])),
     listTripChangeEvents(db, shop.id, tripId),
-    // **The door remembers who opened it** (ADR 20260906-before-you-ask,
-    // decision 3). Facts reach this page through a handoff and nothing else: a
-    // cold request, an embed, and an unverifiable token all read as null, and
-    // null renders the form that ships. The facts are worded below, where the
-    // locale and the shop's zone are, and reach the client as sentences.
+    // **The door remembers who opened it** (ADR 20260906-before-you-ask, decision 3).
     handoffToken && !isEmbed ? readKnownDiver(db, { shopId: shop.id, token: handoffToken }) : null,
     confirmedRead,
     waitlistRead,
-    // Two queries for the whole day's briefings, not two per dive — and what
-    // the crew has actually logged at those sites this month, batched over the
-    // whole day for the same reason: this is a public page, and a query per
-    // site per departure is how one becomes slow.
+    // Two queries for the whole day's briefings, not two per dive — and what the crew has actually
+    // logged at those sites this month, batched over the whole day for the same reason: this is a
+    // public page, and a query per site per departure is how one becomes slow.
     tripDivesRead.then(async (dives) => {
       const siteIds = dives
         .map(({ diveSite }) => diveSite?.id)
@@ -201,16 +171,13 @@ export async function readTripPage(
         listDiveSiteBriefingExtras(db, shop.id, siteIds),
         // Sightings switched off on Features: no "seen here" beat.
         shop.sightingsEnabled ? siteSightings(db, shop.id, siteIds) : new Map(),
-        // What earlier divers said about these sites, under the plan
-        //. Off in the frame and for a shop that
-        // has reviews off, like the aggregate below.
+        // What earlier divers said about these sites, under the plan.
         isEmbed || !shop.reviewsEnabled ? [] : listSiteReviews(db, shop.id, siteIds),
       ]);
       return { extras, seen, siteReviews };
     }),
-    // **What this trip asks of anybody**, read for every visitor rather than
-    // only for a diver who already holds a seat (DOM-M6; see the note where
-    // it is combined below).
+    // **What this trip asks of anybody**, read for every visitor rather than only for a diver who
+    // already holds a seat (DOM-M6; see the note where it is combined below).
     getTripRequirements(db, shop.id, tripId),
     getTripSiteRequirement(db, shop.id, tripId),
     // Pay-at-booking: the one rule `bookSpot` asks too (`payAtBookingFor`).
@@ -230,20 +197,15 @@ export async function readTripPage(
     confirmedRead.then((booked) =>
       booked ? bookingConfirmationMailState(db, shop.id, booked.booking.id) : ("none" as const),
     ),
-    // The checkout a `?pay=due` confirmation links to, chained off the
-    // verified booking inside the wave rather than awaited in the JSX after
-    // it.
+    // The checkout a `?pay=due` confirmation links to, chained off the verified booking inside the
+    // wave rather than awaited in the JSX after it.
     confirmedRead.then(async (booked) =>
       payDue && booked
         ? ((await getLatestCheckoutForBooking(db, shop.id, booked.booking.id))?.checkoutUrl ?? null)
         : null,
     ),
-    // One read of the shop's own board, feeding both lists of other boats
-    // below, and only when one could show.
-    //
-    // Each departure carries what it asks of anybody (its gate folded with
-    // its sites'), and the read boat's own rides as `ceiling`, so neither list
-    // offers a boat that asks more than this one.
+    // One read of the shop's own board, feeding both lists of other boats below, and only when one
+    // could show.
     Promise.all([tripRead, confirmedRead, waitlistRead]).then(
       async ([found, booked, waiting]): Promise<{
         departures: BoardDeparture[];

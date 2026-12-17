@@ -5,10 +5,9 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { continuityPromise, earlyAccessPrice } from "@/lib/public-site/marketing";
 
 /**
- * The pricing card's figure and cadence for an offer (ADR
- * 20261022-pricing-ab-test): the monthly-only offer’s canonical price and cadence, or
- * the percentage offer’s rate with its base-fee line. Beside the page for the
- * same baseline reason as the FAQ.
+ * The pricing card's figure and cadence for an offer (ADR 20261022-pricing-ab-test): the
+ * monthly-only offer’s canonical price and cadence, or the percentage offer’s rate with its
+ * base-fee line.
  */
 export function offerFigure(t: DiverTranslator, offer: PlanTerms, locale: string) {
   const params = planCopyParams(offer, locale);
@@ -32,11 +31,7 @@ export type PricingFaqRow = {
   link?: { href: string; label: string };
 };
 
-/**
- * The /pricing FAQ rows, in order. Kept beside the page so the route file
- * stays under its page-length baseline; the page renders these and feeds
- * them to the FAQPage JSON-LD. `competitors` is the registry-derived list.
- */
+/** The /pricing FAQ rows, in order. */
 export function pricingFaq(
   t: DiverTranslator,
   competitors: string,
@@ -71,19 +66,16 @@ export function pricingFaq(
       answer: t(`marketing.pricing.faq.${key}.answer`),
     })),
     {
-      // The per-seat fear, answered where the flat price raises it: the
-      // number above is per *location*, and the roles it covers are the six
-      // in src/lib/accounts/authz.ts's STAFF_ROLES. Divers never authenticate at all —
-      // they book on the public shop pages and reach their own trip through a
-      // capability link, so a growing customer list is not a growing bill
-      // either.
+      // The per-seat fear, answered where the flat price raises it: the number above is per
+      // *location*, and the roles it covers are the six in src/lib/accounts/authz.ts's STAFF_ROLES.
+      // Divers never authenticate at all — they book on the public shop pages and reach their own
+      // trip through a capability link, so a growing customer list is not a growing bill either.
       question: t("marketing.pricing.faq.crewSize.question"),
       answer: t("marketing.pricing.faq.crewSize.answer"),
     },
     {
-      // Setup as it is: one request through the Get set up form, and a person creates the shop
-      // and the owner's login (ADR 20260925-shops-are-set-up-by-hand). The importer's preview
-      // belongs to the `switching` row; this is the time question, so it ends on time.
+      // Setup as it is: one request through the Get set up form, and a person creates the shop and
+      // the owner's login (ADR 20260925-shops-are-set-up-by-hand).
       question: t("marketing.pricing.faq.setupTime.question"),
       answer: t("marketing.pricing.faq.setupTime.answer"),
     },
@@ -97,9 +89,8 @@ export function pricingFaq(
     {
       question: t("marketing.pricing.faq.switching.question"),
       answer: t("marketing.pricing.faq.switching.answer", { competitors }),
-      // The one row whose answer is a door as much as a sentence: the guides
-      // it names live at /switching, and without this link the footer is the
-      // only path to them from here.
+      // The one row whose answer is a door as much as a sentence: the guides it names live at
+      // /switching, and without this link the footer is the only path to them from here.
       link: { href: "/switching", label: t("marketing.pricing.faq.switching.guidesLink") },
     },
     {

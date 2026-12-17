@@ -88,10 +88,9 @@ describe("FirstRunChecklist", () => {
       "href",
       "/shop/blue-mantis/settings#contact",
     );
-    // The **library**, not its blank form: a shop with no sites is offered two
-    // doors there — write one, or copy a published template — and landing on
-    // the form has already chosen for them (slice 10d,
-    // ADR 20260827-the-shops-shelves).
+    // The **library**, not its blank form: a shop with no sites is offered two doors there — write
+    // one, or copy a published template — and landing on the form has already chosen for them
+    // (slice 10d, ADR 20260827-the-shops-shelves).
     expect(screen.getByRole("link", { name: "Add a dive site" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/dive-sites",
@@ -135,14 +134,8 @@ describe("FirstRunChecklist", () => {
 });
 
 /**
- * **A derived default nobody looked at is the same failure with extra steps.**
- *
- * Onboarding now starts a shop on the currency and depth unit its timezone
- * implies. Both are expensive to get wrong later: `price_cents`
- * counts the *current* currency's minor unit, so a `usd → mxn` switch turns
- * ninety-five dollars into ninety-five pesos with no migration, and a depth
- * typed under the wrong unit was converted on the way in. So the guess is put
- * in front of the shop before it has priced anything.
+ * **A derived default nobody looked at is the same failure with extra steps.** Onboarding now
+ * starts a shop on the currency and depth unit its timezone implies.
  */
 describe("the share row", () => {
   it("shows the schedule's path, not the whole URL, and copies the whole URL", () => {
@@ -195,13 +188,9 @@ describe("the share row", () => {
 
 describe("the step count", () => {
   /**
-   * **The progress counts the steps, so something has to hold it to them.**
-   *
-   * The subtitle read "Five steps and divers can start booking" while the list
-   * grew a sixth, and later sat under a page intro that said
-   * "Three things". The subtitle counts nothing
-   * now; "0 of 5 done" is the one number, and this stops the constant behind it
-   * drifting from the list it describes.
+   * **The progress counts the steps, so something has to hold it to them.** The subtitle read "Five
+   * steps and divers can start booking" while the list grew a sixth, and later sat under a page
+   * intro that said "Three things".
    */
   it("renders exactly the number of steps the progress counts", () => {
     render(
@@ -275,10 +264,8 @@ describe("the departure, divers and team steps", () => {
 });
 
 /**
- * **Exactly one open step carries the page's one primary** — the day-zero half
- * of ADR 20260827-clearwater-surface-language's slice 6c, where the setup
- * ledger *is* the shop home. Seven rows each offering a primary-weight button
- * is seven next actions, which is none.
+ * **Exactly one open step carries the page's one primary** — the day-zero half of ADR
+ * 20260827-clearwater-surface-language's slice 6c, where the setup ledger *is* the shop home.
  */
 describe("the one next thing", () => {
   const render7 = (done: Partial<Parameters<typeof FirstRunChecklist>[0]> = {}) =>
@@ -354,9 +341,8 @@ describe("the units step", () => {
     );
 
     expect(screen.getByText("Check your currency and depth unit")).toBeInTheDocument();
-    // The values themselves, not just an invitation to go and look — a step
-    // that says "check your units" without saying what they are makes a shop
-    // navigate to find out whether it needs to.
+    // The values themselves, not just an invitation to go and look — a step that says "check your
+    // units" without saying what they are makes a shop navigate to find out whether it needs to.
     expect(screen.getByText(/USD, feet and Fahrenheit/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Check units" })).toHaveAttribute(
       "href",
@@ -386,11 +372,8 @@ describe("the units step", () => {
 });
 
 /**
- * **The open steps that are not next are doors, not buttons** — ADR
- * 20260827-first-light, decision 6, and principle 10's "actions ride on their
- * objects". The rule the shipped checklist broke: six secondary buttons beside
- * one primary is a row of things to press, and the reader has to read all seven
- * to find the one that matters.
+ * **The open steps that are not next are doors, not buttons** — ADR 20260827-first-light, decision
+ * 6, and principle 10's "actions ride on their objects".
  */
 describe("one primary, and the rest are the rows themselves", () => {
   const renderFresh = (done: Partial<Parameters<typeof FirstRunChecklist>[0]> = {}) =>
@@ -421,13 +404,9 @@ describe("one primary, and the rest are the rows themselves", () => {
 
   it("makes each other open step a door, its destination named on the row", () => {
     renderFresh();
-    // The stretched overlay carries the name — so the row *is* the link, and a
-    // reader tabbing through hears where it goes.
-    //
-    // **And that name is never also drawn** (ADR 20260911-clear-the-deck §1,
-    // "the door"). Each of these steps used to end in its own verb and its own
-    // chevron, beside the chevron `LedgerRow` draws for any row with an
-    // `href` — a second affordance for the tap the row already is.
+    // The stretched overlay carries the name — so the row *is* the link, and a reader tabbing
+    // through hears where it goes. **And that name is never also drawn** (ADR
+    // 20260911-clear-the-deck §1, "the door").
     for (const [name, href] of [
       ["Set up profile", "/shop/blue-mantis/settings/profile"],
       ["Check units", "/shop/blue-mantis/settings#units"],
@@ -444,36 +423,22 @@ describe("one primary, and the rest are the rows themselves", () => {
   });
 
   it("keeps Stripe's fix a plain anchor beside the row, never the row itself", () => {
-    // The one step that cannot be a door: its route 302s to Stripe's OAuth
-    // authorize URL, which Next's client navigation would follow via fetch and
-    // Stripe's CORS policy would reject. A full navigation is the whole point,
-    // so this link must not be a `<Link>` and must not be stretched over a row.
+    // The one step that cannot be a door: its route 302s to Stripe's OAuth authorize URL, which
+    // Next's client navigation would follow via fetch and Stripe's CORS policy would reject.
     renderFresh();
     const stripe = screen.getByRole("link", { name: "Connect Stripe" });
     expect(stripe).toHaveAttribute("href", "/shop/blue-mantis/settings/connect");
     expect(stripe.className).not.toContain("absolute");
   });
 
-  /**
-   * **A thumb's target, not a 20px word** (pixel-craft class 7, K-451). Beside
-   * the row rather than the row, it has no stretched overlay to borrow a target
-   * from, and it measured 144 × 20px at 390. It takes the 44px floor; the row
-   * centres its trailing slot and lets it overhang the row's inset, so the
-   * target costs the row no height.
-   */
+  /** **A thumb's target, not a 20px word**. */
   it("gives Stripe's fix the 44px floor", () => {
     renderFresh();
     const stripe = screen.getByRole("link", { name: "Connect Stripe" });
     expect(stripe).toHaveClass("inline-flex", "min-h-11", "items-center");
   });
 
-  /**
-   * **Its arrow is the doors' arrow** (pixel-craft class 2). It wears the
-   * doors' words and chevron, and drew the square `chevron-right`, whose ink
-   * stops 5px inside its 16px box: on today-empty the doors' arrows ended on
-   * the content edge and this one 5px short of it, two right edges in one
-   * list. It draws the doors' ink-cropped chevron, in its link's colour.
-   */
+  /** **Its arrow is the doors' arrow**. */
   it("ends Stripe's arrow on the edge the doors' arrows end on", () => {
     const { container } = renderFresh();
     const stripe = screen.getByRole("link", { name: "Connect Stripe" }).querySelector("svg");
@@ -488,10 +453,9 @@ describe("one primary, and the rest are the rows themselves", () => {
   });
 
   it("sets Stripe's arrow as far from its words as a door's is from its row", () => {
-    // The ink-cropped chevron has no side bearing left to act as a gap, so the
-    // label's `gap-1` put "payments" and its arrow 4px apart where every
-    // door's arrow stands clear of its words by the row's own gap (K-118
-    // review, today-empty).
+    // The ink-cropped chevron has no side bearing left to act as a gap, so the label's `gap-1` put
+    // "payments" and its arrow 4px apart where every door's arrow stands clear of its words by the
+    // row's own gap.
     const { container } = renderFresh();
     const gaps = (element: Element | null | undefined) =>
       [...(element?.classList ?? [])].filter((token) => token.startsWith("gap-"));
@@ -512,13 +476,7 @@ describe("one primary, and the rest are the rows themselves", () => {
   });
 });
 
-/**
- * **The release is read before the first departure lists** (third UX review,
- * item 30). Sign-up publishes DiveDay's sample release, so a departure saved
- * before anyone reads it lists a trip whose divers sign words the shop never
- * saw. The step sits before the departure and holds the primary until the
- * live text is the shop's own.
- */
+/** **The release is read before the first departure lists**. */
 describe("the release step", () => {
   const renderSetUp = (releaseDone: boolean) =>
     render(

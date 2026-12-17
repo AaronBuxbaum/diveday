@@ -33,10 +33,8 @@ export function CourseOverview({ overview, t }: { overview: string | null; t: Di
 }
 
 /**
- * The day-by-day plan as a timeline the eye can walk — a rail of hollow dots
- * down the left, one node per day — rather than a stack of bordered cards
- * that all weighed the same. The shape *is* the information: a three-day
- * course looks like three steps on one path.
+ * The day-by-day plan as a timeline the eye can walk — a rail of hollow dots down the left, one
+ * node per day — rather than a stack of bordered cards that all weighed the same.
  */
 export function CourseSchedule({
   days,
@@ -45,12 +43,7 @@ export function CourseSchedule({
   t,
 }: {
   days: CourseScheduleDay[];
-  /**
-   * The shop's group-size line ("Maximum 8 students per instructor"). It sits
-   * with how the course runs, not in the hero, so the header carries one
-   * number and the session row's seat count is the only capacity there
-   * (layer 7).
-   */
+  /** The shop's group-size line ("Maximum 8 students per instructor"). */
   groupSize?: string | null;
   /** The negotiated request locale — a clock time reads "14:00" or "2:00 PM" by it, never by the server's. */
   locale: string;
@@ -79,9 +72,6 @@ export function CourseSchedule({
               const time = formatScheduleDayTime(day, locale);
               return (
                 <li key={day.title} className="relative pb-10 ps-8 last:pb-0">
-                  {/* `top-2`: the 11px ring's centre on the title's cap centre,
-                    8px down a 28px `text-lg` line, where the rail starts too.
-                    At `top-1.5` it rode 2px high (K-562). */}
                   <span
                     aria-hidden="true"
                     className="absolute top-2 start-0 size-[11px] rounded-full border-2 border-primary bg-surface"
@@ -123,9 +113,6 @@ export function CourseIncludes({
   return (
     <section id="included" className="mt-14 scroll-mt-8">
       <h2 className={LEAD_TITLE_CLASS}>{t("course.feeCovers")}</h2>
-      {/* Two quiet columns, no boxes — the ✓ and – glyphs carry the split, and
-          the muted ink on the right keeps "not included" from competing with
-          what the diver is actually buying. */}
       <div className="mt-6 grid max-w-3xl gap-x-12 gap-y-8 sm:grid-cols-2">
         {includes.length > 0 ? (
           <div>
@@ -172,10 +159,6 @@ export function CourseGallery({
   return (
     <section className="mt-12">
       <h2 className="sr-only">{t("course.galleryHeading", { course: title })}</h2>
-      {/* One scroll-snap row: on a phone the
-          tiles run past the edge and the row's own padding lets the last one
-          come fully into view; three fit a desktop row. A caption shows only
-          when the photo's record has one. */}
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {photos.map(({ url, alt }, index) => (
           <li key={url} className="w-64 shrink-0 snap-start sm:w-[calc((100%-1.5rem)/3)]">
@@ -206,11 +189,6 @@ export function CourseFaqs({ faqs, t }: { faqs: CourseFaq[]; t: DiverTranslator 
   return (
     <section id="faqs" className="mt-14 max-w-3xl scroll-mt-8">
       <h2 className={LEAD_TITLE_CLASS}>{t("course.faqsHeading")}</h2>
-      {/* Quiet disclosures on hairlines — a question list is a list, not a
-          stack of cards; the borders that survive are the ones that separate.
-          The chevron is the diver pages' one disclosure face, turning over
-          open; it was a "+" that turned to
-          an "×", which read as "add" and "remove". */}
       <div className="mt-4 divide-y divide-border border-y border-border">
         {faqs.map((faq) => (
           <details key={faq.question} className="group">

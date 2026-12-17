@@ -9,16 +9,9 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { REHEARSAL_KEPT_DAYS } from "@/lib/demo/rehearsal-clearing";
 
 /**
- * **This departure is a rehearsal** (ADR 20261012-rehearsal-departures), said
- * above every trip surface — Trip, Manifest and Prep — so nobody running the
- * training day mistakes it for the real boat, and nobody running the real boat
- * mistakes it for practice.
- *
- * Rendered by the trip layout, under the staff layout that has already matched
- * the session to this slug; the departure is read inside that shop only.
- * Renders nothing for an ordinary departure. A rehearsal that carries real
- * evidence (`rehearsalsWithEvidence`) says it is kept: the nightly delete
- * leaves it, and the banner is where the shop learns why it is still here.
+ * **This departure is a rehearsal** (ADR 20261012-rehearsal-departures), said above every trip
+ * surface — Trip, Manifest and Prep — so nobody running the training day mistakes it for the real
+ * boat, and nobody running the real boat mistakes it for practice.
  */
 export async function RehearsalBanner({ shopSlug, tripId }: { shopSlug: string; tripId: string }) {
   const shop = await shopBySlugCached(shopSlug);

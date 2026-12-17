@@ -20,9 +20,8 @@ import type { TripAboutRow } from "./TripAboutSection";
 import type { Trip } from "./types";
 
 /**
- * The one line the Details row shows when the editor is folded: each non-diver
- * price this departure sells, and the diver limit when one binds, or "Divers
- * only" when it sells neither.
+ * The one line the Details row shows when the editor is folded: each non-diver price this departure
+ * sells, and the diver limit when one binds, or "Divers only" when it sells neither.
  */
 function participantTermsSummary(
   t: StaffTranslator,
@@ -64,10 +63,8 @@ function participantTermsSummary(
 }
 
 /**
- * A departure's terms for snorkelers and riders (ADR
- * 20261007-participant-types): their two prices and how many seats may dive.
- * Its own form rather than three more boxes on Details, so a shop that never
- * carries a snorkeler never meets them.
+ * A departure's terms for snorkelers and riders (ADR 20261007-participant-types): their two prices
+ * and how many seats may dive.
  */
 function ParticipantTermsSection({
   action,
@@ -146,11 +143,8 @@ function ParticipantTermsSection({
 }
 
 /**
- * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types),
- * a course session's too: its students are divers, and a priced snorkeler or
- * rider seat sits beside them. Built here so
- * the route stays a list of rows; the editor is offered only to who may
- * configure the departure, and the action re-checks.
+ * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types), a course
+ * session's too: its students are divers, and a priced snorkeler or rider seat sits beside them.
  */
 export function participantTermsRows({
   trip,
@@ -172,9 +166,8 @@ export function participantTermsRows({
   const currency = toShopCurrency(shop.currency);
   const status = noticeForForm(tripNotice, "participant-terms");
   const summary = participantTermsSummary(t, trip, currency, locale);
-  // Snorkelers on, or able to book, a departure over sites the shop itself
-  // marked no good for snorkeling. A line on
-  // the row, never a refusal: the captain picks the site on the day.
+  // Snorkelers on, or able to book, a departure over sites the shop itself marked no good for
+  // snorkeling.
   const unsuitable = snorkelersOnUnsuitableSites({
     snorkelerSeatsOpen: trip.snorkelerPriceCents !== null,
     snorkelersBooked: trip.bookedSnorkelers,

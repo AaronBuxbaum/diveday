@@ -34,9 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * `callbackUrl` is set by src/proxy.ts when it bounces an unauthenticated
- * `/shop/**` visit here. Typed as possibly repeated because a URL can carry
- * it twice; only a single value is trusted.
+ * `callbackUrl` is set by src/proxy.ts when it bounces an unauthenticated `/shop/**` visit here.
  */
 type SignInSearchParams = { error?: string; session?: string; callbackUrl?: string | string[] };
 
@@ -45,13 +43,11 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<SignInSearchParams>;
 }) {
-  // Keep complete native-form rendering outside prerendering. This auth route
-  // always waits for the actual request.
+  // Keep complete native-form rendering outside prerendering.
   await connection();
   const form = await SignInForm({ searchParams });
   return (
     <div className="flex flex-1 flex-col">
-      {/* Every ended session lands here; the device keeps nothing of it. */}
       <ForgetThisDevice />
       {form}
     </div>
@@ -70,11 +66,8 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
   const restart =
     error === "restart" ||
     (!secondFactorRequired && ["two-factor", "invalid-code", "rate-limit"].includes(error ?? ""));
-  // A diver who followed a `/shop/<slug>/…` link lands here with no way back to
-  // the thing they wanted. `callbackUrl` names the shop; if it doesn't — no
-  // parameter, a repeated one, or anything that isn't a `/shop/<slug>` path —
-  // this stays null and the link is simply absent rather than pointing at a
-  // guess.
+  // A diver who followed a `/shop/<slug>/…` link lands here with no way back to the thing they
+  // wanted.
   const publicShopSlug = shopSlugFromStaffUrl(typeof callbackUrl === "string" ? callbackUrl : null);
 
   return (
@@ -102,8 +95,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
               {t("account.common.terms")}
             </Link>
           </p>
-          {/* A diver who followed a staff link isn't lost — their shop's own
-              schedule is the useful surface at this moment, so it leads. */}
           {publicShopSlug ? (
             <p>
               <Link
@@ -134,7 +125,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
         ) : null}
         <FieldGrid columns={1} className="gap-y-4">
-          {/* Every field here is required, so no field carries the marker. */}
           {!secondFactorRequired ? (
             <>
               <Field label={t("account.common.email")} markRequired={false}>
@@ -179,9 +169,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
             </Field>
           ) : null}
         </FieldGrid>
-        {/* The link claims a full touch target (dock test); `-my-2` keeps the
-            visual rhythm of the stack it sits in, and `flush` puts its end on
-            the fields' edge. */}
         {!secondFactorRequired ? (
           <div className="flex items-center justify-between gap-4">
             <Link
@@ -205,8 +192,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         <SubmitButton pendingLabel={t("account.signIn.signingIn")} className={buttonClass()}>
           {t(secondFactorRequired ? "account.signIn.verify" : "account.signIn.submit")}
         </SubmitButton>
-        {/* The refusal renders beside the control that earned it, not in a
-            banner above the page (docs/design/forms-and-controls.md). */}
         {error && !secondFactorRequired ? (
           <SignInStatus>
             <FormStatus tone="danger" className="justify-center">
@@ -234,11 +219,6 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
             </FormStatus>
           </SignInStatus>
         ) : null}
-        {/* `?session=ended`: requireStaffSession() (src/features/accounts/session.ts)
-            forced this sign-out because a live database check found the
-            account disabled, deleted, or demoted off every staff role since
-            its token was minted — worth saying, since the
-            visitor did nothing wrong on this device. */}
         {!error && session === "ended" ? (
           <SignInStatus>
             <FormStatus tone="warning" className="justify-center">

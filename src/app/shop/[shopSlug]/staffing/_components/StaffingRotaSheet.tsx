@@ -81,7 +81,6 @@ export function StaffingRotaSheet({
         </tr>
       </thead>
       <tbody>
-        {/* Only short-handed departures render; an empty gap row says nothing. */}
         {week.hasGaps ? (
           <tr className="border-b border-border">
             <th scope="row" className="py-2 pe-2 text-start align-top font-semibold">

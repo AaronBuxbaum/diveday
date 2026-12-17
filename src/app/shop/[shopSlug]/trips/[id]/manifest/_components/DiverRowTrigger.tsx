@@ -8,10 +8,8 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { formatTime } from "@/lib/time/format";
 
 /**
- * **What the row says before it is opened**: the rail number, the name, the
- * quiet lines under it, and the line that holds the one capsule, the seat's type and
- * the counter's write-off. It is the person sheet's trigger, so all of it is
- * one tap target.
+ * **What the row says before it is opened**: the rail number, the name, the quiet lines under it,
+ * and the line that holds the one capsule, the seat's type and the counter's write-off.
  */
 export function DiverRowTrigger({
   diver,
@@ -47,8 +45,7 @@ export function DiverRowTrigger({
   const flagLine = paper
     ? `flex flex-1 flex-wrap items-center gap-2 ${diver.welcomeCue || lateAt ? "self-start" : ""}`
     : `order-last flex basis-full flex-wrap items-center gap-2 sm:order-none sm:flex-1 sm:basis-auto ${
-        // Level with the name's line: the top of a
-        // two-line column, the middle of a one-line one.
+        // Level with the name's line: the top of a two-line column, the middle of a one-line one.
         diver.welcomeCue || lateAt ? "sm:self-start" : ""
       }`;
   return (

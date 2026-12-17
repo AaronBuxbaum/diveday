@@ -46,18 +46,13 @@ import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { GUIDE_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 import { CALLOUT_LINK_CLASS, ReplaceCallout } from "../_components/ReplaceCallout";
 
-// `instant = true`: navigating here paints immediately. Every request-scoped
-// read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or
-// one placed inside the page — so the frame lands without waiting on the
-// request. `next build` audits the claim. See ADR 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately. Every request-scoped read sits behind a
+// `<Suspense>` boundary — this segment's `loading.tsx`, or one placed inside the page — so the
+// frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-// Only the registered guides are valid routes. `dynamicParams` is not
-// compatible with Cache Components (nextConfig.cacheComponents), so an
-// unregistered slug cannot be refused from this config: the status is decided
-// in `src/proxy.ts`, which judges the segment against this same
-// `MIGRATION_GUIDE_SLUGS` before anything streams. What this
-// still buys is the prerendered shell for each registered guide.
+// Only the registered guides are valid routes. What this still buys is the prerendered shell for
+// each registered guide.
 export function generateStaticParams() {
   return MIGRATION_GUIDE_SLUGS.map((competitor) => ({ competitor }));
 }
@@ -87,11 +82,8 @@ export async function generateMetadata({
       description,
       url: `/switching/${guide.slug}`,
     },
-    // `summary_large_image`: the shared link card (`sharedLinkCard`, served from
-    // `/link-card`) for every registered guide — docs/product/marketing.md,
-    // Twitter-card policy. Built from the
-    // same two strings as the OG block so a guide can never unfurl one story on
-    // one network and another elsewhere.
+    // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) for
+    // every registered guide — docs/product/marketing.md, Twitter-card policy.
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -142,11 +134,6 @@ async function GuideRoute({ params }: { params: Promise<{ competitor: string }> 
   if (!guide) notFound();
   return (
     <>
-      {/* No `loading.tsx` stands above this segment, so this boundary is what
-          paints while the localized body streams: the guide's hero and "you
-          are here" band as bars, a bar per line this guide's words wrap to.
-          It was an empty `<main>`, 0px against a 6,000–13,000px guide, and the
-          footer painted at the top (K-342). */}
       <Suspense fallback={<GuideBodySkeleton lines={GUIDE_SKELETON_LINES[guide.slug]} />}>
         <LocalizedGuideBody guide={guide} />
       </Suspense>
@@ -166,20 +153,14 @@ async function LocalizedGuideBody({ guide }: { guide: MigrationGuide }) {
 }
 
 /**
- * The website ledger's two columns, one class for the head row and every
- * ledger row so the heads stay over their columns. `8rem` on a phone: at
- * `7.5rem` (120px) the tracked small-caps head "IN FAREHARBOR", about 122px,
- * broke after "IN" (K-579); es-ES "EN FAREHARBOR" is the same length.
+ * The website ledger's two columns, one class for the head row and every ledger row so the heads
+ * stay over their columns.
  */
 const WEBSITE_LEDGER_COLUMNS = "grid-cols-[8rem_1fr] gap-3 sm:grid-cols-[15rem_1fr] sm:gap-4";
 
 /**
- * Cached per (negotiated locale, guide) — `guide` is a plain, serializable
- * data object (`src/lib/public-site/migration-guides.ts`), safe as a `"use cache"`
- * argument. `importCta` carries {@link SwitchingImportCta} (session-scoped —
- * reads `auth()`) as a pass-through slot per Next's interleaving rules. This body
- * only renders the slot unchanged, so its per-visitor content never enters the
- * cache entry.
+ * Cached per (negotiated locale, guide) — `guide` is a plain, serializable data object
+ * (`src/lib/public-site/migration-guides.ts`), safe as a `"use cache"` argument.
  */
 async function GuideBody({
   locale,
@@ -208,7 +189,6 @@ async function GuideBody({
         offer={offer}
       />
 
-      {/* Honest framing of the incumbent. */}
       <GuideContents locale={locale} />
 
       <GuideProof locale={locale} source={guideSource(guide.slug, "mid")} />
@@ -217,11 +197,6 @@ async function GuideBody({
 
       <GuideContext locale={locale} paragraphs={guide.context.map((key) => t(key))} />
 
-      {/* Coexist framing: for a booking channel a shop keeps (FareHarbor,
-          Rezdy), the "keep the storefront, we run the water" division of
-          labor, plus the honest alternative of leaving. Absent for the
-          leave-it guides. Ruled below only: `GuideContext` above it draws the
-          rule on top (K-204). */}
       {guide.coexist && guide.slug !== "fareharbor" && (
         <section className="border-b border-border">
           <div className={GUIDE_BAND_CLASS}>
@@ -242,14 +217,6 @@ async function GuideBody({
         </section>
       )}
 
-      {/* The website ledger (FareHarbor today): what the shop pasted from the
-          incumbent beside the DiveDay embed that replaces it, the hosted-site
-          comparison, and the built-to-order website. It sits between the
-          coexist argument and the mid-page door so the reader who has just
-          been told "keep it, or leave it" sees the leave path is not a
-          rebuild of their site — and the demo door follows immediately, first
-          of the two, as everywhere on these pages. No third door of its own:
-          the offer's one action is the address to write to. */}
       {guide.website && (
         <section id={WEBSITE_LEDGER_ID} className="scroll-mt-48 border-b border-border">
           <div className={GUIDE_BAND_CLASS}>
@@ -257,9 +224,6 @@ async function GuideBody({
             <h2 className={`mt-3 ${BANNER_TITLE_CLASS} sm:text-4xl`}>{t(guide.website.heading)}</h2>
             <p className={GUIDE_BAND_LEDE_CLASS}>{t(guide.website.intro)}</p>
 
-            {/* The two column labels render at every width — on a phone the
-                rows are two narrow columns rather than a stack, so a reader
-                who never sees a desktop still knows which side is whose. */}
             <div className={`mt-8 grid ${WEBSITE_LEDGER_COLUMNS}`}>
               <span className={groupLabelClass()}>
                 {t("switching.competitor.websiteTheirs", { competitor: guide.competitor })}
@@ -285,8 +249,6 @@ async function GuideBody({
                 {t(guide.website.offer.heading)}
               </h3>
               <p className="mt-2 leading-7 text-muted">{t(guide.website.offer.body)}</p>
-              {/* The concierge's own door, reused word for word: one form
-                  for the switch and the website, said the same way twice. */}
               <p className="mt-4 flex h-6 items-center">
                 <Link
                   href={setUpHref(guideSource(guide.slug, "concierge"))}
@@ -300,9 +262,6 @@ async function GuideBody({
         </section>
       )}
 
-      {/* The whole mechanical path, as one rail: export (files the shop makes
-          itself) → the importer's own scope table, verbatim → the importer →
-          the cutover. */}
       <MovePath locale={locale}>
         <MovePhase id="export" title={t(guide.exportHeading)} intro={t(guide.exportIntro)}>
           <StepList
@@ -346,7 +305,6 @@ async function GuideBody({
         </MovePhase>
       </MovePath>
 
-      {/* The owner-authorized concierge switch offer (shared across /switching). */}
       <SwitchingConcierge locale={locale} source={guideSource(guide.slug, "concierge")} />
 
       <ClosingCta

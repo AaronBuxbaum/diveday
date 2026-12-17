@@ -49,10 +49,9 @@ const DIVER_SIZED_ITEM_KEYS: Record<RentalFitItem, DiverMessageKey> = {
 export type FitRecall = { staffFullName: string; item: RentalFitItem; size: string };
 
 /**
- * **D14's recall line**, or nothing. Never an inference: the staffer's name,
- * the piece they kept and the size the shop is holding must all be on file,
- * and the size is read off the fit's own column rather than composed here. It
- * claims nothing about the gear that actually went out.
+ * **D14's recall line**, or nothing. Never an inference: the staffer's name, the piece they kept
+ * and the size the shop is holding must all be on file, and the size is read off the fit's own
+ * column rather than composed here.
  */
 export function fitRecallFrom(data: {
   fitConfirmation: { staffFullName: string; item: RentalFitItem } | null;
@@ -77,11 +76,7 @@ function FactRow({
   value: ReactNode;
   changeWord: string;
   children: ReactNode;
-  /**
-   * The recall line, on the row rather than behind its door. It is the reason
-   * the value beside it reads as it does, so a diver skimming the three facts
-   * has to be able to see it without opening anything.
-   */
+  /** The recall line, on the row rather than behind its door. */
   footnote?: ReactNode;
 }) {
   return (
@@ -120,9 +115,8 @@ export function ChangedFacts({
   fit: DiverRentalFit | null;
   wantsNitrox: boolean;
   /**
-   * The shop fills nitrox and this departure may run on it (`nitroxAvailableOn`,
-   * re-derived by the page). False hides the row entirely rather than showing a
-   * question with one possible answer.
+   * The shop fills nitrox and this departure may run on it (`nitroxAvailableOn`, re-derived by the
+   * page).
    */
   offerNitrox: boolean;
   emergencyContact: { name: string | null; phone: string | null };
@@ -139,13 +133,9 @@ export function ChangedFacts({
   const changeWord = t("ready.changeThis");
   const saveButton = buttonClass({ variant: "secondary", size: "sm" });
 
-  // What the shop is holding, item by item — never a summary the page composed.
-  // A diver bringing their own kit has no sizes and reads their own answer back
-  // (`rental.ownGear`) rather than an empty line.
-  //
-  // Each item is set whole and the list breaks only between them: joined into
-  // one string, a narrow line ended on "Weights 16" and began the next with
-  // "lb" (K-471).
+  // What the shop is holding, item by item — never a summary the page composed. Each item is set
+  // whole and the list breaks only between them: joined into one string, a narrow line ended on
+  // "Weights 16" and began the next with "lb".
   const sizes = SIZED_RENTAL_KINDS.map((kind) => {
     const size = sizeForRentalItem(fit, kind);
     return size
@@ -217,9 +207,6 @@ export function ChangedFacts({
                 <option value="on">{t("ready.tanksNitrox")}</option>
               </select>
             </Field>
-            {/* In a `<div>`: a direct child of the phone's `flex-col` row is
-                stretched across the column, and every other Save is as wide
-                as its word (K-470). */}
             <div>
               <SubmitButton pendingLabel={t("words.busy.saving")} className={saveButton}>
                 {t("ready.saveChange")}
@@ -273,7 +260,6 @@ export function ChangedFacts({
           </div>
         </form>
       </FactRow>
-      {/* The one primary act, and the answer this step expects: nothing moved. */}
       <form action={actions.confirm} className="pt-4">
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass({ size: "sm" })}>
           {t("ready.changesNothing")}

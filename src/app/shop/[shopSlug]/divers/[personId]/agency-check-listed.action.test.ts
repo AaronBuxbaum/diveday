@@ -13,11 +13,6 @@ const ctx = fileScopedShopContext();
  * **A nitrox or specialty card certified by the agency's own page**
  * (H-20261008-cert-check-extension), in a file of its own so the level-card tests stay under the
  * file-length limit.
- *
- * The extension hands back whatever text the agency's page showed; the verdict
- * is the server's, from the card and the diver as the database holds them.
- * These tests are about what that page text can and cannot do: certify the
- * one card it names, at the level it names, and nothing else.
  */
 
 vi.mock("next/navigation", () => ({
@@ -105,9 +100,8 @@ async function _cardRow(db: AppDb, id: string) {
 
 /**
  * **A nitrox or specialty card certified by the agency's own page**. The same server-side verdict
- * as a level card, by the closed wording
- * for the kind, with its own Undo; and nothing a page says reaches a card that
- * needs a sighting, or a card of another table.
+ * as a level card, by the closed wording for the kind, with its own Undo; and nothing a page says
+ * reaches a card that needs a sighting, or a card of another table.
  */
 describe("agencyCheckAction on a nitrox or specialty card", () => {
   const NAUI_RECORD = (...lines: string[]) =>

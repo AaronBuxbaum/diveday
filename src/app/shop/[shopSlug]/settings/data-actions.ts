@@ -47,9 +47,8 @@ const obligationForm = z.object({
 });
 
 /**
- * The "Retry" for a stuck provider delete (CR-012) — same owner/manager weight
- * as every other control on this page, so a crew member can't reach it by
- * posting directly to the action.
+ * The "Retry" for a stuck provider delete (CR-012) — same owner/manager weight as every other
+ * control on this page, so a crew member can't reach it by posting directly to the action.
  */
 export const retryMediaDeletionAction = defineAnswer({
   gate: "staff",
@@ -63,14 +62,10 @@ export const retryMediaDeletionAction = defineAnswer({
 });
 
 /**
- * Re-attempt a Stripe customer delete erasure could not land
- * (ADR 20260803-processor-erasure-obligations) — the manual companion to the
- * nightly retry, for an owner who has just fixed whatever was broken (a
- * reconnected Stripe account, an outage that has passed) and does not want to
- * wait for the next tick.
- *
- * Same erasure gate as the attestation below: this makes a destructive call
- * against the shop's Stripe account, so it is not a settings-reader's button.
+ * Re-attempt a Stripe customer delete erasure could not land (ADR
+ * 20260803-processor-erasure-obligations) — the manual companion to the nightly retry, for an owner
+ * who has just fixed whatever was broken (a reconnected Stripe account, an outage that has passed)
+ * and does not want to wait for the next tick.
  */
 export const retryProcessorErasureAction = defineAnswer({
   gate: "staff",
@@ -83,19 +78,7 @@ export const retryProcessorErasureAction = defineAnswer({
   },
 });
 
-/**
- * Mark a processor-side erasure done (ADR 20260803-processor-erasure-obligations).
- *
- * This is the *only* way an invoice-snapshot obligation ever closes: no API
- * reaches the name and email Stripe copied onto a finalized invoice, so an
- * owner attests they filed Stripe's data-deletion request.
- *
- * Gated on `canPersonErasePersonalData`, not on the settings gate the panel is
- * *read* behind: this is an attestation that a diver's data is gone from
- * Stripe, and only the role that could order the erasure may declare it
- * finished. A manager who can read the panel sees the outstanding work and
- * cannot sign it off.
- */
+/** Mark a processor-side erasure done (ADR 20260803-processor-erasure-obligations). */
 export const dischargeProcessorErasureAction = defineAnswer({
   gate: "staff",
   input: obligationForm,

@@ -21,10 +21,8 @@ export type PhaseRecordContext = {
 };
 
 /**
- * **On the water** (ADR 20261117-trip-page-clock): the shop's phase while the
- * crew works Roll call on the boat. The sentence and the "Not yet recorded
- * back" list come only from what the roll call recorded (`waterStanding`);
- * then the day so far, each dive's log, the incident reports, and the guests.
+ * **On the water** (ADR 20261117-trip-page-clock): the shop's phase while the crew works Roll call
+ * on the boat.
  */
 export async function WaterPhase({
   guests,
@@ -69,7 +67,6 @@ export async function WaterPhase({
   const said = waterSentence(standing, sentence, { ...words, cancelled }, t);
   return (
     <div data-phase-panel="water" className="space-y-6 sm:space-y-10">
-      {/* A cancelled trip's own panel says it, unless somebody is not recorded back. */}
       {cancelled && said === sentence ? null : <TripSentenceLine sentence={said} rollCall={door} />}
       <NotYetBackCard
         standing={standing}

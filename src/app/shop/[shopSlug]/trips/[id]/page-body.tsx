@@ -39,10 +39,9 @@ import { readBesideManifest } from "./_lib/read-beside-manifest";
 import { readStaffGates } from "./_lib/staff-gates";
 
 /**
- * **The Trip page as The Clock** (ADR 20261117-trip-page-clock): the header,
- * the five-phase strip, one sentence, then one phase's panel, picked by
- * `?phase=` or, absent it, the phase the trip is in now; `?view=edit` is Edit
- * trip. Preserves the trip identity from 20260919-one-idea.
+ * **The Trip page as The Clock** (ADR 20261117-trip-page-clock): the header, the five-phase strip,
+ * one sentence, then one phase's panel, picked by `?phase=` or, absent it, the phase the trip is in
+ * now; `?view=edit` is Edit trip. Preserves the trip identity from 20260919-one-idea.
  */
 export async function ManageTripPageBody({
   surface: { session, db, shop },
@@ -97,8 +96,7 @@ export async function ManageTripPageBody({
     blowoutCalled,
     boatClashes,
   } = overview;
-  // One hull, one departure at a time (H-20260916-may-one-hull-carry). A called-off
-  // departure holds no hull, and `boatClashes` answers nothing for one anyway.
+  // One hull, one departure at a time (H-20260916-may-one-hull-carry).
 
   const { tripNotice, lifecycleStatus, rootPageNotice, rosterPageNotice } = tripPageNotices({
     // `count`, `gate` and the yard day `on` ride in `rest`.

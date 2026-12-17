@@ -21,11 +21,8 @@ import {
 const fileCtx = fileScopedShopContext();
 
 /**
- * The two doors out to Stripe, run for real against a seeded database with the
- * session, Next's `redirect`, and Stripe's HTTP faked. What matters is what
- * happens *before* Stripe is asked anything: the owner gate re-read from live
- * roles, the demo shop refused, and an unconfigured deployment refused — and,
- * once asked, that the subscription the Portal cancels is the shop's own.
+ * The two doors out to Stripe, run for real against a seeded database with the session, Next's
+ * `redirect`, and Stripe's HTTP faked.
  */
 
 vi.mock("next/navigation", () => ({

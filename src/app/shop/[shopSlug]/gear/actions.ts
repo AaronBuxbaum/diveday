@@ -25,11 +25,9 @@ const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 const unitFormSchema = z.object({
   kind: single(z.enum(kindValues)),
   label: single(z.string().trim().max(80)),
-  // **The fit cap, not a number that happens to match it.** A unit's size is
-  // copied verbatim into `rental_fit_profiles.bcd_size` and its siblings by
-  // `keepRentalFitAction`, where every form caps at `RENTAL_FIT_TEXT_LIMITS.size`
-  // and re-posts what is stored. A wider cap here would store a size that makes
-  // that diver's whole fit form unsaveable.
+  // **The fit cap, not a number that happens to match it.** A unit's size is copied verbatim into
+  // `rental_fit_profiles.bcd_size` and its siblings by `keepRentalFitAction`, where every form caps
+  // at `RENTAL_FIT_TEXT_LIMITS.size` and re-posts what is stored.
   size: single(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
   serialNumber: single(z.string().trim().max(80)),
   brandModel: single(z.string().trim().max(120)),
@@ -51,11 +49,7 @@ export const createGearItemAction = defineAction({
   },
 });
 
-/**
- * Put a deleted unit back — the undo toast's action, and the Deleted list's.
- * It clears the stamp on the row the shop already had, so the unit returns
- * with its service history and its rental windows attached.
- */
+/** Put a deleted unit back — the undo toast's action, and the Deleted list's. */
 export const restoreGearItemAction = defineAction({
   gate: "staff",
   input: z.object({ gearItemId: single(z.uuid()) }),
@@ -77,11 +71,7 @@ const reservationForm = z.object({
   gearItemId: single(z.uuid().optional()),
 });
 
-/**
- * A reservation verb, from the register or from a unit's own page. A form that
- * posts its `gearItemId` lands back on that unit; a missing reservation is not a
- * missing unit, so the unit page still exists and renders the refusal.
- */
+/** A reservation verb, from the register or from a unit's own page. */
 function reservationVerb(
   success: "returned" | "checked-out" | "released",
   act: (ctx: ActionContext, reservationId: string) => ReturnType<typeof returnGearReservation>,

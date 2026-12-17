@@ -10,13 +10,8 @@ import type { InvoiceResendState } from "./invoice-resend-types";
 const resendForm = z.object({ orderId: z.string().default("") });
 
 /**
- * One-tap re-send of an already-invoiced Stripe payment from the Today queue,
- * so a `payment_due` row is a fix, not just a link to the roster. Only ever
- * resends an existing open invoice — never creates a new one, so a shop that
- * paused or disconnected Stripe can't be tricked into re-invoicing through a
- * stale form. Shop and order ownership are re-checked server-side on every
- * call; the caller only supplies an order id. Falls back to a plain form post
- * before hydration.
+ * One-tap re-send of an already-invoiced Stripe payment from the Today queue, so a `payment_due`
+ * row is a fix, not just a link to the roster. Falls back to a plain form post before hydration.
  */
 export const resendInvoiceAction = defineAnswer({
   gate: "staff",

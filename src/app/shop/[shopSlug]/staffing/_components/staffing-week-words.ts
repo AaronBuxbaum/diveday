@@ -1,11 +1,7 @@
 import { personWeekTotals, type StaffWeek } from "@/features/crew-and-boats/staffing-week";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
-/**
- * The staffing week's words, resolved on the server and handed to
- * `StaffingWeek` as plain data. Out of the route file so the page stays a
- * page (`scripts/check-page-length.mjs`).
- */
+/** The staffing week's words, resolved on the server and handed to `StaffingWeek` as plain data. */
 export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
   return {
     personTotals: week ? personTotalsWords(week, t) : {},
@@ -20,11 +16,9 @@ export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
     shift: t("staffing.week.shift"),
     emptyDay: t("staffing.week.emptyDay"),
     assign: t("staffing.week.assign"),
-    // **`t.raw`, not `t`** — both of these name an argument that only
-    // `StaffingWeek` can supply (the departure's title, the person and
-    // the day), so they cross as templates and `fill()` completes them
-    // on the client. `t()` would try to *format* them here, with the
-    // argument by definition absent (src/i18n/fill.ts).
+    // **`t.raw`, not `t`** — both of these name an argument that only `StaffingWeek` can supply
+    // (the departure's title, the person and the day), so they cross as templates and `fill()`
+    // completes them on the client.
     assignAria: t.raw("staffing.week.assignAria"),
     crewing: t("staffing.week.crewing"),
     remove: t("staffing.working.remove"),
@@ -52,11 +46,7 @@ export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
   };
 }
 
-/**
- * **"6 days · 8 boats · 34 h" under each name**,
- * keyed by person. Formatted here, where plurals resolve; a row with nothing
- * all week gets no line, because the empty row is already the fact.
- */
+/** **"6 days · 8 boats · 34 h" under each name**, keyed by person. */
 function personTotalsWords(week: StaffWeek, t: StaffTranslator): Record<string, string> {
   const lines: Record<string, string> = {};
   for (const person of week.people) {

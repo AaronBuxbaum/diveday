@@ -6,10 +6,8 @@ import {
 import type { AppDb } from "@/db/client";
 
 /**
- * The schedule builder's hand-off from Requests: the checked `interestId` boxes
- * become departure rows on the new departure (ADR 20261017-one-interest-with-a-scope).
- * A malformed id is dropped rather than refused, because the ids are navigation
- * context and the writer reads each one inside the shop's own date interests.
+ * The schedule builder's hand-off from Requests: the checked `interestId` boxes become departure
+ * rows on the new departure (ADR 20261017-one-interest-with-a-scope).
  */
 function requestedInterestIds(formData: FormData): string[] {
   return formData

@@ -15,8 +15,7 @@ export const metadata: Metadata = {
 };
 
 // Lands on Today, with its own notice code so the reader gets the promo-specific explanation
-// (`promos.notice.notAuthorized`). Settings is owner/manager work and takes the same gate this
-// one just failed, so landing there would be a second bounce that drops the reason.
+// (`promos.notice.notAuthorized`).
 export default staffPage(PromosPageBody, {
   allow: canPersonManagePaymentSettings,
   refusal: { notice: "promos-not-authorized" },

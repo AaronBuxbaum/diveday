@@ -46,12 +46,8 @@ const DELIVERY: ShopBackupDelivery = {
 };
 
 /**
- * **One stacked block per delivery, at every width**. The
- * five-column table it was from `xl` left Details about 60px of a 610px pane at
- * 1280, and the object key broke one syllable per line ("dive day/ dive day-
- * back up-b lue-…"). Each delivery is still a row of cells, so assistive tech
- * and the e2e specs read it as one, but it lays out as lines: the stamp, then
- * run, outcome and size, then the details on a line of their own.
+ * **One stacked block per delivery, at every width**: a five-column table would leave Details
+ * about 60px of the pane, and break the object key one syllable per line.
  */
 describe("BackupsSection's delivery history", () => {
   it.each([
@@ -114,9 +110,7 @@ describe("BackupsSection's delivery history", () => {
   });
 
   it("lets a long stamp wrap after its comma rather than be cut", () => {
-    // "Sep 29, 10:00 PM GMT+10" is a shop in Sydney. The formatter keeps the
-    // time and its zone whole (keepUnitsWhole), so the comma is the one place
-    // the stamp may end a line.
+    // "Sep 29, 10:00 PM GMT+10" is a shop in Sydney.
     renderSection("en-US", [DELIVERY]);
     const [row] = within(screen.getByRole("table")).getAllByRole("row").slice(1);
     const [when] = within(row).getAllByRole("cell");
@@ -158,9 +152,7 @@ describe("BackupsSection's region hint", () => {
   it.each(["en-US", "es-ES"] as const)(
     "keeps the region code a staffer copies on one line (%s)",
     (locale) => {
-      // "us-east-1" broke at its hyphen at 390 (K-589). A non-breaking hyphen
-      // would fix the wrap and paste as a different character into the field
-      // below it, so the token is wrapped instead.
+      // "us-east-1" broke at its hyphen at 390.
       renderSection(locale);
       const token = screen.getByText("us-east-1");
       expect(token.tagName).toBe("SPAN");

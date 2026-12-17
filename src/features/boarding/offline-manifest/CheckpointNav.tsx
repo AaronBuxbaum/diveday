@@ -15,15 +15,8 @@ import type { OfflineTripControls } from "./controls";
 import type { OfflineTripView } from "./trip-view";
 
 /**
- * **The checkpoint switch, with the live page's ask-before-going-on step**
- * (`CheckpointGapGuard` is the live one). Tapping a checkpoint
- * whose count before it is still open says who is unmarked and offers "Back to
- * dive N" first and "Open anyway" beside it. A warning, never a refusal: the
- * crew can always open any checkpoint, and nothing here changes how a mark
- * syncs. Once the checkpoint is open, the same line stays under the switch.
- *
- * Read off this device's own taps (`offlineCheckpointGapInputs`), so a count
- * taken with no signal moves the line the moment it is tapped.
+ * The checkpoint switch with the live page's ask-before-going-on step (`CheckpointGapGuard`): a warning,
+ * never a refusal, read off this device's own taps.
  */
 export function OfflineCheckpointNav(props: ComponentProps<typeof CheckpointQuestion>) {
   return <CheckpointQuestion key={props.view.checkpoint} {...props} />;
@@ -53,8 +46,7 @@ function CheckpointQuestion({
 
   return (
     <>
-      {/* The live manifest's control (`boat-segments.ts`): one track of three segments that never wraps, the
-          short word below `sm` and the full name as the accessible name. */}
+      {/* The live manifest's control (`boat-segments.ts`). */}
       <nav
         className={`mt-6 ${BOAT_SEGMENT_TRACK_CLASS}`}
         aria-label={t("shared.offlineManifest.single.checkpointNavAria")}
@@ -113,8 +105,7 @@ function CheckpointQuestion({
           </div>
         ) : null
       }
-      {/* The count before this one is still open: said on the checkpoint it
-          leads to, so the warning holds after "Open anyway". */}
+      {/* Said on the checkpoint it leads to, so the warning holds after "Open anyway". */}
       {openedGap ? (
         <p className="mt-3 text-base font-bold text-danger">
           {checkpointGapLine(t, openedGap)}{" "}

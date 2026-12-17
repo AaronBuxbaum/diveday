@@ -27,12 +27,8 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * What a rescue attempt answers with — a **code**, never a sentence, and never
- * anything about the diver. The page turns it into words.
- *
- * There is deliberately no `already_signed` twin of the waiver's: readiness has
- * no terminal state. A diver whose trip is fully prepped still has a page worth
- * reading, right up until the capability's own expiry.
+ * A code, never a sentence and never anything about the diver. No `already_signed` twin: readiness has no
+ * terminal state.
  */
 export type ReadinessLinkRescue =
   | "sent"
@@ -41,21 +37,12 @@ export type ReadinessLinkRescue =
   | "unavailable"
   | "failed";
 
-/**
- * How long after a readiness-link mail reached the provider a rescue answers
- * `current_link_live` instead of mailing again. The bound on a leaked dead URL
- * that does not depend on the rate limiter, which fails open.
- */
+/** Bounds a leaked dead URL independently of the rate limiter, which fails open. */
 export const RESCUE_RESEND_COOLDOWN_MS = 15 * 60 * 1000;
 
-/** Provider verdicts that mean the mail did not arrive, so it does not hold the cooldown. */
 const UNDELIVERED = ["bounced", "complained", "failed", "suppressed"] as const;
 
-/**
- * Did a readiness-link mail for this booking go out within the cooldown? Read
- * from the delivery trail; a send that failed, or that the provider later
- * reported undelivered, does not count.
- */
+/** Read from the delivery trail; a failed or undelivered send does not count. */
 async function mailedWithinCooldown(
   db: DbExecutor,
   input: { shopId: string; bookingId: string; now: Date },
@@ -84,46 +71,14 @@ async function mailedWithinCooldown(
 }
 
 /**
- * **A diver's self-serve rescue for a trip-prep link that aged out**: mail the
- * booking's live link, or a fresh one, to the address already on their booking.
- *
- * The security shape matters more than the mechanics, and it is the waiver
- * page's shape rather than a new one (`emailFreshWaiverLink`). A
- * readiness URL *is* its capability, so a stale one that leaked — a forwarded
- * email, a shared screen — must never be tradeable for fresh access. Three
- * rules keep that true:
- *
- * - **The fresh token goes only to the address on file.** Never to the caller,
- *   never rendered, never confirmed back on the page.
- * - **The return value is a bare code.** No address, no token, no booking
- *   detail, not even the diver's name. What a bearer of a dead link can do here
- *   is *trigger a delivery to its owner*, which is what the booking's own
- *   confirmation email already did, and no more.
- * - **One mail per cooldown.** A live mailed link is re-sent rather than
- *   refused, because it may never have arrived: a rotation revokes the link
- *   the diver holds, and the send carrying its replacement can bounce. Re-sending an existing link
- * hands
- *   the caller nothing, since it goes only to the owner. What bounds a leaked
- *   dead URL is `mailedWithinCooldown`: within `RESCUE_RESEND_COOLDOWN_MS` of a
- *   readiness-link mail that went out, this answers `current_link_live` and
- *   sends nothing.
- *
- * A cancelled booking is refused by `issueBookingCapability`, which is the one
- * place that rule lives; a token that resolves to nothing is `unavailable`.
- * Repeat taps are safe by construction: the original stale token keeps
- * resolving after a send, so a later tap re-sends the live link or issues a
- * new one, and a tap inside the cooldown is refused by the guard above.
+ * A diver's self-serve rescue for an aged-out trip-prep link, in the waiver page's shape
+ * (`emailFreshWaiverLink`): a leaked stale URL must never trade for fresh access. The token goes only
+ * to the address on file, the return is a bare code, and one mail per cooldown (`mailedWithinCooldown`).
+ * A cancelled booking is refused by `issueBookingCapability`.
  */
 /**
- * A rescue that is going to be attempted, and the facts it needs — or the
- * refusal that ends it before anything is spent.
- *
- * **Split from the send on purpose.** The caller spends a per-inbox rate-limit
- * budget between the two, and every refusal below reaches its answer from
- * reads alone. Deciding first means a leaked dead URL cannot burn the budget
- * its owner needs: before this split, five taps against a booking that holds a
- * live link returned `current_link_live` five times, sent nothing, and left the
- * real diver rate-limited for the hour.
+ * Decided from reads alone before the caller spends its rate-limit budget, so a leaked dead URL cannot
+ * burn the budget its owner needs.
  */
 export type ReadinessRescuePlan =
   | { ok: false; reason: ReadinessLinkRescue }
@@ -151,14 +106,8 @@ export async function planReadinessLinkRescue(
   const stale = await staleReadinessBookingForResend(db, token, now);
   if (!stale) return { ok: false, reason: "unavailable" };
 
-  // **The booking *and its trip*, both required good here.** The trip half is
-  // not decoration: `verifyBookingCapability` fails closed on a cancelled trip
-  // while `issueBookingCapability` does not, so without this a called-off
-  // departure produced a dead-link page whose rescue answered
-  // `current_link_live` — "you already have a link and it still works" — about
-  // a trip that no longer runs, and, once those capabilities aged out, mailed a
-  // fresh link naming that departure. Scoped
-  // by the shop the capability itself named, never by anything the caller sent.
+  // The booking and its trip both checked: `issueBookingCapability` does not fail closed on a cancelled
+  // trip. Scoped by the capability's own shop, never the caller's input.
   const [context] = await db
     .select({
       personId: peopleWithRemoved.id,
@@ -185,14 +134,11 @@ export async function planReadinessLinkRescue(
       ),
     )
     .limit(1);
-  // One answer for "cancelled booking", "called-off trip" and "no such row",
-  // deliberately: they are the same fact to the reader — this link is not
-  // coming back — and telling them apart would tell a bearer which.
+  // One answer for all three, so a bearer learns nothing.
   if (!context) return { ok: false, reason: "unavailable" };
   if (!context.email) return { ok: false, reason: "no_email" };
 
-  // Only now, with the booking known good, does "we just mailed it" mean a
-  // link that actually works.
+  // Only with the booking known good does "we just mailed it" mean a working link.
   if (await mailedWithinCooldown(db, { ...stale, now })) {
     return { ok: false, reason: "current_link_live" };
   }
@@ -218,18 +164,8 @@ export async function planReadinessLinkRescue(
 }
 
 /**
- * Get the booking's live mailed link, or a new one, and mail it to the address
- * the plan carries.
- *
- * **The guard is re-checked inside a transaction that holds the booking row.**
- * Two taps a millisecond apart both read "nothing mailed lately" and both send
- * otherwise — normally bounded by the per-inbox rate limit, except that
- * `checkRateLimit` fails *open* on a store error and the default store is
- * per-process. So on the day that limiter is
- * unavailable, this guard is the only thing between a leaked dead URL and an
- * unbounded run of mail at one diver, and a guard that is not serialized is
- * exactly the kind you defeat by racing it.
- * `issueWaiverRequest` decides inside a transaction for the same reason.
+ * The cooldown guard is re-checked inside a transaction holding the booking row: `checkRateLimit` fails
+ * open, so an unserialized guard is the only thing between a leaked URL and unbounded mail.
  */
 export async function sendPlannedReadinessLink(
   db: AppDb,
@@ -280,16 +216,11 @@ export async function sendPlannedReadinessLink(
   if (result === "raced") return "current_link_live";
   if (!result) return "unavailable";
   if (result === null) return "unavailable";
-  // Issued, but nothing left the building — an unconfigured provider, a
-  // rejected recipient, a provider error. Never claim mail is on its way.
+  // Never claim mail is on its way when nothing left.
   return result.status === "sent" ? "sent" : "failed";
 }
 
-/**
- * The two halves together, for a caller with no budget to spend between them —
- * which in practice means a test. The action does its own rate limiting in the
- * gap and calls the halves directly.
- */
+/** Both halves with no budget between, for tests; the action calls the halves directly. */
 export async function emailFreshReadinessLink(
   db: AppDb,
   token: string,

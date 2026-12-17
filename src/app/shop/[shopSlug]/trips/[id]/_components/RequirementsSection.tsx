@@ -10,9 +10,8 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { Requirement, SiteRequirement, Trip } from "./types";
 
 /**
- * The four wordings of "the site also asks for this", spelled out rather than
- * built with a template literal so every key stays statically visible to the
- * staff bundle's type checking.
+ * The four wordings of "the site also asks for this", spelled out rather than built with a template
+ * literal so every key stays statically visible to the staff bundle's type checking.
  */
 function siteNoteKey(kind: "trip" | "course", multipleSites: boolean) {
   if (kind === "course") {
@@ -40,12 +39,7 @@ export function RequirementsSection({
   trip: Trip;
   requirement: Requirement;
   siteRequirement: SiteRequirement;
-  /**
-   * Every distinct site this trip visits, in dive order — the same list the
-   * header shows. `siteRequirement` is the union across *all* of them
-   * (`getTripSiteRequirement`), so naming one site as the source of the rule
-   * is only honest when the trip visits exactly one.
-   */
+  /** Every distinct site this trip visits, in dive order — the same list the header shows. */
   siteNames: string[];
   locale: string;
 }) {
@@ -68,23 +62,7 @@ export function RequirementsSection({
     type: "conjunction",
   }).format(siteRequirementParts);
   const hasSiteRequirement = siteRequirementParts.length > 0;
-  /**
-   * The itinerary's own gate, said out loud.
-   *
-   * It used to render only in the editable (non-course) branch, which is
-   * exactly backwards for the case that hurts: a course session's requirements
-   * are frozen — `saveRequirementsAction` refuses to edit them — so on the one
-   * surface where staff have no control over the gate, the gate was also
-   * invisible. An AOW course dives a site marked `advanced_open_water` by
-   * design, and staff could see nothing saying so.
-   *
-   * And *which* site imposes it: this used to read `trip.diveSite` — dive one's site, copied onto the trip
-   * row — while `siteRequirement` was already the union across every site the
-   * trip visits. On a two-site day whose Deep gate comes from the *second*
-   * tank, that named the wrong site as the source of the rule, sending staff
-   * to the wrong card to understand or change it. Both plural keys drop the
-   * singular verb along with the singular name.
-   */
+  /** The itinerary's own gate, said out loud. */
   const multipleSites = siteNames.length > 1;
   const siteNoteSubject = multipleSites
     ? cachedListFormat(locale, { style: "long", type: "conjunction" }).format(siteNames)
@@ -106,25 +84,17 @@ export function RequirementsSection({
     <div className="flex flex-col gap-2 pt-1">
       {trip.course ? (
         <>
-          {/* Course booking uses the live course rule shown in the row;
-              the site note below describes the separate readiness check. */}
           <p className="text-sm text-muted">{t("trips.requirements.courseDescription")}</p>
           {hasSiteRequirement ? siteNote("course") : null}
         </>
       ) : (
         <>
-          {/* Fail-closed words for a fail-closed state: with no requirements
-              row, readiness blocks every diver (`requirements_not_configured`,
-              src/lib/boarding/readiness/) — so the summary must never read as
-              "nothing required" (dive-domain review). */}
           {requirement === null ? (
             <p className="text-sm font-medium text-warning-strong">
               {t("trips.requirements.notConfigured")}
             </p>
           ) : null}
           {hasSiteRequirement ? siteNote("trip") : null}
-          {/* Default and chosen Open Water board differently once a training
-              dive is marked, so the form says which this is. */}
           {requirement?.minimumCertificationIsDefault ? (
             <p className="text-sm text-muted">{t("trips.requirements.levelIsDefault")}</p>
           ) : null}
@@ -171,10 +141,6 @@ export function RequirementsSection({
               </ChoiceRow>
             ) : null}
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              {/* One weight for a section's Save — the default primary the
-                    other Overview forms share (DetailsSection's comment states
-                    the rule). Only one disclosure is open at a time, so the
-                    primaries never compete. */}
               <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
                 {t("trips.requirements.save")}
               </SubmitButton>

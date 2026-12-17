@@ -25,9 +25,8 @@ function stageClass(stage: Exclude<BoardStage, "gone">): string {
 }
 
 /**
- * One departure as an airport row: the time on a navy tile in safety yellow,
- * the boat and its facts beside it, then everyone aboard by first name and
- * initial with one mark each. Names go once the boat has sailed or is cancelled.
+ * One departure as an airport row: the time on a navy tile in safety yellow, the boat and its facts
+ * beside it, then everyone aboard by first name and initial with one mark each.
  */
 export function BoardDepartureRow({
   departure,

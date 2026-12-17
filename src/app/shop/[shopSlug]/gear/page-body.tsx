@@ -70,21 +70,10 @@ function parseKind(value: string | undefined): GearItemKind | undefined {
 }
 
 /**
- * **The gear register, as one story** — ADR 20260827-the-shops-shelves, the
- * instrument pattern. The page is a filter band over three groups that *are*
- * the states (`GearRegisterLedger`), the add-a-unit form, and nothing else.
- *
- * The band's last two chips open the register's two other views, each its own
- * complete list with no groups over it: **Service due**, the fleet-wide answer
- * to what the bench owes, and **Deleted**. Service due is the one reading the
- * three groups do not absorb — the retired stat tiles duplicated Out and Due
- * back, but nothing duplicated the service clock, and a register that could
- * only answer it for the fifty units on the current wall page would be
- * promising something in its own description that it no longer does.
- *
- * The register stays opt-in by presence (ADR 20260815-minimal-gear-register):
- * a shop with zero units gets the empty state and its one door — no groups, no
- * kind chips, no earned line, and no header action.
+ * **The gear register, as one story** — ADR 20260827-the-shops-shelves, the instrument pattern. The
+ * register stays opt-in by presence (ADR 20260815-minimal-gear-register): a shop with zero units
+ * gets the empty state and its one door — no groups, no kind chips, no earned line, and no header
+ * action.
  */
 export async function GearRegisterPageBody({
   surface,
@@ -104,15 +93,12 @@ export async function GearRegisterPageBody({
   const find = search.find?.trim() || undefined;
   const requestedPage = Number.parseInt(page ?? "", 10);
   const wantedPage = Number.isFinite(requestedPage) ? requestedPage : 1;
-  // The one view that leaves the live fleet behind. Its own paging, so a long
-  // register and a long list of deleted units never share a page number.
+  // The one view that leaves the live fleet behind.
   const deletedView = search.view === "deleted";
-  // The register's other view that leaves the groups behind: what the bench
-  // owes, fleet-wide and unpaged. Read on every request rather than only when
-  // asked for, because its chip states the count (`listGearServiceDueRows`).
+  // The register's other view that leaves the groups behind: what the bench owes, fleet-wide and
+  // unpaged.
   const serviceView = search.view === "service";
-  // Every open rental by who holds it, trip and counter alike. Its chip states
-  // a count, so the count is read on every request; the list only when asked.
+  // Every open rental by who holds it, trip and counter alike.
   const rentalsView = search.view === "rentals";
   const { groups, deletedPage, countsByKind, serviceDue, rentalHolders, rentalsPage } =
     await getGearRegisterPage(db, shop.id, {
@@ -124,26 +110,15 @@ export async function GearRegisterPageBody({
       timezone: shop.timezone,
     });
   const fleetTotal = [...countsByKind.values()].reduce((sum, value) => sum + value, 0);
-  // A view with nothing in it is not a view: an empty Deleted list falls back
-  // to the fleet rather than rendering a heading over nothing. A shop that has
-  // deleted its whole fleet lands here whether it asked to or not — otherwise
-  // the empty state would be the only thing left and the units unreachable.
+  // A view with nothing in it is not a view: an empty Deleted list falls back to the fleet rather
+  // than rendering a heading over nothing.
   const showDeleted = deletedPage.total > 0 && (deletedView || fleetTotal === 0);
-  // Same rule one line up: a view with nothing in it is not a view. A shop
-  // whose whole fleet is in date lands back on the register rather than on a
-  // heading over nothing — and its chip is not there to click in the first
-  // place, so this only catches a hand-typed or stale URL.
+  // Same rule one line up: a view with nothing in it is not a view.
   const showService = !showDeleted && serviceView && serviceDue.length > 0;
   // The same rule once more: no open rentals, no view, and no chip to reach it.
   const showRentals = !showDeleted && !showService && rentalsPage !== null && rentalsPage.total > 0;
-  // The register's one coral moment (ADR 20260827-clearwater-surface-language,
-  // decision 11): units on the register, nothing out, nothing overdue. Derived
-  // from the groups themselves, so it can never disagree with them, and it
-  // only plays its entrance for the reader who just closed the last one.
-  //
-  // **Never under a kind filter.** The groups narrow with the chips, so "all
-  // home" on the Tanks view would be claiming something about the whole
-  // register while a regulator is overdue one chip away.
+  // The register's one coral moment (ADR 20260827-clearwater-surface-language, decision 11): units
+  // on the register, nothing out, nothing overdue.
   const allHome =
     !showDeleted &&
     !showService &&
@@ -202,10 +177,8 @@ export async function GearRegisterPageBody({
       });
     }
   }
-  // The one reading no group owns: what the bench owes across the whole fleet,
-  // not just the wall page in front of you. It appears only when something is
-  // actually due — three tiles reading 0 taught a day-one shop nothing, and
-  // neither does a chip promising a list with nothing in it.
+  // The one reading no group owns: what the bench owes across the whole fleet, not just the wall
+  // page in front of you.
   if (serviceDue.length > 0) {
     chips.push({
       key: "service-due",
@@ -214,8 +187,7 @@ export async function GearRegisterPageBody({
       label: t("gear.fleet.serviceDue.filter", { count: serviceDue.length }),
     });
   }
-  // Who has the shop's gear, until when, and whether it is paid — only while
-  // somebody does.
+  // Who has the shop's gear, until when, and whether it is paid — only while somebody does.
   if (rentalHolders > 0) {
     chips.push({
       key: "rentals",
@@ -373,7 +345,6 @@ export async function GearRegisterPageBody({
           </section>
         )}
 
-        {/* The only control moves to this view when the whole fleet is deleted. */}
         {fleetTotal === 0 && showDeleted ? addUnitControl : null}
       </div>
     </StaffPage>

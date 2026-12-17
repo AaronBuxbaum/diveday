@@ -2,16 +2,10 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
 import type { StationClose } from "./closeout";
 
 /**
- * **What a past day's station adds to the evening's reading**. The home's
- * evening speaks about today, so it can leave three facts
- * unsaid that a day read days later cannot:
- *
+ * What a past day's station adds, since a day read later cannot leave these unsaid:
  * - `crewNotCounted`: crew sailed and the closing count never took them.
- * - `countedLaterOn`: the closing mark fell on a later shop day, so a bare
- *   time would read as that evening.
- * - `notBackDive`: a diver was once recorded not back after this dive and
- *   later resolved; the roll call holds the record. A diver still missing is
- *   the station's headline already, so it is not repeated.
+ * - `countedLaterOn`: the closing mark fell on a later shop day.
+ * - `notBackDive`: a diver was once recorded not back after this dive and later resolved.
  */
 export type PastDayStationNotes = {
   countedLaterOn: CalendarDate | null;
@@ -29,9 +23,7 @@ export function pastDayStationNotes({
   close: StationClose;
   day: CalendarDate;
   timeZone: string;
-  /** The closing roll call mark, if one was made. */
   closedAt: Date | null;
-  /** `listNotBackAfterDive` for this trip. */
   notBackDive: number | null;
 }): PastDayStationNotes {
   const countedOn = closedAt ? calendarDateInTimezone(closedAt, timeZone) : null;

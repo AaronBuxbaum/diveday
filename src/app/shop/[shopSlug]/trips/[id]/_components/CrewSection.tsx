@@ -22,24 +22,18 @@ export type CrewSectionCopy = {
   /** Pre-rendered — already carries the booked/capacity numbers — or null when the gap isn't `over_ratio`. */
   overRatioWarning: string | null;
   /**
-   * The shop's own diver-to-divemaster target, pre-rendered with the numbers
-   * in it, or null when this departure already meets it
-   * (`src/features/crew-and-boats/divemaster-ratio.ts`). Advice: it refuses nothing, which is why
-   * it reads in the section's ordinary ink rather than the warning block the
-   * two agency gates above it use.
+   * The shop's own diver-to-divemaster target, pre-rendered with the numbers in it, or null when
+   * this departure already meets it (`src/features/crew-and-boats/divemaster-ratio.ts`).
    */
   underTargetNote: string | null;
   /**
-   * Pre-rendered, or null when every booked diver who signalled a language
-   * preference is covered by the assigned crew's recorded languages — same
-   * tone and reasoning as `underTargetNote`.
+   * Pre-rendered, or null when every booked diver who signalled a language preference is covered by
+   * the assigned crew's recorded languages — same tone and reasoning as `underTargetNote`.
    */
   languageGapNote: string | null;
   /**
-   * Pre-rendered with the names in it, or null when no rostered professional's
-   * recorded rating lapses before this departure. It is why the
-   * gap above can fire on a crew list that names an instructor; said in the
-   * section's ordinary ink because the gap itself already carries the warning.
+   * Pre-rendered with the names in it, or null when no rostered professional's recorded rating
+   * lapses before this departure.
    */
   ratingLapsedNote: string | null;
   /** No staff exist in the shop at all yet, so there's nobody to assign. */
@@ -52,23 +46,12 @@ export type CrewSectionCopy = {
   unassignAria: string;
   assignFailed: string;
   /**
-   * The one refusal with a reason worth reading: the person just picked is
-   * already crewing another departure at these hours, so `changeTripCrew`
-   * turned the assignment down (`crew_clash`, src/db/trips/trips-crew.ts). `{name}`
-   * — the panel knows who was picked; it does not know which other boat,
-   * because the write reports the impossibility rather than its counterpart.
-   *
-   * It exists because `assignFailed` was reaching this case: the panel that
-   * explains a standing clash in exact words told the staffer who tried to
-   * *create* one to check their connection, and the next move at a dock is to
-   * tap again or to go and widen the other departure's hours until it sticks
-   * — which manufactures the very state the mark below reports.
+   * The one refusal with a reason worth reading: the person just picked is already crewing another
+   * departure at these hours, so `changeTripCrew` turned the assignment down (`crew_clash`,
+   * src/db/trips/trips-crew.ts).
    */
   assignClash: string;
-  /**
-   * `{departure}` — the other boat this person is on at the same hours. It sits in their own row,
-   * so it names the departure and not them.
-   */
+  /** `{departure}` — the other boat this person is on at the same hours. */
   clash: string;
   onShift: string;
   notOnShift: string;
@@ -81,11 +64,7 @@ export type CrewSectionCopy = {
   roleOptions: Record<TripCrewRole, string>;
 };
 
-/**
- * Day-of crew editing for one trip. Assign/unassign writes are per-person
- * (`updateCrewAction`/`changeTripCrew`) so concurrent edits do not overwrite
- * another staff member's assignment.
- */
+/** Day-of crew editing for one trip. */
 export function CrewSection(props: ComponentProps<typeof TripCrewSection>) {
   return <TripCrewSection key={props.tripId} {...props} />;
 }
@@ -110,17 +89,14 @@ function TripCrewSection({
   /** Each assigned person's current `trip_assignments.trip_role`, or null. */
   crewRoles: Record<string, TripCrewRole | null>;
   /**
-   * Assigned people with a staff shift overlapping this trip, or `null` when
-   * the shop has no shift schedule; null means no coverage badge is shown.
-   * An empty array means scheduling exists and assigned crew are off shift.
+   * Assigned people with a staff shift overlapping this trip, or `null` when the shop has no shift
+   * schedule; null means no coverage badge is shown.
    */
   onShiftIds: string[] | null;
   awayPersonIds?: readonly string[];
   /**
-   * Assigned people also scheduled on another overlapping departure
-   * (`crewClashes`, `src/db/trips/trips-crew.ts`). Show each conflict and the other
-   * departure as information, not an extra gate; the owner remains responsible
-   * for crew assignment.
+   * Assigned people also scheduled on another overlapping departure (`crewClashes`,
+   * `src/db/trips/trips-crew.ts`).
    */
   clashes?: readonly { personId: string; otherTripId: string; otherTitle: string }[];
   crewGapCode: "none" | "no_instructor" | "over_ratio";
@@ -128,10 +104,8 @@ function TripCrewSection({
   bookingInstructorPresent?: boolean;
   shopSlug: string;
   /**
-   * `refusal` is the reason the write gives when it turned the change down
-   * (`TripCrewOutcome`, src/db/trips/trips-crew.ts). Optional, so an action that has
-   * nothing to say still satisfies this and reaches `assignFailed` — the
-   * sentence every other `false` has always had.
+   * `refusal` is the reason the write gives when it turned the change down (`TripCrewOutcome`,
+   * src/db/trips/trips-crew.ts).
    */
   updateCrewAction: (crew: {
     tripId: string;
@@ -157,7 +131,6 @@ function TripCrewSection({
     /* The About row is the disclosure control; this section uses its text as
        the accessible name and keeps the crew anchor clear of the sticky header. */
     <section id="crew" aria-label={copy.heading} className="flex flex-col gap-3 pt-1 scroll-mt-24">
-      {/* Keep departure notes in the shared inset treatment. */}
       {crewGapCode === "no_instructor" && !bookingInstructorPresent ? (
         <p className={`${INSET_NOTE_BOX} bg-warning-tint font-medium text-warning-strong`}>
           {copy.courseNeedsInstructor}
@@ -178,8 +151,7 @@ function TripCrewSection({
       ) : (
         <div className="flex flex-col gap-3">
           {hasUnassignedStaff ? (
-            // The placeholder is visible text; aria-label supplies the
-            // accessible name. The wrapper controls responsive width.
+            // The placeholder is visible text; aria-label supplies the accessible name.
             <div className="sm:w-fit">
               <select
                 aria-label={copy.assignLabel}
@@ -228,8 +200,6 @@ function TripCrewSection({
                         />
                       ) : null}
                       <span className="font-medium">{entry.fullName}</span>
-                      {/* The trip role is shown once; shift coverage is silent
-                          when normal and remains available to screen readers. */}
                       {away.has(entry.id) && copy.awayWarning ? (
                         <span className="font-medium text-warning-strong">{copy.awayWarning}</span>
                       ) : null}
@@ -241,8 +211,6 @@ function TripCrewSection({
                         </Badge>
                       )}
                     </div>
-                    {/* A standing conflict is informational status, one per
-                        other departure, keyed by id so equal titles remain distinct. */}
                     {clashes
                       .filter((clash) => clash.personId === entry.id)
                       .map((clash) => (
@@ -279,8 +247,6 @@ function TripCrewSection({
                         ))}
                       </select>
                     </span>
-                    {/* Keep the icon-only removal control at the shared
-                        accessible tap-target size. */}
                     <button
                       type="button"
                       onClick={() => handleUnassign(entry.id)}
@@ -294,8 +260,6 @@ function TripCrewSection({
               ))}
             </ul>
           )}
-          {/* Shared status treatment covers assignment, removal, and role
-              changes, and renders nothing when there is no refusal. */}
           <FormStatus tone="danger">
             {assignRefusal === null
               ? null
@@ -305,7 +269,6 @@ function TripCrewSection({
           </FormStatus>
         </div>
       )}
-      {/* Shift management stays after the trip-specific crew information. */}
       {copy.manageShifts === null ? null : (
         <Link
           href={`/shop/${shopSlug}/staffing`}

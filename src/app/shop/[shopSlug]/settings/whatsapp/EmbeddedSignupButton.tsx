@@ -6,21 +6,9 @@ import { buttonClass } from "@/components/ui/button";
 import type { FacebookSdk, SignupAction, SignupCopy } from "./signup-types";
 
 /**
- * Launches Meta's **Embedded Signup** popup and hands what it returns to the
- * server (docs ADR 20260802-whatsapp-embedded-signup).
- *
- * The shop completes Meta's own hosted flow — choosing or creating a WhatsApp
- * Business Account and phone number, accepting Meta's terms — and this
- * component collects the three things that come back: a one-time authorization
- * code from the login callback, and the WABA and phone-number ids from a
- * `postMessage` Meta emits when the flow finishes. All three go to a server
- * action, which does the actual token exchange; nothing sensitive is minted or
- * held in the browser.
- *
- * Two ids, one code, two different channels — that is Meta's design, not ours,
- * and it is why this needs a client component at all rather than a plain form.
- *
- * Takes its words as props: staff copy is server-side only (AGENTS.md).
+ * Launches Meta's **Embedded Signup** popup (docs ADR 20260802-whatsapp-embedded-signup) and hands
+ * the one-time code and the account and phone-number ids it returns to a server action, which does
+ * the token exchange; nothing sensitive is minted or held in the browser.
  */
 
 declare global {
@@ -33,10 +21,7 @@ declare global {
 const SDK_SRC = "https://connect.facebook.net/en_US/sdk.js";
 const SDK_ELEMENT_ID = "facebook-jssdk";
 
-/**
- * Pinned to the same Graph version the send path uses. Session info v3 is
- * required: v2 of Embedded Signup is being retired by Meta in October 2026.
- */
+/** Pinned to the same Graph version the send path uses. */
 const SDK_GRAPH_VERSION = "v23.0";
 
 export function EmbeddedSignupButton({
@@ -59,8 +44,7 @@ export function EmbeddedSignupButton({
   const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
 
   useEffect(() => {
-    // The ids arrive by postMessage rather than in the login callback. Origin is
-    // checked because any page can postMessage into this window.
+    // The ids arrive by postMessage rather than in the login callback.
     function onMessage(event: MessageEvent) {
       if (
         event.origin !== "https://www.facebook.com" &&
@@ -147,9 +131,6 @@ export function EmbeddedSignupButton({
         <input type="hidden" name="code" />
         <input type="hidden" name="wabaId" />
         <input type="hidden" name="phoneNumberId" />
-        {/* Rendered but not the button the shop presses: submission is driven by
-            requestSubmit() once Meta's popup returns, while this keeps the
-            pending state wired to the action the same way every other form does. */}
         <SubmitButton pendingLabel={copy.connecting} className="hidden">
           {copy.connect}
         </SubmitButton>

@@ -2,13 +2,9 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The marketing pages outside `/pricing` for the configured offer (ADR
- * 20261022-pricing-ab-test): `/about`, `/product`, a feature page, the
- * switching hub and a switching guide, and the home page's structured data.
- * Each page is invoked with the request stubbed, and the server components
- * named below are rendered as they are met, so what is asserted is what the
- * page would cache for that locale and offer. Visitor headers never change
- * the configured price.
+ * The marketing pages outside `/pricing` for the configured offer (ADR 20261022-pricing-ab-test):
+ * `/about`, `/product`, a feature page, the switching hub and a switching guide, and the home
+ * page's structured data.
  */
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));

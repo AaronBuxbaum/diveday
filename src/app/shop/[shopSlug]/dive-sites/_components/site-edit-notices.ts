@@ -1,8 +1,7 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
-// A notice/error query param maps to a message key, never to a sentence — the
-// words come from the staff bundle at render time (docs ADR
-// 20260730-staff-copy-localization).
+// A notice/error query param maps to a message key, never to a sentence — the words come from the
+// staff bundle at render time (docs ADR 20260730-staff-copy-localization).
 export const NOTICE_KEYS: Record<string, StaffMessageKey> = {
   saved: "diveSites.edit.savedNotice",
   copied: "diveSites.edit.copiedNotice",

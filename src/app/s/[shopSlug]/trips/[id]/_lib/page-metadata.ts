@@ -8,9 +8,8 @@ import { formatShortDate } from "@/lib/time/format";
 import { publicTripRecord } from "./page-reads";
 
 /**
- * The departure's own title, description, and canonical URL. Embed mode points
- * its canonical at this standalone page (docs ADR
- * 20260729-booking-page-structured-data).
+ * The departure's own title, description, and canonical URL. Embed mode points its canonical at
+ * this standalone page (docs ADR 20260729-booking-page-structured-data).
  */
 export async function publicTripMetadata({
   params,
@@ -18,9 +17,8 @@ export async function publicTripMetadata({
   params: Promise<{ shopSlug: string; id: string }>;
 }): Promise<Metadata> {
   const { shopSlug, id } = await params;
-  // Metadata runs its own read, so it needs its own guard — and it must not
-  // throw either: a junk id here would 500 the page before the body's
-  // notFound() could render it.
+  // Metadata runs its own read, so it needs its own guard — and it must not throw either: a junk id
+  // here would 500 the page before the body's notFound() could render it.
   if (!uuidParam(id)) return { title: "Trip — DiveDay" };
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return { title: "Trip — DiveDay" };

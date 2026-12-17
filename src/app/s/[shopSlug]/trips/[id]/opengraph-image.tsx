@@ -15,16 +15,10 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 const t = diverTranslator(DEFAULT_DIVER_LOCALE);
 
 /**
- * The unfurl card for one departure's public trip page. A diver sharing a
- * trip link deserves better than the generic DiveDay card the root
- * `opengraph-image.tsx` renders everywhere — this one names the trip, date,
- * and price. Kept to the same non-personal facts an anonymous visitor of the
- * trip page already sees (title, date, price, open-seat count); never a
- * diver name or roster (mirrors the privacy contract in
- * `src/lib/public-site/structured-data.ts` and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
- * A held or full trip never claims availability it doesn't have — the seats
- * line only renders when seats are actually open, same honesty the
- * `Event`/`Offer` availability field already commits to.
+ * The unfurl card for one departure's public trip page. Kept to the same non-personal facts an
+ * anonymous visitor of the trip page already sees (title, date, price, open-seat count); never a
+ * diver name or roster (mirrors the privacy contract in `src/lib/public-site/structured-data.ts`
+ * and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
  */
 export const alt = t("linkCards.trip.alt");
 
@@ -51,14 +45,10 @@ export default async function TripOpenGraphImage({
   params: Promise<{ shopSlug: string; id: string }>;
 }) {
   const { shopSlug, id: tripId } = await params;
-  // Link-preview crawlers request this route independently of the page. A
-  // malformed id must produce the generic card rather than reaching Postgres,
-  // where comparing a non-UUID literal against trips.id is a 500.
+  // Link-preview crawlers request this route independently of the page.
   if (!uuidParam(tripId)) return genericCard();
-  // Before any ImageResponse is built: Next's image optimizer disables
-  // libvips' SVG loader process-wide, which is what @vercel/og rasterizes
-  // through. See src/features/public-site/og-rasterizer.ts — the failure mode is a severed
-  // socket, not an error page.
+  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+  // process-wide, which is what @vercel/og rasterizes through.
   await allowSvgRasterization();
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
@@ -73,17 +63,12 @@ export default async function TripOpenGraphImage({
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const priceLine =
     perDiverPriceCents !== null ? formatMoneyCents(perDiverPriceCents, currency, locale) : null;
-  // Honest availability only — a held or sold-out trip shows nothing here
-  // rather than a stale seat count (mirrors `tripJsonLd`'s SoldOut handling).
-  // Seats on sale under the boat's certificate.
+  // Honest availability only — a held or sold-out trip shows nothing here rather than a stale seat
+  // count (mirrors `tripJsonLd`'s SoldOut handling).
   const remaining = trip.conditionsHold ? 0 : spotsRemaining(seatsOnSale(trip));
 
-  // **The shop's card, not ours**. The wordmark used to be the
-  // largest, topmost element and the footer spliced the shop's own scarcity
-  // line onto DiveDay's tagline with a middot — "3 spots left · A calmer way
-  // to run a dive day" reads as one claim about the same thing. The shop leads
-  // now, the seats line stands alone, and the tagline is gone: it is DiveDay's
-  // sentence, and this card is posted by a dive shop to its own audience.
+  // **The shop's card, not ours**: the shop's logo and name lead, and its scarcity line never runs
+  // into DiveDay's tagline.
   return new ImageResponse(
     <div style={CARD_STYLE}>
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>

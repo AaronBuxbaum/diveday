@@ -10,15 +10,8 @@ import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { recordGearServiceAction } from "../actions";
 
 /**
- * Freeform, dated observations about the unit itself — the tag runs loose,
- * the strap needs replacing next visit, a diver mentioned the mouthpiece
- * tastes off. This is `gear_service_events` rows of `kind: "note"`, the
- * schema's own "dated condition observation with no clock of its own"
- * (src/db/schema.ts) — no new table. It used to be reachable only by opening
- * the Service form and picking "Condition note" from the same dropdown that
- * offers Service/Hydro test/O2 clean, which buried it behind a form built for
- * a different question. This section is that one path, promoted: append-only,
- * like the rest of the unit's history, so there is no delete here either.
+ * Freeform, dated observations about the unit itself — the tag runs loose, the strap needs
+ * replacing next visit, a diver mentioned the mouthpiece tastes off.
  */
 export function GearItemNotes({
   gearItemId,
@@ -71,11 +64,6 @@ export function GearItemNotes({
         <p className="text-sm text-muted">{t("gear.unit.notes.empty")}</p>
       )}
 
-      {/* **The box opens on request.** An empty textarea and an "Add note"
-          button stood under "No notes yet." on every unit in the fleet — a form
-          asking to be filled in, on a section whose job is to tell a technician
-          what somebody already noticed. The door carries the act's own words,
-          so the box inside needs no second label of its own. */}
       {readOnly ? null : (
         <NoteDoor
           gearItemId={gearItemId}
@@ -89,12 +77,7 @@ export function GearItemNotes({
   );
 }
 
-/**
- * The "Add a note" door and its box. In the Notes card when the unit has
- * notes; on the empty unit's one line beside "Log a service" when it has
- * none (visual review A19), so a unit with no record yet is one line, not a
- * door and an empty card.
- */
+/** The "Add a note" door and its box. */
 export function NoteDoor({
   gearItemId,
   todayLocal,

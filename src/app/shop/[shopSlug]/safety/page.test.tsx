@@ -13,9 +13,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { SAFETY_LIST_IDS, SafetyLists } from "./_components/SafetyLists";
 
-// Invoked directly, outside Next's request scope: the db handle, better-auth
-// and request headers are stubbed and nothing else. The gate re-reads the
-// viewer's live `person_roles`, so each case rewrites them.
+// Invoked directly, outside Next's request scope: the db handle, better-auth and request headers
+// are stubbed and nothing else.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -134,10 +133,9 @@ async function renderAs(viewerRoles: Role[], searchParams: { year?: string } = {
 }
 
 /**
- * **The Safety page is on the Reports gate** (ADR 20261012-incident-reports):
- * owners and managers, re-read from the database. The e2e signs in only as
- * the owner (the demo shop has no manager login), so the manager is pinned
- * here. It is a destination of its own, so its heading is "Safety", not Money's.
+ * **The Safety page is on the Reports gate** (ADR 20261012-incident-reports): owners and managers,
+ * re-read from the database. It is a destination of its own, so its heading is "Safety", not
+ * Money's.
  */
 describe("the Safety page", () => {
   it.each([["owner"], ["manager"]] as const)("opens for a %s", async (role) => {

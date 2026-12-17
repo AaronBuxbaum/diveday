@@ -55,8 +55,7 @@ export function SettingsSelection({
       cancelPendingFrame();
       pendingFrame = window.requestAnimationFrame(() => {
         pendingFrame = null;
-        // A second pointer may still be holding a control. Wait for its release
-        // event instead of spinning animation frames while the press is active.
+        // A second pointer may still be holding a control.
         if (document.querySelector("[data-settings-group] :active")) return;
         const selection = pendingSelection;
         pendingSelection = null;
@@ -83,10 +82,8 @@ export function SettingsSelection({
         return;
       }
 
-      // A fragment can arrive while the reader is pressing a door or row in
-      // the server-rendered all-groups view. Applying the selection immediately
-      // can move that active target before pointerup, canceling its click.
-      // Keep the server view until the press ends, then reconcile the hash.
+      // A fragment can arrive while the reader is pressing a door or row in the server-rendered
+      // all-groups view.
       pendingSelection = nextSelection;
       setSelectionPending(true);
       if (listeningForRelease) return;

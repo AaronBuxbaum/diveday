@@ -8,15 +8,7 @@ import { BookkeeperForm } from "./BookkeeperForm";
 import { bookkeeperStatusLine } from "./bookkeeper-status";
 
 /**
- * **The bookkeeper's address, under the month's downloads** (fifth loop, item
- * 35): where the three files go on the 2nd. Read and rendered only for an
- * owner or manager (`canPersonExportShopData`), the gate the save holds.
- *
- * Under the field, one line says who stands behind the address and when
- * (security review F1), whether its inbox has confirmed yet (B1), and, when
- * whoever set it can no longer export the shop's data, that nothing is sent
- * until someone who can saves it again. When the last month's files to it
- * bounced, the line says so.
+ * **The bookkeeper's address, under the month's downloads**: where the three files go on the 2nd.
  */
 export async function MonthEndSection({
   locale,

@@ -31,18 +31,7 @@ import StaffingLoading from "./shop/[shopSlug]/staffing/loading";
 
 afterEach(cleanup);
 
-/**
- * **A skeleton's rows sit where the loaded rows' rules will** (docs/design/
- * pixel-craft.md, class 11: 0px of shift on load).
- *
- * Every `LedgerRow` keeps 8px of room each side of the column, and its rules
- * run 8px past the column with it (`FILL_ROOM`, src/components/ui/ledger.tsx).
- * A skeleton row drawn on the column moved every hairline 8px outward at the
- * moment the list arrived. Each skeleton below stands in for a list of ledger
- * rows (named beside it), so every hairline row it draws — every element that
- * closes its list with `last:border-b`, the ledger's signature — has to carry
- * the ledger's box.
- */
+/** **A skeleton's rows sit where the loaded rows' rules will**. */
 const SKELETONS: [name: string, loadedBy: string, Skeleton: ComponentType][] = [
   ["orders", "OrdersLedger", OrdersLoading],
   ["divers", "DiverList", DiversLoading],
@@ -62,13 +51,7 @@ const SKELETONS: [name: string, loadedBy: string, Skeleton: ComponentType][] = [
   ["public reviews", "ShopReviews", PublicReviewsLoading],
 ];
 
-/**
- * **A public review stands in the 16px its skeleton draws** (class 11). The
- * row took the ledger's own inset at 12px (`pad="lg"`) while both of its
- * skeletons — the reviews page's and the schedule's shelf — kept the `py-4` it
- * had always had, so each review arrived 8px shorter than the grey row it
- * replaced. The rows keep their 16px (`pad="xl"`).
- */
+/** **A public review stands in the 16px its skeleton draws** (class 11). */
 describe("the public reviews' rows", () => {
   it("keep the vertical inset their loading skeleton draws", () => {
     const inset = (element: Element | null) =>
@@ -104,14 +87,7 @@ describe("the public reviews' rows", () => {
     for (const row of rows) expect(inset(row)).toEqual(loaded);
   });
 
-  /**
-   * **The archive's skeleton stands the page's own lines** (class 11, K-383).
-   * It was written before the five-row rating histogram joined the page, and
-   * sized each review 16px short: a 16px star line, a 20px quote and a 16px
-   * byline where the page draws a 24px star line, a 24px quote and a 20px
-   * byline. The first review arrived 144px below its grey row at 1280, and
-   * every one after it 16px further. On a phone the quote wraps to two lines.
-   */
+  /** **The archive's skeleton stands the page's own lines**. */
   it("draws the histogram's five rows, then each review at its loaded line heights", () => {
     const { container } = render(<PublicReviewsLoading />);
     const histogram = container.querySelector("[data-histogram]");
@@ -136,15 +112,7 @@ describe("the public reviews' rows", () => {
   });
 });
 
-/**
- * **A diver's record lands on its skeleton's shapes** (pixel-craft class 11).
- * The skeleton still drew the record before its file became one door per
- * group: four label-over-card blocks where the page renders a column of 50px
- * doors, 44px act bars under 48px buttons, 56px story rows under 69px ones,
- * and a 20px meta line where the contact links are 44px targets — so
- * everything under the name dropped about 28px when the record arrived, and
- * the file changed shape entirely.
- */
+/** **A diver's record lands on its skeleton's shapes**. */
 describe("the diver record's skeleton", () => {
   const box = (element: Element | null | undefined, pattern: RegExp) =>
     [...(element?.classList ?? [])].filter((token) => pattern.test(token)).sort();
@@ -155,8 +123,7 @@ describe("the diver record's skeleton", () => {
         <p>Note body</p>
       </DiverFileGroupDisclosure>,
     ).container;
-    // The rule is the group's (one list, shared hairlines); the height is the
-    // summary's. The skeleton's door carries both on one element.
+    // The rule is the group's (one list, shared hairlines); the height is the summary's.
     const rule = /^(?:border-[bty]|border-border|first:border-t|-mx-2|px-2)$/;
     const height = /^(?:min-h-\d+|p[ytb]-\d)$/;
     const loadedDoor = [
@@ -179,8 +146,7 @@ describe("the diver record's skeleton", () => {
     }
   });
 
-  // One act: Add a booking. Contact details is a file door, not a button
-  // beside it (ADR 20261001-logbook, decision 2).
+  // One act: Add a booking.
   it("draws the one act at the md button's 48px", () => {
     expect(buttonClass().split(" ")).toContain("min-h-12");
     const { container } = render(<DiverProfileLoading />);
@@ -214,15 +180,7 @@ describe("the diver record's skeleton", () => {
   });
 });
 
-/**
- * **The roster lands on its skeleton's shapes** (pixel-craft class 11). The
- * skeleton predated three changes to the page: its four chip bars wrapped to
- * two rows at 390 where `FilterChips` keeps one scrolling row, it drew a 44px
- * search bar and no "Add diver" where the page has a 48px box and a 48px
- * button (a line each on a phone), and its rows stood at 48px where a
- * `LedgerRow` is 52. On a phone the search box a staffer is about to type
- * into jumped 52px up when the roster arrived.
- */
+/** **The roster lands on its skeleton's shapes**. */
 describe("the diver roster's skeleton", () => {
   const box = (element: Element | null | undefined, pattern: RegExp) =>
     [...(element?.classList ?? [])].filter((token) => pattern.test(token)).sort();
@@ -282,12 +240,7 @@ function hairlineRows(container: HTMLElement): Element[] {
   );
 }
 
-/**
- * **The register's skeleton is the register's height** (class 11, K-430). Its
- * rows kept the 48px `LedgerRow` read until 2026-09-02, 4px short of every
- * loaded row; every on-the-wall row drew an act the wall's rows do not carry;
- * and four chips on one line stood in for a band that wraps to two at 1280.
- */
+/** **The register's skeleton is the register's height**. */
 describe("the gear register's skeleton", () => {
   it("draws every row at the loaded row's floor", () => {
     const floor = loadedRowFloor();
@@ -319,13 +272,7 @@ describe("the gear register's skeleton", () => {
   });
 });
 
-/**
- * **Staff reviews' skeleton rows are the review row's stack** (class 11,
- * K-436). Fixed `h-20` and `h-14` bars stood in for rows that are a star line,
- * a quote and a meta line in the ledger's 12px inset — 97px and 69–94px at
- * 1280 — and ignored the phone, where `LedgerRow stacked` drops the row's act
- * to a 44px line of its own; every row under the first slid down on arrival.
- */
+/** **Staff reviews' skeleton rows are the review row's stack**. */
 describe("the staff reviews' skeleton", () => {
   it("draws each row as ReviewLedgerRow's LedgerRow: stacked, 12px inset, the row floor", () => {
     const floor = loadedRowFloor();
@@ -358,19 +305,7 @@ describe("the staff reviews' skeleton", () => {
   });
 });
 
-/**
- * **The orders skeleton's rows are as tall as the rows they stand in for**
- * (class 11; K-390). A `LedgerRow` at `md` is 52px — it read 48 until
- * 2026-09-02 — and the skeleton kept drawing `h-12`, so a nine-order day moved
- * 36px when it arrived. The height from `sm` is read off the row itself, so
- * the next change to the floor fails here rather than on screen.
- *
- * Below `sm` the loaded row is taller than its floor: the diver and what they
- * bought stack as two `text-base` lines (24 + 2 + 24) inside the row's `py-2`
- * and its 1px rule, 67px (hairlines 571 to 638 at 390). A row whose detail
- * wraps is 91px, which a skeleton cannot know about; one line is the shape
- * every row with a detail has at least.
- */
+/** **The orders skeleton's rows are as tall as the rows they stand in for**. */
 describe("the orders skeleton's rows", () => {
   it("are the height of the LedgerRow they stand in for, on a phone and from sm", () => {
     const loaded = render(
@@ -392,9 +327,8 @@ describe("the orders skeleton's rows", () => {
   });
 
   /**
-   * A day's header is `GroupLabel`'s one `text-xs` line, 16px, and its rows
-   * start the list's `mt-2.5` under it: 26px. The skeleton drew `h-3` bars in
-   * `pb-2`, 20px, so every day group landed 6px lower than it was drawn.
+   * A day's header is `GroupLabel`'s one `text-xs` line, 16px, and its rows start the list's
+   * `mt-2.5` under it: 26px.
    */
   it("stands each day's header in the loaded label's line and the list's gap", () => {
     render(
@@ -452,17 +386,7 @@ describe("a loading skeleton standing in for ledger rows", () => {
   );
 });
 
-/**
- * **The waivers skeleton draws the page the log lands on** (class 11). The release
- * editor moved to Settings, so this page is the log alone.
- *
- * And its rows are the loaded rows. A loaded row is the `<li>`'s 1px rule over
- * a summary with a 51px floor (`min-h-12.75`). The departure takes its own
- * full-width line even on desktop so its full identity can wrap. The skeleton
- * reserves the name's 24px line and the departure's 20px line at every width,
- * without fixing the loaded row's height when longer text needs more room.
- * Both keep the rule on the outer box, including the group's closing rule.
- */
+/** **The waivers skeleton draws the page the log lands on** (class 11). */
 describe("the signed waivers skeleton", () => {
   it("draws no editor card: the release is set up in Settings", () => {
     const { container } = render(<WaiversLoading />);

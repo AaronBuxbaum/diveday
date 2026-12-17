@@ -39,14 +39,7 @@ const EMPTY: ShopAddressFields = {
   addressCountry: "",
 };
 
-/**
- * What the hidden form sends for a place the geocoder gave no coordinates for.
- *
- * `toFormData` used to omit the keys entirely; the form carries a fixed field
- * list, so they arrive empty instead. `addressSchema` accepts `""` for both and
- * `saveAddressAction` stores `null` either way, so the row that lands is
- * identical — this is the shape of the submission, not a change to the address.
- */
+/** What the hidden form sends for a place the geocoder gave no coordinates for. */
 const NO_COORDINATES = { latitude: "", longitude: "" };
 
 const KEY_LARGO_ADDRESS: ShopAddressFields = {
@@ -139,9 +132,8 @@ describe("the address card with a geocoder", () => {
     renderCard();
 
     await user.type(screen.getByRole("combobox"), "Rainbow Reef");
-    // The row is a real `option` inside the combobox's `listbox`, so a screen
-    // reader can count it — the `aria-controls`/`aria-activedescendant` pair on
-    // the input promises exactly that.
+    // The row is a real `option` inside the combobox's `listbox`, so a screen reader can count it —
+    // the `aria-controls`/`aria-activedescendant` pair on the input promises exactly that.
     const option = await screen.findByRole("option", { name: /Rainbow Reef Dive Center/ });
     expect(option).toHaveTextContent("102 Ocean Drive, Key Largo, FL 33037");
   });
@@ -200,9 +192,8 @@ describe("the address card with a geocoder", () => {
   });
 
   /**
-   * With the free-text boxes gone, this button is the *only* way back to no
-   * address at all — a shop that mis-picked, or one that has stopped publishing
-   * a storefront, has no other route.
+   * With the free-text boxes gone, this button is the *only* way back to no address at all — a shop
+   * that mis-picked, or one that has stopped publishing a storefront, has no other route.
    */
   it("removes the address, and only offers to when there is one", async () => {
     const user = userEvent.setup();
@@ -220,12 +211,8 @@ describe("the address card with a geocoder", () => {
   });
 
   /**
-   * The label lines up with the address above it through `flush`, not a hand
-   * `-ml-3`: that cancel left the button 4px from the settings card's
-   * `overflow-hidden` on a phone and needed an inset ring to survive
-   * (`settings-address` at 390). Flush keeps 8px of room outside the label,
-   * so the box sits 8px from the clip and the app's own ring fits (K-06).
-   * jsdom has no layout, so this asks whether the button is flush.
+   * The label lines up with the address above it through `flush`, not a hand `-ml-3`, which would
+   * leave the button 4px from the settings card's `overflow-hidden` on a phone.
    */
   it("lines the Remove address label up with the address through flush, clear of the card's clip", () => {
     renderCard({ initial: KEY_LARGO_ADDRESS });
@@ -235,16 +222,12 @@ describe("the address card with a geocoder", () => {
   });
 
   /**
-   * Every fire is a *billed* Amazon Location request against an hourly budget,
-   * and the budget running out looks, from this box, exactly like the geocoder
-   * being down — which is how the card came to be reported as simply not
-   * working. These three keep the spend honest and the two
-   * states apart.
+   * Every fire is a *billed* Amazon Location request against an hourly budget, and the budget
+   * running out looks, from this box, exactly like the geocoder being down.
    */
   it("does not re-ask the same question, however many times the typist pauses", async () => {
-    // Fake timers for the same reason as the too-short test above: the
-    // assertion is "the debounce elapsed and nothing fired", which a real
-    // sleep can only approximate.
+    // Fake timers for the same reason as the too-short test above: the assertion is "the debounce
+    // elapsed and nothing fired", which a real sleep can only approximate.
     vi.useFakeTimers();
     try {
       suggest.mockResolvedValue({ status: "ok", suggestions: [RAINBOW_REEF] });
@@ -439,20 +422,7 @@ describe("the address card with a geocoder", () => {
   });
 });
 
-/**
- * The reason this card mutates through a hidden `<form>` at all.
- *
- * `saveAddressAction` redirects back to `/shop/<slug>/settings` on its
- * validation-failure branch, and `PreserveFormScroll` remembers the viewport by
- * listening for a `submit` DOM event on `document`. All three of this card's
- * mutations used to call the action straight out of their click handler, so no
- * such event ever fired — and a staffer who picked an address two-thirds of the
- * way down Settings and hit that branch was thrown back to the top of the page
- * with nothing to restore them.
- *
- * These assert the event, not the scroll: the restoring half is
- * `PreserveFormScroll`'s own, already covered, and it is reached by any form.
- */
+/** The reason this card mutates through a hidden `<form>` at all. */
 describe("every mutation the address card makes", () => {
   let submissions: HTMLFormElement[];
   function record(event: Event) {

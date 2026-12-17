@@ -10,15 +10,7 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 
-/**
- * What one tap queues: a status, plus — on a retraction — the statement it takes
- * back.
- *
- * The two travel together because they are one decision. A `cleared` that does
- * not name its target is a blind newest-wins write against a row that may be
- * "did this diver come back from the dive", and the pair being separable is how
- * one of the four controls below would end up sending the retraction without it.
- */
+/** A status plus, on a retraction, the statement it takes back: one decision, never separable. */
 export type OfflineStatement = Pick<
   OfflineRollCallEvent,
   "status" | "retractsClientEventId" | "reconcilesEvidence" | "physicalPresenceOnly"
@@ -26,11 +18,7 @@ export type OfflineStatement = Pick<
 
 type Subject = { bookingId: string } | { crewPersonId: string };
 
-/**
- * What one roll-call tap queues on this phone, read off the saved copy it was
- * made against. The offline Deck and the live Deck's no-signal fallback build
- * it here, so the meeting day and the observed evidence are chosen one way.
- */
+/** One roll-call tap queued against the saved copy; the offline Deck and the live Deck's fallback both build it here. */
 export function offlineRollCallInput(
   envelope: OfflineManifestEnvelope,
   subject: Subject,
@@ -50,8 +38,7 @@ export function offlineRollCallInput(
     ...subject,
     ...statement,
     checkpoint,
-    // A saved projection's fallback day is not a captured choice; the server
-    // knows whether an absent day means one day or an unknown one.
+    // A saved projection's fallback day is not a captured choice.
     meetingDay:
       envelope.snapshot.selectedRollCallMeetingDay ??
       envelope.snapshot.rollCallMeetingDay ??
@@ -60,7 +47,7 @@ export function offlineRollCallInput(
     snapshotSavedAt: envelope.snapshot.savedAt,
     erasureEpochToken: envelope.snapshot.erasureEpochToken,
     observedEvidenceIds: causal.observedEvidenceIds,
-    // The sentence rides the same queued event as the mark: no second write to lose offshore.
+    // The note rides the same queued event as the mark.
     note,
   };
 }
@@ -69,12 +56,7 @@ export type PhoneRollCallOutcome =
   | { ok: true; event: OfflineRollCallEvent }
   | { ok: false; reason: "no_copy" | "not_allowed" | "error" };
 
-/**
- * The live Deck's fallback when a tap cannot reach DiveDay: the same event,
- * queued against the copy this phone saved, through the same store rules (an
- * expired copy records nothing, a diver who was not ready when it was saved is
- * refused). The "On this phone" sync sends it when signal returns.
- */
+/** The live Deck's fallback when a tap cannot reach DiveDay: the same event, queued through the same store rules. */
 export async function queueRollCallOnPhone({
   tripId,
   checkpoint,
@@ -88,7 +70,7 @@ export async function queueRollCallOnPhone({
   subject: Subject;
   statement: OfflineStatement;
   note?: string;
-  /** The id the live attempt carried, so a tap whose reply was lost is not a second event. */
+  /** So a tap whose reply was lost is not a second event. */
   clientEventId?: string;
 }): Promise<PhoneRollCallOutcome> {
   try {

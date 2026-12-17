@@ -7,9 +7,8 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import { SHARED_FACT_MIN } from "../../_components/shared-facts";
 
 /**
- * The depth advisories enough of the roster shares to be said once, as
- * `[sentence, the divers it names]`, and the set of those sentences a row's
- * own panel then leaves out.
+ * The depth advisories enough of the roster shares to be said once, as `[sentence, the divers it
+ * names]`, and the set of those sentences a row's own panel then leaves out.
  */
 export function sharedDepthAdvisories(divers: TripManifest["divers"], t: StaffTranslator) {
   // The same depth advisory resolving identically for much of the roster is

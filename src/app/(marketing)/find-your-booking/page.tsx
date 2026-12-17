@@ -11,9 +11,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
 
-// `instant = true`: the frame paints from the static shell while the locale
-// and the shop list stream in behind this segment's `loading.tsx` (ADR
-// 20260804-instant-navigation).
+// `instant = true`: the frame paints from the static shell while the locale and the shop list
+// stream in behind this segment's `loading.tsx` (ADR 20260804-instant-navigation).
 export const instant = true;
 
 export const metadata: Metadata = {
@@ -23,17 +22,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * **DiveDay's door for a diver**. Every shop footer
- * says "Bookings by DiveDay" and links home, so a diver who lost their link
- * and searches for DiveDay lands on a page for shop owners. The home page's
- * one quiet line brings them here: the listed shops, each leading to that
- * shop's own "Can't find your link?" row, opened by its fragment.
- *
- * **Nothing here asks for an email.** The lookup stays the shop's, behind its
- * own rate limits and its own answer that never says whether an address has a
- * booking (`sendFindMyBookingLinks`). This page only names shops the sitemap
- * already names (`listedShopScope`): never a demo, never a shop that opted
- * out of search, so the line under the list says where else the link is.
+ * **DiveDay's door for a diver**. Every shop footer says "Bookings by DiveDay" and links home, so a
+ * diver who lost their link and searches for DiveDay lands on a page for shop owners.
  */
 export default async function FindYourBookingPage({
   searchParams,
@@ -71,9 +61,6 @@ export default async function FindYourBookingPage({
         </form>
         {shops.length > 0 ? (
           <>
-            {/* The ledger's geometry, as on a shop's course list: the list
-                steps 8px out so its rules run with the row's square fill, and
-                the row keeps the room as its `px-2` (K-513). */}
             <ul
               aria-label={t("findYourBooking.listLabel")}
               className="-mx-2 mt-8 divide-y divide-border border-y border-border"

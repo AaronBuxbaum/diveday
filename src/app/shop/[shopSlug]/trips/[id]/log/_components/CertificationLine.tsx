@@ -5,17 +5,14 @@ import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 
 /**
- * Stands in for the card number while the line is translated, so the result
- * can be split around it and the number set whole. A private-use character,
- * which no message and no agency or level name will ever contain.
+ * Stands in for the card number while the line is translated, so the result can be split around it
+ * and the number set whole.
  */
 const NUMBER_SLOT = "\u{E000}";
 
 /**
- * The line's separator, glued to what it follows by a no-break space: a wrap
- * falls after a dot, never before one, so no line of the evidence starts with
- * "· Certified". The messages' own joins carry the same glue in the bundles,
- * where a translator sees it; this component sets the message as written.
+ * The line's separator, glued to what it follows by a no-break space: a wrap falls after a dot,
+ * never before one, so no line of the evidence starts with "· Certified".
  */
 const SEPARATOR = "\u00a0· ";
 
@@ -103,7 +100,6 @@ export function CertificationLine({
           {t("incidentExport.certImportedTag")}
         </>
       ) : null}
-      {/* The weakest thing on the page, and it has to read that way. */}
       {card.selfDeclared ? (
         <>
           {SEPARATOR}

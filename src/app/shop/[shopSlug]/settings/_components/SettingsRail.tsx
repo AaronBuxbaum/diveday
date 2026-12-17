@@ -18,30 +18,8 @@ import {
 } from "./settings-rail-geometry";
 
 /**
- * **The settings rail** — the left column of ADR
- * 20260827-clearwater-surface-language's decision 6, "Settings is a rail and a
- * pane". The whole map of the shop's switches at desktop; phones carry the
- * same destinations in a horizontal section bar.
- *
- * On narrow screens the same destinations sit in a horizontal section bar.
- *
- * **The selection model is one thing, decided in `settings-groups.ts`.** A row
- * pointing at a sub-route selects by pathname; a row pointing at a hub section
- * is a `#fragment` link and selects by the scroll-spy below. The two never
- * blur, and neither ever turns a hub section into a route.
- *
- * **Three groups, and the reader can always tell which one they are in.** The
- * map is 42 rows — about 2,000px at the rail's 44px row — against roughly
- * 740px of viewport beside the bar, so it has always been a *scrolling* map
- * and no legible row height changes that. What it was missing is the part
- * that makes a long map usable: a reader landed on "Your shop" and had no
- * signal that the groups below the first existed at all below the fold.
- * Each group label is sticky inside the rail's own scroll area now, so the
- * group you are reading is named at the top of the column and the next one
- * announces itself as it arrives, and the group holding the current row wears
- * the `primary` tone `GroupLabel` keeps for exactly that. The frame is tighter
- * too (`py-6`, `space-y-5`) — four more rows before the fold, at no cost to
- * the ramp.
+ * **The settings rail** — the left column of ADR 20260827-clearwater-surface-language's decision 6,
+ * "Settings is a rail and a pane".
  */
 
 export type SettingsRailGroupView = {
@@ -77,18 +55,10 @@ export function SettingsRail({
   const hubPath = `${shopBasePath}/settings`;
   const onHub = pathname === hubPath;
   const scrollerRef = useRef<HTMLDivElement>(null);
-  // Whether a reader has ever touched the box on this mount: a wheel, a tap, a
-  // key. Until then every position the box has is one the rail chose itself.
+  // Whether a reader has ever touched the box on this mount: a wheel, a tap, a key.
   const touchedRef = useRef(false);
 
-  // The rail scrolls in a box of its own. Every way in (a direct link, ⌘K's
-  // "Go to", the hub's own rows) brings the current destination into view:
-  // horizontally on a phone, vertically in the desktop map.
-  //
-  // The box says when it has moved (`data-rail-settled`), because the move is
-  // an effect and lands after the page has painted: the visual suite shot
-  // `settings-embed` with the rail at its top on one run and on Website embed
-  // on the next, and now waits for this mark instead.
+  // The rail scrolls in a box of its own.
   const [settledFor, setSettledFor] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     // Until a reader touches the box, every reveal recentres from scratch rather
@@ -104,12 +74,10 @@ export function SettingsRail({
     reveal();
     setSettledFor(currentId);
     window.addEventListener("resize", reveal);
-    // The first reveal measures a page that is still settling: a logo, a font or
-    // a late banner moves the rows after it, and the current one then sits in the
-    // box's bottom fade or off its edge (a flaky `settings-findability` on CI).
-    // Observe the box too: late chrome can shrink its CSS maximum without
-    // changing the list's dimensions. Stop resettling once the reader touches
-    // the box; their scroll is never overridden.
+    // The first reveal measures a page that is still settling: a logo, a font or a late banner
+    // moves the rows after it, and the current one then sits in the box's bottom fade or off its
+    // edge (a flaky `settings-findability` on CI). Observe the box too: late chrome can shrink its
+    // CSS maximum without changing the list's dimensions.
     const scroller = scrollerRef.current;
     let handled = false;
     const markHandled = () => {
@@ -137,9 +105,6 @@ export function SettingsRail({
 
   return (
     <nav aria-label={ariaLabel} className={`relative ${SETTINGS_RAIL_COLUMN_CLASS}`}>
-      {/* On a phone this is a one-line, horizontally scrollable section bar.
-          At desktop width it becomes the same grouped, vertical map. The
-          selected destination is brought into view on either axis. */}
       <div
         ref={scrollerRef}
         id="settings-rail-content"
@@ -155,15 +120,6 @@ export function SettingsRail({
             const isCurrentGroup = group.rows.some((row) => row.id === currentId);
             return (
               <div key={group.id} className="contents lg:block">
-                {/* Prefixed rather than reusing the group's own id: the pane
-                    already renders that id on its `<h2>`, and two of them would
-                    make the fragment ambiguous.
-
-                    Sticky inside the rail's scroll area, and opaque while it is
-                    stuck, so the rows slide under their own group's name rather
-                    than past it. `settings-rail-label` (globals.css) paints the
-                    words' box from a scroll-state query, which is why they sit
-                    in a span of their own: a container cannot style itself. */}
                 <GroupLabel
                   id={`settings-rail-${group.id}`}
                   tone={isCurrentGroup ? "primary" : "muted"}
@@ -216,10 +172,8 @@ export function SettingsRail({
 }
 
 /**
- * Whether the rail's box has rows below its fold: true until the reader
- * scrolls to its foot, and false for a box short enough to show them all.
- * Measured on vertical scroll and resize for the desktop map. The phone bar
- * scrolls on the other axis and has no bottom fade.
+ * Whether the rail's box has rows below its fold: true until the reader scrolls to its foot, and
+ * false for a box short enough to show them all.
  */
 function useMoreBelow(scrollerRef: React.RefObject<HTMLDivElement | null>): boolean {
   const [moreBelow, setMoreBelow] = useState(false);
@@ -241,13 +195,7 @@ function useMoreBelow(scrollerRef: React.RefObject<HTMLDivElement | null>): bool
   return moreBelow;
 }
 
-/**
- * Whether the phone's one-line section bar has rows past either edge. The
- * bar recentres on the current row, so on most settings pages it is cut on
- * both sides; a hard cut there read as a clipped word, not a bar that scrolls
- * (`waiver-materiality-choice`, `waivers-course-form-add`). The edge with
- * more rows fades out (`data-more-start`/`data-more-end` in globals.css).
- */
+/** Whether the phone's one-line section bar has rows past either edge. */
 function useMoreSideways(scrollerRef: React.RefObject<HTMLDivElement | null>): {
   start: boolean;
   end: boolean;
@@ -277,16 +225,8 @@ function useMoreSideways(scrollerRef: React.RefObject<HTMLDivElement | null>): {
 }
 
 /**
- * Scroll the rail's own box so its current row is in sight when it is not:
- * along the phone's horizontal bar, below the desktop box's fold, or under a
- * group label stuck at the top.
- * Once the reader has touched the box, a row already in sight on the desktop
- * map is left where it is, so a click inside the rail keeps the reader's place;
- * before that, `recentre` places it from the layout alone.
- *
- * `scrollTop` or `scrollLeft` on the box, never `scrollIntoView`: that scrolls
- * every scrolling ancestor to the row, the page included, and the reader came
- * to the pane. A zero-sized box is left alone.
+ * Scroll the rail's own box so its current row is in sight when it is not: along the phone's
+ * horizontal bar, below the desktop box's fold, or under a group label stuck at the top.
  */
 function revealCurrentRow(scroller: HTMLElement, { recentre }: { recentre: boolean }) {
   const row = scroller.querySelector<HTMLElement>('[aria-current="true"]');
@@ -331,15 +271,7 @@ function revealCurrentRow(scroller: HTMLElement, { recentre }: { recentre: boole
   }
 }
 
-/**
- * Finish the move on a row's edge (K-221). Centring put the box's scroll
- * wherever the arithmetic fell, and the label stuck at its top cut whichever
- * row was passing under it — half of "Trip packing checklist" under "YOUR
- * SHOP", a state only a hand could have left the rail in. So the first row the
- * stuck label would cut is brought down to the label's bottom edge. Adding
- * its margin would expose the preceding row in that gap. This is less than a row, so
- * the centred row stays in the box.
- */
+/** Finish the move on a row's edge. */
 function settleOnRowEdge(scroller: HTMLElement, box: DOMRect) {
   const stuck = Array.from(scroller.querySelectorAll<HTMLElement>(".settings-rail-label")).find(
     (label) => Math.abs(label.getBoundingClientRect().top - box.top) < 1,

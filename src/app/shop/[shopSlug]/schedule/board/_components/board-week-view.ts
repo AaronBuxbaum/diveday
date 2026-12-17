@@ -43,12 +43,10 @@ import { weekSeatTally } from "@/lib/trips/week-seats";
 import type { BuilderWeek, WeekEntry, WeekSpan } from "./WeekBoard";
 
 /**
- * **"More departures than boats", for one day.** One function because both
- * compositions ask it: the stream asks it of a cursor page's day, the week
- * asks it of a column, and the answer is the board's whole question — a
- * grid that drew seven days and never said a hull was booked twice would be
- * the quietest place in the app to notice it. Only a shop that runs boats is
- * asked; a shore operation's hull rows are dormant, not a fleet to outrun.
+ * **"More departures than boats", for one day.** One function because both compositions ask it: the
+ * stream asks it of a cursor page's day, the week asks it of a column, and the answer is the
+ * board's whole question — a grid that drew seven days and never said a hull was booked twice would
+ * be the quietest place in the app to notice it.
  */
 export function boatWarningFor(
   {
@@ -75,12 +73,9 @@ export function boatWarningFor(
 ): string | null {
   if (!hasBoatDiving || boatCount === 0) return null;
   const boatTrips = dayTrips.filter((t) => (t.diveMode ?? "boat") === "boat");
-  // **The per-hull question first, because it names the boat.** Counting
-  // simultaneous departures against the fleet size cannot see two of them
-  // on the *same* vessel: two hulls owned, peak of two, nothing said, one
-  // boat in two places. It is also the mistake that takes three departures
-  // to show up in a count, which is to say the one a shop is most likely to
-  // make by accident.
+  // **The per-hull question first, because it names the boat.** Counting simultaneous departures
+  // against the fleet size cannot see two of them on the *same* vessel: two hulls owned, peak of
+  // two, nothing said, one boat in two places.
   const names = overlappingBoatIds(boatTrips)
     .map((boatId) => boatMap.get(boatId))
     .filter((name): name is string => Boolean(name));
@@ -104,16 +99,9 @@ export function boatWarningFor(
 }
 
 /**
- * **A hull in the yard, a site closed, on one day**. The
- * builder refuses a new departure on a hull in the yard; this is the board
- * saying so about a departure already planned, and about one going to a site
- * the shop has closed. It warns and changes nothing: the departure, its seats
- * and its readiness are untouched. Asked with the column's shop-local day.
- *
- * The hull is asked of every day a departure holds it (glossary "Holds the hull"): a liveaboard's
- * middle day, a course bar's later meeting
- * day, the morning a night dive comes back. A window set after the departure
- * was booked has no refusal, so this is the one thing the desk sees.
+ * **A hull in the yard, a site closed, on one day**. The builder refuses a new departure on a hull
+ * in the yard; this is the board saying so about a departure already planned, and about one going
+ * to a site the shop has closed.
  */
 export function closureWarningFor(
   {
@@ -163,10 +151,9 @@ export function closureWarningFor(
 }
 
 /**
- * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language,
- * decision 5): seven columns of departures, the multi-day spans across them,
- * the days somebody asked for, and the week's pager. Null while the board has
- * nothing upcoming at all.
+ * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language, decision 5): seven
+ * columns of departures, the multi-day spans across them, the days somebody asked for, and the
+ * week's pager.
  */
 export function boardWeekView({
   shopSlug,
@@ -212,22 +199,15 @@ export function boardWeekView({
   /** The same week a year before. */
   lastYear?: LastYearWeek;
 }): BuilderWeek | null {
-  // ---- The week, for `xl` and up (ADR 20260827-clearwater-surface-language,
-  // decision 5). Every string below is resolved here, for the request locale
-  // and the shop's own zone: a 160px column has no room to be wrong about a
-  // time, and the grid is a Client Component that may format neither.
+  // The week, for `xl` and up (ADR 20260827-clearwater-surface-language, decision 5).
   const boardPath = `/shop/${shopSlug}/schedule/board`;
   const weekDayIsos = weekDates(weekStartIso);
-  // **Scanned, not ledgered**: a price read down a column of
-  // seven is a figure to compare, not a line to reconcile, so "$95" rather
-  // than "$95.00" — in the narrowest column the app has.
+  // **Scanned, not ledgered**: a price read down a column of seven is a figure to compare, not a
+  // line to reconcile, so "$95" rather than "$95.00" — in the narrowest column the app has.
   const weekMoney = (cents: number | null) =>
     cents === null ? null : formatMoneyScanned(cents, currency, locale);
-  // Every departure that came home with its head count still open, whatever
-  // page the *stream* is on. The week has no cursor (DOM-H3).
-  // One badge per departure. A course that meets on several days has one gap
-  // list per meeting day, newest day first: the newest day keeps the
-  // badge, and an earlier day's row stays on Today in its own right.
+  // Every departure that came home with its head count still open, whatever page the *stream* is
+  // on.
   const weekRollCalls = new Map<string, { diveNumber: number; uncounted: number }>();
   const badgeDay = new Map<string, number>();
   for (const open of openRollCalls) {
@@ -236,13 +216,8 @@ export function boardWeekView({
     badgeDay.set(open.tripId, day);
     weekRollCalls.set(open.tripId, { diveNumber: open.diveNumber, uncounted: open.uncounted });
   }
-  // The same "say a shared fact once" gate the stream's price banner uses: a
-  // whole week with no price anywhere is one condition, not seven warnings.
-  // **Spans are weighed with the cells.** A multi-day course is drawn once as
-  // a bar instead of once per day, so a week whose only upcoming departures
-  // are unpriced courses would otherwise fall through both halves of this —
-  // no banner, and no mark on the bars either — and the shop would be told
-  // nothing at all.
+  // The same "say a shared fact once" gate the stream's price banner uses: a whole week with no
+  // price anywhere is one condition, not seven warnings.
   const weekAllUnpriced = weekIsWhollyUnpriced(weekRows);
   const weekViewDays = weekDayIsos.map((iso) => {
     // A calendar date has no instant in it, so it is formatted through a
@@ -264,26 +239,18 @@ export function boardWeekView({
         startTime: toTimeInputValue(utcToWallTime(entry.startsAt, tz)),
         title: entry.title,
         time: formatTime(entry.startsAt, locale, tz),
-        // **The site leads, because it is what differs.** Every title in a
-        // column shares its prefix — "Dawn Two-Tank — …", "Morning Two-Tank —
-        // …" — and a 150px column clips exactly the half that distinguishes
-        // one from the next, so the site is stated here where it survives and
+        // **The site leads, because it is what differs.** Every title in a column shares its prefix
+        // — "Dawn Two-Tank — …", "Morning Two-Tank — …" — and a 150px column clips exactly the half
+        // that distinguishes one from the next, so the site is stated here where it survives and
         // the title is clamped to a single line above it.
-        //
-        // No "Full": the count beside it already says 12 of 12, and the word
-        // spent the same currency the grid's real warnings use.
         meta: weekEntryMeta({
           status: entry.status,
           sailedLabel: st("schedule.week.sailed"),
           siteName: entry.diveSiteName,
-          // **Which hull, or why there isn't one**. The day stream
-          // that used to carry this is gone, and a scheduling surface may not
-          // quietly stop saying what a departure is on. A shore or pool
-          // session names itself in the hull's place: the absence is the fact,
-          // and a blank there would read as a boat nobody has assigned.
-          // History, not the live fleet — a departure that sailed on a hull
-          // the shop has since deleted still says which one
-          // (ADR 20260820-every-delete-is-soft).
+          // **Which hull, or why there isn't one**: a scheduling surface may not quietly stop
+          // saying what a departure is on. History, not the live fleet — a departure that sailed on
+          // a hull the shop has since deleted still says which one (ADR
+          // 20260820-every-delete-is-soft).
           vessel:
             entry.diveMode === "shore"
               ? st("boats.modeShore")
@@ -295,31 +262,26 @@ export function boardWeekView({
           price,
         }),
         seatsLabel: seats,
-        // **Who is crewing it**, in the shop's own lead-first order. The row
-        // decides nothing with this — `WeekBoard` votes on the week's habit and
-        // prints only the departures that differ (`src/lib/crew-and-boats/usual-crew.ts`).
-        // Null for a shop that keeps no crew schedule: no crew line at all.
+        // **Who is crewing it**, in the shop's own lead-first order. The row decides nothing with
+        // this — `WeekBoard` votes on the week's habit and prints only the departures that differ
+        // (`src/lib/crew-and-boats/usual-crew.ts`).
         crew: shop.crewScheduleEnabled
           ? (crewByTrip.get(entry.tripId) ?? []).map((member) => member.name)
           : null,
         crewAway: crewAwayLine(crewByTrip.get(entry.tripId), st, locale),
-        // The two numbers the bar is a picture of. Beside `meta` rather than
-        // parsed back out of it: "10 of 12" is a sentence in two languages and
-        // `src/lib/trips/week-seats.ts` must never have to read one.
+        // The two numbers the bar is a picture of.
         seats: { booked: entry.booked, capacity: entry.capacity },
         rollCallOpen: weekRollCalls.get(entry.tripId) ?? null,
         conflicts: weekConflicts.get(entry.tripId) ?? null,
-        // Single-day by construction: `weekBoard` returns a multi-day course
-        // as a span, never as a day entry, so an entry's move panel never has
-        // a block of days to warn about.
+        // Single-day by construction: `weekBoard` returns a multi-day course as a span, never as a
+        // day entry, so an entry's move panel never has a block of days to warn about.
         dayCount: 1,
         status: entry.status,
         // A rehearsal is unpriced by design and says so instead.
         unpriced: entry.priceCents === null && !entry.isRehearsal && !weekAllUnpriced,
         rehearsal: entry.isRehearsal,
-        // The same shape the stream's controls use, so "Move X, Mon Jul 20
-        // 7:00 AM – 11:00 AM" names one departure whichever composition a
-        // staffer is reading.
+        // The same shape the stream's controls use, so "Move X, Mon Jul 20 7:00 AM – 11:00 AM"
+        // names one departure whichever composition a staffer is reading.
         ref: `${entry.title}, ${label} ${timeRange}`,
       };
     });
@@ -330,9 +292,8 @@ export function boardWeekView({
       label,
       isToday: iso === todayIso,
       isPast: iso < todayIso,
-      // The board's whole question, asked of a column: more departures than
-      // hulls, or one hull in two places. The stream asks the same one of the
-      // same day through the same helper.
+      // The board's whole question, asked of a column: more departures than hulls, or one hull in
+      // two places.
       boatWarning:
         [
           boatWarningFor(
@@ -366,9 +327,8 @@ export function boardWeekView({
         // of it starts with "·".
         meta: joinFacts([weekMoney(span.priceCents), span.instructorName]),
         seatsLabel: st("schedule.week.seats", { booked: span.booked, capacity: span.capacity }),
-        // The course's own first day and departure time, not the column the
-        // bar happens to start in: a run that began before this week still
-        // moves from where it really starts.
+        // The course's own first day and departure time, not the column the bar happens to start
+        // in: a run that began before this week still moves from where it really starts.
         seats: { booked: span.booked, capacity: span.capacity },
         runsLabel: st("schedule.week.runsDays", { days: span.dayCount }),
         time: formatTime(span.startsAt, locale, tz),
@@ -388,13 +348,10 @@ export function boardWeekView({
       },
     ];
   });
-  // **A visible week with nothing in it is a dead end without this.** The grid
-  // renders whenever the *board* has something upcoming, which is not the same
-  // as this week having it: a shop whose next departure is ten days out lands
-  // on seven blank columns, and the stream that would have listed them is
-  // `display:none` at this width. So the one week that is empty says where the
-  // next one is and links straight to it — `?week=` takes any date inside a
-  // week and normalises it (src/lib/crew-and-boats/week-board.ts).
+  // **A visible week with nothing in it is a dead end without this.** The grid renders whenever the
+  // *board* has something upcoming, which is not the same as this week having it: a shop whose next
+  // departure is ten days out lands on seven blank columns, and the stream that would have listed
+  // them is `display:none` at this width.
   const weekIsEmpty =
     weekViewSpans.length === 0 && weekViewDays.every((day) => day.entries.length === 0);
   const weekNextDeparture =
@@ -407,14 +364,6 @@ export function boardWeekView({
         }
       : null;
   // **The days somebody asked for, against the days as they stand.**
-  //
-  // Every ask for a day in this week, not only the empty ones. The first cut
-  // filtered out days that already had a departure, on the reading that a boat
-  // answers the ask — and the seed showed that up straight away: two interests
-  // asking for the 2nd and the 3rd were hidden by a four-seat buoyancy course
-  // and a wreck charter that have nothing to do with what either group asked
-  // for. Whether a departure answers a request is the staffer's judgement, and
-  // the week's job is to put the two side by side so they can make it.
   const { groups: weekAskGroups } = groupDateRequests(weekAsks, (row) => row);
   const weekAsked = weekAskGroups
     .filter((group) => weekDayIsos.includes(group.date))
@@ -427,12 +376,9 @@ export function boardWeekView({
       const named = rows.map((row) => row.name).filter((name): name is string => Boolean(name));
       const shown = named.slice(0, 2);
       const others = named.length - shown.length;
-      // **The overflow is an item in the list, not a clause after it.**
-      // `Intl.ListFormat` already puts the conjunction between the last two,
-      // so appending "and {n} others" to its output said "and" twice —
-      // "Tomás Ferreira and Priya Sharma and 2 others". Handing it the phrase
-      // as a third item gets the grammar right in every language, including
-      // the ones that do not join a list the way English does.
+      // **The overflow is an item in the list, not a clause after it.** `Intl.ListFormat` already
+      // puts the conjunction between the last two, so appending "and {n} others" to its output
+      // would say "and" twice — "Tomás Ferreira and Priya Sharma and 2 others".
       const names = cachedListFormat(locale, { style: "long", type: "conjunction" }).format(
         others > 0 ? [...shown, st("schedule.week.askedOthers", { others })] : shown,
       );
@@ -451,9 +397,8 @@ export function boardWeekView({
       };
     });
 
-  // Null while the board has nothing upcoming at all: the terminal empty
-  // state is the whole page at every width, and seven empty columns beneath
-  // it would be the same nothing said twice.
+  // Null while the board has nothing upcoming at all: the terminal empty state is the whole page at
+  // every width, and seven empty columns beneath it would be the same nothing said twice.
   return hasUpcoming
     ? {
         ariaLabel: st("schedule.week.ariaLabel"),
@@ -462,25 +407,22 @@ export function boardWeekView({
         nextHref: `${boardPath}?week=${shiftWeek(weekStartIso, 1)}`,
         thisWeekHref: weekStartIso === weekStartOf(todayIso) ? null : boardPath,
         allUnpriced: weekAllUnpriced,
-        // **Counted from the drawn rows, not from the query.** A span replaces
-        // the day cells it covers rather than joining them, so summing these
-        // two lists is summing exactly what a reader can see — and a course
-        // cannot be counted twice by a tally reading the same rows the week
-        // does.
+        // **Counted from the drawn rows, not from the query.** A span replaces the day cells it
+        // covers rather than joining them, so summing these two lists is summing exactly what a
+        // reader can see — and a course cannot be counted twice by a tally reading the same rows
+        // the week does.
         seatTally: st("schedule.week.seatTally", {
           ...weekSeatTally([
             ...weekViewDays.flatMap((day) => day.entries.map((entry) => entry.seats)),
             ...weekViewSpans.map((span) => span.seats),
           ]),
         }),
-        // **Last year beside this year**: quiet until
-        // the shop sailed that week a year ago.
+        // **Last year beside this year**: quiet until the shop sailed that week a year ago.
         lastYearTally:
           lastYear && lastYear.total > 0
             ? st("schedule.week.lastYearTally", { taken: lastYear.taken, total: lastYear.total })
             : null,
-        // An empty week still to come, where last year had boats, offers them
-        // back in one act.
+        // An empty week still to come, where last year had boats, offers them back in one act.
         copyLastYear:
           weekIsEmpty &&
           lastYear &&
@@ -509,11 +451,8 @@ export function boardWeekView({
 }
 
 /**
- * **"Marcus Webb away Sat, Oct 17 – Sun, Oct 18"**:
- * the rostered people who said they are away on a day this departure meets,
- * each with those days. Null when nobody is. Said whether or not the crew is
- * the week's usual one, because the usual crew being away is exactly the case
- * a habit hides. Informs, never gates: nobody is taken off the departure.
+ * **"Marcus Webb away Sat, Oct 17 – Sun, Oct 18"**: the rostered people who said they are away on a
+ * day this departure meets, each with those days.
  */
 function crewAwayLine(
   members: readonly { name: string; away: readonly AvailabilityBlock[] }[] | undefined,

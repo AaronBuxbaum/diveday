@@ -5,12 +5,9 @@ import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { RowActionForm } from "./RowActionForm";
 
 /**
- * Recording a diver as not here, from the opened guest's "Not here" (its
- * More menu): the confirm is explicit, undoable, and names the diver
- * accessibly. Rebooking and seat-salvage precedence is
- * resolved upstream (`src/lib/boarding/no-show.ts`, `src/features/boarding/no-show.ts`); fare decisions
- * are described in copy, with no charge or refund action here. ADR
- * 20260730-staff-copy-localization covers page-resolved staff copy.
+ * Recording a diver as not here, from the opened guest's "Not here" (its More menu): the confirm is
+ * explicit, undoable, and names the diver accessibly. ADR 20260730-staff-copy-localization covers
+ * page-resolved staff copy.
  */
 
 export type NoShowScriptCopy = {
@@ -22,12 +19,7 @@ export type NoShowScriptCopy = {
   confirming: string;
   /** Names the diver — one row's confirm must not read like every other row's. */
   confirmAriaLabel: string;
-  /**
-   * What this script says when the send did not go through. A failed release
-   * used to replace the whole counter with the error boundary:
-   * the script is reached at the desk with the diver's seat in the balance, and
-   * the queue behind it is the last thing a staffer can afford to lose.
-   */
+  /** What this script says when the send did not go through. */
   sendFailed: string;
 };
 
@@ -68,14 +60,7 @@ export function NoShowConfirm({
   );
 }
 
-/**
- * What the shop can still do once the seat is released, already worded.
- *
- * The precedence — wait list, then a rebooking for the diver who missed, then
- * nothing — is decided in `src/lib/boarding/no-show.ts` and read in `src/features/boarding/no-show.ts`;
- * `salvage-copy.ts` turns it into these strings a layer up, where the
- * translator and the shop's timezone both are.
- */
+/** What the shop can still do once the seat is released, already worded. */
 export type NoShowSalvageCopy = {
   /**
    * One line naming the offer **and who it is for**: the divers waiting for
@@ -121,7 +106,6 @@ export function NoShowSalvage({
               >
                 {link.label}
               </Link>
-              {/* The diver books from the offer; the desk does not seat them. */}
               {link.offer && offerAction && offerCopy ? (
                 <RowActionForm action={offerAction} sendFailedLabel={offerCopy.sendFailed}>
                   <input type="hidden" name="offerTripId" value={link.offer.tripId} />

@@ -8,21 +8,11 @@ import {
   SITE_FORM_SECTION_ORDER,
 } from "../_components/site-form-sections";
 
-/**
- * Form-shaped skeleton for one dive site's briefing (ADR
- * 20260804-instant-navigation).
- *
- * It used to draw four stacked cards, which is what the page looked like when
- * the briefing was a stack of bordered fieldsets. The page is a long-form
- * editor now — open sections on hairlines and the rest closed as rows of one
- * card — so the skeleton is its twin, and the
- * streamed form lands where the bars stood.
- */
+/** Form-shaped skeleton for one dive site's briefing (ADR 20260804-instant-navigation). */
 export default function DiveSiteLoading() {
   return (
     <StaffPage width="reading">
       <Pending>
-        {/* The header eyebrow is the back link; do not add a second stub (K-423). */}
         <ShopPageHeader
           pending
           titleWidth="w-72 max-w-full"
@@ -34,7 +24,6 @@ export default function DiveSiteLoading() {
           actions
         />
 
-        {/* Edit-only: reserve the UpcomingSiteTrips space for a site with departures (K-416). */}
         <SectionCard as="div" pending className="mt-8 overflow-hidden">
           <Bone className="h-8 w-56 max-w-full" />
           <div className="-mx-4 mt-4 -mb-4 divide-y divide-border border-t border-border sm:-mx-5 sm:-mb-5">

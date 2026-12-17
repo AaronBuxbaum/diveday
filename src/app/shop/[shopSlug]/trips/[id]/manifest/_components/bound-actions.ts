@@ -28,9 +28,8 @@ import {
 } from "../medical-alert-action";
 
 /**
- * **Every mutation on this page, bound once to the departure and checkpoint it
- * is about** (`../manifest-bound.ts`). Each action re-proves what it is handed
- * rather than believing it, and builds every path from the session's shop.
+ * **Every mutation on this page, bound once to the departure and checkpoint it is about**
+ * (`../manifest-bound.ts`).
  */
 export function bindManifestActions(
   actionContext: ManifestActionContext,

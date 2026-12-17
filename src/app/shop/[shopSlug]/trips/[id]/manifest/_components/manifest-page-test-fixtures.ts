@@ -2,10 +2,9 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 
 /**
- * **One checkpoint's manifest, assembled by hand** — the fixture the page's
- * pure helpers (`open-checkpoint`, `head-count-view`, `buddy-builder-view`,
- * `offline-payload`) are called against. Divers come from the roll call's own
- * fixture (`diver-roll-call-test-fixtures.tsx`).
+ * **One checkpoint's manifest, assembled by hand** — the fixture the page's pure helpers
+ * (`open-checkpoint`, `head-count-view`, `buddy-builder-view`, `offline-payload`) are called
+ * against.
  */
 export function crewMember(
   overrides: Partial<TripManifest["crew"][number]> = {},

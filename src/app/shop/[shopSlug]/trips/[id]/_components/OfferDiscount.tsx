@@ -24,16 +24,7 @@ const DiscountState = createContext<{
   set: (next: Partial<Discount>) => void;
 } | null>(null);
 
-/**
- * **One discount, riding with every row's Offer** (H-20261005-one-interest-table-names). Who wants
- * in has one act per row, "Offer a seat", and one
- * disclosure above the list, "Add a discount to offers". Open, the discount
- * it holds goes out with whichever row's offer is sent next, as the
- * `discount` and `discountKind` fields `holdSendAction` reads (the rider, in
- * each row's own form). Closed, no row posts a discount field at all, so an
- * offer without a discount carries none, as before. The server refuses a
- * discount from a role that may not give one; the page draws none for them.
- */
+/** **One discount, riding with every row's Offer** (H-20261005-one-interest-table-names). */
 export function OfferDiscountProvider({ children }: { children: ReactNode }) {
   const [discount, setDiscount] = useState<Discount>({ on: false, amount: "25", kind: "percent" });
   return (
@@ -100,11 +91,8 @@ export function OfferDiscountDisclosure({ copy }: { copy: OfferDiscountCopy }) {
 }
 
 /**
- * True while the disclosure is open with a blank amount: a discount the
- * staffer asked for and has not given. Each row's Offer is disabled until the
- * box holds an amount or the disclosure closes, so an offer never goes out
- * undiscounted by accident (layer 3 security review, note 1). Outside a
- * provider (Today's row) there is no disclosure, so never.
+ * True while the disclosure is open with a blank amount: a discount the staffer asked for and has
+ * not given.
  */
 export function useOfferDiscountBlank(): boolean {
   const state = useContext(DiscountState);
@@ -112,10 +100,8 @@ export function useOfferDiscountBlank(): boolean {
 }
 
 /**
- * The discount's fields inside one row's Offer form, posted only while the
- * disclosure is open with an amount in it. `holdSendAction` refuses a
- * discount's kind without an amount, so a blank box is never read as an
- * ordinary offer.
+ * The discount's fields inside one row's Offer form, posted only while the disclosure is open with
+ * an amount in it.
  */
 export function OfferDiscountRider() {
   const state = useContext(DiscountState);

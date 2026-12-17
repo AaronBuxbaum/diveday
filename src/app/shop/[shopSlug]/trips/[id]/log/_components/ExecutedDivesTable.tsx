@@ -6,12 +6,8 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
- * **A dive's water times as one fact**. Printed as
- * two full date-times, a same-day dive wrapped onto four lines on paper
- * ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT"). A dive in and out on
- * one shop-local day says the day once and the times as a range; one that
- * crosses midnight keeps both dates, because that is the fact. A missing end
- * says so in words.
+ * **A dive's water times as one fact**: printed as two full date-times, a same-day dive would wrap
+ * onto four lines on paper.
  */
 export function waterTimes(
   dive: Pick<IncidentExecutedDive, "enteredAt" | "exitedAt">,
@@ -32,12 +28,7 @@ export function waterTimes(
   return `${at(entered)} – ${at(exited)}`;
 }
 
-/**
- * The surface interval cell. Dive 1 has none to record, and "Not recorded"
- * there read as a gap on the document an insurer reads (fourth review, item
- * 17); it says "First dive". A later dive with no interval worked out still
- * says it was not recorded.
- */
+/** The surface interval cell. */
 export function surfaceIntervalText(
   dive: Pick<IncidentExecutedDive, "diveNumber" | "surfaceIntervalMinutes">,
   t: StaffTranslator,
@@ -94,14 +85,7 @@ function executedDiveFields(
   ];
 }
 
-/**
- * The departure log's executed dive records, one per dive the crew logged.
- *
- * **One table, at the sheet's width**. The log is a sheet of
- * paper on every screen, so a phone scrolls the sheet sideways rather than
- * reflowing it, and the table never meets the 390px that once truncated its
- * headers.
- */
+/** The departure log's executed dive records, one per dive the crew logged. */
 export function ExecutedDivesTable({
   dives,
   locale,

@@ -18,22 +18,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * Deliberately does not unsubscribe on the bare GET — a corporate link
- * pre-scanner fetching this URL would otherwise opt someone out before they
- * ever clicked (same reasoning as `/verify/[token]`). The button's own
- * submit is what mutates. State is always read fresh from the DB, never from
- * a query flag, so there is nothing here for a forged param to fake.
- *
- * One route serves five token kinds, since each is the same "tap once to stop
- * these emails" shape and nobody clicking a footer link should need to know
- * which internal mechanism sent it. `resolveUnsubscribeToken` is the one place
- * that decides which kind a token is; this page only words it.
+ * Deliberately does not unsubscribe on the bare GET — a corporate link pre-scanner fetching this
+ * URL would otherwise opt someone out before they ever clicked (same reasoning as
+ * `/verify/[token]`). State is always read fresh from the DB, never from a query flag, so there is
+ * nothing here for a forged param to fake.
  */
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /** The one ask, every token kind: a title, the shop it's about, one button. */
@@ -73,10 +63,7 @@ function ConfirmUnsubscribe({
 
 type Translate = ReturnType<typeof diverTranslator>;
 
-/**
- * The words for each kind. Every key is spelled out, never built from a prefix,
- * so the bundle-reach guard can see that each one is read.
- */
+/** The words for each kind. */
 function wordsFor(t: Translate, kind: UnsubscribeKind, shopName: string) {
   switch (kind) {
     case "interest":

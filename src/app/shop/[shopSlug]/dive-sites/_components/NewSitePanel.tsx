@@ -20,10 +20,8 @@ import { siteFormErrorMessages } from "./site-form-errors";
 import { siteFormSections, siteFormUnsavedCopy } from "./site-form-sections";
 
 /**
- * **A new dive site**: the dedicated create page (`/dive-sites/new`), the same
- * form the site's own editor (`dive-sites/[id]`) draws, empty. A refusal does
- * not navigate: it answers into the form with the whole submission
- * (`SiteFormShell`), and a saved site opens on its own page.
+ * **A new dive site**: the dedicated create page (`/dive-sites/new`), the same form the site's own
+ * editor (`dive-sites/[id]`) draws, empty.
  */
 export async function NewSitePanel({
   surface: { db, shop },
@@ -35,9 +33,8 @@ export async function NewSitePanel({
   locale: DiverLocale;
 }) {
   const canAssist = await assistsAvailable(db, shop.id);
-  // The species picker previews what a *diver* will read off this site's
-  // briefing, so its words come from the diver bundle, in the staffer's own
-  // language.
+  // The species picker previews what a *diver* will read off this site's briefing, so its words
+  // come from the diver bundle, in the staffer's own language.
   const diverT = diverTranslator(locale);
   const sections = siteFormSections(t, shop.fieldGuideEnabled);
 

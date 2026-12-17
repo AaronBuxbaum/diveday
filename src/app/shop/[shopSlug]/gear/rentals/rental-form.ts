@@ -43,9 +43,8 @@ export const CONFIRM_FIELD_PREFIX = "confirm-";
 export const RENT_OUT_PANEL = "rental";
 
 /**
- * The rent-out panel for a person and a window, on the register (`/gear?add=rental`):
- * the URL every step of the form lands back on, so a refusal keeps who and when
- * the staffer already chose.
+ * The rent-out panel for a person and a window, on the register (`/gear?add=rental`): the URL every
+ * step of the form lands back on, so a refusal keeps who and when the staffer already chose.
  */
 export function counterRentalFormPath(
   shopSlug: string,

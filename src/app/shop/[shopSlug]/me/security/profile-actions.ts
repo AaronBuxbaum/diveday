@@ -15,9 +15,8 @@ export const saveCrewPublicConsentAction = defineAction({
   run: async ({ session, db, path: under }, crewPublic) => {
     const path = under("me", "security");
     const personId = crewPublic.personId;
-    // Not a refusal notice: a request naming somebody else is not a mistake a
-    // form can make, so it gets no explanation and no trace of whether that
-    // person exists.
+    // Not a refusal notice: a request naming somebody else is not a mistake a form can make, so it
+    // gets no explanation and no trace of whether that person exists.
     if (!personId || personId !== session.user.personId) return land(path, "invalid");
 
     const consented = crewPublic.consented;

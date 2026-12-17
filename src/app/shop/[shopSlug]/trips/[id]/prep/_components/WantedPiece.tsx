@@ -106,8 +106,6 @@ export function WantedPiece({
         ) : (
           // Keep the picker and proposal within the piece's tile width.
           <div className="w-full min-w-0">
-            {/* Proposal and picker stay one row; a refused assignment is
-                reported here and leaves the unit unassigned. */}
             <ProposedUnit
               proposed={proposal !== undefined}
               copy={

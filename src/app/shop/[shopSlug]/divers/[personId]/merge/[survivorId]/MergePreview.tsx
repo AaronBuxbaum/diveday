@@ -121,13 +121,7 @@ function fieldValue(
   }
 }
 
-/**
- * **An address breaks where it reads, never inside a word** (layer 5 visual
- * triage). The table's `overflow-wrap: anywhere` split the kept email as
- * "…example.co / m" at reading width. Here the address may break after its
- * "@" and before each dot (`<wbr>`), and only a single part wider than the
- * whole cell still wraps inside itself (`break-words`, never `break-all`).
- */
+/** **An address breaks where it reads, never inside a word**. */
 function EmailCell({ value }: { value: string }) {
   const at = value.indexOf("@");
   const local = at < 0 ? value : value.slice(0, at + 1);
@@ -147,11 +141,7 @@ function EmailCell({ value }: { value: string }) {
   );
 }
 
-/**
- * How a value reads in its cell. A phone number never breaks inside itself:
- * the table lets long emails wrap anywhere, which at 390px split a number as
- * "+1 305 555 011 / 0", so each number is one unbreakable run.
- */
+/** How a value reads in its cell. */
 function fieldDisplay(field: DiverMergeField, side: DiverMergeSide, value: string): ReactNode {
   if (field === "phone") return <span className="whitespace-nowrap">{value}</span>;
   if (field === "email") return <EmailCell value={value} />;
@@ -168,9 +158,8 @@ function fieldDisplay(field: DiverMergeField, side: DiverMergeSide, value: strin
 }
 
 /**
- * An email is one unbroken word, so its row takes the card's width: its label
- * on its own line under the name, then the two values, half the card each,
- * never a third (layer 7).
+ * An email is one unbroken word, so its row takes the card's width: its label on its own line under
+ * the name, then the two values, half the card each, never a third (layer 7).
  */
 function FullWidthRows({
   label,
@@ -205,15 +194,9 @@ function FullWidthRows({
 }
 
 /**
- * **Two records, side by side, before they become one.** The record merged
- * away on the left, the record kept on the right; a field the two disagree on
- * is a choice (the kept record's value preselected), a field they agree on or
- * only one holds is shown and carried. Below it, what each record holds,
- * which is everything that moves. A shared departure refuses the merge with
- * the departures named, as does a seat on a departure that is out now. Every
- * sign of two different people (`DiverMergeWarning`) puts a required
- * acknowledgement in front of the button, and the box posts the exact set it
- * acknowledged. The transaction asks every one of those again.
+ * **Two records, side by side, before they become one.** The record merged away on the left, the
+ * record kept on the right; a field the two disagree on is a choice (the kept record's value
+ * preselected), a field they agree on or only one holds is shown and carried.
  */
 export function MergePreview({
   preview,
@@ -287,9 +270,7 @@ export function MergePreview({
   }
   const shownMoves = moveRows.filter((row) => row.source > 0 || row.survivor > 0);
 
-  // Two records under one name read as one column twice. Where the names
-  // collide, each side carries when it was added and how many bookings it
-  // holds, in its header and in the swap link.
+  // Two records under one name read as one column twice.
   const namesCollide =
     normalizePersonName(source.fullName) === normalizePersonName(survivor.fullName);
   const detail = (side: DiverMergeSide) =>
@@ -302,9 +283,8 @@ export function MergePreview({
     return <span className="block text-xs font-normal text-muted">{detail(side)}</span>;
   };
 
-  // A medical answer still open on a side is said on that side, in danger tone:
-  // it is the one thing a newer release on the other record could quietly stand
-  // over once the two are one.
+  // A medical answer still open on a side is said on that side, in danger tone: it is the one thing
+  // a newer release on the other record could quietly stand over once the two are one.
   const medicalFlags = (side: DiverMergeSide) =>
     side.medical.openMedicalHold || side.medical.declinedClearance ? (
       <span className="mt-1 block text-xs font-medium text-danger">
@@ -357,10 +337,7 @@ export function MergePreview({
         ))}
       </ul>
     );
-    // Two live seats are resolved on the departure. A cancelled seat on the
-    // kept record cannot be resolved any further, so that departure never asks
-    // for it: keeping the other record leaves the cancelled seat behind,
-    // and the swap link below does exactly that.
+    // Two live seats are resolved on the departure.
     const bothLive = preview.sharedDepartures.filter((departure) => !departure.keptSeatOver);
     const keptOver = preview.sharedDepartures.filter((departure) => departure.keptSeatOver);
     refusal = (
@@ -390,8 +367,6 @@ export function MergePreview({
         {conflicts.size > 0 && !preview.refusal ? (
           <p className="-mt-2 mb-4 text-sm text-muted">{t("divers.mergePreview.chooseHint")}</p>
         ) : null}
-        {/* Below sm each row's label takes its own line, so the two choices
-            split the card's width instead of a third of it each. */}
         <table className="block w-full border-collapse text-sm [overflow-wrap:anywhere] sm:table sm:table-fixed">
           <thead className="block sm:table-header-group">{header}</thead>
           <tbody className="block sm:table-row-group">

@@ -9,19 +9,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
-/**
- * The unfurl card for a shared recap link. This is a
- * *bearer-token* page: the token in the URL is the only credential, so
- * anyone holding the link already sees the full page — but an unfurl preview
- * (Slack, iMessage, ...) renders for bystanders in that channel who never
- * clicked the link at all. Kept to the same non-personal facts a signed-out
- * visitor of the shop's own public schedule page already sees — the trip
- * title and the dive site names — and never the diver's name, contact info,
- * photos, review words, or tip amount (checked against
- * docs/engineering/capability-telemetry-runbook.md). An invalid or
- * unreachable token renders the same generic DiveDay card a dead link would,
- * disclosing nothing about why.
- */
+/** The unfurl card for a shared recap link: shop, trip, date and sites, never a diver's data. */
 export const alt = diverTranslator(DEFAULT_DIVER_LOCALE)("linkCards.recap.alt");
 
 export const size = { width: 1200, height: 630 };
@@ -47,10 +35,8 @@ export default async function RecapOpenGraphImage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  // Before any ImageResponse is built: Next's image optimizer disables
-  // libvips' SVG loader process-wide, which is what @vercel/og rasterizes
-  // through. See src/features/public-site/og-rasterizer.ts — the failure mode is a severed
-  // socket, not an error page.
+  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+  // process-wide, which is what @vercel/og rasterizes through.
   await allowSvgRasterization();
   const bookingId = await openRecapLink(await getDb(), token);
   if (!bookingId) return genericCard();

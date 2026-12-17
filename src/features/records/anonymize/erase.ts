@@ -1,51 +1,13 @@
 /**
- * Diver erasure — the destructive counterpart to `deleteDiver`'s reversible
- * removal (ADR 20260802-diver-data-erasure).
- *
- * Removal (`src/features/people/divers/store.ts`) sets `people.deleted_at` and nothing else: the
- * name, email, date of birth, emergency contact and every signed medical answer
- * stay on file forever, which is right for archive semantics
- * (ADR 20260719-crud-archive-semantics) and wrong for a diver who asks to be
- * forgotten. This module is the other operation: **anonymize and keep** —
- * destroy the identity and the medical content, preserve the evidence skeleton
- * of every signed release (timestamps, template snapshot, trip linkage, seal)
- * so the shop can still show *that* a release was signed against *which* text
- * on *what day*, and re-seal those releases under integrity version 2 so an
- * erased record reads as erased rather than as tampered.
- *
- * Three properties this file exists to hold:
- *
- *   1. **One way.** There is no un-erase. `people.anonymized_at` is stamped
- *      alongside `deleted_at`, and the `people_anonymized_stays_removed` check
- *      constraint makes an erased row impossible to restore even by a caller
- *      that forgets to look (`restoreDiver` also refuses explicitly).
- *   2. **Owner only, and never yourself.** The gate is re-read live from the
- *      database here, not trusted from the caller, and a staff member is
- *      refused outright: their attribution on activity, roll call, orders and
- *      recorded waivers is operational evidence about the *shop*, and their
- *      login is not a diver record to erase.
- *   3. **Blobs go through the existing ledger.** Card photographs, recap
- *      photos and imported waiver documents have their URL column nulled
- *      locally and a `media_deletion_attempts` row queued
- *      (ADR 20260723-media-validation-and-deletion), so the object itself is
- *      retired by the same durable retry every other blob deletion uses rather
- *      than by a second, parallel mechanism invented here.
- *   4. **The processor is erased too, and what cannot be is recorded.** The
- *      Stripe customer objects the diver's orders point at are deleted through
- *      `DELETE /v1/customers` on the shop's connected account; the name/email
- *      snapshot Stripe keeps on each finalized invoice has no API behind it and
- *      is recorded as an obligation the shop discharges through Stripe's own
- *      data-deletion request (`./processor-erasure`,
- *      ADR 20260803-processor-erasure-obligations). Both go through one ledger,
- *      so an erasure that is not finished at the processor says so out loud.
- *
- *      The Stripe call runs **after** the transaction below commits and can
- *      never fail it. An outage or a revoked Connect token leaves a visible,
- *      retryable `owed` row — it does not undo an erasure a diver asked for.
- *
- * The scrub is one transaction. A partial erasure — identity gone from
- * `people` but medical answers still sitting in `waiver_records` — is the worst
- * outcome available, so it either all lands or none of it does.
+ * Diver erasure (ADR 20260802-diver-data-erasure): anonymize and keep. Destroys identity and medical
+ * content, keeps the evidence skeleton of every signed release, and re-seals it under integrity version 2
+ * so it reads as erased rather than tampered.
+ * 1. One way: `people_anonymized_stays_removed` makes an erased row impossible to restore.
+ * 2. Owner only, re-read live here, never yourself, and never a staff member.
+ * 3. Blobs go through the media-deletion ledger (ADR 20260723-media-validation-and-deletion).
+ * 4. The processor is erased too, and what cannot be is recorded (ADR 20260803-processor-erasure-obligations).
+ *    Stripe calls run after commit and can never fail the erasure.
+ * The scrub is one transaction: a partial erasure is the worst outcome.
  */
 
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
@@ -130,27 +92,12 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 type AnonymizeDiverRefusal =
-  /** No live person with this id at this shop. */
   | "not_found"
-  /** The actor is not a current, active owner of this shop. */
   | "not_authorized"
-  /** The actor aimed the erasure at their own record. */
   | "self"
-  /**
-   * The target holds a staff role. Their name on an activity event, a roll
-   * call, an order, or a staff-attested waiver is the shop's own operational
-   * record of who did what, and erasing it would blank an accountability trail
-   * that is not the diver's data to begin with. Staff offboarding is a
-   * different problem with a different answer.
-   */
+  /** Their name on activity, roll call or orders is the shop's accountability trail, not diver data. */
   | "staff_member"
-  /**
-   * An incident report under a legal hold links the person: a seat on its
-   * departure (any status), a name on the report, or a place on its crew
-   * (a recorded owner decision). The erasure would clear that
-   * departure's evidence (the boarding certification snapshot, seat notes, a
-   * former staffer's crew credential), so it waits for the hold to lift.
-   */
+  /** A legal hold's report links the person (a recorded owner decision); erasing would clear its departure's evidence. */
   | "incident_hold"
   | "requires_delete"
   | "name_mismatch";
@@ -158,18 +105,14 @@ type AnonymizeDiverRefusal =
 export type AnonymizeDiverResult =
   | {
       ok: true;
-      /** True when the record was already erased — the call is a no-op replay. */
       alreadyAnonymized: boolean;
-      /** Blob objects handed to the media-deletion ledger by this call. */
       queuedMediaDeletions: number;
       owedMediaDeletions: number;
       /** Stripe customer objects this call deleted (or found already deleted). */
       dischargedProcessorErasures: number;
       /**
-       * Processor-side records still owed after this call: an invoice snapshot
-       * only Stripe's data-deletion request can clear, or a customer delete that
-       * failed and is waiting on a retry. Non-zero means the erasure is
-       * genuinely incomplete at the processor and the reports panel says so.
+       * Owed after this call: an invoice snapshot only Stripe's data-deletion request clears, or a failed
+       * customer delete awaiting retry.
        */
       owedProcessorErasures: number;
     }
@@ -177,23 +120,9 @@ export type AnonymizeDiverResult =
   | { ok: false; reason: "merged"; survivorId: string };
 
 /**
- * **Whether a held incident links this person**: a live report
- * of this shop under a legal hold that any of these tie to them:
- *
- * - a seat of theirs on its departure (cancelled included, since the erasure
- *   scrubs every seat);
- * - its own people: them, one of their seats, or an outsider row whose typed
- *   name the erasure's own outsider sweep would redact (`buddyMemberNameMatch`,
- *   the same predicate, so a held row is never rewritten);
- * - its departure's crew roster or crew roll call;
- * - the report's own staff columns: who started it, filed it, raised or
- *   reached by the missing-diver alarm, found the diver or sent the all clear,
- *   and who wrote an addendum.
- *
- * Every report that links them is locked `FOR SHARE` **before** its hold is
- * read, held or not: `setIncidentLegalHold` locks the report `FOR UPDATE`, so
- * a hold placed while this erasure runs waits for it to commit, and an erasure
- * that starts after a hold commits sees it.
+ * Whether a held incident links this person: by a seat (cancelled included), the report's people (the
+ * outsider sweep's own predicate), the departure's crew, or the report's staff columns. Every linking report
+ * is locked `FOR SHARE` before its hold is read, so a hold placed concurrently waits for this to commit.
  */
 async function linkedToHeldIncident(
   tx: AppTransaction,
@@ -246,22 +175,8 @@ async function linkedToHeldIncident(
 }
 
 /**
- * Erase one diver. Idempotent: a second call on an already-erased record
- * reports success without touching anything, so a double-submitted form or a
- * retried job can never half-apply a second pass.
- *
- * Two phases, in this order and never the other:
- *
- *   1. **One transaction** scrubs every local table and writes the processor
- *      obligations. All of it lands or none of it does.
- *   2. **After that transaction commits**, the Stripe customer deletes are
- *      attempted. Nothing in phase 2 can fail phase 1 — a failed delete leaves
- *      an `owed` row for the retry, and the erasure the diver asked for stands
- *      either way.
- *
- * `customerProvider` is injectable for tests; it defaults to the environment's,
- * which is the disabled provider when no Stripe key is configured (and that
- * records "stripe not configured" on the row rather than pretending success).
+ * Erase one diver. Idempotent. Phase 1, one transaction: every local table and the processor obligations.
+ * Phase 2, after commit: Stripe customer deletes; a failure leaves an `owed` row and never undoes phase 1.
  */
 export async function anonymizeDiver(
   db: AppDb,
@@ -269,25 +184,20 @@ export async function anonymizeDiver(
     shopId: string;
     personId: string;
     actorPersonId: string;
-    /** A public erase confirmation must still match the locked target. */
     confirmation?: { name: string; requireDeleted: true };
   },
   options: { customerProvider?: CustomerProvider; mediaDeleteFn?: DeleteFn } = {},
 ): Promise<AnonymizeDiverResult> {
   const now = nowDate();
   const outcome = await db.transaction(async (tx) => {
-    // Serialize with merge before looking up the target; a stale source must
-    // never be erased successfully after its data moved to another person.
+    // Serialize with merge: a stale source must never be erased after its data moved.
     await lockBoardingCertificationEvidence(tx, input.shopId, "rewrite");
-    // Authorization comes before the target read and does not lock rows.
     if (!(await canPersonErasePersonalData(tx, input.shopId, input.actorPersonId))) {
       return { ok: false, reason: "not_authorized" } as const;
     }
     if (input.actorPersonId === input.personId) return { ok: false, reason: "self" } as const;
 
-    // Match sign-in completion's account -> person lock order. The target is
-    // then re-read under its row lock, so restore or rename cannot invalidate
-    // the public action's earlier confirmation.
+    // Sign-in's account -> person lock order; the target is re-read under its row lock.
     await boundLockWaits(tx);
     await tx
       .select({ id: userAccounts.id })
@@ -334,8 +244,7 @@ export async function anonymizeDiver(
         bookkeeperCleared: false,
       } as const;
     }
-    // After the already-erased answer: a retry finds the name redacted, and the
-    // typed-name confirmation of the first call cannot match it.
+    // After the already-erased answer: a retry finds the name redacted.
     if (input.confirmation && !person.deletedAt)
       return { ok: false, reason: "requires_delete" } as const;
     if (
@@ -366,9 +275,7 @@ export async function anonymizeDiver(
       now,
     });
 
-    // Invalidate every offline snapshot issued before this committed erasure.
-    // Note sync compares its authenticated snapshot epoch while holding the
-    // same shop fence, so an old queued note cannot arrive after the sweep.
+    // Invalidate every offline snapshot issued before this erasure, under the shop fence note sync also holds.
     const [epoch] = await tx
       .update(shops)
       .set({ offlineErasureEpoch: sql`${shops.offlineErasureEpoch} + 1` })
@@ -381,22 +288,17 @@ export async function anonymizeDiver(
 
   if (!outcome.ok) return outcome;
 
-  // Phase 2. The transaction above has committed; the diver is erased locally
-  // whatever happens from here. Every failure is recorded on its own row and
-  // reported as "still owed" — none of it throws, because there is nothing left
-  // to roll back and a throw would only make a completed erasure look failed.
+  // Phase 2: the diver is erased locally whatever happens. Nothing throws; failures are recorded as still owed.
   let owedMediaDeletions = 0;
   for (const id of outcome.raisedMediaDeletionIds) {
     try {
       if (!(await retryMediaDeletion(db, input.shopId, id, options.mediaDeleteFn)))
         owedMediaDeletions++;
     } catch {
-      // The durable row remains pending if recording the provider outcome fails.
       owedMediaDeletions++;
     }
   }
-  // A purge that ran before an ambiguous PUT finished is not proof the object
-  // is gone. Keep those private upload obligations visible on erasure retries.
+  // A purge that ran before an ambiguous PUT finished is no proof the object is gone.
   const photoOwners = await db.transaction(async (tx) => [
     input.personId,
     ...(await mergedIntoChain(tx, input.shopId, input.personId)),
@@ -425,8 +327,7 @@ export async function anonymizeDiver(
       owed: stillOwed,
     });
   }
-  // The shop's month-end files stop with the address, so its owners hear it
-  // and why, without the address. Never throws.
+  // Owners hear that the month-end files stopped, without the address. Never throws.
   if (outcome.bookkeeperCleared) {
     await tellOwnersAboutBookkeeper(db, {
       shopId: input.shopId,
@@ -445,11 +346,7 @@ export async function anonymizeDiver(
   };
 }
 
-/**
- * Every sweep of the erasure, in the order it runs. Each takes the transaction
- * and the diver's context and hands back the Stripe objects it found standing
- * for them, which `scrub` raises as one ledger write at the end.
- */
+/** Every sweep, in run order; each returns the Stripe objects it found for one ledger write at the end. */
 const SCRUB_SECTIONS = [
   scrubPersonRecord,
   scrubWaiverRecords,
@@ -487,8 +384,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
     .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, personId)));
   const bookingIds = bookingRows.map((row) => row.id);
 
-  // Read before the waiver sweep nulls `guardian_email`: the queue and bounce
-  // sweeps further down need the addresses it is about to destroy.
+  // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
     .selectDistinct({ address: sql<string>`lower(${waiverRecords.guardianEmail})` })
     .from(waiverRecords)
@@ -499,9 +395,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
         isNotNull(waiverRecords.guardianEmail),
       ),
     );
-  // An address still held for somebody else here (a sibling's release, or a
-  // parent who is on the shop's lists themselves) is not erased with this
-  // diver: it is still that person's contact, and so are its records.
+  // An address still held for somebody else here stays their contact.
   const candidates = guardianRows.map((row) => row.address);
   const stillHeld =
     candidates.length === 0
@@ -546,7 +440,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
       raisedMediaDeletionIds.push(attempt.id);
     }
   };
-  // Replaced files are no longer on the domain row, but their recovery versions still belong to this diver.
+  // Recovery versions of replaced files still belong to this diver.
   const priorMedia = await tx
     .update(mediaDeletionAttempts)
     .set({ purgeVersions: true, status: "pending", resolvedAt: null, lastError: null })
@@ -571,29 +465,15 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
     guardianEmails,
   };
 
-  // Every Stripe object this scrub finds standing for the erased diver, raised
-  // as one ledger row apiece at the end of the transaction. Three tables feed
-  // it — `orders`, `tips` and `booking_checkouts` — in sweeps far apart, so
-  // each sweep returns its share and they are raised together: one write, one
-  // dedupe, and the obligations land inside the same transaction as the
-  // redactions that made them owed (ADR
-  // 20260803-processor-erasure-obligations).
-  // The WhatsApp message ids that embed the diver's number are rewritten
-  // before any sweep, while the inbox still holds the number they are found
-  // by.
+  // Stripe objects from three tables, raised together inside this transaction
+  // (ADR 20260803-processor-erasure-obligations). WhatsApp ids are rewritten before any sweep, while the
+  // inbox still holds the number they are found by.
   await forgetWhatsAppMessageIds(tx, section);
   const processorTargets: ProcessorErasureTargetInput[] = [];
   for (const sweep of SCRUB_SECTIONS) processorTargets.push(...(await sweep(tx, section)));
 
-  // Raised last, so every sweep above has had its say, and still *inside* this
-  // transaction — an obligation that only commits if some later step also
-  // succeeds is exactly the "we forgot we owed this" failure the ledger exists
-  // to prevent. The Stripe calls themselves happen after the commit, in
-  // `anonymizeDiver`: a third-party round trip in here would let an outage roll
-  // back an erasure the diver asked for. Entries with a blank handle are
-  // dropped and `(target, external_id)` duplicates fold to one row inside
-  // `recordProcessorErasureObligations`, which is how a party checkout reached
-  // by both sweeps raises a single obligation.
+  // Raised last and still inside the transaction, so an obligation never depends on a later step. Blank
+  // handles drop and `(target, external_id)` duplicates fold in `recordProcessorErasureObligations`.
   const raisedProcessorErasures = await recordProcessorErasureObligations(tx, {
     shopId,
     personId,

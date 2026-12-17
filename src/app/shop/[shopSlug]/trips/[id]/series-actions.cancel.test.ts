@@ -16,13 +16,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * **"Cancel every upcoming date" says what it did** (review 2a / security D3). The run stops before
- * any date is called, so a run whose only
- * upcoming date is already underway has stopped repeating with nothing
- * cancelled: that is the partial notice, never "That series change didn't go
- * through" over a change that did.
- */
+/** **"Cancel every upcoming date" says what it did**. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

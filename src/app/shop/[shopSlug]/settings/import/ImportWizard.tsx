@@ -77,8 +77,7 @@ function ImportWizardVisit({
   const [fileName, setFileName] = useState<string | null>(null);
   const [csvText, setCsvText] = useState("");
   const [prepared, setPrepared] = useState<PreparedImport | null>(null);
-  // Claude's mapping for this file, once asked for, and whether asking found
-  // nothing. Both reset with the file.
+  // Claude's mapping for this file, once asked for, and whether asking found nothing.
   const [matches, setMatches] = useState<Awaited<
     ReturnType<typeof previewContactImportAction>
   > | null>(null);
@@ -87,9 +86,7 @@ function ImportWizardVisit({
   const [mapped, setMapped] = useState<ImportAssist | null>(null);
   const [mapNothing, setMapNothing] = useState(false);
   const [mapping, startMapping] = useTransition();
-  // Bumped whenever the file in hand changes. An answer for an older file (a
-  // mapping still running when the staffer picks another) is dropped, so the
-  // preview never shows one file while the hidden `csv` posts another.
+  // Bumped whenever the file in hand changes.
   const fileGeneration = useRef(0);
   const hydrated = useHydrated();
 
@@ -227,9 +224,6 @@ function ImportWizardVisit({
         {fileName ? <span className="text-sm text-muted">{fileName}</span> : null}
       </div>
 
-      {/* A file this wizard cannot read is a refusal of the control just used,
-          not news about the page — so it renders in the chooser's own row
-          rather than as a banner (see `FormStatus`, components/ui/form.tsx). */}
       <FormStatus tone="danger" className="mt-3">
         {fileReadFailed
           ? copy.fileReadFailed
@@ -238,7 +232,6 @@ function ImportWizardVisit({
             : undefined}
       </FormStatus>
 
-      {/* The source column carries its own correction, above the preview it changes. */}
       {columns.length > 0 ? (
         <ChoiceFieldset className="mt-4" legend={copy.manualMapping}>
           <div className="grid gap-3 sm:grid-cols-2">

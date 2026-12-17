@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The new-diver form's action. It was an inline closure in `page.tsx` that no
- * test could import; these pin its doors: where a
- * refusal and a name match send the staffer back to, and which write each door
- * hands the form on to.
- */
+/** The new-diver form's action. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

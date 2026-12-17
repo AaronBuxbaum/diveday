@@ -28,21 +28,10 @@ import { RentalFitFields, type RentalFitSize, type RentalFitSuit } from "./Renta
 import type { DiverProfile } from "./shared";
 
 /**
- * **Gear and sizes — two facts and a way to change them** (ADR
- * 20260827-people-not-lists, decision 1: "Gear & sizes (edit in place)").
- *
- * The section this replaces was a heading, a caption, a nine-control form
- * always open, and a second bordered card beneath it for the hands-on-fitting
- * flag — four boxes for a fact that reads in one line. What a staffer opening
- * a record wants to know is what this diver rents and what sizes to pull; the
- * form is what they want *sometimes*, so it is behind the one disclosure and
- * the two rows lead.
- *
- * Nothing about the rules moved. Recording a first fit is data entry, open to
- * whoever took the call; rewriting one already on file is the gated override
- * (H-20260724-initial-gear-policy-sizing, `canPersonOverrideGearRequest`). Raising the can't-fill flag stays
- * open to every staff member — the captain who finds the empty rack is exactly
- * who needs it — and clearing it stays the judgement call.
+ * **Gear and sizes — two facts and a way to change them** (ADR 20260827-people-not-lists, decision
+ * 1: "Gear & sizes (edit in place)"). Recording a first fit is data entry, open to whoever took the
+ * call; rewriting one already on file is the gated override (H-20260724-initial-gear-policy-sizing,
+ * `canPersonOverrideGearRequest`).
  */
 
 /** One label/value row of the group. The settings grammar, which is the file's. */
@@ -122,9 +111,7 @@ export function GearAndSizes({
       ? t("shared.rentalFit.needsStaffFit")
       : rentalFitLineText(t, locale, line);
   const list = cachedListFormat(locale, { style: "long", type: "unit" });
-  // Only sizes the shop can actually hand over. `requires` is the second half
-  // of that question — which ticks make this size worth asking for — and it is
-  // the client component's to answer, since it changes as the staffer types.
+  // Only sizes the shop can actually hand over.
   const sizes: RentalFitSize[] = [
     offers.has("bcd") && {
       name: "bcdSize",
@@ -140,15 +127,8 @@ export function GearAndSizes({
       defaultValue: profile?.wetsuitSize ?? "",
       requires: ["wetsuit"],
     },
-    // Free text, not the diver form's select: staff-side is where a size off
-    // the proposed drysuit grid gets recorded. The hint is the
-    // other half of that freedom. A drysuit renter gets no boots line at all,
-    // because a rental drysuit usually has its boots vulcanised on
-    // (`src/lib/trips/dive-prep.ts`); a fleet whose suits take separate rock boots
-    // has no column, no tick and no piece to say so with, and a missing line
-    // on a packing list is invisible until the dock. This box is the one field
-    // that reaches the line verbatim, so it is where the rock-boot size goes,
-    // and nothing but this hint tells the staffer that.
+    // Free text, not the diver form's select: staff-side is where a size off the proposed drysuit
+    // grid gets recorded.
     offers.has("drysuit") && {
       name: "drysuitSize",
       label: t("divers.rentalFit.drysuitSizeLabel"),
@@ -201,11 +181,8 @@ export function GearAndSizes({
     },
   ].filter((size) => size !== false);
 
-  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the wetsuit
-  // and drysuit leave the ticks. The diver's stored choice stays on offer even
-  // after the shop drops that suit, so a save does not rewrite it.
-  // A diver with no fit on file starts where the ticks always started them:
-  // on the shop's wetsuit when it rents one.
+  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the
+  // wetsuit and drysuit leave the ticks.
   const storedSuit = defaultSuitChoice(profile, rentalItems);
   const suit: RentalFitSuit = {
     legend: t("divers.rentalFit.suitLegend"),
@@ -219,12 +196,9 @@ export function GearAndSizes({
   const sized = line.state === "rents" ? line.items.filter((item) => item.size) : [];
   const gearSummary = gearDoorSummary(t, line.state, statusText);
   const flagged = Boolean(profile?.needsStaffFitAt);
-  // **Only an outcome this form produced.** All four fit notices carry
-  // `form: "fit"` — the two flag controls below the disclosure share it with
-  // the size editor inside it — so `Boolean(status)` popped the editor open
-  // when a staffer merely cleared a flag, and the "Edit" control they then
-  // reached for *closed* it. Saving a fit and being refused one are the two
-  // that belong to the box.
+  // **Only an outcome this form produced.** All four fit notices carry `form: "fit"` — the two flag
+  // controls below the disclosure share it with the size editor inside it — so `Boolean(status)`
+  // would pop the editor open when a staffer merely cleared a flag.
   const editorOutcome = status?.code === "profile-saved" || status?.code === "not-authorized-fit";
   // The other two, which belong to the flag form below rather than to the
   // editor — one `form: "fit"` covers all four, so the split is by code.
@@ -279,17 +253,11 @@ export function GearAndSizes({
         {mayEdit ? (
           <details
             className="group px-5 py-3 sm:px-6"
-            // Open when *this form* has an outcome to show. The save redirects
-            // and the record re-renders with its disclosures shut, so the
-            // "Saved." this form is about would otherwise sit inside a closed
-            // box and the staffer be told nothing at all. `undefined` rather
-            // than `false` for every other render: a `<details>` React drives
-            // to `open={false}` cannot be opened by the reader's own tap.
+            // Open when *this form* has an outcome to show. `undefined` rather than `false` for
+            // every other render: a `<details>` React drives to `open={false}` cannot be opened by
+            // the reader's own tap.
             open={editorOutcome || undefined}
           >
-            {/* Link weight, like the can't-fill door below it: both are forms
-                this group opens on request, and a filled button beside a link
-                would say one of them is the group's action when neither is. */}
             <summary
               className={buttonClass({
                 variant: "link",
@@ -344,8 +312,6 @@ export function GearAndSizes({
         ) : (
           <div className="px-5 py-4 sm:px-6">
             <p className="text-sm text-muted">{t("divers.rentalFit.changeRestricted")}</p>
-            {/* No editable form to hang it on, and a refusal aimed at this
-                group still belongs in it. */}
             <DiverFormStatus status={status} className="mt-3" />
           </div>
         )}
@@ -387,9 +353,6 @@ export function GearAndSizes({
                   {t("divers.rentalFit.clearingRestricted")}
                 </p>
               )}
-              {/* Beside the control that produced it. Flagging and resolving both
-                  answer here rather than inside the size editor's disclosure,
-                  which is a different form and had nothing to do with the tap. */}
               <DiverFormStatus status={flagOutcome ? status : undefined} className="mt-3" />
             </form>
           ) : (
@@ -423,7 +386,6 @@ export function GearAndSizes({
                   />
                 </Field>
                 <FieldActions>
-                  {/* The checkbox the action reads; this form only sets the flag. */}
                   <input type="hidden" name="needed" value="on" />
                   <SubmitButton
                     pendingLabel={t("divers.rentalFit.flagging")}

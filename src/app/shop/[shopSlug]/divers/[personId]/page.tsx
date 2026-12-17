@@ -13,7 +13,5 @@ export const instant = true;
 
 export const metadata: Metadata = { title: "Diver — DiveDay" };
 
-// An unparseable id names no row. Guarded here rather than in the query
-// helper: comparing junk against a `uuid` column raises in Postgres, so
-// without this the page 500s where its own notFound() belongs.
+// An unparseable id names no row.
 export default staffPage(DiverDetailPageBody, { uuids: ["personId"] });

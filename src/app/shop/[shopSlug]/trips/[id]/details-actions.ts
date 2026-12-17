@@ -1,12 +1,9 @@
 "use server";
 
 /**
- * The departure's Details form, and cancelling or reinstating it. Trip definition
- * goes through `tripConfigGate`; a single trip's cancel is the crew's call and
- * takes the ordinary preamble (`actions.authz.test.ts` files each one). The rest
- * of the About and Details tab is split by what it changes: `series-actions.ts`,
- * `conditions-actions.ts`, `crew-actions.ts`, `terms-actions.ts` and
- * `print-actions.ts`.
+ * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
+ * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
+ * `terms-actions.ts` and `print-actions.ts`.
  */
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -64,12 +61,10 @@ import { tripBound, tripConfigGate, tripPage } from "./trip-config";
 const detailsSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500),
-  // Where this departure meets, when it isn't the shop's own front door. Both blank means "the
-  // shop" everywhere this renders; see meetingPointLabel's schema comment.
+  // Where this departure meets, when it isn't the shop's own front door.
   meetingPointLabel: z.string().trim().max(120),
   meetingPointAddress: z.string().trim().max(200),
-  // Public, practical arrival guidance. Optional here so an older cached form
-  // can still save the rest of the trip without clearing newly authored copy.
+  // Public, practical arrival guidance.
   arrivalLandmark: z.string().trim().max(300).optional(),
   arrivalParkingNote: z.string().trim().max(300).optional(),
   arrivalTransitNote: z.string().trim().max(300).optional(),
@@ -82,16 +77,12 @@ const detailsSchema = z.object({
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
   // **The departure's own three** stay editable: "the boat that was going to run this is in for
   // service" is the commonest real edit, and `deleteTrip` refuses a departure carrying bookings.
-  // `courseId` stays out: a departure's curriculum is what its divers bought.
   diveMode: z.enum(["boat", "shore", "pool"]).optional(),
   boatId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
-  // The shop's own word for this kind of day (ADR
-  // 20260904-reef-all-the-way-down, decision 2). An empty select clears it.
+  // The shop's own word for this kind of day (ADR 20260904-reef-all-the-way-down, decision 2).
   lensId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   isPrivate: z.preprocess((value) => value === "on", z.boolean()),
-  // The shop's own divemaster target stops applying to this departure. Nothing
-  // else moves: an agency training ratio still refuses a seat, and readiness,
-  // admission and capacity never see this.
+  // The shop's own divemaster target stops applying to this departure.
   selfGuided: z.preprocess((value) => value === "on", z.boolean()),
   // The dives went past no-decompression limits: the recap then says nothing
   // about flying (H-20260916-may-diveday-assert-about). Nothing else reads it.
@@ -99,9 +90,7 @@ const detailsSchema = z.object({
   // Lunch is served aboard: the Day-of form then asks each diver for a lunch
   // preference, and Prep and the paper day say it.
   lunchAboard: z.preprocess((value) => value === "on", z.boolean()),
-  // The wetsuit the boat is running today: whole millimetres,
-  // or "" for not said. Only on the form of a shop that rents wetsuits, so
-  // absent leaves the departure's answer alone.
+  // The wetsuit the boat is running today: whole millimetres, or "" for not said.
   wetsuitThicknessMm: z
     .string()
     .trim()
@@ -109,8 +98,6 @@ const detailsSchema = z.object({
     .refine((value) => value === "" || parseWetsuitThicknessMm(value) !== null)
     .optional(),
   // How many consecutive days this departure meets on (src/lib/trips/trip-days.ts).
-  // Absent from an older cached form is one day, the shape every trip had
-  // before multi-day existed.
   dayCount: z.preprocess(
     (value) => (value === "" || value === undefined ? MIN_TRIP_DAYS : value),
     z.coerce.number().int().min(MIN_TRIP_DAYS).max(MAX_TRIP_DAYS),
@@ -128,8 +115,6 @@ const detailsSchema = z.object({
     z.coerce.number().int().min(0).max(720).optional(),
   ),
   // The head count this departure needs to run, and when the call is made.
-  // Blank clears the policy, which is also how staff take a swept departure
-  // off the sweep's list by hand (src/lib/trips/minimum-seats.ts).
   minimumBookings: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(1).max(MAX_MINIMUM_BOOKINGS).optional(),
@@ -140,11 +125,7 @@ const detailsSchema = z.object({
   ),
 });
 
-/**
- * A trip-save refusal's `?notice=` code. `invalid` and `not_found` both land on
- * the generic form error — the staffer's next move is the same either way — but
- * they are spelled out rather than reached by falling off the end of a ladder.
- */
+/** A trip-save refusal's `?notice=` code. */
 const UPDATE_TRIP_NOTICE: Record<Extract<UpdateTripOutcome, { ok: false }>["reason"], string> = {
   invalid: "invalid",
   not_found: "invalid",
@@ -334,17 +315,8 @@ async function saveDepartureDetails(
     lunchAboard,
     wetsuitThicknessMm,
   } = parsed.data;
-  // **The hull this departure will sail on after the edit** — the one just
-  // submitted, or the one already stored when the form did not carry the
-  // field. Checking the destination rather than the origin is what makes a
-  // swap to a smaller boat land on the right number, and switching away from
-  // `boat` drops the hull the same way `tripDetailsPatch` does.
-  //
-  // A departure with no boat, or a shore or pool dive, yields no capacity and
-  // is not checked.
-  // A blank submitted selector clears the hull; an absent selector preserves it.
-  // In a single-mode shop the form omits diveMode, but its boat selector can
-  // still change the hull, so carry the current mode through the shared patch.
+  // **The hull this departure will sail on after the edit** — the one just submitted, or the one
+  // already stored when the form did not carry the field.
   const hasBoatSelector = formData.has("boatId");
   const patchDiveMode = diveMode ?? (hasBoatSelector ? (tripNow?.diveMode ?? "boat") : undefined);
   const nextMode = patchDiveMode
@@ -355,24 +327,15 @@ async function saveDepartureDetails(
   const nextBoatId =
     nextMode === "boat" ? (hasBoatSelector ? (boatId ?? null) : (tripNow?.boatId ?? null)) : null;
   const nextBoat = nextBoatId ? await getBoatById(dbi, s.user.shopId, nextBoatId) : null;
-  // The same tenant rule the hull above obeys: a lens id arriving on this form
-  // has to be one of *this* shop's live words, or the select becomes a
-  // cross-tenant door.
+  // The same tenant rule the hull above obeys: a lens id arriving on this form has to be one of
+  // *this* shop's live words, or the select becomes a cross-tenant door.
   if (lensId && !(await getTripLens(dbi, s.user.shopId, lensId))) {
     redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
   }
-  // Read for one rule only: clearing the price off a departure that demands
-  // payment leaves a gate nobody can clear. This form has no
-  // payment toggle, so the stored row is the only place to learn it — the same
-  // reason the hull above is read rather than trusted from the submit.
+  // Read for one rule only: clearing the price off a departure that demands payment leaves a gate
+  // nobody can clear.
   const gate = await getTripRequirements(dbi, s.user.shopId, tripId);
   // One pipeline, shared with the board's add panel (`src/lib/trips/trip-details.ts`).
-  // Editing a departure now applies the same rules creating one does — an
-  // impossible calendar day is refused, and a free-cancellation window with no
-  // minimum beside it is not stored as a policy. Both were the board's rules
-  // only until that module existed.
-  // The later days' dates when they are not consecutive (third UX review,
-  // item 10); empty is the consecutive run.
   const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
   if (!laterDates.success) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
   // Each later day's own hours; none is day one's on every day.
@@ -401,9 +364,8 @@ async function saveDepartureDetails(
       minimumBookings,
       minimumDecisionHours,
       capacity,
-      // The hull the edit is *moving to*, so a swap to a smaller boat is caught
-      // against the boat it will actually sail on rather than the one it is
-      // leaving.
+      // The hull the edit is *moving to*, so a swap to a smaller boat is caught against the boat it
+      // will actually sail on rather than the one it is leaving.
       boatCapacity: nextBoat?.capacity ?? null,
       // And its certificate (H-20261009-certificate-caps-seats): no seat above it is sold.
       boatCertifiedPassengers: nextBoat?.certifiedPassengers ?? null,
@@ -480,11 +442,8 @@ async function saveDepartureDetails(
       url: previousArrivalPhotoUrl,
     });
   }
-  // **A retime tells the divers**, the same
-  // held send the board's move takes, and says where too when the meeting
-  // point moved in the same save. A save that moved only the meeting point
-  // holds the same notice, about the place alone: otherwise the
-  // divers turn up at the old dock.
+  // **A retime tells the divers**, the same held send the board's move takes, and says where too
+  // when the meeting point moved in the same save.
   const placeMoved =
     (!section || section === "meeting") &&
     !!tripNow &&
@@ -555,9 +514,8 @@ function redirectDetailsRefusal(
 }
 
 /**
- * The arrival photo the form asks for: a new upload stored now, a removal, or
- * no change (`nextUrl` undefined). `discardUpload` deletes the new file again
- * when the save that would have pointed at it is refused.
+ * The arrival photo the form asks for: a new upload stored now, a removal, or no change (`nextUrl`
+ * undefined).
  */
 const arrivalPhotoForm = z.object({ arrivalPhoto: formValue(), removeArrivalPhoto: checkbox() });
 
@@ -593,9 +551,8 @@ function redirectUpdateRefusal(
   outcome: Extract<UpdateTripOutcome, { ok: false }>,
   section?: DepartureDetailsSection,
 ): never {
-  // Two of the three refusals carry a number into the banner ("4 divers are
-  // already booked"), which is why this is a ladder over a plain table lookup
-  // — but the code itself comes from one.
+  // Two of the three refusals carry a number into the banner ("4 divers are already booked"), which
+  // is why this is a ladder over a plain table lookup — but the code itself comes from one.
   if (outcome.reason === "boat_out_of_service") {
     // The first yard day, which need not be the day it leaves.
     redirect(
@@ -642,11 +599,8 @@ export const cancelTripAction = defineAction({
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const back = tripPage(ctx, tripId);
-    // A single trip's cancellation is the crew's weather go/no-go call (glossary):
-    // the on-water lead must be able to take today's charter off the board so
-    // divers are notified. It only flips status (no money moves — refunds stay
-    // owner/manager on the per-booking path), so it's open to all staff. Bulk
-    // schedule management (reinstate, whole-series cancel, create) stays config.
+    // A single trip's cancellation is the crew's weather go/no-go call (glossary): the on-water
+    // lead must be able to take today's charter off the board so divers are notified.
     const s = ctx.session;
     const db = ctx.db;
     // Never while the boat may be on the water (`cancelDeparture`): a missing

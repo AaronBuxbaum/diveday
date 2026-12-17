@@ -14,17 +14,9 @@ import StaffingLoading from "./staffing/loading";
 afterEach(cleanup);
 
 /**
- * **No skeleton row stands under a ledger row's floor**.
- *
- * Nine skeletons stood in for lists of `LedgerRow`s, whose floor is 52px
- * (`min-h-13`), with 48px rows, so every list grew as it arrived and
- * everything under it moved down (pixel-craft class 11 allows 0px of shift
- * on load).
- *
- * This is a floor, not a match: a loaded row is often taller than 52px, and
- * each skeleton's own comment says what it measured its rows against. What
- * this stops is the one regression a class string can show — a hairline row
- * drawn with nothing holding it at 52px on a phone.
+ * **No skeleton row stands under a ledger row's floor**. Nine skeletons stood in for lists of
+ * `LedgerRow`s, whose floor is 52px (`min-h-13`), with 48px rows, so every list grew as it arrived
+ * and everything under it moved down.
  */
 const SKELETONS: Record<string, ComponentType> = {
   orders: OrdersIndexLoading,
@@ -51,9 +43,8 @@ describe("the ledger lists' loading skeletons", () => {
   for (const [route, Skeleton] of Object.entries(SKELETONS)) {
     it(`holds every ${route} skeleton row at a ledger row's floor or taller`, () => {
       const { container } = render(<Skeleton />);
-      // A ledger row's hairline box (`ledgerRowOpenBoxClass`): the rule and
-      // the room either side of it. Not the staffing week's grid, which is
-      // a table drawn from `lg` only (`hidden lg:block`), not a ledger list.
+      // A ledger row's hairline box (`ledgerRowOpenBoxClass`): the rule and the room either side of
+      // it.
       const rows = Array.from(
         container.querySelectorAll<HTMLElement>(".\\-mx-2.px-2.border-t.border-border"),
       ).filter((row) => !row.closest(".hidden"));

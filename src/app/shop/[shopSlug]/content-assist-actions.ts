@@ -32,15 +32,9 @@ import { uuidParam } from "@/lib/platform/uuid";
 import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
 
 /**
- * The content assists' server actions: each takes the form's current words,
- * answers values for its boxes (or null), and writes nothing, except the
- * Spanish save, which is the staffer's own Save on their own words. Every one
- * reads and writes only the session's shop.
- *
- * - **copywriter**: a trip description or a course summary, and its Spanish.
- * - **site-brief**: a dive site's description and marine-life paragraph.
- * - **shop-translate**: one field's Spanish, and saving it.
- * - **bench**: a work order's customer-facing "work performed" line.
+ * The content assists' server actions: each takes the form's current words, answers values for its
+ * boxes (or null), and writes nothing, except the Spanish save, which is the staffer's own Save on
+ * their own words.
  */
 
 /** The gate each kind's own edit form takes, so a draft or a save is never wider than the edit. */
@@ -86,9 +80,8 @@ function count(form: Record<string, string> | undefined, key: string): string | 
 }
 
 /**
- * The record's requirement as labelled words for a draft's context
- * (`minCert`, `specialties`, `nitrox`). A draft is never allowed to restate
- * it (`claimsAnAudience`): it is sent so the model has no reason to guess.
+ * The record's requirement as labelled words for a draft's context (`minCert`, `specialties`,
+ * `nitrox`).
  */
 function requirementWords(locale: string, requirement: Requirement): Record<string, string> {
   const t = staffTranslator(locale);

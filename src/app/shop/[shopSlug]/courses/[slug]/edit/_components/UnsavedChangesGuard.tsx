@@ -6,22 +6,17 @@ import { type FormControlSnapshot, snapshotFormControls } from "./form-control-s
 
 /** One control's state as the writer left it, addressed by name and position. */
 /**
- * Never carried in a draft: it is this render's optimistic-concurrency token,
- * and restoring a stale one would aim the save at a generation of the row that
- * somebody else has since replaced (`ConflictGuardedForm`). The
- * live server-rendered value stays, so a restored draft still saves against
- * whatever the row is *now* — and is refused, visibly, if it has moved.
+ * Never carried in a draft: it is this render's optimistic-concurrency token, and restoring a stale
+ * one would aim the save at a generation of the row that somebody else has since replaced
+ * (`ConflictGuardedForm`).
  */
 const NEVER_RESTORED = new Set(["expectedVersion"]);
 
 /**
  * **The forms a course asks for are never put back from a draft**. They save with the page's one
- * Save now,
- * from a section that is closed at rest, so a restored draft could untick a
- * required medical statement out of sight, and the next Save (of a price, say)
- * would drop it and clear students readiness should hold. A draft is a
- * courtesy for words; which forms a diver must sign is chosen on screen, every
- * time, from what is stored.
+ * Save now, from a section that is closed at rest, so a restored draft could untick a required
+ * medical statement out of sight, and the next Save (of a price, say) would drop it and clear
+ * students readiness should hold.
  */
 function neverRestored(name: string): boolean {
   return (
@@ -39,27 +34,7 @@ function versionOnPage(): string | null {
   return field instanceof HTMLInputElement ? field.value : null;
 }
 
-/**
- * **A submit is an intent; the row version is the outcome.**
- *
- * The draft used to be thrown away the moment the form was submitted, which
- * assumed every save lands. They do not: this editor refuses a half-filled FAQ
- * pair, a placeholder depth and a stale row, and each refusal comes *back to
- * this page*. So the writer typed a question, pressed Save, was told it needed
- * an answer — and the question was gone, which is the exact loss the two-box
- * FAQ exists to prevent (`e2e/courses.spec.ts`, "writes a FAQ pair"). It
- * survived in CI only by accident: `onSubmit` cleared the debounce timer
- * without nulling the handle, so the unmount flush saw a truthy timer and
- * wrote the draft back. Whether the work survived a refusal came down to
- * whether the writer had paused for half a second first.
- *
- * So the draft is kept across a submit and dropped on the way back in, once
- * the row says the save landed. A refused save leaves `rowVersion` where it
- * was; an accepted one moves it.
- *
- * Removes a stale draft as it finds one: nothing else would, and it would sit
- * in the tab shadowing every later visit to this course.
- */
+/** **A submit is an intent; the row version is the outcome.** */
 function liveDraft(storageKey: string): FormControlSnapshot[] | null {
   try {
     const stored = window.sessionStorage.getItem(storageKey);
@@ -76,8 +51,7 @@ function liveDraft(storageKey: string): FormControlSnapshot[] | null {
     }
     return saved;
   } catch {
-    // Unparseable, or storage unavailable (private mode, quota). A draft is a
-    // courtesy; never let one break the editor it is protecting.
+    // Unparseable, or storage unavailable (private mode, quota).
     return null;
   }
 }
@@ -113,18 +87,10 @@ function restore(form: HTMLFormElement, saved: FormControlSnapshot[]): number {
 }
 
 /**
- * One field's value out of a stored draft, for an editor that cannot be
- * restored by assignment.
- *
- * `restore()` above writes straight into the DOM, which works for every plain
- * box on this form. It cannot work for `DayByDayEditor` or `FaqEditor`: those
- * hold their rows in React state and post one hidden JSON field, so setting
- * that field's `value` changes nothing a writer can see and is overwritten on
- * the next render. So each of them seeds itself from the draft instead — the
- * state is theirs, and so is putting it back.
- *
- * Returns null for anything unreadable, and never throws: a draft is a
- * courtesy and must not be able to break the editor it protects.
+ * One field's value out of a stored draft, for an editor that cannot be restored by assignment. It
+ * cannot work for `DayByDayEditor` or `FaqEditor`: those hold their rows in React state and post
+ * one hidden JSON field, so setting that field's `value` changes nothing a writer can see and is
+ * overwritten on the next render.
  */
 export function draftFieldValue(storageKey: string, name: string): string | null {
   // Through `liveDraft`, so a draft the row has moved past is not one. These
@@ -183,10 +149,9 @@ export function UnsavedChangesGuard({
 }) {
   const [dirty, setDirty] = useState(false);
   const [restored, setRestored] = useState(false);
-  // The e2e suite waits on this before it types: the dirty flag is React's
-  // `onInputCapture`, so a keystroke that lands before hydration is a native
-  // event nobody is listening to — the box holds the text and the bar never
-  // says so. The same signal the orders and counter search boxes carry.
+  // The e2e suite waits on this before it types: the dirty flag is React's `onInputCapture`, so a
+  // keystroke that lands before hydration is a native event nobody is listening to — the box holds
+  // the text and the bar never says so.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -217,9 +182,7 @@ export function UnsavedChangesGuard({
     }
   }, [storageKey]);
 
-  // The form element itself, held from the first keystroke. `wrapper.current`
-  // is already detached by the time an unmount cleanup runs, and the flush
-  // below happens in exactly that cleanup.
+  // The form element itself, held from the first keystroke.
   const formEl = useRef<HTMLFormElement | null>(null);
   const save = useRef(() => {});
   save.current = () => {
@@ -228,8 +191,7 @@ export function UnsavedChangesGuard({
     try {
       window.sessionStorage.setItem(storageKey, JSON.stringify(snapshotFormControls(form)));
     } catch {
-      // Out of quota, or storage refused. The in-tab protections above still
-      // hold; there is nothing useful to tell the writer here.
+      // Out of quota, or storage refused.
     }
   };
 
@@ -241,11 +203,9 @@ export function UnsavedChangesGuard({
     }, SAVE_DELAY_MS);
   }
 
-  // **Flush on the way out, never cancel.** React runs an effect's cleanup when
-  // Activity *hides* a page, not only when it unmounts one — so a writer who
-  // types and taps a nav tab inside the debounce window used to lose exactly
-  // the keystrokes the draft existed to keep. Measured: it dropped the whole
-  // edit, every time, when the tap came under half a second after the typing.
+  // **Flush on the way out, never cancel.** React runs an effect's cleanup when Activity *hides* a
+  // page, not only when it unmounts one — so a writer who types and taps a nav tab inside the
+  // debounce window would lose exactly the keystrokes the draft existed to keep.
   useEffect(
     () => () => {
       if (!timer.current) return;
@@ -272,12 +232,7 @@ export function UnsavedChangesGuard({
           scheduleSave();
         }}
         onSubmit={() => {
-          // **Kept, not dropped** — see `liveDraft`. The submitted state is
-          // flushed so a refusal comes back to exactly what was posted, and
-          // the next mount drops it once the row version says the save landed.
-          // The handle is nulled as well as cleared: leaving a spent one
-          // truthy is what made the unmount flush double as an accidental
-          // rescue, and hid this for as long as it hid.
+          // **Kept, not dropped** — see `liveDraft`.
           if (timer.current) {
             clearTimeout(timer.current);
             timer.current = null;
@@ -294,21 +249,10 @@ export function UnsavedChangesGuard({
 }
 
 /**
- * The two states of this form a screenshot cannot show: that it holds edits
- * nobody has saved, and that those edits were put back rather than read from
- * the row. Both are consequences the writer would otherwise have to infer.
- * Renders nothing when the form is clean.
- *
- * Since ADR 20260827-the-shops-shelves put this editor on a section rail, the
- * unsaved half also **names the section**. On a form this tall, "Unsaved
- * changes" told a writer standing over the Save button nothing they could act
- * on — the section they changed was four screens away, and the rail is right
- * there to take them back to it. Which sections are dirty comes from
- * `useDirtySections`, by containment in the DOM (see `EditorRail.tsx`, whose
- * listeners sit on the document in the capture phase precisely so the two
- * controlled editors below can stop propagation without going unnoticed); the
- * sentences are built on the server, because staff copy never crosses to the
- * client as a bundle.
+ * The two states of this form a screenshot cannot show: that it holds edits nobody has saved, and
+ * that those edits were put back rather than read from the row. Since ADR
+ * 20260827-the-shops-shelves put this editor on a section rail, the unsaved half also **names the
+ * section**.
  */
 export function UnsavedChangesNote({
   unsavedLabel,
@@ -325,9 +269,8 @@ export function UnsavedChangesNote({
   countSentences: readonly string[];
 }) {
   const { dirty, restored } = useContext(DirtyContext);
-  // Called first, and from a component that is mounted from the first paint:
-  // the listener has to be attached before the keystroke that flips `dirty`,
-  // not one render after it. That fixes *detection* only.
+  // Called first, and from a component that is mounted from the first paint: the listener has to be
+  // attached before the keystroke that flips `dirty`, not one render after it.
   const dirtySections = useDirtySections(sections);
   const named =
     dirtySections.length === 1
@@ -336,11 +279,8 @@ export function UnsavedChangesNote({
         ? countSentences[dirtySections.length - 1]
         : undefined;
   const sentence = !dirty ? "" : restored ? restoredLabel : (named ?? unsavedLabel);
-  // *Announcement* needs the region itself in the page before its text changes:
-  // one inserted already carrying its first sentence is often not read at all.
-  // So the `<p>` is always rendered and only its text moves. While silent it is
-  // `absolute` and empty, which takes no room in the action row and keeps it in
-  // the accessibility tree (`display: none` would drop it).
+  // *Announcement* needs the region itself in the page before its text changes: one inserted
+  // already carrying its first sentence is often not read at all.
   return (
     <p className="text-sm font-medium text-muted empty:absolute" aria-live="polite">
       {sentence}

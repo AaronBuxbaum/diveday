@@ -11,10 +11,8 @@ import { formatPlannedDateTimeTz } from "@/lib/time/format";
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the shop's own `opengraph-image.tsx`.
 /**
- * The card a shop posts its Morning Report with: its newest crew record, in
- * the crew's words, under the day and time of the dive with its zone, since
- * a shared card is read days later and far away. A shop with no record this week, or with public
- * the Morning Report off, gets the plain card, which says nothing about why.
+ * The card a shop posts its Morning Report with: its newest crew record, in the crew's words, under
+ * the day and time of the dive with its zone, since a shared card is read days later and far away.
  */
 export const alt = "A dive shop's latest report from the water on DiveDay.";
 

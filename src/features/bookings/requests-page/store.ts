@@ -11,13 +11,7 @@ import { listBoats } from "@/features/crew-and-boats/boats";
 import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { groupDateRequests } from "@/lib/bookings/date-requests";
 
-/**
- * The date requests page's question in one call. With date requests switched
- * off and no course inquiry left waiting, there is no page (`gone`).
- * Otherwise: one page of open interests grouped by day, the closed ones, the
- * fleet, whether this person may put a boat on a day (`canConfigureTrips`, the
- * builder's own gate), and the departures already on the board for those days.
- */
+/** With date requests off and no course inquiry waiting, there is no page (`gone`). The boat permission is the builder's own gate (`canConfigureTrips`). */
 export async function getRequestsPage(
   db: AppDb,
   shop: {

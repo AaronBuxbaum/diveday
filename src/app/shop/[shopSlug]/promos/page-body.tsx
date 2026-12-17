@@ -76,19 +76,16 @@ export async function PromosPageBody({
     add?: string;
   }
 >) {
-  // **Three prices, three switches** (the Features page): codes, the
-  // last-minute list's deals and dive packages. The tab shows the ones that
-  // are on, and with all three off a direct URL lands on Orders. Nothing is
-  // deleted: a code switched off with the feature waits for it.
+  // **Three prices, three switches** (the Features page): codes, the last-minute list's deals and
+  // dive packages.
   const codesOn = shop.promoCodesEnabled;
   const dealsOn = shop.lastMinuteListEnabled;
   const packagesOn = shop.divePackagesEnabled;
   if (!codesOn && !dealsOn && !packagesOn) redirect(shopPath(shopSlug, "orders"));
 
   const now = nowDate();
-  // A non-numeric or missing `?page=`/`?dealsPage=` reads as page 1; each
-  // query clamps it into range, so a bookmarked page past the end of either
-  // list lands on that list's last real page.
+  // A non-numeric or missing `?page=`/`?dealsPage=` reads as page 1; each query clamps it into
+  // range, so a bookmarked page past the end of either list lands on that list's last real page.
   const { promoPage, stripeAccount, dealPage, outcomes } = await getPromosPage(
     db,
     session.user.shopId,
@@ -114,11 +111,9 @@ export async function PromosPageBody({
   const promosHref = (target: number) => pairedHref("page", target);
   const dealsHref = (target: number) => pairedHref("dealsPage", target);
   const [connected, banner] = [canAcceptPayments(stripeAccount), noticeFromParam(notice, NOTICES)];
-  // Three homes, decided once: a field in the new-code form, that form's
-  // action row, or the page. Nothing lands in more than one.
-  // `noticeFromParam`, not `NOTICE_FIELD[notice]`: `?notice=` is
-  // attacker-supplied and a bare index walks off `Object.prototype`
-  // (src/lib/platform/staff-notices.ts).
+  // Three homes, decided once: a field in the new-code form, that form's action row, or the page.
+  // `noticeFromParam`, not `NOTICE_FIELD[notice]`: `?notice=` is attacker-supplied and a bare index
+  // walks off `Object.prototype` (src/lib/platform/staff-notices.ts).
   const noticeField = noticeFromParam(notice, NOTICE_FIELD);
   const createStatus = notice && CREATE_FORM_NOTICES.has(notice) ? banner : undefined;
   const pageBanner = noticeField || createStatus ? undefined : banner;
@@ -136,20 +131,12 @@ export async function PromosPageBody({
   const timezone = shop?.timezone ?? "UTC";
   const currency = toShopCurrency(shop?.currency);
 
-  /**
-   * One code's row, already worded. The shelf comes off `promoLedgerGroup`
-   * against the same `now` the query sorted by, so the heading a code renders
-   * under and the run it was sorted into can never disagree.
-   */
+  /** One code's row, already worded. */
   const codeRows: PromoCodeRow[] = promos.map((promo) => {
     const badge = STATUS_BADGES[promo.status];
     const group = promoLedgerGroup(promo, now);
-    // **Nothing to switch on a code that is over.** "Switch off" stood on every
-    // row of the Ended shelf, offering to stop something the heading directly
-    // above had already said had stopped — a code past its window, or with its
-    // last redemption spent, is not redeemable whatever this flag says. An
-    // ended code is a record; the shelf it sits on is the whole of what there
-    // is to know about it.
+    // **Nothing to switch on a code that is over**: a code past its window, or with its last
+    // redemption spent, is not redeemable whatever this flag says.
     const switchable =
       (promo.status === "active" || promo.status === "disabled") && group !== "ended";
     return {
@@ -159,10 +146,7 @@ export async function PromosPageBody({
       discount: promoDiscountText(t, promo, currency, locale),
       ...(badge ? { badge: { tone: badge.tone, word: t(badge.key) } } : {}),
       description: promo.description,
-      // One line, three facts: what it buys, the window it buys in, and what
-      // it has spent. The window half stays a statement about the *window* —
-      // it read "live now" once, which an expired code rendered directly under
-      // a "Not live right now" badge as "live now · until Aug 1".
+      // One line, three facts: what it buys, the window it buys in, and what it has spent.
       facts: [
         t(SCOPE_KEYS[promo.scope]),
         promo.startsAt
@@ -286,17 +270,10 @@ export async function PromosPageBody({
       ) : pageBanner ? (
         <StaffNoticeBanner tone={pageBanner.tone}>{t(pageBanner.key)}</StaffNoticeBanner>
       ) : null}
-      {/* **A form that cannot submit does not stand open**: unconnected, the
-          notice stands in for the composer, here when there are no codes and
-          inside "New code" when there are (`PromoConnectNotice`). */}
       {!codesOn || connected || promoPage.total > 0 || shop.isDemo ? null : (
         <PromoConnectNotice t={t} shopSlug={shopSlug} className="mb-6" />
       )}
 
-      {/* **Adding a code is a panel on this index** (`?add=1`, the same shape as
-          Record purchase on Orders): reading the ledger is daily, writing a
-          code a few times a season, so the form waits behind the header's
-          "New code" and a refusal bounces back with the panel already open. */}
       {codesOn ? (
         <AddPanel
           open={addOpen}

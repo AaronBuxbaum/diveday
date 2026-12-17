@@ -13,11 +13,9 @@ export function PrepTanks({ view, showNitrox }: { view: PrepView; showNitrox: bo
   return (
     <>
       <section aria-labelledby={scopedId(idPrefix, "tanks-heading")}>
-        {/* This section heading shares the same visual level as the cards. */}
         <h2 id={scopedId(idPrefix, "tanks-heading")} className={SECTION_TITLE_CLASS}>
           {t("tripPrep.tanksHeading")}
         </h2>
-        {/* Explain the per-dive total, including diving crew, beside the count. */}
         <p className="mt-1 text-sm text-muted">
           {[
             t("tripPrep.diverCount", { count: checklist.diverCount }),
@@ -30,7 +28,6 @@ export function PrepTanks({ view, showNitrox }: { view: PrepView; showNitrox: bo
             .filter((line) => line !== null)
             .join(" · ")}
         </p>
-        {/* One total with an air/nitrox split when nitrox is present. */}
         <p className={`mt-3 ${FIGURE_INLINE_CLASS}`}>{tanksLine(t, checklist.tanks, showNitrox)}</p>
         {/* Counts approved nitrox seats, not analyzed cylinders. Paper carries
             this note in the printed day's header. */}
@@ -49,7 +46,6 @@ export function PrepTanks({ view, showNitrox }: { view: PrepView; showNitrox: bo
             {t("tripPrep.nitroxBlockedHeading")}
           </h2>
           <p className="mt-1 text-sm">{t("tripPrep.nitroxBlockedDescription")}</p>
-          {/* Separate bullets from text so wrapped lines align under words. */}
           <ul className="mt-4 flex flex-col gap-1 text-sm">
             {checklist.nitroxBlockers.map((blocker) => (
               <li key={blocker.bookingId} className="flex gap-1.5">
@@ -85,9 +81,7 @@ export function PrepTanks({ view, showNitrox }: { view: PrepView; showNitrox: bo
   );
 }
 
-/**
- * Show one total; add the air/nitrox split only when nitrox is offered and used.
- */
+/** Show one total; add the air/nitrox split only when nitrox is offered and used. */
 export function tanksLine(
   t: PrepView["t"],
   tanks: { total: number; air: number; nitrox: number },

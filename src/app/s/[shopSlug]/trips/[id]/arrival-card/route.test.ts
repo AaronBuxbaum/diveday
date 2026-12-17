@@ -21,11 +21,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-// `requestLocale` reads both `headers()` and `cookies()`, which resolve only
-// inside a real Next request scope — absent here, since the handler is called
-// directly. The request asks for no language, so it negotiates down to the
-// shop's default locale; the forwarded address is what `clientIp` buckets the
-// throttle on.
+// `requestLocale` reads both `headers()` and `cookies()`, which resolve only inside a real Next
+// request scope — absent here, since the handler is called directly.
 vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": CALLER_IP } }));
 // Partially mocked so a test can empty the bucket: the real token bucket would
 // need sixty calls to say no, and what is worth pinning is the refusal, not
@@ -168,11 +165,10 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
   });
 
   /**
-   * **The card is paper, so its one link is on the canonical origin.** The
-   * request here arrives on `http://localhost`; whatever host a download
-   * happens to be made through — a preview deployment, a proxy, a forged
-   * `Host` — must not be what a diver's saved file points at, because nobody
-   * can correct a printed page afterwards.
+   * **The card is paper, so its one link is on the canonical origin.** The request here arrives on
+   * `http://localhost`; whatever host a download happens to be made through — a preview deployment,
+   * a proxy, a forged `Host` — must not be what a diver's saved file points at, because nobody can
+   * correct a printed page afterwards.
    */
   it("links the trip on the canonical origin, never the request's host", async () => {
     const { shop, trip, token } = await bookedDiver();
@@ -185,10 +181,9 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
   });
 
   /**
-   * **The paper names the dock call**: the minute `/ready`'s
-   * masthead gives, `startsAt - dockCallMinutes` in the shop's zone — unless
-   * the diver is being collected from their hotel, or the shop asks for no
-   * lead time.
+   * **The paper names the dock call**: the minute `/ready`'s masthead gives, `startsAt -
+   * dockCallMinutes` in the shop's zone — unless the diver is being collected from their hotel, or
+   * the shop asks for no lead time.
    */
   it("names when to be at the dock, the same minute /ready gives, and its zone", async () => {
     const { shop, trip, token } = await bookedDiver();

@@ -14,12 +14,6 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * The dive-site editor's doors, moved out of `page.tsx` closures. The page now binds the site id,
- * so the id arrives from the client: each door re-validates it and scopes every write to the
- * session's own shop.
- */
-
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -92,10 +86,8 @@ describe("pulling a template update", () => {
 });
 
 /**
- * **Only an owner or manager edits the dive-site library**:
- * the level, specialties, nitrox and max depth of a site decide who may buy a
- * seat. A hidden control is not a gate, so these post straight to the actions
- * as a captain and read the row back.
+ * **Only an owner or manager edits the dive-site library**: the level, specialties, nitrox and max
+ * depth of a site decide who may buy a seat.
  */
 describe("who may edit a dive site", () => {
   async function asRole(email: string) {

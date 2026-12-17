@@ -13,7 +13,6 @@
 export function ReadyThreadBodySkeleton() {
   return (
     <div className="animate-pulse" aria-hidden="true">
-      {/* The one status statement: a figure, and what is next. */}
       <div className="mt-8 flex items-baseline gap-3">
         <div className="h-8 w-10 rounded bg-surface-sunken" />
         <div className="h-5 w-24 rounded bg-surface-sunken" />
@@ -30,7 +29,6 @@ export function ReadyThreadBodySkeleton() {
           </div>
         ))}
       </div>
-      {/* What to pack, below the spine. */}
       <div className="mt-10 h-6 w-48 rounded bg-surface-sunken" />
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (

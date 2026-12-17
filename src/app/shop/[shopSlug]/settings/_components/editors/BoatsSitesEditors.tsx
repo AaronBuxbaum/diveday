@@ -29,20 +29,11 @@ import type { SettingsShop } from "../groups/kit";
 import { ShoreAlertTickReset } from "../ShoreAlertTickReset";
 
 /*
- * **The emergency reference and the dock-day rhythm**, the two Boats & sites
- * editors that were rows on the settings hub and are pages of their own now
- * (`/settings/emergency-reference`, `/settings/dock-day`). The markup
- * is the rows' own, unchanged; only where it renders moved.
+ * **The emergency reference and the dock-day rhythm**, the two Boats & sites editors on pages of
+ * their own (`/settings/emergency-reference`, `/settings/dock-day`).
  */
 
-/**
- * Staff words for the beats of the dock day these fields produce. The
- * diver-facing page names the same steps from `diver.json`; these are the staff
- * bundle's own, because a shop owner configuring the rhythm and a diver reading
- * it are two different readers. Typed against `DockDayStep`, so a new beat is a
- * compile error here until it has a word — `return` included, even though the
- * preview stops before it, because a trip's return time is the trip's to state.
- */
+/** Staff words for the beats of the dock day these fields produce. */
 const DOCK_DAY_STEP_KEYS: Record<DockDayStep, StaffMessageKey> = {
   arrive: "settings.main.dockCall.stepArrive",
   gearSetup: "settings.main.dockCall.stepGearSetup",
@@ -55,11 +46,8 @@ const DOCK_DAY_STEP_KEYS: Record<DockDayStep, StaffMessageKey> = {
 };
 
 /**
- * The rhythm's six fields, in the order they are read and edited: what a shop
- * does at the dock, then what the day looks like once the lines are off. One
- * row per field rather than six hand-written `<Field>`s, so the bounds always
- * come from `DOCK_DAY_LIMITS` — the same table the server action refuses
- * against and the same the table's CHECK constraints enforce.
+ * The rhythm's six fields, in the order they are read and edited: what a shop does at the dock,
+ * then what the day looks like once the lines are off.
  */
 const DOCK_DAY_FIELD_KEYS: Record<
   (typeof DOCK_DAY_FIELDS)[number],
@@ -279,9 +267,6 @@ export function EmergencyReferenceForm({
               ) : undefined
             }
           >
-            {/* An address DiveDay sends to, unlike the line above it: it saves
-            only with the box ticked for that address (`nextShoreAlertContact`),
-            and nothing goes to it until it confirms. */}
             <FieldGrid columns={1}>
               <Field
                 label={t("settings.main.emergency.shoreAlertEmailLabel")}
@@ -336,8 +321,6 @@ export function EmergencyReferenceForm({
             </FieldGrid>
           </DisclosureRow>
         </DisclosureRowList>
-        {/* The hub's one Save: `md` in `FieldActions`. It was `sm` in
-            a bare div, 44px beside every other row's 48px (K-308). */}
         <FieldActions>
           <SubmitButton
             pendingLabel={t("words.busy.saving")}
@@ -362,10 +345,8 @@ export function EmergencyReferenceForm({
 }
 
 /**
- * The six numbers of the dock day and the beats they produce beneath, with the
- * sites that override the shop-wide bottom time. Fields only: the dock-day
- * page wraps them, the crew minutes, the turnaround and the desk payment in
- * one form with one Save.
+ * The six numbers of the dock day and the beats they produce beneath, with the sites that override
+ * the shop-wide bottom time.
  */
 export function DockDayFields({
   shop,
@@ -401,19 +382,6 @@ export function DockDayFields({
           </Field>
         ))}
       </FieldGrid>
-      {/* The answer to "where do I set the dock-day rhythm?" — which used
-        to be nowhere a reader could see. Showing the beats the fields
-        produce, as offsets from departure, is what makes the form and
-        the diver-facing timeline visibly the same thing. Offsets, not
-        clock times: this row is about every departure, not one — which
-        is also why it stops at the last dive rather than inventing a
-        return, since each trip publishes its own. Two dives, because
-        that is what most of this catalogue is; a departure's own
-        planned count is what the diver's page lays out.
-
-        One beat per line on a phone and the strip from `sm` up: a
-        greedy wrap at 390 put two beats on the third of six lines
-        and one on every other (K-585). */}
       <dl className="mt-5 grid gap-y-1 text-sm text-muted sm:flex sm:flex-wrap sm:gap-x-6">
         {dockDayOffsets(shop).map(({ step, number, minutesFromDeparture }) => (
           <div key={`${step}-${number ?? 0}`} className="flex items-baseline gap-2">
@@ -470,12 +438,7 @@ export function DockDayFields({
   );
 }
 
-/**
- * **The turnaround between departures**: one number, saved with the rest of the dock day.
- * Advice for the schedule builder's Move panel when
- * a hull, or a crew member leaving from another meeting point, would get less
- * than this between one departure and the next; it never refuses a move.
- */
+/** **The turnaround between departures**: one number, saved with the rest of the dock day. */
 export function TurnaroundFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (
     <FieldGrid columns={2}>
@@ -501,8 +464,7 @@ export function TurnaroundFields({ shop, t }: { shop: SettingsShop; t: StaffTran
 
 /**
  * **"Crew arrive N minutes before divers"** (H-20261022-crew-arrive-before-divers): one number,
- * saved with the dock day, empty for "crew come with the divers". A crew member's own shift
- * still wins (`crewCallAt`).
+ * saved with the dock day, empty for "crew come with the divers".
  */
 export function CrewLeadFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (

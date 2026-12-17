@@ -20,23 +20,7 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import { ServiceReminderToggle } from "./ServiceReminderToggle";
 
 /**
- * **The diver's own gear, and what the bench is doing with it** (ADR
- * 20261008-gear-work-orders).
- *
- * A file group like the others: one line of fact — the pieces of theirs the
- * shop has on record, or how many are on the bench — and behind it one card
- * of pieces, each with its own tickets beneath it.
- *
- * **One list, filed by piece.** A ticket sits under the piece it is for, so nobody wonders
- * which regulator "Inflator sticks open" was about, in the same
- * hairline card the certifications use, and the door to a new ticket is the
- * card's last row the way "Add certification" is.
- *
- * The pieces live here rather than in "Gear and sizes" because that group
- * answers a different question: what the shop hands *this* diver from its own
- * racks, and in what size. A regulator the diver owns is theirs, it has its
- * own service clock, and it comes back for work whether they ever rent
- * anything or not.
+ * **The diver's own gear, and what the bench is doing with it** (ADR 20261008-gear-work-orders).
  */
 export function WorkOrdersGroup({
   shopSlug,

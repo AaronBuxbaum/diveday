@@ -16,10 +16,8 @@ import DiveSiteLoading from "./shop/[shopSlug]/dive-sites/[id]/loading";
 afterEach(cleanup);
 
 /**
- * **An editor's skeleton draws the editor it stands for** (docs/design/
- * pixel-craft.md, class 11): no rail, since the loaded editors have none,
- * then a bar group per open section and one
- * row per closed section in a single card.
+ * **An editor's skeleton draws the editor it stands for**: no rail, since the loaded editors have
+ * none, then a bar group per open section and one row per closed section in a single card.
  */
 const SKELETONS: [
   name: string,
@@ -60,13 +58,7 @@ function headerSkeleton(container: HTMLElement): Element | null {
   return container.querySelector(".animate-pulse > .mb-8");
 }
 
-/**
- * **The dive-site editors open on one back link, as the page does** (K-423).
- * Both skeletons drew the back link as a standalone `h-5` bar in an `mt-4`
- * wrapper, then called the header skeleton, whose default eyebrow bar draws
- * the same link a second time: every bar stood 36px below what replaced it,
- * and the header and whole form jumped up as the editor streamed in.
- */
+/** **The dive-site editors open on one back link, as the page does**. */
 describe("a dive-site editor's loading header", () => {
   it.each([["a dive site's briefing", DiveSiteLoading]] as const)(
     "draws %s's back link once, as the header's own eyebrow",
@@ -88,13 +80,7 @@ describe("a dive-site editor's loading header", () => {
   );
 });
 
-/**
- * **A dive site's skeleton holds the "Upcoming dives here" card's place**
- * (K-416). The page draws that card between its header and the editor for a
- * site with departures — its title, then a hairline list of rows, each a
- * departure and, for the soonest, its tide line: 68px a row. The skeleton drew
- * nothing there, so the whole form dropped by the card when it arrived.
- */
+/** **A dive site's skeleton holds the "Upcoming dives here" card's place**. */
 describe("a dive site's loading skeleton", () => {
   it("draws the upcoming-dives card, three rows deep, above the editor", () => {
     const { container } = render(<DiveSiteLoading />);
@@ -107,12 +93,7 @@ describe("a dive site's loading skeleton", () => {
   });
 });
 
-/**
- * **The course editor's skeleton draws the "Live at /s/…" line** (K-417). The
- * loaded header carries it as `meta`, 12px under the title and one 20px line
- * tall, and the skeleton drew no meta at all: everything below the title
- * dropped 32px on load.
- */
+/** **The course editor's skeleton draws the "Live at /s/…" line**. */
 describe("the course editor's loading header", () => {
   it("draws the one-line meta the loaded header carries", () => {
     const { container } = render(<EditCourseLoading />);

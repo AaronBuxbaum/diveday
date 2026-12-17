@@ -3,20 +3,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { CLOCK_PHASES, type ClockPhase, phaseStanding } from "@/lib/trips/trip-clock";
 import type { PhaseStripCopy } from "./trip-clock-copy";
 
-/**
- * **The five phases of one trip, one at a time** (ADR 20261117-trip-page-clock).
- *
- * Five links, `?phase=`: phases behind the current one are done (green), the
- * current one is teal, those ahead are quiet. The phase on screen carries
- * `aria-current`. When someone is looking at another phase than the current
- * one, a line under the strip takes them back in one tap; the current phase's
- * own link does too, since it carries no `?phase=`.
- *
- * The strip names the kind of work, never where people are: that comes only
- * from recorded roll-call evidence and the crew's taps, in the sentence below.
- * At 390 px all five fit as short labels, the "when" under each left to wider
- * screens.
- */
+/** **The five phases of one trip, one at a time** (ADR 20261117-trip-page-clock). */
 export function TripPhaseStrip({
   shopSlug,
   tripId,

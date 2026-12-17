@@ -13,9 +13,8 @@ function renderPickups(prep: TripPrep) {
 }
 
 /**
- * **How the packing list is drawn** (docs/design/pixel-craft.md). jsdom has no
- * layout, so each case pins the classes whose arithmetic the pixel probe
- * measured wrong; the probe re-measures the pixels.
+ * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
+ * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
  */
 describe("the packing list's geometry", () => {
   it("heads the hotel pickups table with the one row THead draws", () => {

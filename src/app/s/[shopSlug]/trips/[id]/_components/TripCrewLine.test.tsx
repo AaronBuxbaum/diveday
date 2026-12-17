@@ -36,10 +36,8 @@ describe("TripCrewLine", () => {
   });
 
   /**
-   * The restraint. A shop whose staff have consented to nothing — which is
-   * every shop until somebody switches it on — must see no heading, not an
-   * empty one. `tripPublicCrew` returns `[]` for that case and this is what it
-   * does with it.
+   * The restraint. A shop whose staff have consented to nothing — which is every shop until
+   * somebody switches it on — must see no heading, not an empty one.
    */
   it("renders nothing at all when nobody has agreed to be named", () => {
     const { container } = render(<TripCrewLine crew={[]} locale="en-US" />);
@@ -57,13 +55,7 @@ describe("TripCrewLine", () => {
     expect(row.textContent).not.toMatch(/Divemaster|Crew|Captain|Instructor/);
   });
 
-  /**
-   * **One of the door's sections, titled as its siblings are** (pixel-craft
-   * class 12, K-381). The route, the field guide, the moments and the site
-   * notes behind the pitch's door each open on a `GroupLabel`; this one was a
-   * 14px semibold `<h2>` in the body's ink, and read as a sub-heading of the
-   * last dive site above it.
-   */
+  /** **One of the door's sections, titled as its siblings are**. */
   it("opens on the door's group label, as an h2", () => {
     render(<TripCrewLine crew={[member()]} locale="en-US" />);
     const heading = screen.getByRole("heading", { level: 2, name: "Who you’re diving with" });
@@ -72,10 +64,9 @@ describe("TripCrewLine", () => {
   });
 
   it("brings no outer margin of its own", () => {
-    // Its two callers space it differently — `/ready` in the thread's one
-    // `space-y-10` run, the pitch's door body 24px under the beat above — and
-    // a built-in `mt-6` stepped /ready's column 24px where every other
-    // section stood 40 apart (K-233). The caller says where it sits.
+    // Its two callers space it differently — `/ready` in the thread's one `space-y-10` run, the
+    // pitch's door body 24px under the beat above — and a built-in `mt-6` stepped /ready's column
+    // 24px where every other section stood 40 apart.
     const { container } = render(<TripCrewLine crew={[member()]} locale="en-US" />);
     expect(container.querySelector("section")?.className ?? "").not.toMatch(/(^|\s)m[ty]?-/);
 
@@ -92,11 +83,7 @@ describe("TripCrewLine", () => {
     expect(row.textContent?.trim().endsWith("Divemaster")).toBe(true);
   });
 
-  /**
-   * Fourth UX review, item 12: an instructor away on this departure's days is
-   * not promised. The diver reads the role and "to be confirmed", never the
-   * name, the languages, or why.
-   */
+  /** An instructor away on this departure's days is not promised. */
   it("names no one who is away, only the role to be confirmed", () => {
     render(
       <TripCrewLine

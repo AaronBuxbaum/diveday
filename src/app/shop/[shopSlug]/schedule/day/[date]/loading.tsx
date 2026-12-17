@@ -4,10 +4,9 @@ import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for a past day (ADR 20260804-instant-navigation): the
- * header with its weekday line, the departures label, then two settled
- * stations at the evening's shape — the time, the title, the status line and
- * its doors. Mirrors the page's `<main>`: a staff page at `full` width.
+ * Body-shaped skeleton for a past day (ADR 20260804-instant-navigation): the header with its
+ * weekday line, the departures label, then two settled stations at the evening's shape — the time,
+ * the title, the status line and its doors.
  */
 export default function PastDayLoading() {
   return (

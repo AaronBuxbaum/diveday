@@ -52,8 +52,6 @@ export function useWalkSwipe({
   /**
    * A copy of the list showing the next (`dir` 1) or previous (-1) beat, laid over the list's own
    * box, so a drag has something coming in behind the beat it is moving (Instagram's stories).
-   * The list's markup carries every beat's state in attributes, so the copy needs no render of
-   * its own: it only has its current step and frame moved on.
    */
   const makeNeighbor = (dir: 1 | -1) => {
     const el = listEl();
@@ -134,9 +132,8 @@ export function useWalkSwipe({
   };
 
   /**
-   * The beat leaves the way the finger was taking it and the next one arrives behind it, both
-   * from where the drag left them. No beat returns to where it started: the list moves on only
-   * when the neighbor has taken its place, so what was drawn is what is left.
+   * The beat leaves the way the finger was taking it and the next one arrives behind it, both from
+   * where the drag left them.
    */
   const slide = (dir: 1 | -1, fromDx: number) => {
     const el = listEl();

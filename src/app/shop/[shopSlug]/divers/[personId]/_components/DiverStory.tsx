@@ -17,31 +17,11 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import { bookingMoney, bookingMoneyStatusKey, type DiverProfile, type Shop } from "./shared";
 
 /**
- * **The story — one chronological ledger of everything this diver has done
- * with the shop** (ADR 20260827-people-not-lists, decision 1).
- *
- * It replaces three lists that told one story three times: Upcoming, Payments
- * (a row per order, named after the trip it billed for) and Shop history. A
- * staffer scrolling the record read the same Saturday charter twice and then
- * had to work out what was different about each telling. Now a seat appears
- * exactly once, in date order, carrying its own money fact — because "is
- * Saturday paid?" is a question about Saturday.
- *
- * Three kinds of row share the ledger and must never read alike:
- *
- * - a **booking** on a departure this shop ran (or is about to) — a door to
- *   the manifest while it is ahead, to the trip once it is behind;
- * - an **imported visit**, which is a booking record the diver's previous
- *   system held: evidence a seat was reserved, not evidence anybody got in the
- *   water. Marked, and never a door (ADR 20260725-import-prior-visits, enforced
- *   inside `BookingStoryRow` itself);
- * - a **person-level order** with no booking behind it — a shop payment that
- *   belongs to the person rather than to a seat. Its door is the order.
- *
- * Money is a *fact* of the row, never a control: refunds and the invoice
- * itself stay first-class on the Orders ledger, one tap away, where the refund
- * form can take a partial amount. The record's own money act is the status
- * ledger's "Collect", plus the quiet "New invoice" at this ledger's foot.
+ * **The story — one chronological ledger of everything this diver has done with the shop** (ADR
+ * 20260827-people-not-lists, decision 1): each seat once, in date order. An imported prior visit is
+ * marked and never a door (ADR 20260725-import-prior-visits, enforced inside `BookingStoryRow`). A
+ * person-level order with no booking behind it is a shop payment that belongs to the person, not
+ * to a seat.
  */
 
 /** How the row is weighted, from the order that raised it. See `BookingStoryRow`. */
@@ -68,11 +48,8 @@ const PAYMENT_MONEY_STATE: Record<PaymentStatus, BookingStoryMoney["state"]> = {
 };
 
 /**
- * What one seat's money stands at, in words and in weight — or nothing at all
- * when nobody has raised anything against it. An absence is not a fact worth a
- * pill (`BookingStoryRow`), and "No order" down every row of a shop that
- * settles at the counter is a permanent red mark on an ordinary way of
- * trading.
+ * What one seat's money stands at, in words and in weight — or nothing at all when nobody has
+ * raised anything against it.
  */
 function seatMoney(
   diver: DiverProfile,
@@ -158,24 +135,20 @@ export function DiverStory({
   locale: string;
   t: StaffTranslator;
   /**
-   * A shop with no payable Stripe account cannot raise an invoice at all —
-   * `orders?add=1` refuses outright — so the foot's one act is simply absent
-   * rather than a link that bounces. Connecting payments is a Settings errand
-   * and the ADR took its CTA off the person page.
+   * A shop with no payable Stripe account cannot raise an invoice at all — `orders?add=1` refuses
+   * outright — so the foot's one act is simply absent rather than a link that bounces.
    */
   paymentsConnected: boolean;
   /**
-   * This ledger's own outcome — in practice the one bounce `orders?add=1` can
-   * still send back here, when a shop that cannot take money reaches the
-   * invoice door by a stale tab or a hand-typed URL.
+   * This ledger's own outcome — in practice the one bounce `orders?add=1` can still send back here,
+   * when a shop that cannot take money reaches the invoice door by a stale tab or a hand-typed URL.
    */
   status?: DiverNotice;
   now?: Date;
 } & DiverStoryActs) {
   const entries: StoryEntry[] = [];
-  // The diver's first boat with the shop, unless the shop's previous system
-  // remembers visits that may have come before it. Chosen only from seats the
-  // crew's roll call lets sail (`seatSailed`) with no `not_boarded` on them.
+  // The diver's first boat with the shop, unless the shop's previous system remembers visits that
+  // may have come before it.
   const firstSailedId =
     diver.priorVisits.length > 0
       ? undefined
@@ -210,9 +183,8 @@ export function DiverStory({
           title={trip.title}
           meta={meta.join(" · ")}
           money={seatMoney(diver, booking.id, t, locale)}
-          // What staff come here to do about a boat that has not left happens
-          // on the manifest; a departure that is behind them is read on the
-          // trip itself.
+          // What staff come here to do about a boat that has not left happens on the manifest; a
+          // departure that is behind them is read on the trip itself.
           href={`/shop/${shopSlug}/trips/${trip.id}${ahead ? "/manifest" : ""}`}
           linkLabel={trip.title}
           past={!ahead}
@@ -277,8 +249,7 @@ export function DiverStory({
     });
   }
 
-  // Soonest boat first, then back through the record. One ordering, so the eye
-  // travels forwards in time exactly once.
+  // Soonest boat first, then back through the record.
   const ahead = entries.filter((entry) => entry.ahead).sort((a, b) => a.at - b.at);
   const behind = entries.filter((entry) => !entry.ahead).sort((a, b) => b.at - a.at);
   const shown = behind.slice(0, SHOP_HISTORY_PREVIEW_COUNT);

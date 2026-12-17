@@ -26,16 +26,11 @@ export function WebsiteGroup({ view }: { view: SettingsView }) {
   return (
     <SettingsGroup group={WEBSITE_GROUP} label={t(WEBSITE_GROUP.labelKey)}>
       <InsetGroup>
-        {/* A form of a dozen fields, a logo, a cover and a preview: a page of
-            its own, as every editor longer than about three fields is. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/profile`}
           heading={t("settings.main.profile.heading")}
         />
 
-        {/* The storefront's photo strip, its own form: the profile above
-            already posts a logo and a cover, and these beside them would
-            outgrow one save's body (`saveShopPhotosAction`). */}
         <SettingsRow
           heading={t("settings.main.shopPhotos.heading")}
           value={

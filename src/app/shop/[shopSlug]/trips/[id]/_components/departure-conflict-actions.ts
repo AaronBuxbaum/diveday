@@ -14,10 +14,8 @@ function refreshDock(ctx: ActionContext, tripId: string) {
 }
 
 /**
- * "Try again" on a diver waiting at the dock: the departure's
- * observations are allocated again under its lock, so a seat freed since, or
- * an instructor added since, puts them back. Open to every staffer, as the
- * desk's own tap is; scoped to the session's shop.
+ * "Try again" on a diver waiting at the dock: the departure's observations are allocated again
+ * under its lock, so a seat freed since, or an instructor added since, puts them back.
  */
 export const retryDockObservationsAction = defineAnswer({
   gate: "staff",

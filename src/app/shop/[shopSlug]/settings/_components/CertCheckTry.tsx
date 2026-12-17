@@ -62,9 +62,8 @@ type Session = {
 };
 
 /**
- * What "Send to DiveDay" sends: versions, each step's outcome, the browser.
- * Never a diver, a staffer or the shop: the sample diver is made up, and
- * nothing was looked up with any agency.
+ * What "Send to DiveDay" sends: versions, each step's outcome, the browser. Never a diver, a
+ * staffer or the shop: the sample diver is made up, and nothing was looked up with any agency.
  */
 function certCheckTryReport(session: Session, installed: string | null): string {
   const samples = Object.fromEntries(

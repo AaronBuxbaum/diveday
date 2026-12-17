@@ -15,10 +15,7 @@ import {
 } from "./prep-lines";
 import { t } from "./prep-test-fixtures";
 
-/**
- * The words every section of the packing list shares, pinned where they are
- * made. The sections' own tests pin where each one stands on the page.
- */
+/** The words every section of the packing list shares, pinned where they are made. */
 
 afterEach(cleanup);
 

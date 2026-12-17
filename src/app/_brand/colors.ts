@@ -1,18 +1,4 @@
-/**
- * **The brand's literal hex values, for the four places a CSS token cannot
- * reach.**
- *
- * Everything DiveDay renders styles through semantic tokens (ADR-0004), and
- * this file is the exception the rule needs: a rasterized PNG and a `<meta>`
- * attribute are not stylesheets, so a custom property has nothing to resolve
- * against in either. `scripts/check-styles.mjs` names this exact path in
- * `exemptPaths`, the same arrangement `src/app/_og/card.tsx` already has.
- *
- * One module rather than a literal at each call site, because the mark was
- * already wrong on all four link-preview cards at once (FU-20260812) by exactly
- * that route. `src/app/globals.css` is the source these mirror, and
- * `src/components/Logo.tsx` is the live SVG that reads the tokens properly.
- */
+/** **The brand's literal hex values, for the four places a CSS token cannot reach.** */
 
 /** The mark's ground: flat `--primary`, light mode — Logbook draws no gradients. */
 export const MARK_GROUND = "#0b6e8a";
@@ -22,16 +8,9 @@ export const MARK_FOAM = "#eafcff";
 export const MARK_CORAL = "#d97a1e";
 
 /**
- * What colours the browser chrome above the page, per skin.
- *
- * `--surface`, not `--primary`: the staff shell's header is `bg-surface` and
- * sticks to the top, so this is literally the pixel row beneath the status bar
- * on every installed surface. A teal bar over a white header is a seam rather
- * than a brand.
- *
- * Safari reads the `<meta name="theme-color">` this feeds and **not**
- * `manifest.ts`'s `theme_color`, because the manifest's value never reaches
- * iOS without the document's own tag.
+ * What colours the browser chrome above the page, per skin. Safari reads the `<meta
+ * name="theme-color">` this feeds and **not** `manifest.ts`'s `theme_color`, because the manifest's
+ * value never reaches iOS without the document's own tag.
  */
 export const THEME_COLORS = [
   { media: "(prefers-color-scheme: light)", color: "#ffffff" },

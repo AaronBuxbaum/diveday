@@ -57,17 +57,7 @@ function renderOne() {
   };
 }
 
-/**
- * **A landmark is the editors' one repeating-item card** (docs/design/
- * pixel-craft.md, class 12). It was a grey card at 12px of padding with a grey
- * Remove standing in the row of fields, where the course editor's days and
- * questions and the field guide beside it drew their Remove three other ways.
- * Remove now sits at the head of the card, so the name box and the kind select
- * are a row of controls only, at the one 48px control size.
- *
- * jsdom lays nothing out, so these pin which element carries which size and
- * where each caption lives, not the pixels.
- */
+/** **A landmark is the editors' one repeating-item card**. */
 describe("LandmarkEditor", () => {
   it("draws each landmark on the repeating-item card, with Remove at its head", () => {
     const { row, name, remove } = renderOne();

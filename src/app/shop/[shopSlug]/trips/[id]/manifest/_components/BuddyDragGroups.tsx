@@ -121,8 +121,7 @@ export function BuddyDragGroups({
     const start = origin.current;
     if (!start) return;
     if (!heldToken) {
-      // Still deciding. Movement before the hold elapses is a scroll, so let
-      // the page have it back.
+      // Still deciding. Movement before the hold elapses is a scroll, so let the page have it back.
       const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
       if (moved > SLOP_PX) endDrag();
       return;
@@ -147,9 +146,7 @@ export function BuddyDragGroups({
     const root = rootRef.current;
     const form = root?.closest("form");
     if (!root || !form) return;
-    // Tick exactly these two and submit the builder's own form. Anything the
-    // staffer had already ticked is cleared first, so a drag means what it
-    // looks like — these two people, and nobody else.
+    // Tick exactly these two and submit the builder's own form.
     for (const input of root.querySelectorAll<HTMLInputElement>('input[name="members"]')) {
       input.checked = input.value === held || input.value === dropped;
     }
@@ -200,9 +197,6 @@ export function BuddyDragGroups({
           </div>
         </div>
       ))}
-      {/* Follows the finger so it is clear who is being carried — a phone hides
-          the chip itself under the hand holding it. `pointer-events-none` keeps
-          it out of `elementFromPoint`, which is what finds the drop target. */}
       {ghost ? (
         <div
           aria-hidden="true"

@@ -58,9 +58,6 @@ export function QuestionnaireProgress({
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 py-2">
-        {/* Announces the running count, not the click that changed it — one
-            polite region a diver revisiting an already-answered question
-            doesn't re-trigger a screen-reader interruption for. */}
         <p role="status" className="text-sm font-medium text-muted">
           {fill(
             pluralForm(

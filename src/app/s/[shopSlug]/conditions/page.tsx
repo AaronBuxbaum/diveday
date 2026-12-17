@@ -101,10 +101,8 @@ function ReportEntry({
 }
 
 /**
- * **The Morning Report** (glossary): what the shop's crews wrote down after
- * each dive this past week, newest first, and the next boat with space. Every
- * line is a record the crew made; the page adds no word about how good the
- * diving was. Its own Features switch, off until the owner turns it on.
+ * **The Morning Report** (glossary): what the shop's crews wrote down after each dive this past
+ * week, newest first, and the next boat with space.
  */
 export default async function MorningReportPage({
   params,

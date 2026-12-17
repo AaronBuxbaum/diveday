@@ -24,7 +24,6 @@ export default function EmbeddedTripLoading() {
       <EmbedChromeCollapse />
       <main className="w-full flex-1 px-3 py-4">
         <Pending className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_repeat(4,auto)_1fr] lg:gap-x-12 lg:gap-y-10">
-          {/* No wrapper: `TripHeader` returns its header bare (K-170). */}
           <ShopPageHeader
             pending
             brand={{ base: 2, sm: 1 }}
@@ -33,20 +32,14 @@ export default function EmbeddedTripLoading() {
             description={false}
             meta={
               <>
-                {/* The when-line, the departure's own sentence, the price. */}
                 <Bone className="h-7 w-56 max-w-full" />
                 <Bone className="mt-3 h-6 w-64 max-w-full" />
                 <Bone className="mt-4 h-9 w-36" />
               </>
             }
           />
-          {/* The page's one stack of sections, 40px apart (K-162), as the page
-              skeleton stands them. */}
           <div className="mt-10 space-y-10 lg:contents lg:space-y-0">
-            {/* "The day" — the run of dives, one row each. */}
             <Bone className="h-28" />
-            {/* The pitch: the fact chip, three tiles each over its name, the
-                door, and the conditions line flush under it, one block. */}
             <div>
               <Bone shape="pill" className="h-7 w-40" />
               <div className="mt-3 grid grid-cols-3 gap-2">
@@ -62,9 +55,7 @@ export default function EmbeddedTripLoading() {
                 <Bone className="h-12" />
               </div>
             </div>
-            {/* The alternates. */}
             <Bone className="h-26" />
-            {/* The booking card, last, from the same place `SectionCard` takes it. */}
             <SectionCard
               as="div"
               pending

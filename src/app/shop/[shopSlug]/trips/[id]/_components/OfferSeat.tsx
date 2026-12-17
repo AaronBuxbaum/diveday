@@ -39,9 +39,7 @@ export type OfferSeatResult = { interestId: string; delivery: string };
 
 type Fallback = { interest: OfferSeatInterest; mailto: string | null; message: string };
 
-/** One held `seat_offer` send for the supplied interests, with Undo. Per-interest
- * results marked unsent get a booking-link composer fallback (mailto or copy);
- * deal-level failures use their own notice. */
+/** One held `seat_offer` send for the supplied interests, with Undo. */
 export function OfferSeat({
   formId,
   tripId,
@@ -79,10 +77,9 @@ export function OfferSeat({
   /** Ghost weight, for a list where the button repeats on every row (Filling's fill card). */
   quiet?: boolean;
   /**
-   * One press, one batch ("Offer seats"): once the send has answered, the
-   * button is gone, and a diver the server skipped because they were
-   * emailed inside the resend window gets no "write to them yourself" either.
-   * The caller says what the send answered (`onDone`).
+   * One press, one batch ("Offer seats"): once the send has answered, the button is gone, and a
+   * diver the server skipped because they were emailed inside the resend window gets no "write to
+   * them yourself" either.
    */
   once?: boolean;
   /** Told once the held send has answered, with what it answered for each interest. */

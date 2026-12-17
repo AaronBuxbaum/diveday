@@ -17,8 +17,7 @@ import { MonthBoard } from "./_components/MonthBoard";
 
 /**
  * **The schedule's month**: each day's departures with seats sold against seats to sell, for
- * planning a season and answering "how full is March?". A day opens every boat that day; a
- * departure opens its trip. It reads; trips are made on the week.
+ * planning a season and answering "how full is March?".
  */
 export async function ScheduleMonthPageBody({
   surface: { db, shop },

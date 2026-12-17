@@ -17,18 +17,9 @@ import { formatShortDate, formatTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * Ask it, and it answers (ADR 20260906-before-you-ask, decision 3).
- *
- * When a palette query names **one** thing DiveDay can say something about —
- * a diver, a day, a departure — the first row is an answer card: the fact,
- * and the primary act read from the same fix table the home's ledger rows
- * read (`blockerFixFor`). A query that names nothing gets the doors alone.
- * The palette never mutates: every act is a door onto the page whose form
- * does the work, so a waiver send lands on the roster rather than sending.
- *
- * Two halves. `paletteQueryNames` decides *what* the query names from the
- * search results and the query itself (pure); `paletteAnswerView` words the
- * facts a reader gathered (`src/features/day/palette-answer/store.ts`) into the card.
+ * Ask it, and it answers (ADR 20260906-before-you-ask): when a query names one diver, day or departure,
+ * the first row is an answer card whose act comes from `blockerFixFor`. The palette never mutates: every
+ * act is a door onto the page that does the work.
  */
 
 export type PaletteNaming =
@@ -37,11 +28,7 @@ export type PaletteNaming =
   | { kind: "departure"; tripId: string }
   | null;
 
-/**
- * Which one thing a query names, or null. A day is read first, because "sat"
- * is a day before it is the start of a surname; after that, exactly one diver
- * and no departure, or exactly one departure and no diver.
- */
+/** A day first ("sat" is a day before a surname); then exactly one diver and no departure, or the reverse. */
 export function paletteQueryNames(input: {
   query: string;
   today: CalendarDate;
@@ -69,7 +56,6 @@ export type PaletteAnswerFacts =
       kind: "diver";
       personId: string;
       fullName: string;
-      /** The departure this diver is next on, or null. */
       next: {
         bookingId: string;
         tripId: string;
@@ -95,8 +81,6 @@ export type PaletteAnswerFacts =
       capacity: number;
       blocked: number;
     };
-
-/** The card as the palette renders it: one title, a few lines, one act, one more door. */
 
 export function paletteAnswerView(
   facts: PaletteAnswerFacts,
@@ -127,8 +111,7 @@ export function paletteAnswerView(
         fullName: facts.fullName,
       });
       const primary = facts.next.blockers[0];
-      // The palette never sends: a waiver fix lands on the roster row that
-      // does, worded as the door it is rather than the verb the row keeps.
+      // The palette never sends: a waiver fix is a door to the roster row.
       const act: PaletteAct = fix
         ? fix.label.how === "send"
           ? { label: t("shared.commandPalette.answer.openRoster"), href: fix.href }

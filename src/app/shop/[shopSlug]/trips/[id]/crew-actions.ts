@@ -32,18 +32,16 @@ export const updateTripCrewAction = defineAnswer({
   ): Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }> => {
     const s = ctx.session;
     const db = ctx.db;
-    // The outcome rather than the boolean, because the Crew panel has something
-    // to say about one of the refusals: "you cannot put this person on two boats
-    // at once" is a sentence a staffer can act on, and "that didn't save" is one
-    // they can only tap again over.
+    // The outcome rather than the boolean, because the Crew panel has something to say about one of
+    // the refusals: "you cannot put this person on two boats at once" is a sentence a staffer can
+    // act on, and "that didn't save" is one they can only tap again over.
     const outcome = await changeTripCrewOutcome(db, s.user.shopId, tripId, change, {
       actorPersonId: s.user.personId,
     });
     if (outcome.ok) {
-      // One write path for crew (Today's board and the trip's CrewSection both
-      // call this), so the trip's activity log — read from the Trip surface —
-      // stays the single record of who touched the crew and when, regardless of
-      // which surface they used.
+      // One write path for crew (Today's board and the trip's CrewSection both call this), so the
+      // trip's activity log — read from the Trip surface — stays the single record of who touched
+      // the crew and when, regardless of which surface they used.
       const crewName = await getShopPersonName(db, s.user.shopId, change.personId);
       if (crewName !== null) {
         await recordTripActivity(db, {
@@ -67,10 +65,8 @@ export const updateTripCrewAction = defineAnswer({
 });
 
 /**
- * **"No longer working it"**: takes back a
- * staffer's "working it anyway", so Today's row and the diver-side mark
- * return. Open to every staffer, like the crew itself; the write is scoped to
- * the session's shop and records who took it back.
+ * **"No longer working it"**: takes back a staffer's "working it anyway", so Today's row and the
+ * diver-side mark return.
  */
 export const withdrawCrewAwayAcknowledgementAction = defineAction({
   gate: "staff",
@@ -89,11 +85,8 @@ export const withdrawCrewAwayAcknowledgementAction = defineAction({
 });
 
 /**
- * **Move a crew member to another boat in one step**: off this
- * departure and onto the other, keeping their job aboard, or neither
- * (`moveTripCrewMember`). Two crews on one person at once is refused there; a
- * seat they hold on an overlapping boat is a warning, read after the move
- * commits so whichever write landed last is the one that says it.
+ * **Move a crew member to another boat in one step**: off this departure and onto the other,
+ * keeping their job aboard, or neither (`moveTripCrewMember`).
  */
 export const moveTripCrewAction = defineAction({
   gate: "staff",

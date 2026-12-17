@@ -14,9 +14,8 @@ import {
 } from "@/lib/public-site/public-routes";
 
 /**
- * Spends a diver's sign-in link and leaves the session in a cookie for that
- * shop's pages (ADR 20261125-diver-sign-in). A spent, expired or unknown link
- * lands on the shop's sign-in page with one line asking for a fresh one.
+ * Spends a diver's sign-in link and leaves the session in a cookie for that shop's pages (ADR
+ * 20261125-diver-sign-in).
  */
 export const redeemDiverSignIn = defineTokenAction({
   door: linkDoor,

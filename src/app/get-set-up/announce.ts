@@ -13,24 +13,9 @@ import { setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 
 /**
- * What happens after a set-up request is stored: the `setup_requested` event,
- * and the mail to the onboarding inbox (ADR 20261007-setup-request-form),
- * carrying the request's single-use setup link (ADR
- * 20261009-single-use-setup-links). The founder is the only reader of that
- * inbox, which is what makes minting here a founder-only act: a requester
- * never sees the link unless the founder sends it.
- *
- * **No `"use server"` here, and there must never be one** — the same reason
- * `src/app/actions/demo-instrumentation.ts` sits beside its action: every
- * exported function of a `"use server"` module is a public endpoint, and this
- * one takes a whole row, so exported from the action's module it would let
- * anyone mail the onboarding inbox whatever they liked with no row behind it.
- * As a plain module it is reachable only from the action that stored the row.
- *
- * **Every failure is swallowed**, each observer on its own: it runs in
- * `after()`, the reader is already on the thank-you page, and the row is the
- * durable copy. A mail that did not leave keeps `notified_at` null, which the
- * founder digest counts.
+ * What happens after a set-up request is stored: the `setup_requested` event, and the mail to the
+ * onboarding inbox (ADR 20261007-setup-request-form), carrying the request's single-use setup link
+ * (ADR 20261009-single-use-setup-links).
  */
 export async function announceSetupRequest(request: SetupRequest): Promise<void> {
   try {
@@ -62,14 +47,11 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
       source: request.source,
       requestLocale: request.locale,
       ...(link ? { setupUrl: link.url, setupUrlExpiresAt: link.expiresAt } : {}),
-      // No Reply-To: the address was typed into a public form and
-      // nothing has proved who owns it, and this mail carries a setup link. The
-      // founder writes to it from the body, a new mail without the link.
+      // No Reply-To: the address was typed into a public form and nothing has proved who owns it,
+      // and this mail carries a setup link.
     });
     if (delivery.status === "sent") await markSetupRequestNotified(await getDb(), request.id);
-    // A workstation has no mail to read, so the link is printed for the
-    // developer instead. Never on a deployment: there the mail is the only
-    // place the token exists outside its hash.
+    // A workstation has no mail to read, so the link is printed for the developer instead.
     else if (link && inlinedEnvironment.NODE_ENV !== "production" && !readEnv("DATABASE_URL")) {
       console.info(`announceSetupRequest: setup link for ${request.shopName}: ${link.url}`);
     }
@@ -79,10 +61,8 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
 }
 
 /**
- * The request's setup link, or null when there is no public origin to build it
- * on or the mint failed. The mail goes either way: a request the founder can
- * read without a link is still a request, and the founder can mint another
- * by filling the set-up form in for the shop.
+ * The request's setup link, or null when there is no public origin to build it on or the mint
+ * failed.
  */
 async function mintSetupLink(
   request: SetupRequest,

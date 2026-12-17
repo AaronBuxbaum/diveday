@@ -17,17 +17,8 @@ const CHECK_ALL_FROM = 2;
 
 /**
  * **"Check all 9 cards with their agencies"**, for one departure (H-20261008-cert-check-extension).
- *
- * Drawn only with the DiveDay browser extension, and only when the departure
- * holds at least two cards it can check that this page has not already
- * settled. The cards are this departure's and no one else's, handed down from
- * the page; the run goes one card at a time with a pause between
- * (`runAgencyCheckQueue`), each row settling as its own check does. It skips
- * one diver the agency's page does not show, stops on two in a row or on a
- * signed-out agency, leaves an agency's other cards once its page asks
- * whether the staffer is human or has changed, and has a Stop of its own. What it says while it runs and
- * once it ends is one quiet line, read out as it changes. It has no Undo of
- * its own: each card it certified keeps its Undo on its row.
+ * Drawn only with the DiveDay browser extension, and only when the departure holds at least two
+ * cards it can check that this page has not already settled.
  */
 export function AgencyCheckAll({
   cards,

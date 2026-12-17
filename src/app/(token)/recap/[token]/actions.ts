@@ -44,12 +44,8 @@ const tipForm = z.object({
 });
 
 /**
- * A diver attaches one or more photos to their own recap from the recap link
- * (`uploadRecapPhotos` holds the gate). **Never shared with the boat from
- * here** (security review of layer r5-4, F3): this link is signed for 180
- * days, cannot be revoked and is written to be forwarded, so a posted share
- * tick is ignored and the photos stay on this diver's recap. Sharing goes
- * through the diver's own readiness link (`ready/[token]/recap-photo-actions.ts`).
+ * A diver attaches one or more photos to their own recap from the recap link (`uploadRecapPhotos`
+ * holds the gate).
  */
 export const uploadRecapPhotoAction = defineTokenAction({
   door: linkDoor,
@@ -58,18 +54,7 @@ export const uploadRecapPhotoAction = defineTokenAction({
 
 /**
  * **A diver takes a photo they shared back from the boat** (ADR 20261016-shared-boat-photos,
- * Consequences). The photo stays on their own
- * recap and leaves every other seat's.
- *
- * The signed recap token is the only credential and names the booking; the
- * form names only the photo, and `unshareRecapPhoto` clears it only when that
- * booking uploaded it, so a crafted post naming another diver's photo changes
- * nothing. The `/ready` after-state binds this same action to a recap token
- * minted for its booking. Withdrawing is the safe direction, so unlike sharing
- * it is allowed through the forwardable recap link, and it is not refused for
- * a recap that is no longer open.
- *
- * Rate-limited by IP before the token is verified (CR-013), then per booking.
+ * Consequences).
  */
 export const unshareRecapPhotoAction = defineTokenAction({
   door: recapDoor(
@@ -91,10 +76,9 @@ export const unshareRecapPhotoAction = defineTokenAction({
 });
 
 /**
- * A diver leaves a tip from their own recap. Same authorization shape as the
- * photo upload above — the signed token is the only credential, and
- * `startTipCheckout` derives shop identity from the booking it resolves to,
- * never from anything the form itself supplies (docs ADR
+ * A diver leaves a tip from their own recap. Same authorization shape as the photo upload above —
+ * the signed token is the only credential, and `startTipCheckout` derives shop identity from the
+ * booking it resolves to, never from anything the form itself supplies (docs ADR
  * 20260726-post-trip-tipping).
  */
 export const startTipAction = defineTokenAction({
@@ -104,13 +88,9 @@ export const startTipAction = defineTokenAction({
     "tip=error",
   ),
   run: async ({ shopId, bookingId, back }, _input, { form }) => {
-    // A typed "Other" amount wins over a preset radio when both are present —
-    // the two fields are named separately (rather than sharing "amount") so a
-    // custom value can never be shadowed by whichever preset happens to be
-    // checked in DOM order.
-    //
-    // A form that is not two strings reads as no amount at all, which the bounds
-    // check below refuses as `invalid` — exactly where a non-number lands.
+    // A typed "Other" amount wins over a preset radio when both are present — the two fields are
+    // named separately (rather than sharing "amount") so a custom value can never be shadowed by
+    // whichever preset happens to be checked in DOM order.
     const parsed = parseForm(tipForm, form);
     const typedText = parsed.ok
       ? parsed.data.customAmount.trim() || (parsed.data.amount ?? "")
@@ -118,12 +98,9 @@ export const startTipAction = defineTokenAction({
 
     const db = await getDb();
     if (!(await isRecapOpen(db, bookingId))) return go(`${back}?tip=error`);
-    // The diver types a major-unit amount ("20"); what gets charged is an integer
-    // count of the *shop currency's* minor unit. The conversion is the currency's
-    // own, never a literal 100 — a ¥ tip of 20 is 20, not 2000 (docs ADR
-    // 20260731-shop-currency). The currency comes from the booking, never from
-    // the form. `startTipCheckout` re-derives and re-checks both, so a caller
-    // that skipped this can't push an out-of-bounds amount through.
+    // The diver types a major-unit amount ("20"); what gets charged is an integer count of the
+    // *shop currency's* minor unit. The conversion is the currency's own, never a literal 100 — a ¥
+    // tip of 20 is 20, not 2000 (docs ADR 20260731-shop-currency).
     const currency = await getTipCurrencyForBooking(db, { shopId, bookingId });
     if (!currency) return go(`${back}?tip=error`);
     // "12,5" is twelve and a half in a Spanish-speaking diver's keyboard; the
@@ -155,15 +132,8 @@ export const startTipAction = defineTokenAction({
 });
 
 /**
- * A diver rates the day they actually dived. The credential is the signed
- * recap token already in the URL — it resolves to the booking, and shop, trip,
- * and person are all derived from that row rather than accepted from the form.
- * That is what makes these reviews verified: there is no way to leave one
- * without having been on the boat (docs ADR 20260729-verified-diver-reviews).
- *
- * Rate-limited by IP before the token is verified, so this also throttles
- * brute-force token guessing rather than only abuse of a known-good link
- * (CR-013, same shape as the photo upload above).
+ * A diver rates the day they actually dived. That is what makes these reviews verified: there is no
+ * way to leave one without having been on the boat (docs ADR 20260729-verified-diver-reviews).
  */
 export const submitReviewAction = defineTokenAction({
   door: recapDoor(
@@ -206,19 +176,9 @@ export const submitReviewAction = defineTokenAction({
 /**
  * **A diver tells the shop, and only the shop, what to fix**.
  *
- * Same authorization shape as the review above and for the same reasons: the
- * signed recap token is the only credential, it resolves to a booking, and
- * `submitRecapPulse` derives shop, trip and person from that row rather than
- * accepting any of them from the form. A crafted post naming another shop's
- * trip changes nothing, because nothing in the form is read as identity.
- *
- * Rate-limited by IP **before** the token is verified, so this throttles
- * brute-force token guessing rather than only abuse of a known-good link
- * (CR-013), then per booking.
- *
- * An empty `category` list is the withdrawal — the "Take it back" control posts
- * a form with no checkboxes in it at all (`RecapPulse`), which is why there is
- * no separate intent field to forge.
+ * The signed recap token is the only credential: `submitRecapPulse` derives shop, trip and person
+ * from its booking, never from the form. Rate-limited by IP **before** the token is verified, so it
+ * throttles token guessing, then per booking. An empty `category` list is the withdrawal.
  */
 export const submitRecapPulseAction = defineTokenAction({
   door: recapDoor(
@@ -247,8 +207,7 @@ export const submitRecapPulseAction = defineTokenAction({
       // trims and caps it, and stores null rather than an empty string.
       note: noteParse.ok ? noteParse.data.note : "",
     }).catch(() => null);
-    // Each refusal keeps its own word. "That didn't send, try again" is untrue when the booking
-    // never sailed or when nothing was chosen, and both would loop the diver.
+    // Each refusal keeps its own word.
     if (outcome?.ok === false) {
       const code =
         outcome.reason === "did_not_dive" || outcome.reason === "empty" ? outcome.reason : "error";

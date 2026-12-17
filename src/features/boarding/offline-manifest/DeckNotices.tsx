@@ -190,11 +190,7 @@ export function OfflineDeckDelivery({
   );
 }
 
-/**
- * Said only when the device refused to keep the saved boats; storage it cannot
- * read says nothing. It sits on the Deck's home screen alone, so a person's
- * screen and its receipt still fit one small phone.
- */
+/** Said only when the device refused to keep the saved boats; unreadable storage says nothing. */
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refused, setRefused] = useState(false);
   useEffect(() => {

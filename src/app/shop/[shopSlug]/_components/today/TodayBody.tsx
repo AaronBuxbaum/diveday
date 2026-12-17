@@ -56,12 +56,7 @@ import { AUTH_NOTICES } from "../auth-notices";
 // A notice param maps to a message key, never a sentence (ADR 20260730-staff-copy-localization).
 type EveningNotice = { key: StaffMessageKey; values?: Record<string, string>; tone: NoticeTone };
 
-/**
- * The fit-keep's refusals, in the spelling `noticeUrl` gives them. The tap
- * hands `confirmRentalFitSize`'s answer straight to the query string, so the
- * map below owes words to every member of that union; typing it this way makes
- * a union that grows without copy a compile error rather than a blank page.
- */
+/** The fit-keep's refusals, in the spelling `noticeUrl` gives them. */
 type FitKeepRefusalCode = NoticeCodeOf<Exclude<ConfirmRentalFitOutcome, "saved">>;
 
 /** Loose in the keys it accepts, exact in the ones it demands. */
@@ -70,13 +65,7 @@ type ShopHomeAction = (typeof shopHomeActions)[keyof typeof shopHomeActions];
 type EveningNoticeMap = Record<string, EveningNotice> &
   Record<FitKeepRefusalCode | NoticeOf<ShopHomeAction>, EveningNotice>;
 
-/**
- * The evening's own `?notice=` codes (H-20260827-close-out-remain-own). The refusals are why this is a tone
- * table rather than a bare key map: `invalid` is a recap send that failed, a crew photo this
- * departure cannot take, or a fit-keep whose reservation the desk could not re-prove, and
- * `unknown-person` is a fit-keep aimed at a person id that is not this shop's — each has an entry,
- * so no refusal renders as silence.
- */
+/** The evening's own `?notice=` codes (H-20260827-close-out-remain-own). */
 const EVENING_NOTICES: EveningNoticeMap = {
   "recap-sent": { key: "closeout.notice.recapSent", tone: "success" },
   "recap-send-attention": { key: "closeout.notice.recapAttention", tone: "warning" },
@@ -90,8 +79,7 @@ const EVENING_NOTICES: EveningNoticeMap = {
   "crew-photo-limit": { key: "closeout.notice.crewPhotoLimit", tone: "danger" },
   "crew-photo-unconfigured": { key: "closeout.notice.crewPhotoUnsupported", tone: "danger" },
   "crew-photo-failed": { key: "closeout.notice.crewPhotoFailed", tone: "danger" },
-  // Where the owner-only departure log lands everyone else. The door is absent
-  // from their stations, so this is for a bookmark or a role that changed.
+  // Where the owner-only departure log lands everyone else.
   "log-not-authorized": { key: "incidentExport.ownerOnlyNotice", tone: "neutral" },
   invalid: { key: "closeout.notice.invalid", tone: "danger" },
   // Telling this reader that the person id they reached is not in their own
@@ -140,9 +128,8 @@ export async function TodayBody({
   // session).
   const orientationRole = shop.isDemo ? null : orientationRoleFor(session.user.roles);
   // **Three waves, one call** (`getShopHome`): the first needs only the shop, the reader and the
-  // clock; the second (the queue, tomorrow's cards, the closing reads and the day's money) needs its
-  // answers; the third is the reads only a first-run shop makes. A read a later branch may discard
-  // is still started in the first — each is bounded, and that branch is mostly a first run.
+  // clock; the second (the queue, tomorrow's cards, the closing reads and the day's money) needs
+  // its answers; the third is the reads only a first-run shop makes.
   const {
     freshDrafts,
     evidence,
@@ -189,19 +176,15 @@ export async function TodayBody({
     (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
   );
   const firstBoatEver = eveningClose.allHome && !sailedBefore;
-  // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01):
-  // a shop that typed a boat at sign-up has a departure on its first morning and everything else
-  // still to do. A demo shop is excluded. The release step outlives the checklist
-  // (`ReleaseStillSample`, item 21).
+  // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01): a
+  // shop that typed a boat at sign-up has a departure on its first morning and everything else
+  // still to do.
   const showFirstRunChecklist = firstRun !== null;
   // **The first morning proper**: the checklist and no departure at all, so there is no day to
   // summarize, no first booking and no fact of scale, and the header says the shop is live.
   const firstMorning = showFirstRunChecklist && shopTripCount === 0;
-  // The desk group's one presence-derived row (ADR 20260827-first-light,
-  // decision 6): the shop has departures, cannot take money online, and has
-  // never taken an order at all. Two bounded reads, and only for a shop past
-  // its first run — a shop still setting up is being asked about Stripe by the
-  // ledger above, and saying it twice on one screen buys nothing.
+  // The desk group's one presence-derived row (ADR 20260827-first-light, decision 6): the shop has
+  // departures, cannot take money online, and has never taken an order at all.
   const paymentsRowCandidate = !shop.isDemo && !showFirstRunChecklist;
   const [paymentsAccount, hasEverTakenAnOrder] = paymentsRowCandidate
     ? [stripeAccount, everTakenAnOrder]
@@ -211,30 +194,15 @@ export async function TodayBody({
   // **The shop's first booking, while it is still the only one** (ADR 20260827-first-light,
   // decision 6). Skipped in first run (no departures, no bookings) and on a seeded demo board.
   const firstBooking = firstMorning ? null : firstBookingRead;
-  // **One fact of scale, on the day it is true** (ADR
-  // 20260904-reef-all-the-way-down, decision 2, Budget rule 3). A read, never
-  // a cache: nothing is stored and nothing is acknowledged, so the sentence
-  // ends when the day does. Skipped on a shop still in first run for the same
-  // reason as the line above — it has no departures to count. The demo shop
-  // keeps it: its board is seeded but its divers are real rows, and a count is
-  // not a claim about a first.
+  // **One fact of scale, on the day it is true** (ADR 20260904-reef-all-the-way-down, decision 2,
+  // Budget rule 3).
   const factOfScale = firstMorning ? null : factOfScaleFor({ seasonStart: season, ...scale });
-  // The first departure ever landing on the board is the moment this shop
-  // became bookable — and the moment the setup ledger above leaves the page.
-  // Exactly then, the created notice grows into a share card so the link worth
-  // sending is on screen when it first means something. "First" is exact:
-  // right after a first creation the shop's total equals what was just created
-  // (1, or the series size). Demo shops sit out — their board is seeded, so no
-  // trip there is ever a first.
+  // The first departure ever landing on the board is the moment this shop became bookable — and the
+  // moment the setup ledger above leaves the page.
   const firstBookableMoment =
     Boolean(created) && !shop.isDemo && shopTripCount === Math.max(seriesCount, 1);
-  // **One orientation moment at a time.** The shop's first-bookable card and
-  // the role orientation are both "you are new here, look at this", and they
-  // used to render one directly beneath the other — a tinted panel with a URL
-  // box and a copy button, and then a tip line under it. The bookable card
-  // happens once in a shop's life and is the better moment, so it wins and the
-  // orientation waits for the next visit (it is dismissed per account, not per
-  // render, so nothing is lost).
+  // **One orientation moment at a time.** The shop's first-bookable card and the role orientation
+  // are both "you are new here, look at this", so the orientation waits while the card shows.
   const showOrientation =
     orientationRole !== null &&
     !showFirstRunChecklist &&
@@ -249,10 +217,9 @@ export async function TodayBody({
   const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
   const urgentJobs = actions.filter((action) => action.urgency === "now").length;
   after(() => trackEvent({ name: "blockers_surfaced", count: blockedToday, urgent: urgentJobs }));
-  // **One reading of Needs you for every role**:
-  // the sentence under the date counts the rows of the reader's own list about
-  // the boat it names, and the spine is handed the same reading for its count
-  // and its all-clear line.
+  // **One reading of Needs you for every role**: the sentence under the date counts the rows of the
+  // reader's own list about the boat it names, and the spine is handed the same reading for its
+  // count and its all-clear line.
   const blockedFigures = daySummaryBlocked(evidence, shop.timezone, now, work.blockedAboard);
   const needsYou = readNeedsYou(spine, {
     crewedTripIds: lens === "boat" ? crewedTripIds : [],
@@ -265,9 +232,8 @@ export async function TodayBody({
   const daySummaryText = firstMorning
     ? null
     : daySpineSummaryText(t, {
-        // The day's boats, not the queue's: a day whose work is all done still
-        // has three boats on it, and the line under the date says what the day
-        // *is* before it says what is left of it.
+        // The day's boats, not the queue's: a day whose work is all done still has three boats on
+        // it, and the line under the date says what the day *is* before it says what is left of it.
         boats: dayDepartures.length,
         ...blockedFigures,
         jobs: needsYou.dueBeforeNext,
@@ -298,10 +264,9 @@ export async function TodayBody({
     recapEditors,
     firstEver: firstBoatEver,
   };
-  // The page's one idea is the work (ADR 20260720-today-work-queue), so
-  // instructional content sizes itself against whether any exists: a station,
-  // a queue row, or — under the instructor lens — a session block means
-  // orientation shrinks to a line rather than pushing that work below the fold.
+  // The page's one idea is the work (ADR 20260720-today-work-queue), so instructional content sizes
+  // itself against whether any exists: a station, a queue row, or — under the instructor lens — a
+  // session block means orientation shrinks to a line rather than pushing that work below the fold.
   const hasWorkToShow = hasTodayWorkToShow(spine, eveningClose, lens, crewedSessions.length > 0);
 
   return (
@@ -321,12 +286,10 @@ export async function TodayBody({
               ? t("shopHome.spine.quietSentence")
               : (daySummaryText ?? "")
         }
-        // The paper day (N-54) holds today’s departures in one printable document.
-        // Its header link appears only when there are boats, never on paper.
-        //
-        // A link, not `PrintTripBundleButton`'s form: that one records the click and so
-        // has to `window.open`, which a popup blocker can refuse silently; a real link
-        // is a navigation no blocker touches, so there is no refusal to explain.
+        // The paper day (N-54) holds today’s departures in one printable document. A link, not
+        // `PrintTripBundleButton`'s form: that one records the click and so has to `window.open`,
+        // which a popup blocker can refuse silently; a real link is a navigation no blocker
+        // touches, so there is no refusal to explain.
         action={
           spine.stations.length > 0 || eveningClose.stations.length > 0 ? (
             <TodayPrintDoor shopSlug={shopSlug} t={t} />
@@ -380,9 +343,6 @@ export async function TodayBody({
         />
       ) : null}
 
-      {/* The desk's first question when a diver walks up — which boat? —
-          over every departure the counter is open for. Only while some boat
-          has someone to check in, or while a lookup is open. */}
       {counterOpen ? (
         <ArrivalLookup
           query={arrivalQuery}
@@ -442,9 +402,7 @@ export async function TodayBody({
                 />
               ) : null,
             // **The spine's leading group, on the one morning it exists** (ADR
-            // 20260827-first-light, decision 6). Composed here rather than inside
-            // the spine because the five persisted facts behind it are this
-            // page's reads; the spine only decides where the group sits.
+            // 20260827-first-light, decision 6).
             firstRun: firstRun ? (
               <TodayFirstRun
                 {...{ firstRun, shop, shopSlug, t }}
@@ -457,8 +415,6 @@ export async function TodayBody({
         />
       )}
 
-      {/* **"Your week"**: the reader's next three departures, on any day, quiet or not, at a
-          shop that plans its crew in DiveDay. Any role with an assignment, minus the sessions "Your sessions" already lists; nothing for nobody rostered. */}
       {shop.crewScheduleEnabled ? (
         <Suspense fallback={null}>
           <YourWeek

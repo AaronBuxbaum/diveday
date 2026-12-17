@@ -6,17 +6,9 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
- * **A malformed id is a refusal, not a 500.**
- *
- * Every id these actions read arrives as a string — a form field a browser
- * posted, or a path segment bound into the action's arguments — and every one
+ * **A malformed id is a refusal, not a 500.** Every id these actions read arrives as a string — a
+ * form field a browser posted, or a path segment bound into the action's arguments — and every one
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
- * Postgres does not coerce a bad literal there; it raises `invalid input
- * syntax for type uuid`, so the staffer gets an error page where the notice
- * this action already has is the honest answer (`uuidParam`, src/lib/platform/uuid.ts).
- *
- * The database is deliberately unreachable below: `getDb` throws, so an action
- * that lost its guard fails loudly here rather than passing on a truncated id.
  */
 
 vi.mock("next/navigation", () => ({
@@ -138,9 +130,8 @@ describe("a malformed id on the trip roster", () => {
   });
 
   it("refuses a wait-list join on a departure id that is not an id", async () => {
-    // The one here that is not a form field: the departure id is bound into the
-    // action's arguments, and `askForDeparture` compares it to `trips.id`
-    // inside the transaction that locks the row.
+    // The one here that is not a form field: the departure id is bound into the action's arguments,
+    // and `askForDeparture` compares it to `trips.id` inside the transaction that locks the row.
     signIn();
     const data = new FormData();
     data.set("fullName", "Ada Lindqvist");
@@ -164,12 +155,9 @@ describe("a malformed id on the trip roster", () => {
 });
 
 /**
- * **A seat from another departure of the same shop is not this roster's.**
- *
- * A well-formed id of a booking the shop owns, posted from this departure's
- * page while it sits on another (a stale tab, a hand-edited form). Each shape
- * of roster door refuses it before it writes, through the one shared check
- * (`./roster-booking.ts`): a redirect back, a form answer, a result object.
+ * **A seat from another departure of the same shop is not this roster's.** A well-formed id of a
+ * booking the shop owns, posted from this departure's page while it sits on another (a stale tab, a
+ * hand-edited form).
  */
 describe("a booking that sits on another departure", () => {
   const OTHER_TRIP_ID = "55555555-5555-4555-8555-555555555555";

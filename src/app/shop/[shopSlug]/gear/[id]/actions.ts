@@ -22,9 +22,8 @@ import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
-// Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no
-// fleet position is a compile error zod's `enum` wants a mutable
-// non-empty tuple.
+// Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no fleet position is a
+// compile error zod's `enum` wants a mutable non-empty tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 const SERVICE_KINDS: [GearServiceKind, ...GearServiceKind[]] = [...GEAR_SERVICE_KINDS];
 
@@ -39,11 +38,7 @@ function unitRefusal({ path }: ActionContext, { form }: InvalidForm) {
   return land(unit.ok ? path("gear", unit.data.gearItemId) : path("gear"), "invalid");
 }
 
-/**
- * Where a refusal from the database lands. A `not_found` goes to the register,
- * not back to the unit page — a unit that isn't there any more would render its
- * own 404 and swallow the worded notice.
- */
+/** Where a refusal from the database lands. */
 function refusalPath({ path }: ActionContext, gearItemId: string, reason: string) {
   return reason === "not_found" ? path("gear") : path("gear", gearItemId);
 }
@@ -51,10 +46,9 @@ function refusalPath({ path }: ActionContext, gearItemId: string, reason: string
 const unitFormSchema = unitIdSchema.extend({
   kind: single(z.enum(kindValues)),
   label: single(z.string().trim().max(80)),
-  // Same cap as the register's add form, and for the same reason rather than by
-  // coincidence: `keepRentalFitAction` copies this value straight into
-  // `rental_fit_profiles`, so the fit forms' own bound is the one that governs
-  // it.
+  // Same cap as the register's add form, and for the same reason rather than by coincidence:
+  // `keepRentalFitAction` copies this value straight into `rental_fit_profiles`, so the fit forms'
+  // own bound is the one that governs it.
   size: single(z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size)),
   serialNumber: single(z.string().trim().max(80)),
   brandModel: single(z.string().trim().max(120)),
@@ -71,11 +65,7 @@ const unitFormSchema = unitIdSchema.extend({
   nitroxDesignated: allValues().transform((values) =>
     values.length === 0 ? undefined : values.includes("on") ? "on" : "off",
   ),
-  /**
-   * Only on a wetsuit's form whole millimetres, or "" for not
-   * said. Absent leaves the unit's answer as it was; a number out of range is
-   * refused rather than stored as not said.
-   */
+  /** Only on a wetsuit's form whole millimetres, or "" for not said. */
   thicknessMm: single(
     z
       .string()
@@ -158,14 +148,9 @@ export const recordGearServiceAction = defineAction({
 });
 
 /**
- * Delete stamps the row and hands the register's undo toast the unit's id —
- * the whole record is still there, so putting it back is a restore rather
- * than a re-typing of what the URL happened to carry.
- *
- * A unit that is still provisioned is refused, and the refusal lands back on
- * this page beside the control that asked for it: the open reservation holding
- * the unit is already rendered a card above, so the page can name it without a
- * diver's name ever riding in a query string.
+ * Delete stamps the row and hands the register's undo toast the unit's id — the whole record is
+ * still there, so putting it back is a restore rather than a re-typing of what the URL happened to
+ * carry.
  */
 export const deleteGearItemAction = defineAction({
   gate: "staff",

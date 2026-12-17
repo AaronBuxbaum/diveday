@@ -11,19 +11,8 @@ import { nowDate } from "@/lib/time/clock";
 export const maxDuration = 300;
 
 /**
- * **The Monday email pass, hourly.** Its own monitor:
- * a weekly promise on an hourly cadence, Sunday to Tuesday UTC.
- *
- * Hourly for the trip-reminder pass's reason: one fixed UTC hour is Monday
- * breakfast in one longitude and Sunday night in another. Each pass sends for
- * the shops whose own calendar says it is Monday inside the sending hours, and
- * the per-person, per-week claim in `weekly_digest_sends` makes every later
- * pass that day, and any re-run, a no-op.
- *
- * Scheduled Sunday to Tuesday UTC only, and an hour of those three days that
- * is outside every zone's Monday sending hours checks in and stops before the
- * database (`weeklyDigestMayBeDueSomewhere`): no shop can be due, so there is
- * nothing to read.
+ * **The Monday email pass, hourly.** Its own monitor: a weekly promise on an hourly cadence, Sunday
+ * to Tuesday UTC.
  */
 export const GET = cronRoute({
   id: "weekly-digest",

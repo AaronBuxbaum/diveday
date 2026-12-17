@@ -12,9 +12,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **The board lands on the new departure's week** ("Try it Saturday", item 5):
- * "Put it on the board" for a date in another week used to land on this one,
- * with the new departure out of view.
+ * **The board lands on the new departure's week**: "Put it on the board" for a date in another week
+ * used to land on this one, with the new departure out of view.
  */
 
 vi.mock("next/navigation", () => ({

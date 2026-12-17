@@ -63,10 +63,7 @@ describe("DayJumpStrip", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B18: at 390 the strip ran past the edge and the
-   * list's last day (Sat 31) was off screen, so the strip and the list named
-   * different ranges. The strip's last day is the list's last day; the width
-   * each day gets is proven by the `schedule-party-size` capture.
+   * At 390 the strip ends on the list's last day, so the strip and the list name one range.
    */
   it("ends on the list's last day", () => {
     const week = ["24", "25", "26", "27", "28", "29", "30", "31"].map((day, i) =>

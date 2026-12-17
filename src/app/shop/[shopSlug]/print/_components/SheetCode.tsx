@@ -46,10 +46,7 @@ export async function SheetCode({
   size,
   className = "",
 }: {
-  /**
-   * What the code carries. Every caller passes a value it can defend: the
-   * pass's is the booking's id and nothing else (`passCodePayload`).
-   */
+  /** What the code carries. */
   value: string;
   /** What this code opens, for a reader who cannot photograph it. */
   label: string;

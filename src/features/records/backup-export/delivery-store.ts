@@ -6,12 +6,8 @@ import { shopBackupDeliveries, shopBackupDestinations, shops } from "@/db/schema
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The delivery ledger: one row per backup attempt, inserted as `started` and
- * finished in place — so a crash mid-upload leaves an honest `started` row
- * rather than silence, and "when did my data last land in my bucket" is a
- * query, not a guess. A late scheduled attempt that lost its lease is marked
- * `superseded` rather than failed. Error codes only, never sentences (ADR
- * 20260731-domain-layer-copy-leaks).
+ * One row per attempt, inserted `started` and finished in place, so a crash leaves an honest row. A late
+ * attempt that lost its lease is `superseded`. Codes only (ADR 20260731-domain-layer-copy-leaks).
  */
 
 export async function beginBackupDelivery(
@@ -82,7 +78,6 @@ export async function finishBackupDelivery(
     );
 }
 
-/** Persist the attempt-specific key before S3 starts, so a crash leaves useful history. */
 export async function setBackupDeliveryObjectKey(
   db: DbExecutor,
   input: { id: string; shopId: string; objectKey: string },
@@ -99,12 +94,7 @@ export async function setBackupDeliveryObjectKey(
     );
 }
 
-/**
- * Whether this period's scheduled backup already landed — the idempotency
- * check that makes a re-invoked weekly cron a no-op. Manual runs are not
- * counted: a staff test run mid-week must not cancel the scheduled delivery,
- * whose object key and cadence are what the shop's retention tooling watches.
- */
+/** Makes a re-invoked weekly cron a no-op. Manual runs do not count: a test must not cancel the scheduled one. */
 export async function hasDeliveredScheduledBackup(
   db: DbExecutor,
   shopId: string,
@@ -125,7 +115,6 @@ export async function hasDeliveredScheduledBackup(
   return Boolean(row);
 }
 
-/** One page of a shop's delivery history, newest first (`src/components/Pager.tsx` wears it). */
 export async function listBackupDeliveries(
   db: DbExecutor,
   shopId: string,
@@ -164,11 +153,8 @@ export type BackupDueShop = {
 };
 
 /**
- * Every shop the weekly pass still owes for this period: a real shop (a demo's
- * seeded bucket does not exist, so its run is a weekly false alarm) with a
- * destination and no succeeded scheduled delivery yet. A shop whose last attempt *failed*
- * is due again — the weekly cadence is the retry policy, so a broken bucket
- * costs one recorded failure per week, never a storm.
+ * Real shops with a destination and no succeeded scheduled delivery this period. A failed one is due
+ * again: the weekly cadence is the retry policy.
  */
 export async function listShopsDueForBackup(
   db: DbExecutor,

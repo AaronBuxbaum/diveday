@@ -20,12 +20,9 @@ import type { StaffPageBodyProps } from "../../../_components/declare-staff-page
 import { SeriesCadenceEditor, SeriesMoreActions } from "./_components/SeriesSection";
 
 /**
- * **A run, under Schedule** (ADR 20261117-trip-page-clock): the cadence, and
- * the run-wide acts (apply this date's details to every upcoming date, stop
- * or start repeating, cancel every upcoming date), opened from one of its
- * dates. The trip's Edit trip shows the run as one line and links here. Every
- * act keeps its own gate (`tripConfigGate`); a staffer who may not change
- * the run reads its line and nothing else.
+ * **A run, under Schedule** (ADR 20261117-trip-page-clock): the cadence, and the run-wide acts
+ * (apply this date's details to every upcoming date, stop or start repeating, cancel every upcoming
+ * date), opened from one of its dates.
  */
 export async function SeriesPageBody({
   surface: { db, shop, session },

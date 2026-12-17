@@ -185,13 +185,7 @@ describe("groupRoster", () => {
     expect(groups.hereMeta).toBe(t("checkIn.settledAllBoarded"));
   });
 
-  /**
-   * **A finished departure's tab is its record**: who sailed and who did not, nothing to clear.
-   * Each seat is filed by
-   * `seatSailed` (src/features/bookings/seat-sailed.ts), the evening count's own rule, so the
-   * record and the close-out cannot disagree about one diver (dive-domain
-   * review of UX batch 1).
-   */
+  /** **A finished departure's tab is its record**: who sailed and who did not, nothing to clear. */
   function recordOf(
     dock: Record<string, "boarded" | "not_boarded">,
     afterDive: string[] = [],
@@ -336,10 +330,7 @@ describe("groupRoster", () => {
   });
 
   it("in the record, files every combination of records as it did before the seat ladder", () => {
-    // The rule `recordGroups` used before it read `readSeatLadder`,
-    // written out by hand as the oracle: the ladder moved the read, not one
-    // seat. One change since, on purpose: a dock not-boarded counted at an
-    // after-dive checkpoint joined at a dive site.
+    // The grouping rule written out by hand as the oracle: reading `readSeatLadder` moves no seat.
     type Group =
       | "joinedAtSite"
       | "unaccounted"
@@ -556,11 +547,8 @@ describe("seatMoveForRow", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word, so a `booked` seat the desk has
-   * seen is an arrived seat and offers no move (`moveBooking` refuses it). A
-   * released seat whose `arrived` row still stands is not an arrived seat: a
-   * plain no-show still offers nothing, and a turned-away one keeps exactly the
-   * door it had before the start, whatever the trail says.
+   * Arrival is the trail's word, so a `booked` seat the desk has seen is an arrived
+   * seat and offers no move (`moveBooking` refuses it).
    */
   it("reads arrival from the trail, never from the seat word", () => {
     expect(seatMoveForRow(booking("booked"), true, move(false))).toBeUndefined();

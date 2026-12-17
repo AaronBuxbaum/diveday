@@ -14,11 +14,8 @@ import { closePercentMonths } from "./close-pass";
 export const maxDuration = 300;
 
 /**
- * **The percent plan's monthly close** (ADR 20261022-pricing-ab-test): last
- * month's statement for each percent-plan shop, and its fee reported to
- * Stripe's meter (`closePercentMonths`). Idempotent, so each later run retries
- * what an earlier one could not report and changes nothing else. A run that
- * left any month unreported checks in as an error, so Sentry pages.
+ * **The percent plan's monthly close** (ADR 20261022-pricing-ab-test): last month's statement for
+ * each percent-plan shop, and its fee reported to Stripe's meter (`closePercentMonths`).
  */
 export const GET = cronRoute({
   id: "pricing-volume",

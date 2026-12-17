@@ -74,8 +74,7 @@ describe("fullTripAlternatives", () => {
 });
 
 describe("fullTripAlternatives on a repeating departure", () => {
-  // Fourth UX review, item 31: this Saturday is full and next Saturday has
-  // room. The run's next date leads, ahead of a same-site boat.
+  // This Saturday is full and next Saturday has room.
   const saturday = { ...(trip as object), seriesId: "run-sat" } as never;
 
   it("offers the run's next date first, as its own reason", () => {
@@ -133,10 +132,8 @@ describe("neither list offers a boat that asks more (fourth UX review, item 10)"
 });
 
 /**
- * Dive-domain review F3 of layer r4-1: a Discover Scuba session asks no card,
- * and neither does a reef whose sites the shop never rated, so the ladder
- * alone offered the first-timer a fun dive. A course that admits the
- * uncertified is only ever offered its own sessions.
+ * A Discover Scuba session asks no card, and neither does a reef whose sites the shop never
+ * rated, so the ladder alone would offer the first-timer a fun dive.
  */
 describe("a first-timer's course session is only offered its own course", () => {
   const dsd = {

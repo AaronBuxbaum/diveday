@@ -4,15 +4,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { configuredPricing, type PricingConfig } from "@/lib/money/billing/pricing-plans";
 
-/**
- * **The fee is the configuration's, never the bundle's** (ADR
- * 20261124-free-shops-no-trial). The /pricing note and the /onboard line take
- * their figures from the one pricing configuration (`PRICING_*`, read by
- * `pricingConfig()`), so changing the price changes every sentence that states
- * it. Each is rendered here for several configurations and must read true for
- * each: free and percent-only, another percent, a monthly base with a percent,
- * and a monthly base alone.
- */
+/** **The fee is the configuration's, never the bundle's** (ADR 20261124-free-shops-no-trial). */
 function render(locale: (typeof DIVER_LOCALES)[number], config: PricingConfig) {
   const t = diverTranslator(locale);
   const params = planCopyParams(configuredPricing(config), locale);

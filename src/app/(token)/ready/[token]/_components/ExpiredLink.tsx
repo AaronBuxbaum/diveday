@@ -9,10 +9,8 @@ import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { emailFreshReadinessLinkAction } from "../booking-actions";
 
 /**
- * **Which sentence a rescue attempt gets**, as a code the action carries in the
- * URL rather than a sentence it chose. `src/db` returns codes; the page picks
- * the words, so this reads in the visitor's own language and the action stays
- * free of copy — the same arrangement the waiver page's card uses.
+ * **Which sentence a rescue attempt gets**, as a code the action carries in the URL rather than a
+ * sentence it chose.
  */
 const RESCUE_NOTICES: Record<
   string,
@@ -20,8 +18,6 @@ const RESCUE_NOTICES: Record<
 > = {
   ok: { tone: "success", key: "ready.freshLinkSent" },
   // The link in the diver's mail still works, so nothing was reissued.
-  // Point them at their inbox without naming the address, like every other
-  // notice on this card.
   live: { tone: "success", key: "ready.freshLinkCurrentLive" },
   none: { tone: "neutral", key: "ready.freshLinkNoEmail" },
   unavailable: { tone: "danger", key: "ready.freshLinkUnavailable" },
@@ -36,10 +32,8 @@ const RESCUE_TONE: Record<"success" | "danger" | "neutral", string> = {
 };
 
 /**
- * The dead-link card, with the one thing it can still do.
- *
- * The rescue hands the caller nothing: the fresh link goes to the address
- * already on the booking, and only a code comes back here.
+ * The dead-link card, with the one thing it can still do. The rescue hands the caller nothing: the
+ * fresh link goes to the address already on the booking, and only a code comes back here.
  */
 export function ExpiredLink({
   token,
@@ -83,12 +77,9 @@ export function ExpiredLink({
 }
 
 /**
- * The card for a readiness link that resolves nothing at all: no shop can be
- * named without weakening the guarantee that a bearer token reveals only its
- * own record, so it offers DiveDay's own door.
- *
- * Every dead link now says the same next step, "Ask the shop for a fresh
- * link." (`DeadLink`).
+ * The card for a readiness link that resolves nothing at all: no shop can be named without
+ * weakening the guarantee that a bearer token reveals only its own record, so it offers DiveDay's
+ * own door.
  */
 export function UnavailableReadyLink({ t }: { t: DiverTranslator }) {
   return <DeadLink t={t} />;

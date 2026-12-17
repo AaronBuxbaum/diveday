@@ -25,10 +25,9 @@ import { complete } from "@/test/substrate-fixtures/db/incident-reports-test-fix
 const ctx = fileScopedShopContext();
 
 /**
- * The incident report's actions run the real database writes under a mocked
- * session, so these check what the action does for somebody who is staff but
- * may not touch this report — the row afterwards, not only the redirect (ADR
- * 20261012-incident-reports).
+ * The incident report's actions run the real database writes under a mocked session, so these check
+ * what the action does for somebody who is staff but may not touch this report — the row
+ * afterwards, not only the redirect (ADR 20261012-incident-reports).
  */
 
 vi.mock("next/navigation", () => ({

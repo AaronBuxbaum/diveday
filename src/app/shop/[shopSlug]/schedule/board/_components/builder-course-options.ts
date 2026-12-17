@@ -24,8 +24,7 @@ export function builderCoursePriceLabel(
   shop: { currency: string | null } | null,
   locale: DiverLocale,
 ): string | null {
-  // The trip input remains the fallback for a course without an instruction
-  // price. Once one is set, show the checkout total, including eLearning.
+  // The trip input remains the fallback for a course without an instruction price.
   if (course.priceCents === null) return null;
   const totalCents = perDiverBookingPriceCents({ priceCents: null }, course);
   if (totalCents === null) return null;

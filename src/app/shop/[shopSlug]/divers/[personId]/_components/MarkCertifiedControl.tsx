@@ -9,9 +9,8 @@ import { FormStatus } from "@/components/ui/form";
 import type { MarkCertifiedResult } from "../card-actions";
 
 /**
- * Every word this control renders, translated on the server ahead of it —
- * staff client components take their words as props and never translate
- * (ADR 20260730-staff-copy-localization).
+ * Every word this control renders, translated on the server ahead of it — staff client components
+ * take their words as props and never translate (ADR 20260730-staff-copy-localization).
  */
 export type MarkCertifiedCopy = {
   markCertified: string;

@@ -9,10 +9,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { acknowledgeFlySafeAction } from "./fly-safe-follow-up-actions";
 
 /**
- * **Flying guidance to follow up, shop-wide, on Today** (layer E): each guest
- * whose earlier flying guidance may no longer apply, with their departure and
- * the resolve tap. Moved off the trip page, which showed every trip's list on
- * every trip; a trip's own follow-ups are on its Wrapped up. Nothing when none.
+ * **Flying guidance to follow up, shop-wide, on Today** (layer E): each guest whose earlier flying
+ * guidance may no longer apply, with their departure and the resolve tap.
  */
 export async function FlySafeFollowUps({
   db,

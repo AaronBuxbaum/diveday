@@ -78,9 +78,6 @@ export default async function PublicReviewsPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-      {/* Keep the description in metadata; repeating it below the title adds
-          no information. */}
-      {/* The eyebrow is the single way back to the schedule (principle 10). */}
       <ShopPageHeader eyebrow={t("reviews.sectionTitle")} title={t("reviews.allTitle")} />
 
       <section aria-label={t("reviews.sectionTitle")}>
@@ -100,7 +97,6 @@ export default async function PublicReviewsPage({
                 maximumFractionDigits: 1,
               }).format(average)}
             </span>
-            {/* Keep rating and written-review counts distinct. */}
             <span className="tabular-nums">
               {reviewPage.total > 0
                 ? t("reviews.ratingsAndReviews", {
@@ -112,23 +108,16 @@ export default async function PublicReviewsPage({
           </p>
         ) : null}
 
-        {/* The distribution counts all published ratings, including those
-            without text; the paged ledger contains written reviews. Counts
-            carry the data (principle 6); bars are hidden from assistive tech. */}
         {average !== null ? (
           <ul className="mt-4 flex max-w-sm flex-col gap-1.5">
-            {/* Render only ratings present in the distribution. */}
             {[5, 4, 3, 2, 1].map((rating) => {
               const ratingCount = distribution.get(rating) ?? 0;
               if (ratingCount === 0) return null;
               return (
                 <li key={rating} className="flex items-center gap-3 text-sm tabular-nums">
-                  {/* Expose a localized rating name; the numeral and star are
-                      visual presentation. */}
                   <span className="sr-only">{t("reviews.ratingOption", { rating })}</span>
                   <span className="w-6 text-end" aria-hidden="true">
                     {rating}
-                    {/* i18n-exempt: the star dingbat is a symbol, identical in every language */}
                     <span>★</span>
                   </span>
                   <ProgressBar
@@ -149,7 +138,6 @@ export default async function PublicReviewsPage({
           </ul>
         ) : null}
 
-        {/* Empty only when there are no ratings or written reviews. */}
         {reviewPage.total === 0 && average === null ? (
           <EmptyState title={t("reviews.allEmptyHeading")} className="mt-4" />
         ) : null}
@@ -164,7 +152,6 @@ export default async function PublicReviewsPage({
         ) : null}
       </section>
 
-      {/* Shared pager owns its layout and omits itself on a single page. */}
       <Pager
         page={reviewPage.page}
         pageCount={reviewPage.pageCount}

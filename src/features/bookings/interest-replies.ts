@@ -28,38 +28,29 @@ import {
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
-/** Tests inject fakes; production resolves each provider from the environment. */
 export type InterestReplyProviders = {
   emailProvider?: NotificationProvider;
   smsProvider?: SmsProvider;
   whatsAppProviders?: Map<string, CourtesyProvider>;
 };
 
-/** Why a reply did not go and nothing was sent. Each leaves the request as it was. */
 type InterestReplyRefusal =
   | "empty"
   | "too_long"
-  /** No open date request with this id at this shop: another shop's id reads the same. */
+  /** Another shop's id reads the same. */
   | "not_found"
-  /** Closed already, by another staffer's reply, a booking or a tick. */
   | "not_open"
-  /** No address, and no number that reads as a phone: the row keeps its `tel:` link. */
+  /** The row keeps its `tel:` link. */
   | "no_route"
-  /** The request has had its day's replies (`INTEREST_REPLY_DAILY_CAP`), sent or not. */
   | "capped"
-  /** The email this reply would be refuses its own schema; a retry changes nothing. */
   | "cannot_be_sent"
-  /** A quote on a request that did not ask for the whole boat. */
   | "quote_not_a_charter"
-  /** A quote that is not a whole, positive amount the shop could charge. */
   | "bad_quote"
-  /** A whole-boat price from a staffer who may not set prices (`canQuoteCharter`). */
   | "quote_not_allowed";
 
 export type InterestReplyResult =
   | { status: "sent"; channel: "email" | "sms" | "whatsapp"; replyId: string }
   | { status: "refused"; reason: InterestReplyRefusal }
-  /** Recorded, not delivered, and the request is open again for another try. */
   | {
       status: "failed";
       channel: "email" | "sms" | "whatsapp";
@@ -75,22 +66,8 @@ type Delivery =
   | { status: "failed"; errorCode?: string };
 
 /**
- * **Reply to a date request, record it, and close the request as `replied`**.
- *
- * The address is the one on the request, never one the form supplies: a staffer
- * chooses the words, not who receives them. Email when the diver left one (the
- * `staff_reply` email kind, so the body is escaped into paragraphs and the
- * shop's reply-to brings an answer back to the inbox), otherwise a text through
- * `sendCourtesyMessage` (the shop's WhatsApp, else SMS with its STOP line, past
- * the STOP list).
- *
- * The request is **claimed before anything is sent**: closing it as `replied`
- * is a conditional update on an open row, so two staffers pressing Send at once
- * send one reply, and the other is told it is closed. A send that does not go
- * gives the claim back. Every attempt that reached a provider is a row on
- * `interest_replies`, sent or not; nothing is queued to retry later, because a
- * reply that lands days after the staffer was told it failed is a second
- * surprise.
+ * Reply to a date request and close it as `replied`. The address is the request's, never the form's. Email via `staff_reply`, else a text via `sendCourtesyMessage`.
+ * Claimed before sending (a conditional update on an open row), so two staffers send one reply; a failed send gives the claim back. Every attempt is recorded; nothing retries later.
  */
 export async function sendInterestReply(
   db: AppDb,
@@ -98,14 +75,8 @@ export async function sendInterestReply(
     shopId: string;
     interestId: string;
     body: string;
-    /** The staffer sending it; the caller has resolved them from the session. */
     sentByPersonId: string;
-    /**
-     * A private charter's quote for the whole boat, as the staffer typed it in
-     * the shop's major unit. Parsed here, in the currency this
-     * writer reads, stores and sends it in, never one the caller names. Blank
-     * is no quote.
-     */
+    /** Parsed here in the currency this writer stores and sends, never one the caller names. */
     quote?: string | null;
     now?: Date;
   },
@@ -149,8 +120,7 @@ export async function sendInterestReply(
     return { status: "refused", reason: "quote_not_allowed" };
   const firstRoute = interestReplyRoute({ email: row.email, phone: row.phone }, row.shopCountry);
   if (!firstRoute) return { status: "refused", reason: "no_route" };
-  // The message as it goes, quote line included, is what the bound is on
-  // (security review, layer 3, M1): checked before anything is claimed or sent.
+  // The bound is on the message as sent, quote included, checked before anything is claimed.
   const locale = recipientLocale(row.personLocale, row.shopLocale);
   const body =
     quoteCents === null
@@ -159,7 +129,7 @@ export async function sendInterestReply(
   if (body.length > INTEREST_REPLY_MAX) return { status: "refused", reason: "too_long" };
 
   const now = input.now ?? nowDate();
-  // Every attempt counts: a provider that timed out may still have delivered.
+  // A provider that timed out may still have delivered.
   const [attempts] = await db
     .select({ n: count() })
     .from(interestReplies)
@@ -179,14 +149,8 @@ export async function sendInterestReply(
     eq(interests.scope, "date"),
   );
   const replyId = crypto.randomUUID();
-  // The claim and the reply's row are one write: a crash after it leaves a
-  // request closed as replied *with* a reply on record, still `pending` until
-  // the provider has answered. Nothing is sent inside it.
-  //
-  // The address is read **from the claim itself**, not from the read above: an
-  // erasure that blanked the request in between does not close it, so the claim
-  // still matches, and the earlier read would put the erased contact back on
-  // record and send to it (security review of layer 3, S3).
+  // The claim and the reply row are one write; nothing is sent inside it.
+  // The address is read from the claim: an erasure in between must not put the erased contact back and send to it.
   const noRoute = Symbol("no_route");
   let claimedRoute: NonNullable<typeof firstRoute> | null = null;
   try {
@@ -198,7 +162,6 @@ export async function sendInterestReply(
         .returning({ email: interests.email, phone: interests.phone });
       if (!claim) return null;
       const current = interestReplyRoute(claim, row.shopCountry);
-      // Nothing to send to: undo the claim with the rest of the transaction.
       if (!current) throw noRoute;
       await tx.insert(interestReplies).values({
         id: replyId,
@@ -250,7 +213,6 @@ export async function sendInterestReply(
         { retryPolicy: "disabled" },
       );
       if (sent.status === "failed" && sent.errorCode === "invalid_notification") {
-        // Nothing reached a provider, so there is no attempt to record.
         await db.delete(interestReplies).where(thisReply);
         await release();
         return { status: "refused", reason: "cannot_be_sent" };
@@ -283,8 +245,7 @@ export async function sendInterestReply(
             : { status: "failed", errorCode: sent.delivery.errorCode };
     }
   } catch (error) {
-    // A provider that threw may still have delivered: the attempt stays on
-    // record, failed, and the request is given back as before.
+    // A provider that threw may still have delivered: the attempt stays, failed.
     await db
       .update(interestReplies)
       .set({ status: "failed", sendErrorCode: "provider_error" })
@@ -299,8 +260,7 @@ export async function sendInterestReply(
     .set({
       channel,
       status: delivery.status,
-      // Not written back once an erasure has blanked the address: a WhatsApp
-      // message id spells the number (`scrubInterests`).
+      // Not after an erasure: a WhatsApp message id spells the number (`scrubInterests`).
       providerMessageId:
         delivery.status === "sent"
           ? sql`case when ${interestReplies.toAddress} is null then null else ${delivery.providerMessageId} end`
@@ -309,7 +269,6 @@ export async function sendInterestReply(
     })
     .where(thisReply);
   if (delivery.status === "sent") {
-    // The quote is the shop's word only once the diver has it.
     if (quoteCents !== null) {
       await db
         .update(interests)
@@ -323,7 +282,7 @@ export async function sendInterestReply(
     }
     return { status: "sent", channel, replyId };
   }
-  // Ids and codes only: the address and the words stay on the row.
+  // Ids and codes only.
   log("requests.reply_send_failed", "warn", {
     shopId: input.shopId,
     replyId,

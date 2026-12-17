@@ -145,11 +145,7 @@ export function PublishRelease({
   questionsOnly?: boolean;
   /** The choice a refused publish carried, so it stands again beside the text. */
   initialChoice?: Materiality | null;
-  /**
-   * Whether any signature stands against the current release. False on a
-   * shop's first release, and on one nobody has signed yet — publishing then
-   * costs nothing, so there is nothing to choose between.
-   */
+  /** Whether any signature stands against the current release. */
   standingSignatures: boolean;
 }) {
   const [choice, setChoice] = useState<Materiality | null>(initialChoice);
@@ -195,9 +191,8 @@ export function PublishRelease({
             confirmLabel={copy.confirm}
             pendingLabel={copy.pending}
             triggerClassName={publishClass}
-            // Armed, the button says what it is about to cost rather than
-            // repeating "Publish" in a second colour — the word carries the
-            // state, the tone only weights it.
+            // Armed, the button says what it is about to cost rather than repeating "Publish" in a
+            // second colour — the word carries the state, the tone only weights it.
             confirmClassName={buttonClass({ variant: "danger" })}
           />
         </div>

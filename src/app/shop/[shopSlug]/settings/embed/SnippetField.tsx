@@ -5,17 +5,7 @@ import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
 import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form";
 
-/**
- * A labeled, read-only, select-on-focus snippet box with a copy button.
- * Client-only: a Server Component can't hand an event handler like `onFocus`
- * to a DOM element (RSC serialization boundary) — this whole interactive
- * unit lives on the client so both the select-on-focus and the copy button
- * actually work.
- *
- * **Copy is a button in the box's top-right corner**: a bare word on the line under the box read as
- * text, not
- * an act. The box keeps room at its end for it, so the code never runs under.
- */
+/** A labeled, read-only, select-on-focus snippet box with a copy button. */
 export function SnippetField({
   label,
   rows,

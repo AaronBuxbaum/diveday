@@ -15,10 +15,9 @@ import {
 } from "@/lib/certifications/agency-check";
 
 /**
- * **The agency check's words, once** (H-20261008-cert-check-extension): the diver record's card, a row
- * on a departure's Trip page, a row on Today and a departure's "Check all"
- * all say the same thing about the same check, so they read it from here.
- * Server-side: the controls are Client Components and take these as props.
+ * **The agency check's words, once** (H-20261008-cert-check-extension): the diver record's card, a
+ * row on a departure's Trip page, a row on Today and a departure's "Check all" all say the same
+ * thing about the same check, so they read it from here.
  */
 
 /** Every word one card's check renders, translated with the agency's name in it. */
@@ -31,9 +30,8 @@ export type AgencyCheckCopy = {
    */
   link: string;
   /**
-   * The button's words for a nitrox or specialty card, by kind:
-   * "Check Nitrox with SSI", so a diver's two cards at one agency do not wear
-   * the same button. A level card keeps `check`.
+   * The button's words for a nitrox or specialty card, by kind: "Check Nitrox with SSI", so a
+   * diver's two cards at one agency do not wear the same button.
    */
   checkKind: Record<AgencyListedKind, string>;
   checking: string;
@@ -106,9 +104,8 @@ export type AgencyCheckAgencyCopy = AgencyCheckCopy & { agency: string; href: st
 /** The words a departure's "Check all" adds around the per-card ones. */
 export type AgencyCheckAllCopy = {
   /**
-   * "Check all 9 cards with their agencies", by how many are left to check,
-   * counted on the server: index N is the words for N cards. A re-run skips
-   * the cards this page already settled, so the count can fall below the list.
+   * "Check all 9 cards with their agencies", by how many are left to check, counted on the server:
+   * index N is the words for N cards.
    */
   start: readonly string[];
   /** The button that stops a running batch. */
@@ -137,9 +134,8 @@ export type AgencyCheckAllCopy = {
 };
 
 /**
- * What a check is called beside a card, by what the agency's far side is: a
- * portal with gaps is "searched", and a member sign-in is named before the
- * staffer meets the login form.
+ * What a check is called beside a card, by what the agency's far side is: a portal with gaps is
+ * "searched", and a member sign-in is named before the staffer meets the login form.
  */
 const LINK_KEYS: Record<AgencyVerificationPage["kind"], StaffMessageKey> = {
   check: "divers.certifications.checkWithAgency",

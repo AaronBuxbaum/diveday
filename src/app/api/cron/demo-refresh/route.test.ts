@@ -143,9 +143,8 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
     );
   });
 
-  // A database seeded around an existing shop never gets a canonical demo
-  // (`seedIfEmpty` only seeds an empty database). That is a legitimate state,
-  // not an incident — the monitor stays green and the line says what was found.
+  // A database seeded around an existing shop never gets a canonical demo (`seedIfEmpty` only seeds
+  // an empty database).
   it("stays green on a database with no canonical demo shop", async () => {
     vi.mocked(refreshCanonicalDemoSchedule).mockResolvedValue({
       found: false,
@@ -173,9 +172,6 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
     );
   });
 
-  // The line used to carry `{}`, so a production failure said only that one
-  // happened. What it may never carry is the error's message: a
-  // database error quotes the row it choked on.
   it("says what kind of failure it was, without quoting the error", async () => {
     const failure = Object.assign(new Error("relation divers does not exist"), {
       name: "DrizzleQueryError",
@@ -215,9 +211,6 @@ describe("the deployed schedule", () => {
   });
 
   it("runs before the demo shop's morning, so the boat it moves onto today sails by day", async () => {
-    // Issue #2440. At 03:45 UTC the pass ran at 11:45 PM in the demo shop's zone, and the
-    // departure it pulled onto "today" sailed at 11:46 PM, then vanished from
-    // the board at midnight.
     const { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } = await import(
       "@/db/seed/clock"
     );

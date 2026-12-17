@@ -14,15 +14,8 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 type DiverRecordNote = Awaited<ReturnType<typeof listDiverRecordNotes>>[number];
 
 /**
- * **Notes — the shop's own context about this diver**, in the file's inset
- * group rather than a stack of sunken cards (ADR 20260827-people-not-lists:
- * "Notes stay a quiet group").
- *
- * The one sentence that survives the copy pass is the one carrying a
- * consequence the surface cannot show: what is typed here reaches the crew on
- * the boat manifest. A note that arrived *with* a booking is the trip's, not
- * the record's, and cannot be deleted from here — its row says which departure
- * it came from instead.
+ * **Notes — the shop's own context about this diver**, in the file's inset group rather than a
+ * stack of sunken cards (ADR 20260827-people-not-lists: "Notes stay a quiet group").
  */
 export function DiverNotesSection({
   notes,
@@ -51,10 +44,8 @@ export function DiverNotesSection({
       id="notes"
       label={t("divers.notes.heading")}
       summary={noteSummary}
-      // Notes a colleague wrote are content, not a form, and the crew reads
-      // them off the manifest — so a record that has them opens on them. A
-      // record that has none opens on an empty box asking to be filled, which
-      // is the thing the door exists to keep shut.
+      // Notes a colleague wrote are content, not a form, and the crew reads them off the manifest —
+      // so a record that has them opens on them.
       open={Boolean(status) || notes.length > 0}
     >
       <InsetGroup>
@@ -68,9 +59,6 @@ export function DiverNotesSection({
                   date: formatDateTimeTz(note.createdAt, locale, timezone),
                 })}
               </p>
-              {/* The shared link floor: 14px of text was a 20px target on one
-                  line and 40px on two. The 44px box is also the room above it
-                  that an `mt-1` used to stand in for. */}
               {tripId && tripTitle && tripStartsAt ? (
                 <Link
                   href={`/shop/${shopSlug}/trips/${tripId}`}
@@ -97,8 +85,6 @@ export function DiverNotesSection({
           </div>
         ))}
         <div className="px-5 py-4 sm:px-6">
-          {/* Above the box, where it is read before typing: who sees a note is
-              the one thing worth knowing before you write one. */}
           <p className="mb-3 text-sm text-muted">{t("divers.notes.description")}</p>
           <PrivateNoteForm
             action={addDiverNoteAction.bind(null, personId)}

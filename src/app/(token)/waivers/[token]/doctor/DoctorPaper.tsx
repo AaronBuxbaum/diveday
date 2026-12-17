@@ -43,10 +43,9 @@ export function useRevealAnswers(): (answers: RevealedAnswers) => void {
 function noop() {}
 
 /**
- * **The answers on the doctor's sheet**: the unlocked prompts, in the order
- * the unlock returned them, the whole questionnaire once the unlock settled on
- * it, or else the line saying the answers are not in this printout. No control
- * and no date of birth: the sheet only ever reads.
+ * **The answers on the doctor's sheet**: the unlocked prompts, in the order the unlock returned
+ * them, the whole questionnaire once the unlock settled on it, or else the line saying the answers
+ * are not in this printout. No control and no date of birth: the sheet only ever reads.
  */
 export function SheetAnswers({
   omitted,

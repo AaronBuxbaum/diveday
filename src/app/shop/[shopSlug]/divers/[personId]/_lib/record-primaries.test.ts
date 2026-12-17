@@ -3,27 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * **The record has exactly one primary-weight control.**
- *
- * The second of the two rules ADR 20260827-people-not-lists pins on the diver
- * record ("Book them on a departure is the page's **one primary**"). Before the
- * recomposition the page carried three to four filled buttons at once — Book an
- * activity, Restore, a Connect-payments CTA, and whichever destructive control
- * the reader's role unlocked — so nothing on it led.
- *
- * It is a **source sweep** rather than a render, deliberately. The rule is
- * about the whole page, whose render needs a session, a shop row, a database
- * and a dozen authz reads; and the realistic regression is a *new* control
- * somewhere in the folder reaching for `buttonClass()` with no variant, which
- * a render of one component would never see. `buttonClass`'s default variant
- * is `primary` (src/components/ui/button.ts), so "no `variant:` in the call" is
- * exactly what a primary looks like in source.
- *
- * **Two files may hold one, and they are mutually exclusive on screen.**
- * `BookActivity` is the record's primary; `RestoreDiver` renders *only* on a
- * removed record, where Book is deliberately absent (seating a removed diver
- * would walk them back onto a manifest). So a reader sees one filled button in
- * either state, never two.
+ * **The record has exactly one primary-weight control.** The second of the two rules ADR
+ * 20260827-people-not-lists pins on the diver record ("Book them on a departure is the page's **one
+ * primary**").
  */
 
 const ROUTE = join(process.cwd(), "src/app/shop/[shopSlug]/divers/[personId]");

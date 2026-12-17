@@ -44,18 +44,13 @@ import { announceReady } from "./_lib/announce-ready";
 import { BENCH_GATE } from "./bench-gate";
 
 /**
- * Every write the bench makes (ADR 20261008-gear-work-orders).
- *
- * Ungated by role like the rest of gear: handing equipment over the counter
- * and working it are day jobs, and a technician is staff
- * (H-20260724-initial-gear-policy-sizing). Tenancy is the session's shop in
- * every call — never a slug, never a form field — so a stale tab cannot move
- * another shop's ticket.
+ * Every write the bench makes (ADR 20261008-gear-work-orders). Ungated by role like the rest of
+ * gear: handing equipment over the counter and working it are day jobs, and a technician is staff
+ * (H-20260724-initial-gear-policy-sizing).
  */
 
-// Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear
-// kind with no position a compile error; zod wants a mutable
-// tuple.
+// Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear kind with no position
+// a compile error; zod wants a mutable tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
 /** The bench's pages, under the session's shop. */
@@ -131,9 +126,8 @@ const newOrderSchema = z.object({
 });
 
 /**
- * The bench's add panel, open on the subject the staffer already chose, so a
- * refusal does not send them back to pick the customer or the unit again.
- * Only an id that parses rides along.
+ * The bench's add panel, open on the subject the staffer already chose, so a refusal does not send
+ * them back to pick the customer or the unit again.
  */
 function newOrderPath(board: string, subject: { personId?: unknown; gearItemId?: unknown }) {
   const personId = z.uuid().safeParse(subject.personId);
@@ -185,10 +179,7 @@ export const createWorkOrderAction = defineAction({
 
 const orderActionSchema = z.object({ workOrderId: single(z.uuid()) });
 
-/**
- * Move a ticket. Only that: no move, pickup included, writes a service clock
- * or touches a unit's register status; the Work done record does that.
- */
+/** Move a ticket. */
 export const setWorkOrderStatusAction = defineAction({
   gate: [BENCH_GATE],
   input: orderActionSchema.extend({
@@ -254,11 +245,7 @@ const careRowSchema = z.object({
   nextDueDives: z.string().trim().max(6).optional(),
 });
 
-/**
- * The rows of the Work done form, grouped by their index. The form is a fixed
- * grid of checks per piece, so a row is only recorded once the technician has
- * said passed or failed on it.
- */
+/** The rows of the Work done form, grouped by their index. */
 function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<string, string>> {
   const rows: Record<string, Record<string, string>> = {};
   for (const [name, value] of Object.entries(fields)) {
@@ -272,11 +259,7 @@ function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<st
   return rows;
 }
 
-/**
- * **The Work done record**: how the job ended and the checks behind it. The
- * only act on a ticket that ever writes a clock, and only with the values the
- * technician confirmed on this form.
- */
+/** **The Work done record**: how the job ended and the checks behind it. */
 export const recordWorkOrderWorkAction = defineAction({
   gate: [BENCH_GATE],
   // The grid's `care.<n>.<field>` rows ride on the catch-all, each read as
@@ -344,12 +327,9 @@ const lineFields = {
 };
 
 /**
- * A typed price in the shop's own currency, as minor units.
- *
- * The currency comes off the shop, never off the form, and the conversion goes
- * through `majorToMinor`, never a literal 100: a ¥3,000 o-ring kit is 3000 yen
- * and not 300,000 (ADR 20260731-shop-currency). A zero-decimal currency's box
- * therefore takes a whole number and refuses a fraction.
+ * A typed price in the shop's own currency, as minor units. The currency comes off the shop, never
+ * off the form, and the conversion goes through `majorToMinor`, never a literal 100: a ¥3,000
+ * o-ring kit is 3000 yen and not 300,000 (ADR 20260731-shop-currency).
  */
 function parseAmountMinorUnits(value: string, currency: string): number | null {
   const trimmed = value.trim();

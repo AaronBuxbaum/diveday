@@ -2,11 +2,8 @@ import { MarketingFooterFallback } from "@/components/MarketingFooter";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * The `/hello` segment's boundary, and what a navigation into it paints while
- * the locale and the pricing offer are read (ADR 20260804-instant-navigation).
- * Bars only, shaped like the hero (the note line, the heading, the lede and the
- * two doors), so the page lands where they stood. Nothing here is interactive,
- * so nothing a visitor does is lost when the body arrives.
+ * The `/hello` segment's boundary, and what a navigation into it paints while the locale and the
+ * pricing offer are read (ADR 20260804-instant-navigation).
  */
 export default function HelloLoading() {
   return (

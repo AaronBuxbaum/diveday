@@ -7,12 +7,7 @@ import { WebVitals } from "./web-vitals-client";
 
 type MutationSettledDetail = { action: string; durationMs: number };
 
-/**
- * The single browser-to-vitals seam for client mutation timing. Components
- * dispatch a detail-only event; this mount owns the beacon and therefore keeps
- * capability URLs out of the telemetry path alongside the existing vital
- * reporter.
- */
+/** The single browser-to-vitals seam for client mutation timing. */
 function MutationDurations() {
   useEffect(() => {
     const onSettled = (event: Event) => {

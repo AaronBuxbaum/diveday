@@ -108,12 +108,10 @@ export function MeetingDaysField({
   const [count, setCount] = useState(defaultCount);
   // What is in the box while it is typed into: empty is a moment, not a zero.
   const [typed, setTyped] = useState(String(defaultCount));
-  // Offsets from day one, one per later day. Seeded from the stored dates once
-  // day one is known; until then the consecutive run.
+  // Offsets from day one, one per later day.
   const [offsets, setOffsets] = useState<number[] | null>(null);
   const seed = useRef(defaultLaterDates);
-  // A later day's own hours, or null where it follows day one's. Seeded from
-  // the stored days: one that keeps day one's hours goes on following them.
+  // A later day's own hours, or null where it follows day one's.
   const [hours, setHours] = useState<(MeetingDayHours | null)[] | null>(null);
   const hoursSeed = useRef(defaultLaterHours);
   useEffect(() => {

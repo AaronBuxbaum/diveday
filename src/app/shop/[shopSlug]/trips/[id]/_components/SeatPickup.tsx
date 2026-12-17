@@ -7,13 +7,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 
-/**
- * Hotel pickup / lodging details, with the form that sets them. While the shop
- * does not offer hotel pickups (the Features page) the roster passes no
- * action: the form goes, but a pickup a seat already holds is still said,
- * because the crew still has to collect that diver. A seat with none says
- * nothing.
- */
+/** Hotel pickup / lodging details, with the form that sets them. */
 export function SeatPickup({
   booking,
   t,

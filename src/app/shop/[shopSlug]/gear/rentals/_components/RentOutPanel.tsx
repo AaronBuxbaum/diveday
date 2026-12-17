@@ -88,22 +88,9 @@ export function RegisterRentOutPanel(props: {
 }
 
 /**
- * **Rent out** — lend units from the register to somebody who is not on a
- * boat (ADR 20260815-minimal-gear-register). The
- * register's own panel, opened by `?add=rental`.
- *
- * Three steps in one panel, each a plain form whose answer rides in the URL:
- * who (find them, or put them on file), when (the window, shop-local dates,
- * read again as they change), then which units are free for the whole of it
- * and what to charge. A refusal
- * lands back on the same URL with its `?notice=`, so nothing already chosen
- * is lost. Unavailable units stay visible with their reason. The picker is
- * advisory — the exclusion constraint
- * decides at submit, and the refusal names the unit that lost.
- *
- * Any staff may rent gear out (H-20260724-initial-gear-policy-sizing). The invoice beside it is shown only to
- * the people who may send one, on a shop that can take payment, for a person
- * with an email to send it to; the action re-checks all three.
+ * **Rent out** — lend units from the register to somebody who is not on a boat (ADR
+ * 20260815-minimal-gear-register). Any staff may rent gear out
+ * (H-20260724-initial-gear-policy-sizing).
  */
 async function RentOutPanel({
   surface: { session, db, shop },
@@ -205,10 +192,8 @@ async function RentOutPanel({
       </>
     ) : null;
   const cardSummary = cards ? counterRentalCardSummary(cards) : null;
-  // Each unit judged as the action will judge it: the card rule for its kind,
-  // then its service record read on the window's last day. Blocked units are
-  // shown (so nobody wonders where the regulators went) but cannot be ticked;
-  // flagged soft goods sort last and ask for their own "lend anyway".
+  // Each unit judged as the action will judge it: the card rule for its kind, then its service
+  // record read on the window's last day.
   const pickerUnit = (unit: (typeof units)[number]): PickerUnit & { order: number } => {
     const flagged = gearServiceKeepsUnitBack(unit);
     const cardRefusal = cards ? counterRentalCardRefusal([unit.kind], cards) : null;

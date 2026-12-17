@@ -38,9 +38,6 @@ export function ImportedHistoryTable({
         <Th>{t("orders.index.table.diver")}</Th>
         <Th hideBelow="sm">{t("orders.index.importedHistory.table.source")}</Th>
         <Th hideBelow="sm">{t("orders.index.importedHistory.table.status")}</Th>
-        {/* Below `sm` the date folds under the name with the title, so
-            the diver keeps the row's width instead of a third of it
-            ("Hana / Kobayashi / Two-tank / morning", `orders-imported-history-open`). */}
         <Th hideBelow="sm">{t("orders.index.table.date")}</Th>
         <Th numeric width="8rem">
           {t("orders.index.table.amount")}
@@ -65,8 +62,6 @@ export function ImportedHistoryTable({
                   {formatCalendarDate(history.occurredOn, locale)}
                 </div>
               </Td>
-              {/* The section badge marks all rows as unverified; the receipt
-                  reference labels its document link when available. */}
               <Td muted hideBelow="sm" align="middle">
                 <div className="text-base sm:text-sm">
                   {history.title ?? history.sourceReference ?? "—"}

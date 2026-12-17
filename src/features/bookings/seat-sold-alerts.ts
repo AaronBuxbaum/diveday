@@ -22,25 +22,10 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Tell the desk when a seat sells** (glossary "Seat-sold alert"): the hourly scan's half. For
- * each shop that switched the Features
- * row on (`shops.seat_sold_alerts_enabled`, off for a new shop), one email to
- * each owner and manager with the seats sold since the last pass, counted by
- * departure and nothing about who bought them.
- *
- * - **A seat the diver bought.** A seat a staffer put on the boat (the trail's
- *   `seat_added`, `rider_added_at_dock`,
- *   `seat_moved_here`) is not news to the desk. A cancelled seat is not a
- *   sale, so the pass counts seats that hold at the moment it runs.
- * - **Exactly once.** `shops.seat_sold_alerted_through` is the cursor: the
- *   pass takes it with a compare-and-set before it reads, so two passes cannot
- *   send the same batch, and a pass whose every send failed gives it back. It
- *   reaches back at most {@link LOOK_BACK_MS}, so a shop that switches the row
- *   on after weeks off is not told about weeks.
- * - **Quiet is silent.** No seat sold, no email. A demo shop's staff addresses
- *   are anybody's and are never mailed.
- * - **Each recipient may turn it down** on their own email settings
- *   (`user_accounts.seat_sold_email`); never answering means on.
+ * Tell the desk when a seat sells (glossary "Seat-sold alert"): one email per owner and manager, counts by departure, nothing about buyers.
+ * - Only seats divers bought; staff-placed seats are not news. Counts seats still holding.
+ * - Exactly once: a compare-and-set on `seat_sold_alerted_through`; a pass whose every send failed gives it back. Reaches back at most {@link LOOK_BACK_MS}.
+ * - No sale, no email; demo shops never mailed. Each recipient may opt out (`seat_sold_email`, null means on).
  */
 const HOUR_MS = 60 * 60 * 1000;
 const LOOK_BACK_MS = 3 * HOUR_MS;
@@ -50,7 +35,6 @@ const STAFF_SEATED_CODES = ["seat_added", "rider_added_at_dock", "seat_moved_her
 
 export type SeatSoldSummary = { shops: number; sent: number; failed: number; seats: number };
 
-/** The departures that sold seats in `(since, through]`, soonest first. */
 async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through: Date) {
   return db
     .select({
@@ -91,12 +75,10 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
     .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id);
 }
 
-/** Owners and managers are sent the seat-sold email; nobody else. */
 function seatSoldRecipient(roles: readonly string[]): boolean {
   return roles.includes("owner") || roles.includes("manager");
 }
 
-/** A recipient's answer: never answering means on. */
 function seatSoldEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
@@ -110,10 +92,7 @@ async function seatSoldDeclined(db: DbExecutor, shopId: string): Promise<Set<str
   return new Set(rows.map((row) => row.personId));
 }
 
-/**
- * This person's answer, for their email settings: null when they are not sent
- * the email, either because of their role or because the shop has it switched off.
- */
+/** Null when they are not sent it, by role or the shop's switch. */
 export async function readSeatSoldEmailChoice(
   db: DbExecutor,
   input: { shopId: string; personId: string },
@@ -137,7 +116,7 @@ export async function readSeatSoldEmailChoice(
   return { wanted: seatSoldEmailWanted(choice), isDefault: choice === null };
 }
 
-/** Records this staffer's own answer. Only ever their own row: the caller passes the session. */
+/** Only ever their own row. */
 export async function setSeatSoldEmailChoice(
   db: DbExecutor,
   input: { shopId: string; personId: string; wanted: boolean },
@@ -176,7 +155,6 @@ export async function sendSeatSoldAlerts(
     .where(and(eq(shops.seatSoldAlertsEnabled, true), eq(shops.isDemo, false)));
 
   for (const shop of candidates) {
-    // The pass's claim: only one pass may move the cursor off the value it read.
     const claimed = await db
       .update(shops)
       .set({ seatSoldAlertedThrough: now })
@@ -232,7 +210,7 @@ export async function sendSeatSoldAlerts(
       if (delivery.status === "sent") sent += 1;
       else failed += 1;
     }
-    // Nobody got it: give the batch back so the next pass tries the same seats.
+    // Nobody got it: give the batch back.
     if (sent === 0 && failed > 0) {
       await db
         .update(shops)
@@ -243,7 +221,6 @@ export async function sendSeatSoldAlerts(
     summary.sent += sent;
     summary.failed += failed;
     summary.seats += seats;
-    // Ids and counts only: never an address, a name, or a departure's words.
     log("seat_sold_alerts.sent", "info", { shopId: shop.id, seats, sent, failed });
   }
   return summary;

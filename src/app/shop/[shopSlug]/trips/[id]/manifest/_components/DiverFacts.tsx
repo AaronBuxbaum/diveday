@@ -13,11 +13,9 @@ import { EmergencyTextLink } from "./EmergencyTextLink";
 import type { EmergencyTextFacts } from "./emergency-text";
 
 /**
- * A blocker's sentence on this diver's row: the crew's (`crewBlockerText`).
- * A held seat says the desk must settle it, and that other holds may still
- * apply when withholding dropped any, without naming the matched person or
- * which hold it was. "Confirm who this is"
- * stays on the Trip page, beside the control that does it.
+ * A blocker's sentence on this diver's row: the crew's (`crewBlockerText`). A held seat says the
+ * desk must settle it, and that other holds may still apply when withholding dropped any, without
+ * naming the matched person or which hold it was.
  */
 export function diverBlockerText(
   t: StaffTranslator,
@@ -56,42 +54,30 @@ export function DiverFacts({
   locale: string;
   timezone: string;
   /**
-   * How much width these facts have, which differs by a factor of two between
-   * the two places they render — and the answer is not the same in both.
-   *
-   * `1` is the on-screen panel, inset inside the row: a second column there
-   * wrapped "a contact (sister) · <phone number>" mid-number.
-   *
-   * `2` is paper, which has the whole page and no disclosure beside it. Single
-   * column there leaves the right half of a US-Letter sheet blank and stretches
-   * a nine-diver roster far enough to spill onto another page — more sheets for
-   * a boat to carry and lose, to buy width nothing needed.
+   * How much width these facts have, which differs by a factor of two between the two places they
+   * render. `1` is the on-screen panel, inset inside the row; `2` is paper, which has the whole
+   * page and no disclosure beside it.
    */
   columns: 1 | 2;
   /**
-   * Where a medical-history warning links to the record it is about, on
-   * screen only: an unanswered referral and an earlier refusal.
-   * Paper has nothing to tap. Absent, both are drawn unlinked.
+   * Where a medical-history warning links to the record it is about, on screen only: an unanswered
+   * referral and an earlier refusal. Paper has nothing to tap.
    */
   waiverHref?: (record: { personId: string; recordId: string }) => string;
   /**
    * The emergency contact's own box, on screen: the card holds contact facts only, and every other
-   * fact sits
-   * beside it. Paper passes nothing.
+   * fact sits beside it. Paper passes nothing.
    */
   contactClassName?: string;
   /**
-   * The departure's facts for "Draft a text" under the contact,
-   * on screen only. Never on a held seat: the draft would name a person the
-   * desk has not confirmed is the one aboard.
+   * The departure's facts for "Draft a text" under the contact, on screen only. Never on a held
+   * seat: the draft would name a person the desk has not confirmed is the one aboard.
    */
   textDraft?: EmergencyTextFacts;
   t: StaffTranslator;
 }) {
-  // The pickup belongs to the booking, not to the matched person, so a held
-  // seat keeps it.
-  // The two warning days, in the shop's zone and with the year: the refusal by
-  // the physician's evaluation.
+  // The pickup belongs to the booking, not to the matched person, so a held seat keeps it. The two
+  // warning days, in the shop's zone and with the year: the refusal by the physician's evaluation.
   const warningDays = medicalWarningDays(diver.medicalWaiver, timezone, diver.riderMedicalHold);
   // A rider boarding riding only under a medical hold (H-20261009-rider-snorkeler-medical): said in full on
   // screen and paper alike, with no medical mark to hang it on.
@@ -109,11 +95,10 @@ export function DiverFacts({
     </p>
   ) : null;
   if (diver.identityWithheld) {
-    // Said, on screen and on paper alike, rather than "Not on file": a held
-    // seat with no contact reads as a diver who has none, which is a wrong
-    // fact. The confirm control is ashore, on the Trip page.
-    // The one contact a held seat carries is the one the desk recorded for
-    // the person on it, never the matched record's.
+    // The details wait on the desk, said on screen and on paper alike, rather than "Not on file": a
+    // held seat with no contact reads as a diver who has none, which is a wrong fact. The one
+    // contact a held seat carries is the one the desk recorded for the person on it, never the
+    // matched record's.
     return (
       <div className={`grid gap-2 text-base${columns === 2 ? " sm:grid-cols-2" : ""}`}>
         <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>
@@ -231,9 +216,7 @@ export function DiverFacts({
                 ? t("manifest.medicalClearanceImported")
                 : diver.medicalWaiver.source === "cleared"
                   ? // The questionnaire referred this diver and a physician
-                    // cleared them. A crew member reading the manifest at the
-                    // rail is entitled to know that, rather than seeing it
-                    // spelled the same as a self-declaration.
+                    // cleared them.
                     t("manifest.medicalClearedByPhysician")
                   : t("manifest.medicalWaiverSigned")}
           </span>

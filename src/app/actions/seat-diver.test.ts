@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 
 /**
- * The seat action's answer when the seat transaction gave up waiting for a
- * held departure: `55P03` after five seconds (`src/db/platform/lock-bounds.ts`). A
- * staffer at the counter reads "tap again" on the page they were on, never a
- * crash page (layer B domain review, Q5).
+ * The seat action's answer when the seat transaction gave up waiting for a held departure: `55P03`
+ * after five seconds (`src/db/platform/lock-bounds.ts`).
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));

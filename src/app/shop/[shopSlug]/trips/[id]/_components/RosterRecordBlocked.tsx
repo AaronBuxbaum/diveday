@@ -7,9 +7,8 @@ import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 
 /**
  * **A record row's one line about a seat counted aboard while blocked**: "Counted aboard (After
- * dive 1) while blocked: No certification on
- * file." In danger text, on the same column as a live row's reasons, and with
- * no control: a record never asks for action, and what stood in the way is
+ * dive 1) while blocked: No certification on file." In danger text, on the same column as a live
+ * row's reasons, and with no control: a record never asks for action, and what stood in the way is
  * what the rail saw, not what readiness says today.
  */
 export function RosterRecordBlocked({

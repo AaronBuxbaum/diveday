@@ -12,15 +12,8 @@ import { DAY_MS } from "@/lib/time/clock";
 import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 
 /**
- * Six scans run one after another, several of which can send email/SMS through a
- * third-party provider one recipient at a time. The platform default is a
- * moving target set by the hosting plan, not by what this endpoint actually
- * needs, so state it here: 300s is Vercel Pro's default function ceiling, an
- * order of magnitude above the observed tick, and still a bound — a provider
- * that stops answering gets the whole request killed instead of silently
- * holding a function open, and the Sentry check-in below then never lands its
- * terminal status, so the monitor alerts. Raise this only alongside evidence
- * from `cron_reminders.scan_complete`, never to paper over a hanging call.
+ * Six scans run one after another, several of which can send email/SMS through a third-party
+ * provider one recipient at a time.
  */
 export const maxDuration = 300;
 
@@ -35,28 +28,12 @@ function demoShopMaxAgeMs(): number | undefined {
 }
 
 /**
- * One scan's outcome, kept deliberately coarse: either it ran and produced its
- * own summary counts, or it threw and there is nothing to count. Callers (the
- * response body and the summary log) must be able to tell those two apart —
- * "zero reminders sent" and "the reminder scan exploded" look identical
- * otherwise, and that ambiguity is exactly what hid a broken tick before.
+ * One scan's outcome, kept deliberately coarse: either it ran and produced its own summary counts,
+ * or it threw and there is nothing to count.
  */
 type ScanOutcome<T> = { status: "ok"; result: T } | { status: "error" };
 
-/**
- * Runs one scan in isolation. Before this, the scans were bare sequential
- * awaits with no try/catch anywhere: the first throw aborted the request, so
- * every later scan silently never ran that day and the one summary log line
- * never fired either — a single bad row in the earliest scan could stop
- * reminders, recaps, media cleanup and demo reaping for as
- * long as nobody noticed. Each scan is independent and idempotent, so a
- * failure in one has no business starving the rest.
- *
- * The throw is reported to Sentry tagged with the scan name (so the issue is
- * attributable without opening the request body) and echoed as a structured
- * `error` line, which goes to `console.error` and therefore never disturbs the
- * single `console.log` summary line the tick is asserted on.
- */
+/** Runs one scan in isolation. */
 async function runScan<T>(scan: string, run: () => Promise<T>): Promise<ScanOutcome<T>> {
   try {
     return { status: "ok", result: await run() };
@@ -107,10 +84,8 @@ function resultOf<T>(outcome: ScanOutcome<T>): T | undefined {
  */
 export const GET = cronRoute({
   id: "reminders",
-  // Sentry's automatic Vercel-cron instrumentation does not reach App Router
-  // route handlers under this repo's build (next.config.ts carries the full
-  // verification), so the check-in is explicit. The monitor predates the
-  // `diveday-<id>` shape and keeps its slug and `SENTRY_CRON_MONITOR_SLUG`.
+  // Sentry's automatic Vercel-cron instrumentation does not reach App Router route handlers under
+  // this repo's build (next.config.ts carries the full verification), so the check-in is explicit.
   crontab: DAILY_TICK_CRONTAB,
   monitorSlug: "diveday-daily-tick",
   slugEnv: "SENTRY_CRON_MONITOR_SLUG",
@@ -123,20 +98,13 @@ export const GET = cronRoute({
     const notificationRetries = await runScan("notificationRetries", () =>
       drainNotificationRetries(db),
     );
-    // **Pre-trip reminders no longer run here.** They moved to their own hourly
-    // pass, a scan of `/api/cron/shop-tick`: a fixed daily UTC hour is 10am in
-    // Florida and 03:00 in Fiji, so a shop in the picker's Asia-Pacific group
-    // texted its divers in the middle of the night, every day. The
-    // scans left are durable-retry drains whose backoff bounds derive from
-    // this tick's cadence (`src/lib/time/cron-schedule.ts`, OPS-6), which is exactly
-    // why the cadence here did not change.
+    // Pre-trip reminders are not here: they run hourly in `/api/cron/shop-tick`, because a fixed
+    // daily UTC hour is 10am in Florida and 03:00 in Fiji.
     const mediaDeletions = await runScan("mediaDeletions", () => retryPendingMediaDeletions(db));
     const privatePhotos = await runScan("privatePhotos", () => cleanupPrivatePersonPhotos(db));
-    // The same bounded-retry shape one processor over: a Stripe customer delete
-    // that erasure could not land (an outage, a dropped connection) gets tried
-    // again here rather than waiting for an owner to notice the reports panel
-    // (ADR 20260803-processor-erasure-obligations). Invoice-snapshot obligations
-    // are never touched by this — no API reaches them.
+    // The same bounded-retry shape one processor over: a Stripe customer delete that erasure could
+    // not land (an outage, a dropped connection) gets tried again here rather than waiting for an
+    // owner to notice the reports panel (ADR 20260803-processor-erasure-obligations).
     const processorErasures = await runScan("processorErasures", () =>
       retryPendingProcessorErasures(db),
     );
@@ -163,14 +131,9 @@ export const GET = cronRoute({
     const processorErasuresCounts = resultOf(processorErasures);
     const demoShopsCounts = resultOf(demoShops);
 
-    // The per-tick observability line: one entry per scan's own summary counts,
-    // already computed above for the response body (docs product/
-    // archive/specialist-optimization-audit-20260731.md §7). A scan that threw
-    // contributes no counts at all — its absence, plus `failedScans`, is how a
-    // reader tells "nothing was due" from "this never ran".
-    // One entry per scan's own summary counts. A scan that threw contributes no
-    // counts at all: its absence, plus `failedScans`, is how a reader tells
-    // "nothing was due" from "this never ran".
+    // The per-tick observability line: one entry per scan's own summary counts, already computed
+    // above for the response body (docs product/ archive/specialist-optimization-audit-20260731.md
+    // §7).
     return {
       scansFailed: failedScans.length,
       failedScans: failedScans.length > 0 ? failedScans.join(",") : undefined,

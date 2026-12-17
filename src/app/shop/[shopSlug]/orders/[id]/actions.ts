@@ -13,11 +13,8 @@ import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 
 /**
- * Demo shops carry seeded orders whose Stripe invoice ids are fabricated (the
- * demo never connects a real Stripe account). Refresh / void / refund all reach
- * out to Stripe with those ids and would error against live platform
- * credentials, so on a demo shop these actions are refused before any Stripe
- * call — and the buttons are rendered disabled to match (src/db/seed/index.ts).
+ * Demo shops carry seeded orders whose Stripe invoice ids are fabricated (the demo never connects a
+ * real Stripe account).
  */
 // i18n-exempt: scanner false positive — the copy scanner reads the `>` closing this generic as JSX and treats the rest of the signature as a text node; it is code, not copy.
 async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
@@ -25,17 +22,7 @@ async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
   return shop?.isDemo ?? false;
 }
 
-/**
- * Every action on this page narrows the posted `orderId` (`postedOrderId`).
- *
- * Postgres raises on a malformed uuid literal rather than returning no rows,
- * so a hand-posted `orderId=abc` was an unhandled **500** where each action's
- * own `not_found` refusal belongs two lines later — the same failure the
- * dynamic-segment guard (`scripts/check-uuid-segments.mjs`) exists to stop on
- * routes, on a surface that moves money. The sibling refund door in
- * diver record (`divers/[personId]/`) already did this; here the money action was
- * the outlier.
- */
+/** Every action on this page narrows the posted `orderId` (`postedOrderId`). */
 export const refreshAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
@@ -97,23 +84,8 @@ export const refundAction = defineAction({
     if (await isDemoShop(db, session.user.shopId)) {
       return land(back, "demo-disabled");
     }
-    // **What to send back.** The field carries major units because that is what
-    // a staffer types; the domain works in minor ones. An empty field means the
-    // whole remaining balance, which is what this button did before it could do
-    // anything else — so a shop that never touches the amount sees no change at
-    // all.
-    //
-    // **The currency comes off the order, never off the form.** `majorToMinor`
-    // scales by that currency's own minor units — two digits for USD, none for
-    // JPY, three for BHD — so a hand-posted `currency` would silently multiply
-    // or divide what the staffer typed by a thousand. The order row is the only
-    // thing that knows what it was charged in, and it is read here under the
-    // session's own `shopId` rather than accepted from the request.
-    //
-    // The typed figure is a *request*, never a bound: `refundOrder` re-reads the
-    // order under its own `FOR UPDATE` lock and refuses anything above what that
-    // row still holds, so the `max` on the input below is a convenience for the
-    // person and nothing more. A hand-posted form gets `invalid_amount`.
+    // **What to send back.** The field carries major units because that is what a staffer types;
+    // the domain works in minor ones.
     const typedAmount = postedRefundAmount(formData);
     const existing = orderId ? await getOrder(db, session.user.shopId, orderId) : null;
     if (typedAmount === null || (typedAmount && !existing)) {
@@ -123,11 +95,8 @@ export const refundAction = defineAction({
       typedAmount && existing
         ? majorToMinor(Number(typedAmount), existing.order.currency)
         : undefined;
-    // A code, never a sentence — `refundOrder` says *why* it did not move money
-    // and this picks the words (docs ADR 20260731-domain-layer-copy-leaks).
-    // `in_progress` is its own notice on purpose: the honest answer to a
-    // double-tapped button is "the first one is still running", not "it failed",
-    // which would send staff back to press it again (PAY-L3).
+    // A code, never a sentence — `refundOrder` says *why* it did not move money and this picks the
+    // words (docs ADR 20260731-domain-layer-copy-leaks).
     const outcome = orderId
       ? await refundOrder(db, session.user.shopId, orderId, undefined, {
           amountCents: requestedCents,
@@ -143,8 +112,7 @@ export const refundAction = defineAction({
           : outcome.status === "invalid_amount"
             ? "refund-invalid-amount"
             : // Stripe already moved money on an earlier attempt whose local
-              // write never landed. Pressing again would reverse more, so this
-              // says so and points at the stuck-operations panel instead.
+              // write never landed.
               outcome.status === "needs_reconciliation"
               ? "refund-needs-reconciliation"
               : "refund-failed";

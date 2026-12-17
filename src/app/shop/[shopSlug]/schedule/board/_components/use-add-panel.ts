@@ -13,10 +13,9 @@ import type {
 } from "./builder-types";
 
 /**
- * **What the add panel holds while a departure is being written** — the
- * disclosure, the controlled selects, the two facts both depths share, the
- * tide line and the weekday pattern (`AddPanel` draws them). One hook, so the
- * panel's view reads as markup and its state reads as rules.
+ * **What the add panel holds while a departure is being written** — the disclosure, the controlled
+ * selects, the two facts both depths share, the tide line and the weekday pattern (`AddPanel` draws
+ * them).
  */
 export function useAddPanel({
   locale,
@@ -49,13 +48,10 @@ export function useAddPanel({
   // away the moment the real options replaced the stand-in row below.
   const [courseId, setCourseId] = useState(initialCourse?.id ?? "");
 
-  // **What this shop actually runs, in the order the select offers it.** Boat
-  // is no longer assumed: a shore-and-pool operation must not be able to put a
-  // departure on a hull it has told us it does not have, and its form should
-  // open on the mode it does run rather than on one it has to change away from
-  // every time. `options` is undefined until the board's lazy fetch lands, and
-  // boat-only is the right stand-in for that beat because it is the default a
-  // fresh shop carries.
+  // **What this shop actually runs, in the order the select offers it.** Boat is not assumed:
+  // a shore-and-pool operation must not be able to put a departure on a hull it has told us it does
+  // not have, and its form should open on the mode it does run rather than on one it has to change
+  // away from every time.
   const offeredModes: DiveMode[] = useMemo(
     () =>
       options
@@ -79,20 +75,15 @@ export function useAddPanel({
   const [capacity, setCapacity] = useState<number>(requestPlan?.suggestedCapacity ?? 12);
 
   /**
-   * The two facts both depths ask for, held here so the disclosure can never
-   * eat them: collapsed they are the "Dives" box and the "Dive site" select,
-   * expanded they are the dive plan's own count and dive one's site. State in
-   * the panel, not in either control, is what lets a staff member type 3 dives,
-   * open More options, and still be scheduling three dives.
+   * The two facts both depths ask for, held here so the disclosure can never eat them: collapsed
+   * they are the "Dives" box and the "Dive site" select, expanded they are the dive plan's own
+   * count and dive one's site.
    */
   const [plannedDives, setPlannedDives] = useState(2);
   const [diveSiteId, setDiveSiteId] = useState(initialSite?.id ?? "");
   /**
-   * The dive plan is mounted from the first expansion onward and only hidden
-   * afterwards — never unmounted, because React drops an unmounted subtree's
-   * state and those are typed dive briefings. Seeded once, from whatever the
-   * quick row held at that moment; later toggles must not re-seed it or they
-   * would overwrite the cards with the quick row again.
+   * The dive plan is mounted from the first expansion onward and only hidden afterwards — never
+   * unmounted, because React drops an unmounted subtree's state and those are typed dive briefings.
    */
   const [diveSeed, setDiveSeed] = useState<{ count: number; siteId: string } | null>(
     startExpanded || initialSite ? { count: 2, siteId: initialSite?.id ?? "" } : null,
@@ -108,22 +99,15 @@ export function useAddPanel({
 
   /**
    * **The tide at the chosen site**, one line under the site select (ADR
-   * 20260907-noaa-tide-predictions): that select's own description, and dive
-   * one's once the form is expanded, so it is set and read the way every
-   * field's description is (K-337). Asked of the server the moment a site
-   * is picked and again whenever the form's own "when" changes — the date is
-   * state, but the time and mode are uncontrolled boxes, so the form's
-   * `change` event is what re-asks. The answer is already a sentence in the
-   * reader's language; null is the ordinary case and renders nothing.
+   * 20260907-noaa-tide-predictions): that select's own description, and dive one's once the form is
+   * expanded, so it is set and read the way every field's description is.
    */
   const [tideLine, setTideLine] = useState<string | null>(null);
   /** The quick row's site select: always mounted, so the effect reaches the form through it. */
   const tideAnchor = useRef<HTMLSelectElement>(null);
-  // The two server reads here are props from a server render, and every
-  // server action on this page refreshes the route (the session read re-sets
-  // its cookie cache), which hands in fresh function objects. Read the newest
-  // one when asking rather than subscribing to it, or each answer's refresh
-  // re-asks and the panel polls its own server.
+  // The two server reads here are props from a server render, and every server action on this page
+  // refreshes the route (the session read re-sets its cookie cache), which hands in fresh function
+  // objects.
   const canAskTide = loadTideWindow !== undefined;
   const askTide = useEffectEvent((input: BuilderTideWindowInput) =>
     loadTideWindow ? loadTideWindow(input) : Promise.resolve(null),
@@ -138,9 +122,8 @@ export function useAddPanel({
     }
     const form = tideAnchor.current?.form ?? null;
     let live = true;
-    // Typing a time fires `change` per keystroke-committed box, so two asks
-    // can be in flight at once and the network decides which lands last.
-    // Only the newest one may write, or a stale answer overwrites the fresh.
+    // Typing a time fires `change` per keystroke-committed box, so two asks can be in flight at
+    // once and the network decides which lands last.
     let latest = 0;
     const ask = () => {
       const fields = form ? new FormData(form) : null;
@@ -168,18 +151,7 @@ export function useAddPanel({
     };
   }, [canAskTide, diveSiteId, startDate]);
 
-  /**
-   * **The add panel already knows the weekday** (ADR 20260906-before-you-ask,
-   * decision 3). A panel opened plainly — no draft to pick up, no course, site
-   * or request that brought it here — asks what this weekday usually is and
-   * fills its own fields from the answer once the option lists it needs are
-   * on screen, the way a keystroke would. One line says so, with "start blank"
-   * as the one act; the crew come as chips that can be taken off; a second
-   * departure most of those days carried is one row, ticked on to add.
-   *
-   * Read once, for the day the panel opened on: a date changed afterwards is
-   * the desk's own edit, and the pattern never writes over an edit.
-   */
+  /** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
   // The form is `FieldGrid as="form"`, which takes no ref; the anchor below is
   // its first child, and `closest("form")` is the form.
   const patternAnchor = useRef<HTMLSpanElement>(null);

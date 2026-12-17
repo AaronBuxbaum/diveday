@@ -13,11 +13,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * The checklist register's writes are owner/manager work, checked
- * against live roles. A captain's hand-made post is refused up front, the item
- * stays, and no success notice is shown.
- */
+/** The checklist register's writes are owner/manager work, checked against live roles. */
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);

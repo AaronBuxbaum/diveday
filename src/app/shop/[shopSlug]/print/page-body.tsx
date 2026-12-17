@@ -27,13 +27,9 @@ import { SheetDocument } from "./_components/SheetDocument";
 import { sheetAttribution } from "./_components/ShopSheet";
 
 /**
- * How many departures this document composes at once.
- *
- * Three, against a pool of five connections and roughly forty reads per
- * departure: enough to keep the pool busy, small enough that one captain's
- * printout cannot hold the whole instance's database access while a twenty-boat
- * day assembles. The reasoning in full, and the ordering and
- * failure guarantees this relies on, are in `src/features/platform/settle-with-limit.ts`.
+ * How many departures this document composes at once. Three, against a pool of five connections and
+ * roughly forty reads per departure: enough to keep the pool busy, small enough that one captain's
+ * printout cannot hold the whole instance's database access while a twenty-boat day assembles.
  */
 const DEPARTURES_IN_FLIGHT = 3;
 
@@ -130,15 +126,10 @@ export async function ShopDayPrintPageBody({
     departures.map((departure) => departure.id),
   );
 
-  // **Counted here, on the document, rather than on the door.** The per-trip
-  // packet records its click from a form because that button has to
-  // `window.open`; the day's door is an ordinary link precisely
-  // so a popup blocker has nothing to refuse, and a link tap that opens a new
-  // tab leaves no server call behind on the page that held it. The page itself
-  // is the honest place: it counts an open however it was reached — the spine's
-  // door, a refresh, a bookmarked URL — and `after()` keeps the measurement off
-  // the render's path, the same shape the shop home uses for
-  // `blockers_surfaced`.
+  // **Counted here, on the document, rather than on the door.** The per-trip packet records its
+  // click from a form because that button has to `window.open`; the day's door is an ordinary link
+  // precisely so a popup blocker has nothing to refuse, and a link tap that opens a new tab leaves
+  // no server call behind on the page that held it.
   after(() =>
     trackEvent({ name: "day_print_opened", surface: "day_spine", departures: sheets.length }),
   );
@@ -153,9 +144,8 @@ export async function ShopDayPrintPageBody({
       <h1 className={SECTION_TITLE_CLASS}>{dayTitle}</h1>
       <p className="mt-2 text-muted">
         {t("shared.printPacket.daySubtitle", {
-          // `sheets.length`, never `departures.length`: this number is the
-          // only thing that tells a captain holding page seven that a boat
-          // is missing from the stack.
+          // `sheets.length`, never `departures.length`: this number is the only thing that tells a
+          // captain holding page seven that a boat is missing from the stack.
           count: sheets.length,
           date: formatDateWithYear(dayAt, locale, shop.timezone),
         })}

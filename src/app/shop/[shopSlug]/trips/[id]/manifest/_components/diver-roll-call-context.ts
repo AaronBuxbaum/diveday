@@ -16,10 +16,9 @@ import type { PersonTrailEntry } from "./PersonSheet";
 import type { ManifestNote } from "./StaffNotes";
 
 /**
- * Everything the diver half of the head count is drawn from, as one object:
- * the page builds it once and `DiverRollCall` hands the same object to every
- * row, so a row's parts read the departure's facts by name rather than
- * through sixteen positional props threaded three components deep.
+ * Everything the diver half of the head count is drawn from, as one object: the page builds it once
+ * and `DiverRollCall` hands the same object to every row, so a row's parts read the departure's
+ * facts by name rather than through sixteen positional props threaded three components deep.
  */
 export type DiverRollCallContext = {
   /** Scopes this section's element ids to one departure — see `scopedId`. */
@@ -47,10 +46,7 @@ export type DiverRollCallContext = {
    */
   rollCallClosed?: boolean;
   addPrivateNoteAction: PrivateNoteAction;
-  /**
-   * The dive this checkpoint follows, each seat's participation note on it and
-   * the write. Absent at the dock and on paper's caller side.
-   */
+  /** The dive this checkpoint follows, each seat's participation note on it and the write. */
   diveParticipation?: {
     diveNumber: number;
     bySeat: (bookingId: string) => DiveParticipation;
@@ -96,10 +92,7 @@ export type DiverRollCallContext = {
    * mark to tap. Absent on the live manifest.
    */
   paper?: boolean;
-  /**
-   * The departure's facts for "Draft a text" under each emergency contact on
-   * the person sheet. Absent on paper.
-   */
+  /** The departure's facts for "Draft a text" under each emergency contact on the person sheet. */
   emergencyText?: EmergencyTextFacts;
   t: StaffTranslator;
 };

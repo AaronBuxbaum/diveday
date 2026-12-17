@@ -18,10 +18,8 @@ export const metadata: Metadata = {
 export const instant = true;
 
 /**
- * **The Dock Board** (glossary): today's boats on a screen in the shop, opened
- * once from a link the owner makes in Settings. Read by anyone in the lobby,
- * so it carries a first name and last initial and one mark per person, never
- * a reason. Boat mode's palette, for a room with sun in it.
+ * **The Dock Board** (glossary): today's boats on a screen in the shop, opened once from a link the
+ * owner makes in Settings.
  */
 export default async function DockBoardPage({ params }: { params: Promise<{ token: string }> }) {
   await connection();

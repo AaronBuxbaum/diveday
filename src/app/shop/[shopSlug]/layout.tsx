@@ -46,12 +46,6 @@ export default function ShopLayout({
       <Suspense fallback={<ShopChromeSkeleton />}>
         <ShopChrome params={params} />
       </Suspense>
-      {/* The page beside the sidebar from `lg` up (ADR 20261001-logbook). The
-          sidebar is its own boundary, holding its width while it streams, so
-          the page never shifts sideways when the nav arrives. Below `lg` the
-          tab bar is fixed to the foot and `--tabbar-h` pads the page clear of
-          it. On paper a page that holds a sheet drops this pad with the rest
-          of its screen (`globals.css`). */}
       <div className="flex min-h-0 flex-1">
         <Suspense fallback={<ShopSidebarSkeleton />}>
           <ShopSidebarSlot params={params} />
@@ -64,9 +58,6 @@ export default function ShopLayout({
           {children}
         </div>
       </div>
-      {/* After the page, so an `autoFocus` field the page mounts in the same
-          commit has already taken focus and is left alone. `usePathname`
-          suspends on a route whose param is unknown at build time. */}
       <Suspense fallback={null}>
         <RouteFocus />
       </Suspense>

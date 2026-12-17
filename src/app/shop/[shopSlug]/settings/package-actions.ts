@@ -31,15 +31,8 @@ async function packagesOff(db: AppDb, shopId: string): Promise<boolean> {
 }
 
 /**
- * Add a prepaid dive package to the shop's price list
- * (ADR 20260822-a-package-is-entitlements-not-money).
- *
- * Behind the payment-settings gate like every other price on this page: a
- * package is what the shop charges, and `canManagePaymentSettings`'s own
- * docstring names pricing as what it gates.
- *
- * Packages are a section of Promos: every
- * answer lands on that section.
+ * Add a prepaid dive package to the shop's price list (ADR
+ * 20260822-a-package-is-entitlements-not-money).
  */
 export const createDivePackageAction = defineAction({
   gate: SETTINGS_AND_PAYMENT_GATES,
@@ -66,11 +59,7 @@ export const createDivePackageAction = defineAction({
   },
 });
 
-/**
- * Stop selling one. Soft, and here that is load-bearing rather than
- * conventional: the dives somebody already bought reference this row and must
- * outlive it.
- */
+/** Stop selling one. */
 export const deleteDivePackageAction = defineAction({
   gate: SETTINGS_AND_PAYMENT_GATES,
   input: packageIdForm,

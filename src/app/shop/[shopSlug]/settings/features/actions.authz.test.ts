@@ -19,15 +19,7 @@ import {
   switchField,
 } from "./save-plan";
 
-/**
- * **The Features page's one Save** (one form).
- * Every switch posts together, with the ids of the rows the page drew in
- * `rows`. The save writes those rows only, each behind its own gate, and the
- * stored `shops` row is read after every save rather than the notice alone
- * (hiding a switch is not a gate; a post carries whatever it likes). A row
- * the page did not draw is left exactly as it was, never read as "unchecked,
- * so off".
- */
+/** **The Features page's one Save** (one form). */
 
 const ctx = fileScopedShopContext();
 
@@ -158,8 +150,7 @@ describe("the Features page's save", () => {
     signIn(shop, owner);
     const before = await getShopById(db, shop.id);
 
-    // Off: reviews, tips, the PADI checks and the crew schedule. On: Stripe
-    // Tax, and boat and pool diving.
+    // Off: reviews, tips, the PADI checks and the crew schedule.
     const ticked = [
       "dateRequests",
       "lastMinuteList",
@@ -251,10 +242,8 @@ describe("the Features page's save", () => {
 });
 
 /**
- * Owner and manager pass all three gates today (`../action-gates.ts`), so no
- * seeded staffer can be the reader these guard against. The plan is the whole
- * decision of what a save writes, so it is asserted with the gate set such a
- * reader would have.
+ * Owner and manager pass all three gates today (`../action-gates.ts`), so no seeded staffer can be
+ * the reader these guard against.
  */
 describe("what a save writes for a manager without the payments gate", () => {
   const noPayments = new Set<FeatureRowGate>(["settings", "team"]);

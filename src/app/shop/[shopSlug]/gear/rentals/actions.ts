@@ -86,16 +86,9 @@ const rentalPersonForm = z.object({ fullName: text(), email: text(), phone: text
 const cardSeenLanding = z.object({ personId: text(), from: text(), until: text() });
 
 /**
- * Lend the picked units, then charge for them the way the staffer chose:
- * record cash or a card-machine payment as a paid order, send an invoice
- * through the ordinary staff order path, or charge nothing.
- *
- * **The rental is written first, and the invoice only after it stood.** The
- * other order bills for a unit the exclusion constraint may yet refuse, and
- * an invoice cannot be unsent. Everything about the invoice that can be
- * checked before the rental is (role, step-up, payments, an email to send it
- * to, the prices), so the one partial outcome left is Stripe itself failing,
- * which leaves the rental standing and says so.
+ * Lend the picked units, then charge for them the way the staffer chose: record cash or a
+ * card-machine payment as a paid order, send an invoice through the ordinary staff order path, or
+ * charge nothing.
  */
 export const createCounterRentalAction = defineAction({
   gate: "staff",
@@ -153,8 +146,7 @@ export const createCounterRentalAction = defineAction({
       }
     }
 
-    // A tank's gas, as the staffer chose it. Unreadable is refused, never
-    // guessed; the writer decides whether it may go out.
+    // A tank's gas, as the staffer chose it.
     const tankFills: Record<string, number> = {};
     for (const unitId of units) {
       const fill = parseTankFill(String(fields[`${FILL_FIELD_PREFIX}${unitId}`] ?? ""));
@@ -169,8 +161,7 @@ export const createCounterRentalAction = defineAction({
       reservedFrom: from,
       reservedUntil: until,
       todayLocal,
-      // A flagged soft-goods unit the staffer ticked "lend anyway" on. Life
-      // support is refused whatever is posted here.
+      // A flagged soft-goods unit the staffer ticked "lend anyway" on.
       confirmedFlaggedIds: units.filter(
         (unitId) => fields[`${CONFIRM_FIELD_PREFIX}${unitId}`] === "on",
       ),
@@ -190,14 +181,8 @@ export const createCounterRentalAction = defineAction({
     const billed = [...lineCents.values(), setCents ?? 0].some((cents) => cents > 0);
     if (payment === "none" || !billed) return land(ticket, "rented", { also: [gear] });
 
-    // The invoice's words come from the staffer's bundle, as on the new-order
-    // form, and are frozen onto the invoice by `createOrder`. One line per unit
-    // with a price above zero: a unit lent free is not a line on a bill.
-    //
-    // **The set line**, when the form offered one and the rental really is one
-    // core set (re-checked here against what was written, not trusted from the
-    // form): one line at the set price, and the set's units carry no line of
-    // their own. Anything picked beside the set is priced as itself.
+    // The invoice's words come from the staffer's bundle, as on the new-order form, and are frozen
+    // onto the invoice by `createOrder`.
     const rental = await getCounterRentalTicket(db, shop.id, outcome.ticketId);
     const t = staffTranslator(await requestLocale(shop.defaultLocale));
     const days = counterRentalDays(from, until);
@@ -288,12 +273,7 @@ const personSchema = z
   })
   .refine(({ fullName, email, phone }) => Boolean(fullName || email || phone));
 
-/**
- * Put a new person on file from the rent-out form and carry on renting to
- * them. `createDiver` is the roster's own create — "enter once, reuse
- * everywhere" — and refuses an email somebody already has, which sends the
- * staffer back to the search rather than splitting one person in two.
- */
+/** Put a new person on file from the rent-out form and carry on renting to them. */
 export const addCounterRentalPersonAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
@@ -330,9 +310,8 @@ const cardSeenSchema = z.object({
 });
 
 /**
- * **Card seen** — the staffer holding the person's card writes it down and
- * certifies it in one act, recorded as theirs (`recordCounterRentalCardSighting`).
- * The way past the card rule for life support, and the only one.
+ * **Card seen** — the staffer holding the person's card writes it down and certifies it in one act,
+ * recorded as theirs (`recordCounterRentalCardSighting`).
  */
 export const recordCounterRentalCardAction = defineAction({
   gate: "staff",
@@ -478,9 +457,8 @@ const fillCorrectionSchema = ticketSchema.extend({
 });
 
 /**
- * Correct one counter tank's gas from its ticket (domain reviews A3/F6,
- * security review X5): the same rules as renting it, recorded as this
- * staffer's. Refusals land on the ticket in the writer's own words.
+ * Correct one counter tank's gas from its ticket: the same rules as renting it, recorded as this
+ * staffer's.
  */
 export const correctCounterTankFillAction = defineAction({
   gate: "staff",

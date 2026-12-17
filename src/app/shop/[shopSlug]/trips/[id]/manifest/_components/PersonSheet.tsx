@@ -95,9 +95,8 @@ export function PersonSheet({
   triggerLabel: string;
   subtitle: string;
   /**
-   * What roll call says of this person here, as a line under the name rather
-   * than a chip beside the close. Words always
-   * carry it; the ink only repeats them.
+   * What roll call says of this person here, as a line under the name rather than a chip beside the
+   * close. Words always carry it; the ink only repeats them.
    */
   status: { text: string; tone: PersonStatusTone };
   trail: readonly PersonTrailEntry[];
@@ -109,9 +108,8 @@ export function PersonSheet({
   closeLabel: string;
   triggerClassName: string;
   /**
-   * The row's one tap, at the trailing edge where every row's mark lands —
-   * a separate control from the trigger, which it sits beside and never
-   * inside. See the slot below.
+   * The row's one tap, at the trailing edge where every row's mark lands — a separate control from
+   * the trigger, which it sits beside and never inside.
    */
   mark?: React.ReactNode;
 }) {
@@ -170,7 +168,6 @@ export function PersonSheet({
               className="grid size-11 place-items-center rounded-full text-muted transition-colors hover:bg-surface-sunken hover:text-foreground"
               onClick={close}
             >
-              {/* Keep the close mark smaller than its 44px target. */}
               <svg
                 aria-hidden="true"
                 className="size-5"
@@ -256,8 +253,6 @@ export function PersonSheet({
           onClick={() => setOpen(true)}
         >
           {trigger}
-          {/* `size-4`, not the default `size-3`: a 4×8px tick beside an 18px
-              semibold name read as a stray mark (K-549). */}
           <DisclosureCaret className="size-4 shrink-0 person-row-caret" />
         </button>
         {/* The mark's own box. `ps-3` is the real gap between two adjacent

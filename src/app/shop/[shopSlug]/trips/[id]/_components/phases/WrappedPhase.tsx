@@ -31,20 +31,8 @@ import { WrappedRecordLinks } from "./WrappedRecordLinks";
 import { loggableDives, waterStandingOf } from "./water-reading";
 
 /**
- * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the
- * boat is back, and where a cancelled trip opens. The sentence says whether
- * the counts have everyone back and how much is left; then what is left, each
- * with its door; what happened, one block whose dives open in place to their
- * logs, with the incident reports and a short row each for what was seen and
- * what was left aboard; the guests as listed; and, under More, what
- * was found aboard, the conservation record, the activity and the trip's links.
- * Roll call's door is the close-out row that needs it, or the header's link.
- * Crew on the departure may record a dive whose count never began as not made
- * from that row, and undo it from What happened.
- *
- * A cancelled trip that never sailed has no dives: its close-out (people put
- * aboard at the dock come ashore through the dock count), what was collected,
- * its incident reports, the guests and More.
+ * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the boat is back, and where
+ * a cancelled trip opens.
  */
 export async function WrappedPhase({
   guests,
@@ -108,8 +96,6 @@ export async function WrappedPhase({
         : sentence;
     return (
       <div data-phase-panel="wrapped" className="space-y-6 sm:space-y-10">
-        {/* A cancelled trip's own panel above says it, unless the counts have
-            somebody not recorded back. */}
         {cancelled && said === sentence ? null : (
           <TripSentenceLine sentence={said} rollCall={null} />
         )}
@@ -148,7 +134,6 @@ export async function WrappedPhase({
   return (
     <div data-phase-panel="wrapped" className="space-y-6 sm:space-y-10">
       <TripSentenceLine sentence={said} rollCall={null} />
-      {/* The owner's short account of the morning (How it went); the page re-checks the gate. */}
       {canExportIncidentRecord(session.user.roles) ? (
         <Link href={shopPath(shop.slug, "trips", tripId, "how-it-went")} className={QUIET_ACTION}>
           {t("howItWent.door")}
@@ -156,7 +141,6 @@ export async function WrappedPhase({
       ) : null}
       {closeOut}
       <UnplacedLine standing={standing} locale={locale} t={t} />
-      {/* What happened and Money side by side once there is room. */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
         <WhatHappenedCard
           standing={standing}

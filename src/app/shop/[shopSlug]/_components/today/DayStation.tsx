@@ -47,9 +47,8 @@ import { FormattedWords } from "./FormattedWords";
  */
 
 /**
- * A title cut before its last word: everything up to and including the last
- * space, then the last word. The last word rides with the title's chevron as
- * one unbreakable unit (K-464); a one-word title is all last word.
+ * A title cut before its last word: everything up to and including the last space, then the last
+ * word.
  */
 function lastWordApart(title: string): [head: string, last: string] {
   const match = title.match(/^([\s\S]*\s)?(\S+)\s*$/);

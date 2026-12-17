@@ -33,9 +33,7 @@ function hasBanner(node: ReactNode): boolean {
   });
 }
 
-// A staffer opens /shop/<slug>/settings/backups?notice=constructor (a mistyped
-// or crafted link). The code is no notice the page knows, so the page must read
-// it as no notice at all, as it does `?notice=nonsense` — not as a banner.
+// A staffer opens /shop/<slug>/settings/backups?notice=constructor (a mistyped or crafted link).
 it.each(["constructor", "toString", "hasOwnProperty"])(
   "?notice=%s renders no banner, like any unknown code",
   async (notice) => {

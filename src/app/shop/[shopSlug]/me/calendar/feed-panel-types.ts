@@ -1,11 +1,9 @@
 import type { FeedScope } from "@/features/crew-and-boats/calendar-sync";
 
 /**
- * Shapes for the calendar subscription panel, kept out of the `"use server"`
- * action file on purpose: a `"use server"` module may only export async
- * functions, so every other export there becomes a server-action reference at
- * build time. The client's initial `useActionState` value and its types must
- * be real values a client component can import.
+ * Shapes for the calendar subscription panel, kept out of the `"use server"` action file on
+ * purpose: a `"use server"` module may only export async functions, so every other export there
+ * becomes a server-action reference at build time.
  */
 
 export type FeedIssueState =

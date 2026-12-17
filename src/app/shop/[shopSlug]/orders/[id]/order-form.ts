@@ -2,11 +2,7 @@ import { z } from "zod";
 import { parseForm } from "@/features/platform/form-parse";
 import { uuidParam } from "@/lib/platform/uuid";
 
-/**
- * Every money control on an order posts the order id; the refund adds what to
- * send back. Read through one parser, kept beside the route so
- * the route file stays its length.
- */
+/** Every money control on an order posts the order id; the refund adds what to send back. */
 const orderForm = z.object({
   orderId: z.string().default(""),
   amountMajor: z.string().optional(),
@@ -21,12 +17,7 @@ export function postedOrderId(formData: FormData): string {
   return (parsed.ok && uuidParam(parsed.data.orderId)) || "";
 }
 
-/**
- * The typed refund amount, trimmed; "" means the whole remaining balance. A
- * form that does not read (a repeated field) or a figure that is not a finite
- * number is `null`, never "": that would turn a malformed request into a full
- * refund. The caller refuses `null` as an invalid amount.
- */
+/** The typed refund amount, trimmed; "" means the whole remaining balance. */
 export function postedRefundAmount(formData: FormData): string | null {
   const parsed = parseForm(orderForm, formData);
   if (!parsed.ok) return null;
@@ -35,9 +26,8 @@ export function postedRefundAmount(formData: FormData): string | null {
 }
 
 /**
- * How the money was taken, from the Record payment controls: `cash`,
- * `card_machine` or `room_charge`, and nothing else; anything else is `null`
- * and refused.
+ * How the money was taken, from the Record payment controls: `cash`, `card_machine` or
+ * `room_charge`, and nothing else; anything else is `null` and refused.
  */
 export function postedCollection(
   formData: FormData,
@@ -47,10 +37,7 @@ export function postedCollection(
   return value === "cash" || value === "card_machine" || value === "room_charge" ? value : null;
 }
 
-/**
- * The room a room charge went to, trimmed: `null` without a room number. The
- * writer bounds the lengths (`ROOM_NUMBER_MAX`, `ROOM_HOTEL_MAX`).
- */
+/** The room a room charge went to, trimmed: `null` without a room number. */
 export function postedRoom(formData: FormData): { number: string; hotel: string | null } | null {
   const parsed = parseForm(orderForm, formData);
   if (!parsed.ok) return null;

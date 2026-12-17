@@ -15,8 +15,5 @@ export const metadata: Metadata = {
   title: "Courses — DiveDay",
 };
 
-// **Find a course in one line**: 55 courses over
-// three pages had paging and nothing else.
-// The session's own shop, refused (`notFound()`) when the URL names another:
-// the permission check below joins the session's personId against it.
+// **Find a course in one line**: a search above the roster, not paging alone.
 export default staffPage(CoursesPageBody);

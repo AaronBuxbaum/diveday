@@ -80,9 +80,8 @@ function renderGenerator(
 afterEach(cleanup);
 
 /**
- * The generator composes through `src/lib/public-site/embed-snippets.ts`; what these pin
- * is that each choice reaches the snippet (ADR 20260901-diveday-reimagined,
- * slice 13d).
+ * The generator composes through `src/lib/public-site/embed-snippets.ts`; what these pin is that
+ * each choice reaches the snippet (ADR 20260901-diveday-reimagined, slice 13d).
  */
 describe("EmbedGenerator", () => {
   it("offers every kind and starts on the calendar", () => {
@@ -116,9 +115,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * Too narrow to read (a phone), the widget is not drawn small: the same
-   * frame opens in a tab of its own. Which of the two
-   * shows is a container query, so both are in the DOM and must agree.
+   * Too narrow to read (a phone), the widget is not drawn small: the same frame opens in a tab of
+   * its own.
    */
   it("offers the framed widget full size in a new tab, at the frame's own URL", () => {
     renderGenerator();
@@ -143,9 +141,7 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * **"What it shows" now has four answers, not two** (completing ADR 20260901-diveday-reimagined
-   * decision 2). The courses widget can frame
-   * one course, chosen by slug from the shop's active list.
+   * **"What it shows" has four answers** (ADR 20260901-diveday-reimagined decision 2).
    */
   it("offers the shop's courses when the widget is the course list", async () => {
     const user = userEvent.setup();
@@ -171,10 +167,9 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * The bug this guards is silent and only shows up on the shop's own website:
-   * `show` holds a trip id for every kind but one and a course slug for
-   * `courses`, so a choice carried across that line frames the courses widget
-   * with a UUID and the diver gets a 404 where a course list should be.
+   * The bug this guards is silent and only shows up on the shop's own website: `show` holds a trip
+   * id for every kind but one and a course slug for `courses`, so a choice carried across that line
+   * frames the courses widget with a UUID and the diver gets a 404 where a course list should be.
    */
   it("forgets the departure when the shop crosses to courses, and keeps it otherwise", async () => {
     const user = userEvent.setup();
@@ -207,10 +202,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * The look toggle is a segmented choice between two radios, and it takes the
-   * segmented recipe rather than a copy of it. The copy's `rounded-lg` segments
-   * sat 5px inside a 12px track, where they nest at 7px — the probe's
-   * `nested-corners` flag on `settings-embed` at both widths.
+   * The look toggle is a segmented choice between two radios, and it takes the segmented recipe
+   * rather than a copy of it.
    */
   it("draws the look toggle from the segmented recipe, nested in its track's corner", () => {
     renderGenerator();
@@ -227,15 +220,8 @@ describe("EmbedGenerator", () => {
     }
   });
 
-  /**
-   * Each look label is its radio's whole tap target (the radio itself is
-   * `sr-only`). It was `min-h-9`, 36px, under the 44px floor every target
-   * clears (principles.md §2). jsdom lays nothing out, so this pins the floor
-   * the label carries; the probe's `small-target` check measures it.
-   */
-  /**
-   * Each snippet's Copy is a secondary button in its box's corner, not a bare word under it.
-   */
+  /** Each look label is its radio's whole tap target (the radio itself is `sr-only`). */
+  /** Each snippet's Copy is a secondary button in its box's corner, not a bare word under it. */
   it("draws each snippet's Copy as a small secondary button", () => {
     renderGenerator();
     const triggers = screen.getAllByRole("button", { name: "Copy" });
@@ -257,10 +243,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * The look's caption wrapped both radios in its `<label>`, so it labelled the
-   * first: "Your site" was named by the caption and its own words together, and
-   * a click on "Look" chose it. The caption names the pair
-   * as a group now and labels neither.
+   * A caption wrapping both radios in its `<label>` would label the first, and a click on "Look"
+   * would choose it.
    */
   it("captions the two looks as a group, each radio named by its own words", () => {
     const { container } = renderGenerator();
@@ -287,9 +271,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * The platform chips are their radios' tap targets too, and they were the
-   * last of the three at `min-h-9`: 36px chips 4px apart (K-443,
-   * SETTINGS-2-23). The probe cannot see them, since the radio is `sr-only`.
+   * The platform chips are their radios' tap targets too, and they were the last of the three at
+   * `min-h-9`: 36px chips 4px apart.
    */
   it("gives every platform chip the 44px floor, a gap apart", () => {
     renderGenerator();
@@ -304,10 +287,9 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * A kind tile is stretched to the taller tile beside it in its grid row, and
-   * `justify-center` then pushed the shorter one's title down: "Button" 9px
-   * under "Lightbox" at 1280 and 17px at 390 (K-442, SETTINGS-2-21). Titles
-   * start at the top, so one row's titles share a line.
+   * A kind tile is stretched to the taller tile beside it in its grid row, and `justify-center`
+   * then pushed the shorter one's title down: "Button" 9px under "Lightbox" at 1280 and 17px at
+   * 390.
    */
   it("starts every kind tile's title at its top", () => {
     renderGenerator();
@@ -319,11 +301,9 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * Look and Language stood side by side in a two-column grid inside the
-   * form's 26rem column: 200px each, so the select cut "Follow the visitor's
-   * browser" at "br" (K-144, SETTINGS-2-02), and the 54px Look track stood
-   * beside the 44px select (K-445, SETTINGS-2-32). One column gives each
-   * control the column's whole width and a row of its own.
+   * Look and Language stood side by side in a two-column grid inside the form's 26rem column: 200px
+   * each, so the select cut "Follow the visitor's browser" at "br", and the 54px Look track stood
+   * beside the 44px select.
    */
   it("stacks Look and Language, each on a row of its own", () => {
     renderGenerator();
@@ -336,10 +316,8 @@ describe("EmbedGenerator", () => {
 });
 
 /**
- * The settings page (a Server Component) reads the platform list, so it must
- * come from a plain module. A value exported from this `"use client"` file
- * reaches the server as a client reference — `PLATFORMS.map` was a
- * production-only crash on 2026-09-02 while every unit test stayed green.
+ * The settings page (a Server Component) reads the platform list, so it must come from a plain
+ * module.
  */
 it("exports only components from the client module", async () => {
   const exported = await import("./EmbedGenerator");

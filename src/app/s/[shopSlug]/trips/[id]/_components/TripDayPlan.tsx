@@ -32,12 +32,8 @@ import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/servi
 import type { DiveBriefing, Shop, Trip } from "./types";
 
 /**
- * What the departure's own row and the shop's rhythm say about the shape of
- * the day — the inputs "The day" needs beyond the dives themselves.
- *
- * Optional on purpose: a caller with no shop in hand renders the run of dives
- * exactly as it always did, and a day whose figures say nothing renders none
- * of this.
+ * What the departure's own row and the shop's rhythm say about the shape of the day — the inputs
+ * "The day" needs beyond the dives themselves.
  */
 export type DayProfileFacts = {
   /** The shop's published rhythm; a `shops` row satisfies it. */
@@ -48,9 +44,7 @@ export type DayProfileFacts = {
   dayCount: number;
   /**
    * The one boat day this departure is, for the rhythm line: "At the dock 6:30 AM · back about
-   * 10:30 AM". Absent on a
-   * course session or a departure that meets on more than one day, whose
-   * days the line could not say in one breath.
+   * 10:30 AM".
    */
   day?: { startsAt: Date; endsAt: Date; plannedDives: number };
   /** The reader's depth unit, added after the shop's when it differs. */
@@ -68,12 +62,7 @@ type CourseFacts = {
 type ProfileShop = Pick<Shop, keyof DockDayRhythm | "depthUnit">;
 type ProfileTrip = Pick<Trip, "diveMode" | "course" | "startsAt" | "endsAt" | "plannedDives">;
 
-/**
- * The facts "The day" reads off the shop and the departure. The day's two
- * ends ride along only for a one-day boat: a
- * course says its own day, and a departure meeting on several days could not
- * say them in one breath.
- */
+/** The facts "The day" reads off the shop and the departure. */
 export function dayProfileFacts(
   shop: ProfileShop,
   trip: ProfileTrip,
@@ -96,15 +85,7 @@ export function dayProfileFacts(
 
 /**
  * What a course session's "The day" says of the course itself: the course's own day list, the "Your
- * afternoon" its
- * page shows, and whether its gear comes with it. Read off the course row the
- * shop edits, never written again here, with its depth markers said in the
- * shop's unit as the course page says them.
- *
- * A booking covering the full course plan can show all its planned days. A
- * partial session still has no plan-day mapping, so a different meeting count
- * must not guess which subset it covers. Actual dates/hours are shown separately
- * from this course-authored outline.
+ * afternoon" its page shows, and whether its gear comes with it.
  */
 export type CourseDayPlan = {
   days: CourseScheduleDay[];
@@ -193,11 +174,9 @@ export function CoursePlan({
 }
 
 /**
- * "At the dock 6:30 AM · back about 10:30 AM": the first and last beats of the
- * same `dockDayTimeline` `/ready`'s "Your dock-day rhythm" lays out, so the
- * page a first boat diver reads before paying and the page they keep after
- * agree to the minute. The return is the departure's own published end, never
- * the shop's arithmetic.
+ * "At the dock 6:30 AM · back about 10:30 AM": the first and last beats of the same
+ * `dockDayTimeline` `/ready`'s "Your dock-day rhythm" lays out, so the page a first boat diver
+ * reads before paying and the page they keep after agree to the minute.
  */
 export function dayRhythmLine(
   facts: DayProfileFacts,
@@ -227,20 +206,7 @@ export function dayRhythmLine(
   });
 }
 
-/**
- * **"Seen here in the last 30 days"**: the crew's own log, under the site it is about.
- *
- * The shop's field guide says what a reef *may* show; this says how often a
- * thing has actually turned up lately, with a date on the last one.
- *
- * **It is a record, and it says so.** "Seen" is past tense and every line is a
- * frequency, never an expectation, so it cannot be read as a promise the crew
- * would be asked about on the boat. The heading and lines carry that boundary
- * ("Seen here in the last 30 days", "of N logged dives", "Last seen"); a separate
- * disclaimer was cut.
- *
- * A site whose crew logged nothing in the window renders nothing.
- */
+/** **"Seen here in the last 30 days"**: the crew's own log, under the site it is about. */
 function SiteSeen({
   seen,
   t,
@@ -284,8 +250,6 @@ function SiteSeen({
         {lines.map((line) => (
           <li key={line.slug} className="break-words text-sm leading-relaxed">
             <span className="block">{line.line}</span>
-            {/* The heading already names the window; the exact day is a
-                desktop's second line, and on a phone it doubled the list. */}
             <span className="block text-muted max-sm:hidden">{line.lastSeen}</span>
           </li>
         ))}
@@ -295,17 +259,8 @@ function SiteSeen({
 }
 
 /**
- * **"The day" and "Look for": the pitch, in two ledger beats.**
- *
- * ADR 20260827-the-divers-thread, decision 2: the content that answers "is this
- * my day?" leads, and the form closes. What it holds is the run of dives in plan
- * order and the species the shop has put on those sites' field guides.
- *
- * The dives stay time-neutral: a dive plan's clock belongs to the booked
- * diver's thread, and a schedule of tanks beside a Book button reads as a
- * commitment the crew has not made. The exception is the day's two ends (the
- * dock time and the return), the shop's published promise, which a first boat
- * diver needs before paying.
+ * **"The day" and "Look for": the pitch, in two ledger beats.** ADR 20260827-the-divers-thread,
+ * decision 2: the content that answers "is this my day?" leads, and the form closes.
  */
 export function TripDayPlan({
   briefings,
@@ -319,34 +274,20 @@ export function TripDayPlan({
   showIncludedGear = true,
 }: {
   briefings: DiveBriefing[];
-  /**
-   * The shop, for its zone and for its own slug, which is half of every site
-   * page's URL.
-   */
+  /** The shop, for its zone and for its own slug, which is half of every site page's URL. */
   shop: Pick<Shop, "slug" | "timezone" | "name" | "depthUnit">;
   /** The negotiated request locale, not the shop's stored default. */
   locale: string;
-  /**
-   * The shop's rhythm and unit, when the caller has them. Without it the beat
-   * is the run of dives it always was.
-   */
+  /** The shop's rhythm and unit, when the caller has them. */
   profile?: DayProfileFacts;
-  /**
-   * What each of the day's sites has shown lately, keyed by site id
-   * (`siteSightings`). Absent, or missing a site, renders no beat for it —
-   * which is every shop whose crews have not tapped a chip.
-   */
+  /** What each of the day's sites has shown lately, keyed by site id (`siteSightings`). */
   sightings?: ReadonlyMap<string, SiteSightings>;
   /**
-   * Whether the block under this section opens on a rule of its own — the
-   * public trip's pitch when it opens on its door (`pitchOpensOnDoor`). The
-   * run then leaves its close to that rule.
+   * Whether the block under this section opens on a rule of its own — the public trip's pitch when
+   * it opens on its door (`pitchOpensOnDoor`).
    */
   nextOpensOnRule?: boolean;
-  /**
-   * Published reviews from departures to the day's sites (`listSiteReviews`),
-   * at most two. Absent or empty renders nothing.
-   */
+  /** Published reviews from departures to the day's sites (`listSiteReviews`), at most two. */
   siteReviews?: readonly SiteReview[];
   /** Keep the public itinerary compact; its site reports follow booking. Embeds retain the full plan. */
   content?: "full" | "itinerary" | "reports";
@@ -425,10 +366,8 @@ export function TripDayPlan({
       </section>
     );
   }
-  // **The run closes itself unless a rule follows it directly** (pixel-craft
-  // class 6): with a pitch opening on its door, a closing rule would double the
-  // door's own hairline. Elsewhere the rule is the list's only close. Every
-  // line, hand-set or not, takes one box.
+  // **The run closes itself unless a rule follows it directly**: with a pitch opening on its door,
+  // a closing rule would double the door's own hairline.
   const reviews = siteReviews ?? [];
   const reviewBlock =
     content === "itinerary" ? null : reviews.length > 0 ? (
@@ -481,20 +420,15 @@ export function TripDayPlan({
         {briefings.map(({ dive, diveSite }) => {
           const bottomTime = bottomTimes.get(dive.diveNumber) ?? null;
           const interval = intervals.get(dive.diveNumber) ?? null;
-          // The recorded range in the shop's unit ("18–40 m"), or just the site's
-          // maximum; the shop's own note stands in only where no depth is recorded.
-          // The crew's month for this site, once — decided above, in plan order.
+          // The recorded range in the shop's unit ("18–40 m"), or just the site's maximum; the
+          // shop's own note stands in only where no depth is recorded.
           const seen = content === "itinerary" ? null : (seenByDive.get(dive.id) ?? null);
           const depth = diveSite
             ? diveSiteDepthText(t, diveSite, shop.depthUnit, profile?.readerDepthUnit ?? null)
             : null;
-          // **The row is the door to the site's own page** (N-48; pixel-craft
-          // class 7, K-168): `/s/<shop>/sites/<site>` holds everything the shop
-          // wrote about the place, and this run is the one beat that names every
-          // site of the day. The whole row is the target, whichever line names
-          // the site; a dive with no site yet has nowhere to go and stays plain.
-          // A site the shop closed for today has no page to go to (loop 5,
-          // row 5): its name stays, its door goes.
+          // **The row is the door to the site's own page**: `/s/<shop>/sites/<site>` holds
+          // everything the shop wrote about the place, and this run is the one beat that names
+          // every site of the day.
           const siteDoor =
             diveSite &&
             !serviceWindowCoversInstant(
@@ -516,10 +450,6 @@ export function TripDayPlan({
                 {...siteDoor}
               >
                 <span className="block text-sm font-medium">{lead}</span>
-                {/* The site under the dive's own name, when the shop gave the dive
-                    a name of its own that is not simply the site's. A departure
-                    whose second tank has no site yet says so here rather than
-                    reading as a one-site day. */}
                 {dive.title && diveSite?.name && dive.title !== diveSite.name ? (
                   <span className="block text-sm text-muted">{diveSite.name}</span>
                 ) : null}
@@ -532,9 +462,6 @@ export function TripDayPlan({
                   </span>
                 ) : null}
               </LedgerRow>
-              {/* **Its own row, past the kind word**, not inside the dive's
-                  children column, which at 390px is about a third of the screen
-                  and wrapped every line twice. It takes the dive rows' box. */}
               {seen ? (
                 <li className={`flex gap-3 py-2 ${handSetBox}`}>
                   <span className={`${ledgerKindColumnClass} shrink-0`} />
@@ -547,8 +474,6 @@ export function TripDayPlan({
                   />
                 </li>
               ) : null}
-              {/* The gap, indented past the kind word so it reads as part of
-                  the run rather than a third dive. */}
               {interval ? (
                 <li className={`flex items-center gap-3 py-2 ${handSetBox}`}>
                   <span className={`${ledgerKindColumnClass} shrink-0`} />
@@ -561,18 +486,14 @@ export function TripDayPlan({
           );
         })}
       </ul>
-      {/* What earlier divers said about these sites: their words, a name and the day they went; no stars. */}
       {reviewBlock}
     </section>
   );
 }
 
 /**
- * **The day's cover photo**: the first photo the shop uploaded for the first
- * of the day's sites that has one. A departure has no photo of its own, and it
- * needs none — the shop already photographs the places it goes, on the site
- * form, and a departure page with no picture on it was selling a reef in
- * words alone. Null when no site on the day has a photo.
+ * **The day's cover photo**: the first photo the shop uploaded for the first of the day's sites
+ * that has one.
  */
 export function dayCoverPhoto(briefings: readonly SiteBriefing[]): string | null {
   for (const { diveSite } of briefings) {

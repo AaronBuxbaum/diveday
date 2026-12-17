@@ -4,25 +4,9 @@ import { minorToMajor } from "@/lib/money/money";
 import { buildCsv, type CsvValue, exportDateStamp } from "@/lib/records/export";
 
 /**
- * **What a bookkeeper asks for**: one row per order
- * line, with the order it belongs to, the day it was raised in the shop's own
- * zone, the diver, the departure, and the money as plain numbers in the
- * order's currency, so a spreadsheet sums them as they come.
- *
- * The order's own figures (total, tax, paid, refunded) stand on its first line
- * only and are blank on the rest, so a column sum counts each order once.
- * Status, method and line kind are their stable codes (`paid`, `cash`,
- * `trip_fee`): a file that is filtered and pivoted reads better on a word that
- * never changes than on one that follows the reader's language.
- *
- * **"Paid on" and "Method"**: a bookkeeper matches
- * a deposit by the day the money arrived and how it came, and "Raised" is
- * neither. A Stripe invoice and a seat paid online both say `stripe`.
- *
- * **A seat paid online at booking is its own row** (item 18), its "Order" the
- * checkout that took the card, so a party's seats group under the one Stripe
- * charge. Its figures are the seat's own share of that charge, on every seat
- * row, so the Paid column still sums to the money taken.
+ * **What a bookkeeper asks for**: one row per order line, with the order it belongs to, the day it
+ * was raised in the shop's own zone, the diver, the departure, and the money as plain numbers in
+ * the order's currency, so a spreadsheet sums them as they come.
  */
 export const ORDERS_CSV_HEADER = [
   "Order",
@@ -111,11 +95,7 @@ function seatRows(seats: readonly SeatPaymentRow[], timeZone: string) {
   });
 }
 
-/**
- * Orders and seat payments as one list, newest first. Each input arrives
- * newest first already, so the two are merged rather than re-sorted, which
- * keeps an order's lines together in the order its reader gave them.
- */
+/** Orders and seat payments as one list, newest first. */
 export function ordersCsv(
   lines: readonly OrderExportLine[],
   seats: readonly SeatPaymentRow[],

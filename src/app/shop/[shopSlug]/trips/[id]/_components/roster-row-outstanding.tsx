@@ -251,10 +251,9 @@ export function rowOutstanding(
     blockerTexts.some(
       ({ blocker }) => blocker.code === "medical_review" || blocker.code === "medical_not_cleared",
     );
-  // A solo seat with no email and no text that can reach it can be sent
-  // nothing, so it signs on the counter QR (ADR
-  // 20261105-waiver-folds-into-the-thread): its own one-seat queue. Kept once
-  // the release waits on a physician, where the desk prints the form.
+  // A solo seat with no email and no text that can reach it can be sent nothing, so it signs on the
+  // counter QR (ADR 20261105-waiver-folds-into-the-thread): its own one-seat queue. Kept once the
+  // release waits on a physician, where the desk prints the form.
   const counterSeat =
     !partyLeadId &&
     !record &&
@@ -297,18 +296,14 @@ export function rowOutstanding(
               wrapperClassName=""
               copy={waiverSendCopy(t)}
             />
-            {/* A diver who signed on paper or on shore: let a non-diver
-              record it so the waiver gate isn't held up by a signature the
-              app never sees. */}
             <PaperWaiverControl
               action={markRosterWaiverInPersonAction}
               bookingId={booking.id}
               copy={paperWaiverCopy(t, "roster")}
               requiresGuardian={requiresGuardian}
-              // A diver is standing at this departure, so the staffer here can
-              // truthfully say they watched both a namesake parent and child
-              // sign — the counter is the other such door, the diver's record
-              // deliberately not one.
+              // A diver is standing at this departure, so the staffer here can truthfully say they
+              // watched both a namesake parent and child sign — the counter is the other such door,
+              // the diver's record deliberately not one.
               offersNamesake
               // Drawn on this row's own refusal, or on a page notice that
               // named this booking, and on no other minor on the boat.
@@ -381,16 +376,6 @@ export function rowOutstanding(
       ) : null}
       {blockerTexts.length > 0 ? (
         <>
-          {/* Every named problem carries its handle. The waiver, payment,
-              and identity blockers already do — their controls are on this
-              row — but a certification-family blocker's fix lives on the
-              diver's record.
-
-              Its 44px box carries 12px nobody sees under the words, and the
-              next line's `mt-3` stacked on it: 45px of air between two text
-              lines (K-551). `-mb-3 align-bottom` gives that half back, as
-              `buttonClass`'s `outdent` does for a quiet button, so the next
-              line's box meets this one's and the target stays whole. */}
           {/* A snorkeler is held on the dive medical exactly as a diver is (H-20261009-rider-snorkeler-medical).
               The way aboard without it is a rider's seat, whose chip carries the
               warning; this only points at that switch, it clears nothing. */}
@@ -402,8 +387,6 @@ export function rowOutstanding(
         </>
       ) : null}
 
-      {/* A course's student is its diver: a snorkeler or a rider on the
-          session is not certified, nudged or ticked off. */}
       {isDiver(booking.participantType) ? (
         <SeatCourseControls
           bookingId={booking.id}
@@ -466,12 +449,6 @@ export function rowOutstanding(
         />
       ) : null}
 
-      {/* The waiver, when there is one to send. The control's own face is
-          the status and its label is the next action; a signed waiver has
-          no control at all — its date line is reference, in the panel. */}
-
-      {/* A training dive on a charter: the mark, or the course
-          seats it may name. Before the forms it brings with it. */}
       {trainingMark ? (
         <TrainingMarkControl
           bookingId={booking.id}
@@ -488,10 +465,6 @@ export function rowOutstanding(
           speak for (ADR 20261008-course-forms). Withheld on a held seat, like
           every other write onto the diver's record from this row. */}
 
-      {/* Whenever this departure takes money — never relocated by what the
-          status happens to be, so the control a staffer just used to mark a
-          seat Paid cannot vanish into a collapsed panel at the instant it
-          lands. */}
       {!folio ? paymentRemedy : null}
     </>
   );
@@ -513,9 +486,7 @@ export function rowOutstanding(
     trainingMark !== null ||
     requiresPayment;
 
-  /**
-   * **Reference**: what is merely true about this seat, one tap away.
-   */
+  /** **Reference**: what is merely true about this seat, one tap away. */
   return {
     outstanding,
     referenceFacts,

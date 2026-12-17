@@ -59,12 +59,7 @@ const { SETTINGS_GROUPS, SettingsGroup } = settingsModule;
 
 const SHOP_SLUG = "blue-mantis";
 
-/**
- * A session for the seeded staff member who really holds `role`, roles and
- * all. The page re-checks payment settings against *live* db roles
- * (`canPersonManagePaymentSettings`), so a made-up person id would not survive
- * the lookup and a made-up role set would disagree with what the row says.
- */
+/** A session for the seeded staff member who really holds `role`, roles and all. */
 async function sessionFor(role: Role): Promise<{ db: AppDb; session: DiveDaySession }> {
   const db: AppDb = ctx.db;
   const shop = await getShopBySlug(db, SHOP_SLUG);
@@ -104,10 +99,8 @@ async function renderSettings(
 }
 
 /**
- * The hub composes one component per settings group (`_components/groups/`),
- * two of them async under their own `<Suspense>`. Every reader in this file
- * asks what the hub decided to show, so the group components are rendered
- * in place — awaited where async — and the tree is read exactly as one page.
+ * The hub composes one component per settings group (`_components/groups/`), two of them async
+ * under their own `<Suspense>`.
  */
 const GROUP_COMPONENTS = new Set<unknown>(
   Object.values(await import("./_components/groups/groups")),
@@ -135,13 +128,8 @@ async function expand(node: unknown): Promise<unknown> {
 
 describe("settings findability", () => {
   it("renders exactly the groups the sub-nav offers anchors for", async () => {
-    // The `<h2 id>`s shipped with `scroll-mt-24` and no link to them for a
-    // whole release, and this is half the pair that keeps that from recurring:
-    // every registered group is a section on this page. The other half — every
-    // group name being a link to its section — moved into `SettingsSubNav`
-    // when the hub's separate `JumpNav` row was folded into it, and lives in
-    // that component's own test. Both read `SETTINGS_GROUPS`, so a group added
-    // to the registry and missed on either side fails here or there.
+    // Half of a pair: every registered group is a section on this page, so no `<h2 id>` goes
+    // unlinked.
     const element = await renderSettings("owner");
     const groups = findElements<{ group: { id: string } }>(element, SettingsGroup);
     expect(groups.map((group) => group.props.group.id)).toEqual(
@@ -150,11 +138,7 @@ describe("settings findability", () => {
   });
 
   it("gives an owner a door to Team, and none to the Money section's pages", async () => {
-    // Team existed only in the nav registry and ⌘K: an owner who opened
-    // Settings to add a colleague found no card. Discounts went the other way
-    // once Money gave it a tab (ADR 20261001-logbook): one destination behind
-    // two menus is the duplicate control principle 8 rules out
-    // (src/lib/platform/staff-destinations.ts).
+    // An owner who opens Settings to add a colleague finds Team here, not only in ⌘K.
     const hrefs = hrefsIn(await renderSettings("owner"));
     expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/team`);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos`);
@@ -171,20 +155,8 @@ describe("settings findability", () => {
 });
 
 /**
- * **A deep link into a `<details>` opens nothing on its own.**
- *
- * Every settings row is a closed disclosure, so `settings#units` scrolled a
- * brand-new shop to the top of a 7,000px page with the row it had just been
- * sent to still shut. `SettingsRow` has the mechanism for this — `anchorId`
- * puts the target *inside* the disclosure so a hard navigation's reveal
- * algorithm opens it, and `openOnHash` does the same on a client navigation —
- * and three rows already used it, which is exactly what made the missing
- * fourth invisible.
- *
- * Written against every `settings#…` link in the tree rather than the one that
- * was broken: the next dead fragment will be a new link into an old row, and a
- * test naming `units` would not see it. It found a second one immediately —
- * `#money`, the door every "connect payments first" fallback in the app opens.
+ * **A deep link into a `<details>` opens nothing on its own.** Every settings row is a closed
+ * disclosure, so without this `settings#units` would land on a row still shut.
  */
 describe("deep links into settings", () => {
   it("opens the row every settings fragment in the app points at", async () => {
@@ -197,9 +169,8 @@ describe("deep links into settings", () => {
       rows.flatMap((row) => (row.props.sectionId ? [row.props.sectionId] : [])),
     );
     const anchored = openable;
-    // A link may also point at a whole *group* — a plain `<h2 id>` outside any
-    // disclosure, so it needs nothing to reveal it. `#data` is
-    // one, and reading it as a broken row link would be this test crying wolf.
+    // A link may also point at a whole *group* — a plain `<h2 id>` outside any disclosure, so it
+    // needs nothing to reveal it.
     const groups = new Set<string>(SETTINGS_GROUPS.map((group) => group.id));
 
     const linked = new Set<string>();
@@ -222,10 +193,7 @@ describe("deep links into settings", () => {
 
 describe("the units card", () => {
   it("puts all three units in one card for an owner", async () => {
-    // Depth, water temperature, and currency used to be three cards in two
-    // different groups, each with its own save button and its own paragraph
-    // explaining what it does and does not convert. A shop asking "what do we
-    // measure things in" now finds all three answers together.
+    // Depth, water temperature, and currency: one card and one save button.
     const names = selectNamesIn(await renderSettings("owner"));
     expect(names).toContain("depthUnit");
     expect(names).toContain("temperatureUnit");
@@ -236,12 +204,8 @@ describe("the units card", () => {
   });
 
   it("drops the currency field for a manager who cannot manage payments", async () => {
-    // H-20260724-staff-role-reach: currency decides what a diver's card is charged in, and its gate is
-    // narrower than the page's own. A divemaster used to be the case here;
-    // they no longer reach the page at all, so the surviving distinction is
-    // between the page gate and the payment gate. `saveUnitsAction` re-checks
-    // against live roles for a submission that carries the field anyway
-    // (./actions.authz.test.ts).
+    // H-20260724-staff-role-reach: currency decides what a diver's card is charged in, and its gate
+    // is narrower than the page's own.
     const names = selectNamesIn(await renderSettings("owner"));
     expect(names).toContain("depthUnit");
     expect(names).toContain("temperatureUnit");
@@ -250,11 +214,8 @@ describe("the units card", () => {
 });
 
 /*
- * The two data-compliance queues that moved here from the monthly report:
- * stored files a provider delete never finished, and erasures that never landed
- * at Stripe. What is worth pinning down is exactly what moved with them — the
- * rendering condition (non-empty, never an empty table) and the owner-only
- * split on the erasure buttons.
+ * The two data-compliance queues: stored files a provider delete never finished, and erasures that
+ * never landed at Stripe.
  */
 const MEDIA_PANEL = "Photos that didn’t finish deleting";
 const ERASURE_PANEL = "Erasures not finished at Stripe";
@@ -320,10 +281,7 @@ describe("the data-compliance queues in the Data group", () => {
   });
 
   it("shows a stuck photo deletion to a manager too — same owner/manager gate as before", async () => {
-    // The read gate moved from `canPersonViewShopReports` to this page's
-    // `canPersonManageShopSettings`. Both are `isOwnerOrManager`, so a manager
-    // must still see the queue *and* still get the retry, which is gated the
-    // same way (./actions.authz.test.ts proves the action itself).
+    // The read gate is this page's `canPersonManageShopSettings`.
     const element = await renderSettings("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await queueStuckDeletion(db, session);
@@ -363,10 +321,6 @@ describe("the data-compliance queues in the Data group", () => {
     expect(hiddenInputNamesIn(element).filter((name) => name === "obligationId")).toHaveLength(1);
   });
 
-  /**
-   * Desk review of #1721, F5: one paragraph explained every kind at once.
-   * Each row now carries the one step its own target needs.
-   */
   it("tells each row the one step its own kind needs", async () => {
     const element = await renderSettings("owner", async (db, session) => {
       await oweErasure(db, session, "stripe_customer");
@@ -379,10 +333,8 @@ describe("the data-compliance queues in the Data group", () => {
   });
 
   it("shows a manager the owed erasure but no button to close it", async () => {
-    // The gate that did *not* move: discharging is an attestation that a
-    // diver's data is gone from Stripe, and stays owner-only
-    // (ADR 20260803-processor-erasure-obligations). A manager reads the debt
-    // and cannot sign it off.
+    // Discharging is an attestation that a diver's data is gone from Stripe, and stays owner-only
+    // (ADR 20260803-processor-erasure-obligations).
     const element = await renderSettings("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await oweErasure(db, session, "stripe_customer");
@@ -392,14 +344,7 @@ describe("the data-compliance queues in the Data group", () => {
   });
 });
 
-/**
- * **A row's answer wraps only between its facts** (K-235). Five closed rows
- * state several facts joined by " · ", and each was one plain string, so any
- * space in any fact was a place to break: the contact row ended a line on
- * "+1" with "305 555 0142" under it (SETTINGS-1-07), and Diving options broke
- * "6:1 divers / per divemaster" (SETTINGS-1-21). Each is a `FactLine` now,
- * which keeps our own words whole and lets only the shop's free text wrap.
- */
+/** **A row's answer wraps only between its facts**. */
 describe("the hub's summary values", () => {
   const PHONE = "+1 305 555 0231";
 
@@ -462,11 +407,9 @@ describe("the data-compliance queues' drawing", () => {
   }
 
   /**
-   * Each item was one `flex flex-wrap` run of name, id, a meta span that
-   * *started* with "·", and the forms, so at 390 a line opened on the dot and
-   * the buttons landed wherever the words ended, at a different x on every
-   * item (K-341). The words are one `FactLine` now, and the forms a group of
-   * their own under them.
+   * Each item was one `flex flex-wrap` run of name, id, a meta span that *started* with "·", and
+   * the forms, so at 390 a line opened on the dot and the buttons landed wherever the words ended,
+   * at a different x on every item.
    */
   it("sets each item's words as one line of facts, and its actions on a line of their own", async () => {
     const strings = (node: unknown): string[] => {
@@ -491,8 +434,7 @@ describe("the data-compliance queues' drawing", () => {
           FactLine,
         );
         expect(factLines).toHaveLength(1);
-        // The dots keep the muted ink the base's one muted run gave them, not
-        // the notice's danger (K-341 review).
+        // The dots keep the muted ink the base's one muted run gave them, not the notice's danger.
         expect(factLines[0]?.props.separatorClassName).toBe("text-muted");
         for (const text of strings(item.props.children)) expect(text).not.toMatch(/^\s*·/);
       }
@@ -534,9 +476,8 @@ describe("the diving options a shop runs", () => {
   });
 
   it("asks for the divemaster target on the crew row, and leaves the switch to Features", async () => {
-    // The target is only ever read while the shop plans its crew here
-    // (`shopCrewTarget`), so it shows only while the switch is on; the switch
-    // is a row of the Features page.
+    // The target is only ever read while the shop plans its crew here (`shopCrewTarget`), so it
+    // shows only while the switch is on; the switch is a row of the Features page.
     const names = inputNamesIn(await renderSettings("owner"));
     expect(names).not.toContain("crewScheduleEnabled");
     expect(names).toContain("diversPerDivemaster");
@@ -558,8 +499,7 @@ describe("the diving options a shop runs", () => {
         hasPoolDiving: true,
       });
     });
-    // No hull to name, so the whole Boats row is gone rather than sitting there
-    // empty. (The page it opens refuses the same way, with `notFound()`.)
+    // No hull to name, so the whole Boats row is gone rather than sitting there empty.
     expect(hrefsIn(element)).not.toContain(`/shop/${SHOP_SLUG}/boats`);
     // The target survives losing the fleet — it never depended on one.
     expect(inputNamesIn(element)).toContain("diversPerDivemaster");
@@ -567,15 +507,12 @@ describe("the diving options a shop runs", () => {
 
   it("keeps the editors that outgrew a row as doors, not forms", async () => {
     // A row states an answer and opens the form that changes it (ADR
-    // 20260827-clearwater-surface-language, decision 6). These opened onto
-    // lists of forms, so they are pages; the hub renders no control of theirs.
-    // Dive packages is a door on Money's Discounts tab now, not here.
+    // 20260827-clearwater-surface-language, decision 6).
     const element = await renderSettings("owner");
     const hrefs = hrefsIn(element);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos/packages`);
-    // The five whole-form rows that were pages wearing a disclosure
-    // are doors too; their editors are tested where they live now
-    // (`_components/editors/editors.test.tsx`).
+    // The five whole-form rows that were pages wearing a disclosure are doors too; their editors
+    // are tested where they live now (`_components/editors/editors.test.tsx`).
     for (const segment of ["profile", "dock-day", "emergency-reference", "rentals"]) {
       expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/${segment}`);
     }
@@ -603,10 +540,9 @@ describe("the diving options a shop runs", () => {
 });
 
 /**
- * **The support door at the foot of the page.** A bare `<a>` after a block
- * `<p>` is not a link inside a sentence, so the inline-link exception to the
- * 44px floor does not apply to it: "Email support@dive.day" was a 159×17
- * target on every settings capture at 390 (K-153).
+ * **The support door at the foot of the page.** A bare `<a>` after a block `<p>` is not a link
+ * inside a sentence, so the inline-link exception to the 44px floor does not apply to it: "Email
+ * support@dive.day" was a 159×17 target on every settings capture at 390.
  */
 describe("the page's footer", () => {
   it("makes the support email a 44px target", async () => {
@@ -621,9 +557,8 @@ describe("the page's footer", () => {
   });
 
   /**
-   * The page's sections sit 40px apart in one `space-y-10`, and the footer
-   * sat outside that stack on its own `mt-12`, 48px under the last card
-   * (K-488). It is the stack's last child now, and carries no margin of its own.
+   * The page's sections sit 40px apart in one `space-y-10`, and the footer sat outside that stack
+   * on its own `mt-12`, 48px under the last card.
    */
   it("sits in the page's section stack, a section's gap under the last card", async () => {
     const stacks = findElements<{ className?: string; children?: unknown }>(
@@ -650,11 +585,7 @@ async function readdirDeep(dir: string): Promise<string[]> {
   return out;
 }
 
-/**
- * The section ids the pane renders, in order. `CounterQrCard` is a client row
- * whose `SettingsRow` sits inside it, out of this tree's reach, so the card
- * itself stands for its section.
- */
+/** The section ids the pane renders, in order. */
 function renderedSectionIds(node: unknown, found: string[] = []): string[] {
   if (node === null || typeof node !== "object") return found;
   if (Array.isArray(node)) {
@@ -672,12 +603,8 @@ function renderedSectionIds(node: unknown, found: string[] = []): string[] {
 }
 
 /**
- * **The pane half of the rail-and-pane split** (ADR
- * 20260827-clearwater-surface-language, decision 6). The rail is only honest
- * if it is drawn from the same list the pane renders, so these read the hub's
- * own output and hold `SETTINGS_RAIL_ROWS` against it: a section the pane
- * renders and the map does not name is a destination a shop cannot find, and a
- * door the map names and the pane never renders is a row that leads nowhere.
+ * **The pane half of the rail-and-pane split** (ADR 20260827-clearwater-surface-language, decision
+ * 6).
  */
 describe("the rail and the pane say the same thing", () => {
   it("renders every section the rail points at, in the rail's order", async () => {
@@ -690,21 +617,15 @@ describe("the rail and the pane say the same thing", () => {
     const mapped = SETTINGS_RAIL_ROWS.flatMap((row) =>
       row.target.kind === "section" ? [row.target.id] : [],
     );
-    // Order too, not just membership: the scroll-spy walks the rail's rows
-    // against the pane's positions, so a rail that disagreed with the page
-    // would light the wrong row all the way down.
+    // Order too, not just membership: the scroll-spy walks the rail's rows against the pane's
+    // positions, so a rail that disagreed with the page would light the wrong row all the way down.
     expect(rendered).toEqual(mapped.filter((id) => rendered.includes(id)));
     expect(new Set(rendered)).toEqual(new Set(mapped.filter((id) => rendered.includes(id))));
     // The seeded shop runs boats and takes payments, so it renders the lot.
     expect(rendered).toEqual(mapped);
   });
 
-  /**
-   * **Nothing on the pane is missing from the map** (2026-10-03: the rail and the list disagreed).
-   * The counter card and the billing row were
-   * rows with no section id, so the test above never saw them and the rail
-   * never named them.
-   */
+  /** **Nothing on the pane is missing from the map**. */
   it("draws no counter card while counter sign-up is switched off on Features", async () => {
     const rendered = renderedSectionIds(
       await renderSettings("owner", async (db, session) => {
@@ -744,8 +665,7 @@ describe("the rail and the pane say the same thing", () => {
   });
 
   it("carries no standing caption on a door row", async () => {
-    // The heaviest deletion in this slice: fourteen captions whose only reader
-    // was a closed row. A door row is its label and the page it opens.
+    // A caption whose only reader is a closed row is not drawn.
     const doors = findElements<Record<string, unknown>>(
       await renderSettings("owner"),
       settingsRowsModule.SettingsDoorRow,
@@ -755,7 +675,6 @@ describe("the rail and the pane say the same thing", () => {
 
   it("groups the pane into inset groups rather than a stack of cards", async () => {
     // Decision 2's second anatomy, consumed from 6a rather than re-spelled.
-    // One per group, plus the Data group's Connections ledger.
     expect(findElements(await renderSettings("owner"), InsetGroup)).toHaveLength(
       SETTINGS_GROUPS.length + 1,
     );
@@ -791,16 +710,13 @@ describe("the rail and the pane say the same thing", () => {
 });
 
 /**
- * **The season the shop counts in** — ADR 20260904-reef-all-the-way-down,
- * Budget rule 3, slice 16b. The denominator behind the home's one fact of
- * scale, which is only a fact against a date the shop chose.
+ * **The season the shop counts in** — ADR 20260904-reef-all-the-way-down, Budget rule 3, slice 16b.
  */
 describe("the season a shop counts in", () => {
   it("asks for a month and a day, beside the timezone it reads them in", async () => {
     const element = await renderSettings("owner");
-    // The month is a select and the day a number box, deliberately: the days a
-    // month has depend on the month, so the day is validated rather than
-    // enumerated.
+    // The month is a select and the day a number box, deliberately: the days a month has depend on
+    // the month, so the day is validated rather than enumerated.
     expect(selectNamesIn(element)).toContain("seasonStartMonth");
     expect(inputNamesIn(element)).toContain("seasonStartDay");
   });

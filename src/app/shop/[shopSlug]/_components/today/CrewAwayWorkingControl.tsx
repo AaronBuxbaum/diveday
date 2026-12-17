@@ -6,12 +6,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * **"Working it anyway"** on Today's `crew_away` row: the desk asked Marcus, and he is teaching
- * Sunday all the
- * same. One tap per person the row names; it posts in place, the shape
- * `RentalFitKeepControl` set. The action re-proves that the person is on this
- * departure's crew, so the two ids are a request and never an authority.
- *
- * Every word arrives as a prop: staff copy is resolved server-side.
+ * Sunday all the same.
  */
 export function CrewAwayWorkingControl({
   tripId,
@@ -44,10 +39,8 @@ export function CrewAwayWorkingControl({
 }
 
 /**
- * The control on a `crew_away` row of Today: one tap per person it names,
- * the reader left out (the row warns the shop about
- * them, and the write refuses it too). Null when nobody is left to tap for;
- * the row keeps its door to the crew editor either way.
+ * The control on a `crew_away` row of Today: one tap per person it names, the reader left out (the
+ * row warns the shop about them, and the write refuses it too).
  */
 export function crewAwayRowControl(
   action: TodayAction,

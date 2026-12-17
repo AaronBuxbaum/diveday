@@ -20,14 +20,7 @@ import {
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/**
- * **Removing someone who also works here** (dive-domain-expert, layer B
- * review). Removal now takes a person off every crew picker and away from
- * sign-in (the live `people` view), but an assignment already on a boat stays where
- * it is, still counted on the manifest and toward the crew ratio. So Remove
- * refuses while they are crew on a departure ahead or still out, and the staffer
- * takes them off those boats first.
- */
+/** **Removing someone who also works here**. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

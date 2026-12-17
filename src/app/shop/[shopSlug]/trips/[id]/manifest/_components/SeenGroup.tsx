@@ -11,9 +11,8 @@ import type { SightingResult } from "../actions";
 import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
 
 /**
- * The words this group needs, resolved on the server and handed down —
- * `staffTranslator` is server-side only, and each row's delete label
- * interpolates a species name.
+ * The words this group needs, resolved on the server and handed down — `staffTranslator` is
+ * server-side only, and each row's delete label interpolates a species name.
  */
 export type SeenGroupCopy = {
   heading: string;
@@ -36,19 +35,9 @@ type SightingAction = (
 ) => Promise<SightingResult>;
 
 /**
- * One tap, with its own pending state.
- *
- * **Its own, deliberately.** A single `useActionState` shared by the whole row
- * disabled every chip for the duration of any one round trip, and on a boat
- * with one bar that is a second or two per tap — long enough that a crew
- * naming two species in quick succession would have the second tap land on a
- * disabled control and be swallowed. Each chip owning its own transition means
- * two taps are two requests, and the tally below settles when they both land.
- *
- * The refusal is lifted to the group instead of living here: twelve chips each
- * able to grow their own error line is a wall of red on the surface with the
- * least room for one, and what a crew needs to know is that *a* tap did not
- * count.
+ * One tap, with its own pending state. The refusal is lifted to the group instead of living here:
+ * twelve chips each able to grow their own error line is a wall of red on the surface with the
+ * least room for one, and what a crew needs to know is that *a* tap did not count.
  */
 function SeenTap({
   name,
@@ -158,8 +147,7 @@ export function SeenGroup({
   /** Full-catalog suggestions with arbitrary crew-written sightings. */
   autocomplete?: { species: readonly SeenChip[]; copy: SeenSaidCopy };
 }) {
-  // One flag for the group, set by whichever tap answered last. A success
-  // clears it, which is the honest reading: the boat has bars again.
+  // One flag for the group, set by whichever tap answered last.
   const [refused, setRefused] = useState(false);
   const router = useRouter();
   const onResult = (result: SightingResult) => {
@@ -227,16 +215,12 @@ export function SeenGroup({
           copy={autocomplete.copy}
         />
       ) : null}
-      {/* The tally, which is the tap's whole answer — announced politely so a
-          crew member working by voice hears the count move rather than having
-          to go looking for it. */}
       {tallies.length > 0 ? (
         <ul className="mt-4 divide-y divide-border" aria-live="polite">
           {tallies.map((tally) => (
-            // `gap-6`: Delete is flush, so its word ends on the rule's end as
-            // the name starts on its start, and the 12px it gave up comes back
-            // as gap — the count stays 24px from the word and 16px from its
-            // hover fill.
+            // `gap-6`: Delete is flush, so its word ends on the rule's end as the name starts on
+            // its start, and the 12px it gave up comes back as gap — the count stays 24px from the
+            // word and 16px from its hover fill.
             <li key={tally.slug} className="flex min-h-14 items-center gap-6 py-2">
               <span className="min-w-0 flex-1 break-words text-base font-medium">{tally.name}</span>
               <span className="text-base font-semibold tabular-nums">{tally.count}</span>

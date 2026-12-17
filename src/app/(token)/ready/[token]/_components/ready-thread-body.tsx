@@ -62,9 +62,8 @@ export async function readyThreadBody({
   reads: Pick<ReadyActionReads, "partyClaimsPromise" | "groupClaimPromise">;
 }) {
   const { shop } = data;
-  // Read here in the page, not in a layout: `instant = true` holds because
-  // every one of these sits inside this segment's own `loading.tsx` boundary
-  // (ADR 20260804-instant-navigation).
+  // Read here in the page, not in a layout: `instant = true` holds because every one of these sits
+  // inside this segment's own `loading.tsx` boundary (ADR 20260804-instant-navigation).
   const {
     partySeatClaims,
     fullShop,
@@ -130,13 +129,9 @@ export async function readyThreadBody({
     readyStepLine(step, { t, facts, lastDivedBand: data.lastDivedBand, paidLine: paid.paidLine });
 
   /**
-   * The step's form, or nothing.
-   *
-   * A settled step returns nothing and renders as a line — with two deliberate
-   * exceptions, gear and Day-of, whose answers a diver genuinely revisits (a
-   * fin size the night before, a recency band they mistyped). Those stay
-   * openable, and "collapses to a check line" is what their closed summary
-   * already is.
+   * The step's form, or nothing. A settled step returns nothing and renders as a line — with two
+   * deliberate exceptions, gear and Day-of, whose answers a diver genuinely revisits (a fin size
+   * the night before, a recency band they mistyped).
    */
   // What this seat may rent: a snorkeler sees surface kit only, so no nitrox or
   // tanks either (ADR 20261007-participant-types; a rider has no gear step).

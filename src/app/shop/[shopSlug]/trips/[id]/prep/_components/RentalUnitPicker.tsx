@@ -13,9 +13,8 @@ interface RentalUnitOption {
 }
 
 /**
- * One labelled band of the list — "Exactly what they asked for" and the rest
- * — rendered as an `<optgroup>`. A group with no options is dropped by the
- * caller, so a heading never stands over nothing.
+ * One labelled band of the list — "Exactly what they asked for" and the rest — rendered as an
+ * `<optgroup>`.
  */
 export interface RentalUnitGroup {
   key: string;
@@ -38,13 +37,7 @@ export interface RentalUnitPickerCopy {
   assignAnyway: string;
 }
 
-/**
- * Commits each pick immediately. Availability is authoritative only after the
- * write; on refusal, restore the last successful assignment and show the reason
- * beside the control. Advance `previous` only on success so consecutive
- * refusals cannot point at a unit this diver never held. A care-flagged
- * life-support unit requires explicit "Assign anyway" confirmation.
- */
+/** Commits each pick immediately. */
 export function RentalUnitPicker({
   id,
   tripId,
@@ -91,8 +84,7 @@ export function RentalUnitPicker({
         previous.current = next;
         return;
       }
-      // Back to what it held, so the row never claims a reservation the
-      // database refused.
+      // Back to what it held, so the row never claims a reservation the database refused.
       setValue(previous.current);
       // A hand-picked BCD, regulator or computer that needs care is asked
       // about rather than refused: the dock decides, in so many words
@@ -112,9 +104,8 @@ export function RentalUnitPicker({
         value={value}
         disabled={isPending}
         onChange={(event) => pick(event.target.value)}
-        // `aria-describedby` only while there is something to describe: a
-        // permanently-referenced empty node is a screen reader announcing a
-        // blank after every pick.
+        // `aria-describedby` only while there is something to describe: a permanently-referenced
+        // empty node is a screen reader announcing a blank after every pick.
         className={controlClass}
       >
         {value ? null : (
@@ -122,7 +113,6 @@ export function RentalUnitPicker({
             {copy.pickUnit}
           </option>
         )}
-        {/* Separate size-match options from other available units in the native picker. */}
         {groups.map((group) => (
           <optgroup key={group.key} label={group.label}>
             {group.options.map((option) => (

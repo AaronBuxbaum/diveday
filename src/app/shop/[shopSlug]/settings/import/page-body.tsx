@@ -19,10 +19,7 @@ import { importWizardCopy } from "./import-wizard-copy";
 import { WebsiteSetupTab } from "./WebsiteSetupTab";
 
 /**
- * **One Import page, a tab per kind of file**. Divers,
- * gear history and dive sites were three Settings pages and three rows on the
- * hub and the rail, each a file picker and a submit. `?what=` picks the tab;
- * anything else is the Divers tab, the one a switching shop arrives for.
+ * **One Import page, a tab per kind of file**: divers, gear history, dive sites and the website.
  */
 const IMPORT_TABS = ["divers", "gear", "dive-sites", "website"] as const;
 
@@ -33,10 +30,9 @@ function importTab(what: string | undefined): ImportTab {
 }
 
 /**
- * This surface's words for {@link IMPORT_HONESTY_TABLE}'s rows — the staff
- * bundle's map, mirroring the diver-bundle `IMPORT_SCOPE_ROW_KEYS` the
- * /switching pages use (one bundle per surface; the table's rows and buckets
- * stay the single source in src/lib/records/import/).
+ * This surface's words for {@link IMPORT_HONESTY_TABLE}'s rows — the staff bundle's map, mirroring
+ * the diver-bundle `IMPORT_SCOPE_ROW_KEYS` the /switching pages use (one bundle per surface; the
+ * table's rows and buckets stay the single source in src/lib/records/import/).
  */
 const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: StaffMessageKey }> =
   {
@@ -103,23 +99,16 @@ const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: 
   };
 
 /**
- * **Only the exception wears a chip.** The card is headed "What comes across"
- * and fourteen of its fifteen rows do, so a green "Comes across" pill on each
- * was the group's own fact reprinted fifteen times — the surface saying once
- * what it then repeats (principle 9). The one row that does *not* come across
- * is the fact a shop is reading this table for, and it is the only row marked.
- *
- * Built inside the request, not at module scope, so the chip text tracks the
- * negotiated locale rather than freezing to whichever locale first imported
- * this file.
+ * **Only the exception wears a chip.** The card is headed "What comes across" and fourteen of its
+ * fifteen rows do, so a green "Comes across" pill on each would reprint the group's own fact
+ * fifteen times (principle 9).
  */
 function staysBehindChip(t: StaffTranslator): { label: string; className: string } {
   return {
     label: t("settings.import.scopeChip.staysBehind"),
-    // `bg-surface`, not the `bg-surface-sunken` the /switching guides use for
-    // this same chip: the rows here are themselves sunken, so a sunken chip
-    // was drawn in the exact colour of the row behind it and read as bare grey
-    // text.
+    // `bg-surface`, not the `bg-surface-sunken` the /switching guides use for this same chip: the
+    // rows here are themselves sunken, so a sunken chip was drawn in the exact colour of the row
+    // behind it and read as bare grey text.
     className: "bg-surface text-muted",
   };
 }
@@ -133,11 +122,7 @@ function switchingGuide(guide: string) {
   );
 }
 
-/**
- * The Divers tab: import first, then the complete source/provenance reference. Called, not rendered as
- * a component, so the page's tree carries its rows directly (`page.test.tsx`
- * walks it).
- */
+/** The Divers tab: import first, then the complete source/provenance reference. */
 function diversTab({
   t,
   shopSlug,
@@ -161,10 +146,6 @@ function diversTab({
   const sourceSystem = guide?.competitor ?? t("settings.import.wizard.oldSystem");
   return (
     <>
-      {/* Three links inside one sentence. The space between them is the words
-          between them (", " and ", or "), so the pixel probe's uneven-gaps
-          check, which measures 7.8 then 24.9px, is reading prose rather than
-          layout (settled in docs/design/settled-questions.md). */}
       <p className="mb-6 text-sm text-muted">
         {guide
           ? t.rich("settings.import.comingFromGuide", {
@@ -178,9 +159,6 @@ function diversTab({
             })}
       </p>
 
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any card
-          (docs/design/forms-and-controls.md). */}
       <div className="space-y-10">
         <p className="text-sm text-muted">{t("settings.import.importantExclusions")}</p>
         <ImportWizard
@@ -210,13 +188,6 @@ function diversTab({
                   <span className="font-medium text-foreground">
                     {t(SCOPE_ROW_KEYS[row.id].what)}
                   </span>
-                  {/* The chip's cell renders only on a row that has the chip,
-                    and the detail names its own column from `sm` up, so it
-                    keeps its start edge down the whole list either way. The
-                    cell used to stay even when empty, to hold that edge, and on
-                    a phone, where the row is one column, the empty cell took a
-                    4px gap of its own (the pixel probe: 8px between a row's
-                    name and its detail where the chip rows sit 4px apart). */}
                   {row.scope === "stays-behind" ? (
                     <span>
                       <span
@@ -240,10 +211,8 @@ function diversTab({
 }
 
 /**
- * The intake side of the portability wedge (ADR 20260723-contact-importer):
- * bring a shop's people, cards, and sizes in from a CSV — and say plainly, up
- * front, what does and doesn't come across. Gated to owner/manager like the
- * export, and re-checked against the database in the commit action.
+ * The intake side of the portability wedge (ADR 20260723-contact-importer): bring a shop's people,
+ * cards, and sizes in from a CSV — and say plainly, up front, what does and doesn't come across.
  */
 export async function ImportPageBody({
   surface: { shop, db, session },

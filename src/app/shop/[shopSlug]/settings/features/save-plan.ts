@@ -13,10 +13,7 @@ import {
 /** The hidden field, one per row drawn, that tells the save which rows were on the page. */
 export const ROWS_FIELD = "rows";
 
-/**
- * Posted only when the page drew the notes for AI (assists lit). Without it
- * the save leaves the notes as they were: an absent box is not an empty one.
- */
+/** Posted only when the page drew the notes for AI (assists lit). */
 export const REPLY_NOTES_DRAWN_FIELD = "replyNotesDrawn";
 
 /** The notes for AI textarea. */
@@ -55,21 +52,8 @@ export type FeatureSavePlan =
 
 /**
  * **What one Save of the Features page writes**. The page posts every row it drew in `rows`; a row
- * it did not
- * draw is absent from the post, and an absent checkbox only means "off" for a
- * row that was drawn. So a row is written only when the post lists it **and**
- * the reader passes its gate today; every other column is left exactly as it
- * was, never read as an unticked switch. A forged `rows` naming a row behind
- * a gate the reader fails is dropped the same way.
- *
- * Diving refuses all three off: a shop needs at least one kind of departure,
- * and the DB check refuses it too. That refusal stops the whole save, so a
- * Save either lands every switch or none, the notes for AI included.
- *
- * The notes for AI ride the same Save when the page drew their box (the
- * `replyNotesDrawn` marker): trimmed, capped at `REPLY_NOTES_MAX_LENGTH`, and
- * an empty box clears them. They are shop settings, the gate the whole action
- * already holds.
+ * it did not draw is absent from the post, and an absent checkbox only means "off" for a row that
+ * was drawn. A forged `rows` naming a row behind a gate the reader fails is dropped the same way.
  */
 export function planFeatureSave(
   formData: FormData,

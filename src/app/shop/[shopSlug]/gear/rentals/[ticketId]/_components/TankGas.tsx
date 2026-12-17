@@ -12,12 +12,10 @@ function filledTanks(units: readonly CounterRentalUnit[]): CounterRentalUnit[] {
 }
 
 /**
- * **What the ticket says about its tanks' gas** (domain reviews A3/F6, security
- * review X5), on the slip: each tank's gas, whether EANx went in without a
- * current O2-clean record (printed on purpose: the paper ticket is what goes with the tank to
- * whoever fills it next), who recorded it, then the
- * line that it was recorded at the counter and not analyzed. Nothing when the
- * rental holds no tank. The correction is the screen's (`TankGasCorrections`).
+ * **What the ticket says about its tanks' gas**, on the slip: each tank's gas, whether EANx went in
+ * without a current O2-clean record (printed on purpose: the paper ticket is what goes with the
+ * tank to whoever fills it next), who recorded it, then the line that it was recorded at the
+ * counter and not analyzed.
  */
 export function TankGas({ t, units }: { t: StaffTranslator; units: readonly CounterRentalUnit[] }) {
   const tanks = filledTanks(units);
@@ -54,9 +52,8 @@ export function TankGas({ t, units }: { t: StaffTranslator; units: readonly Coun
 }
 
 /**
- * **A correction per tank still held or out**, on the counter's screen above
- * the slip, through the same card gate as renting it. Nothing once every tank
- * is home, or with no tank.
+ * **A correction per tank still held or out**, on the counter's screen above the slip, through the
+ * same card gate as renting it.
  */
 export function TankGasCorrections({
   t,

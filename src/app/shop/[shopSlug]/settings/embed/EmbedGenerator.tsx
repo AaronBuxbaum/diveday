@@ -61,15 +61,9 @@ export type EmbedGeneratorCopy = {
 const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "reviews"]);
 
 /**
- * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision
- * 2): the one place a shop chooses what goes on its own website. Four choices
- * — what to embed, what it shows, how it looks, which language — compose one
- * snippet through `src/lib/public-site/embed-snippets.ts`, the same grammar
- * `public/embed.js` reads, so the preview on the right *is* the widget the
- * shop will get: a real frame of the real page. The QR code is drawn here in
- * the browser from the same target URL, so nothing is stored for it.
- *
- * Words arrive as props: this is a staff Client Component.
+ * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision 2): the one place a
+ * shop chooses what goes on its own website. The QR code is drawn here in the browser from the same
+ * target URL, so nothing is stored for it.
  */
 function sameOriginPath(url: string): string {
   const parsed = new URL(url);
@@ -113,9 +107,7 @@ export function EmbedGenerator({
   const [platform, setPlatform] = useState<Platform>("html");
   const [partner, setPartner] = useState("");
   const [qr, setQr] = useState<string | null>(null);
-  // Which frame has finished loading. The box is drawn only around a widget
-  // that is there to see: an empty rounded
-  // rectangle while the iframe loads read as a broken preview.
+  // Which frame has finished loading.
   const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
   const ids = { kind: useId(), look: useId(), platform: useId(), language: useId() };
@@ -129,11 +121,8 @@ export function EmbedGenerator({
     kind === "button" ||
     kind === "qr" ||
     kind === "courses";
-  // A departure card with no departure chosen renders a not-found body, so the
-  // snippet waits for the choice rather than being pasted broken. **The
-  // courses widget is deliberately not in that boat**: "every course" is the
-  // whole catalogue and is what it has always meant, so an unchosen course is
-  // a valid embed rather than a missing answer.
+  // A departure card with no departure chosen renders a not-found body, so the snippet waits for
+  // the choice rather than being pasted broken.
   const showMissing = kind === "departure" && !show;
   // Departures are chosen by id, courses by slug, and one select does both —
   // so the list has to change with the kind, and a choice made for one kind
@@ -145,9 +134,8 @@ export function EmbedGenerator({
       ? null
       : embedSnippet(origin, shopSlug, kind, options, { button: copy.buttonText });
   const partnerUrl = partnerLinkUrl(origin, shopSlug, partner || "partner");
-  // The preview frames this app on the host the staffer is on (`www.`), while
-  // `origin` is the canonical apex the snippet must carry; an absolute apex URL
-  // is a frame-src violation. A path resolves against the page itself.
+  // The preview frames this app on the host the staffer is on (`www.`), while `origin` is the
+  // canonical apex the snippet must carry; an absolute apex URL is a frame-src violation.
   const frameUrl = FRAMED.has(kind)
     ? sameOriginPath(
         embedFrameUrl(
@@ -204,10 +192,6 @@ export function EmbedGenerator({
   return (
     <div className="space-y-10">
       <SectionCard padding="lg" title={copy.what}>
-        {/* Side by side only when the *card* is wide enough to leave the
-            preview 28rem (`@4xl`, 56rem). Keyed to the viewport (`lg`) it sat
-            beside the form at 1280, where the staff sidebar and the Settings
-            rail left the preview 170px and the widget unreadable. Narrower, it stacks under the form at full width. */}
         <div className="@container">
           <div className="grid gap-6 @4xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <div className="space-y-5">
@@ -261,24 +245,11 @@ export function EmbedGenerator({
               ) : null}
 
               {kind !== "qr" && kind !== "partner" ? (
-                // **One column.** Side by side in this 26rem column each field
-                // had 200px, and the select cut "Follow the visitor's browser"
-                // at "br" (K-144); the 54px Look track also stood beside the
-                // 44px select (K-445). Stacked, each control has the column's
-                // width and a row of its own.
+                // **One column.** Side by side in this 26rem column each field had 200px, and the
+                // select cut "Follow the visitor's browser" at "br"; the 54px Look track also stood
+                // beside the 44px select.
                 <FieldGrid columns={1}>
-                  {/* `group`: two radios are not one control, and wrapped in the
-                    caption's label the caption named the first radio and a
-                    click on it chose "Your site". */}
                   <Field label={copy.look} hint={look === "site" ? copy.lookNote : undefined} group>
-                    {/* Two radios, so the segmented recipe rather than
-                      `SegmentedControl` (a `<nav>` of links): the look is a
-                      form value, not a destination. The recipe is what nests
-                      the segments in the track's corner and gives them the
-                      one selected and hover treatment. Each label is the
-                      radio's tap target, so it takes the 44px floor
-                      (`min-h-11`, as `SegmentedControl`'s own options do):
-                      it was `min-h-9`, 36px. */}
                     <div className={`${segmentedTrackClass}`}>
                       {(["site", "light"] as const).map((value) => (
                         <label
@@ -400,9 +371,6 @@ export function EmbedGenerator({
         </SectionCard>
       ) : !snippet ? null : (
         <SectionCard padding="lg" title={copy.snippet}>
-          {/* Each chip is its radio's tap target, so it takes the 44px floor
-              the kind tiles and Look segments take; it was `min-h-9`, 36px,
-              4px from the next (K-443). */}
           <div className="mb-4 flex flex-wrap gap-2">
             {PLATFORMS.map((p) => (
               <label

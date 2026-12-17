@@ -1,8 +1,6 @@
 import { shopPath } from "@/lib/platform/staff-notices";
 
-/** Return counter notices to the departure roster. `shopPath` safely builds
- * the route from the caller-supplied shop slug and trip ID.
- */
+/** Return counter notices to the departure roster. */
 export function counterQueuePath(shopSlug: string, tripId: string): string {
   return shopPath(shopSlug, "trips", tripId);
 }

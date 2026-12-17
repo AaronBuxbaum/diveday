@@ -9,11 +9,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
- * The blockers that mean the diver does not hold a card the trip asks for, as
- * opposed to one the shop has not looked at yet. Any of them makes the row say
- * "Not certified for this trip" and nothing more: three
- * run-on sentences under one row was a paragraph a staffer had to parse to
- * learn one fact. The reasons stay one tap away, behind the group's door.
+ * The blockers that mean the diver does not hold a card the trip asks for, as opposed to one the
+ * shop has not looked at yet.
  */
 const NOT_HELD = new Set<ReadinessBlocker["code"]>([
   "certification_missing",
@@ -43,10 +40,9 @@ export function onlyNotHeld(row: DiverStatusRow | undefined): boolean {
 export type TripNeedsLine = { text: string; notHeld: boolean };
 
 /**
- * One short line per requirement the diver does not meet, for the list behind
- * the door. A card that is only waiting for a look keeps its own full sentence,
- * because that sentence is its fix, and is not drawn in danger ink: it is a
- * verify task, not a missing card.
+ * One short line per requirement the diver does not meet, for the list behind the door. A card that
+ * is only waiting for a look keeps its own full sentence, because that sentence is its fix, and is
+ * not drawn in danger ink: it is a verify task, not a missing card.
  */
 export function tripNeedsLines(
   t: StaffTranslator,
@@ -102,11 +98,7 @@ function TripNeedsList({ lines }: { lines: TripNeedsLine[] }) {
   );
 }
 
-/**
- * **What the trip needs, one line each**, at the top of the open group. The row
- * above it says only "Not certified for this trip"; this is the detail a
- * staffer clicks in for, and the list a diver on the phone gets read.
- */
+/** **What the trip needs, one line each**, at the top of the open group. */
 export function TripNeedsRow({ t, lines }: { t: StaffTranslator; lines: TripNeedsLine[] }) {
   if (lines.length === 0) return null;
   return (
@@ -118,10 +110,8 @@ export function TripNeedsRow({ t, lines }: { t: StaffTranslator; lines: TripNeed
 }
 
 /**
- * The same list on the status ledger, folded: the ledger row says "Not
- * certified for this trip" and its fix, and the reasons open under it on a tap.
- * A level the diver is below lands here rather than in
- * the file, because its fix is a different seat.
+ * The same list on the status ledger, folded: the ledger row says "Not certified for this trip" and
+ * its fix, and the reasons open under it on a tap.
  */
 export function TripNeedsDisclosure({ t, lines }: { t: StaffTranslator; lines: TripNeedsLine[] }) {
   if (lines.length === 0) return null;

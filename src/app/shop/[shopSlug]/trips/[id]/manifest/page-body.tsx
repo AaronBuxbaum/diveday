@@ -156,7 +156,6 @@ export async function TripManifestPageBody({
       ])}
     >
       <DeparturePaperIdentity {...paperIdentity}>
-        {/* On paper the Boat tab is this sheet alone, at the checkpoint on screen. */}
         <BoatTabPaper
           {...{ tripId, shop, shopSlug, checkpoint, paperIdentity, diveLog, cancelled, manifest }}
           {...{ boatSafety, rollCall, boatPaper, stage, dockDesk, t }}
@@ -191,7 +190,6 @@ export async function TripManifestPageBody({
                   compact
                 />
                 <DeckCountNote comparison={deckCount.comparison} t={t} />
-                {/* The boat check sits with the dock count, open until it is done. */}
                 {isDeparture ? (
                   <div className="mt-4">
                     <PreDepartureCheckList {...checklistProps} />

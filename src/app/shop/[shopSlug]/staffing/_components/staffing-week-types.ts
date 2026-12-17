@@ -36,8 +36,7 @@ export type StaffingWeekWords = {
   awayConflict: string;
   /**
    * "Also rostered on {departure}" (reworded under H-20260916-may-one-hull-carry): this person is
-   * rostered on another departure at these very hours. Named, never counted —
-   * which boat is the question a manager has the moment they see it.
+   * rostered on another departure at these very hours.
    */
   crewClash: string;
   /** "Ask for this one" — a crew member's own request. */
@@ -55,11 +54,7 @@ export type StaffingWeekWords = {
   requestDeclined: string;
   /** Beside the ask, when the reader's being aboard would not close it. */
   askWontClose: string;
-  /**
-   * Beside Approve, when approving *this* ask would not close it. The
-   * decider is the one person on this surface who can, and they were the one
-   * reader never told.
-   */
+  /** Beside Approve, when approving *this* ask would not close it. */
   requestWontClose: string;
   /**
    * Under a gap's code when a lapsed rating is why it is short:
@@ -67,11 +62,7 @@ export type StaffingWeekWords = {
    */
   ratingLapsed: string;
   ratingUnverified: string;
-  /**
-   * "until {time} · from {day}" — a window that began on an earlier day and
-   * ends on this one. The whole range on the
-   * second day read as a second night boat.
-   */
+  /** "until {time} · from {day}" — a window that began on an earlier day and ends on this one. */
   continuedUntil: string;
   /** "from {day}" — a middle day of a window that neither starts nor ends on it. */
   continuedFrom: string;

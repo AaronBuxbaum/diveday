@@ -29,9 +29,8 @@ export function CounterAutosave({
 }: {
   action: (formData: FormData) => Promise<AutosaveOutcome>;
   /**
-   * How long the code had left when the server drew the page. A count from
-   * the page's own arrival, never the phone's clock, so a phone set fast
-   * cannot reload the page in a loop.
+   * How long the code had left when the server drew the page. A count from the page's own arrival,
+   * never the phone's clock, so a phone set fast cannot reload the page in a loop.
    */
   msLeft: number;
   /** When the code closes, as the reader's clock time, formatted on the server. */
@@ -63,10 +62,9 @@ export function CounterAutosave({
     const form = ref.current?.closest("form");
     if (!form) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // A save's answer only counts while nothing newer has spoken for the form:
-    // after a Sign (or once the form is gone), "closed" can mean the signer's own
-    // signature closed the code, and reloading then threw them off the signed
-    // page.
+    // A save's answer only counts while nothing newer has spoken for the form: after a Sign (or
+    // once the form is gone), "closed" can mean the signer's own signature closed the code, and
+    // reloading then threw them off the signed page.
     let generation = 0;
     const save = async () => {
       const asked = generation;

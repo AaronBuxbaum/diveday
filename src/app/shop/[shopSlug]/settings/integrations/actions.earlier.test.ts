@@ -23,10 +23,9 @@ import { insertTip } from "@/test/tips";
 const fileCtx = fileScopedShopContext();
 
 /**
- * "Send earlier checkouts", run for real against a seeded
- * database with the session and Next's `redirect` faked: the owner gate read
- * from live roles, the day read in the shop's zone, and the integration
- * resolved inside the shop before anything is queued.
+ * "Send earlier checkouts", run for real against a seeded database with the session and Next's
+ * `redirect` faked: the owner gate read from live roles, the day read in the shop's zone, and the
+ * integration resolved inside the shop before anything is queued.
  */
 
 vi.mock("next/navigation", () => ({

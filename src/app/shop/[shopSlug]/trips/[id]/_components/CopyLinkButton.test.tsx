@@ -10,10 +10,8 @@ afterEach(cleanup);
 const labels = { label: "Copy link", copiedLabel: "Copied", failedLabel: "Copy failed" };
 
 /**
- * The trip's About panel opens its action row with this button, and its word
- * sat 12px inside "THE PLAN" and the rules under it (x 185 against 173; pixel
- * probe, DEPARTURE-1-07 / 2-06 / 4-12, K-06). The row asks for it; the
- * button's other caller, if one comes, need not.
+ * The trip's About panel opens its action row with this button, and its word sat 12px inside "THE
+ * PLAN" and the rules under it.
  */
 it("puts its word on the column when its row asks", () => {
   render(<CopyLinkButton path="/s/blue-mantis/trips/t1" flush {...labels} />);
@@ -28,9 +26,8 @@ it("keeps its padding unless asked", () => {
 });
 
 /**
- * **A copy that cannot fail into "Select the link above"** (Trip page rebuild,
- * layer C): the button stands alone on its row, so there was no link above to
- * select. When the clipboard refuses, the link itself appears, selected.
+ * **A copy that cannot fail into "Select the link above"**: the button stands alone on its row, so
+ * there is no link above to select.
  */
 it("shows the link, selected, when the clipboard refuses", async () => {
   Object.defineProperty(navigator, "clipboard", {

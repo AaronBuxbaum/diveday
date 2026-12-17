@@ -67,12 +67,7 @@ export function sessionFacts(
   };
 }
 
-/**
- * Principles 8/10: feature the first bookable date as the panel's primary
- * action. If all dates are full, feature the first full date; the waitlist is
- * a secondary fallback. Remaining sessions stay in schedule order, and each
- * linked trip page owns booking, readiness, capacity, and payment.
- */
+/** Principles 8/10: feature the first bookable date as the panel's primary action. */
 export function CourseSessions({
   sessions,
   shopSlug,
@@ -99,8 +94,6 @@ export function CourseSessions({
   const nextIsSoonest = next === sessions[0];
   return (
     <section id="dates" className="mt-14 scroll-mt-8">
-      {/* The panel rung, like the hero panel above it: this was `rounded-3xl`,
-          24px, a corner the ladder does not have (K-378). */}
       <div className="rounded-panel border border-primary/15 bg-primary/5 p-6 sm:p-8">
         <h2 className={LEAD_TITLE_CLASS}>{t("course.datesHeading")}</h2>
         {!next ? (
@@ -195,10 +188,8 @@ export function CourseSessions({
 }
 
 /**
- * Phone CTA mirrors `#dates` (UX audit #8): enroll if any date is open, the
- * same word the form says;
- * otherwise show the enabled waitlist or full-date label. With no dates,
- * request only when an inquiry exists.
+ * Phone CTA mirrors `#dates`: enroll if any date is open, the same word the form
+ * says; otherwise show the enabled waitlist or full-date label.
  */
 export function courseFootBar(
   sessions: ReadonlyArray<{ capacity: number; booked: number }>,

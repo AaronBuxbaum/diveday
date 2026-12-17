@@ -12,10 +12,9 @@ import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 /**
  * **The record, the seat ladder and the recap agree on every seat**. For every combination of what
- * the dock said, what an after-dive
- * checkpoint says, whether the desk released the seat and whether a roll call
- * was taken, the finished departure's band, the ladder's rung and the diver's
- * own page (left at the dock, or back from a day on the water) give one answer.
+ * the dock said, what an after-dive checkpoint says, whether the desk released the seat and whether
+ * a roll call was taken, the finished departure's band, the ladder's rung and the diver's own page
+ * (left at the dock, or back from a day on the water) give one answer.
  */
 const t = staffTranslator("en-US");
 
@@ -92,8 +91,7 @@ describe("record, seat ladder and recap agree", () => {
     const ladder = readSeatLadder(records);
     const groups = groupRoster({
       t,
-      // The record reads the roster alone: readiness and waivers are the
-      // open departure's.
+      // The record reads the roster alone: readiness and waivers are the open departure's.
       rows: {
         roster: [seat(id, c.noShow)],
         readinessByBooking: new Map() as ReadinessByBooking,

@@ -3,19 +3,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { formatMonthDay, monthNames } from "@/lib/time/format";
 import type { YearCardCopy } from "./year-card";
 
-/**
- * Every word on the year card, in one place (ADR 20260908-one-hand, decision
- * 6, lever T).
- *
- * **The diver bundle, not the staff one.** The card leaves the shop: it is read
- * by a landlord or a marina, neither of whom work there. Its words belong with the other copy DiveDay writes for people
- * who are not staff.
- *
- * Each fact has a fallback that always exists, because a real shop's year does
- * not always have all three: a shop that names no hull on its departures still
- * went to sea, and a shop that plans no site still took divers out. A card with
- * a blank third of it is worse than a card that says a plainer true thing.
- */
+/** Every word on the year card, in one place (ADR 20260908-one-hand, decision 6, lever T). */
 export function yearCardCopy({
   shopName,
   year,

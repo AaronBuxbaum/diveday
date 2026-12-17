@@ -9,9 +9,8 @@ function recapDurationText(t: StaffTranslator, durationMs: number): string {
 }
 
 /**
- * Where a returned departure's recap stands, in one line for its close-out
- * station: sent (and how long ago), failed, paused, due, waiting (and for how
- * long), or with nothing scheduled.
+ * Where a returned departure's recap stands, in one line for its close-out station: sent (and how
+ * long ago), failed, paused, due, waiting (and for how long), or with nothing scheduled.
  */
 export function recapStatusLine(
   t: StaffTranslator,

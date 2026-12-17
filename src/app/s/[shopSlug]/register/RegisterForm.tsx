@@ -22,24 +22,8 @@ import {
 import styles from "./RegisterForm.module.css";
 
 /**
- * **The counter's QR, as a form**.
- *
- * A diver who has not booked anything types their name in, and the shop has a
- * person, a self-declared card and a set of sizes before they walk through the
- * door — the pre-arrival onboarding twelve of the 32 surveyed products sell and
- * DiveDay had no door for.
- *
- * **One ending, whatever happened.** The done state says the same sentence for
- * a diver the shop has never seen and for one who registered last season, and
- * for one whose medical answers will refer them to a physician. Anything else
- * would let an anonymous visitor type an address and learn who dives here —
- * the rule is stated in full in `src/lib/people/self-registration.ts`, and the reason
- * it lives there rather than in a comment on this file is that it constrains
- * the write, the action and this component together.
- *
- * The certification hint is the other load-bearing sentence: what the diver
- * types is filed as their own word, never as evidence, and the card is checked
- * on the day. Saying so here is what makes the honest thing the obvious thing.
+ * **The counter's QR, as a form**. A diver who has not booked anything types their name in, and the
+ * shop has a person, a self-declared card and a set of sizes before they walk through the door.
  */
 export function RegisterForm({
   action,
@@ -81,7 +65,6 @@ export function RegisterForm({
       action={formAction}
       data-hydrated={hydrated ? "true" : undefined}
       // An action refusal must retain the native selects as well as typed fields.
-      // Success replaces the form above, so there is no successful form to reset.
       onReset={(event) => event.preventDefault()}
       className="mt-8 flex flex-col gap-8"
     >
@@ -99,9 +82,8 @@ export function RegisterForm({
         <Field
           hint={t("common.optional")}
           label={t("register.emailLabel")}
-          // `description`, not `hint`: `hint` is the inline "(optional)" slot, and a
-          // whole sentence there wraps the caption row and knocks this box out of
-          // line with the one beside it.
+          // `description`, not `hint`: `hint` is the inline "(optional)" slot, and a whole sentence
+          // there wraps the caption row and knocks this box out of line with the one beside it.
           description={t("register.contactHint")}
           htmlFor="email"
         >
@@ -118,10 +100,9 @@ export function RegisterForm({
           hint={t("common.optional")}
           label={t("register.phoneLabel")}
           htmlFor="phone"
-          // Shown once the field holds a number, the moment the words start
-          // to apply. Always in the server
-          // HTML, hidden by CSS while the box is empty, so a no-JS submit
-          // still carried them (H-20260724-channel-sends-booking-waiver). The words never change.
+          // Shown once the field holds a number, the moment the words start to apply. Always in the
+          // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carries them
+          // (H-20260724-channel-sends-booking-waiver).
           description={<SmsConsentNote t={t} />}
           className={SMS_CONSENT_ONCE_FILLED}
         >

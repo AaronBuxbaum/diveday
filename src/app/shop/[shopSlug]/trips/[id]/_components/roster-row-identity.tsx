@@ -95,33 +95,17 @@ export function rowIdentity(seat: RowIdentityInput) {
           {t("shared.identityCheck.noContactOnFile", { name: person.fullName })}
         </span>
       )}
-      {/* `sendDueReminders` sends a held seat no week-out or night-before
-          reminder until this is confirmed, so the desk can ring
-          ahead rather than learn it from an unprepared diver on the day. */}
       <span className="basis-full text-muted">{t("shared.identityCheck.remindersHeld")}</span>
     </div>
   ) : null;
   /**
-   * **A held seat's two answers stand in the open, under its reason line**.
-   * The seat attached itself to an existing diver on
-   * something short of proof — a name tapped off the counter's prompt
-   * (H-20260724-one-person-per-email) — and the reason line
-   * names both people. "Same person" is a blocking confirm,
-   * not an undo banner: it hands the matched diver's cards and waiver to
-   * this seat (docs/design/principles.md §7). "Different person" splits the
-   * seat into its own record. Like the medical hold, it is a decision about
-   * who may board, so it does not wait behind the row's mark.
+   * **A held seat's two answers stand in the open, under its reason line**. The seat attached
+   * itself to an existing diver on something short of proof — a name tapped off the counter's
+   * prompt (H-20260724-one-person-per-email) — and the reason line names both people.
    */
   /**
    * **Unspent package dives, said before anyone takes the fare**
-   * (H-20260916-unconfirmed-identity-withhold-cost: the fare stands). A seat booked while the diver
-   * held a
-   * covering dive spent it at booking; this line is for the seats that did
-   * not, chiefly one held on an unconfirmed identity, where coverage waits for
-   * "Same person" (`settleConfirmedPackageCoverage`) and cash taken first
-   * would stand beside a package still holding every dive. A held seat names
-   * no count: the dives are the matched person's, and the row says only that
-   * confirming comes first. A snorkeler's or rider's seat spends no dives.
+   * (H-20260916-unconfirmed-identity-withhold-cost: the fare stands).
    */
   const packageDives = isDiver(booking.participantType)
     ? (packageDivesByBooking?.get(booking.id) ?? 0)
@@ -162,11 +146,7 @@ export function rowIdentity(seat: RowIdentityInput) {
         (kind): kind is RentableItemKind => kind !== "nitrox",
       )
     : [];
-  /**
-   * **Which emergency contact stands, asked before "Same person"** (dive-domain
-   * review H3). The desk recorded one on the held seat; if the record holds a
-   * different one, the staffer picks, and the confirm refuses until they do.
-   */
+  /** **Which emergency contact stands, asked before "Same person"**. */
   const contactsDiffer =
     identityUnconfirmed &&
     heldContactCarry(
@@ -214,8 +194,7 @@ export function rowIdentity(seat: RowIdentityInput) {
                   sameNameSeats.map((seat) =>
                     t("shared.identityCheck.sameNameDeparture", {
                       date: formatShortDate(seat.startsAt, locale, shopTimezone),
-                      // The time too, so a same-day morning and afternoon
-                      // run can be told apart (dive-domain re-review).
+                      // The time too, so a same-day morning and afternoon run can be told apart.
                       time: formatTimeTz(seat.startsAt, locale, shopTimezone),
                       trip: seat.tripTitle,
                     }),
@@ -236,9 +215,6 @@ export function rowIdentity(seat: RowIdentityInput) {
         <form action={confirmIdentityAction}>
           <input type="hidden" name="bookingId" value={booking.id} />
           {contactChoice}
-          {/* What this seat paid for at checkout waited on the booking while
-              it was held; "Same person" may carry it to the standing fit,
-              ticked, and the staffer may decline (dive-domain review). */}
           {paidGear.length > 0 ? (
             <ChoiceRow type="checkbox" name="applyPaidGear" defaultChecked className="pb-2">
               {t("trips.roster.applyPaidGear", {

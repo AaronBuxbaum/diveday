@@ -13,13 +13,6 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * **A rehearsal is added from the builder** (ADR 20261012-rehearsal-departures):
- * the same add flow as any departure, one box ticked, and what comes out is
- * private and unpriced whatever else the form said. A rehearsal is one
- * departure, so asking for it to repeat is refused with its own sentence.
- */
-
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);

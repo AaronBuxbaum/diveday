@@ -75,9 +75,8 @@ describe("GearReturnPane's bench offer", () => {
 });
 
 /**
- * **An open concern is the only answer on offer** (dive-domain review): a tap
- * on "All good" with the concern open used to post the set as fine and throw
- * away the typed note and every tick.
+ * **An open concern is the only answer on offer**: a tap on "All good" with the concern open used
+ * to post the set as fine and throw away the typed note and every tick.
  */
 describe("GearReturnPane's open concern", () => {
   it("hides the fast answers while the concern is open", () => {
@@ -107,9 +106,8 @@ describe("GearReturnPane's open concern", () => {
 });
 
 /**
- * **Each answer posts its own outcome** (dive-domain review of the SubmitButton change): the
- * outcome rides on the pressed button as the submitter, so a tap on "Fit adjusted" must not
- * record the set as fine.
+ * **Each answer posts its own outcome**: the outcome rides on the pressed button as the submitter,
+ * so a tap on "Fit adjusted" must not record the set as fine.
  */
 describe("GearReturnPane's answers", () => {
   function renderWithSpy() {

@@ -18,7 +18,6 @@ import {
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { SavedCopyAction } from "./saved-copy";
 
-/** The words for a tap the store refused, the same for all three taps. */
 function refusalMessage(t: OfflineManifestTranslator, error: unknown): string {
   if (error instanceof OfflineManifestError) {
     return error.code === "expired"
@@ -30,10 +29,6 @@ function refusalMessage(t: OfflineManifestTranslator, error: unknown): string {
   return t("shared.offlineManifest.single.record.genericError");
 }
 
-/**
- * **The three taps that queue an event on this device** — a roll-call mark, a
- * checklist check and a counter arrival — over the one saved copy on screen.
- */
 export function offlineRecorders({
   t,
   tripId,
@@ -65,36 +60,17 @@ export function offlineRecorders({
   setMessage: Dispatch<SetStateAction<string>>;
   reconcile: () => Promise<void>;
 }) {
-  // **A tap is done once it is on this phone.** Each one below asks for a sync
-  // and does not wait for it: on a link that carries nothing a sync takes its
-  // whole deadline, and the row used to sit busy for those ten seconds while
-  // the mark was already safe here (captain review S2). `reconcile` runs one
-  // pass at a time and folds every tap made meanwhile into the next, so a
-  // boat counted back aboard is one POST in flight, not one per name. A row
-  // clears only its own busy mark, never the next row's.
+  // A tap is done once it is on this phone: each asks for a sync without waiting. `reconcile` runs one pass
+  // at a time and folds taps made meanwhile into the next. A row clears only its own busy mark.
 
   /**
-   * Queue one result on this device, for a diver or a crew member. One
-   * function, because everything a captain relies on here — the expiry stop
-   * rule, the refusal wording, the immediate reconcile attempt — is the same
-   * act on the same screen; only the subject differs, and it is passed
-   * straight through to `appendOfflineRollCall`, which reads it exactly once
-   * (`offlineRollCallSubject`).
-   *
-   * The busy key is whichever id was named: booking ids and person ids are
-   * both uuids from disjoint tables, so one map of "which row is saving" is
-   * unambiguous.
+   * Queue one result for a diver or crew member: the expiry stop rule, refusal wording and reconcile are
+   * one act. Booking and person ids are uuids from disjoint tables, so one busy map is unambiguous.
    */
   async function record(
     subject: { bookingId: string } | { crewPersonId: string },
     statement: OfflineStatement,
-    /**
-     * What stands at this row right now, so the device applies the *same*
-     * rule the server does (`rollCallNoteAllowed`). Without it the shared
-     * per-row draft would ride whichever control was tapped, including an
-     * ordinary "aboard" — one surface writing observations onto the safety
-     * trail that the other refuses is the divergence to avoid.
-     */
+    /** What stands at this row, so the device applies the server's `rollCallNoteAllowed`. */
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
   ) {
     if (expired) {
@@ -112,8 +88,7 @@ export function offlineRecorders({
         tripId,
         offlineRollCallInput(envelope, subject, statement, checkpoint, sentNote),
       );
-      // Cleared **only if it went**. A draft the rule refused stays in the box
-      // rather than vanishing on a tap that did not carry it.
+      // Cleared only if it went.
       if (sentNote) {
         setNoteDrafts((drafts) => {
           if (!(subjectId in drafts)) return drafts;
@@ -142,13 +117,7 @@ export function offlineRecorders({
     }
   }
 
-  /**
-   * The checklist's own tap, sibling to `record` above and deliberately
-   * simpler: no checkpoint, no confirm-before-unsaying dialog (nothing here
-   * is the missing-diver alarm that dialog exists to protect — see
-   * `pre-departure-check.ts`), and its own busy key so a checklist tap can
-   * never appear to disable a diver's row or vice versa.
-   */
+  /** The checklist's own tap: no checkpoint, no confirm dialog, and its own busy key. */
   async function recordChecklistCheck(checklistItemId: string, status: PreDepartureCheckStatus) {
     if (expired) {
       setMessage(t("shared.offlineManifest.single.record.expiredCannotRecord"));
@@ -182,13 +151,8 @@ export function offlineRecorders({
   }
 
   /**
-   * The counter's own tap (ADR 20260907-the-counter-survives-offline).
-   *
-   * Sibling to `record` and `recordChecklistCheck`, and it will never grow
-   * into either: an arrival says a diver reached the desk, and there is no
-   * status here that can say one is on the boat. `appendOfflineArrival` writes
-   * to its own queue, which the sync route hands to the same two functions the
-   * live counter calls.
+   * The counter's own tap (ADR 20260907-the-counter-survives-offline): no status here can say a diver is
+   * on the boat.
    */
   async function recordArrival(bookingId: string, status: ArrivalStatus) {
     if (expired) {

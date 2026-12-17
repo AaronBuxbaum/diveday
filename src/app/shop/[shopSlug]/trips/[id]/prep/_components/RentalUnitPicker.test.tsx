@@ -49,21 +49,13 @@ function renderPicker(assign: Assign, defaultValue = "") {
 }
 
 /**
- * **The pick is the act, and the refusal is why this is a component.**
- *
- * The row used to be a `<form>` with a separate "Assign" button — 21 of them on
- * a seeded departure, 42 taps at a counter on the morning of a departure.
- * Committing on change is the easy half. The hard half is that a
- * reservation's double-booking guard is a Postgres exclusion constraint, so
- * availability cannot be pre-checked as truth: the answer only exists *after*
- * the write, and a select that has already moved has to move back.
+ * **The pick is the act, and the refusal is why this is a component**: no separate "Assign"
+ * button, so a departure is one tap per unit at the counter.
  */
 describe("RentalUnitPicker", () => {
   it("draws the boundary between this diver's size and everything else free", () => {
-    // A flat ranked list put the right answers at the top and the boundary
-    // nowhere on screen — at a counter, reading down sixteen free BCDs, "L"
-    // and "M" are one character apart. `<optgroup>` so the native picker draws
-    // the split on every platform, a phone's wheel included.
+    // A flat ranked list would put the boundary nowhere on screen — at a counter, reading down
+    // sixteen free BCDs, "L" and "M" are one character apart.
     const select = renderPicker(vi.fn(async () => ({ ok: true }) as const));
     const groups = Array.from(select.querySelectorAll("optgroup"));
     expect(groups.map((group) => group.label)).toEqual(["Size L", "Other sizes free"]);
@@ -99,8 +91,7 @@ describe("RentalUnitPicker", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Somebody got that unit first"),
     );
-    // Back to what it held — the row never claims a reservation the database
-    // refused.
+    // Back to what it held — the row never claims a reservation the database refused.
     expect(select.value).toBe("unit-1");
   });
 
@@ -153,9 +144,8 @@ describe("RentalUnitPicker", () => {
 
 /**
  * **Life support with a lapsed clock asks, in so many words**. A hand-picked BCD, regulator or
- * computer that needs
- * care is not assigned on the pick alone: the row says why and offers
- * "Assign anyway", and only that tap reserves it.
+ * computer that needs care is not assigned on the pick alone: the row says why and offers "Assign
+ * anyway", and only that tap reserves it.
  */
 describe("RentalUnitPicker, a life-support unit that needs care", () => {
   it("asks before assigning, and assigns only on Assign anyway", async () => {

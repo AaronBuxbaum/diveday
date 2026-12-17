@@ -39,9 +39,8 @@ export function BoatTabSheet({
    */
   departure: readonly string[];
   /**
-   * What the screen's count panel and warnings say and paper cannot: the
-   * back-aboard tally, a dive before still open, a later count with someone
-   * missing (`boatSheetStatus`). Empty at the dock.
+   * What the screen's count panel and warnings say and paper cannot: the back-aboard tally, a dive
+   * before still open, a later count with someone missing (`boatSheetStatus`).
    */
   status?: readonly string[];
   /** The checkpoint's logged dive, after a dive; null at the dock. */

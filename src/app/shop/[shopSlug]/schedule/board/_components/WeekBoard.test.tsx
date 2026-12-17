@@ -14,12 +14,7 @@ import { WEEK_DAY_GRID_CLASS, WEEK_EMPTY_DAY_CLASS } from "./week-geometry";
 
 afterEach(cleanup);
 
-/**
- * The week board's own geometry (docs/design/pixel-craft.md). What it decides
- * — which rows, which flags, which doors — is ScheduleBuilder.test.tsx's; this
- * file pins how those rows are laid out, where the pixel probe found them
- * drawn a second way or off the line they belong on.
- */
+/** The week board's own geometry. */
 
 const COPY: WeekBoardCopy = {
   add: "Add",
@@ -190,10 +185,9 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 type Width = "phone" | "sm";
 
 /**
- * A spacing utility's px on `element` at a width, from the first of
- * `utilities` it carries — a longhand before its pair (`pt` over `py`), an
- * `sm:` class over the bare one from `sm` up, a negative step signed and
- * `px` one pixel. 0 when it carries none.
+ * A spacing utility's px on `element` at a width, from the first of `utilities` it carries — a
+ * longhand before its pair (`pt` over `py`), an `sm:` class over the bare one from `sm` up, a
+ * negative step signed and `px` one pixel. 0 when it carries none.
  */
 function spacing(element: Element, utilities: string[], at: Width): number {
   const variants = at === "sm" ? ["sm", ""] : [""];
@@ -211,12 +205,7 @@ function spacing(element: Element, utilities: string[], at: Width): number {
 }
 
 /**
- * Where a first-line box's line centres, in px under the top of its day's
- * rail grid, at a width. **The line is the box's `min-h` less its own
- * vertical padding**: Tailwind's preflight makes every box border-box, so
- * padding on the element that carries the floor comes out of the line rather
- * than sitting around it. The line then sits under every top margin and
- * padding from the box up to the grid.
+ * Where a first-line box's line centres, in px under the top of its day's rail grid, at a width.
  */
 function firstLineCentre(box: Element, at: Width): number {
   const line =
@@ -250,9 +239,6 @@ describe("the day rail (K-326, K-327, K-328)", () => {
   });
 
   it("starts every numeral at one x: each weekday is one fixed width", () => {
-    // The numerals sat at x = 45.9 to 56.3 at 390, each after its own word.
-    // A week still ahead, so every weekday has a row of its own: days gone
-    // by with no boats fold into one (item 24, below).
     const ahead = week();
     board({ ...ahead, days: ahead.days.map((day) => ({ ...day, isPast: false })) });
     const widths = WEEKDAYS.map((day) => token(screen.getByText(day), /^w-(\d+)$/));
@@ -267,20 +253,14 @@ describe("the day rail (K-326, K-327, K-328)", () => {
   });
 
   it("centers the weekday, a departure's first line and 'No trips' on one 32px line, 8px down the day", () => {
-    // The weekday's cap sat 9px above the first departure's time at 1280, and
-    // 4px above "No trips" on an empty day. Then "No trips" read 6px high:
-    // `min-h-8` and `py-2` on one border-box <p> left a 16px floor under its
-    // 20px line, so the floor did nothing and the words centred at 8 + 10.
     board(week({}, [entry()]));
     const weekday = screen.getByText("Thu");
     const time = screen.getByText("7:00 AM");
     const empty = screen.getAllByText("No trips").map((none) => none.parentElement as HTMLElement);
-    // Three empty days ahead, and Mon–Wed folded into one row that sits on
-    // the same line.
+    // Three empty days ahead, and Mon–Wed folded into one row that sits on the same line.
     expect(empty).toHaveLength(4);
-    // The weekday and its numeral share one line at every width: stacked
-    // from `sm` up, every day was two lines tall and an empty one twice the
-    // height of what it says.
+    // The weekday and its numeral share one line at every width: stacked from `sm` up, every day
+    // was two lines tall and an empty one twice the height of what it says.
     const label = weekday.parentElement as HTMLElement;
     expect([...label.classList].filter((name) => name.startsWith("sm:"))).toEqual([]);
     for (const at of ["phone", "sm"] as Width[]) {
@@ -312,9 +292,8 @@ describe("an asked-for day's row (K-333, K-338)", () => {
   const askRow = () => screen.getByText("Fri, Aug 28 · 4 people").closest("li") as HTMLElement;
 
   it("starts its words on the section's edge, and ends its act on it", () => {
-    // "Sun, Aug 2" started 8px inside "ASKED FOR" (the room a hover fill
-    // needs, on a row that paints none), and "Add a departure" ended 20px
-    // inside the "1 day" above it.
+    // "Sun, Aug 2" started 8px inside "ASKED FOR" (the room a hover fill needs, on a row that
+    // paints none), and "Add a departure" ended 20px inside the "1 day" above it.
     board(week(ASKED));
     expect([...askRow().classList].filter((name) => /^-?[pm][xse]-/.test(name))).toEqual([]);
     const act = within(askRow()).getByRole("link", { name: "Add a departure" });
@@ -359,9 +338,6 @@ describe("a departure row is one door (K-325, K-530)", () => {
   };
 
   it("makes the whole row its title's target: one stretched link, last in the row", () => {
-    // The title was a 19–38px link and the row painted a hover fill it did
-    // not answer to (schedule-builder@390, 11 of them). The ledger's door:
-    // an overlay named by the title, over a row that presses like one.
     board(week({}, [entry()]));
     const door = screen.getByRole("link", { name: "Two-Tank Reef" });
     const row = screen.getByText("7:00 AM").closest("li")?.firstElementChild as HTMLElement;
@@ -415,10 +391,9 @@ describe("a departure row is one door (K-325, K-530)", () => {
   });
 
   it("hooks each door, and only the door, for a spec that may read neither its copy nor its place", () => {
-    // The door carries no text and follows the row's flags, so a spec that
-    // took the week's first trip link and read its text got "" — or, when
-    // that departure had a flag, the flag's `#details` or
-    // `/manifest?checkpoint=` href, with `/print` appended to it.
+    // The door carries no text and follows the row's flags, so a spec that took the week's first
+    // trip link and read its text got "" — or, when that departure had a flag, the flag's
+    // `#details` or `/manifest?checkpoint=` href, with `/print` appended to it.
     const { container } = board(
       week({}, [
         entry({ unpriced: true }),
@@ -478,9 +453,8 @@ describe("a departure's lead line (K-329, K-335, K-529)", () => {
     screen.getByText("Two-Tank Reef").closest("[data-week-row-grid]") as HTMLElement;
 
   it("gives the time a fixed column sized for '12:00 PM', so every title starts at one x", () => {
-    // "12:00 PM" is ~74px at 16px semibold, tabular; a content-width time
-    // put each title after its own time, and from 640 to ~700px wrapped its
-    // meridiem.
+    // "12:00 PM" is ~74px at 16px semibold, tabular; a content-width time put each title after its
+    // own time, and from 640 to ~700px wrapped its meridiem.
     board(week({}, [entry({ time: "12:00 PM" })]));
     expect(screen.getByText("12:00 PM")).toHaveClass("whitespace-nowrap");
     const column = Number(token(rowGrid(), /^md:grid-cols-\[([\d.]+)rem_/)) * 16;
@@ -488,9 +462,8 @@ describe("a departure's lead line (K-329, K-335, K-529)", () => {
   });
 
   it("leads with the title, its facts under it, and the seats at the row's end", () => {
-    // The row opened on a seat bar and "Molasses Reef · Mantis I · 9 of 12 ·
-    // $95", with the trip's name under them: the line a reader scans for was
-    // the second one on every row.
+    // The row opened on a seat bar and "Molasses Reef · Mantis I · 9 of 12 · $95", with the trip's
+    // name under them: the line a reader scans for was the second one on every row.
     board(week({}, [entry()]));
     const title = screen.getByText("Two-Tank Reef");
     const meta = screen.getByText("Molasses Reef · $95");

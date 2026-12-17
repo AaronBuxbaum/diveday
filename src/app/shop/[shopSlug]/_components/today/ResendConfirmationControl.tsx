@@ -21,10 +21,8 @@ export type ResendConfirmationCopy = {
 };
 
 /**
- * One-tap re-send of a failed booking confirmation on the Today queue. Posts the
- * shared server action in place and reports the outcome inline, so the row is a
- * fix rather than a dead link. Falls back to a plain form post before hydration.
- * `sm`, like every other fix in a ledger row (`button.ts`).
+ * One-tap re-send of a failed booking confirmation on the Today queue. Falls back to a plain form
+ * post before hydration.
  */
 export function ResendConfirmationControl({
   bookingIds,

@@ -27,17 +27,10 @@ import { phaseCountingDb, report } from "@/test/render-phases";
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 /**
- * **What the diver pages whose reads live in `src/app` cost** — the public
- * schedule, `/recap/[token]`, and `/ready` before the dive (where every
- * confirmation lands) and once the boat is home. The same instruments as the staff renders and the
- * public
- * booking page (`src/app/shop/[shopSlug]/staff-render-cost.test.ts`, whose header says what a
- * ceiling means); here because the replays call the page's own reader
- * (`readSchedulePage`) and the after-state's (`buildAfterStateProps`), which
- * `src/db` may not import.
- *
- * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test src/app/diver-render-cost.test.ts
- * --reporter=dot --silent=false` prints each number.
+ * **What the diver pages whose reads live in `src/app` cost** — the public schedule,
+ * `/recap/[token]`, and `/ready` before the dive (where every confirmation lands) and once the boat
+ * is home. `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test src/app/diver-render-cost.test.ts --reporter=dot
+ * --silent=false` prints each number.
  */
 async function timedSeededShop(options: { history?: boolean } = {}) {
   const { db: plain, shop } = await seededShopContext(options);
@@ -49,10 +42,8 @@ async function timedSeededShop(options: { history?: boolean } = {}) {
 }
 
 /**
- * `/ready` once the boat is home (ADR 20260827-the-divers-thread, decision 4):
- * a seat on a departure that ended past the recap floor, whose recap is open.
- * The seeded shop's past days carry no roll call, so this is the commonest
- * shape — the four-hour floor decides, and the page renders the afterglow.
+ * `/ready` once the boat is home (ADR 20260827-the-divers-thread, decision 4): a seat on a
+ * departure that ended past the recap floor, whose recap is open.
  */
 async function readinessLinksForSeatsAfterTheDive(plain: AppDb, shopId: string) {
   const seats = await plain
@@ -84,9 +75,8 @@ async function readinessLinksForSeatsAfterTheDive(plain: AppDb, shopId: string) 
 }
 
 /**
- * `/ready` before the dive: a seat on a departure that has not sailed, the
- * page every booking confirmation lands on. The ceiling holds for the dearest
- * of the seeded shop's seats, as after the dive.
+ * `/ready` before the dive: a seat on a departure that has not sailed, the page every booking
+ * confirmation lands on.
  */
 async function readinessLinksForSeatsBeforeTheDive(plain: AppDb, shopId: string) {
   const seats = await plain
@@ -113,10 +103,9 @@ async function readinessLinksForSeatsBeforeTheDive(plain: AppDb, shopId: string)
 }
 
 /**
- * `/ready`'s reads before the dive, as the page awaits them: the capability,
- * whose departure is not home, so no afterglow is asked; `getReadyPageData` with
- * the party claims chained on it, the thread's one wave and the group claim the
- * thread's sections wait for.
+ * `/ready`'s reads before the dive, as the page awaits them: the capability, whose departure is not
+ * home, so no afterglow is asked; `getReadyPageData` with the party claims chained on it, the
+ * thread's one wave and the group claim the thread's sections wait for.
  */
 async function readyBeforeTheDiveReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
@@ -145,11 +134,10 @@ async function readinessLinkForSeatAfterTheDive(plain: AppDb, shopId: string) {
 }
 
 /**
- * `/ready`'s reads after the dive, as the page awaits them: the capability,
- * whose departure is home, so the afterglow is asked first: the seat's head row,
- * then one dock read with the recap started beside it and handed the same read,
- * and the after-state's one wave (`buildAfterStateProps`). The thread's loader
- * never runs on this branch.
+ * `/ready`'s reads after the dive, as the page awaits them: the capability, whose departure is
+ * home, so the afterglow is asked first: the seat's head row, then one dock read with the recap
+ * started beside it and handed the same read, and the after-state's one wave
+ * (`buildAfterStateProps`).
  */
 async function readyAfterTheDiveReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
@@ -192,10 +180,8 @@ async function readyAfterTheDiveReads(db: AppDb, token: string) {
 
 /**
  * **`/recap/[token]`, the recap email's link**: what the page body awaits once the signature
- * verifies, which reads no
- * row. The recap state, then the after-state's wave; a recap link never mints
- * a handoff, so that write is not here. `generateMetadata` asks for the same
- * state through `recapPageStateCached`, which React answers once per request.
+ * verifies, which reads no row. `generateMetadata` asks for the same state through
+ * `recapPageStateCached`, which React answers once per request.
  */
 async function recapPageReads(db: AppDb, bookingId: string) {
   const state = await getRecapPageState(db, bookingId);
@@ -221,23 +207,13 @@ async function recapPageReads(db: AppDb, bookingId: string) {
 }
 
 /**
- * **The public schedule** (`src/app/s/[shopSlug]/page.tsx`), the shop's
- * most-visited page and the one hot page the tripwire did not measure. What its body waits for
- * before it flushes: the
- * shop, `readSchedulePage`'s one batch, and — when the diver has reached the
- * board's last month — the runs that keep going past it. The month's
- * sightings, the reviews and "Our year" each stream behind a boundary of their
- * own, so they hold nothing and are not replayed.
- *
- * Three open-ended runs are made public first, so the board's-end read has
- * series to look at: it is the one read on the page whose cost grew with the
- * shop.
+ * **The public schedule** (`src/app/s/[shopSlug]/page.tsx`), the shop's most-visited page and the
+ * one hot page the tripwire did not measure.
  */
 async function withRunningSeries(plain: AppDb, shopId: string) {
-  // Three open-ended daily runs, each materialized over the whole horizon:
-  // the board's-end read used to ship every one of their future dates to
-  // keep one line per run, and a replay
-  // with one date per run could not see it.
+  // Three open-ended daily runs, each materialized over the whole horizon: the board's-end read
+  // used to ship every one of their future dates to keep one line per run, and a replay with one
+  // date per run could not see it.
   for (const title of ["Dawn reef", "Midday wreck", "Night dive"]) {
     const created = await createTripSeries(plain, {
       shopId,
@@ -390,40 +366,21 @@ describe("how many round trips a diver's page waits for, one after another", () 
   });
 });
 
-// After the dive the boat is home, so the page asks the afterglow before the
-// thread's loader: the capability, the seat's head row, one dock read that the
-// recap is handed rather than reading again, the recap's own row and wave, and
-// the after-state's wave with the handoff it mints. The readiness engine,
-// payments, gear and the party are never read for a diver whose day is over.
-// The number is the dearest of the seeded shop's seats: a seat whose trip has
-// requirements, stages or schedule days pays a few more.
+// After the dive the boat is home, so the page asks the afterglow before the thread's loader: the
+// capability, the seat's head row, one dock read that the recap is handed rather than reading
+// again, the recap's own row and wave, and the after-state's wave with the handoff it mints.
 const READY_AFTER_CEILING = 48;
 // Before the dive: the capability, the page data, the after-dive check and the
 // thread's one wave, set at what the dearest seeded seat reads today.
 const READY_BEFORE_CEILING = 43;
 const READY_BEFORE_PHASE_CEILING = 5;
 const READY_AFTER_PHASE_CEILING = 7;
-// `/recap/[token]`, replayed from item 32: the recap's 3 and the after-state's
-// next-dive read, with no handoff. Before item 32 the same reads were 7 + 2.
-// 31 → 32: the sailed demo departures now carry their planned dives (the trip's
-// site lives only in `trip_dives`, issue #3237). No new query was added: the
-// field-guide `dive_site_creatures` read (src/db/sites/dive-sites.ts, which returns
-// before sending when no dive names a site) used to be skipped for them and now
-// runs, one statement.
-// 32 → 36: the after-state's one "what's next" row reads the
-// catalog, the diver's level cards and their course seats in one wave beside
-// the next-dive pick, then the chosen course's next session. No new phase.
-// 36 → 37 (this recap's dive chart): one read of the diver's and the crew's computer dives for
-// the trip day, in the after-state's one wave. No new phase.
-// 37 → 38: the dives the crew said this diver sat out, one read in the
-// after-state's one wave. No new phase.
+// `/recap/[token]`, replayed from item 32: the recap's 3 and the after-state's next-dive read, with
+// no handoff.
 const RECAP_CEILING = 38;
 const RECAP_PHASE_CEILING = 5;
-// The shop, `readSchedulePage`'s batch with its chained reads, then the
-// board's-end read. 16 → 14 statements and 7 → 5 phases (item 29): the
-// running series' templates are one read, not one per series.
-// #4377 adds exactly three batched statements from the existing siteSightings reader:
-// recorded dives, tapped departures, and species tallies for all listed first sites.
-// Site photos and posted conditions reuse the schedule’s already-joined rows.
+// The shop, `readSchedulePage`'s batch with its chained reads, then the board's-end read. The
+// running series' templates are one read, not one per series, and the siteSightings reader adds
+// three batched statements: recorded dives, tapped departures, and species tallies.
 const PUBLIC_SCHEDULE_CEILING = 17;
 const PUBLIC_SCHEDULE_PHASE_CEILING = 5;

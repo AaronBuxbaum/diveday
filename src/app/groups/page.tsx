@@ -22,10 +22,8 @@ export const metadata: Metadata = {
 export const instant = true;
 
 /**
- * **The trip leader's door** (glossary, "Group list"): a dive club officer or
- * trip leader with no shop and no account makes a free list for one trip on
- * anyone's boat. Linked from the marketing footer, never the main nav: it is
- * a door for divers who lead, not for the shops the rest of the site sells to.
+ * **The trip leader's door** (glossary, "Group list"): a dive club officer or trip leader with no
+ * shop and no account makes a free list for one trip on anyone's boat.
  */
 export default async function GroupsPage() {
   await connection();

@@ -12,9 +12,8 @@ import { CalendarSubscriptionsPageBody } from "./page-body";
 export const instant = true;
 
 /**
- * Static metadata resolves before locale negotiation, so it stays English —
- * the same documented exemption every other page's title carries (docs ADR
- * 20260729-diver-copy-localization).
+ * Static metadata resolves before locale negotiation, so it stays English — the same documented
+ * exemption every other page's title carries (docs ADR 20260729-diver-copy-localization).
  */
 export const metadata: Metadata = { title: "Calendar subscriptions — DiveDay" };
 

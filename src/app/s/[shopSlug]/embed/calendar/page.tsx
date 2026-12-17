@@ -22,10 +22,7 @@ import { generateMetadata as scheduleMetadata } from "../../page";
 // exists: its `loading.tsx` is the frame's list rather than the storefront's.
 export const instant = true;
 
-/**
- * The widget includes today’s departed trips and this many upcoming departures.
- * The link to the full schedule remains available for later trips.
- */
+/** The widget includes today’s departed trips and this many upcoming departures. */
 const EMBED_TRIP_LIMIT = 4;
 
 /** The storefront's own, canonical and all: a frame points search engines at the page. */
@@ -37,17 +34,8 @@ export function generateMetadata(props: {
 
 /**
  * **The framed calendar** (K-371, ADR 20260726-schedule-embed): `/s/<slug>/embed/calendar`, the
- * path the loader
- * and the generator frame. It is framable because of where it is
- * (`isEmbedRoute` in `src/lib/public-site/embed-routes.ts`), and its `loading.tsx` is the
- * frame's own list rather than the storefront's.
- *
- * It composes the same reads and the same ledger rows the storefront does, and
- * nothing else: what a frame omits (the identity band, the filters, the month
- * rail, the shelves, reviews, the boats block, structured data) is simply not
- * in this page, so the storefront no longer asks which frame it is in.
- * `EmbedChromeCollapse` goes on keeping the layout's chrome bar hidden if this
- * lands before the chrome does.
+ * path the loader and the generator frame. `EmbedChromeCollapse` goes on keeping the layout's
+ * chrome bar hidden if this lands before the chrome does.
  */
 export default async function EmbeddedSchedulePage({
   params,
@@ -113,7 +101,6 @@ export default async function EmbeddedSchedulePage({
     <>
       <EmbedChromeCollapse />
       <main className="w-full flex-1 px-3 py-4">
-        {/* On paper the frame is the schedule's sheet alone. */}
         <SchedulePaperSheet
           shop={shop}
           shopSlug={shopSlug}

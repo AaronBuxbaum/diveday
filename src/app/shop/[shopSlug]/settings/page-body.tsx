@@ -132,10 +132,9 @@ function GroupFallback({ group, label }: Omit<Parameters<typeof SettingsGroup>[0
 export { SETTINGS_GROUPS, SettingsGroup };
 
 /**
- * **The settings hub** — one component per group in `settings-groups.ts`
- * (`_components/groups/`), composed here. The hub reads what more than one group
- * needs once (the shop, the gates, the Stripe account); a group that needs a read
- * of its own (Data) makes it itself under its own `<Suspense>`.
+ * **The settings hub** — one component per group in `settings-groups.ts` (`_components/groups/`),
+ * composed here. The hub reads what more than one group needs once (the shop, the gates, the Stripe
+ * account); a group that needs a read of its own (Data) makes it itself under its own `<Suspense>`.
  */
 export async function SettingsPageBody({
   surface: { session, db, shop },
@@ -145,11 +144,10 @@ export async function SettingsPageBody({
   { shopSlug: string },
   { notice?: string; saved?: string; count?: string; from?: string; sites?: string }
 >) {
-  // Asks the same resolvers the Connect flow itself asks, never the raw
-  // variables: two of these three are compiled in now (src/lib/platform/configured.ts),
-  // so reading `process.env` directly would report "not configured" on a
-  // deployment where the flow works perfectly. Only the secret key is a real
-  // environment secret with nothing to fall back to.
+  // Asks the same resolvers the Connect flow itself asks, never the raw variables: two of these
+  // three are compiled in now (src/lib/platform/configured.ts), so reading `process.env` directly
+  // would report "not configured" on a deployment where the flow works perfectly. Only the secret
+  // key is a real environment secret with nothing to fall back to.
   const connectConfigured = Boolean(
     readEnv("STRIPE_SECRET_KEY") &&
       configuredValue(readEnv("STRIPE_CONNECT_CLIENT_ID"), CONNECT_CLIENT_ID) &&
@@ -160,14 +158,12 @@ export async function SettingsPageBody({
   const canManageMessaging = canManageMessagingSettings(session.user.roles);
   const canExport = canExportShopData(session.user.roles);
   // The same gates the nav registry hangs Team and the waiver template off
-  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never
-  // shown a door that would bounce them (ADR
-  // 20260724-role-gated-surfaces-hide-not-explain). Both pages re-check.
+  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never shown a door
+  // that would bounce them (ADR 20260724-role-gated-surfaces-hide-not-explain).
   const canManageTeam = canManageStaffAccounts(session.user.roles);
   const canManageWaivers = canManageWaiverTemplates(session.user.roles);
-  // What the shop pays DiveDay — the plan, a free term, the card — is the
-  // owner's alone, and a demo shop is never billed (ADR
-  // 20261007-subscription-billing). The page re-checks against live roles.
+  // What the shop pays DiveDay — the plan, a free term, the card — is the owner's alone, and a demo
+  // shop is never billed (ADR 20261007-subscription-billing).
   const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
   const {
     account,
@@ -221,9 +217,6 @@ export async function SettingsPageBody({
         <StaffNoticeBanner tone={banner.tone}>{banner.text}</StaffNoticeBanner>
       ) : null}
 
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any group or card
-          (docs/design/forms-and-controls.md). */}
       <SettingsSelection initialSection={activeSection}>
         <ShopGroup
           view={view}
@@ -266,13 +259,8 @@ export async function SettingsPageBody({
           />
         </Suspense>
 
-        {/* The stack's last child, so it sits a section's 40px under the last
-            card like every section above it; on its own `mt-12` it sat 48px
-            under (K-488). */}
         <footer className="border-t border-border pt-6 text-sm text-muted">
           <p>{t("settings.main.support.description")}</p>
-          {/* A link under a paragraph, not inside a sentence, so it takes the
-            44px floor: it was a 159×17 target at 390 (K-153). */}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}

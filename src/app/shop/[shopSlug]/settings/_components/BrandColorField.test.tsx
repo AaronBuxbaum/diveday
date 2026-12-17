@@ -23,12 +23,9 @@ const hexField = () => screen.getByRole("textbox", { name: "Brand color" }) as H
 const saved = (typed: string) => parseBrandColor(typed).value;
 
 /**
- * **The picker previews what the server will save**. The hex
- * field accepts six digits with or without the `#`, and `parseBrandColor`
- * normalizes both to `#rrggbb`; a preview that only knew the `#` spelling
- * fell back to DiveDay's color for a value that would save as the shop's own.
- * The colors are spelled without the `#` because a raw hex literal under
- * `src/app` is refused by `check:styles`.
+ * **The picker previews what the server will save**. The hex field accepts six digits with or
+ * without the `#`, and `parseBrandColor` normalizes both to `#rrggbb`; a preview that only knew the
+ * `#` spelling would fall back to DiveDay's color for a value that saves as the shop's own.
  */
 describe("BrandColorField", () => {
   it("names the hex field, the one the form submits, by more than its placeholder", () => {

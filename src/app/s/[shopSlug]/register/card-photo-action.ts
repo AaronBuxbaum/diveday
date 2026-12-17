@@ -18,21 +18,7 @@ import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "@/lib/people/self-
 import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
 
-/**
- * **The walk-up form's card photo** (`certscan`). The photo answers the three
- * boxes the diver would type (agency, level, number) and nothing else: no
- * record of the diver is written, the image is not kept (the call's 30-day
- * `claude_call_content` row holds a placeholder for it and the answer), and
- * what the diver then submits is still filed as their own word, never as
- * evidence. A card it cannot read fills
- * nothing, and the diver types it as before.
- *
- * Anonymous, so it is bucketed like the registration itself: the address
- * first, then the shop, so one address cannot spend a counter's allowance. The
- * shop's bucket is a daily one well under the monthly cap, both fail closed,
- * and a photo Haiku says is not a card is never sent on to Sonnet
- * (`scanCard`), so the public cannot spend the staff's assists dark.
- */
+/** **The walk-up form's card photo** (`certscan`). */
 export const readCardPhotoAtShopAction = defineTokenAnswer({
   door: publicDoor(
     z.tuple([z.string(), z.object({ data: z.unknown(), mediaType: z.unknown() }).nullish()]),

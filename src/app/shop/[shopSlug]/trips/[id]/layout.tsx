@@ -15,17 +15,7 @@ import { TRIP_SHELL_CLASS } from "./_components/trip-shell";
 // See ADR 20260803-instant-opt-out-placement.
 export const instant = false;
 
-/**
- * One shell for every trip surface — Trip, Manifest, and Prep. The `<main>`
- * landmark and work-surface width live here; each page puts the shared nav
- * immediately below its own masthead so the composition reads in the same
- * order as the design: identity, surfaces, then work.
- *
- * Boat Mode is deliberately not owned here. It is a manifest-only working
- * surface, so its palette, sensor detector, and control live at the bottom of
- * `manifest/page.tsx`; Trip and Prep keep the ordinary staff treatment even
- * when a device has a stored Boat Mode preference.
- */
+/** One shell for every trip surface — Trip, Manifest, and Prep. */
 export default async function TripLayout({
   children,
   params,
@@ -34,14 +24,10 @@ export default async function TripLayout({
   params: Promise<{ shopSlug: string; id: string }>;
 }) {
   const { shopSlug, id } = await params;
-  // The layout runs before every trip child page. Reject malformed ids here so
-  // the activity-count query never compares arbitrary text with a UUID column
-  // and turns a normal typo into the trip error boundary.
+  // The layout runs before every trip child page.
   if (!uuidParam(id)) notFound();
   return (
-    // A staff page at `full` width (`_components/staff-page.ts`), every tab
-    // of a departure alike. The day's packet wears the same shell, for the
-    // same paper gutter.
+    // A staff page at `full` width (`_components/staff-page.ts`), every tab of a departure alike.
     <main className={TRIP_SHELL_CLASS}>
       {/* A rehearsal says so above every trip surface (ADR
           20261012-rehearsal-departures); nothing for an ordinary departure.

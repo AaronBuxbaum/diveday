@@ -215,13 +215,8 @@ describe("GearAndSizes", () => {
   });
 
   /**
-   * A drysuit renter gets no boots line on the packing list, because a rental
-   * drysuit usually has its boots vulcanised on (`src/lib/trips/dive-prep.ts`). A
-   * fleet whose suits take separate rock boots has no column, no tick and no
-   * piece to say so with, and a missing line on a packing list is invisible
-   * until somebody is standing on the dock in a suit they cannot fin in. This
-   * box is the one field that reaches the line verbatim, so it is where the
-   * rock-boot size goes — and nothing but this hint tells the staffer that.
+   * A drysuit renter gets no boots line on the packing list, because a rental drysuit usually has
+   * its boots vulcanised on (`src/lib/trips/dive-prep.ts`).
    */
   it("tells the staffer that a sock suit's rock-boot size goes in this box", () => {
     renderGear(makeRentalFit({ rentsDrysuit: true, drysuitSize: "MT" }), ["drysuit"]);
@@ -270,11 +265,8 @@ describe("GearAndSizes", () => {
   });
 
   /**
-   * A heading, a two-line caption, an input and a button stood under the facts
-   * on every diver who rents anything — a form for the morning the rack is
-   * empty, open on the four hundred mornings it is not. It is one control now,
-   * and the caption that described what the flag does to the packing list went
-   * with it (copy-restraint #2).
+   * The can't-fill form is for the morning the rack is empty, so it stays shut on the four hundred
+   * mornings it is not.
    */
   it("keeps the can’t-fill form behind one control, with no caption standing", () => {
     renderGear(makeRentalFit({ rentsBcd: true, bcdSize: "M" }), ["bcd"]);

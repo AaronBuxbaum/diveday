@@ -14,16 +14,10 @@ import { readSamePersonAction } from "./assist-action";
 import { MergePreview } from "./MergePreview";
 
 /**
- * **Merge one diver record into another**: the side-by-side a
- * staffer reads, and the choices they make, before two records become one.
- * `personId` is the record merged away and `survivorId` the record kept; the
- * preview's own "Keep … instead" swaps the two segments.
- *
- * Owner or manager only, like the merge itself (H-20260724-staff-role-reach): anyone else is sent to
- * the record with the same refusal the action gives. A pair that is not two
- * records of this shop is a 404, the same answer a stranger's id gets
- * anywhere, so the page never says whether another shop has that diver. A
- * record already merged away follows its pointer to the record it lives on.
+ * **Merge one diver record into another**: the side-by-side a staffer reads, and the choices they
+ * make, before two records become one. Owner or manager only, like the merge itself
+ * (H-20260724-staff-role-reach): anyone else is sent to the record with the same refusal the action
+ * gives.
  */
 export async function MergeDiverPageBody({
   surface: { db, shop },
@@ -36,9 +30,7 @@ export async function MergeDiverPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
 
-  // A refused merge names the departure it collided on. The URL
-  // carries only its id; the words come from this shop's own trip row, so a
-  // crafted link can name nothing the shop does not hold.
+  // A refused merge names the departure it collided on.
   const conflictTripId =
     notice === "merge-booking-conflict" ? (uuidParam(trip ?? "") ?? null) : null;
   // The pair the duplicate check matched on the name alone may get a desk
@@ -51,9 +43,8 @@ export async function MergeDiverPageBody({
     redirect(shopPath(shop.slug, "divers", personId));
   }
 
-  // A refusal the preview already states in place is not said twice: the
-  // notice only speaks when the page itself shows nothing wrong (a race, or
-  // the different-people box left unticked).
+  // A refusal the preview already states in place is not said twice: the notice only speaks when
+  // the page itself shows nothing wrong (a race, or the different-people box left unticked).
   const status = preview.refusal
     ? undefined
     : noticeForForm(

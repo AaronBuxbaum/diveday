@@ -19,12 +19,10 @@ import { UNSIZED_ITEM_KINDS } from "@/lib/trips/rented-pieces";
 type DiverLine = TripPrep["checklist"]["diverLines"][number];
 
 /**
- * A unit in words, the way the picker's option and a proposed row both say
- * it: label, size, and whatever about its care is worth saying at the
- * moment of the pick. A lapsed clock, an unanswered service concern and a
- * clock coming due are each said, never hidden: the dock decides (H-20260724-initial-gear-policy-sizing).
- * A proposal is never overdue or flagged, so on a proposed row this says
- * at most "service due soon".
+ * A unit in words, the way the picker's option and a proposed row both say it: label, size, and
+ * whatever about its care is worth saying at the moment of the pick. A lapsed clock, an unanswered
+ * service concern and a clock coming due are each said, never hidden: the dock decides
+ * (H-20260724-initial-gear-policy-sizing).
  */
 const careNotes = (
   t: StaffTranslator,
@@ -44,12 +42,7 @@ export const unitLine = (
     nitroxDesignated?: boolean | null;
     thicknessMm?: number | null;
   },
-  /**
-   * The row is an approved nitrox diver's (`nitroxTanksApproved`). A regulator
-   * the shop keeps for enriched air says so on every row: plainly
-   * here, and as a caution on an air diver's row, so a designated set cannot go
-   * out on air unnoticed (domain review A2/F7). It informs, never refuses.
-   */
+  /** The row is an approved nitrox diver's (`nitroxTanksApproved`). */
   forNitroxDiver = false,
 ) =>
   [
@@ -69,11 +62,8 @@ export const unitLine = (
     .filter(Boolean)
     .join(" · ");
 /**
- * What an assigned unit's line says about its care: the same notes the
- * picker said when it was chosen, so a lapsed clock or an open concern does
- * not go quiet the moment the unit is assigned (second dive-domain review).
- * A unit a technician pulled off the wall after it was assigned says so
- * first, in the register's own status word, with the technician's note.
+ * What an assigned unit's line says about its care: the same notes the picker said when it was
+ * chosen, so a lapsed clock or an open concern does not go quiet the moment the unit is assigned.
  */
 export const careLine = (
   t: StaffTranslator,
@@ -93,9 +83,8 @@ export const careLine = (
     .join(" · ");
 
 /**
- * An assigned wetsuit that is not the day's thickness (domain review F3): a
- * hand pick, or a suit assigned before the day's thickness was set or changed.
- * Says the day's figure; null on a match, on no day's thickness, or another kind.
+ * An assigned wetsuit that is not the day's thickness: a hand pick, or a suit assigned before the
+ * day's thickness was set or changed.
  */
 export function suitMismatchLine(
   t: StaffTranslator,
@@ -109,11 +98,9 @@ export function suitMismatchLine(
 }
 
 /**
- * Whether a diver's assignment row has nothing left to do, so a
- * phone may fold it to "All N assigned": every piece they wanted is on a unit,
- * the set has been handed over, and nothing on the row asks for a person —
- * no staff-fit flag, no counter rental to say, no unit with a care line.
- * Anything short of that stays open, and so does a row holding nothing.
+ * Whether a diver's assignment row has nothing left to do, so a phone may fold it to "All N
+ * assigned": every piece they wanted is on a unit, the set has been handed over, and nothing on the
+ * row asks for a person — no staff-fit flag, no counter rental to say, no unit with a care line.
  */
 export function assignmentRowIsSettled(
   t: StaffTranslator,
@@ -136,10 +123,8 @@ export function assignmentRowIsSettled(
 }
 
 /**
- * The size a staffer pulls, or the honest reason there isn't one — null when
- * the piece has no size to carry at all. Shared by the phone cards, both
- * tables, and both groupings, so none of them can drift into telling the
- * boat different things about the same piece.
+ * The size a staffer pulls, or the honest reason there isn't one — null when the piece has no size
+ * to carry at all.
  */
 const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
   // The count is real; the size deliberately isn't.
@@ -151,8 +136,7 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
   if (piece.drysuitWeightCheck) {
     return <span className="font-medium text-warning">{t("tripPrep.drysuitWeightCheck")}</span>;
   }
-  // Fin size is recorded independently. For a drysuit diver it describes the
-  // bare foot; confirm a boot-clearing pair at check-in (dive-prep.ts).
+  // Fin size is recorded independently.
   if (piece.drysuitFinFit) {
     return (
       <span className="font-medium text-warning">
@@ -174,9 +158,8 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
     );
   }
   if (piece.size) return piece.size;
-  // An item that should have had a size and doesn't says so, on the piece itself and in the
-  // warning ink, since the packer cannot pull it yet. One with no size to record has nothing to
-  // say, because those are different problems.
+  // An item that should have had a size and doesn't says so, on the piece itself and in the warning
+  // ink, since the packer cannot pull it yet.
   return UNSIZED_ITEM_KINDS.includes(piece.kind) ? null : (
     <span className="font-medium text-warning-strong" data-size-missing="">
       {t("tripPrep.sizeMissing")}
@@ -184,16 +167,8 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
   );
 };
 /**
- * The one thing a size cannot say: the shop's own catalog no longer offers
- * this piece, and the diver's fit still asks for it.
- *
- * The piece is deliberately still on the list. A stored `rents_*` flag
- * survives the shop dropping that item, so dropping the line
- * here would be the same silence one layer down — the packer would see
- * nothing while the fit behind it still records a suit. The size stays too,
- * because it is what the conversation with the diver is about. Nothing
- * else changes: the weight check and the fin sizing follow `divesDry`, what
- * the diver wears, not the catalog (`src/lib/trips/dive-prep.ts`).
+ * The one thing a size cannot say: the shop's own catalog no longer offers this piece, and the
+ * diver's fit still asks for it.
  */
 export const pieceSize = (t: StaffTranslator, piece: PrepPiece) => {
   const detail = pieceDetail(t, piece);
@@ -213,15 +188,7 @@ export const noLongerRented = (t: StaffTranslator) => (
 );
 
 /**
- * A rental line's divers, breakable between two names and inside one only
- * when it cannot fit whole. Joined as one string, a line could end inside a
- * name: "Sam / Whitfield" in the table and the phone card alike (pixel-craft
- * class 8). Each name is its own `inline-block`, which moves to the next line
- * whole and wraps inside itself only when it is wider than the column; never
- * `whitespace-nowrap`, which in a clipping `Td` cut such a name off without a
- * mark. The comma rides inside the name before it, so the one break between
- * two names is the bare space. Keyed on the booking: two divers can share a
- * name.
+ * A rental line's divers, breakable between two names and inside one only when it cannot fit whole.
  */
 export const diverNames = (divers: readonly PrepLineDiver[]) =>
   divers.map((diver, place) => (
@@ -238,12 +205,7 @@ export const sizeCell = (t: StaffTranslator, piece: PrepPiece) => {
   return pieceSize(t, piece) ?? <span className="text-muted">—</span>;
 };
 
-/**
- * One kit line. On a phone it is a row: the piece on the left, what it resolves to (a tagged
- * unit or the picker for one) on the right, so a five-piece diver is five lines, not ten. From
- * `sm` up it is a tile in the diver's grid, the piece over its unit, so a wide desk does not
- * draw every piece as a thin row down the left third.
- */
+/** One kit line. */
 const kitLineClass =
   "grid grid-cols-[minmax(0,min(6.5rem,34%))_minmax(0,1fr)] items-center break-words gap-x-2 gap-y-1 sm:flex sm:min-w-0 sm:flex-col sm:items-stretch sm:justify-between sm:gap-1.5 sm:rounded-inset sm:border sm:p-3";
 
@@ -259,27 +221,15 @@ export const kitGridClass =
 
 /**
  * **A packing line on a phone: one row, three facts** — the piece and its size in a fixed column,
- * who it is for in the
- * middle where a long list may wrap, and the count at the end. The first
- * column is fixed so every name list starts at one x down the card.
+ * who it is for in the middle where a long list may wrap, and the count at the end.
  */
 export const KIT_PHONE_ROW_CLASS =
   "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-base [&>p:nth-child(2)]:col-span-2 [&>p:nth-child(2)]:row-start-2 [&>p:last-child]:col-start-2 [&>p:last-child]:row-start-1";
 
 /**
- * Years dry, beside the name, on exactly the terms the roster states it
- * (`RosterSection.tsx`) — only the two notable bands, warning tone, words
- * from `diveRecencyText`. This is the reader the answer is most use to: a
- * divemaster packing a diver's kit is deciding what to bring and who to pair
- * them with, and "last dived over five years ago" changes both.
- *
- * Informs, never gates (ADR 20260821-currency-is-what-catches-people) —
- * nothing here filters, sorts, or refuses. `diveRecencyText` returns null for
- * a diver who was never asked, so silence renders nothing.
- *
- * `items-start`: the `md` mark is 20px, the `text-sm` line, so it sits on the
- * note's first line; centred, it stood 9px low beside a note that wrapped.
- * `gap-2`, as the roster draws the same fact.
+ * Years dry, beside the name, on exactly the terms the roster states it (`RosterSection.tsx`) —
+ * only the two notable bands, warning tone, words from `diveRecencyText`. Informs, never gates (ADR
+ * 20260821-currency-is-what-catches-people) — nothing here filters, sorts, or refuses.
  */
 export const diveRecencyLine = (t: StaffTranslator, band: DiverLine["lastDivedBand"]) => {
   if (!diveRecencyIsNotable(band)) return null;
@@ -292,10 +242,8 @@ export const diveRecencyLine = (t: StaffTranslator, band: DiverLine["lastDivedBa
 };
 
 /**
- * A diver's kit as one cell: each piece with the size to pull it in, or the
- * one word that says why there is nothing to pull. Own kit and never-asked
- * are kept apart here for the same reason they are kept apart everywhere
- * else — one is an answer, the other is an open question.
+ * A diver's kit as one cell: each piece with the size to pull it in, or the one word that says why
+ * there is nothing to pull.
  */
 export const kitCell = (t: StaffTranslator, line: DiverLine) => {
   if (line.items.length === 0) {
@@ -309,9 +257,7 @@ export const kitCell = (t: StaffTranslator, line: DiverLine) => {
       </span>
     );
   }
-  // "Fit at check-in" once per diver, after their pieces, not beside each
-  // one. A flagged piece keeps what else it
-  // has to say: the catalog no longer offering it.
+  // "Fit at check-in" once per diver, after their pieces, not beside each one.
   const fitInPerson = line.items.some((piece) => piece.fitAtCheckIn);
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1">
@@ -322,9 +268,8 @@ export const kitCell = (t: StaffTranslator, line: DiverLine) => {
             : null
           : pieceSize(t, piece);
         return (
-          // The piece and its detail as two boxes, so a detail that wraps
-          // ("Drysuit: weight check in the water") hangs under itself, not
-          // back under the piece's name, which never wraps.
+          // The piece and its detail as two boxes, so a detail that wraps ("Drysuit: weight check
+          // in the water") hangs under itself, not back under the piece's name, which never wraps.
           <li key={piece.kind} className="flex gap-1">
             <span className="shrink-0 font-medium">{rentalItemLabel(t, piece.kind)}</span>
             {detail ? <span>{detail}</span> : null}

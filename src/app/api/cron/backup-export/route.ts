@@ -13,11 +13,10 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * A pass is one bundle build and one PUT per due shop — bounded work, but a
- * photo-heavy shop's bundle is real megabytes and the upload crosses the open
- * internet to whatever bucket the shop configured. 300s matches the reminders
- * cron's ceiling; the per-upload timeout inside the feature module (120s) is
- * what actually keeps one wedged destination from eating the slot.
+ * A pass is one bundle build and one PUT per due shop — bounded work, but a photo-heavy shop's
+ * bundle is real megabytes and the upload crosses the open internet to whatever bucket the shop
+ * configured. 300s matches the reminders cron's ceiling; the per-upload timeout inside the feature
+ * module (120s) is what actually keeps one wedged destination from eating the slot.
  */
 export const maxDuration = 300;
 

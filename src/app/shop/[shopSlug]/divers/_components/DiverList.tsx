@@ -15,11 +15,8 @@ import type { DiverFilter, DiverSort } from "@/features/people/divers";
 import { groupByLetter } from "@/lib/people/roster-rows";
 
 /**
- * One exceptional thing about a diver, as a pill.
- *
- * `danger` is a blocker — this diver cannot board the departure they are on —
- * and `warning` is a standing invoice or a possible duplicate. Every one
- * carries a word as well as a colour; `Badge` adds the tone's own mark.
+ * One exceptional thing about a diver, as a pill. `danger` is a blocker — this diver cannot board
+ * the departure they are on — and `warning` is a standing invoice or a possible duplicate.
  */
 export type RosterBadge = { tone: "danger" | "warning"; label: string };
 
@@ -42,17 +39,11 @@ export type RosterRow = {
   fact: string | null;
 };
 
-/**
- * Every value is a plain string — never a function. This is a client
- * component with its own client-side-only state (the search text), so the
- * translated copy is fully resolved server-side and handed down as plain
- * data; no translator ever crosses the Server->Client boundary.
- */
+/** Every value is a plain string — never a function. */
 export interface DiverListCopy {
   /**
-   * The quick-add button, in both of its states — beside a search that has
-   * text in it, and beside an empty one, where the same words open the full
-   * add-a-diver form instead. One string, because it is one offer either way.
+   * The quick-add button, in both of its states — beside a search that has text in it, and beside
+   * an empty one, where the same words open the full add-a-diver form instead.
    */
   addDiverLabel: string;
   viewAllDivers: string;
@@ -136,36 +127,20 @@ export function DiverList({
   /** Where a bulk import lives, or null when this staffer may not run one. */
   importHref: string | null;
   /**
-   * Whether this staffer may restore a deleted diver — owner/manager, the same
-   * gate the removal it reverses takes (H-20260724-staff-role-reach). It governs the Deleted chip
-   * alone: the view exists to *find* a deleted diver, and there is nothing to
-   * find there for someone who could not put them back (ADR
-   * 20260724-role-gated-surfaces-hide-not-explain). The restore itself is on
-   * the record.
+   * Whether this staffer may restore a deleted diver — owner/manager, the same gate the removal it
+   * reverses takes (H-20260724-staff-role-reach). It governs the Deleted chip alone: the view
+   * exists to *find* a deleted diver, and there is nothing to find there for someone who could not
+   * put them back (ADR 20260724-role-gated-surfaces-hide-not-explain).
    */
   canRestore: boolean;
   /** Quick-creates a diver by query string (name/email/phone) and redirects to edit mode. */
   quickAddAction?: ((formData: FormData) => void) | null;
   copy: DiverListCopy;
-  /**
-   * The roster's `<Pager>`, rendered by the Server Component above this one.
-   * Staff copy never crosses to the client (`src/i18n/staff-messages.ts`), so
-   * the shared pager stays a Server Component and arrives as an element rather
-   * than as four more strings on `copy`.
-   */
+  /** The roster's `<Pager>`, rendered by the Server Component above this one. */
   pager?: React.ReactNode;
 }) {
-  // The three questions the counter asks of the roster, in the order a day
-  // runs: who is on a boat today, whose paperwork needs a staffer, and who
-  // still owes a safety contact. Each is a server-side WHERE clause
-  // (`DiverFilter`, src/features/people/divers/store.ts), so a chip narrows the count and the
-  // page together — and the chip is also what says why every row in that view
-  // is there, which is why the rows themselves wear no badge for it.
-  //
-  // "Deleted" is the fourth, and the one that is not about a day: it is the
-  // only way to *find* a soft-deleted diver, who otherwise matches no search
-  // and sits in no view. It comes last, visually apart from the working views,
-  // and only for a staffer who may restore — the whole reason to go there.
+  // The three questions the counter asks of the roster, in the order a day runs: who is on a boat
+  // today, whose paperwork needs a staffer, and who still owes a safety contact.
   const VIEWS: { label: string; filter: DiverFilter }[] = [
     { label: copy.viewAllDivers, filter: "all" },
     { label: copy.viewDivingToday, filter: "diving_today" },
@@ -187,12 +162,9 @@ export function DiverList({
   const quickAddFormRef = useRef<HTMLFormElement>(null);
   const rosterRef = useRef<HTMLDivElement>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Keep the input in sync when navigation (back/forward, a view chip) changes
-  // the query underneath us — but never while the user is mid-debounce: the
-  // render that lands here can be the *previous* search's, and syncing to it
-  // would resurrect text the user just cleared. The chips build their hrefs
-  // from `typed`, so a resurrected value would ride the next tap back into
-  // the URL (e2e/roster-views.spec.ts caught this as an intermittent failure).
+  // Keep the input in sync when navigation (back/forward, a view chip) changes the query underneath
+  // us — but never while the user is mid-debounce: the render that lands here can be the *previous*
+  // search's, and syncing to it would resurrect text the user just cleared.
   useEffect(() => {
     if (debounce.current) return;
     setTyped(query);
@@ -256,18 +228,7 @@ export function DiverList({
     [pathname, sort],
   );
 
-  /**
-   * Drop any keystroke that has not reached the URL yet.
-   *
-   * Every link out of this component already encodes the view *and* the search
-   * it means, so once one is followed the pending timer has nothing left to
-   * say — and letting it fire is actively wrong: it was scheduled against the
-   * view that was on screen when the key was pressed, so 250ms later it would
-   * replace the URL with the view the staffer had just left. Clearing the box
-   * and tapping a chip inside that window silently undid the tap, and the next
-   * search then ran under the wrong view (e2e/roster-views.spec.ts caught this
-   * as an intermittent failure).
-   */
+  /** Drop any keystroke that has not reached the URL yet. */
   const cancelPendingSearch = () => {
     if (debounce.current) clearTimeout(debounce.current);
     debounce.current = null;
@@ -284,15 +245,7 @@ export function DiverList({
     }, 250);
   };
 
-  /**
-   * Enter is the fast path past whatever the debounce hasn't caught up to yet.
-   * A pending keystroke (`typed !== query`) gets flushed immediately rather
-   * than acted on blind — the visible rows still answer the *previous* query,
-   * so a match count read off them now would be stale. Once the URL is
-   * current, one match opens straight to that diver's record; no match at all
-   * reaches for the same quick-add the button beside the box already offers,
-   * so typing a new name and hitting Enter never requires the mouse.
-   */
+  /** Enter is the fast path past whatever the debounce hasn't caught up to yet. */
   const submitSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
@@ -313,20 +266,13 @@ export function DiverList({
 
   /** A search box or a view chip is on, so "nothing here" is a filter result. */
   const narrowed = Boolean(query) || filter !== "all";
-  /**
-   * The views row governs a roster. On day one there is no roster: four chips
-   * that all resolve to the same nothing are controls with nothing to control —
-   * and they sit above the one thing that helps, the empty card's "Add your
-   * first diver". Narrowed-to-nothing is a different state and keeps the row:
-   * the chips are how you widen back out.
-   */
+  /** The views row governs a roster. */
   const showViews = rows.length > 0 || narrowed;
   // Sorted by last dive, the letters mean nothing: one group, in the query's order.
   const groups = sort === "last_dived" ? [{ letter: null, rows: [...rows] }] : groupByLetter(rows);
 
   return (
     <section className="mt-8">
-      {/* Search and Add share one line; the filters narrow the records below. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto">
           <SearchField
@@ -339,13 +285,6 @@ export function DiverList({
             placeholder={copy.searchPlaceholder}
             className="min-w-0 grow basis-48 sm:w-80 sm:flex-none"
           />
-          {/* One offer, two doors, and deliberately the same words on both so
-              the swap on the first keystroke is invisible. With something
-              typed, one tap creates that person and lands on their record.
-              With an empty box there is nothing to create from — submitting
-              the quick-add would bounce off `?notice=invalid` — so the same
-              button opens the full form instead, which is also the roster's
-              only add-a-diver door on day one. */}
           {quickAddAction ? (
             typed.trim() ? (
               <form ref={quickAddFormRef} action={quickAddAction} onSubmit={cancelPendingSearch}>
@@ -364,10 +303,9 @@ export function DiverList({
               <Link
                 href={`/shop/${shopSlug}/divers?add=1`}
                 scroll={false}
-                // Nothing is pending — the box is empty — but a timer from the
-                // text the staffer just cleared could still be, and landing
-                // after this tap would put that search back in the URL behind
-                // them (same reasoning as the view chips above).
+                // Nothing is pending — the box is empty — but a timer from the text the staffer
+                // just cleared could still be, and landing after this tap would put that search
+                // back in the URL behind them (same reasoning as the view chips above).
                 onClick={cancelPendingSearch}
                 className={buttonClass({
                   variant: "primary",
@@ -379,44 +317,29 @@ export function DiverList({
             )
           ) : null}
         </div>
-        {/* The Removed view's line says what removal actually means here,
-            because the list underneath looks exactly like the roster and
-            nothing else on screen would tell a reader these people are off
-            every list. It is the shared fact of that whole view, stated once
-            where the count would be rather than repeated as a badge down every
-            row. */}
         <p className="text-sm text-muted tabular-nums">
           {filter === "removed" ? copy.removedNote : copy.countLabel}
         </p>
       </div>
-      {/* Hidden over a day-one empty roster (see `showViews` above); kept
-          whenever a search or chip narrowed the list, so the way back out
-          stays on screen. */}
       {showViews ? (
         <FilterChips
           label={copy.viewsAriaLabel}
           className="mt-3"
-          // Dropped before the URL changes: a keystroke that has not reached
-          // the URL yet was scheduled against the view being left, and letting
-          // it land would replace the URL with that stale view (see
-          // `cancelPendingSearch`).
+          // Dropped before the URL changes: a keystroke that has not reached the URL yet was
+          // scheduled against the view being left, and letting it land would replace the URL with
+          // that stale view (see `cancelPendingSearch`).
           onNavigate={cancelPendingSearch}
           chips={VIEWS.map((view) => ({
             key: view.filter,
-            // `typed`, not `query`: the chip carries what is in the box right
-            // now, not the last search that reached the URL. Built from `query`
-            // it re-applied a search the staffer had just cleared but whose
-            // debounce had not landed yet.
+            // `typed`, not `query`: the chip carries what is in the box right now, not the last
+            // search that reached the URL. Built from `query` it re-applied a search the staffer
+            // had just cleared but whose debounce had not landed yet.
             href: hrefFor(typed, view.filter),
             active: filter === view.filter,
             label: view.label,
           }))}
         />
       ) : null}
-      {/* Bare and class-less on purpose: the ledger's `mt-8` and the pager's
-          own offset keep the exact gaps they had as direct section children.
-          The empty card takes the ledger's `mt-8` too, so narrowing the view
-          to nothing moves nothing under the toolbar. */}
       <div ref={rosterRef}>
         {orderLine}
         {rows.length === 0 ? (
@@ -470,13 +393,11 @@ export function DiverList({
                 >
                   <ul aria-labelledby={labelId}>
                     {group.rows.map((row) => (
-                      // Everything sits in the row's own content rather than in
-                      // `LedgerRow`'s `trailing` slot, and the row carries no
-                      // control at all: `trailing` is `z-10`, deliberately, so
-                      // that a real button sits *above* the stretched link — and
-                      // a quiet date parked there would be a strip of dead pixels
-                      // down the right of every row on a page whose whole
-                      // interaction is "tap the row".
+                      // Everything sits in the row's own content rather than in `LedgerRow`'s
+                      // `trailing` slot, and the row carries no control at all: `trailing` is
+                      // `z-10`, deliberately, so that a real button sits *above* the stretched link
+                      // — and a quiet date parked there would be a strip of dead pixels down the
+                      // right of every row on a page whose whole interaction is "tap the row".
                       <LedgerRow key={row.personId} href={row.href} linkLabel={row.fullName}>
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <PersonAvatar name={row.fullName} photoPath={row.photoPath} size="sm" />

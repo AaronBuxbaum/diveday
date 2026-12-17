@@ -1,14 +1,8 @@
 /**
- * `ClosingCta`'s shape for a page's `loading.tsx`: the heading's two
- * lines, the support line and the pair's two 48px doors. Nothing in it is a
- * link or a form: a fallback holds shape, never interaction.
+ * `ClosingCta`'s shape for a page's `loading.tsx`: the heading's two lines, the support line and
+ * the pair's two 48px doors.
  */
-/**
- * The close's measure. `shell` is the marketing shell's (`max-w-7xl`), the
- * nav's and the footer's, for pages whose bands run that wide. `column` is a
- * page that keeps one narrower column (`/switching`'s `max-w-4xl`), so its
- * close starts on that column's left edge rather than 130px left of it.
- */
+/** The close's measure. */
 export type ClosingCtaMeasure = "shell" | "column";
 
 const CLOSING_CTA_MEASURE: Record<ClosingCtaMeasure, string> = {

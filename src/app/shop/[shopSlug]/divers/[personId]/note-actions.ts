@@ -12,10 +12,9 @@ const noteForm = z.object({ note: text() });
 const noteIdForm = z.object({ noteId: text() });
 
 /**
- * Add a note to the diver record. The successful path revalidates in place so
- * the new line appears beside the field that was just used; the refusal path
- * lands on the Notes anchor with the same section-scoped status treatment as
- * the other long-form record editors.
+ * Add a note to the diver record. The successful path revalidates in place so the new line appears
+ * beside the field that was just used; the refusal path lands on the Notes anchor with the same
+ * section-scoped status treatment as the other long-form record editors.
  */
 export const addDiverNoteAction = defineAnswer({
   gate: "staff",

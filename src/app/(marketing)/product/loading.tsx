@@ -46,8 +46,6 @@ export default function ProductLoading() {
   return (
     <div className="flex flex-1 flex-col">
       <Pending as="main" className="flex-1">
-        {/* Hero: eyebrow, the title, the lede, the CTA pair, the demo note and
-            the price line, beside the same preview-sized panel as the page. */}
         <section>
           <div className="mx-auto max-w-6xl px-6 pt-8 pb-10 lg:pt-16">
             <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
@@ -98,9 +96,6 @@ export default function ProductLoading() {
           </div>
         </section>
 
-        {/* The list: each phase's label over one row per page (a name, its
-            summary, and the row counting its checklist) between hairlines,
-            three columns from lg; then the hub-only groups and the count. */}
         <section className="mx-auto max-w-6xl px-6 pb-20 lg:pb-24">
           <div className="grid gap-x-10 gap-y-12 lg:grid-cols-3">
             {FEATURE_PHASES.map((phase) => (

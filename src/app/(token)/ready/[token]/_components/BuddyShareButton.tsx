@@ -6,8 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 
 /**
  * A constant rather than `useId`: React 19 mints ids containing `«»`, which
- * `document.getElementById` accepts and a CSS selector does not. One buddy
- * section renders per page, so there is nothing to collide with.
+ * `document.getElementById` accepts and a CSS selector does not.
  */
 const BUDDY_LINK_ID = "buddy-link";
 
@@ -56,9 +55,8 @@ export function BuddyShareButton({
 
   async function share() {
     if (navigator.share) {
-      // No title and no text: the destination is the shop's own schedule, whose
-      // link preview says who it is better than a sentence DiveDay writes for
-      // the diver would.
+      // No title and no text: the destination is the shop's own schedule, whose link preview says
+      // who it is better than a sentence DiveDay writes for the diver would.
       await navigator.share({ url }).catch((error: unknown) => {
         // A share sheet the reader dismissed is not a failure to report.
         if (!(error instanceof DOMException && error.name === "AbortError")) throw error;

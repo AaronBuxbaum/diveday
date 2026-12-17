@@ -7,8 +7,7 @@ afterEach(cleanup);
 
 /**
  * **A date and hours per later day**. Today and the roll call read a departure's meeting days, so
- * the
- * boxes are offered by default; a gap between days is a date changed here.
+ * the boxes are offered by default; a gap between days is a date changed here.
  */
 const copy = {
   daysLabel: "Days",

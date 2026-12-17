@@ -12,21 +12,8 @@ import { formatMoneyCents } from "@/lib/time/format";
 import type { MonthFigure } from "./MonthFigures";
 
 /**
- * **The month's five figures, and the baseline line under each** — moved out
- * of the page whole so the route stays thin. No new arithmetic: every number
- * here is the one the tile above it carried.
- *
- * The comparison line under each headline card — "{trend}vs {baseline} in
- * {month}", with the fallback labelled. Built in JS from small already-translated fragments
- * criteria. Built in JS from small already-translated fragments rather than
- * one large ICU template: the branching (percent vs. points vs. neither,
- * year-ago vs. previous-month) is a decision tree, not something ICU's own
- * conditionals read clearly.
- *
- * **By this date last year**: while the month is under
- * way, the page reads its year-ago baseline only to the same moment, and the
- * line names the day ("vs $5,920 in October 2025 by October 14"), so a half
- * month is never set against a whole one.
+ * **The month's five figures, and the baseline line under each** — kept out of the page so the
+ * route stays thin.
  */
 export function monthFigureList({
   report,
@@ -48,9 +35,8 @@ export function monthFigureList({
   locale: string;
   t: StaffTranslator;
 }): MonthFigure[] {
-  // **No line against nothing**: "vs $0 in
-  // October 2025" compares a month to one that had none of the thing, which
-  // reads as a bug. A zero baseline drops its line; the figure stands alone.
+  // **No line against nothing**: "vs $0 in October 2025" compares a month to one that had none of
+  // the thing, which reads as a bug.
   function comparisonLine(trend: string | null, baselineText: string): string | undefined {
     if (!comparison || !baselineMonthLabel) return undefined;
     const values = {
@@ -86,10 +72,9 @@ export function monthFigureList({
           String(comparison.seatsBooked.baseline),
         )
       : undefined;
-  // Ratio cards need their own baseline to exist too, not merely a
-  // comparison month with a report — a baseline month with zero seats
-  // offered has nothing to measure fill against, and that absence must stay
-  // absent rather than render as a manufactured "0%" (docs/design/principles.md).
+  // Ratio cards need their own baseline to exist too, not merely a comparison month with a report —
+  // a baseline month with zero seats offered has nothing to measure fill against, and that absence
+  // must stay absent rather than render as a manufactured "0%" (docs/design/principles.md).
   const ratioLine = (key: "fillRate") => {
     const ratio = comparison?.[key];
     return ratio && ratio.baseline !== null
@@ -100,15 +85,7 @@ export function monthFigureList({
       : undefined;
   };
 
-  // The five figures, in reading order: one number, one label, one optional
-  // delta line each (visual review A06). What used to sit under a number (the
-  // basis, the sailed split, the tip shares, the waiver count) is elsewhere:
-  // the basis is the row's one caption (`monthFigureBasis`), the shares are
-  // the crew sheet's, and each departure row names its own waivers to collect.
-  //
-  // The percentage still renders only over a denominator that exists
-  // (`formatPercent` answers an em dash for a null ratio, which is what
-  // `summarizeMonth` returns when a month offered no seat and took no booking).
+  // The five figures, in reading order: one number, one label, one optional delta line each.
   return [
     {
       key: "revenue",
@@ -149,11 +126,8 @@ export function monthFigureList({
 
 /**
  * **The basis caption, once under the tile row**: net revenue is anchored to the month's
- * departures, and
- * "Money in, by line" below it to the day money was paid, so the two totals
- * differ and the row says which it is. The imported case names money inside
- * the figure Stripe has not confirmed, and the counter case money inside it
- * that no departure row carries.
+ * departures, and "Money in, by line" below it to the day money was paid, so the two totals differ
+ * and the row says which it is.
  */
 export function monthFigureBasis({
   report,

@@ -17,16 +17,7 @@ import { shopDayBounds } from "@/lib/time/zoned";
 import { resolveLens } from "@/lib/trips/trip-lenses";
 import { seatsOnSale } from "@/lib/trips/trips";
 
-/**
- * **Has this shop ever run a departure** — which is not what `hasUpcoming` asks.
- *
- * `upcomingScheduleRange` is scheduled, public, and ahead of now, so it goes false for a shop
- * between seasons with three hundred departures behind it, and for one whose whole board is
- * currently private. The deal list stands down on that signal, and standing it down for those two
- * shops is backwards: an off-season visitor is exactly the person worth telling when a boat needs
- * to fill seats at a discount. The count only runs in the rare case the cheap signal already says
- * no.
- */
+/** **Has this shop ever run a departure** — which is not what `hasUpcoming` asks. */
 export async function everHadDepartureRead(
   db: AppDb,
   shopId: string,
@@ -43,17 +34,11 @@ export function listedDepartureSummaries(db: AppDb, shopId: string, tripIds: str
     // one still names the site it visits.
     tripDiveSiteSummaries(db, shopId, tripIds),
     // What each departure asks of anybody — the trip's own gate folded with every site it visits.
-    // A property of the *trip*, so it is safe on an anonymous page: it says nothing about any
-    // reader, and the map holds only the departures that demand something.
     tripRequirementSummaries(db, shopId, tripIds),
   ]);
 }
 
-/**
- * **The schedule page's one batch of reads**, its dependents chained inside it.
- * The frame (`isEmbed`) reads no lenses,
- * courses, fleet or review aggregate: it renders none of them.
- */
+/** **The schedule page's one batch of reads**, its dependents chained inside it. */
 export async function readSchedulePage(
   db: AppDb,
   shop: { id: string; timezone: string; reviewsEnabled: boolean; sightingsEnabled?: boolean },
@@ -84,18 +69,7 @@ export async function readSchedulePage(
     limit?: number;
   },
 ) {
-  /**
-   * **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2.
-   *
-   * Read inside the batch below, and the list query waits on it only when the URL names a lens: the
-   * narrowing happens in SQL inside `upcomingTripScope`, so the keyset pages stay honest, and it
-   * needs the resolved lens id. With no `?lens=` (every first visit) the list starts beside it.
-   * Never in the frame — `FilterChips` renders a `<nav>` landmark and the frame promises the host
-   * page zero navigation landmarks.
-   *
-   * An unknown or malformed `?lens=` resolves to null and renders the whole board with "Every
-   * departure" current, which is what a link shared before the shop deleted a word should do.
-   */
+  /** **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2. */
   const lensesRead = isEmbed ? Promise.resolve([]) : listTripLenses(db, shop.id);
   const activeLensRead = lens
     ? lensesRead.then((rows) => resolveLens(lens, rows))
@@ -153,8 +127,7 @@ export async function readSchedulePage(
     // 20261005-optional-shop-features).
     isEmbed || !shop.reviewsEnabled ? EMPTY_REVIEW_AGGREGATE : getShopReviewAggregate(db, shop.id),
     activeCoursesRead,
-    // The fleet, for the storefront's boats section (Harbor). Not in the widget: an embed is the
-    // list-first window and names no hulls.
+    // The fleet, for the storefront's boats section (Harbor).
     isEmbed ? [] : listBoats(db, shop.id),
     rangeRead.then((scheduled) => everHadDepartureRead(db, shop.id, scheduled.first !== null)),
     upcomingRead.then(({ trips: listed }) =>

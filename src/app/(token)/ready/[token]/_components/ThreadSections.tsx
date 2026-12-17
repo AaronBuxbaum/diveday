@@ -64,10 +64,9 @@ export type ReadyThreadSectionsContext = {
 };
 
 /**
- * The nitrox depths to plan with, read off the page's own data
- * and never handed in: empty unless the diver asked for nitrox on this seat,
- * this seat can be given it (`nitroxAvailableOn`, the same answer as the
- * request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
+ * The nitrox depths to plan with, read off the page's own data and never handed in: empty unless
+ * the diver asked for nitrox on this seat, this seat can be given it (`nitroxAvailableOn`, the same
+ * answer as the request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
  */
 function readyNitroxPlan(data: ReadyPageData): NitroxMod[] {
   return nitroxPlanningLines({
@@ -109,9 +108,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
   // time in the water, that is what the day's rhythm counts rather than the
   // shop-wide default (src/lib/sites/diver-planning.ts).
   const siteBottomTimes = tripDives.map(({ diveSite }) => diveSite?.expectedBottomTimeMinutes);
-  // ...and each leg of the run between them, same order: dock to the first
-  // site, then site to site (ADR 20260815-per-leg-travel-minutes). The morning
-  // of a dive is when a long second leg matters most.
+  // ...and each leg of the run between them, same order: dock to the first site, then site to site
+  // (ADR 20260815-per-leg-travel-minutes).
   const legTravelTimes = tripDives.map(({ dive }) => dive.travelMinutes);
   const siteNames = tripDives
     .map(({ diveSite }) => diveSite?.name)
@@ -145,18 +143,12 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             shop={arrivalCardShopOf(fullShop)}
             trip={fullTrip}
             locale={locale}
-            // Where the day is planned to go, in the order it runs them. No
-            // source chip: the row says
-            // "Planned sites" in words. A site change is written to this
-            // diver's change ledger, so "What changed" below
-            // says when the list moved and who moved it.
+            // Where the day is planned to go, in the order it runs them.
             sites={siteNames}
             downloadHref={`${publicTripArrivalCardPath(fullShop.slug, fullTrip.id)}?booking=${encodeURIComponent(
               token,
             )}`}
-            // The thread's one map, in the one card about where to go. It used
-            // to sit in a trailing "Your dive shop" card that said this card's
-            // address, phone, email and map link over again.
+            // The thread's one map, in the one card about where to go.
             showMap
           />
         ) : null}
@@ -215,9 +207,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             shop={fullShop}
             trip={fullTrip}
             rentalFit={data.rentalFit}
-            // Never the "every day follows this shape" note here, even on a
-            // course weekend: this page is what a diver reads the morning they
-            // sail, about the day in front of them.
+            // Never the "every day follows this shape" note here, even on a course weekend: this
+            // page is what a diver reads the morning they sail, about the day in front of them.
             multiDay={false}
             siteBottomTimes={siteBottomTimes}
             legTravelTimes={legTravelTimes}
@@ -273,10 +264,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             </p>
           </section>
         ) : null}
-        {/* Where the day ends up: the recap's
-                log entry is the keepsake this same link turns into once the
-                boat is home, and nothing on the page said so. One line and a
-                miniature of the card, drawn from what is already true. */}
         <LogEntryPreview
           fill
           line={t("ready.logEntryWaiting")}
@@ -313,9 +300,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
               <p className="text-base text-muted">{t(cancelPreviewKey)}</p>
             ) : null}
             <form action={cancelMyBookingAction.bind(null, token)}>
-              {/* The refund preview is repeated inside the confirm rather than
-                      left further up the page: the diver reads what it costs at the
-                      moment of commitment, not once on the way past. */}
               <InlineConfirm
                 triggerLabel={t("ready.cancelSpot")}
                 triggerClassName={buttonClass({ variant: "danger", size: "sm" })}

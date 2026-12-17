@@ -7,12 +7,9 @@ export type SpineEntry =
   | { kind: "closing"; at: number; close: EveningClose["stations"][number] };
 
 /**
- * **The two halves of one row of stations.** The spine's own stations come
- * from a forward-looking reader, which drops a departure an hour after it
- * leaves; the closing state is read backwards over the whole shop day. So a
- * departure appears in exactly one of them, and merging by `startsAt` is
- * what makes the day read as one column of times settling from the top
- * rather than a board quietly emptying.
+ * **The two halves of one row of stations.** The spine's own stations come from a forward-looking
+ * reader, which drops a departure an hour after it leaves; the closing state is read backwards over
+ * the whole shop day.
  */
 export function spineEntries(
   spine: Pick<DaySpine, "stations">,
@@ -31,19 +28,7 @@ export function spineEntries(
   return { liveTripIds, entries };
 }
 
-/**
- * **The one coral element, resolved once** (see `DaySpine.tsx`'s docblock).
- * The evening's own moment outranks the morning's; and between the morning's
- * two, the shop's first booking ever outranks a day whose boats happen to be
- * clear, because one of them happens once and the other happens on a good
- * Tuesday.
- *
- * The season's fact outranks the *daily* all-clear and nothing above it
- * (Budget rule 3). It is not a compliment, so it does not wait for a day with
- * no blockers on it — the Home board draws it over a morning with a boarding
- * blocker, which is the day a shop most deserves to be told it is on its four
- * hundredth diver.
- */
+/** **The one coral element, resolved once** (see `DaySpine.tsx`'s docblock). */
 export function spineMoment(
   close: Pick<EveningClose, "allHome"> | undefined,
   firstBooking: unknown,
@@ -56,12 +41,8 @@ export function spineMoment(
 }
 
 /**
- * **The all-clear, before the wind has its say.** Clear of everything the
- * queue answered; the wind decides the rest (`UnlessWindy`). Never drawn under
- * one of the coral moments above, which outrank it. With no job at all the
- * reading says not clear only for want of one, so a wind row can still be the
- * job the line stands over — but only over a day that has stations and not one
- * blocked diver on them.
+ * **The all-clear, before the wind has its say.** Clear of everything the queue answered; the wind
+ * decides the rest (`UnlessWindy`).
  */
 export function spineClearUnlessWindy(
   moment: { allHomeLine: boolean; firstBookingMark: boolean; factOfScaleLine: boolean },
@@ -141,12 +122,7 @@ export function rankBoatRows(rows: readonly TodayAction[]): TodayAction[] {
 
 /**
  * **A Needs you row's line ends without a period**: "{person} · {one-line why}" reads as a label,
- * and a
- * label takes no full stop. The readers in `src/features/day/today/today.ts` and `src/db`
- * compose the same words as sentences for the other places they are said
- * (the week's rows, the trip page), so the row drops the one final period at
- * render time. A line of two sentences keeps its punctuation: dropping the
- * last stop of "X. Do Y." would leave half a sentence ended and half not.
+ * and a label takes no full stop.
  */
 export function rowLine(text: string): string {
   if (!text.endsWith(".") || text.endsWith("..")) return text;

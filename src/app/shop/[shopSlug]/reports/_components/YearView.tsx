@@ -34,26 +34,8 @@ import { YearOwnerStats } from "./YearOwnerStats";
 import { YearReport } from "./YearReport";
 
 /**
- * **The year is the other reading of the same page** (ADR 20260908-one-hand,
- * decision 6, lever T): same route, same gate, same locale, chosen by one
- * segmented control. Its own component so the month's page stays thin.
- *
- * The year's money is one more read beside the
- * year's facts: the month report over every departure of the year that left
- * before now, so "this year" counts what sailed, as the strip does.
- *
- * **A year switch, and last year beside the figures**:
- * `?year=` opens any year the shop has sailed in, so January 1 does not take
- * last year away, and once a shop has a second season each figure carries
- * last year's to the same date ("291 by this date in 2025"). The weather days
- * (item 27) and the cards the shop issued (item 32) are two lines under the
- * figures.
- *
- * Under the money, the year's divers, waivers and courses (`YearOwnerStats`).
- *
- * **The year is the shop's season**: every read here, the year
- * switch and the header's range run from the shop's season start, so a May
- * shop reads "2026–27" from May 1 and a January shop reads "2026" as before.
+ * **The year is the other reading of the same page** (ADR 20260908-one-hand, decision 6, lever T):
+ * same route, same gate, same locale, chosen by one segmented control.
  */
 export async function YearView({
   db,
@@ -95,8 +77,7 @@ export async function YearView({
   const isThisYear = yearNumber === thisYear;
   const season = shopSeasonOf(yearNumber, seasonStart);
   const lastSeason = shopSeasonOf(yearNumber - 1, seasonStart);
-  // Last year "by this date" while this year runs; a past year against the
-  // whole year before it.
+  // Last year "by this date" while this year runs; a past year against the whole year before it.
   const lastYearNow = isThisYear ? sameMomentYearBefore(now, tz) : now;
   const window = (of: ShopSeason, until?: Date) => {
     const { from, to } = shopDaysBounds(of.startsOn, of.endsOn, tz);

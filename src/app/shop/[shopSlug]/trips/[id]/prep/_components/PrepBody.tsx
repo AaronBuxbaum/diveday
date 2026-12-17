@@ -44,14 +44,8 @@ const GEAR_NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey; cou
 };
 
 /**
- * **The morning packing list, minus the page it used to be.**
- *
- * Every fact here is read once by `getTripPrep` and drawn once, so the two
- * places that show it — the departure page, where the list is part of the hour
- * a crew is working, and `/prep`, which the paper day still composes as a
- * component — cannot tell the boat different things about the same piece of
- * kit. The header, the notice flash and the reads stay with each caller,
- * because a printed sheet and a screen want different ones.
+ * **The morning packing list, without a page around it.** The header, the notice flash and the
+ * reads stay with each caller, because a printed sheet and a screen want different ones.
  */
 export function PrepBody({
   prep,
@@ -88,54 +82,36 @@ export function PrepBody({
   /** The raw `?count=` a counted notice names, read through `noticeCountParam`. */
   noticeCount?: string;
   grouping: PrepGrouping;
-  /**
-   * What the two groupings link to — this list's own page, at a different
-   * `?group=`. Passed rather than built because the list now renders on two of
-   * them, and a switch that jumps the reader to the other page would be a
-   * navigation wearing a toggle's clothes.
-   */
+  /** What the two groupings link to — this list's own page, at a different `?group=`. */
   groupPath: string;
   /**
-   * A cancelled trip leaves bookings active, but derived pack/pick instructions
-   * no longer apply. Keep recorded reservations and handed-out sets visible so
-   * staff can release or return them. Centralize this rule so screen and paper
-   * agree; printed sheets cannot be corrected later.
+   * A cancelled trip leaves bookings active, but derived pack/pick instructions no longer apply.
+   * Centralize this rule so screen and paper agree; printed sheets cannot be corrected later.
    */
   cancelled?: boolean;
   /**
-   * **A boat at sea packs nothing more**. Once it
-   * has left the dock (`departureSailed`), "6 people missing rental sizes",
-   * "12 pieces still to pick" and "Assign all" are instructions for a
-   * morning that is over. The tanks, the kit list and every unit already on a
-   * diver stay: they are what went out, and what has to come back.
+   * **A boat at sea packs nothing more**. Once it has left the dock (`departureSailed`), "6 people
+   * missing rental sizes", "12 pieces still to pick" and "Assign all" are instructions for a
+   * morning that is over.
    */
   sailed?: boolean;
   /**
-   * **The boat is home**: the list leads with
-   * `backFromBoat`, every unit still out, one answer per unit, and the
-   * per-diver hand-over and set return below give way to it, so a unit has one
-   * way home. Its notice banner moves up with it.
+   * **The boat is home**: the list leads with `backFromBoat`, every unit still out, one answer per
+   * unit, and the per-diver hand-over and set return below give way to it, so a unit has one way
+   * home.
    */
   home?: boolean;
   /** Units out on this departure (`listTripUnitsToCheckIn`); read only once home. */
   backFromBoat?: readonly TripUnitToCheckIn[];
-  /**
-   * What stands here when there is nobody to pack for. `/prep` is a page about
-   * this list alone, so it says so and points at the roster; on the departure
-   * page the roster is the section directly above, already saying the boat is
-   * empty and offering the way to fill it, so nothing stands here at all.
-   */
+  /** What stands here when there is nobody to pack for. */
   emptyState?: ReactNode;
   /** See `src/lib/trips/element-id.ts`: set on the paper day, absent on a route. */
   idPrefix?: string;
   /** The trip packet's paper (`TripPacket`, B03): no notice, no controls. */
   paper?: boolean;
   /**
-   * **The gap between the list's sections, which is the page's to set** —
-   * `space-y-10` from both callers. The list is a run of a page's sections, and
-   * section rhythm belongs to the page (`card.tsx`), so no section here hangs a
-   * margin of its own: each used to carry `mt-8`, 32px where the page's
-   * sections sit 40px apart (pixel-craft class 4).
+   * **The gap between the list's sections, which is the page's to set** — `space-y-10` from both
+   * callers.
    */
   className: string;
 }) {
@@ -152,12 +128,10 @@ export function PrepBody({
     home,
     paper,
   };
-  // A shop that has never offered nitrox can never have live nitrox data here
-  // (setBookingNitrox fails closed), so this is purely cosmetic for that
-  // common case — but a shop that *disabled* nitrox after a diver requested
-  // it (with or without a verified card) must not have this trip's already-
-  // real tank split or blocker silently disappear out from under the crew.
-  // On the packet's paper, the assigned lines alone (B03).
+  // A shop that has never offered nitrox can never have live nitrox data here (setBookingNitrox
+  // fails closed), so this is purely cosmetic for that common case — but a shop that *disabled*
+  // nitrox after a diver requested it (with or without a verified card) must not have this trip's
+  // already-real tank split or blocker silently disappear out from under the crew.
   const Assignments = paper ? PrepAssignedPaper : PrepAssignments;
   const showNitrox =
     shopOffersNitrox(rentalItems) ||
@@ -181,8 +155,6 @@ export function PrepBody({
 
   return (
     <>
-      {/* A snorkel-only boat still loads vests and surface kit, so only a
-          boat with nobody in the water is empty. */}
       {checklist.diverCount === 0 && checklist.crewCount === 0 && checklist.snorkelVests === 0 ? (
         emptyState
       ) : (
@@ -205,17 +177,14 @@ export function PrepBody({
               ) : null}
             </nav>
           ) : null}
-          {/* Once home, the answer to a "Back" tap sits over the list it was
-              tapped in, which leads the page. */}
           {home ? banner : null}
           {home && !paper ? (
             <PrepBackFromBoat units={backFromBoat} tripId={tripId} t={t} idPrefix={idPrefix} />
           ) : null}
           {cancelled ? (
-            // Said, not merely absent: a staffer who knows the list lives here
-            // must not read the gap as a bug, and an empty packing list that
-            // says nothing reads as "nothing to pull", which is the one thing
-            // it must never say by accident.
+            // Said, not merely absent: a staffer who knows the list lives here must not read the
+            // gap as a bug, and an empty packing list that says nothing reads as "nothing to pull",
+            // which is the one thing it must never say by accident.
             <p className="text-muted">{t("tripPrep.cancelledNothingToPack")}</p>
           ) : (
             <>
@@ -224,9 +193,6 @@ export function PrepBody({
             </>
           )}
 
-          {/* **Kept on a cancellation**, unlike everything above it: on a
-              blow-out morning this run is the list of hotels somebody has to
-              phone before a diver is standing in a lobby at 06:00. */}
           <PrepPickups view={view} />
 
           {cancelled ? null : <PrepLunch view={view} />}
@@ -240,12 +206,6 @@ export function PrepBody({
               the section's own gate: a refusal like gear-not-found is exactly
               the case where the row (or the whole fleet) can be gone, and the
               staffer still gets told what happened. */}
-          {/* Its own space above it, the stack's gap. Rendered flush, it
-              read as the last row of the packing table it happens to follow
-              rather than as an answer to the tap that produced it. Below it,
-              the banner's own `mb-6` outranks the stack's zero-specificity
-              margin, so it sits 24px over the assignments it answers for —
-              the space every notice keeps over what follows it. */}
           {home ? null : banner}
           {gearFleetTotal > 0 && assignmentRows.length > 0 ? <Assignments view={view} /> : null}
         </div>

@@ -12,11 +12,8 @@ import { tripBound, tripPage } from "./trip-config";
 const referralForm = z.object({ bookingId: text(), act: text(), paper: text() });
 
 /**
- * **A referral student, from the course session's roster**:
- * mark the seat as finished theory and pool elsewhere, take that back, or tick
- * one of the two papers the desk collects. Any live staffer of the shop may,
- * as with the materials tick: the desk is who takes the papers. The writers
- * refuse a departure with no course and a seat of another shop.
+ * **A referral student, from the course session's roster**: mark the seat as finished theory and
+ * pool elsewhere, take that back, or tick one of the two papers the desk collects.
  */
 export const referralStudentAction = defineAction({
   gate: "staff",

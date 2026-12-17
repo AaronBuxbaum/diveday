@@ -6,10 +6,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { SHOP_MAIN_ID } from "../RouteFocus";
 
 /**
- * **Today's arrival lookup**: "which boat is this diver on?", for the staffer
- * at the desk with somebody in front of them and no idea which departure they
- * booked. Each departure's own counter is its Trip page once arrivals open;
- * this is the one question none of those tabs can answer alone.
+ * **Today's arrival lookup**: "which boat is this diver on?", for the staffer at the desk with
+ * somebody in front of them and no idea which departure they booked.
  */
 export function ArrivalSearch({
   query,
@@ -48,13 +46,7 @@ export function ArrivalSearch({
     };
   }, [clearSearchTimer]);
 
-  /**
-   * Apply after a short pause, so a typed no-match never leaves stale results
-   * on screen. The delay is long enough for a scanner to finish its barcode,
-   * while ordinary typing still feels immediate; pressing Enter (which is what
-   * a scanner sends after the code) still submits immediately through the real
-   * form.
-   */
+  /** Apply after a short pause, so a typed no-match never leaves stale results on screen. */
   function applySearchOnInput(event: FormEvent<HTMLInputElement>) {
     clearSearchTimer();
     const value = event.currentTarget.value.trim();

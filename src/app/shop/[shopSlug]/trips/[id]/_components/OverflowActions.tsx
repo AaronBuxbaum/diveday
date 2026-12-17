@@ -31,9 +31,8 @@ export function OverflowActions({
   useLayoutEffect(() => {
     const measure = () => {
       if (!root.current || !first.current || !rest.current) return;
-      // Closed overflow content stays mounted, invisible and inert, in its
-      // natural single-row layout. Locale, font and zoom changes remeasure it
-      // too; a viewport breakpoint cannot know which authorized doors exist.
+      // Closed overflow content stays mounted, invisible and inert, in its natural single-row
+      // layout.
       if (!open) naturalWidth.current = rest.current.scrollWidth;
       const gap = Number.parseFloat(getComputedStyle(root.current).columnGap) || 0;
       setOverflow(

@@ -9,17 +9,10 @@ import {
 } from "@/lib/messages/notifications";
 
 /**
- * **This week's Monday email, as the signed-in staffer would get it** — the
- * same document the pass would send, rendered from the same reads, opened in
- * a tab of its own from their email settings. It is how a demo shop's email is
- * seen at all: demo shops never send (`sendDueWeeklyDigests`).
- *
- * Read-only: no claim, no opt-out token, nothing written. Its "stop these"
- * link is the settings page it was opened from. A week the pass would skip
- * renders one sentence saying so rather than an empty email.
- *
- * A Route Handler rather than a page because the answer is a whole HTML
- * document, chrome and all, which is what an inbox would render.
+ * **This week's Monday email, as the signed-in staffer would get it** — the same document the pass
+ * would send, rendered from the same reads, opened in a tab of its own from their email settings. A
+ * Route Handler rather than a page because the answer is a whole HTML document, chrome and all,
+ * which is what an inbox would render.
  */
 export async function GET(
   _request: Request,
@@ -29,9 +22,8 @@ export async function GET(
   const { db, shop, session } = await requireShopSurface(shopSlug);
   if (!(await isLiveShopStaff(db, shop.id, session))) return new Response(null, { status: 404 });
 
-  // Every link in the email is built from the configured origin, never the
-  // request's: a Host-header origin is how a link gets pointed at someone
-  // else's server. A deploy without a valid one has no preview to give.
+  // Every link in the email is built from the configured origin, never the request's: a Host-header
+  // origin is how a link gets pointed at someone else's server.
   const origin = publicAppUrl();
   if (!origin) return new Response(null, { status: 503 });
   const preview = await previewWeeklyDigest(db, {

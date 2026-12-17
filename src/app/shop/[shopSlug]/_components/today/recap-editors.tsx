@@ -41,9 +41,8 @@ export async function recapEditorsFor({
 }) {
   const { departures } = closeout;
   const timeZone = shop.timezone;
-  // Claude's "Draft it" on the highlight (`recap`): only once a boat is back,
-  // only while assists are not dark, and only while sightings are on, since
-  // the line is written from them.
+  // Claude's "Draft it" on the highlight (`recap`): only once a boat is back, only while assists
+  // are not dark, and only while sightings are on, since the line is written from them.
   const canAssist =
     shop.sightingsEnabled &&
     departures.some((departure) => departure.ended) &&

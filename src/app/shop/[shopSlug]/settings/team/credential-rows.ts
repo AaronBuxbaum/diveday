@@ -8,11 +8,10 @@ import { CREDENTIAL_KIND_KEYS } from "./credential-kinds";
 const RENEWAL_WINDOW_DAYS = 30;
 
 /**
- * The roles that sail on a card: an instructor's or divemaster's rating, a
- * captain's license. A card for one of these with nothing recorded says so,
- * and one with a credential that does not answer the role names the missing
- * kind (`rolesMissingCredential`), because absence is what the Safety tab
- * cannot judge.
+ * The roles that sail on a card: an instructor's or divemaster's rating, a captain's license. A
+ * card for one of these with nothing recorded says so, and one with a credential that does not
+ * answer the role names the missing kind (`rolesMissingCredential`), because absence is what the
+ * Safety tab cannot judge.
  */
 export const CREDENTIALED_ROLES: readonly Role[] = [
   "instructor",
@@ -68,9 +67,7 @@ export function credentialRowsFor(
       detail: [t(CREDENTIAL_KIND_KEYS[credential.kind]), credential.issuingBody]
         .filter(Boolean)
         .join(" · "),
-      // The word is what carries the state; the ink only seconds it. A
-      // credential whose renewal is comfortably ahead says the date and
-      // nothing more, and one with no renewal recorded says nothing at all.
+      // The word is what carries the state; the ink only seconds it.
       renewalWord:
         renewal === "overdue"
           ? t("staffing.credentials.overdue")

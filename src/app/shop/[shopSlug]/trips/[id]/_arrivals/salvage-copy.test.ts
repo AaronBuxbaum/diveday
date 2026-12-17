@@ -44,10 +44,9 @@ describe("noShowSalvageCopy", () => {
 
   /**
    * **The second offer names the person it is for**. A departure cannot take a seat on a different
-   * departure, so
-   * this branch is a rebooking for the diver who just missed — not a list of
-   * boats with room, which on a shared desk tablet read as either "rebook them"
-   * or "go and find a stranger" with nothing on screen to settle it.
+   * departure, so this branch is a rebooking for the diver who just missed — not a list of boats
+   * with room, which on a shared desk tablet read as either "rebook them" or "go and find a
+   * stranger" with nothing on screen to settle it.
    */
   it("names the diver the rebooking is for", () => {
     expect(copyFor({ kind: "rebook", departures: [departure] }).line).toBe(
@@ -56,10 +55,8 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * And the link seats *them*: the shipped booking door for that departure with
-   * the diver preselected by id (`?person=`), never a name search that could
-   * list a namesake. A link to the departure's staff page would put a
-   * staffer on a screen with nothing about this diver on it.
+   * And the link seats *them*: the shipped booking door for that departure with the diver
+   * preselected by id (`?person=`), never a name search that could list a namesake.
    */
   it("links to seating that diver on the day, not to the day's staff page", () => {
     expect(copyFor({ kind: "rebook", departures: [departure] }).links).toEqual([
@@ -75,9 +72,8 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * **And the same day can go to the diver**:
-   * one tap emails them the offer for the person the line names, so the desk
-   * does not have to reach them by hand to say what it already knows.
+   * **And the same day can go to the diver**: one tap emails them the offer for the person the line
+   * names, so the desk does not have to reach them by hand to say what it already knows.
    */
   it("sends the rebooking offer to the diver the line names, and only on that branch", () => {
     expect(copyFor({ kind: "rebook", departures: [departure] }).offerCopy).toEqual({
@@ -115,11 +111,8 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * Layer 3 review (dde-2 #3): a turned-away diver's next day is their own
-   * booking moved, not a new one. A new seat would charge them twice or spend
-   * a package dive twice, and their orders hold no refund for a seat paid at
-   * checkout. So the panel names the one door that works (Move, on their row)
-   * and offers no new booking.
+   * A turned-away diver's next day is their own booking moved, not a new
+   * one.
    */
   it("names only the move for a turned-away diver, and offers no new booking", () => {
     for (const offer of [
@@ -127,8 +120,7 @@ describe("noShowSalvageCopy", () => {
       { kind: "rebook", departures: [departure] },
       { kind: "none" },
     ] as const) {
-      // A link, not a sentence telling the desk where to go: it opens
-      // the row's own Move panel.
+      // A link, not a sentence telling the desk where to go: it opens the row's own Move panel.
       expect(copyFor(offer, true).money).toEqual({
         line: "Nothing was charged or refunded.",
         href: "/shop/blue-mantis/trips/trip-1#move-booking-booking-1",

@@ -25,9 +25,8 @@ import { PrepBody } from "../../prep/_components/PrepBody";
 import { PacketDives } from "./PacketDives";
 
 /**
- * The marker `AutoPrint` waits for before it opens the print dialog: the last
- * thing every packet renders, so its presence means the whole document has
- * mounted.
+ * The marker `AutoPrint` waits for before it opens the print dialog: the last thing every packet
+ * renders, so its presence means the whole document has mounted.
  */
 export const PACKET_READY_SELECTOR = "[data-packet-ready]";
 
@@ -76,36 +75,14 @@ export function PacketSheet({
   );
 }
 
-/**
- * What a packet's document is: its sheets, given what leads the first one.
- *
- * **The lead rides on the first sheet rather than a cover of its own.** The
- * day's paper opens with which day it is and how many boats it holds; on a
- * sheet by itself that was a page with three lines on it, so it heads the
- * first boat's manifest sheet instead (or the warning that replaced it).
- */
+/** What a packet's document is: its sheets, given what leads the first one. */
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
 /**
- * **One departure as two sheets**: the dive plan with the
- * manifest under it, for the boat, and the morning packing list, for the gear
- * room.
- *
- * Shared by the trip packet and the day's paper
- * (N-54), so the day is the *same* document repeated per departure rather
- * than a second assembly of the same facts.
- *
- * **Sheets, read from the readers the tabs use.** The Boat and Gear tabs and
- * these sheets build their facts in one place each (`readManifestView`,
- * `getTripPrepPage`), so the sheet cannot drift from the screen a captain just
- * reviewed; the sheets render the paper half of each (`ManifestPaper`,
- * `PrepBody`'s paper), which holds no control at all. Nothing interactive
- * reaches paper because nothing interactive is rendered, not because a
- * stylesheet hides it.
- *
- * Returns `null` for a departure that is gone. A missing trip is a `notFound()`
- * for the single-trip packet, whose whole subject it is; on the day's sheet it
- * is one boat of several, and the honest answer is to print the rest.
+ * **One departure as two sheets**: the dive plan with the manifest under it, for the boat, and the
+ * morning packing list, for the gear room. A missing trip is a `notFound()` for the single-trip
+ * packet, whose whole subject it is; on the day's sheet it is one boat of several, and the honest
+ * answer is to print the rest.
  */
 async function composeTripPacket({
   shopSlug,
@@ -143,10 +120,9 @@ async function composeTripPacket({
     }),
     getTripPrepPage(db, shop, tripId, now),
   ]);
-  // A departure whose overview resolved but whose manifest or packing list
-  // did not is gone in the window between the reads: the same `notFound()`
-  // the tab pages answer with, which the trip packet turns into its 404 and
-  // the day's paper settles into a dropped boat (`keptSheets`).
+  // A departure whose overview resolved but whose manifest or packing list did not is gone in the
+  // window between the reads: the same `notFound()` the tab pages answer with, which the trip
+  // packet turns into its 404 and the day's paper settles into a dropped boat (`keptSheets`).
   if (manifest.status !== "ready" || !prep) notFound();
   const vessel = vessels.get(tripId);
   const identity = [
@@ -165,8 +141,7 @@ async function composeTripPacket({
       </h3>
       <p className="mt-1 text-sm text-muted">
         {[
-          // Out and due back: the return time is what an overdue-boat call
-          // is measured against.
+          // Out and due back: the return time is what an overdue-boat call is measured against.
           `${formatPaperDateTime(details.trip.startsAt, locale, shop.timezone)} – ${formatPaperDateTime(details.trip.endsAt, locale, shop.timezone)} · ${shop.timezone}`,
           vessel?.name,
         ]
@@ -212,9 +187,6 @@ async function composeTripPacket({
               t={t}
             />
           </section>
-          {/* **The dive plan and the roll call share a sheet.** The plan is a
-              title, a meeting point and a line per dive; on a page of its own
-              it left most of the first sheet blank. */}
           <section
             data-packet-section
             aria-labelledby={`print-manifest-${tripId}`}
@@ -283,12 +255,10 @@ async function composeTripPacket({
 }
 
 /**
- * What a departure's packet came to: its sheets when every reader agreed
- * (`stable`), the one-sheet "this changed while we were printing" notice when
- * the identity moved under the reads (`changed`), or nothing when the
- * departure is gone (`missing`). Only a `stable` packet carries the departure's
- * facts, which is what "Print with medical alerts" asks before it writes the
- * trail.
+ * What a departure's packet came to: its sheets when every reader agreed (`stable`), the one-sheet
+ * "this changed while we were printing" notice when the identity moved under the reads (`changed`),
+ * or nothing when the departure is gone (`missing`). Only a `stable` packet carries the departure's
+ * facts, which is what "Print with medical alerts" asks before it writes the trail.
  */
 export type TripPacketResult =
   | { status: "missing" }

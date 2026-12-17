@@ -11,8 +11,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * **Handing a student an eLearning code from the roster, and taking it back** (ADR
- * 20261120-course-elearning-codes). Any live staffer; the writer refuses a fun dive's seat and says
- * so when the stock is empty.
+ * 20261120-course-elearning-codes).
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));

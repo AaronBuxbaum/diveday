@@ -9,25 +9,18 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { hasArrivals, listCheckInQueue } from "./store";
 import type { CheckInQueueRow } from "./types";
 
-/** How many people the fall-through names: a lookup, not a directory. */
 const ELSEWHERE_LIMIT = 3;
 const MIN_QUERY = 2;
 
 export type ArrivalElsewhere = {
   personId: string;
   fullName: string;
-  /** Their next seat on a scheduled departure, or null for nobody booked ahead. */
   next: { tripId: string; tripTitle: string; startsAt: Date } | null;
 };
 
 /**
- * **When nobody arriving matches, the shop-wide answer** (fifth loop, item
- * 12). Today's lookup searches the counter's arrivals, so a call about another
- * day read "Nobody arriving matches" and sent the desk to ⌘K. This reads the
- * same people the palette's diver search matches (`personSearchMatch`: name,
- * email, phone) and each one's next seat, so the box under the date can say
- * "Not arriving today. Bjorn Aasen is booked Thu, Oct 15 · 7:00 AM." Reads only,
- * scoped to the shop.
+ * When nobody arriving matches, the shop-wide answer: the people the palette's diver search matches and
+ * each one's next seat. Reads only, scoped to the shop.
  */
 export async function arrivalElsewhere(
   db: DbExecutor,
@@ -62,8 +55,7 @@ export async function arrivalElsewhere(
         ),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
-        // The palette's "next" reads the same hour back: a boat boarding now
-        // is still the seat a caller means.
+        // A boat boarding now is still the seat a caller means.
         gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
       ),
     )
@@ -84,12 +76,7 @@ export async function arrivalElsewhere(
   }));
 }
 
-/**
- * **Today's arrival lookup, in one read**: the arrivals a typed name matches,
- * whether the counter is open at all, and the shop-wide answer for a name
- * nobody arriving matches. With no query only the counter question is asked;
- * with one the counter is open by definition, since somebody typed into it.
- */
+/** Today's arrival lookup in one read. With a query the counter is open by definition. */
 export async function readArrivalLookup(
   db: AppDb,
   shopId: string,

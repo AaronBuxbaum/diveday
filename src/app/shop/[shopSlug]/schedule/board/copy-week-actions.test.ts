@@ -13,8 +13,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **"Copy them here"**: the act is the builder's, so
- * the builder's gate; a refusal writes nothing.
+ * **"Copy them here"**: the act is the builder's, so the builder's gate; a refusal writes nothing.
  */
 
 vi.mock("next/navigation", () => ({

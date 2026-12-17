@@ -18,22 +18,16 @@
 import { ErrorPage } from "@/components/ErrorPage";
 
 /**
- * The shop-wide backstop — catches a render error on Today and every other
- * staff surface that doesn't already have its own closer boundary (the trip
- * detail tree has one at trips/[id]/error.tsx). Today is the page staff open
- * first every shift, often 90 minutes before a boat leaves; a crash there
- * should offer one big "Try again," not a raw stack trace.
+ * The shop-wide backstop — catches a render error on Today and every other staff surface that
+ * doesn't already have its own closer boundary (the trip detail tree has one at
+ * trips/[id]/error.tsx).
  */
 export default function ShopError({ reset }: { error: Error; reset: () => void }) {
   return (
     <ErrorPage
       title="That didn’t go through"
-      // **Not "loading".** This boundary catches a failed render *and* whatever
-      // else unwinds through it, and it told the reader the screen failed to
-      // load when what had actually failed might be their tap. Saying "this
-      // screen ran into a problem" covers both without claiming which — and
-      // the sentence after it is the one that matters either way, because the
-      // client genuinely cannot know whether a write landed.
+      // **Not "loading".** This boundary catches a failed render *and* whatever else unwinds
+      // through it, and what failed might be the reader's tap rather than the screen.
       body="This screen ran into a problem. Your last change may not have saved — tap to try again."
       resetLabel="Try again"
       onReset={reset}

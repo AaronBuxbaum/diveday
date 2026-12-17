@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/**
- * **A gear form that fails its checks lands back where it was, saying so**
- * (layer E; inventory item 22). A refused parse that still names its
- * departure returns to that departure's packing list with `?notice=invalid`,
- * which the list words ("That didn't save."); only a post that names no
- * departure falls back to the register.
- */
+/** **A gear form that fails its checks lands back where it was, saying so**. */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));

@@ -36,21 +36,9 @@ const shiftSchema = z.object({
 });
 
 /**
- * The week the staffer was working in, as the extra `noticeUrl` merges into
- * every redirect back to the page.
- *
- * Without it every act on this page landed on *this* week: adding next
- * Saturday's shift answered "Shift saved." above a week the shift is not in,
- * and the natural recovery — adding it again — is refused with "That person
- * already has an overlapping shift." Delete had the same shape, so a staffer
- * could not see the removal they had just made.
- *
- * The value is bound by the page from its own resolved `?week=`, so it is not
- * something a submitter chooses; it is still normalised to a Monday and
- * dropped when it is not a real date, because a bound argument still arrives
- * over the wire and a value that reached the URL unchecked would page the
- * board to nowhere. `resolveWeekStart` would forgive it on the way back in —
- * this refuses to write it in the first place.
+ * The week the staffer was working in, as the extra `noticeUrl` merges into every redirect back to
+ * the page. A value that is not a real date is dropped here rather than left for `resolveWeekStart`
+ * to forgive on the way back in.
  */
 function weekExtra(week: string): { week?: string } {
   return isValidCalendarDate(week) ? { [WEEK_PARAM]: weekStartOf(week) } : {};
@@ -135,13 +123,7 @@ export const deleteShiftAction = defineAction({
 
 /**
  * **Crew requests and availability, with a manager's answer** (ADR
- * 20260902-crew-requests-and-blackouts).
- *
- * A crew member can request their own assignment; the domain write checks
- * their live shop roles and refuses requests for anyone else. Availability can
- * be recorded by its subject or a roster manager, with authorization checked
- * by the domain layer. Managers answer assignment requests through the same
- * live-role boundary. Public-name consent is a separate self-only write below.
+ * 20260902-crew-requests-and-blackouts). Public-name consent is a separate self-only write below.
  */
 const awaySchema = z.object({
   personId: z.string().uuid(),
@@ -240,11 +222,7 @@ export const deleteAwayAction = defineAction({
   },
 });
 
-/**
- * A crew member asks to work one departure. **Always for themselves** — the
- * person is the session's own, never a form field, so there is nothing here for
- * a client to name somebody else with.
- */
+/** A crew member asks to work one departure. */
 export const requestCrewAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -266,16 +244,7 @@ export const requestCrewAction = defineAction({
   },
 });
 
-/**
- * The owner answers. An approval stamps the decision and then runs the
- * **ordinary** assignment mutation, so the agency training ratio, the course
- * rules and the roll-call guard all still apply — a request is a request, never
- * a second way onto a boat (the ADR's decision 3).
- *
- * An approval whose assignment is then refused is reported as such rather than
- * as a success: the decision is recorded either way, and a shop that thinks it
- * has crewed a departure it has not is the failure worth being loud about.
- */
+/** The owner answers. */
 export const decideCrewRequestAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -327,14 +296,9 @@ export const decideCrewRequestAction = defineAction({
       await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
       return land(path, reasonNotice("request-approved-not-assigned"), { extra: at });
     }
-    // **An approval that changed nothing says so**. A real
-    // assignment can move a session's capacity by not one seat (an intro session,
-    // or an entry-level one past its per-instructor ceiling), and the
-    // plain "Approved, and they're on the crew" was the last thing the queue said
-    // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
-    // the boat is asked here rather than the requester's roles inferred from is
-    // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
-    // call site only turns its answer into the notice.
+    // **An approval that changed nothing says so**. A real assignment can move a session's capacity
+    // by not one seat (an intro session, or an entry-level one past its per-instructor ceiling),
+    // and at 06:40 on a Saturday nobody re-reads the chip after "Approved".
     const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
       db,
       session.user.shopId,

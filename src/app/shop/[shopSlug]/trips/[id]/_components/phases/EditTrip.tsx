@@ -18,13 +18,9 @@ import { MORE_SETTINGS_ROWS, type TripAboutRowsContext, tripAboutRows } from "..
 import { CallOffCard, PrintCard, RepeatsCard } from "./EditTripSide";
 
 /**
- * **Edit trip** (`?view=edit`, ADR 20261117-trip-page-clock): everything
- * about the trip that is not about today. "This trip" holds the rows a
- * staffer changes (when, meet, boat, crew, plan, price, who can book,
- * conditions), each opening its own form; the rare ones fold into one closed
- * "More settings"; the deal history and the note to guests sit below. Beside
- * them: the run's one line and its door to Schedule, Print, and last, calling
- * the trip off.
+ * **Edit trip** (`?view=edit`, ADR 20261117-trip-page-clock): everything about the trip that is not
+ * about today: the rows a staffer changes. Beside them: the run's one line and its door to
+ * Schedule, Print, and last, calling the trip off.
  */
 export async function EditTrip({
   context,
@@ -132,11 +128,9 @@ export async function EditTrip({
 }
 
 /**
- * **The dive safety record** once the plan is closed: whether these dives went
- * past no-decompression limits, which the flying guidance hangs on, with its
- * correction for those who may configure the trip. A cancelled trip keeps it
- * when anyone boarded (a blow-out after the first tank still counts); one that
- * never sailed has nothing to record.
+ * **The dive safety record** once the plan is closed: whether these dives went past
+ * no-decompression limits, which the flying guidance hangs on, with its correction for those who
+ * may configure the trip.
  */
 async function safetyRecordRow(
   context: TripAboutRowsContext,

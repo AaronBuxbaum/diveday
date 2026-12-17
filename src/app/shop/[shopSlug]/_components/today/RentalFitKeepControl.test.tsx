@@ -3,10 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The control statically imports the home's `"use server"` actions file, whose
-// own imports reach better-auth and the database — the same reason the spine's
-// tests mock it. `bind` is the mock's own, so the arguments the tap carries to
-// the server are readable here.
+// The control statically imports the home's `"use server"` actions file, whose own imports reach
+// better-auth and the database — the same reason the spine's tests mock it.
 const bindKeepRentalFit = vi.hoisted(() =>
   vi.fn((_thisArg: unknown, _reservationId: string) => () => {}),
 );
@@ -43,11 +41,9 @@ describe("RentalFitKeepControl", () => {
   });
 
   it("binds the reservation and nothing else", () => {
-    // The diver and the size are not the client's to supply. A bound size is a
-    // size any staff role could post against any diver in the shop, which is
-    // the act `canOverrideGearRequest` reserves for owner, manager, instructor
-    // and divemaster. The action re-proves
-    // all three from the desk's own `fit_adjusted` return instead.
+    // The diver and the size are not the client's to supply. A bound size is a size any staff role
+    // could post against any diver in the shop, which is the act `canOverrideGearRequest` reserves
+    // for owner, manager, instructor and divemaster.
     render(<RentalFitKeepControl reservationId="r1" label="Keep it" pendingLabel="Keeping" />);
 
     expect(bindKeepRentalFit).toHaveBeenCalledWith(null, "r1");

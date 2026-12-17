@@ -31,10 +31,8 @@ import { noteRosterActions } from "./note-roster-actions";
 import { seatMoveFor } from "./seat-move";
 
 /**
- * Every server action the Trip page's roster posts to, bound to this
- * departure, plus the one read it needs to offer them: the departures a seat
- * may move to (`seatMoveFor`). Out of the route file so the page only places
- * the roster.
+ * Every server action the Trip page's roster posts to, bound to this departure, plus the one read
+ * it needs to offer them: the departures a seat may move to (`seatMoveFor`).
  */
 export async function tripRosterActions({
   db,
@@ -70,9 +68,8 @@ export async function tripRosterActions({
     markPartyPaidAction: markPartyPaidAction.bind(null, tripId),
     removeBookingAction: removeBookingAction.bind(null, tripId),
     setParticipantTypeAction: setParticipantTypeAction.bind(null, tripId),
-    // One door on this tab, desk or not: the arrivals window opens 36 hours
-    // ahead, so a confirm made inside it is no evidence the diver was standing
-    // at the counter.
+    // One door on this tab, desk or not: the arrivals window opens 36 hours ahead, so a confirm
+    // made inside it is no evidence the diver was standing at the counter.
     confirmDiverIdentityAction: confirmDiverIdentityAction.bind(null, tripId),
     splitDiverIdentityAction: splitDiverIdentityAction.bind(null, tripId),
     repointDiverIdentityAction: repointDiverIdentityAction.bind(null, tripId),
@@ -85,9 +82,8 @@ export async function tripRosterActions({
     updateBookingDietaryNoteAction: updateBookingDietaryNoteAction.bind(null, tripId),
     undoRemoveBookingAction: undoRemoveBookingAction.bind(null, tripId),
     carryWaitlistAction: carryWaitlistAction.bind(null, tripId),
-    // The diver record's own check, bound to the shop only: each card names
-    // its diver, and the action re-proves card, diver and staffer as it does
-    // there (H-20261008-cert-check-extension).
+    // The diver record's own check, bound to the shop only: each card names its diver, and the
+    // action re-proves card, diver and staffer as it does there (H-20261008-cert-check-extension).
     agencyCheckAction,
     agencyListedAction: addAgencyListedCardsAction,
     moveSeat: await seatMoveFor({

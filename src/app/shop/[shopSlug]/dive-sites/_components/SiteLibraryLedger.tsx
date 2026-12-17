@@ -137,9 +137,7 @@ function SiteRow({
     currentNote: site.currentNote,
     fitTone: site.fitTone,
   }).tone;
-  // Location · the fit reading where it disagrees with the group · depth. The
-  // depth is the recorded range in the shop's unit; the shop's own note stands
-  // in only where none is recorded, so a row never names two units.
+  // Location · the fit reading where it disagrees with the group · depth.
   const meta = [
     site.locationName || t("diveSites.list.locationToAdd"),
     siteFitCutsAgainstGroup(group, fit) ? t(FIT_TONE_KEYS[fit]) : null,
@@ -172,23 +170,18 @@ function SiteRow({
       // their own beneath, and from `sm` up the row is byte-for-byte the row
       // the artboard draws.
       stacked
-      // **No slot for a row with nothing to trail.** A site that asks only for
-      // Open Water, at the published version, has neither words nor badge, and
-      // `LedgerRow` draws whatever it is handed: a stacked row with no kind
-      // drops its trailing slot to a full-width line of its own on a phone, so
-      // an empty wrapper there was an empty line, 12px of row gap below the
-      // site's name (the pixel probe: 24px where the lines sit 12px apart,
-      // and the name 6px above the row's centre).
-      // **These facts are decorative.** Their raised slot must pass taps to
-      // the stretched site link beneath it, including when this ledger is
-      // narrow inside a desktop viewport.
+      // **No slot for a row with nothing to trail.** A site that asks only for Open Water, at the
+      // published version, has neither words nor badge, and `LedgerRow` draws whatever it is
+      // handed: a stacked row with no kind drops its trailing slot to a full-width line of its own
+      // on a phone, so an empty wrapper there was an empty line, 12px of row gap below the site's
+      // name (the pixel probe: 24px where the lines sit 12px apart, and the name 6px above the
+      // row's centre).
       trailingPassthrough={updateReady || requirementWords.length > 0}
       trailing={
         updateReady || requirementWords.length > 0 ? (
-          // Nothing in here is interactive, and `LedgerRow` lifts its trailing
-          // slot above the row-wide link overlay — so without this a tap
-          // landing on the requirement words or the badge would do nothing at
-          // all. The door's chevron is the row's own.
+          // Nothing in here is interactive, and `LedgerRow` lifts its trailing slot above the
+          // row-wide link overlay — so without this a tap landing on the requirement words or the
+          // badge would do nothing at all.
           <div className="pointer-events-none flex items-center gap-3">
             {updateReady ? (
               <Badge tone="neutral" size="sm">
@@ -213,10 +206,6 @@ function SiteRow({
       <div className="min-w-0">
         <p className="font-medium break-words">{site.name}</p>
         <p className="mt-0.5 text-sm break-words text-muted">{meta.join(" · ")}</p>
-        {/* What the shop wants to remember about running this site, while it
-            is still recent enough to plan against. A site with
-            no note, or one that has aged past the window, shows nothing —
-            the note is still on the row and still on its own editor. */}
         {planningNoteIsFresh(site.planningNoteAt) && site.planningNote ? (
           <p className="mt-0.5 text-sm break-words text-muted">{site.planningNote}</p>
         ) : null}

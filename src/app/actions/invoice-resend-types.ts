@@ -1,8 +1,4 @@
-/**
- * State for the Today queue's one-tap "resend invoice" control. Kept out of
- * the `"use server"` action file (a `"use server"` module may only export
- * async functions) — same split as `./notification-resend-types.ts`.
- */
+/** State for the Today queue's one-tap "resend invoice" control. */
 export type InvoiceResendState =
   | { status: "idle" }
   | { status: "sent" }

@@ -15,10 +15,8 @@ const props = {
 };
 
 /**
- * Last of the About panel's three quiet doors, and on a phone the one that
- * wraps to a second line, where it sat 12px inside the column (pixel probe,
- * DEPARTURE-2-06, K-06). The row flushes all three, so a wrapped one lands on
- * the column too.
+ * Last of the About panel's three quiet doors, and on a phone the one that wraps to a second line,
+ * where it sat 12px inside the column.
  */
 it("puts its word on the column when its row asks", () => {
   render(<PrintTripBundleButton {...props} flush />);

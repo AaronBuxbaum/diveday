@@ -178,9 +178,8 @@ export function CourseFormsSection({
 }
 
 /**
- * What saving new words costs, before the tap: the students on sessions not
- * yet started who signed this version and will be asked again. Nothing when
- * nobody would be.
+ * What saving new words costs, before the tap: the students on sessions not yet started who signed
+ * this version and will be asked again.
  */
 function ResignImpact({ impact, t }: { impact: CourseFormImpact | undefined; t: StaffTranslator }) {
   if (!impact || impact.students === 0) return null;
@@ -245,7 +244,6 @@ function CourseFormFields({
         />
       </Field>
       <div className="flex flex-col gap-1">
-        {/* Posted beside the box, so an unticked box reads as "off" and a post without the field leaves the mark alone. */}
         <input type="hidden" name="medicalScreening" value="unmarked" />
         <ChoiceRow
           type="checkbox"

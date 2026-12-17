@@ -5,9 +5,8 @@ import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 import { promoDiscountText } from "./PromoDiscountFields";
 import type { TripDealRow } from "./PromoLedger";
 
-// **What each deal and code sold**, worded: "Sent to 8
-// divers · 2 booked · $142 in seats" and "Redeemed 3 times · $28.50 off $285
-// of seats". Read by the page's reader (`getPromosPage`, src/features/money/promos-page.ts).
+// **What each deal and code sold**, worded: "Sent to 8 divers · 2 booked · $142 in seats" and
+// "Redeemed 3 times · $28.50 off $285 of seats".
 
 /** A code's outcome line, or nothing before its first redemption. */
 export function codeOutcomeFact(

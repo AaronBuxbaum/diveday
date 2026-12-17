@@ -4,10 +4,8 @@ import { OurYearSection } from "./OurYear";
 import { SafetyRecordSection } from "./SafetyRecord";
 
 /**
- * **The shop's own counts at the foot of the shopfront**: "Our year" and the
- * safety record, each behind its own switch and its own `<Suspense>` so one
- * slow count never holds the other back. Neither draws anything until the
- * shop has the history to count.
+ * **The shop's own counts at the foot of the shopfront**: "Our year" and the safety record, each
+ * behind its own switch and its own `<Suspense>` so one slow count never holds the other back.
  */
 export function ShopfrontCounts({
   shop,

@@ -108,9 +108,8 @@ describe("SiteFormShell", () => {
   });
 
   it("puts the refusal inside the form, beside the button that was pressed", async () => {
-    // It used to render above the form — on a twenty-field briefing, a full
-    // screen above the Save button the staffer had just pressed, so the save
-    // looked like it had simply done nothing.
+    // It used to render above the form — on a twenty-field briefing, a full screen above the Save
+    // button the staffer had just pressed, so the save looked like it had simply done nothing.
     setup(refusing("invalid"));
     const button = screen.getByRole("button", { name: "Save dive site" });
 
@@ -123,11 +122,9 @@ describe("SiteFormShell", () => {
   });
 
   /**
-   * The briefing is ten sections and some four thousand pixels tall, so its one
-   * Save rides the bottom of the viewport with the sentence naming what is
-   * unsaved (ADR 20260827-the-shops-shelves, the long-form editor pattern). The
-   * refusal belongs in that same row: a message at the foot of the document is
-   * a message nobody scrolls to.
+   * The briefing is ten sections and some four thousand pixels tall, so its one Save rides the
+   * bottom of the viewport with the sentence naming what is unsaved (ADR
+   * 20260827-the-shops-shelves, the long-form editor pattern).
    */
   it("keeps the one Save, the unsaved note and the refusal in one row", async () => {
     render(
@@ -155,8 +152,7 @@ describe("SiteFormShell", () => {
 
   /**
    * A refusal about a section closed behind its disclosure opens it: the coordinates to fix are not
-   * left behind a
-   * shut summary beside the sentence that names them.
+   * left behind a shut summary beside the sentence that names them.
    */
   it("opens the closed section a refusal is about", async () => {
     render(

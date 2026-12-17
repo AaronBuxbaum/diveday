@@ -1,19 +1,8 @@
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * How the storefront's identity band lays out: how many panels it has, and
- * whether they sit beside the shop's name or under it.
- *
- * The count is counted rather than inferred from the rendered children,
- * because a grid wrapper around three conditionals still draws its own top
- * margin when every one of them is false — an empty 24px band above the
- * schedule on the commonest shop of all, the one with no next boat.
- *
- * **Beside only when the shop's side has a body.** A photograph or a
- * description stands as tall as the next-boat card; a name and a rating alone
- * left a 20rem card beside a 300px-tall empty column, the first screen's most
- * valuable room. Without one, the band stacks under the
- * name and a lone next boat lies flat as one strip.
+ * How the storefront's identity band lays out: how many panels it has, and whether they sit beside
+ * the shop's name or under it.
  */
 export function identityBand(
   quiet: boolean,
@@ -27,10 +16,7 @@ export function identityBand(
   return { identityPanels: panels, panelsBeside: beside, nextBoatFlat: !beside && panels === 1 };
 }
 
-/**
- * The month rail's two sides: the schedule a month either way, filters kept.
- * Never in the frame, so neither link leads to one.
- */
+/** The month rail's two sides: the schedule a month either way, filters kept. */
 export function monthRailSides(
   previousKey: string | null,
   nextKey: string | null,

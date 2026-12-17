@@ -12,19 +12,16 @@ import { nowDate } from "@/lib/time/clock";
 import { SERIES_HORIZON_DAYS } from "@/lib/trips/recurrence";
 
 /**
- * A pass is one bounded transaction per still-running series, and each writes
- * at most a handful of rows — a weekly series adds seven dates on the day it
- * crosses the horizon and nothing on the six days either side. 60s is far above
- * the observed tick and still kills a pass that has wedged. Raise it only with
- * evidence from `cron_trip_series.scan_complete`.
+ * A pass is one bounded transaction per still-running series, and each writes at most a handful of
+ * rows — a weekly series adds seven dates on the day it crosses the horizon and nothing on the six
+ * days either side. 60s is far above the observed tick and still kills a pass that has wedged.
  */
 export const maxDuration = 60;
 
 /**
- * Run one step of the nightly pass so its failure costs the others nothing: a
- * throw is reported to Sentry under the step's name, the step is recorded in
- * `stepsFailed`, and the pass carries on with `fallback`. Every step is
- * idempotent, so tomorrow's pass tries again.
+ * Run one step of the nightly pass so its failure costs the others nothing: a throw is reported to
+ * Sentry under the step's name, the step is recorded in `stepsFailed`, and the pass carries on with
+ * `fallback`.
  */
 async function isolated<T>(step: string, failed: string[], fallback: T, run: () => Promise<T>) {
   try {
@@ -39,24 +36,9 @@ async function isolated<T>(step: string, failed: string[], fallback: T, run: () 
 }
 
 /**
- * Keep every open-ended series' next `SERIES_HORIZON_DAYS` on the board.
- *
- * This is what makes a recurring trip unlimited rather than a batch of dates
- * somebody has to re-schedule every season (ADR
- * 20260810-open-ended-recurring-trips). It creates the cadence dates that are
- * missing and nothing else: an instance staff edited, moved, or cancelled is
- * already spoken for, and one they deleted is held open by a skip row, so a
- * pass that runs twice in a night is a no-op the second time.
- *
- * Daily rather than weekly: the roll is cheap and idempotent, and a daily pass
- * means the board's far edge advances by a day at a time instead of arriving in
- * a lump.
- *
- * The five steps are isolated from each other (`isolated`): the roll, the
- * rehearsal sweep, the reopen-date sweep, the waitlist roll and the stale
- * invoice void. One failing is named in `stepsFailed`, flags the monitor, and
- * leaves the rest of the night's work done. `checkinMargin` is generous because
- * a roll a day or two late costs a shop nothing a diver can see.
+ * Keep every open-ended series' next `SERIES_HORIZON_DAYS` on the board. This is what makes a
+ * recurring trip unlimited rather than a batch of dates somebody has to re-schedule every season
+ * (ADR 20260810-open-ended-recurring-trips).
  */
 export const GET = cronRoute({
   id: "trip-series",
@@ -84,8 +66,7 @@ export const GET = cronRoute({
     // A "Back on the water" date that has passed comes off Settings; the
     // storefront had already stopped reading it.
     const reopensCleared = await isolated("reopens", failed, 0, () => clearPassedReopensOn(db));
-    // Interests nobody invited on a series date that sailed roll onto the run's
-    // next date.
+    // Interests nobody invited on a series date that sailed roll onto the run's next date.
     const waitlist = await isolated("waitlist", failed, { rolled: 0, invited: 0 }, () =>
       rollSailedSeriesInterests(db),
     );
@@ -105,9 +86,8 @@ export const GET = cronRoute({
         tags: { stale_invoices_stuck: String(staleInvoices.stuck) },
       });
     }
-    // A series that cannot be rolled will fail the same way every night until
-    // somebody looks (every instance deleted, its course archived). A warning,
-    // not an error: the shop's existing dates are all still on the board.
+    // A series that cannot be rolled will fail the same way every night until somebody looks (every
+    // instance deleted, its course archived).
     if (summary.failures > 0) {
       await sentry.captureMessage("trip series could not be rolled forward", {
         level: "warning",

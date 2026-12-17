@@ -26,9 +26,8 @@ import {
 } from "./RollCallControls";
 
 /**
- * **One diver's row**: a name and a mark at rest, the person sheet one tap
- * away, and every fact restated on paper. What the row *is* comes from one
- * derivation (`diverRowState`); this composes its parts.
+ * **One diver's row**: a name and a mark at rest, the person sheet one tap away, and every fact
+ * restated on paper.
  */
 export function DiverRollCallRow({
   context,
@@ -71,19 +70,15 @@ export function DiverRollCallRow({
     timezone,
     t,
   });
-  // On screen an alarmed row comes first (`order-first`). The sheet's
-  // branch below never sets it, and its list is block layout
-  // (`DiverRollCall`), so on paper the DOM order *is* the manifest order
-  // by construction. `break-inside-avoid` (in `ROLL_CALL_ROW_CLASS`) keeps
-  // a diver's row off a page boundary — a name split in half on the sheet
-  // a coastguard reads is a defect.
+  // On screen an alarmed row comes first (`order-first`). The sheet's branch below never sets it,
+  // and its list is block layout (`DiverRollCall`), so on paper the DOM order *is* the manifest
+  // order by construction.
   const rowClass = `${ROLL_CALL_ROW_CLASS} ${alarmed ? "order-first" : ""} ${rollCallScrollMargin(isDeparture)} ${
     // Aboard over a block wears the blocked tone (`rollCallRowTone`).
     rollCallRowTone(recordedTone, blockedAtDock)
   }`;
-  // The hairline above this row, in each of the two orders. On screen
-  // the first row is the first alarmed one when there is any; on paper
-  // it is always the top of the manifest.
+  // The hairline above this row, in each of the two orders. On screen the first row is the first
+  // alarmed one when there is any; on paper it is always the top of the manifest.
   const ruleClass = rollCallRuleClass(
     context.paper ? index === 0 : diver.bookingId === firstOnScreenBookingId,
   );
@@ -167,9 +162,8 @@ export function DiverRollCallRow({
         <PersonSheet
           name={diver.fullName}
           triggerLabel={t("manifest.openPersonDetails", { name: diver.fullName })}
-          // Role and age (B08): the rental fit is said once, lower down in
-          // the facts, and a held seat's age belongs to a person not yet
-          // confirmed aboard.
+          // Role and age (B08): the rental fit is said once, lower down in the facts, and a held
+          // seat's age belongs to a person not yet confirmed aboard.
           subtitle={
             diver.identityWithheld
               ? t("manifest.personSheetHeldDiverSubtitle")
@@ -210,10 +204,8 @@ export function DiverRollCallRow({
                 t={t}
               />
             ) : (
-              // No tap, but still what was recorded: aboard or
-              // ashore before the held ring. The ring only
-              // where the dock withheld the tap, never on a closed roll call
-              // (dive-domain review D8).
+              // No tap, but still what was recorded: aboard or ashore before the held ring. The
+              // ring only where the dock withheld the tap, never on a closed roll call.
               <RollCallMark
                 state={rollCallMarkState(rowState, { blockedAtDock: !boardingControlShown })}
               />

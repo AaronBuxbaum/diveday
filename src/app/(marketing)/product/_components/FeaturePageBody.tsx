@@ -30,11 +30,8 @@ import { FeatureScreen } from "./FeatureScreen";
 import { IncludedList } from "./IncludedList";
 
 /**
- * The feature page's sentences that state the plan's terms, for the configured offer
- * (ADR 20261022-pricing-ab-test). The monthly-only offer’s are today's, word for word.
- * The percentage offer’s say its own terms, and on the payments page, where the
- * note and the first question say DiveDay takes no percentage, they say what
- * it takes and when.
+ * The feature page's sentences that state the plan's terms, for the configured offer (ADR
+ * 20261022-pricing-ab-test).
  */
 function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerms, locale: string) {
   const params = planCopyParams(offer, locale);
@@ -53,24 +50,9 @@ function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerm
 
 /**
  * **One feature page**, the same six parts for all twelve (H-20261005-public-pages-sell): what the
- * shop gets, with the screen that does it and the builder's notes under it;
- * how it works in three steps; everything in it; the questions shops ask;
- * the close; and last the pages a reader asks about next.
- *
- * The order is the order a shop owner's doubts arrive in. The headline and the
- * screen answer "does it do the thing". The steps answer "how much work
- * is it for us", the inventory answers "does it do *all* of the thing" with a
- * competitor's page open beside it, and the questions answer the feature-specific objections, before the close asks for
- * anything. The close ends the argument, and the related pages come after it
- * for the reader who is not ready yet (conversion review). The
- * demo door sits at the top and again in the close, and both open the demo on
- * the screen this page is about (`FeaturePage.demo`); the note under the first
- * says which screen and as whom, because on four pages the drawing is the
- * diver's phone and the door lands on the staff side.
- *
- * Cached per page and negotiated locale; nothing here reads the request. The
- * forms only reference `enterDemoAction`, a Server Action reference that is
- * safe to pass through `"use cache"`.
+ * shop gets, with the screen that does it and the builder's notes under it; how it works in three
+ * steps; everything in it; the questions shops ask; the close; and last the pages a reader asks
+ * about next.
  */
 export async function FeaturePageBody({
   slug,
@@ -129,8 +111,6 @@ export async function FeaturePageBody({
 
   return (
     <main className="flex-1">
-      {/* The questions, as the search engines read them: the same three a
-          reader sees below, in the reader's own language. */}
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -143,16 +123,6 @@ export async function FeaturePageBody({
         }}
       />
 
-      {/* The claim and its proof side by side: the headline, the pitch and
-          the doors on the left; the screen with its notes on the right. On a
-          phone the screen follows the doors, so the first thing to tap is
-          still the demo.
-
-          `minmax(0, …)` tracks, not `1fr` alone: a bare `1fr` is `minmax(auto,
-          1fr)`, so one row in a drawing that will not wrap (the Spanish roll
-          call's two buttons) widened the whole column past a 390px phone and
-          left a 3px gutter. `lg:pt-2.5` sets the
-          breadcrumb on the same line as the panel's first line. */}
       <section className="border-b border-border">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-12 px-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-16 lg:py-20">
           <div className="max-w-2xl lg:pt-2.5">
@@ -193,9 +163,6 @@ export async function FeaturePageBody({
             </p>
           </div>
           <MarketingHeroMotion>
-            {/* The roll call is a phone, narrower than the column, so its
-                figure narrows with it and the notes sit under the phone
-                rather than out past its edges. */}
             <figure className={page.screen === "rollCall" ? "mx-auto w-full max-w-sm" : "w-full"}>
               <FeatureScreen
                 screen={page.screen}
@@ -210,10 +177,6 @@ export async function FeaturePageBody({
         </div>
       </section>
 
-      {/* How it works: three steps in the order the shop meets them, as a
-          plain list rather than three equal boxes, in the order the shop meets
-          them. No numerals: they would read as links, and the order is the
-          reading order. */}
       <MarketingReveal>
         <section className="bg-surface">
           <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:py-20">
@@ -239,10 +202,6 @@ export async function FeaturePageBody({
         </section>
       </MarketingReveal>
 
-      {/* Everything in it: the whole group from the capability index, the
-          list a buyer reads against a competitor's feature page. The two
-          "What it doesn't do" rows that ended it were cut:
-          a sales page lists what a shop gets. Beside it, one quiet pricing link answers "is all of this extra?". */}
       <MarketingReveal>
         <section className="mx-auto w-full max-w-7xl px-6 py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
@@ -266,9 +225,6 @@ export async function FeaturePageBody({
               </Link>
             </div>
             <div>
-              {/* The rule above each column's first row rather than across
-                  the list: a rule on the `ul` ran through the gutter the row
-                  rules stop at. */}
               <IncludedList
                 items={included.items.map((itemKey) => t(itemKey))}
                 showAllLabel={t("marketing.featureChrome.includedShowAll", {
@@ -280,9 +236,6 @@ export async function FeaturePageBody({
         </section>
       </MarketingReveal>
 
-      {/* The questions shops ask, on the same two columns and at the same
-          heading size as the list above it, so the page's middle reads as
-          one hand rather than a template's three. */}
       <MarketingReveal>
         <section className="border-t border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-20">
@@ -301,9 +254,6 @@ export async function FeaturePageBody({
         </section>
       </MarketingReveal>
 
-      {/* The close is the site's one closing band (B15): this page's
-          heading, who reads a request, and the pair opening the demo on this
-          page's screen. The plan is linked beside the included features. */}
       <MarketingReveal>
         <ClosingCta
           locale={locale}
@@ -313,8 +263,6 @@ export async function FeaturePageBody({
         />
       </MarketingReveal>
 
-      {/* What a reader asks about next, and the way back to the whole list:
-          last, for the reader the close did not convince yet. */}
       <MarketingReveal>
         <section className="border-t border-border bg-surface">
           <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:py-20">

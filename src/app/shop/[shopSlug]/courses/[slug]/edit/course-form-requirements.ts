@@ -12,22 +12,10 @@ export type CourseFormsRefusal = "forms-invalid" | "forms-invalid-age" | "forms-
 export type CourseFormsWrite = Parameters<typeof setCourseFormRequirements>[1];
 
 /**
- * **The forms this course asks each student to sign** (ADR
- * 20261008-course-forms), read off the course editor's one form. A list of
- * this shop's live course forms, in the order the student meets them: each
- * ticked box posts `formId`, and its `order-<id>` box says where it goes
- * (blank or nonsense sorts last, ties keep the page's order).
- *
- * Planned before anything is written, so a refused list refuses the editor's
- * whole save (which folded the section's own form and Save into the editor's one): the gates, the
- * ages, and what the
- * list names (`courseFormListRefusal`) are all asked here.
- * `setCourseFormRequirements` still has the last word, atomic with the write;
- * only a race (a form deleted, or a role changed, between the two) can refuse
- * there, after the page's own fields have saved.
- *
- * The whole editor is the owner's or manager's (`canEditCourseTemplates`), gated
- * by the save before this runs, so every list that reaches here may narrow too.
+ * **The forms this course asks each student to sign** (ADR 20261008-course-forms), read off the
+ * course editor's one form. `setCourseFormRequirements` still has the last word, atomic with the
+ * write; only a race (a form deleted, or a role changed, between the two) can refuse there, after
+ * the page's own fields have saved.
  */
 export async function planCourseFormRequirements(
   db: AppDb,
@@ -63,9 +51,8 @@ export async function planCourseFormRequirements(
     maxAgeYears.set(id, age);
   }
 
-  // What the list names is checked now, not only inside the write: the editor
-  // writes the page and its prices before the forms, so a refusal found only
-  // there would land after them.
+  // What the list names is checked now, not only inside the write: the editor writes the page and
+  // its prices before the forms, so a refusal found only there would land after them.
   const named = await courseFormListRefusal(db, staff.shopId, ordered, maxAgeYears);
   if (named) {
     return {

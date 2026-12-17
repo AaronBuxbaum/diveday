@@ -11,32 +11,10 @@ import { type WhoWantsInRow, whoWantsInGroupsOf } from "./who-wants-in-rows";
 export const BULK_OFFER_LIMIT = 3;
 
 /**
- * **Who "Offer seats" writes to**: the first few people in the fill card's
- * own order (asked for this departure, then for this date, then the
- * last-minute list), each group as the card draws it. Nobody is ranked by fit
- * (ADR 20260813-wait-list-is-a-lead-list): this is the same line, read from
+ * **Who "Offer seats" writes to**: the first few people in the fill card's own order (asked for
+ * this departure, then for this date, then the last-minute list), each group as the card draws it.
+ * Nobody is ranked by fit (ADR 20260813-wait-list-is-a-lead-list): this is the same line, read from
  * the top.
- *
- * **At most `BULK_OFFER_LIMIT` asks, and no more asks than open seats.** An
- * ask is counted once whatever its party size, so a party of four is one ask
- * for four seats: the cap bounds how many emails leave, not how many seats
- * are asked for. An offer holds no seat, so this cannot oversell.
- *
- * **One person, one ask.** A diver with a date ask and a last-minute ask is
- * one candidate: the first row that names them, by person, else by address.
- *
- * Left to their own row's **Offer a seat**, where the staffer is looking at
- * them: anyone already offered this seat (no second email from one press),
- * anyone below the departure's bar, anyone with no address to write to, and,
- * on a departure whose bar asks for a card (`barNeedsCard`), anyone with no
- * verified card on file. Never anyone who already holds a seat here
- * (`seated`): `offerSeats` would drop them silently and the sentence naming
- * the batch would lie.
- *
- * Nobody on a departure sold elsewhere (its seats are not sold here) or for
- * a role that may not act on the wait list. Advice for the button only: the
- * held send holds its own gates again when it fires (`offerSeats`), and the
- * panel reports what that answered.
  */
 export function bulkOfferCandidates(input: {
   groups: readonly WhoWantsInGroup[];
@@ -90,10 +68,8 @@ export type FillingOfferGuests = Pick<
 >;
 
 /**
- * Filling's batch for one departure, from what `getTripGuests` read: the page's
- * primary and the fill card both ask here, so the button is drawn exactly
- * when the card has a batch to open. Empty on a cancelled departure, and while
- * the trip takes no guest.
+ * Filling's batch for one departure, from what `getTripGuests` read: the page's primary and the
+ * fill card both ask here, so the button is drawn exactly when the card has a batch to open.
  */
 export function fillingBulkOffer(input: {
   guests: FillingOfferGuests;

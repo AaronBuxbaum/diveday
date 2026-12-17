@@ -193,10 +193,8 @@ function BoatRow({
 }
 
 /**
- * **The water today** for one area (glossary): the morning's numbers, what the
- * area's crews logged yesterday, the boats with seats, and the catalog's sites
- * nearby. Numbers and records only; the page never says how good the diving
- * will be. A section with nothing in it is left out rather than explained.
+ * **The water today** for one area (glossary): the morning's numbers, what the area's crews logged
+ * yesterday, the boats with seats, and the catalog's sites nearby.
  */
 export default async function WaterAreaPage({ params }: { params: Promise<{ area: string }> }) {
   await connection();

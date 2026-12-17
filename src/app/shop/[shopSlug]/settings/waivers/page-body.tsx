@@ -34,11 +34,7 @@ const COURSE_FORM_NOTICES = {
   "course-form-not-found": { key: "waiversStaff.courseForms.notice.notFound", tone: "warning" },
 } as const satisfies Record<string, { key: string; tone: NoticeTone }>;
 
-/**
- * A course-form outcome and the form it belongs beside. `?form=` is a form
- * id, `new`, or `list`; anything else names no form on this page, so the
- * notice has nowhere to sit and is dropped rather than shown out of place.
- */
+/** A course-form outcome and the form it belongs beside. */
 function courseFormNoticeFor(
   notice: string | undefined,
   form: string | undefined,
@@ -84,9 +80,8 @@ export async function WaiversPageBody({
   const sampleRelease = isSampleRelease(current?.body);
 
   const resigning = notice === "waiver-resigning" ? Number(count) : Number.NaN;
-  // What a publish that landed says. A refusal never navigates: it answers in
-  // the form, with what was typed handed back (`./_components/ReleaseForm`),
-  // and its words are composed below.
+  // What a publish that landed says. A refusal never navigates: it answers in the form, with what
+  // was typed handed back (`./_components/ReleaseForm`), and its words are composed below.
   const banner =
     notice === "saved"
       ? current
@@ -97,10 +92,8 @@ export async function WaiversPageBody({
         : Number.isFinite(resigning) && resigning > 0
           ? t("waiversStaff.banner.resigning", { count: resigning })
           : undefined;
-  // Warning, not success, for the same reason `requirements-blocking` is: the
-  // save worked and there is nothing to undo, but the shop now owes those
-  // divers a link. "Unchanged" is neutral — nothing happened, which is the
-  // whole message.
+  // Warning, not success, for the same reason `requirements-blocking` is: the save worked and there
+  // is nothing to undo, but the shop now owes those divers a link.
   const bannerTone: NoticeTone =
     notice === "waiver-resigning"
       ? "warning"
@@ -227,9 +220,6 @@ export async function WaiversPageBody({
                   content: (
                     <>
                       {banner}
-                      {/* The shop now owes those divers a link, and every one of
-                          them is a waiver row on their boat's station on the
-                          home. A door, rather than leaving them to hunt for it. */}
                       {notice === "waiver-resigning" &&
                       Number.isFinite(resigning) &&
                       resigning > 0 ? (

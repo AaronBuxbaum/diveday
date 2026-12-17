@@ -185,10 +185,7 @@ describe("how many round trips a staff render waits for, one after another", () 
   it("assembles Today's queue and day spine in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
     const { db, phases, slowly } = phaseCountingDb(plain.$client as PGlite);
-    // **The marine provider answers late, and Today must not wait for it**
-    //. Its answer comes back a round after it
-    // was asked, so a queue that awaited the forecast would show the wait here
-    // as a phase of its own; the high-wind row streams beside the page instead.
+    // **The marine provider answers late, and Today must not wait for it**.
     vi.stubEnv("DIVEDAY_DISABLE_EXTERNAL_HTTP", "");
     const provider = vi
       .spyOn(globalThis, "fetch")
@@ -239,16 +236,7 @@ describe("how many round trips a staff render waits for, one after another", () 
   });
 });
 
-/**
- * **The readiness thread a booking lives on**
- * (`src/app/(token)/ready/[token]/page.tsx`). Its reads sit in the page body, so
- * they are replayed here in the page's own shape, for the night-before visit
- * (no Stripe return, no roll call yet). A change to the page's waves changes
- * the replay beside it. The public trip page and the Book tap are measured
- * through their own reader and action in
- * `src/app/s/[shopSlug]/trips/[id]/trip-cost.test.ts`; the public schedule and
- * `/ready` after the dive in `src/app/diver-render-cost.test.ts`.
- */
+/** **The readiness thread a booking lives on** (`src/app/(token)/ready/[token]/page.tsx`). */
 async function readinessLinkForUpcomingSeat(plain: AppDb, shopId: string) {
   const [seat] = await plain
     .select({ bookingId: bookings.id })
@@ -275,9 +263,8 @@ async function readinessLinkForUpcomingSeat(plain: AppDb, shopId: string) {
 }
 
 /**
- * A readiness link on the lead of a party of `size` booked on the next
- * departure, every other seat unclaimed — the shape `/ready` mints a claim
- * link for per seat.
+ * A readiness link on the lead of a party of `size` booked on the next departure, every other seat
+ * unclaimed — the shape `/ready` mints a claim link for per seat.
  */
 async function readinessLinkForParty(plain: AppDb, shopId: string, size: number) {
   // A departure of its own with room for the whole party.
@@ -314,9 +301,8 @@ async function readinessLinkForParty(plain: AppDb, shopId: string, size: number)
 }
 
 /**
- * `/ready`'s reads on the night-before visit, as the page awaits them: the
- * capability, `getReadyPageData`'s two chains side by side, then the thread's
- * one wave.
+ * `/ready`'s reads on the night-before visit, as the page awaits them: the capability,
+ * `getReadyPageData`'s two chains side by side, then the thread's one wave.
  */
 async function readyPageReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
@@ -352,11 +338,9 @@ describe("what a diver's page sends", () => {
 });
 
 /**
- * **The trip page on a departure that wakes every trailing read**: a
- * course session (materials, next steps), a held seat (the identity reads) and
- * a wait-listed diver (the last-minute and waitlist reads). On the plain seed
- * four of `getTripGuests`' five trailing reads skip themselves, so the ceiling
- * above never saw the wave they make.
+ * **The trip page on a departure that wakes every trailing read**: a course session (materials,
+ * next steps), a held seat (the identity reads) and a wait-listed diver (the last-minute and
+ * waitlist reads).
  */
 describe("the trip page on a course departure with a held seat and a waitlist", () => {
   it("reads overview and guests in a bounded number of phases", async () => {
@@ -546,47 +530,26 @@ const TODAY_CEILING = 76;
 // on a seat that owes money, and the reminder read on a reminder still ahead).
 const TRIP_CEILING = 72;
 
-/**
- * Serial phases, the same way: lower one when a change removes a wait, never
- * raise it quietly. Today measured 23 before its reads were grouped (item 2: `getTodayWork` awaited
- * thirteen single reads one after another after its one fan-out); they now go out in one wave, and
- * what
- * is left is the readiness pass's own chain and the readers' internal steps.
- * The trip page measured 10: its shared reads, then `getTripOverview`'s four
- * steps after its fan-out. 10 → 7: the overview's dependent reads (ratings and
- * shifts on the crew, the off-cadence list, both clash reads) now chain inside
- * its one wave (`src/features/trips/trip-overview.ts`).
- */
-// 7 → 8: not a new wait, an old one made visible. The marine provider now
-// answers after the database goes quiet, as a real one does, and Today's queue
-// awaited it inside its wave.
-// 8 → 5: the high-wind rows stream beside the page
-// instead (item 1), the readiness pass reads payments, course forms and the
-// evidence in one wave (item 13), and the payment rows' Stripe reads joined the
-// queue's wave (item 26).
+/** Serial phases, the same way: lower one when a change removes a wait, never raise it quietly. */
+// 7 → 8: not a new wait, an old one made visible.
 const TODAY_PHASE_CEILING = 5;
-// 7 → 6: the readiness pass's payments, course forms
-// and evidence go out in one wave (item 13), and `getTripGuests`' five trailing
-// reads are one wave too (item 12); on the departure measured here four of
-// those skip themselves (no held seat, wait list or course).
-// 6 → 5: the departure row went out beside the four reads that never
-// waited on it (`loadTripSharedReads`).
-// 5 → 6 (r5-6 item 44): the invite suggestions need the
-// departure's site before its past divers, and those before their cards: three
+// 7 → 6: the readiness pass's payments, course forms and evidence go out in one wave, and
+// `getTripGuests`' five trailing reads are one wave too; on the departure measured here four of
+// those skip themselves (no held seat, wait list or course). 6 → 5: the departure row went out
+// beside the four reads that never waited on it (`loadTripSharedReads`). 5 → 6: the invite
+// suggestions need the departure's site before its past divers, and those before their cards: three
 // waves inside `getTripGuests`' first, one more than the roster's own path.
 const TRIP_PHASE_CEILING = 6;
-// The same page on a course departure with a held seat and a waitlist: the
-// shared wave (2), then the longest chain after it: the permission read (3
-// here, one request-cached statement chain in a real render) and the
-// off-cadence list that waits on it, or `getTripGuests`' fan-out and trailing
+// The same page on a course departure with a held seat and a waitlist: the shared wave (2), then
+// the longest chain after it: the permission read (3 here, one request-cached statement chain in a
+// real render) and the off-cadence list that waits on it, or `getTripGuests`' fan-out and trailing
 // wave.
 const TRIP_WIDE_PHASE_CEILING = 6;
 
 /**
  * The diver pages, measured 2026-10-12 before their reads were grouped: the public booking page
- * awaited eight
- * reads one after another after its fan-out, and `/ready` its readiness pass,
- * four more steps of `getReadyPageData` and five single awaits in the thread.
+ * awaited eight reads one after another after its fan-out, and `/ready` its readiness pass, four
+ * more steps of `getReadyPageData` and five single awaits in the thread.
  */
 // 36 → 38: the thread names the crew with who is
 // away on the departure's days (`diverCrewWithAway`), which reads the
@@ -605,19 +568,12 @@ const TRIP_WIDE_PHASE_CEILING = 6;
 // crew; still one round trip, since the window is passed in.
 // 41 → 42: and who a staffer said is working it anyway, beside them.
 const READY_CEILING = 42;
-// 12 → 5 (item 3): the capability; the readiness detail beside the booking
-// row and its fan-out (`getReadyPageData`); the readiness pass's one wave; and
-// the thread's one wave.
+// 12 → 5: the capability; the readiness detail beside the booking row and its fan-out
+// (`getReadyPageData`); the readiness pass's one wave; and the thread's one wave.
 const READY_PHASE_CEILING = 5;
-// 11 → 7: a party of three. The claim panel minted one link per seat,
-// one after another, each its own read, retire and insert; now the party's
-// links are one read of the seats (which carries each departure's end), one
-// read of the links already live, and one insert, whatever the party's size.
-// The two above them are the capability and the readiness detail, as for one
-// seat.
+// 11 → 7: a party of three.
 const READY_PARTY_PHASE_CEILING = 7;
-// A party of three or six: the single seat's 40, plus the party panel's
-// own reads and one claim-link mint for every unclaimed seat together.
-// 40 → 42 (H-20261014-ask-to-move): the same move-ask read as the single seat's, and
-// the same dive-package read.
+// A party of three or six: the single seat's 40, plus the party panel's own reads and one
+// claim-link mint for every unclaimed seat together. 40 → 42 (H-20261014-ask-to-move): the same
+// move-ask read as the single seat's, and the same dive-package read.
 const READY_PARTY_CEILING = 42;

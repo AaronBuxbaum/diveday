@@ -13,10 +13,5 @@ export const instant = true;
 
 export const metadata: Metadata = { title: "Order — DiveDay" };
 
-// An unparseable id names no row. Guarded here rather than in the query
-// helper: comparing junk against a `uuid` column raises in Postgres, so
-// without this the page 500s where its own notFound() belongs.
-// One shop read for both the demo guard and the timezone the order's date is
-// written in — a money screen should say "3 Aug" in the shop's own day, not
-// the server's.
+// An unparseable id names no row.
 export default staffPage(OrderDetailPageBody, { uuids: ["id"] });

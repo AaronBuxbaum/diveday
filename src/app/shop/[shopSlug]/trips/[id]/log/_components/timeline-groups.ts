@@ -3,11 +3,7 @@ import type { IncidentTimelineEntry } from "@/lib/safety/incident-export-documen
 /** A diver's or crew member's roll-call mark, the only kind a checkpoint group holds. */
 export type RollCallTimelineEntry = Extract<IncidentTimelineEntry, { kind: "diver" | "crew" }>;
 
-/**
- * One line under a checkpoint heading. `ownStamp` and `ownRecorder` are set
- * only where the line differs from its heading, so a mark recorded by somebody
- * else, or at another minute, still says who and when on its own line.
- */
+/** One line under a checkpoint heading. */
 type TimelineGroupLine = {
   /** Where the entry sits in the timeline as read: a stable key, never a reorder. */
   order: number;
@@ -50,18 +46,9 @@ function mostFrequentRecorder(entries: readonly RollCallTimelineEntry[]): string
 
 /**
  * **The roll-call timeline, grouped for reading and nothing else**. The data is the append-only
- * list it always was;
- * this only decides where a heading goes.
- *
- * A group is a run of consecutive roll-call marks at one checkpoint, in the
- * order they were recorded. Order is never changed: a mark at the dock made
- * after a dive-1 mark starts a new dock group further down, an undo or a
- * re-mark is its own line where it happened, and every other kind of entry
- * (a buddy team, a seat change) stands alone between groups exactly where it
- * fell. A checkpoint with no marks has no group: nothing is invented.
- *
- * `stamp` is the caller's formatting of a time at the precision the page
- * prints, so "the same time as the heading" means "prints the same".
+ * list it always was; this only decides where a heading goes. `stamp` is the caller's formatting of
+ * a time at the precision the page prints, so "the same time as the heading" means "prints the
+ * same".
  */
 export function groupTimeline(
   entries: readonly IncidentTimelineEntry[],

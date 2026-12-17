@@ -145,8 +145,6 @@ export function PublicProfileSection({
               {t("staffing.publicProfile.removePhoto", { number: index + 1 })}
             </ChoiceRow>
           ))}
-          {/* The app's own photo tile, never the device's "Choose Files No
-              file chosen" box (`staff-public-profile-editor`). */}
           <Field label={t("staffing.publicProfile.photos")} htmlFor="public-profile-photos">
             <div className={removablePhotoGridClass}>
               <ImageFileInput

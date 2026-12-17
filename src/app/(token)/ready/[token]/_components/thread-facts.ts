@@ -129,8 +129,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
   // rented. `fitStatedAt`, not the row's existence: the note below writes the
   // same `rental_fit_profiles` row without stating a fit (schema.ts).
   const hasRentalFit = data.rentalFit?.fitStatedAt != null;
-  // The diver has answered the currency question at least once. Every band is
-  // a complete answer, "I haven't dived yet" included.
+  // The diver has answered the currency question at least once.
   const hasLastDived = data.lastDivedBand != null;
   // Whether to ask for a nitrox card nothing has asked for yet — the rule
   // itself lives in `src/lib/gear/rentals.ts` beside `nitroxAvailableOn`, because
@@ -218,9 +217,8 @@ export function readyStepLine(
   }
   if (step.id === "pay" && step.state === "done") return paidLine;
   if (!step.item) return null;
-  // The certification step names which rung, on every state including
-  // "done" — a diver reading a settled step still wants to know what it
-  // settled against.
+  // The certification step names which rung, on every state including "done" — a diver reading a
+  // settled step still wants to know what it settled against.
   if (step.item.category === "certification" && requiredLevel) {
     // The detail and requirement are one paragraph. A settled fragment keeps
     // its period here because it separates the requirement sentence after it.

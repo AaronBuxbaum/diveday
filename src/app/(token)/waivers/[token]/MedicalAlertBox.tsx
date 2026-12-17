@@ -6,9 +6,8 @@ import { fill, pluralForm } from "@/i18n/fill";
 import { MEDICAL_ALERT_FIELD, MEDICAL_ALERT_MAX } from "@/lib/safety/medical-alert";
 
 /**
- * The medical alert's one box, with a count of what is left against the
- * 500-character limit (domain review 2, N4), so `maxlength` never stops
- * typing without saying why. The count is the box's description.
+ * The medical alert's one box, with a count of what is left against the 500-character limit, so
+ * `maxlength` never stops typing without saying why.
  */
 export function MedicalAlertBox({
   id,

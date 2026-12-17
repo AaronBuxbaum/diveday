@@ -10,12 +10,7 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-l
 import { clientIp } from "@/lib/platform/request-ip";
 import { publicSignInPath } from "@/lib/public-site/public-routes";
 
-/**
- * Asks for a diver's sign-in link (ADR 20261125-diver-sign-in). Every outcome
- * lands on the same "check your email" page, mail or no mail,
- * so the page never says whether an address is on file. The send runs after
- * the response, so its timing says nothing either.
- */
+/** Asks for a diver's sign-in link (ADR 20261125-diver-sign-in). */
 export const requestDiverSignIn = defineTokenAction({
   door: publicDoor(z.string()),
   run: async (shopSlug, _input, { form: formData }) => {

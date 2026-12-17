@@ -33,10 +33,9 @@ function renderReport(
 }
 
 /**
- * The page is one sentence and two rows, so what is worth pinning is not the
- * layout but the honesty: that a failed dependency is *said*, that the
- * timestamp is on the page, and that neither is a colour a reader has to
- * decode.
+ * The page is one sentence and two rows, so what is worth pinning is not the layout but the
+ * honesty: that a failed dependency is *said*, that the timestamp is on the page, and that neither
+ * is a colour a reader has to decode.
  */
 describe("StatusReport", () => {
   it("answers the question in the heading when everything is up", () => {
@@ -46,9 +45,7 @@ describe("StatusReport", () => {
   });
 
   it("says the app is serving and the database is not, rather than one blended verdict", () => {
-    // The failure the page exists for. A shop owner whose bookings are all
-    // failing must be able to read "the app is up, the database is not" off it,
-    // because that is the difference between their wifi and our incident.
+    // The failure the page exists for.
     renderReport("degraded", DB_GONE);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -87,16 +84,7 @@ const tokens = (element: Element | null | undefined) => [...(element?.classList 
 const paddings = (element: Element | null | undefined) =>
   tokens(element).filter((token) => /^(?:[\w-]+:)*p[xytbse]?-/.test(token));
 
-/**
- * **Each component's words sit in the middle of their row** (K-402).
- *
- * The rows were `py-3 first:pt-0 last:pb-0` inside a card padded `p-4 sm:p-5`,
- * so each outer row's outer half was the card's padding and its inner half the
- * row's: "The app" sat 4px low in its band and "The database" 4px high in
- * its, and the divider looked nearer the words than the card's edges did. The
- * card is a shell now, the list carries its side padding (so the divider is
- * inset to the words), and every row pads itself the same on both sides.
- */
+/** **Each component's words sit in the middle of their row**. */
 describe("the component list", () => {
   it("pads every row the same above and below, inside a card that pads nothing", () => {
     renderReport("degraded", DB_GONE);
@@ -108,15 +96,7 @@ describe("the component list", () => {
   });
 });
 
-/**
- * **The fallback is the report's shape, line for line** (K-403).
- *
- * Its bars were not line boxes: 16px for the 20px eyebrow and checked line,
- * which put the card 8px high, rows of `h-5` bars `gap-7` apart in a padded
- * card 5px shorter than the list, and one 16px bar for a contact line of two
- * 20px lines (three on a phone). It now draws the report's own card, list and
- * rows, and every bar is `h-lh` in the type of the words it stands for.
- */
+/** **The fallback is the report's shape, line for line**. */
 describe("StatusReportFallback", () => {
   function renderBoth() {
     renderReport("ok", HEALTHY);

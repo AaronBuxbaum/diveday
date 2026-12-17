@@ -13,10 +13,8 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **Lost and found** (batch 4, J2): recorded from a departure's Boat tab,
- * worked from there or from the shop's open list. The shop comes off the
- * session, never the form; the ids that do come off the form are re-scoped
- * by it in `src/features/day/lost-items/store.ts`.
+ * **Lost and found**: recorded from a departure's Boat tab, worked from there or from
+ * the shop's open list.
  */
 
 /** Under the session's own shop's slug, never one the page bound in. */

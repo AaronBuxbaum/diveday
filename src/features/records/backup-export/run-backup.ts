@@ -26,14 +26,8 @@ import { backupObjectKey, backupPeriodKey } from "./period";
 import { type BackupUploadErrorCode, putS3Object } from "./s3-client";
 
 /**
- * One shop's backup, end to end: assemble the same bundle the staff export
- * download produces (README, every CSV, photos), add the shop-wide `trips.ics`
- * calendar document, and PUT it to the shop's own bucket under the shop's own
- * sealed credential.
- *
- * Never throws for a per-shop problem — every refusal and failure becomes a
- * recorded delivery row with a code, because "why didn't my backup land" must
- * be answerable from the settings page, not from a log DiveDay holds.
+ * One shop's backup to its own bucket under its sealed credential. Never throws for a per-shop problem:
+ * every failure is a delivery row with a code, answerable from the settings page.
  */
 
 type BackupRunErrorCode =
@@ -56,17 +50,12 @@ export type RunShopBackupResult =
 export type RunShopBackupInput = {
   shopId: string;
   trigger: BackupDeliveryTrigger;
-  /**
-   * Translated words for the ride-along `trips.ics`, resolved by the caller
-   * against the shop's locale — the same contract as `calendar-sync`'s feed.
-   */
+  /** Resolved by the caller against the shop's locale, as `calendar-sync`'s feed. */
   icsLabels: FeedLabels;
-  /** Canonical app origin for the event links inside `trips.ics`. */
   origin: string;
   now?: Date;
-  /** The staffer behind a manual run; their name goes on each diver's medical-answers read line. */
+  /** Their name goes on each diver's medical-answers read line. */
   readerPersonId?: string;
-  /** Used for both the photo fetches and the upload, so tests own all I/O. */
   fetchImpl?: typeof fetch;
 } & BackupSecretOptions;
 
@@ -118,8 +107,7 @@ export async function runShopBackup(
     return { status: "failed", errorCode, deliveryId: delivery.id };
   };
 
-  // Opened only here, at the moment of use, and handed straight to the signer
-  // — the plaintext secret never reaches a log, a row, or a return value.
+  // Opened only here and handed straight to the signer: the secret never reaches a log, row or return.
   const credentials = openBackupCredentials(destination, { key: input.key });
   if (!credentials) return fail("credential_unreadable");
 
@@ -128,8 +116,7 @@ export async function runShopBackup(
   let mediaComplete: boolean;
   let medicalAnswerPersonIds: readonly string[];
   try {
-    // The same assembly the platform backup uses (./bundle.ts), so both copies
-    // of a shop's data are byte-for-byte the same artifact.
+    // The platform backup's assembly, so both copies are the same artifact.
     const bundle = await buildBackupBundle(db, {
       shopId: input.shopId,
       icsLabels: input.icsLabels,
@@ -144,8 +131,6 @@ export async function runShopBackup(
     mediaComplete = bundle.mediaComplete;
     medicalAnswerPersonIds = bundle.medicalAnswerPersonIds;
   } catch {
-    // A bundle that cannot be assembled is a bug worth a code in the history,
-    // not an exception that takes the rest of the cron pass down with it.
     return fail("bundle_failed");
   }
 
@@ -188,10 +173,8 @@ export async function runShopBackup(
     fetchImpl: input.fetchImpl,
   });
   if (!uploaded.ok) return fail(uploaded.errorCode);
-  // The answers are in the shop's storage now, and only now: a scheduled run
-  // says so on the shop's trail, once for this delivery, and on each diver's
-  // trail the first time (layer-2 dock review S2). A failed upload, or
-  // a retry before one lands, writes nothing.
+  // Only now are the answers in the shop's storage: a scheduled run says so on the trails. A failed upload
+  // writes nothing.
   if (input.trigger === "scheduled") {
     await recordScheduledBackupMedicalAnswers(db, {
       shopId: input.shopId,
@@ -200,7 +183,7 @@ export async function runShopBackup(
     });
   }
 
-  // Partial bytes landed, but this must not complete the weekly claim or verify the destination.
+  // Partial bytes must not complete the weekly claim or verify the destination.
   if (!mediaComplete) return fail("media_incomplete");
 
   const finishedAt = input.now ?? nowDate();

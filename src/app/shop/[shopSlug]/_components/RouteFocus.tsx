@@ -46,17 +46,9 @@ function focusHeading(h1: HTMLElement): void {
 }
 
 /**
- * **Where focus goes after a staff route change**.
- *
- * Following a link leaves focus on the anchor, and the client router keeps
- * the old route mounted but hidden, so Chromium answered a keyboard user's
- * next Tab by restarting from the top of the document. Now a change of
- * pathname moves focus to the new page's `h1`, which a screen reader reads
- * out as the page's name, or to `#shop-main-content` while the page has no
- * heading yet; the heading takes it when it streams in, unless focus has
- * moved on. A query-string change (a tab, a filter, a pager) keeps the same
- * pathname and moves nothing, and the first load moves nothing either: the
- * skip link stays the first stop.
+ * **Where focus goes after a staff route change**. Following a link leaves focus on the anchor, and
+ * the client router keeps the old route mounted but hidden, so without this Chromium answers a
+ * keyboard user's next Tab by restarting from the top of the document.
  */
 export function RouteFocus() {
   const pathname = usePathname();

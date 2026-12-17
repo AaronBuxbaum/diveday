@@ -7,11 +7,7 @@ import type { GearServiceState } from "@/lib/gear/gear";
 import { prepFor, t, viewOf } from "./prep-test-fixtures";
 import { WantedPiece } from "./WantedPiece";
 
-/**
- * One piece a renting diver still wants, drawn alone. The section's cases
- * (proposals, staff fits) sit in `PrepAssignments.test.tsx`; these pin the
- * piece's own three answers: a picker, a proposal, or nothing free.
- */
+/** One piece a renting diver still wants, drawn alone. */
 
 afterEach(cleanup);
 
@@ -72,10 +68,8 @@ describe("WantedPiece", () => {
   });
 
   /**
-   * Issue #2207: a regulator the shop keeps for enriched air says so in the
-   * picker on every row: plainly on a nitrox diver's, as a caution on an air
-   * diver's. Every regulator stays in the picker either way: the label
-   * informs, it never filters.
+   * A regulator the shop keeps for enriched air says so in the picker on every row:
+   * plainly on a nitrox diver's, as a caution on an air diver's.
    */
   describe("a nitrox-designated regulator", () => {
     const reg = (id: string, label: string, nitroxDesignated: boolean | null) => ({
@@ -110,9 +104,8 @@ describe("WantedPiece", () => {
     });
 
     it("is labelled as a caution on an air diver's row, and sorted last", () => {
-      // Domain review A2/F7: the word is never hidden, so a designated set
-      // cannot go out on air unnoticed; on an air row it is a caution, and the
-      // air sets come first. It still never refuses.
+      // The word is never hidden, so a designated set cannot go out on air
+      // unnoticed; on an air row it is a caution, and the air sets come first.
       renderReg(false);
       openPicker();
       const options = screen.getAllByRole("option").map((option) => option.textContent);

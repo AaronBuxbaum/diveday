@@ -17,11 +17,7 @@ import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { createGearItemAction } from "../actions";
 
-/**
- * The register's "Add a unit" form, inside its disclosure. A refusal names its
- * field beside it (`labelError`, `purchasedOnError`) or says so under the
- * button (`status`), and `refused` puts back what was typed.
- */
+/** The register's "Add a unit" form, inside its disclosure. */
 export function AddUnitForm({
   t,
   keptScope,
@@ -48,8 +44,6 @@ export function AddUnitForm({
     // on a phone (`gear-duplicate-tag-refusal`).
     <div>
       <FieldGrid as="form" action={createGearItemAction} columns={2}>
-        {/* A refused tag or date comes back with the serial, brand and
-            size still typed. */}
         <KeepTypedOnRefusal form="gear-add-unit" scope={keptScope} restore={refused} />
         <Field label={t("gear.form.kind")}>
           <select name="kind" className={controlClass} defaultValue="bcd">
@@ -69,9 +63,6 @@ export function AddUnitForm({
             className={controlClass}
           />
         </Field>
-        {/* The action's own cap, which is the fit forms' cap
-            (`RENTAL_FIT_TEXT_LIMITS.size`) because `keepRentalFitAction`
-            copies this value into `rental_fit_profiles`. */}
         <Field label={t("gear.form.size")} hint={t("gear.form.optionalHint")}>
           <input
             name="size"
@@ -105,7 +96,6 @@ export function AddUnitForm({
           <FormStatus tone={status?.tone}>{status?.text ?? null}</FormStatus>
         </FieldActions>
       </FieldGrid>
-      {/* Keyed on the notice so a repeated refusal re-fires the focus. */}
       <FieldErrorFocus key={focusKey} scope="add-unit" />
     </div>
   );

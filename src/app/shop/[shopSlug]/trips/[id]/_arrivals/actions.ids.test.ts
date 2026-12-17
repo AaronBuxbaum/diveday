@@ -9,22 +9,6 @@ import { counterQueuePath } from "./focus";
 /**
  * **A malformed id is a refusal, not a 500** — the counter's copy of the guard
  * `../trips/[id]/actions.ids.test.ts` holds over the roster's actions.
- *
- * Every door on this surface reads `bookingId` off a posted form and spends it
- * in an `eq(bookings.id, …)` clause a few frames later. Postgres does not
- * coerce a bad literal there; it raises `invalid input syntax for type uuid`.
- * Checking the field for *empty* — which is all these actions used to do —
- * catches the missing field and nothing else, so a truncated id from a
- * hand-edited form took the whole queue down at the moment its own `invalid`
- * notice was the answer.
- *
- * The refusal has to land back on the **focused** departure, like every other
- * refusal in this file: the counter is one instrument pointed at one boat
- * (`./focus.ts`), and a notice on the bare queue re-points it at the morning
- * departure while the staffer is working the afternoon one.
- *
- * The database is deliberately unreachable below: any use of the connection throws, so an action
- * that lost its guard fails loudly here rather than passing on a bad id.
  */
 
 vi.mock("next/navigation", () => ({
@@ -126,8 +110,7 @@ describe("a malformed booking id at the counter", () => {
 
 describe("a booking that sits on another departure", () => {
   it("is not checked in at this departure's counter", async () => {
-    // A well-formed id of the shop's own booking, on another boat: a stale
-    // tab. Refused through the roster's shared check (../roster-booking.ts).
+    // A well-formed id of the shop's own booking, on another boat: a stale tab.
     signIn();
     vi.mocked(getDb).mockResolvedValue({} as never);
     vi.mocked(getShopBookingTripId).mockResolvedValue("66666666-6666-4666-8666-666666666666");

@@ -5,12 +5,9 @@ import { FACT_BODY, FACT_ROW as ROW } from "./trip-ink";
 const DOOR = "font-medium text-primary";
 
 /**
- * **One fact about an opened guest: its name, what is on file, and the one way
- * to change it**. Every row of the list is this row, so a
- * fact is changed the same way wherever it is: the word at the row's end
- * ("Edit", or "Add" when nothing is on file) opens its form under it. A fact
- * nobody changes here has no word; one changed elsewhere has a link in its
- * place (`door`).
+ * **One fact about an opened guest: its name, what is on file, and the one way to change it**.
+ * Every row of the list is this row, so a fact is changed the same way wherever it is: the word at
+ * the row's end ("Edit", or "Add" when nothing is on file) opens its form under it.
  */
 export function GuestFact({
   id,

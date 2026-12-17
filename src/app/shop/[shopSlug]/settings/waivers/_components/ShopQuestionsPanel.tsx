@@ -67,10 +67,9 @@ export function shopQuestionHealthWords(): string[] {
 }
 
 /**
- * The standard medical questionnaire, collapsed and read-only, above "Your
- * questions" (glossary *Shop question*), so a shop sees what is already asked
- * and does not rebuild it. The editor itself is drawn by `ReleaseForm`, which
- * owns the form a refusal hands back to.
+ * The standard medical questionnaire, collapsed and read-only, above "Your questions" (glossary
+ * *Shop question*), so a shop sees what is already asked and does not rebuild it. The editor itself
+ * is drawn by `ReleaseForm`, which owns the form a refusal hands back to.
  */
 export function StandardQuestionnaire({
   jurisdiction,

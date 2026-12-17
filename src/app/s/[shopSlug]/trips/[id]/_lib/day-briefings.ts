@@ -5,9 +5,8 @@ import type { readTripPage } from "./page-reads";
 type TripPage = Awaited<ReturnType<typeof readTripPage>>;
 
 /**
- * Each of the day's dives with what the shop says lives at its site (the
- * field-guide cards, in the reader's words). A dive with no site carries none. What `TripDayPlan` and
- * `TripPitch` both read, and `dayCoverPhoto` picks the day's photo from.
+ * Each of the day's dives with what the shop says lives at its site (the field-guide cards, in the
+ * reader's words).
  */
 export function dayBriefings(
   tripDives: TripPage["tripDives"],

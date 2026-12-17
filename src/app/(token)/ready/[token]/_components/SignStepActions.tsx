@@ -79,16 +79,9 @@ export function SignStepActions({
           </SubmitButton>
         </form>
       ) : null}
-      {/* A referred release's receipt carries the physician instructions and
-          the doctor's page; the thread is where the diver signed it, so it is
-          where they find it again. */}
       {awaitsPhysician && !waiverCode ? (
         <PhysicianDoor token={token} className={actionButton} t={t} />
       ) : null}
-      {/* The course's forms are signed on this link's own sub-page: they
-          belong to this enrollment, which is exactly what the readiness link
-          proves. Second to the release when both are owed — the release is
-          the one the shop leads with. */}
       {formsOwed ? (
         <Link
           href={`/ready/${token}/forms`}

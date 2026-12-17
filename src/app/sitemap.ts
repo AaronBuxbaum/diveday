@@ -89,9 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     });
   }
-  // The place pages (N-48). Below a course, which is something the shop sells,
-  // and above nothing: a reef page is the entry a diver searching for the reef
-  // rather than the shop arrives on.
+  // The place pages (N-48).
   for (const site of siteRows) {
     entries.push({
       path: publicDiveSitePath(site.shopSlug, site.siteSlug),

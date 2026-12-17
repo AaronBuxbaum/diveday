@@ -7,12 +7,9 @@ import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/to
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 /**
- * The one mutating step: atomically claims the token and marks the account
- * verified in the same transaction, so a failure between the two can never
- * burn the one-time link without the account actually ending up verified
- * (security review finding). A claim failure (expired, already used,
- * unknown) bounces back to the same page, which re-derives an accurate "not
- * valid" notice from `checkAccountToken` — no separate error flag needed.
+ * The one mutating step: atomically claims the token and marks the account verified in the same
+ * transaction, so a failure between the two can never burn the one-time link without the account
+ * actually ending up verified.
  */
 export const confirmEmailVerification = defineTokenAction({
   door: throttledLinkDoor(

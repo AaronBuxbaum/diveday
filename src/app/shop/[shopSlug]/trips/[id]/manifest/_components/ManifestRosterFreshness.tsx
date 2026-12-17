@@ -188,9 +188,8 @@ export function ManifestRosterFreshness({
     acceptedRender.current = { token: requestToken, id: renderId };
     confirmedRef.current = false;
     setConfirmed(false);
-    // A matching render may have started under a session that was revoked or
-    // replaced while it was in flight. Check the live session *after* the
-    // roster commits before calling it checked. Abort on replacement/unmount.
+    // A matching render may have started under a session that was revoked or replaced while it was
+    // in flight. Check the live session *after* the roster commits before calling it checked.
     const controller = new AbortController();
     const sessionGeneration = sessionInvalidationGeneration();
     let unsubscribeCommit = () => {};

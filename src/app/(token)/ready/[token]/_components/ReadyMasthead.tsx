@@ -70,9 +70,8 @@ export function mastheadWhenParts(
 }
 
 /**
- * **Every day a multi-day departure meets, with its own hours**: a
- * pool night at 6 PM and an open-water Saturday at 8 AM are one course, and a
- * diver checks both here. Nothing for a one-day departure.
+ * **Every day a multi-day departure meets, with its own hours**: a pool night at 6 PM and an
+ * open-water Saturday at 8 AM are one course, and a diver checks both here.
  */
 export function MastheadDays({
   facts,
@@ -104,9 +103,8 @@ export function MastheadDays({
 }
 
 /**
- * When to be there: the hotel pickup where one is scheduled, otherwise the
- * dock call: the day-before email already says it, and this page is where a
- * diver re-checks it the morning of.
+ * When to be there: the hotel pickup where one is scheduled, otherwise the dock call: the
+ * day-before email already says it, and this page is where a diver re-checks it the morning of.
  */
 export function mastheadArrivalLine(
   facts: MastheadFacts,
@@ -153,9 +151,6 @@ function MastheadDoors({ facts, t }: { facts: MastheadFacts; t: DiverTranslator 
           facts.walletUrl ? { href: facts.walletUrl, label: t("wallet.addToWallet") } : undefined
         }
       />
-      {/* What this page *is*, said once, at the top. Divers arrive here from a
-          booking submit or an emailed link, and both read as a confirmation, a
-          thing you look at once and close. This one is the same URL all week. */}
       <p className="mt-3 text-sm text-muted">
         {t(facts.courseSession ? "ready.keepThisPageCourse" : "ready.keepThisPage")}
       </p>
@@ -199,9 +194,8 @@ export function ReadyMastheadMeta({
 export type BookedTicket = { photoUrl: string | null; sighting: TicketSighting | null };
 
 /**
- * **"Seen at Molasses Reef on Tue, Nov 10: Goliath grouper"**: the ticket's
- * one line from the crews' sightings log, in the reader's words. Null when the
- * shop logged nothing lately, or the species has no name to say.
+ * **"Seen at Molasses Reef on Tue, Nov 10: Goliath grouper"**: the ticket's one line from the
+ * crews' sightings log, in the reader's words.
  */
 export function ticketSightingLine(
   sighting: TicketSighting | null,
@@ -360,18 +354,9 @@ export function ReadyBookedHeader({
 }
 
 /**
- * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day
- * first.
- *
- * It used to trail ("… EDT · tomorrow"), and on a phone the line wrapped so
- * that "· tomorrow" stood alone on a line of its own: a dangling bullet that
- * looked broken, on the one word a diver scans the top of this page for. First,
- * it is the line's lead and can never orphan. `Intl.RelativeTimeFormat` writes
- * it in lower case for a phrase's middle, so its first letter is raised in the
- * reader's own locale. *
- * The time range is unbreakable: at 390 the line broke inside it ("7:00 AM" / "– 10:30 AM EDT").
- * The line may still wrap, but only
- * at the separator before the range.
+ * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day first, as the line's
+ * lead, so it can never orphan; the time range does not break, so the line wraps only at the
+ * separator before it.
  */
 export function MastheadWhen({
   facts,
@@ -391,10 +376,9 @@ export function MastheadWhen({
 }
 
 /**
- * **The booked card's when, on two lines**. The page a diver
- * screenshots for the dock wrapped its one line inside the time range at 390
- * ("7:00" / "AM to 11:30 AM"); the day and date take a line, and the whole
- * range the next, unbreakable.
+ * **The booked card's when, on two lines**. The page a diver screenshots for the dock wrapped its
+ * one line inside the time range at 390 ("7:00" / "AM to 11:30 AM"); the day and date take a line,
+ * and the whole range the next, unbreakable.
  */
 function BookedWhen({ facts, locale, now }: { facts: MastheadFacts; locale: string; now: Date }) {
   const { day, hours } = mastheadWhenParts(facts, locale, now);

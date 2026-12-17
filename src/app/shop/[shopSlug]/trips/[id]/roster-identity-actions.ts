@@ -43,14 +43,8 @@ const repointIdentityForm = z.object({
 const rosterBookingForm = z.object({ bookingId: text() });
 
 /**
- * Staff confirm a flagged booking is the person it was attached to (H-20260724-one-person-per-email),
- * clearing the `identity_unconfirmed` readiness blocker. Same shop-scoped
- * session gate as every roster action; a no-op on an already-clear booking
- * still settles cleanly so a double-tap is harmless.
- *
- * Open to every staff role, and what carries that is the trail
- * `confirmBookingIdentity` writes under this staffer's name — see its docblock
- * for what the tap hands over and why the role list stays where it is.
+ * Staff confirm a flagged booking is the person it was attached to
+ * (H-20260724-one-person-per-email), clearing the `identity_unconfirmed` readiness blocker.
  */
 export const confirmDiverIdentityAction = defineAction({
   gate: "staff",
@@ -85,19 +79,16 @@ export const confirmDiverIdentityAction = defineAction({
     if (form.applyPaidGear) {
       await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
     }
-    // A held seat was sent no release; now that the desk knows
-    // who it is, it goes out the way a join's does, unless their signature
-    // already covers it, and the notice says where it got to.
+    // A held seat was sent no release; now that the desk knows who it is, it goes out the way a
+    // join's does, unless their signature already covers it, and the notice says where it got to.
     const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, [bookingId]);
     return land(back, IDENTITY_RELEASE_NOTICE.confirmed[release], { extra: { bid: bookingId } });
   },
 });
 
 /**
- * Staff answer "different person" to a held seat (H-20260724-one-person-per-email): the booking leaves
- * the matched diver's record and becomes a new diver of its own. The other
- * door onto the same question as {@link confirmDiverIdentityAction}; the write
- * and its trail are `splitBookingIdentity`'s.
+ * Staff answer "different person" to a held seat (H-20260724-one-person-per-email): the booking
+ * leaves the matched diver's record and becomes a new diver of its own.
  */
 export const splitDiverIdentityAction = defineAction({
   gate: "staff",
@@ -110,8 +101,7 @@ export const splitDiverIdentityAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     const db = ctx.db;
     await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-    // Who the new diver is, beyond a name. The email is checked
-    // for shape here; whether another record holds it is the writer's call.
+    // Who the new diver is, beyond a name.
     const email = blankableDiverEmailSchema.safeParse(form.email.trim());
     const phone = diverPhoneSchema.safeParse(form.phone);
     if (!email.success || !phone.success) {
@@ -130,16 +120,14 @@ export const splitDiverIdentityAction = defineAction({
       adultAttested: form.adultAttested,
       email: email.data,
       phone: phone.data,
-      // The bookings the ticked box named. Only ids; the writer moves only those
-      // that are still the same guess and still movable.
+      // The bookings the ticked box named.
       sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
     });
     if (!split.ok) {
       return land(back, SPLIT_REFUSAL_NOTICE[split.reason], { extra: { bid: bookingId } });
     }
-    // The new diver's fit is empty and the gear is what this seat paid for, so
-    // it goes straight on: otherwise it would leave the rack the moment the
-    // seat stopped being held.
+    // The new diver's fit is empty and the gear is what this seat paid for, so it goes straight on:
+    // otherwise it would leave the rack the moment the seat stopped being held.
     await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
     // Every seat that moved is its own diver's now, and was sent no release
     // while it was held: each goes out the way a join's does.
@@ -149,11 +137,9 @@ export const splitDiverIdentityAction = defineAction({
 });
 
 /**
- * Staff answer "another diver on file" to a seat held because two divers share
- * its name: the seat moves to the namesake the staffer picked and
- * **stays held**, so "Same person" is still asked of the new match. The write,
- * its refusals and its trail are `repointHeldBooking`'s; no release goes out,
- * because nobody is confirmed yet.
+ * Staff answer "another diver on file" to a seat held because two divers share its name: the seat
+ * moves to the namesake the staffer picked and **stays held**, so "Same person" is still asked of
+ * the new match.
  */
 export const repointDiverIdentityAction = defineAction({
   gate: "staff",
@@ -203,9 +189,8 @@ const REPOINT_REFUSAL_NOTICE = {
 >;
 
 /**
- * Which notice confirm and split land on, by what sending the owed release
- * came to (`sendReleasesOnceIdentityKnown`). A release that reached nobody
- * reads as the row's to hand over, on this device or on paper.
+ * Which notice confirm and split land on, by what sending the owed release came to
+ * (`sendReleasesOnceIdentityKnown`).
  */
 const IDENTITY_RELEASE_NOTICE = {
   confirmed: {
@@ -269,10 +254,9 @@ export const saveRosterEmergencyContactAction = defineAction({
       phone,
       actor: "staff",
     });
-    // A contact is only usable with a reachable number, and the writer holds
-    // that line for every surface (`readEmergencyContact`): a name without a
-    // number wrote nothing at all, rather than landing the new name on the
-    // contact's old phone. So this notice reports a refusal, not a half-save.
+    // A contact is only usable with a reachable number, and the writer holds that line for every
+    // surface (`readEmergencyContact`): a name without a number writes nothing at all, rather than
+    // landing the new name on the contact's old phone.
     const complete = Boolean(name && phone);
     return land(back, complete ? "contact-saved" : "contact-incomplete", {
       extra: { bid: bookingId },

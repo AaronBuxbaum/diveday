@@ -12,10 +12,7 @@ import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **Why seats went unsold**, once the boat has sailed short: a fact row with no editor, a
- * post-mortem for whoever plans the next
- * run of this trip, moved off the day spine.
- * No row at all for a departure that filled, has not sailed, or was called
- * off. Read only when the Details tab is drawn.
+ * post-mortem for whoever plans the next run of this trip.
  */
 async function openSeatsDetailsRows({
   db,
@@ -43,10 +40,8 @@ async function openSeatsDetailsRows({
 }
 
 /**
- * **What each planned site was like last time**:
- * one "Last time" row, a sentence per site the plan names that an earlier
- * departure dived, or left for another site. No row when none was. Read only
- * when the Details tab is drawn.
+ * **What each planned site was like last time**: one "Last time" row, a sentence per site the plan
+ * names that an earlier departure dived, or left for another site.
  */
 async function siteHistoryRows({
   db,
@@ -96,9 +91,8 @@ type DetailsOverview = {
 };
 
 /**
- * The Details tab's fact rows that need a read of their own, after the rows
- * `tripAboutRows` lays out: the last time a boat went to each planned site,
- * then why seats went unsold. Nothing is read unless the tab is drawn.
+ * The Details tab's fact rows that need a read of their own, after the rows `tripAboutRows` lays
+ * out: the last time a boat went to each planned site, then why seats went unsold.
  */
 export async function detailsReadRows(input: {
   db: AppDb;

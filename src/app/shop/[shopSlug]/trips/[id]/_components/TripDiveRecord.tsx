@@ -40,9 +40,8 @@ type LogInput = {
 };
 
 /**
- * Each offered dive's log form, keyed by dive, drawn by `draw` with an
- * optional row to stand in for its collapsed line. Keeps the existing per-dive
- * authorization and validation (`saveExecutedDiveAction`).
+ * Each offered dive's log form, keyed by dive, drawn by `draw` with an optional row to stand in for
+ * its collapsed line.
  */
 function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
   const { catalogSpecies, speciesBySite } = manifestSpecies(locale, view.fieldGuides);
@@ -109,9 +108,8 @@ export function diveLogRows(input: LogInput): (dive: number, row: ReactNode) => 
 }
 
 /**
- * **Each dive's log, in the one place it is written** (ADR
- * 20261117-trip-page-clock): On the water, one card under its own heading,
- * each dive a row opening in place to its form.
+ * **Each dive's log, in the one place it is written** (ADR 20261117-trip-page-clock): On the water,
+ * one card under its own heading, each dive a row opening in place to its form.
  */
 export function TripDiveRecord(input: LogInput) {
   const logs = diveLogs(input);

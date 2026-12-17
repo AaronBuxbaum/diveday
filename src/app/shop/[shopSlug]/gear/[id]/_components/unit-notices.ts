@@ -23,18 +23,7 @@ export const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }>
   "dives-need-a-date": { tone: "danger", key: "gear.notice.divesNeedADate" },
 };
 
-/**
- * **Which door a `?notice=` re-opens.**
- *
- * The three forms on this page open on request now, and a save redirects, so the form that earned
- * an outcome has to come back standing — otherwise a refused date is a banner at the top of the
- * page over a shut box the staffer has to find again. The banner still carries the words in every
- * case; this only decides which form is on screen beneath it.
- *
- * `service-logged` opens both the service door and the notes door because one
- * action (`recordGearServiceAction`) writes both, and the notice cannot say
- * which — the alternative is a second success code that means the same thing.
- */
+/** **Which door a `?notice=` re-opens.** */
 export const SERVICE_NOTICES = new Set([
   "service-logged",
   "invalid-date",

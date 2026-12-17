@@ -14,14 +14,7 @@ import {
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/**
- * **Each register carries its own gate** (glossary "Register and setting"). Boats and trip tags
- * left Settings, so their writes no longer
- * borrow `SETTINGS_GATE`; they ask `canManageBoats` and `canManageTripTags`.
- * The page hides the forms from a captain, and a hidden form is not a gate:
- * these run the real actions against a seeded database and read the register
- * back after the refusal, because the setters write whatever they are handed.
- */
+/** **Each register carries its own gate** (glossary "Register and setting"). */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

@@ -31,10 +31,9 @@ type RosterRow = {
 };
 
 /**
- * **The frame every phase wears**, read once off what the page already holds
- * (ADR 20261117-trip-page-clock): the phase now and the one on screen, the
- * header's facts, the strip's words, the sentence, and whether Roll call has
- * its door yet.
+ * **The frame every phase wears**, read once off what the page already holds (ADR
+ * 20261117-trip-page-clock): the phase now and the one on screen, the header's facts, the strip's
+ * words, the sentence, and whether Roll call has its door yet.
  */
 export function tripFrame({
   clock,
@@ -104,11 +103,9 @@ export function tripFrame({
     dockBy: dockBy ?? nextStartsAt,
     /** When Getting ready opens: shop-local midnight of the day before. */
     readyFrom: readyFrom(nextStartsAt, timeZone),
-    // **Roll call has a door** whenever the trip is today in the shop's zone,
-    // on every cancelled trip (a blow-out leaves every booking active, so the
-    // crew may still need it to put people back ashore), and whenever the phase
-    // on screen is Check-in, On the water, or Wrapped up (dive-domain review
-    // 20260920 and review-g). Otherwise it waits in More.
+    // **Roll call has a door** whenever the trip is today in the shop's zone, on every cancelled
+    // trip (a blow-out leaves every booking active, so the crew may still need it to put people
+    // back ashore), and whenever the phase on screen is Check-in, On the water, or Wrapped up.
     rollCallDoor:
       current === null ||
       CLOCK_PHASES.indexOf(current) >= CLOCK_PHASES.indexOf("checkin") ||
@@ -155,10 +152,9 @@ export function tripFrame({
 }
 
 /**
- * **Where Roll call's door sits** (design review of the final screens, finding
- * 5): the hero only where it is the work, Check-in and On the water; before
- * it has a door, in More; everywhere else (a cancelled trip included), a quiet
- * link in the header.
+ * **Where Roll call's door sits**: the hero only where it is the work, Check-in and On the water;
+ * before it has a door, in More; everywhere else (a cancelled trip included), a quiet link in the
+ * header.
  */
 export function rollCallPlace({
   door,

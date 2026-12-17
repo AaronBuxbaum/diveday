@@ -6,15 +6,7 @@ import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as the root `opengraph-image.tsx`.
-/**
- * The unfurl card for a shop's public schedule link. A shop sharing its own
- * schedule deserves better than the generic DiveDay card the root
- * `opengraph-image.tsx` renders everywhere — this one names the shop. Kept to
- * the same non-personal fact the schedule page itself shows an anonymous
- * visitor (the shop's name); no trip, roster, or diver data. An unknown slug
- * renders the same generic card a dead link would, disclosing nothing about
- * why (mirrors `src/app/(token)/recap/[token]/opengraph-image.tsx`).
- */
+/** The unfurl card for a shop's public schedule link. */
 export const alt = "A dive shop's schedule on DiveDay.";
 
 export const size = { width: 1200, height: 630 };
@@ -40,10 +32,8 @@ export default async function ScheduleOpenGraphImage({
   params: Promise<{ shopSlug: string }>;
 }) {
   const { shopSlug } = await params;
-  // Before any ImageResponse is built: Next's image optimizer disables
-  // libvips' SVG loader process-wide, which is what @vercel/og rasterizes
-  // through. See src/features/public-site/og-rasterizer.ts — the failure mode is a severed
-  // socket, not an error page.
+  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+  // process-wide, which is what @vercel/og rasterizes through.
   await allowSvgRasterization();
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
@@ -68,9 +58,6 @@ export default async function ScheduleOpenGraphImage({
           style={{ objectFit: "cover", marginBottom: 24 }}
         />
       ) : null}
-      {/* The same three-zone rhythm as the departure card — a small line at
-          the top, the subject in the middle, the credit at the foot — so the
-          two read as one family rather than as two layouts. */}
       <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>Dive schedule</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div

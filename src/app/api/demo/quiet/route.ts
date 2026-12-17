@@ -13,13 +13,8 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /**
- * Mark this browser as the founder's, so a demo he opens from it sends no
- * alert (`src/features/demo/quiet-demo-device.ts`). The proof is `DEMO_QUIET_KEY`,
- * carried as `?key=`, which the telemetry redaction blanks
- * (`capability-urls.ts`).
- *
- * A wrong or missing key is a plain 404, the same answer as a route that does
- * not exist; the right one lands on the homepage with the cookie set.
+ * Mark this browser as the founder's, so a demo he opens from it sends no alert
+ * (`src/features/demo/quiet-demo-device.ts`).
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);

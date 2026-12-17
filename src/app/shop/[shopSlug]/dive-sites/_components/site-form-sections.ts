@@ -2,9 +2,8 @@ import type { EditorSectionRef, EditorUnsavedCopy } from "@/components/editor/Ed
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * Section order and ids drive `SiteFields`, anchors, refusal reopening, and the
- * unsaved note (ADR 20260827-the-shops-shelves).
- * Keep ids prefixed to avoid collisions with form controls such as `site-photos`.
+ * Section order and ids drive `SiteFields`, anchors, refusal reopening, and the unsaved note (ADR
+ * 20260827-the-shops-shelves).
  */
 export const SITE_FORM_SECTION_IDS = {
   about: "briefing-about",

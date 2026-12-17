@@ -32,10 +32,7 @@ export function NoShowCard({
 }: {
   shop: ShopContact;
   t: DiverTranslator;
-  /**
-   * The desk saw this diver and could not take them (H-20261015-who-may-turn-someone). "Marked as a
-   * no-show" would be false to the one reader who knows it.
-   */
+  /** The desk saw this diver and could not take them (H-20261015-who-may-turn-someone). */
   turnedAway?: boolean;
 }) {
   return (
@@ -54,11 +51,9 @@ export function NoShowCard({
 }
 
 /**
- * **A held seat after the dive**. The recap
- * reads nothing for a seat whose diver the desk has not confirmed, and that
- * null used to read as "marked as a no-show", a false fact about somebody who
- * may well have dived. This card says only that the shop has it, and who to
- * ask.
+ * **A held seat after the dive**. The recap reads nothing for a seat whose diver the desk has not
+ * confirmed, and that null used to read as "marked as a no-show", a false fact about somebody who
+ * may well have dived. This card says only that the shop has it, and who to ask.
  */
 export function HeldAfterDiveCard({ shop, t }: { shop: ShopContact; t: DiverTranslator }) {
   return (
@@ -106,11 +101,7 @@ function ReleasedSeatCard({
   );
 }
 
-/**
- * The released seat's page. A party's lead keeps the links their party claims
- * seats with, because the members' seats are still held (layer 3 re-review,
- * dde-3 #7); everyone else gets the card alone (the panel renders nothing).
- */
+/** The released seat's page. */
 export async function releasedSeat(
   db: AppDb,
   shopId: string,

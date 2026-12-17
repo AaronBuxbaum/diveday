@@ -5,9 +5,8 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isTurnedAwayOffBoat } from "@/lib/boarding/manifests";
 
 /**
- * The souls-on-board line the printed manifest opens with — divers carried,
- * crew named, and how many of that crew another boat claims at the same
- * hours.
+ * The souls-on-board line the printed manifest opens with — divers carried, crew named, and how
+ * many of that crew another boat claims at the same hours.
  */
 export function PrintedSoulsOnBoard({
   manifest,
@@ -17,15 +16,13 @@ export function PrintedSoulsOnBoard({
 }: {
   manifest: TripManifest;
   /**
-   * At the dock. After a dive the overlap is never offered as a reason: a crew
-   * member then is back aboard or not, never "confirm who sails" (the same
-   * rule as `CrewRollCall`'s).
+   * At the dock. After a dive the overlap is never offered as a reason: a crew member then is back
+   * aboard or not, never "confirm who sails" (the same rule as `CrewRollCall`'s).
    */
   isDeparture?: boolean;
   /**
-   * The boat this departure sails on, leading the line (fourth review, item
-   * 11): the sheet in a coastguard's hands said how many were aboard and never
-   * which hull. Null for a departure on no boat.
+   * The boat this departure sails on, leading the line, so the sheet in a coastguard's hands says
+   * which hull as well as how many were aboard.
    */
   vesselName: string | null;
   t: StaffTranslator;
@@ -51,10 +48,6 @@ export function PrintedSoulsOnBoard({
             manifest.crew,
           ),
         )}
-        {/* Keep the overlap qualification beside the radio-read count; a
-          crew member claimed by another boat makes that count unsettled.
-          This is a static roster fact, not a live boarded
-          count. */}
         {crewToConfirm > 0 ? (
           <span className="font-normal">
             {" "}

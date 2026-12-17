@@ -289,11 +289,7 @@ describe("AddDiverSection", () => {
   });
 });
 
-/**
- * The counter prompt. A list of five names answers nothing — the
- * name is what the staffer just typed — so each candidate carries the last day
- * this shop had them on a boat, and picking one is marked as the guess it is.
- */
+/** The counter prompt. */
 describe("AddDiverSection name-match prompt", () => {
   const match = (over: Partial<SimilarDiver>): SimilarDiver => ({
     id: "person-1",
@@ -381,9 +377,8 @@ describe("AddDiverSection name-match prompt", () => {
   });
 
   it("says nothing about dive days when this shop has one for nobody on the list", () => {
-    // The line would be true of every genuine first-timer and of every
-    // candidate this shop has only ever typed in, so here it distinguishes
-    // nobody from nobody.
+    // The line would be true of every genuine first-timer and of every candidate this shop has only
+    // ever typed in, so here it distinguishes nobody from nobody.
     renderPrompt([match({ lastDiveDayAt: null })]);
 
     expect(screen.queryByText(/Last dive day here/)).toBeNull();
@@ -391,9 +386,8 @@ describe("AddDiverSection name-match prompt", () => {
   });
 
   it("names the candidate with no dive day once a sibling has one", () => {
-    // The finding: a blank beside a date
-    // reads as "the one with the date is the real diver", which biases the tap
-    // toward the record that already has cards — the wrong way round when the
+    // The finding: a blank beside a date reads as "the one with the date is the real diver", which
+    // biases the tap toward the record that already has cards — the wrong way round when the
     // namesake at the counter is the first-timer.
     renderPrompt([
       match({ lastDiveDayAt: new Date("2026-08-27T00:30:00Z") }),
@@ -405,9 +399,8 @@ describe("AddDiverSection name-match prompt", () => {
   });
 
   it("marks the pick as a name match, so the seat it takes is identity-unconfirmed", () => {
-    // The search picker renders *beside* the prompt, because the count below
-    // is the whole assertion: a prompt rendered alone would pass it however
-    // many flags the picker grew.
+    // The search picker renders *beside* the prompt, because the count below is the whole
+    // assertion: a prompt rendered alone would pass it however many flags the picker grew.
     const { container } = renderPrompt([match({})], {
       query: "Avery",
       candidates: [searchCandidate],
@@ -420,23 +413,12 @@ describe("AddDiverSection name-match prompt", () => {
     // how a shop learns to tap confirm identity without reading it.
     expect(candidateForm?.querySelector('input[name="nameMatchQuery"]')).toHaveValue("Nadia Ruis");
     expect(screen.getByText("Avery Diver")).toBeInTheDocument();
-    // ...and only there. The picker seats a diver a staffer went looking for
-    // and found, and "create a new diver anyway" invents nobody's history —
-    // if either raised the flag, every seat would land blocked and the counter
-    // would learn to tap past it.
+    // ...and only there.
     expect(container.querySelectorAll('input[name="fromNameMatch"]')).toHaveLength(1);
   });
 });
 
-/**
- * **One stack, one gap** (pixel-craft class 5, K-164). Each part brought its
- * own top margin — the status `mt-2`, the search row `mt-4`, the full
- * boat's line `mt-1` — so the space under the roster's "Add a diver" band was
- * whatever the first part to render happened to carry: 28px above the search
- * row against 20px below it on every trip capture. The section is now one
- * column at one gap, and the roster's wrapper gives it the same inset on
- * both sides, whichever part renders first.
- */
+/** **One stack, one gap**. */
 describe("AddDiverSection spacing", () => {
   const candidate = {
     person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
@@ -503,12 +485,7 @@ describe("AddDiverSection spacing", () => {
   );
 });
 
-/**
- * **A band opened from a date request**: what the retired
- * pick-the-diver page carried. Every seat the band can make posts the
- * request, so the seat closes it; a search keeps it; a request from somebody
- * not on file prefills the new diver.
- */
+/** **A band opened from a date request**. */
 describe("AddDiverSection opened from a date request", () => {
   const REQUEST = "6f1c2c9e-1111-4000-8000-000000000001";
   const candidate = {

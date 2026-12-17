@@ -5,16 +5,9 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
- * The embedded schedule's foot (docs ADR 20260726-schedule-embed): the door
- * out of the frame, the time-zone line, and the human-discovery credit — a
- * single small line, not a banner, so the widget stays compact and
- * booking-focused.
- *
- * `target="_blank"` on both links: a schedule opened *inside* a 900px frame is
- * the nested scroll the full-schedule door exists to remove, and
- * the credit's relative href resolves against the iframe's own document (this
- * page's origin), not the parent page, so it reaches the DiveDay homepage
- * regardless of what site framed it.
+ * The embedded schedule's foot (docs ADR 20260726-schedule-embed): the door out of the frame, the
+ * time-zone line, and the human-discovery credit — a single small line, not a banner, so the widget
+ * stays compact and booking-focused.
  */
 export function EmbedFooter({
   hostCarriesCredit,
@@ -31,9 +24,6 @@ export function EmbedFooter({
   return (
     <>
       <div className="mt-8 flex flex-col items-center gap-2 border-t border-border pt-6">
-        {/* **The way out of the frame.** The widget shows the next few
-            departures; everything else is one tap away on a real page, which
-            is a better answer than a scrollbar inside somebody else's site. */}
         <Link
           href={publicSchedulePath(shopSlug)}
           target="_blank"

@@ -5,9 +5,8 @@ import { QUIET_ACTION } from "../trip-ink";
 import type { PhaseRecordContext } from "./WaterPhase";
 
 /**
- * **Getting ready** (ADR 20261117-trip-page-clock): the front desk's phase,
- * from shop-local midnight of the day before. The fix list with its remote
- * remedies, then gear to pack and tomorrow's water.
+ * **Getting ready** (ADR 20261117-trip-page-clock): the front desk's phase, from shop-local
+ * midnight of the day before.
  */
 export function ReadyPhase({
   guests,

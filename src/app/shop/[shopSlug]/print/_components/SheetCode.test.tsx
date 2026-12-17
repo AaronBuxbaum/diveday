@@ -16,19 +16,9 @@ afterEach(() => {
 });
 
 /**
- * **A code carries its own quiet zone, and its ink still starts where the text
- * column starts.**
- *
- * The code was encoded with one white module inside its own image, so its
- * black edge stood a module inside the box the sheet lines up: the pixel probe
- * measured the paper pass's finder pattern 3px right of the title above it,
- * and the dock sign's two codes 2px and 4px right of their captions. Encoding
- * it with no margin lined the ink up but left the code's quiet zone to whatever
- * paper happened to be around it — at the dock sign's left edge, less than the
- * four modules a scanner is owed (dive-domain review, K-284). The image
- * carries the full quiet zone now, and the box is drawn at the symbol's size
- * with the quiet zone overhanging it on every side: the ink sits on the
- * caller's column, and the white the scan needs travels with the code.
+ * **A code carries its own quiet zone, and its ink still starts where the text column starts.** A
+ * white module inside the image would stand its black edge a module inside the box the sheet lines
+ * up.
  */
 describe("a code on a sheet", () => {
   it("encodes the four-module quiet zone the QR spec asks for", async () => {
@@ -53,9 +43,8 @@ describe("a code on a sheet", () => {
   });
 
   /**
-   * The encoder is read for real here: what the sheet prints is this PNG, so
-   * the quiet zone is asserted in its pixels rather than in the option that
-   * asks for it.
+   * The encoder is read for real here: what the sheet prints is this PNG, so the quiet zone is
+   * asserted in its pixels rather than in the option that asks for it.
    */
   it("renders a code whose outer four modules are white on every side", async () => {
     const actual = await vi.importActual<{ default: typeof import("qrcode") }>("qrcode");

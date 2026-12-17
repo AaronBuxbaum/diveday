@@ -3,7 +3,7 @@ export const HOME_SCREEN_INSTALL_DISMISSED_KEY = "diveday:home-screen-install-di
 
 export type InstallPlatform = "ios-safari" | "ios-other" | "android-chrome" | "android-other";
 
-/** Only known phone/tablet platforms. A narrow desktop window is still a desktop. */
+/** A narrow desktop window is still a desktop. */
 export function installPlatform(
   navigator: Pick<Navigator, "userAgent" | "maxTouchPoints">,
 ): InstallPlatform | null {
@@ -25,7 +25,7 @@ export function installPlatform(
 
 type PreferenceStorage = Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">>;
 
-/** A refused read suppresses the hint; a refused write still holds for this document's lifetime. */
+/** A refused read suppresses the hint; a refused write holds for this document. */
 export function createInstallPreference() {
   let dismissedInMemory = false;
   return {

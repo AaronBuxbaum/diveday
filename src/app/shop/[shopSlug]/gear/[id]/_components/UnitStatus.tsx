@@ -10,10 +10,9 @@ import { deleteGearItemAction, setGearItemStatusAction } from "../actions";
 import { PullForServiceButton } from "./PullForServiceButton";
 
 /**
- * The first line of the unit's summary panel:
- * its status, the bench note that put it there, and any concern a diver
- * raised returning it while it sat on the bench, which never
- * overwrites the technician's note.
+ * The first line of the unit's summary panel: its status, the bench note that put it there, and any
+ * concern a diver raised returning it while it sat on the bench, which never overwrites the
+ * technician's note.
  */
 export function UnitStatusLine({
   detail,
@@ -57,10 +56,7 @@ export function UnitStatusLine({
   );
 }
 
-/**
- * The summary's one act: off to the bench, or back on the wall. Deleting the
- * unit is not a status, so it lives at the page's foot (`DeleteUnitFoot`).
- */
+/** The summary's one act: off to the bench, or back on the wall. */
 export function StatusControls({ item, t }: { item: GearItemDetail["item"]; t: StaffTranslator }) {
   return (
     <div>
@@ -93,13 +89,7 @@ export function StatusControls({ item, t }: { item: GearItemDetail["item"]; t: S
   );
 }
 
-/**
- * **Off the register, at the record's foot** (visual review A19). It stood
- * inside the summary panel under Pull for service, so the unit's own card
- * ended on its most final act. `held` is the reservation the delete would
- * strand — present only when the shop has just tried it and been refused, and
- * worded from the page's own read so the holder's name never rides in the URL.
- */
+/** **Off the register, at the record's foot**. */
 export function DeleteUnitFoot({
   item,
   held,

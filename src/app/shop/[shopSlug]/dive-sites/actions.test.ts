@@ -12,10 +12,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * The library's "Add to my sites" on a catalog template. It was an inline
- * closure in `page.tsx` that no test could import.
- */
+/** The library's "Add to my sites" on a catalog template. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

@@ -10,10 +10,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
 /**
- * **Reviews switched off** (the Features page): the Inbox tab and ⌘K entry are
- * gone (`feature-coverage.ts`), and a direct URL lands on the inbox with no
- * error. A diver's private pulse is not a review, so the page stays open for
- * a reader who may act on one while any is open.
+ * **Reviews switched off** (the Features page): the Inbox tab and ⌘K entry are gone
+ * (`feature-coverage.ts`), and a direct URL lands on the inbox with no error.
  */
 const ctx = fileScopedShopContext();
 

@@ -26,10 +26,8 @@ import { requireRosterBooking } from "./roster-booking";
 import { tripBound, tripPage } from "./trip-config";
 
 /**
- * A course session's roster doors: certify a student, record their next step, tick their
- * learning materials, and record a paper course form. Split from the departure's `actions.ts`
- * the way `elearning-actions.ts` and `prep/actions.ts` were, so a course fix does not open the
- * whole departure's doors.
+ * A course session's roster doors: certify a student, record their next step, tick their learning
+ * materials, and record a paper course form.
  */
 
 /**
@@ -54,11 +52,9 @@ const courseRosterForm = z.object({
 });
 
 /**
- * The one path from "this shop's own instructor taught and ran this course"
- * to a level card (`cards`, kind = level) this shop's own booking gate will actually read
- * — a per-student tap on the course session's own roster,
- * never automatic. See `issueShopCertification`'s doc comment for why the
- * card lands `verified` immediately with no number yet.
+ * The one path from "this shop's own instructor taught and ran this course" to a level card
+ * (`cards`, kind = level) this shop's own booking gate will actually read — a per-student tap on
+ * the course session's own roster, never automatic.
  */
 export const certifyDiverFromRosterAction = defineAction({
   gate: "staff",
@@ -76,17 +72,14 @@ export const certifyDiverFromRosterAction = defineAction({
     // The row posts its own booking; one from another departure of this shop is
     // not this roster's to certify from.
     await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-    // **An intro session certifies nobody** (dive-domain review). The roster
-    // draws no Certify control on one, but a post reaches this regardless, and
-    // a forged `award=open_water` on a DSD would otherwise land a verified card
-    // the booking gate trusts. Refused before any writer is reached, for all
-    // three kinds of card.
+    // **An intro session certifies nobody**. The roster draws no Certify control on one, but a post
+    // reaches this regardless, and a forged `award=open_water` on a DSD would otherwise land a
+    // verified card the booking gate trusts.
     if ((await courseCertifiesOnTrip(db, s.user.shopId, tripId)) === "not_a_certifying_course") {
       return land(back, "certify-failed", { extra: { bid: bookingId } });
     }
     // **The card lands on the student this seat holds**: the person is read from the diver's seat,
-    // shop- and trip-scoped,
-    // never from the posted `personId`. A snorkeler or a rider is not a
+    // shop- and trip-scoped, never from the posted `personId`. A snorkeler or a rider is not a
     // student, and a held seat certifies nobody; a forged post is refused.
     const personId = await studentOnSeat(db, s.user.shopId, tripId, bookingId);
     if (!personId || personId !== fields.personId) {
@@ -94,15 +87,10 @@ export const certifyDiverFromRosterAction = defineAction({
     }
     const issued = { shopId: s.user.shopId, personId, tripId, issuedByPersonId: s.user.personId };
 
-    // **Three destinations, and two different landings.** A level card lands
-    // `verified` on this tap — the instructor is the evidence (ADR
-    // 20260824-shop-issued-certification-is-verified). A specialty or nitrox card
-    // lands `pending` and clears nothing until a staffer confirms it against the
-    // physical card (ADR
-    // 20260827-shop-issued-specialty-cards-are-attested). The difference is
-    // deliberate and the notice below says which happened, because a staffer who
-    // believes a nitrox card is live when it is pending is the failure this whole
-    // design is arranged to prevent.
+    // **Three destinations, and two different landings.** A level card lands `verified` on this tap
+    // — the instructor is the evidence (ADR 20260824-shop-issued-certification-is-verified). A
+    // specialty or nitrox card lands `pending` and clears nothing until a staffer confirms it
+    // against the physical card (ADR 20260827-shop-issued-specialty-cards-are-attested).
     const level = DECLARABLE_CERTIFICATION_LEVELS.find((value) => value === award);
     const specialty = diveSpecialty.enumValues.find((value) => value === award);
     const written = level
@@ -114,11 +102,7 @@ export const certifyDiverFromRosterAction = defineAction({
           : null;
     if (!level && !specialty && award !== "nitrox") return land(back);
 
-    // **The student hears it**: a new level card is
-    // the course's peak, and until now it was silent. Only a card this tap
-    // wrote, so a repeat tap sends nothing; a specialty or nitrox card waits for
-    // the physical card and is not news yet. Best-effort: the card stands
-    // whatever the mail does.
+    // **The student hears it**: a new level card is the course's peak.
     if (level && written) {
       await tellCourseCertified(db, {
         shopId: s.user.shopId,
@@ -144,10 +128,8 @@ export const certifyDiverFromRosterAction = defineAction({
 });
 
 /**
- * **"Processed with PADI"**: tick a card this
- * session issued as submitted to its agency, or take the tick back. Any live
- * staffer may, as with the materials tick; the stamp names who. Scoped to a
- * card this session issued, so a posted id from elsewhere changes nothing.
+ * **"Processed with PADI"**: tick a card this session issued as submitted to its agency, or take
+ * the tick back.
  */
 export const markCardProcessedAction = defineAction({
   gate: "staff",
@@ -174,12 +156,8 @@ export const markCardProcessedAction = defineAction({
 });
 
 /**
- * **What this student does next, in the instructor's own words**.
- *
- * Beside the certify tap and under the same condition, because both are acts
- * of teaching a session. The refusals come from the writer rather than from
- * here: a departure with no course is `not_a_course_session`, which is the LMS
- * boundary stated in code (`recordCourseNextStep`).
+ * **What this student does next, in the instructor's own words**. Beside the certify tap and under
+ * the same condition, because both are acts of teaching a session.
  */
 export const saveCourseNextStepAction = defineAction({
   gate: "staff",
@@ -216,13 +194,6 @@ export const saveCourseNextStepAction = defineAction({
 /**
  * **A student's learning materials, ticked done or taken back** (ADR
  * 20261008-course-learning-materials).
- *
- * Beside the next step and under the same gate: any live staffer of this shop
- * may record it, as they may record a next step, because the person who hears
- * "I finished the eLearning" is as often the desk as the instructor. Who did is
- * stamped on the row. The refusals come from the writer — a departure with no
- * course is `not_a_course_session`, and another shop's booking id is
- * `not_found`, because the write is scoped by the session's shop.
  */
 export const setCourseMaterialsDoneAction = defineAction({
   gate: "staff",
@@ -256,8 +227,7 @@ export const setCourseMaterialsDoneAction = defineAction({
 
 /**
  * **One outline step of a student's course, ticked done or taken back** (ADR
- * 20261120-course-session-progress). Any live staffer, like the materials tick; the writer
- * refuses a step the outline does not name and another shop's booking. Informs, never gates.
+ * 20261120-course-session-progress).
  */
 export const setCourseStepDoneAction = defineAction({
   gate: "staff",
@@ -298,14 +268,8 @@ const PAPER_COURSE_FORM_NOTICE = {
 } as const satisfies Record<Extract<PaperCourseFormOutcome, { ok: false }>["reason"], string>;
 
 /**
- * **Record a course form the student signed on paper** (ADR
- * 20261008-course-forms), from their row on this departure. Any staffer, as a
- * paper release is: the record names who recorded it, and
- * `recordPaperCourseForm` re-reads their live roles and the enrollment before
- * it writes. The staffer ticks that they hold the signed copy and may give the
- * date written on it. A minor's form names the guardian who co-signed it; a guardian
- * typed under the student's own name is refused unless the staffer ticks that
- * they watched two people sign.
+ * **Record a course form the student signed on paper** (ADR 20261008-course-forms), from their row
+ * on this departure.
  */
 export const recordPaperCourseFormAction = defineAction({
   gate: "staff",

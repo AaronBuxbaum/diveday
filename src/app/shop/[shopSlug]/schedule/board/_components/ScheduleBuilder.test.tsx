@@ -26,14 +26,8 @@ vi.mock("next/navigation", async () => {
 afterEach(resetScheduleBuilderFixtures);
 
 /**
- * **The week, at `xl` and up** — ADR 20260827-clearwater-surface-language,
- * decision 5, and the width floor H-20260827-clearwater-week-board-roadmap set on 2026-08-27.
- *
- * The floor itself is a real-viewport fact and is pinned where a viewport
- * exists (`e2e/schedule-builder.spec.ts`, "the board is the stream below
- * 1280px and the week at 1280"). What is pinned here is everything jsdom can
- * answer: that the two compositions declare the floor at all, that a course
- * spanning three days is drawn once, and the silences the design depends on.
+ * **The week, at `xl` and up** — ADR 20260827-clearwater-surface-language, decision 5, and the
+ * width floor H-20260827-clearwater-week-board-roadmap set.
  */
 describe("ScheduleBuilder week board", () => {
   const DAY_ISOS = [
@@ -148,24 +142,15 @@ describe("ScheduleBuilder week board", () => {
   const grid = () => screen.getByRole("region", { name: "The week" });
 
   it("is the board's one reading, at every width, with no stream beneath it", () => {
-    // **The point of #1923.** The board composed the same departures twice —
-    // this grid from 1280 up, a vertical day stream below it — and a
-    // breakpoint decided which one a reader, a test or a screen reader got.
-    // A day is a row on a phone and a row on a desk, so there is no floor to
-    // declare any more.
-    //
-    // Exact class tokens, never a substring: `toContain("xl:block")` is
-    // satisfied by `2xl:block`, so a floor could come back under a different
-    // name with a looser assertion still green.
+    // One composition of the departures, never a grid and a day stream chosen by breakpoint.
     const { container } = board(
       weekWithThursday([weekEntry({ tripId: "t1", dateIso: "2026-08-27" })]),
     );
 
     expect(grid().classList.contains("hidden")).toBe(false);
     expect(grid().classList.contains("xl:block")).toBe(false);
-    // And the composition it replaced leaves no second copy of the same
-    // departure behind it — which is the regression a deletion this size is
-    // most likely to leave.
+    // And the composition it replaced leaves no second copy of the same departure behind it — which
+    // is the regression a deletion this size is most likely to leave.
     expect(container.querySelector("[data-day-stream]")).toBeNull();
     expect(screen.getAllByRole("link", { name: "Two-Tank Reef" })).toHaveLength(1);
   });
@@ -186,12 +171,7 @@ describe("ScheduleBuilder week board", () => {
     });
     expect(bars).toHaveLength(1);
     expect(bars[0]).toHaveAttribute("href", "/shop/blue-mantis/trips/course-1");
-    // **Once, on the day it starts** (slice 23f). A course owns the days it
-    // covers rather than repeating in them, so the whole week holds exactly
-    // one row for it — the bar it used to be drawn as was the same claim in
-    // the grid's geometry. It says how long it runs where a boat says when it
-    // leaves, which is what a reader loses when the bar stops spanning
-    // columns.
+    // **Once, on the day it starts** (slice 23f).
     expect(within(grid()).queryAllByRole("listitem")).toHaveLength(1);
     expect(within(grid()).getByText("3 days")).toBeVisible();
   });
@@ -200,17 +180,12 @@ describe("ScheduleBuilder week board", () => {
     board(week());
 
     expect(within(grid()).queryAllByRole("listitem")).toHaveLength(0);
-    // **Seven rows saying "No trips", where the grid said nothing at all.**
-    // An empty *column* is read against the six beside it, which is what gave
-    // the blank its meaning; one empty row in a run of rows is just a gap, so
-    // the week says it in words.
-    // Five of them now: the three days already behind fold into one row
-    // ("Mon–Wed · No trips").
+    // **Rows saying "No trips".** An empty *column* is
+    // read against the six beside it, which is what gave the blank its meaning; one empty row in a
+    // run of rows is just a gap, so the week says it in words.
     expect(within(grid()).getAllByText("No trips")).toHaveLength(5);
-    // What an empty day still ahead does carry is its own way to fill it —
-    // and a day already behind carries none, because a departure is put on
-    // the board and the board is ahead. Aug 27 is "today" in this fixture, so
-    // four of the seven can take one.
+    // What an empty day still ahead does carry is its own way to fill it — and a day already behind
+    // carries none, because a departure is put on the board and the board is ahead.
     expect(within(grid()).getAllByRole("link", { name: /^Add a departure on Day / })).toHaveLength(
       4,
     );
@@ -357,15 +332,7 @@ describe("ScheduleBuilder week board", () => {
     expect(document.querySelector('input[type="hidden"][name="startTime"]')).toHaveValue("07:00");
   });
 
-  /**
-   * **The "⋯" opens where the reader is looking** (the "..." bugs, 2026-10).
-   *
-   * The list and every form it opened rendered at the foot of the whole week
-   * and took focus there, so a tap on a Friday "⋯" scrolled the page down to a
-   * strip that named the departure in words. A second tap on the same "⋯"
-   * re-opened the strip instead of closing it, because the outside-tap
-   * listener did not count the trigger as inside.
-   */
+  /** **The "⋯" opens where the reader is looking**. */
   describe("a row's ⋯", () => {
     const friday = () =>
       week({
@@ -453,12 +420,9 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("opens move, copy and remove from a multi-day course bar too", async () => {
-    // **The bar replaces the entries for the days it covers.** So if it did
-    // not carry the same "⋯" a day cell does, the desktop board would be the
-    // one place in the app where a multi-day course cannot be moved, copied or
-    // removed at all — a capability the stream underneath still has. The panels
-    // are the shared ones, opened with the course's own first day, its
-    // departure time and how many days move together.
+    // **The bar replaces the entries for the days it covers.** So if it did not carry the same "⋯"
+    // a day cell does, the desktop board would be the one place in the app where a multi-day course
+    // cannot be moved, copied or removed at all — a capability the stream underneath still has.
     const user = userEvent.setup();
     board(
       week({
@@ -513,10 +477,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("carries the price warning on an unpriced course bar", () => {
-    // The bar is a departure like any other: unpriced, still to run, and
-    // divers can already see it. Without this the one shape that *replaces*
-    // its day entries is also the one shape that says nothing about a missing
-    // price.
+    // The bar is a departure like any other: unpriced, still to run, and divers can already see it.
     board(
       week({
         spans: [weekSpan({ tripId: "course-1", unpriced: true, meta: "Marcus Webb" })],
@@ -538,9 +499,8 @@ describe("ScheduleBuilder week board", () => {
     const next = within(grid()).getByRole("link", { name: "Next week" });
     expect(previous).toHaveAttribute("href", "/shop/blue-mantis/schedule/board?week=2026-08-17");
     expect(next).toHaveAttribute("href", "/shop/blue-mantis/schedule/board?week=2026-08-31");
-    // The stream's keyset cursor is a different reading of the same rows and
-    // keeps its own parameters; a week link that carried one would make the
-    // two argue about where the board is.
+    // The stream's keyset cursor is a different reading of the same rows and keeps its own
+    // parameters; a week link that carried one would make the two argue about where the board is.
     for (const link of [previous, next]) {
       expect(link.getAttribute("href")).not.toContain("after=");
       expect(link.getAttribute("href")).not.toContain("back=");
@@ -587,10 +547,8 @@ describe("ScheduleBuilder week board", () => {
   }
 
   it("carries an open roll call into the week, where the stream cannot be seen", () => {
-    // **The loudest thing the board can say** (DOM-H3): the boat is back and
-    // somebody on its list was never counted. It shouted in the stream and
-    // rendered nowhere at all from 1280px up, which made the desktop board
-    // the quietest place in the app to notice an uncounted diver.
+    // **The loudest thing the board can say** (DOM-H3): the boat is back and somebody on its list
+    // was never counted.
     board(
       weekWithThursday([
         weekEntry({
@@ -615,8 +573,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("lets the open roll call outrank the price flag rather than stacking two marks", () => {
-    // One slot, one grammar — the same call the stream made. In a
-    // 150px column two stacked marks are two alarms competing.
+    // One slot, one grammar — the same call the stream made.
     board(
       weekWithThursday([
         weekEntry({
@@ -634,8 +591,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("asks each column the board's own question: more departures than boats", () => {
-    // The collision the ADR calls the board's whole question. It was computed
-    // for the stream's days only, so it vanished with the stream at desktop.
+    // The collision the ADR calls the board's whole question.
     board(
       week({
         days: week().days.map((day) =>
@@ -647,8 +603,7 @@ describe("ScheduleBuilder week board", () => {
     );
 
     expect(within(grid()).getByText("Reef Runner is on two departures at once.")).toBeVisible();
-    // Only on the day it is about — a warning repeated under all seven
-    // numerals would name nothing.
+    // Only on the day it is about — a warning repeated under all seven numerals would name nothing.
     expect(within(grid()).getAllByText(/is on two departures at once\./)).toHaveLength(1);
   });
 
@@ -672,9 +627,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("says nothing about a next departure while the week has departures of its own", () => {
-    // The page decides this once, over the whole week; the grid never
-    // second-guesses it. Pinning the silence is the point: a line reading
-    // "nothing this week" above a full week is worse than no line.
+    // The page decides this once, over the whole week; the grid never second-guesses it.
     board(weekWithThursday([weekEntry({ tripId: "trip-1", dateIso: "2026-08-27" })]));
 
     expect(within(grid()).queryByText(/next departure/)).toBeNull();
@@ -690,15 +643,8 @@ describe("ScheduleBuilder week board", () => {
   });
 
   /**
-   * **The crew answer, which the week did not have**.
-   *
-   * A stream row printed who was crewing a departure and a week row printed
-   * nothing, so deleting the stream would have taken the question a manager
-   * opens the board on a Thursday to answer — *which boat has no divemaster* —
-   * off the board entirely, with nothing going red for it.
-   *
-   * The rule is `src/lib/crew-and-boats/usual-crew.ts` and is tested there. What these pin is
-   * that the grid asks it, and asks it of the week it is drawing.
+   * **The crew answer**: the question a manager opens the board on a Thursday to answer — *which
+   * boat has no divemaster* — stays on the week.
    */
   describe("the week says who is crewing, and only where it differs", () => {
     /** Four boats crewed alike, which is a habit by both thresholds. */
@@ -722,9 +668,8 @@ describe("ScheduleBuilder week board", () => {
     });
 
     it("prints every row's crew on a week that has no usual crew", () => {
-      // Two departures is not a habit (`mostCommonCrew` wants three and a
-      // majority), so there is nothing for a row to be an exception to and
-      // every row states its own.
+      // Two departures is not a habit (`mostCommonCrew` wants three and a majority), so there is
+      // nothing for a row to be an exception to and every row states its own.
       board(
         weekWithThursday([
           weekEntry({ tripId: "a", dateIso: "2026-08-27", crew: ["Keiko Tanaka"] }),
@@ -737,9 +682,8 @@ describe("ScheduleBuilder week board", () => {
     });
 
     it("shouts about a departure nobody is on, even where there is a habit", () => {
-      // The one case that must never be silenced by a usual crew: an empty
-      // assignment can neither win the vote nor pass as usual, because this
-      // gap is what the line exists to show.
+      // The one case that must never be silenced by a usual crew: an empty assignment can neither
+      // win the vote nor pass as usual, because this gap is what the line exists to show.
       board(usualWeek([{ crew: [] }]));
 
       const gap = within(grid()).getByText("nobody yet");
@@ -761,9 +705,7 @@ describe("ScheduleBuilder week board", () => {
     });
 
     it("says nothing about crew on a course bar, which already names its teacher", () => {
-      // A span's own meta carries `instructorName`. A crew line beside it
-      // would say one fact twice on the one shape that has no hull to be
-      // about — principle 9, and the reason spans pass `crewLine={null}`.
+      // A span's own meta carries `instructorName`.
       board(
         week({
           spans: [weekSpan({ tripId: "course-1", meta: "$595 · Marcus Webb" })],

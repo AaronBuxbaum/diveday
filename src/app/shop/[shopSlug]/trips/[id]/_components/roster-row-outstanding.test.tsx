@@ -10,9 +10,7 @@ afterEach(cleanup);
 
 /**
  * **The fare stands, so the package is said first**
- * (H-20260916-unconfirmed-identity-withhold-cost). A
- * fare taken at the desk is never unwound for a package, so the payment
- * control names the diver's unused dives while there is still money to take.
+ * (H-20260916-unconfirmed-identity-withhold-cost).
  */
 describe("unused package dives on the payment control", () => {
   const renderSeat = (

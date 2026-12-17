@@ -12,9 +12,8 @@ import type { StopState, WaterStanding, WaterStop } from "../water-standing";
 type Words = { locale: string; timeZone: string; t: StaffTranslator };
 
 /**
- * **Not yet recorded back**: one row per person the latest after-dive count
- * has not recorded aboard, an open missing-diver alert first. Buddy and the
- * crew's note only where recorded. Nothing when everyone is.
+ * **Not yet recorded back**: one row per person the latest after-dive count has not recorded
+ * aboard, an open missing-diver alert first.
  */
 export function NotYetBackCard({
   standing,
@@ -83,9 +82,8 @@ export function NotYetBackCard({
 }
 
 /**
- * **The day so far**: the dock count, the crew's word, each dive with its
- * count and its log, then home. Times only where something was recorded; the
- * return is the crew's Home or, said as such, the schedule.
+ * **The day so far**: the dock count, the crew's word, each dive with its count and its log, then
+ * home.
  */
 export function DaySoFarCard({
   standing,
@@ -100,8 +98,7 @@ export function DaySoFarCard({
 } & Words) {
   const time = (at: Date | null | undefined) => (at ? formatTime(at, locale, timeZone) : null);
   const rows = standing.timeline.map((stop) => ({ stop, ...stopWords(stop, { depth, time, t }) }));
-  // The time column holds only what was recorded. With nothing recorded yet it
-  // would hold the schedule alone, so it goes, and the return says its time.
+  // The time column holds only what was recorded.
   const timed = rows.some(({ stop, time: at }) => at && !(stop.kind === "home" && !stop.saidAt));
   return (
     <TripCard
@@ -229,9 +226,8 @@ function stopWords(
 }
 
 /**
- * **Guests the dock count never placed**, once the boat has left: one fact
- * row each for "could not board" (readiness blocked, no record) and "no
- * roll-call record". Names only, no button: Check-in's chores stay behind.
+ * **Guests the dock count never placed**, once the boat has left: one fact row each for "could not
+ * board" (readiness blocked, no record) and "no roll-call record".
  */
 export function UnplacedLine({
   standing,

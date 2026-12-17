@@ -4,12 +4,6 @@ import { DIVER_MESSAGES } from "@/i18n/messages";
 /**
  * **What a dead claim link says** (ADR 20260827-first-light, decisions 3 and 4, the claim page says
  * what happened).
- *
- * `getClaimPageState` names the cause: the trip or the seat was canceled, the
- * seat was claimed, the boat has left, or none of those (`ended`: an expired
- * link, a seat checked in at the desk). Every sentence runs in both locales,
- * because one that is true in English and reassures in Spanish is not this
- * design.
  */
 const LOCALES = Object.entries(DIVER_MESSAGES);
 
@@ -30,9 +24,8 @@ describe("the dead claim link's sentences", () => {
   });
 
   it.each(LOCALES)("promise no link the organizer cannot mint in %s", (_l, messages) => {
-    // `issuePartySeatClaims` mints nothing for a seat that can no longer
-    // change hands, so "ask them for a fresh link" sends the diver to a panel
-    // that has none.
+    // `issuePartySeatClaims` mints nothing for a seat that can no longer change hands, so "ask them
+    // for a fresh link" sends the diver to a panel that has none.
     for (const body of deadBodies(messages)) {
       expect(body).not.toMatch(/fresh link|enlace nuevo|nuevo enlace/i);
     }

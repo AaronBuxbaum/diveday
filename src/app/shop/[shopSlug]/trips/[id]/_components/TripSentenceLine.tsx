@@ -5,10 +5,9 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripSentence } from "./trip-sentence";
 
 /**
- * The sentence under the phase strip, its emphasis in the alarm color, the
- * quieter line under it, and the phase's one door beside it: while the trip
- * fills, **Add a guest**; from Check-in on, **Roll call**, the crew's way
- * onto the boat's own screen, dark like the deck it opens.
+ * The sentence under the phase strip, its emphasis in the alarm color, the quieter line under it,
+ * and the phase's one door beside it: while the trip fills, **Add a guest**; from Check-in on,
+ * **Roll call**, the crew's way onto the boat's own screen, dark like the deck it opens.
  */
 export function TripSentenceLine({
   sentence,
@@ -34,8 +33,6 @@ export function TripSentenceLine({
         <p className={`${SECTION_TITLE_CLASS} text-balance`}>
           <Emphasised text={sentence.headline} emphasis={sentence.emphasis} />
         </p>
-        {/* The bar draws the headline's count, so it sits right under it;
-            the booked line follows as its own fact. */}
         {seats && seats.capacity > 0 ? <SeatBar {...seats} /> : null}
         {sentence.sub ? (
           <p className={`text-muted tabular-nums ${seats ? "mt-3" : "mt-1.5 sm:mt-2"}`}>
@@ -66,10 +63,7 @@ export function TripSentenceLine({
   );
 }
 
-/**
- * The seats as blocks, booked then open. Decoration only: the headline above
- * and the line under it already say the count in words.
- */
+/** The seats as blocks, booked then open. */
 function SeatBar({ booked, capacity }: { booked: number; capacity: number }) {
   const filled = Math.min(booked, capacity);
   return (

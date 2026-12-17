@@ -31,12 +31,7 @@ export function RestoreDiver({
   personId: string;
   /** Owner/manager, same gate as removal. The action re-checks regardless. */
   canRestore: boolean;
-  /**
-   * This card's own outcome. A restore that was refused — an active diver now
-   * holds this one's email — has to answer the button that tried it, and this
-   * card sits at the top of the record precisely because it is what a staffer
-   * is looking at when they press it.
-   */
+  /** This card's own outcome. */
   status?: DiverNotice;
   t: StaffTranslator;
 }) {

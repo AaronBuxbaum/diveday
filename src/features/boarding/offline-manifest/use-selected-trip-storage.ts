@@ -51,7 +51,6 @@ export function useSelectedTripPurgeState(
   return { tripPurgedRef, onTripPurged };
 }
 
-/** Re-read the selected encrypted copy after another tab commits a trip write. */
 export function useSelectedTripStorage({
   tripId,
   verifiedTenantRevision,
@@ -115,9 +114,7 @@ export function useSelectedTripStorage({
             return;
           }
           if (tripPurgedRef.current) {
-            // The purge round has already painted the removed-copy recovery
-            // state. Do not let this read repaint the envelope, but do settle
-            // a cold opening that this reload superseded.
+            // The purge has painted the removed-copy state: settle the opening without repainting the envelope.
             setStoreRead(true);
             setStoreReadFailed(false);
             return;
@@ -153,9 +150,7 @@ export function useSelectedTripStorage({
             setStoreReadFailed(false);
             return;
           }
-          // This may be the first read to settle if an invalidation replaced
-          // the cold-load request. Render the unreadable-copy recovery state
-          // instead of leaving the page in its indefinite "Opening" shell.
+          // Possibly the first read to settle: show the unreadable-copy state, not an endless "Opening".
           setStoreRead(true);
           setStoreReadFailed(true);
           setMessage(t("shared.offlineManifest.reconcile.singleLoadError"));
@@ -220,9 +215,7 @@ export function useSelectedTripStorage({
         const current = storageStateRef.current;
         if (!active) return;
         if (request !== current.readRequest) {
-          // The purge reducer's gone latch keeps this envelope off screen and
-          // uses only its shop slug to classify the removed-copy recovery.
-          // That is the one safe outcome needed from a superseded cold read.
+          // The gone latch keeps it off screen; only its shop slug classifies the removal.
           if (tripPurgedRef.current) onEnvelope(saved);
           return;
         }

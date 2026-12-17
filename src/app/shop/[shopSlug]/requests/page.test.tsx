@@ -3,18 +3,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **Reading a day is every role's; putting a boat on it is not**.
- *
- * Date requests is open to every live staff role (an H-20260724-staff-role-reach amendment). The
- * day group's one act, "Add a departure", lands on the
- * schedule builder, whose add panel is `canConfigureTrips` — owner, manager,
- * instructor. A captain followed it to a board with no form. So the page asks
- * the same live question the board asks, and draws the act only for a reader
- * the board would give the panel to (ADR
- * 20260724-role-gated-surfaces-hide-not-explain).
- *
- * `RequestDayGroup` draws whatever `add` it is handed, so the decision lives in
- * the page and is pinned here rather than on the component.
+ * **Reading a day is every role's; putting a boat on it is not**. Date requests is open to every
+ * live staff role (an H-20260724-staff-role-reach amendment). So the page asks the same live
+ * question the board asks, and draws the act only for a reader the board would give the panel to
+ * (ADR 20260724-role-gated-surfaces-hide-not-explain).
  */
 
 vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
@@ -124,12 +116,7 @@ describe("a day's Add a departure", () => {
   });
 });
 
-/**
- * **A day reached only by second choices keeps its act** (layer 3 review,
- * dive-domain run B, item 1). A date that is only someone's alternate is a
- * real group with real people, drawn as reference rows; each carries the
- * day's act like a full row does (visual review A23), and no header does.
- */
+/** **A day reached only by second choices keeps its act**. */
 describe("a day named only as someone's alternate", () => {
   it("still offers to open a departure on that date, carrying the request", async () => {
     vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
@@ -154,9 +141,8 @@ describe("a day named only as someone's alternate", () => {
 });
 
 /**
- * **A request closes**. A closed interest leaves its
- * day, so the day's count is open requests only, and it is listed under Done
- * with how it was closed and a way to reopen it.
+ * **A request closes**. A closed interest leaves its day, so the day's count is open requests only,
+ * and it is listed under Done with how it was closed and a way to reopen it.
  */
 describe("closed requests", () => {
   it("lists a booked request under Done, with Reopen", async () => {

@@ -5,14 +5,9 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **Which days the picker shows, and the way to any other**. The picker opens on today and tomorrow
- * (`departurePickerWindow`); a caller asking for the 23rd is one date away
- * rather than three pages of departures away.
- *
- * A plain GET form, so it works before React owns the page and the chosen day
- * is a URL a staffer can come back to. What the page keeps in its own URL
- * (the open panel's `call`, a date request being booked) rides along as hidden
- * fields, the way every other link on the page carries it. Words come from the
- * page: this renders on the server and holds no copy.
+ * (`departurePickerWindow`); a caller asking for the 23rd is one date away rather than three pages
+ * of departures away. A plain GET form, so it works before React owns the page and the chosen day
+ * is a URL a staffer can come back to.
  */
 export function DepartureDayNav({
   action,
@@ -47,9 +42,8 @@ export function DepartureDayNav({
 }
 
 /**
- * The two steps through the days, under the list the way a pager sits under
- * a page: a staffer reads today and tomorrow first and only then wants the
- * next two. Earlier days only once the window has left today.
+ * The two steps through the days, under the list the way a pager sits under a page: a staffer reads
+ * today and tomorrow first and only then wants the next two.
  */
 export function DepartureDaySteps({
   earlierHref,

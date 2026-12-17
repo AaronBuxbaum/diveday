@@ -8,14 +8,8 @@ import { type MonthFigure, MonthFigures } from "./MonthFigures";
 afterEach(cleanup);
 
 /**
- * Slice 9f of ADR 20260827-the-shops-shelves — "Reports keeps its shape and
- * sheds its chrome" — and decision 11's coral budget.
- *
- * These pin the rules, never the layout. A screenshot of five columns would
- * fail on the next legitimate restyle and teach the next reader to re-baseline
- * without looking; what must not drift is that the figures are *unboxed*, that
- * the celebration is rationed and earned, and that a month with nothing in it
- * draws nothing.
+ * Slice 9f of ADR 20260827-the-shops-shelves — "Reports keeps its shape and sheds its chrome" — and
+ * decision 11's coral budget.
  */
 
 const FIGURES: MonthFigure[] = [
@@ -38,9 +32,8 @@ function renderFigures(figures: MonthFigure[] = FIGURES) {
 
 describe("the band's rules", () => {
   it("run 8px past the column each side, as the ledger's below do, with every figure keeping 8px of start room", () => {
-    // The departures ledger under this band keeps a `LedgerRow`'s room, so its
-    // rules reach 8px past the column (src/components/ui/ledger.tsx). A band
-    // left on the column drew its rules 8px short of the ledger's at both ends.
+    // The departures ledger under this band keeps a `LedgerRow`'s room, so its rules reach 8px past
+    // the column (src/components/ui/ledger.tsx).
     const { container } = renderFigures();
     const band = container.querySelector("dl");
     expect(band).toHaveClass("-mx-2", "border-y");
@@ -57,10 +50,9 @@ describe("the band's rules", () => {
   });
 
   it("gives a stacked figure the band's 8px back on the right too, and the 24px gutter only where it has a neighbor", () => {
-    // On a phone the figures stack one to a row, and a figure alone in its row
-    // has nothing beside it for a gutter to keep it from: an unconditional
-    // `pe-6` left the rule running 24px past the words on the right and 8px
-    // on the left (K-573, reports-figures at 390).
+    // On a phone the figures stack one to a row, and a figure alone in its row has nothing beside
+    // it for a gutter to keep it from: an unconditional `pe-6` left the rule running 24px past the
+    // words on the right and 8px on the left.
     const { container } = renderFigures();
     const cells = [...(container.querySelector("dl")?.children ?? [])];
     for (const cell of cells) {
@@ -117,9 +109,7 @@ describe("the lines under a figure", () => {
 
 describe("the figure's link", () => {
   it("is a 44px target in a 20px line, so the target grows without moving the line", () => {
-    // "View orders" was an `inline-block` 14px link, a 78x20 target on a
-    // phone (K-288). The line box keeps the text-sm line's 20px and the link
-    // takes the shared tap-target floor, overhanging it evenly.
+    // "View orders" was an `inline-block` 14px link, a 78x20 target on a phone.
     renderFigures([
       {
         ...FIGURES[0],
@@ -138,11 +128,9 @@ describe("the figures are unboxed", () => {
   it("wears no card chrome anywhere in the row", () => {
     const { container } = renderFigures();
     const markup = container.innerHTML;
-    // The two halves of the card's own spelling that make a box a box — read
-    // out of the component that owns it rather than written here, so a later
-    // change to the shell moves this check with it. `border`/`border-border`
-    // are deliberately not in the set: hairlines are what the figures are
-    // separated *by*, and a card has no monopoly on them.
+    // The two halves of the card's own spelling that make a box a box — read out of the component
+    // that owns it rather than written here, so a later change to the shell moves this check with
+    // it.
     const boxed = sectionCardClass()
       .split(/\s+/)
       .filter(

@@ -65,9 +65,7 @@ export type PickerUnit = {
   /** A tank's fill menu label; null for every other kind, which takes no fill. */
   fillAria: string | null;
   /**
-   * Said under a tank once its gas is EANx, when it has no current O2-clean
-   * record; null otherwise. A warning only: the server accepts
-   * the fill exactly as before.
+   * Said under a tank once its gas is EANx, when it has no current O2-clean record; null otherwise.
    */
   o2CleanWarning: string | null;
 };
@@ -100,9 +98,8 @@ export type CartWords = {
 };
 
 /**
- * A price box a fixed 7rem wide beside its unit's name: the shared control
- * without its `w-full`, which would otherwise win over the width and squeeze
- * the name to one letter a line on a phone.
+ * A price box a fixed 7rem wide beside its unit's name: the shared control without its `w-full`,
+ * which would otherwise win over the width and squeeze the name to one letter a line on a phone.
  */
 const PRICE_BOX_CLASS = `${controlClass.replace("w-full", "")} w-28 shrink-0 text-end tabular-nums`;
 
@@ -135,38 +132,14 @@ type CounterRentalCartProps = {
   canUseNitrox: boolean;
   refusal?: { code: string; unitId: string | null; message: string } | null;
   /**
-   * The page came back with this form's refusal: put back the picks, prices
-   * and payment this tab just submitted, so the staffer
-   * swaps the one unit that was refused rather than building the bill again.
-   * The kept form's scope (`keptTypedScope`) when it did, else null.
+   * The page came back with this form's refusal: put back the picks, prices and payment this tab
+   * just submitted, so the staffer swaps the one unit that was refused rather than building the
+   * bill again.
    */
   restoreKept?: string | null;
 };
 
-/**
- * **Rent out's gear, bill and payment**, as one client island inside the
- * page's form.
- *
- * The page before this one stacked nine kind menus and drew what was picked
- * under the last of them, which on a phone is off the screen: a pick looked
- * like nothing happened. So a pick now answers where the
- * finger is. The kinds are a row of chips, the free units of the chosen kind
- * are tiles, and a tapped tile turns into a ticked one in place, tapped again
- * to put it back. The bill below the filtered grid keeps every pick with its price, and the
- * sticky bar at the foot says how many and how much the whole time.
- *
- * **What it costs and how it is paid sit on the screen, always** (same day:
- * "it's not totally clear how I charge for it"). Prices open at the shop's
- * own list (`counterRentalLineCents`) and stay editable; a pick that is
- * exactly one core set bills one set line instead. The payment is a required
- * choice, whose options the server decided: cash and card machine are
- * recorded as paid, an invoice goes by email through Stripe, and "no charge"
- * records nothing. `invoiceExtras` (the tax address) shows only for an
- * invoice.
- *
- * The rules are decided on the server and arrive as words (`blocked`,
- * `confirmLabel`); the action re-checks every one of them.
- */
+/** **Rent out's gear, bill and payment**, as one client island inside the page's form. */
 export function CounterRentalCart({
   groups,
   coreKinds,
@@ -261,7 +234,6 @@ export function CounterRentalCart({
     return !canUseNitrox && isEnrichedFill(Number(raw)) ? "" : raw;
   };
   // Save the supported cart before per-row fields use up the 80-name draft.
-  // Separate price fields let each raw price keep its own value-length budget.
   const keptPicked = picked.slice(0, RENTAL_UNITS_MAX);
   const rowError = (unit: PickerUnit) => counterRentalRowError(unit, refusal, rawFillOf(unit));
   const updateInvoiceAddress = useCallback(() => {
@@ -458,9 +430,8 @@ export function CounterRentalCart({
 
 /**
  * Enriched air going into a tank whose oxygen cleaning nobody recorded: said on the tank's row once
- * its gas passes the shop's fill method's
- * line (above air for blending, above 40% for membrane or premix),
- * and nothing more. No gate: the server accepts the fill exactly as before.
+ * its gas passes the shop's fill method's line (above air for blending, above 40% for membrane or
+ * premix), and nothing more.
  */
 function O2CleanWarning({
   warning,
@@ -479,13 +450,7 @@ function O2CleanWarning({
   );
 }
 
-/**
- * A tank's gas: a menu, never a typed figure, so nothing is rounded
- * into a different mix. Required, opening on a placeholder nobody can submit
- * (domain review F1); the writer refuses a tank with no gas, and EANx without
- * a nitrox card. Under it, the warning for EANx in a tank with no current
- * O2-clean record.
- */
+/** A tank's gas: a menu, never a typed figure, so nothing is rounded into a different mix. */
 function TankFillField({
   unit,
   aria,

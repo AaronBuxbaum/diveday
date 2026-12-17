@@ -6,9 +6,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * **The drill log's two acts**: log a drill, delete one
- * (softly). Each lands back on the Drills tab with its notice. The writer re-checks the Safety tab's gate, the
- * date, the kind and every person named; nothing posted is believed.
+ * **The drill log's two acts**: log a drill, delete one (softly). The writer re-checks the Safety
+ * tab's gate, the date, the kind and every person named; nothing posted is believed.
  */
 
 /** Both acts land on the Drills tab, where the form and the log are. */

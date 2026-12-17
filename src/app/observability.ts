@@ -1,22 +1,8 @@
-/**
- * What leaves for Sentry and the other telemetry vendors.
- *
- * Errors keep their message, stack, route, query string and breadcrumbs: an
- * error you cannot read cannot be fixed. Only what is a credential or a
- * capability link is taken out: capability URLs, cookies, and the
- * authorization and signature headers.
- *
- * The definition of a capability URL, and its redaction, live in
- * `src/lib/platform/capability-urls.ts`: `src/lib/platform/analytics.ts` needs
- * them server-side, and `src/lib` may not import `src/app`.
- */
+/** What leaves for Sentry and the other telemetry vendors. */
 import type * as Sentry from "@sentry/nextjs";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 
-/**
- * Capability URLs taken out of Sentry breadcrumbs (navigation, fetch, xhr).
- * Console diagnostics stay whole; Sentry project rules scrub passwords/login links.
- */
+/** Capability URLs taken out of Sentry breadcrumbs (navigation, fetch, xhr). */
 export function redactBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
   const data = breadcrumb.data;
   if (!data) return breadcrumb;
@@ -34,10 +20,9 @@ export function redactBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcru
 }
 
 /**
- * A request's query string on its own, through the same redaction as a URL.
- * Sentry's server request-data integration records it apart from `url`, so a
- * capability query parameter (`?setup=`, `?handoff=`, `?preview=`…) left there
- * would reach Sentry even with the URL redacted.
+ * A request's query string on its own, through the same redaction as a URL. Sentry's server
+ * request-data integration records it apart from `url`, so a capability query parameter (`?setup=`,
+ * `?handoff=`, `?preview=`…) left there would reach Sentry even with the URL redacted.
  */
 function redactQueryString(
   query: NonNullable<Sentry.ErrorEvent["request"]>["query_string"],
@@ -54,12 +39,8 @@ function redactQueryString(
 }
 
 /**
- * What the Sentry SDKs collect, for both `Sentry.init` calls
- * (`src/instrumentation.ts`, `src/app/sentry-client.ts`). Request and response
- * bodies and cookies stay off: a body can be a login or card form or a Stripe
- * webhook, and a cookie is a session. Who was signed in (`userInfo`) is on, so
- * an error names the person and shop it happened to. Headers and query strings
- * stay on, cleaned by `redactEvent`, because they are how an error is placed.
+ * What the Sentry SDKs collect, for both `Sentry.init` calls (`src/instrumentation.ts`,
+ * `src/app/sentry-client.ts`).
  */
 export const SENTRY_DATA_COLLECTION = {
   httpBodies: [],
@@ -73,11 +54,9 @@ export const SENTRY_DATA_COLLECTION = {
 const CREDENTIAL_HEADERS = new Set(["cookie", "authorization", "stripe-signature"]);
 
 /**
- * Redaction applied to every Sentry event: capability URLs in the URL, query
- * string and referer taken out, and the body, cookies, environment and
- * credential headers deleted outright, the second layer behind
- * `SENTRY_DATA_COLLECTION` for anything an integration attaches regardless.
- * Native project rules scrub diagnostic text; frame URLs are cleaned here too.
+ * Redaction applied to every Sentry event: capability URLs in the URL, query string and referer
+ * taken out, and the body, cookies, environment and credential headers deleted outright, the second
+ * layer behind `SENTRY_DATA_COLLECTION` for anything an integration attaches regardless.
  */
 export function redactEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
   // Native Sentry rules scrub messages, but verified stack filenames bypass them.

@@ -24,29 +24,13 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /**
- * **The owner's How it went email** (glossary, "How it went"): one email per
- * departure to each owner who wants it, linking the page. It goes at the first
- * hourly pass once the recap is due (`recap_due`, four hours past the boat's
- * scheduled return), so the counts it links to have had the afternoon to
- * settle.
- *
- * Only a departure somebody counted: one with no roll-call mark at all would
- * link a page saying every count was not taken, which the crew already know.
- * Never a demo shop, a rehearsal or a cancelled departure.
- *
- * The departure is claimed first (`trips.how_it_went_sent_at`, a conditional
- * update, so two passes cannot both send). A pass that reached no owner gives
- * the claim back, so the next pass tries again, and so does one that threw.
- * A departure past the lookback is never sent: a late account of a day the
- * owner has moved on from is noise.
+ * The owner's How it went email (glossary): once per departure, at the first hourly pass once the recap
+ * is due. Only a departure somebody counted; never a demo, rehearsal or cancelled one. Claimed by a
+ * conditional update and given back by a pass that reached nobody or threw. Past the lookback, never sent.
  */
 const HOW_IT_WENT_LOOKBACK_MS = 48 * HOUR_MS;
 
-/**
- * Whether this login wants the email: their own answer, else on. Only an owner
- * may open the page (`canPersonExportIncidentRecord`), so only an owner is
- * asked.
- */
+/** Their own answer, else on. Only an owner may open the page, so only an owner is asked. */
 function howItWentEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
@@ -74,7 +58,6 @@ async function release(db: DbExecutor, tripId: string, claimedAt: Date) {
     .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.howItWentSentAt, claimedAt)));
 }
 
-/** The owners of this shop who want the email: active logins, minus any who turned it off. */
 async function wantingOwners(db: DbExecutor, shopId: string) {
   const owners = await ownerLogins(db, shopId);
   if (owners.length === 0) return owners;
@@ -187,13 +170,12 @@ export async function sendDueHowItWentEmails(
     }
     if (reached > 0) summary.sent += 1;
   }
-  // Ids and counts only — never a name or an address.
+  // Ids and counts only.
   log("how_it_went_email.pass", "info", summary);
   if (failure !== undefined) throw failure;
   return summary;
 }
 
-/** This owner's answer and what it resolves to, for their email settings; null for anyone else. */
 export async function readHowItWentEmailChoice(
   db: DbExecutor,
   input: { shopId: string; personId: string },
@@ -211,7 +193,7 @@ export async function readHowItWentEmailChoice(
   return { wanted: howItWentEmailWanted(choice), isDefault: choice === null };
 }
 
-/** Records this owner's own answer. Only ever their own row: the caller passes the session. */
+/** Only ever the session's own row. */
 export async function setHowItWentEmailChoice(
   db: DbExecutor,
   input: { shopId: string; personId: string; wanted: boolean },

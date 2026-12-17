@@ -123,9 +123,7 @@ describe("requestFindMyBookingAction", () => {
   it("never awaits the send — the response resolves before a hung send would", async () => {
     const shop = await shopWithBooking();
 
-    // `sendFindMyBookingLinks` above never resolves. If the action awaited it
-    // directly (rather than deferring through `after()`), this call would
-    // hang and the test would time out.
+    // `sendFindMyBookingLinks` above never resolves.
     const result = await requestFindMyBookingAction(
       shop.slug,
       {},

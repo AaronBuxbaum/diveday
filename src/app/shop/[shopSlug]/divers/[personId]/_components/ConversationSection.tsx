@@ -50,21 +50,8 @@ export type ConversationAssist = {
 };
 
 /**
- * **The conversation** — what this diver wrote to the shop and what the shop
- * wrote back, in one column, oldest first (ADR 20260907-two-way-inbox).
- *
- * It renders **nothing at all** for a diver who has never written, which is
- * most of them: an empty "Conversation" group on every record would be a
- * heading over a fact the record does not have. That is the same rule the
- * status ledger keeps two sections above it.
- *
- * The composer answers **the diver's latest message**, in the channel it came
- * on, because that is the thread the answer belongs to and the address the
- * shop knows reaches them. Outside Meta's 24-hour window it is replaced by
- * why (a WhatsApp business account may not open a conversation with free text,
- * and a composer that took the words and refused them afterwards would be
- * worse than not offering them) and by what to do instead: the approved asks
- * that bring the diver back, each button reading the words the diver gets.
+ * **The conversation** — what this diver wrote to the shop and what the shop wrote back, in one
+ * column, oldest first (ADR 20260907-two-way-inbox).
  */
 export function ConversationSection({
   entries,
@@ -86,10 +73,8 @@ export function ConversationSection({
   timezone: string;
   now: Date;
   /**
-   * A removed diver's record stays readable, and their thread with it —
-   * deleting is soft, and the history is the point. But `sendStaffReply`
-   * refuses to write to a removed record, so the composer is absent rather
-   * than taking a staffer's words and refusing them afterwards.
+   * A removed diver's record stays readable, and their thread with it — deleting is soft, and the
+   * history is the point.
    */
   removed: boolean;
   t: StaffTranslator;
@@ -106,15 +91,10 @@ export function ConversationSection({
   // nothing to answer *on*: the composer answers the last thing they wrote.
   const latest = inbound.filter((entry) => entry.message.channel !== "page").at(-1);
   const latestWhatsApp = inbound.filter((entry) => entry.message.channel === "whatsapp").at(-1);
-  // A typed WhatsApp reply is only accepted for 24 hours after the diver's own
-  // last WhatsApp message — measured from that message, not from the one being
-  // answered, which may be older.
+  // A typed WhatsApp reply is only accepted for 24 hours after the diver's own last WhatsApp
+  // message — measured from that message, not from the one being answered, which may be older.
   const whatsAppOpen = whatsAppReplyWindowOpen(latestWhatsApp?.message.receivedAt ?? null, now);
-  // Named positively, over the channels that can actually be answered. The
-  // previous form was "not whatsapp, or whatsapp with an open window", which
-  // let SMS through — and SMS then fell to the `else` of the label ternary
-  // below and announced itself as email. Answerability and the label now come
-  // from the same fact.
+  // Named positively, over the channels that can actually be answered.
   const answerable =
     !removed &&
     (latest?.message.channel === "email" ||
@@ -135,8 +115,7 @@ export function ConversationSection({
         ),
       )
     : null;
-  // The asks read in the staffer's language; the diver gets the same sentence
-  // in theirs.
+  // The asks read in the staffer's language; the diver gets the same sentence in theirs.
   const reopenWords = diverTranslator(locale);
 
   return (
@@ -169,10 +148,7 @@ export function ConversationSection({
                   },
                 )
               : // A reply with no staffer behind it is one DiveDay sent on the
-                // shop's behalf — a reply-keyword confirmation (ADR
-                // 20260909-reply-keywords). Named as that rather than as
-                // "a staff member", which would put a colleague's shape on a
-                // sentence nobody typed.
+                // shop's behalf — a reply-keyword confirmation (ADR 20260909-reply-keywords).
                 entry.reply.sentByPersonId === null
                 ? t("inbox.thread.sentAutomatically", {
                     date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),
@@ -191,16 +167,14 @@ export function ConversationSection({
               ? languageName(entry.message.assistLanguage, locale)
               : null;
           return (
-            // An inbound message answers to its own fragment, so the inbox's
-            // door lands on it (`inboxMessageAnchor`) rather than on the top
-            // of a long conversation.
+            // An inbound message answers to its own fragment, so the inbox's door lands on it
+            // (`inboxMessageAnchor`) rather than on the top of a long conversation.
             <div
               key={key}
               id={entry.direction === "inbound" ? inboxMessageAnchor(entry.message.id) : undefined}
               className="scroll-mt-24 px-5 py-4 sm:px-6"
             >
               <p className="text-sm text-muted">{meta}</p>
-              {/* Their words and the shop's, as typed. */}
               {body.trim() ? (
                 <p
                   className={`mt-1 whitespace-pre-wrap ${entry.direction === "outbound" ? "text-muted" : ""}`.trim()}

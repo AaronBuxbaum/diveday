@@ -66,9 +66,7 @@ function PickButton({
   );
 }
 
-/**
- * The avatar opens the picker and uploads as soon as a photo is chosen.
- */
+/** The avatar opens the picker and uploads as soon as a photo is chosen. */
 export function DiverPhotoControl({
   name,
   photoPath,

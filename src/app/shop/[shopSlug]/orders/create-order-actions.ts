@@ -25,10 +25,8 @@ import {
 const dollarsSchema = z.coerce.number().nonnegative().max(100_000);
 const quantitySchema = z.coerce.number().int().min(1).max(100);
 const lineDescriptionSchema = z.string().trim().min(1).max(200);
-// The ids are uuid columns: without this, a crafted post reaches Postgres as
-// a 22P02 cast error (an unhandled 500) instead of the invalid-notice redirect
-// every other bad input gets. Same 200-char bound the line items carry, at
-// both layers (createOrder re-checks) — the client maxLength is advisory.
+// The ids are uuid columns: without this, a crafted post reaches Postgres as a 22P02 cast error (an
+// unhandled 500) instead of the invalid-notice redirect every other bad input gets.
 const personIdSchema = z.string().uuid();
 const bookingIdSchema = z.string().uuid().nullable();
 const orderDescriptionSchema = z.string().trim().max(200);
@@ -46,13 +44,7 @@ const orderForm = z
   .catchall(formValue());
 
 /**
- * Raise an invoice for a diver.
- *
- * The Orders index's own module rather than an inline `"use server"` closure (AGENTS.md
- * layout rule for a large page) so the gate below is reachable by a test: an
- * inline closure can only be exercised through the page that renders it, which
- * is exactly the layer a POST straight at the action skips.
- * See `./actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
+ * Raise an invoice for a diver. See `./actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
  */
 export const createOrderAction = defineAction({
   gate: "staff",
@@ -76,7 +68,6 @@ export const createOrderAction = defineAction({
     // Billing is money coming in: no step-up.
 
     // Refusals keep the actual route target, using only bounded UUID prefills.
-    // These fields restore display context; the person/booking billing gates remain below.
     const target = invoiceTargetFromKey(formData.get("invoiceTarget"));
     const prefill = {
       bookingId: target?.bookingId ?? undefined,
@@ -93,20 +84,12 @@ export const createOrderAction = defineAction({
     const bookingId = parsedBookingId.data;
     const description = parsedDescription.data || null;
 
-    // Staff type a major-unit price ("129.00"); the invoice is billed in an
-    // integer count of the shop currency's minor unit. The multiplier is the
-    // currency's own, never a literal 100 — ¥5000 typed is 5000 stored, not
-    // 500000 (docs ADR 20260731-shop-currency). `createOrder` reads the same
-    // shop setting for the invoice itself, so the two can't disagree.
+    // Staff type a major-unit price ("129.00"); the invoice is billed in an integer count of the
+    // shop currency's minor unit. The multiplier is the currency's own, never a literal 100 — ¥5000
+    // typed is 5000 stored, not 500000 (docs ADR 20260731-shop-currency).
     const currency = await getShopCurrency(db, session.user.shopId);
     const taxEnabled = await getShopTaxEnabled(db, session.user.shopId);
-    // Parsed, but **not refused here**. `createOrder` runs the identical check
-    // as its first gate and answers `tax_location_required`, which `noticeUrl`
-    // normalises to the same notice this used to redirect with — so a second
-    // copy bought nothing and cost the one case that is not a plain refusal: a
-    // demo shop, which bills itself when no usable address is supplied
-    // (`demoShopBillingAddress`). Refusing up here meant that fallback could
-    // never be reached from the form it exists for.
+    // Parsed, but **not refused here**.
     const customerAddress: InvoiceCustomerAddress | undefined = taxEnabled
       ? customerAddressFromForm(formData)
       : undefined;
@@ -151,23 +134,15 @@ export const createOrderAction = defineAction({
     });
 
     if (!result.ok) {
-      // Every reason lands back on the form with the reason, including the
-      // `not_authorized` `createOrder` raises when its own live-role check refuses
-      // a submission the gate above admitted (roles changed mid-flight): the page
-      // that form lives on runs the same check on render, so it re-lands them on
-      // Orders with the explanation. No special case needed here.
-      //
-      // `createOrder` answers in its own domain casing (`not_authorized`,
-      // `not_connected`, `stripe_failed`); `noticeUrl` normalises that to the one
-      // kebab spelling the page's `NOTICE_KEYS` holds, so this passes the reason
-      // straight through rather than hand-translating it.
+      // Every reason lands back on the form with the reason, including the `not_authorized`
+      // `createOrder` raises when its own live-role check refuses a submission the gate above
+      // admitted (roles changed mid-flight): the page that form lives on runs the same check on
+      // render, so it re-lands them on Orders with the explanation.
       return land(newOrder, reasonNotice(result.reason), { extra: prefill });
     }
-    // `createOrder` enqueued an `order.created` event for every connected
-    // integration. Drain it after this response rather than waiting for the
-    // hourly cron (ADR 20260919-integration-delivery-is-write-driven).
-    // `after` still runs when the redirect below throws, which is how a Server
-    // Function ends.
+    // `createOrder` enqueued an `order.created` event for every connected integration. Drain it
+    // after this response rather than waiting for the hourly cron (ADR
+    // 20260919-integration-delivery-is-write-driven).
     dispatchIntegrationsAfterResponse();
     const completedAttempt = invoiceAttemptFromForm(formData);
     const completion = completedAttempt

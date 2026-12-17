@@ -1,8 +1,4 @@
-/**
- * The notices a dive recorded not made, or undone, answers with from Wrapped up.
- * Their own file keeps `trip-notice-resolution.ts` under the
- * file-length limit.
- */
+/** The notices a dive recorded not made, or undone, answers with from Wrapped up. */
 export const DIVE_NOT_MADE_NOTICES = {
   "dive-not-made": { form: "close-out", tone: "success", key: "trips.notices.diveNotMade" },
   "dive-not-made-undone": {

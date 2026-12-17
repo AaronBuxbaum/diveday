@@ -6,11 +6,9 @@ import { mapImportColumnsAction } from "./assist-actions";
 import type { ImportWizardAssist } from "./ImportWizard";
 
 /**
- * **Claude's two doors on the Import page** (ADR 20261018-claude-assists): the
- * column mapping in the Divers wizard (`import`), and the Website tab
- * (`setup`), which writes settings and so also asks the settings gate. Both
- * are absent while the shop's assists are dark, and a `?what=website` that is
- * not on offer reads as the Divers tab.
+ * **Claude's two doors on the Import page** (ADR 20261018-claude-assists): the column mapping in
+ * the Divers wizard (`import`), and the Website tab (`setup`), which writes settings and so also
+ * asks the settings gate.
  */
 export async function importAssists(
   db: AppDb,

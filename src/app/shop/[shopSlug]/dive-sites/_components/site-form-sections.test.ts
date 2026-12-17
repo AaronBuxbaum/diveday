@@ -11,11 +11,8 @@ import {
 const LOCALES = ["en-US", "es-ES"] as const;
 
 /**
- * The rule ADR 20260827-the-shops-shelves' long-form editor pattern turns on:
- * the rail names the sections, so the list the rail reads and the list the form
- * renders have to be the same list. `SiteFields` builds a
- * `Record<SiteFormSection, …>`, which is what makes a section with no fields a
- * compile error; this covers the other half — the order, the ids, and the words.
+ * The rule ADR 20260827-the-shops-shelves' long-form editor pattern turns on: the rail names the
+ * sections, so the list the rail reads and the list the form renders have to be the same list.
  */
 describe("the dive-site briefing's sections", () => {
   it("puts every section in the page order exactly once", () => {
@@ -25,16 +22,13 @@ describe("the dive-site briefing's sections", () => {
   it("gives each section an anchor of its own", () => {
     const ids = Object.values(SITE_FORM_SECTION_IDS);
     expect(new Set(ids).size).toBe(ids.length);
-    // A fragment lands in a URL and an id lands in `aria-labelledby`; neither
-    // wants escaping.
+    // A fragment lands in a URL and an id lands in `aria-labelledby`; neither wants escaping.
     for (const id of ids) expect(id).toMatch(/^[a-z][a-z-]*$/);
   });
 
   /**
-   * The ids are prefixed because the form already spends the obvious names on
-   * its controls — `site-photos` is the multi-file input, and a duplicate id is
-   * an accessibility failure. Since the suite's axe scan was removed on
-   * 2026-10-24, this test is the only net for these ids.
+   * The ids are prefixed because the form already spends the obvious names on its controls —
+   * `site-photos` is the multi-file input, and a duplicate id is an accessibility failure.
    */
   it("keeps its anchors clear of the control ids on the same page", () => {
     for (const id of Object.values(SITE_FORM_SECTION_IDS)) {

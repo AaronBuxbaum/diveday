@@ -3,11 +3,8 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The spine composes WaiverSendControl/ResendConfirmationControl/
-// PaymentActionControl, each of which statically imports its own `"use server"`
-// action file. Those import `requireStaffSession` -> better-auth, which fails
-// to resolve under vitest's module graph — mocking them here is what makes the
-// spine renderable in this environment at all.
+// The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
+// which statically imports its own `"use server"` action file.
 vi.mock("@/app/actions/invoices", () => ({ resendInvoiceAction: vi.fn() }));
 vi.mock("@/app/actions/notifications", () => ({ resendConfirmationAction: vi.fn() }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -15,9 +12,8 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-// The rental-fit row binds its keep action, which lives in the home's sibling
-// `actions.ts` — a `"use server"` module whose imports reach better-auth and
-// the database. Same reason as the three above.
+// The rental-fit row binds its keep action, which lives in the home's sibling `actions.ts` — a
+// `"use server"` module whose imports reach better-auth and the database.
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   keepRentalFitAction: vi.fn(),
   acknowledgeCrewAwayAction: vi.fn(),
@@ -103,14 +99,8 @@ describe("a station owns its departure's facts", () => {
   });
 
   /**
-   * What the divers aboard came for, as one counted line. It rendered only inside the manifest's
-   * collapsed
-   * buddy panel until now, so a shop could collect answers for weeks and meet
-   * them only by opening a fold on a safety surface.
-   *
-   * The two cases that matter are the two ends: a station nobody answered on
-   * must render *nothing* — not a heading over an empty list — and a station
-   * with answers must name the counts and no diver.
+   * What the divers aboard came for, as one counted line, so a shop meets the answers without
+   * opening a fold on a safety surface.
    */
   it("renders no extra line on a station whose bookings carry no intent", () => {
     renderSpine({ departures: [departure({ intents: [] })] });
@@ -136,9 +126,7 @@ describe("a station owns its departure's facts", () => {
     expect(line.textContent).not.toMatch(/Priya|Grace|Yara/);
   });
 
-  // Third review, item 9: one range form across the app. A same-day boat
-  // reads "7:00 AM – 10:30 AM" like the trip header; "until" stays for a boat
-  // that comes home the next day.
+  // One range form across the app.
   it("prints a same-day boat's return with the en dash, and an overnight one with until", () => {
     const { unmount } = renderSpine({
       departures: [
@@ -239,9 +227,8 @@ describe("a station owns its departure's facts", () => {
     const { container } = renderSpine({ departures: [departure({ blocked: 3 })] });
     const bar = container.querySelector("[data-readiness-bar]");
     expect(bar?.getAttribute("aria-hidden")).toBe("true");
-    // `ReadinessBar`: `ProgressBar`'s layers, widest first, each scaled
-    // to its cumulative share. 7 ready and 3 blocked of 12 seats; the rest of
-    // the bar is the open seats.
+    // `ReadinessBar`: `ProgressBar`'s layers, widest first, each scaled to its cumulative share. 7
+    // ready and 3 blocked of 12 seats; the rest of the bar is the open seats.
     expect(bar).toHaveClass("h-2");
     const [blocked, ready] = [...(bar?.children ?? [])] as HTMLElement[];
     expect(ready?.className).toContain("bg-success");
@@ -297,14 +284,7 @@ describe("a station owns its departure's facts", () => {
   });
 });
 
-/**
- * **The station is a panel** — ADR 20260904-reef-all-the-way-down, decision 1,
- * slice 16a. Reef drew each departure as a `SectionCard` with the site tile
- * leading; the first slices shipped the tokens into a three-column rail. The
- * rules here are the ones the canvas measured the gap against: the panel, the
- * tile inside it, the capacity inside the dial, and the log door at reading
- * weight — present on every live station, never at button weight.
- */
+/** **The station is a panel** — ADR 20260904-reef-all-the-way-down, decision 1, slice 16a. */
 describe("the station is a panel (16a)", () => {
   it("renders each live station as a SectionCard on the bed, never as a rail", () => {
     const { container } = renderSpine({
@@ -323,14 +303,7 @@ describe("the station is a panel (16a)", () => {
     expect(container.querySelector('[class*="grid-cols-[112px_112px_1fr]"]')).toBeNull();
   });
 
-  /**
-   * **The title's chevron stays with its last word** (pixel-craft class 2,
-   * K-464). The link is `inline-flex`, so a title that wrapped became one
-   * anonymous flex item and the chevron the next, centred beside the whole
-   * block: at 390 it floated 45px right of the text, between the two lines.
-   * The title is one run of text now, and its last word and the chevron are
-   * one unbreakable unit at the end of it.
-   */
+  /** **The title's chevron stays with its last word**. */
   it("keeps the title's chevron with the title's last word", () => {
     renderSpine({ departures: [departure({ title: "Dawn Two-Tank — Molasses Reef" })] });
     const link = screen.getByRole("link", { name: "Dawn Two-Tank — Molasses Reef" });
@@ -380,10 +353,8 @@ describe("the station is a panel (16a)", () => {
 });
 
 /**
- * The one safety sentence the departure card keeps — not a job anyone taps
- * here, and it describes a checkpoint. A blocked diver already
- * aboard is a `blocked_aboard` row in Needs you, not a sentence
- * here. Every case below is as much about the sentence *not* rendering.
+ * The one safety sentence the departure card keeps — not a job anyone taps here, and it describes a
+ * checkpoint.
  */
 describe("a station's safety notes", () => {
   it("says nothing on the card about a blocked diver who is already aboard", () => {
@@ -506,13 +477,7 @@ describe("the desk group", () => {
     );
   });
 
-  /**
-   * **Every desk row is drawn one way** (pixel-craft class 3, K-317). The
-   * payments row had no glyph and no kind, and a draft's row a kind but no
-   * glyph, each with a 14px grey sentence — so at 1280 the payments sentence
-   * started at the glyph column (x 153) under a Setup row whose sentence
-   * starts at 289, in smaller type, and read as that row's continuation.
-   */
+  /** **Every desk row is drawn one way**. */
   it("gives the payments and draft rows the desk's anatomy: glyph, kind, reading-size sentence", () => {
     renderSpine({
       actions: [

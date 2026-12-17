@@ -6,10 +6,9 @@ import type { GearItemKind } from "@/lib/gear/gear";
 import { isSafetyKitKind } from "@/lib/safety/boat-safety";
 
 /**
- * **Safety kit lives aboard a boat** (roadmap N-08): which hull a unit hangs
- * on, and which hulls it could. Only the safety-kit kinds of a shop that runs
- * boats are offered one; everything else reads `offered: false` and the page
- * draws neither the identity word nor the field.
+ * **Safety kit lives aboard a boat** (roadmap N-08): which hull a unit hangs on, and which hulls it
+ * could. Only the safety-kit kinds of a shop that runs boats are offered one; everything else reads
+ * `offered: false` and the page draws neither the identity word nor the field.
  */
 export type GearUnitHull = {
   offered: boolean;

@@ -3,11 +3,9 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CancelledRollCall } from "@/lib/boarding/roll-call";
 
 /**
- * **A cancelled departure says so above its head count**, and says
- * what that means for the roll call under it: closed when nobody was counted
- * before the cancel (the rows below carry no control), still open when the
- * count had begun. Nothing for a departure
- * that is not cancelled.
+ * **A cancelled departure says so above its head count**, and says what that means for the roll
+ * call under it: closed when nobody was counted before the cancel (the rows below carry no
+ * control), still open when the count had begun.
  */
 export function CancelledRollCallBanner({
   state,

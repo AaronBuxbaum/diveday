@@ -42,6 +42,48 @@ function changedFiles(root, base) {
   return changes;
 }
 
+const BASE_SOURCES = new Map();
+
+/** Every changed file's text at the base, read in one `git cat-file --batch` and kept per base. */
+function baseSources(root, base, changes) {
+  const key = `${root}\0${base}`;
+  const known = BASE_SOURCES.get(key);
+  if (known) return known;
+  const sources = new Map();
+  BASE_SOURCES.set(key, sources);
+  const paths = [];
+  for (const { status, from } of changes) {
+    if (status === "A") continue;
+    if (/[\n\r]/.test(from)) sources.set(from, git(root, ["show", `${base}:${from}`]) ?? "");
+    else paths.push(from);
+  }
+  if (paths.length === 0) return sources;
+  let out;
+  try {
+    out = readBounded("git", ["cat-file", "--batch"], {
+      cwd: root,
+      input: paths.map((file) => `${base}:${file}\n`).join(""),
+      maxBuffer: 1024 * 1024 * 1024,
+      stdio: ["pipe", "pipe", "ignore"],
+      timeoutMs: 60_000,
+    });
+  } catch {
+    return sources;
+  }
+  let at = 0;
+  for (const file of paths) {
+    const lineEnd = out.indexOf(0x0a, at);
+    if (lineEnd === -1) break;
+    const [, type, size] = out.toString("utf8", at, lineEnd).split(" ");
+    at = lineEnd + 1;
+    if (type !== "blob") continue;
+    const length = Number(size);
+    sources.set(file, out.toString("utf8", at, at + length));
+    at += length + 1;
+  }
+  return sources;
+}
+
 /**
  * One sentence per violation: a file whose count rose, and a total that rose. A new file is held
  * by the total alone, so a split or a move carries its count along. Pure, for the tests.
@@ -80,9 +122,10 @@ export function diffCounts({ guard, noun, fix, rule, held, count, root = process
     return 0;
   }
   const changes = [];
-  for (const { status, from, to } of changedFiles(root, base)) {
-    const before =
-      status !== "A" && held(from) ? count(git(root, ["show", `${base}:${from}`]) ?? "") : 0;
+  const changed = changedFiles(root, base);
+  const atBase = baseSources(root, base, changed);
+  for (const { status, from, to } of changed) {
+    const before = status !== "A" && held(from) ? count(atBase.get(from) ?? "") : 0;
     let after = 0;
     if (status !== "D" && held(to)) {
       try {

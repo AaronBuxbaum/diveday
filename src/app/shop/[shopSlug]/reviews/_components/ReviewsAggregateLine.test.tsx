@@ -20,11 +20,7 @@ function line(all: ReviewAggregate, month: ReviewAggregate = NOTHING) {
 }
 
 /**
- * **The page says how the shop is rated exactly once** (ADR
- * 20260827-people-not-lists, decision 3). Four stat tiles collapsed into this
- * line, and the regression it guards against is a second rating rendering
- * arriving beside it — a "Public rating" tile above a line that states the
- * same average is the same fact at two volumes.
+ * **The page says how the shop is rated exactly once** (ADR 20260827-people-not-lists, decision 3).
  */
 describe("the aggregate line", () => {
   it("states the average and the count once, in one line", () => {
@@ -37,13 +33,7 @@ describe("the aggregate line", () => {
     expect(screen.queryAllByText(/4\.3 average/)).toHaveLength(1);
   });
 
-  /**
-   * **The line breaks at its separator, never inside a clause** (pixel-craft
-   * class 8, K-249). One string gave every space a break, and at 390 the line
-   * wrapped after "· this month", so the first line read as the month's
-   * reading of 83 reviews. Each clause keeps together while it fits a line,
-   * and wraps inside itself only when it cannot — never off a narrow screen.
-   */
+  /** **The line breaks at its separator, never inside a clause**. */
   it("keeps each clause whole, so the line can only break after the dot", () => {
     const { container } = line(aggregate(83, 4.34), aggregate(12, 4.6));
     const paragraph = container.querySelector("p");
@@ -63,11 +53,7 @@ describe("the aggregate line", () => {
     expect(screen.queryByText(/this month/)).toBeNull();
   });
 
-  /**
-   * An average of no reviews is not a low score. The tiles used to render "—"
-   * under "Public rating"; a figure a reader has to decode is worse than the
-   * empty state that speaks instead.
-   */
+  /** An average of no reviews is not a low score. */
   it("renders nothing at all before anything is published", () => {
     const { container } = line(NOTHING, NOTHING);
     expect(container).toBeEmptyDOMElement();
@@ -79,10 +65,9 @@ describe("the aggregate line", () => {
   });
 
   /**
-   * The suppression floor's arithmetic is a behavior contract this slice does
-   * not touch (ADR 20260813-review-moderation-has-a-floor): a hidden review is
-   * still counted, and it is still counted *out* of the published average this
-   * line states.
+   * The suppression floor's arithmetic is a behavior contract this slice does not touch (ADR
+   * 20260813-review-moderation-has-a-floor): a hidden review is still counted, and it is still
+   * counted *out* of the published average this line states.
    */
   it("states the published average, never one that quietly includes what was hidden", () => {
     line(aggregate(4, 5, 6));

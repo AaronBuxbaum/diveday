@@ -5,18 +5,10 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
- * The instructor's lens over the day spine (20260721-role-aware-landing): the
- * course sessions they teach this week, each with student readiness at a
- * glance. Renders nothing when the person teaches nothing this week — the lens
- * never adds an empty section.
- *
- * It is its own labeled group between the summary sentence and the first
- * station, in the spine's own grammar rather than a stack of sunken cards (ADR
- * 20260827-clearwater-surface-language, decision 2).
- *
- * **A session on a day the reader said they are away says so**, in warning ink under the counts: "2
- * ready · 0 blocked"
- * read as all well on a Sunday the instructor would not be there.
+ * The instructor's lens over the day spine (20260721-role-aware-landing): the course sessions they
+ * teach this week, each with student readiness at a glance. It is its own labeled group between the
+ * summary sentence and the first station, in the spine's own grammar rather than a stack of sunken
+ * cards (ADR 20260827-clearwater-surface-language, decision 2).
  */
 export function YourSessions({
   sessions,
@@ -43,7 +35,6 @@ export function YourSessions({
             <div className="min-w-0">
               <p className="font-medium">{session.title}</p>
               <p className="mt-0.5 text-sm text-muted tabular-nums">
-                {/* The dot stays on the fact before it, so a wrapped line never opens with one. */}
                 {[
                   formatShortDate(session.startsAt, locale, timeZone),
                   formatTime(session.startsAt, locale, timeZone),

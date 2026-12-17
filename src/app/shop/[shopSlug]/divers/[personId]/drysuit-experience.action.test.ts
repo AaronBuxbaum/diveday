@@ -7,9 +7,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 /**
- * **"Seen diving dry" through the diver record's own actions** (security
- * review X4): the URL, the session and the form are all a replay can choose,
- * so each is tried here and the row read back.
+ * **"Seen diving dry" through the diver record's own actions**: the URL, the session and the form
+ * are all a replay can choose, so each is tried here and the row read back.
  */
 
 vi.mock("next/navigation", () => ({

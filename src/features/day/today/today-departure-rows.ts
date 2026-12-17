@@ -39,17 +39,13 @@ import { pushCrewGapRows } from "./today-crew-gap-rows";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at, shopDay } from "./today-shared";
 
-/**
- * The rows each departure in the window raises (readiness, crew, fit, nitrox, contacts, the wait list, last-minute seats), then the email deliveries that bounced.
- */
 export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { inWindow, readinessByTrip, shopSlug, timeZone, locale, t, now, helpRequestsByTrip } = ctx;
   const { boatWork, seatWanted, deliveryIssues, lastMinuteWindows, boardedAnywhere } = ctx.wave;
   for (const trip of inWindow) {
     const tripHref = `/shop/${shopSlug}/trips/${trip.id}`;
     const when = at(trip.startsAt, timeZone, locale);
-    // Every row this trip contributes shares one departure header in the
-    // queue; the rows themselves then never repeat the boat's name.
+    // Rows share one departure header, so they never repeat the boat's name.
     const departure = { tripId: trip.id, label: `${trip.title} · ${when}` };
 
     for (const request of helpRequestsByTrip.get(trip.id) ?? []) {
@@ -97,12 +93,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
       ...blockedDiverActions(blockedDivers, shopSlug, now, t),
     );
 
-    // **The boat's work**: sizes, nitrox, contacts and
-    // open orders, decided by `boatWorkItems` from the one reader the trip's
-    // own band reads, in the same words. Each diver's gap is a row about that
-    // person, named, which
-    // `oneRowPerDiver` folds with the rest of their gaps on this boat; orders
-    // cannot name a person and stay one row about the boat.
+    // The boat's work, from the reader the trip's own band reads (`boatWorkItems`); `oneRowPerDiver` folds each diver's gaps; orders stay one row.
     const work = boatWorkFor(boatWork, trip.id);
     for (const item of boatWorkItems(
       {
@@ -115,7 +106,6 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
       { startsAt: trip.startsAt, now },
     )) {
       if (item.code === "open_orders") {
-        // The index the row opens is filtered to the departure, the same door the band uses.
         actions.push({
           id: `orders:${trip.id}`,
           kind: "payment",
@@ -131,11 +121,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
         });
         continue;
       }
-      // **One line per boat for the same gap**:
-      // two or more divers nobody has asked about kit, with no size, whose
-      // nitrox card is unverified or with no emergency contact share one row
-      // naming them, because the fix is the same walk down one list. One diver
-      // keeps their own row, which `oneRowPerDiver` merges with their other gaps.
+      // Two or more divers with the same gap share one row; one diver keeps their own.
       const groups = boatWorkGroups(item.code, work, { tripHref, t });
       for (const group of groups) {
         actions.push({
@@ -175,15 +161,9 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
     // Against the seats on sale, as the booking transaction counts.
     const openSeats = Math.max(0, trip.sellableCapacity - trip.booked);
     const front = seatWanted.get(trip.id);
-    // **One item for everyone who wants in** (ADR 20261017-one-interest-with-a-scope):
-    // the divers who asked for this boat, and, within three days, the
-    // last-minute list divers whose window covers it. The reach test is the
-    // only clause that scans a list, so it goes last. A row is work someone can
-    // do (design/principles.md §10): with only the list to offer to, the tap is
-    // the panel's door; with someone waiting it offers the seat in place.
+    // One item for everyone who wants in (ADR 20261017-one-interest-with-a-scope). The reach test scans a list, so it goes last.
     const waiting = front?.count ?? 0;
-    // The one tap goes to the first who asked whose whole party fits; none
-    // fitting leaves the row and its link to the panel, with no tap to send.
+    // To the first asker whose whole party fits; none fitting leaves only the panel link.
     const fits = front?.interests.find((interest) => interest.partySize <= openSeats);
     const around =
       openSeats > 0 && urgencyFor(trip.startsAt, now) !== "later"
@@ -201,9 +181,7 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
         departure,
         aboutDeparture: true,
         detail: seatWantedDetailText(t, openSeats, waiting + around),
-        // One tap offers the seat to whoever asked first without leaving Today;
-        // the href stays the row's real destination — a pre-hydration tap, a
-        // middle-click or an open-in-new-tab lands on the trip's panel.
+        // The href stays the real destination for a pre-hydration tap or new tab.
         actionLabel: offerSeatActionText(t),
         href: whoWantsInHref(tripHref),
         ...(fits
@@ -247,7 +225,6 @@ export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext)
   );
 }
 
-/** One diver's gap from a boat's work, as a Today row about that diver: its kind, its door, its words. */
 type BoatWorkGap = {
   idPrefix: string;
   kind: TodayAction["kind"];
@@ -258,10 +235,8 @@ type BoatWorkGap = {
   href: string;
 };
 
-/** The lists of a boat's work that name divers, and so can share one row. */
 type BoatWorkList = "missingSize" | "kitUnasked" | "ungatedNitrox" | "missingContact";
 
-/** One row naming every diver a list of a boat's work counts. */
 type BoatWorkGroup = {
   list: BoatWorkList;
   idPrefix: string;
@@ -271,10 +246,7 @@ type BoatWorkGroup = {
   href: string;
 };
 
-/**
- * The shared row for each list of a boat's work that names two or more divers.
- * Every name is said: the row has no "and N more" to open.
- */
+/** Every name is said: the row has no "and N more". */
 function boatWorkGroups(
   code: Exclude<BoatWorkItem["code"], "open_orders">,
   work: BoatWork,
@@ -328,7 +300,6 @@ function boatWorkGroups(
   return groups;
 }
 
-/** Every diver an item of a boat's work names, each as their own gap. */
 function boatWorkGaps(
   code: Exclude<BoatWorkItem["code"], "open_orders">,
   work: BoatWork,
@@ -351,7 +322,6 @@ function boatWorkGaps(
           actionLabel: openPrepListActionText(t),
           href: prepHref,
         })),
-        // A boat's unasked divers already have their one shared row.
         ...(grouped.has("kitUnasked") ? [] : work.kitUnasked).map((diver) => ({
           idPrefix: "prep",
           kind: "dive_prep" as const,

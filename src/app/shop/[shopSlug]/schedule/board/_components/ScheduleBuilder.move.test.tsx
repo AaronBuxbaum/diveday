@@ -29,14 +29,9 @@ vi.mock("next/navigation", async () => {
 afterEach(resetScheduleBuilderFixtures);
 
 /**
- * **The move panel's impact preview**.
- *
- * The whole feature is a read: the panel says what moving this departure will
- * cost — who has already been told the date, the crew rostered onto it, the kit
- * that travels, the money already taken — before the form is filled in. What is
- * asserted here is mostly the *absence* cases, because they are what keeps a
- * form calm: nothing while it loads, nothing for a departure with no
- * consequences, and nothing at all when the read fails.
+ * **The move panel's impact preview**. The whole feature is a read: the panel says what moving this
+ * departure will cost — who has already been told the date, the crew rostered onto it, the kit that
+ * travels, the money already taken — before the form is filled in.
  */
 describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   const days: FixtureDay[] = [
@@ -125,9 +120,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * The board carries a page of departures and every panel on it is closed, so
-   * the counts are asked for on the path that opens one — never shipped with
-   * the render. Same contract as the add panel's option lists.
+   * The board carries a page of departures and every panel on it is closed, so the counts are asked
+   * for on the path that opens one — never shipped with the render.
    */
   it("asks for nothing until a move panel is opened", async () => {
     renderBoard();
@@ -164,9 +158,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * "If you move it" is a group label like every other in the app, not a
-   * small-caps line spelled by hand at a quarter of their letter-spacing
-   * (`tracking-wide`, 0.025em, beside the week's 0.14em; pixel-craft K-336).
+   * "If you move it" is a group label like every other in the app, not a small-caps line spelled by
+   * hand at a quarter of their letter-spacing.
    */
   it("titles the consequences with the app's one group label", async () => {
     loadMovePreflight.mockImplementation(async () => ({
@@ -182,14 +175,10 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **The clash is not a footnote**. Every other line here is a
-   * cost of going ahead — letters to write, kit to re-reserve. The clash is a
-   * state `setTripCrew`/`changeTripCrew` refuse outright and the manifest
-   * prints twice, so it is announced and carries the blocked line's weight
-   * while the gear count stays under the heading.
-   *
-   * The blackout stays muted with the costs on purpose: it is the crew
-   * member's own note, and the owner's answer named the clash.
+   * **The clash is not a footnote**. Every other line here is a cost of going ahead — letters to
+   * write, kit to re-reserve. The clash is a state `setTripCrew`/`changeTripCrew` refuse outright
+   * and the manifest prints twice, so it is announced and carries the blocked line's weight while
+   * the gear count stays under the heading.
    */
   it("says a crew clash as an alert, not a footnote", async () => {
     loadMovePreflight.mockImplementation(async () => ({
@@ -261,11 +250,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
   });
 
-  /**
-   * A clash on its own used to print the "If you move it" heading over one
-   * grey line. The alert says the whole thing; the heading it would have stood
-   * under has nothing left to introduce.
-   */
+  /** A clash on its own prints no "If you move it" heading over one grey line. */
   it("renders the alert with no heading when the clash is the only consequence", async () => {
     loadMovePreflight.mockImplementation(async () => ({
       blocked: null,
@@ -283,10 +268,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **Louder, never a gate.** Issue #1345 asked whether `moveTrip` should
-   * refuse a clash or quietly drop the clashing people; the answer was
-   * neither — the owner assigns crew, and a panel that disabled its own button
-   * would be the preview becoming the gate the blocked-line test above
+   * **Louder, never a gate.** Issue #1345 asked whether `moveTrip` should refuse a clash or quietly
+   * drop the clashing people; the answer was neither — the owner assigns crew, and a panel that
+   * disabled its own button would be the preview becoming the gate the blocked-line test above
    * deliberately is not either.
    */
   it("still lets the move go through with a clash on screen", async () => {
@@ -311,11 +295,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
   });
 
-  /**
-   * The restraint case. A departure nobody has been told about, with no crew,
-   * no kit and no money composes to no sections — and the panel must then look
-   * exactly as it did before this feature existed, heading included.
-   */
+  /** The restraint case. */
   it("renders no block at all for a departure with no consequences", async () => {
     renderBoard();
     await openMovePanel();
@@ -342,11 +322,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     expect(screen.getByRole("button", { name: COPY.moveIt })).toBeInTheDocument();
   });
 
-  /**
-   * Said up front, in the words the post-move notice would have used. The form
-   * is deliberately still submittable — `moveTrip` is the one that decides, and
-   * a panel that disabled its own button would be the preview becoming a gate.
-   */
+  /** Said up front, in the words the post-move notice would have used. */
   it("warns before the form is filled in when the departure cannot move", async () => {
     loadMovePreflight.mockImplementation(async () => ({
       blocked: "already_sailed",
@@ -377,11 +353,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(COPY.impactBlockedNotScheduled);
   });
 
-  /**
-   * Two departures, two previews. The panel is keyed by the row it opened from,
-   * so a second Move must ask about *its* departure rather than reuse the first
-   * answer — the bug a single module-level cache would introduce.
-   */
+  /** Two departures, two previews. */
   it("asks again for a different departure", async () => {
     const twoDays: FixtureDay[] = [
       {
@@ -420,13 +392,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * **The two crew lines, and the re-read that makes them possible**.
-   *
-   * Every other line in this preview is a property of the departure and is the
-   * same wherever it lands, so the panel could — and did — fetch once on
-   * mount. These have to be asked again for each date *and time* a staff
-   * member picks, because the rule is an overlap of hours rather than a shared
-   * day: a morning boat and an afternoon boat are an ordinary double shift.
+   * **The two crew lines, and the re-read that makes them possible**. Every other line in this
+   * preview is a property of the departure and is the same wherever it lands, so only the crew
+   * lines need the re-read when the date or time changes.
    */
   it("asks again, with the date and the time, when either changes", async () => {
     loadMovePreflight.mockImplementation(
@@ -473,11 +441,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   /**
-   * The blackout is a separate sentence because it is a separate fact — the
-   * crew member's own statement, which the app has held since #1235 and which
-   * *informs rather than gates*, so nobody is taken off a boat by it and no
-   * clash is ever found for it. Without this line the panel is silent on the
-   * case the shop wrote down.
+   * The blackout is a separate sentence because it is a separate fact — the crew member's own
+   * statement, which the app holds and which *informs rather than gates*, so nobody
+   * is taken off a boat by it and no clash is ever found for it.
    */
   it("says who has told the shop they are away, in its own words", async () => {
     loadMovePreflight.mockImplementation(async (_tripId: string, target) => ({
@@ -527,9 +493,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   });
 
   it("names each of them on its own line, never a count of them", async () => {
-    // The deliberate call the ticket turns on: a count read `crew: 2` on 24 of
-    // the demo board's 25 departures, and the row this panel opens under
-    // already prints the crew's names.
+    // The deliberate call the ticket turns on: a count read `crew: 2` on 24 of the demo board's 25
+    // departures, and the row this panel opens under already prints the crew's names.
     loadMovePreflight.mockImplementation(async (_tripId: string, target) => ({
       blocked: null,
       sections: target

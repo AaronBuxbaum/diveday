@@ -173,12 +173,7 @@ function slotOf(container: HTMLElement, node: Element): Element {
   return slot;
 }
 
-/**
- * **One column of dates, one control** (pixel-craft class 3, K-459; visual
- * review A15). Every row ends on the same bare time and the same chevron,
- * whatever the row offers, so the dates down the column end on one edge. The
- * zone is the list header's, said once.
- */
+/** **One column of dates, one control**. */
 describe("where the row sets its date and its one control", () => {
   const RECEIVED = `${formatShortDate(MESSAGE.receivedAt, "en-US", "America/Cancun")}, ${formatTime(
     MESSAGE.receivedAt,
@@ -318,9 +313,8 @@ describe("what arrived with it", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: "Running about 15 min late, traffic on the
- * causeway" sat in the Inbox with no boat named while the manifest said
- * nothing. The row names the seat, and its "⋯" puts the mark on it.
+ * "Running about 15 min late, traffic on the causeway" names the boat its sender is on, so the
+ * desk need not look it up.
  */
 describe("a message from somebody with a boat to catch", () => {
   const SEAT: InboxSeat = {
@@ -334,9 +328,8 @@ describe("a message from somebody with a boat to catch", () => {
   };
   const LATE = { channel: "whatsapp" as const, subject: null, body: "Running about 15 min late" };
 
-  // Fourth review, item 45: "Oct 14, 7:00 AM" and "Wednesday 1:30 PM" on
-  // that same Wednesday left the desk to work out whether the boat was this
-  // afternoon or next week.
+  // Fourth review, item 45: "Oct 14, 7:00 AM" and "Wednesday 1:30 PM" on that same Wednesday left
+  // the desk to work out whether the boat was this afternoon or next week.
   it("says today on the stamp and the seat when both are today at the shop", () => {
     renderRow(LATE, "Diego Alvarez", [SEAT], new Date("2026-07-21T15:00:00.000Z"));
     expect(screen.getByText(/^Today, 8:30\sAM/)).toBeInTheDocument();
@@ -385,9 +378,8 @@ describe("a message from somebody with a boat to catch", () => {
 });
 
 /**
- * Issue #2551: a sender holding two seats inside the window gets one act per
- * seat, and the desk chooses. A 6:00 PM message about the 7:00 AM boat, with
- * the 11:30 PM boat sailing first, no longer marks the wrong one.
+ * A sender holding two seats inside the window gets one act per seat, and the desk
+ * chooses.
  */
 describe("a message from somebody with two boats to catch", () => {
   const NIGHT: InboxSeat = {
@@ -451,11 +443,7 @@ describe("a message from somebody with two boats to catch", () => {
   });
 });
 
-/**
- * Fourth UX review, item 32: Priya asks to switch boats three days out. The
- * row names the seat she holds, opens it on its roster, and its "⋯" offers the
- * roster's move; the late mark stays with the window.
- */
+/** Priya asks to switch boats three days out. */
 describe("a message asking to move a seat", () => {
   const SEAT: InboxSeat = {
     bookingId: "bf000000-1111-4222-8333-555555555555",
@@ -490,11 +478,7 @@ describe("a message asking to move a seat", () => {
     expect(screen.queryByRole("button", { name: /running late/i })).toBeNull();
   });
 
-  /**
-   * dive-domain review r4-4, F1: Priya also holds Wednesday's wreck boat. The
-   * row cannot know which seat "switch Saturday" means, so it names both and
-   * each gets its own move, rather than Wednesday's alone.
-   */
+  /** Priya also holds Wednesday's wreck boat. */
   it("names every seat she holds, each with its own move", async () => {
     const WEDNESDAY: InboxSeat = {
       ...SEAT,
@@ -581,9 +565,8 @@ describe("an Ask to move from the booking page (H-20261014-ask-to-move)", () => 
   });
 
   /**
-   * **What the roster's Move will refuse, said first**: a party
-   * lead's seat and a buddy-teamed seat are refused by Move, so the row says so
-   * before the desk opens the roster.
+   * **What the roster's Move will refuse, said first**: a party lead's seat and a buddy-teamed seat
+   * are refused by Move, so the row says so before the desk opens the roster.
    */
   it("says the seat leads a party, and that Move is per seat", () => {
     renderRow(ASK, "Diego Alvarez", [

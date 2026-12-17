@@ -12,10 +12,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * The new-site form's action. It runs against the seeded shop so the name
- * rule, which only the database can check, is the real one.
- */
+/** The new-site form's action. */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

@@ -38,23 +38,7 @@ function bookingIdFrom(formData: FormData, back: string): string {
   return parsed.data.bookingId;
 }
 
-/**
- * **Every refusal lands back on the boat the staffer was working.**
- *
- * The counter is one departure's Trip page once arrivals open (ADR 20261001-logbook), bound to that
- * departure by the page. `counterQueuePath` (./focus.ts) is the one
- * place the path back is built — including its `shopPath` escaping, since
- * `tripId` reaches an action as an ordinary caller-supplied argument.
- *
- * **And the `bookingId` every one of them reads is shape-checked before it is
- * spent, not merely checked for empty** (`uuidParam`, src/lib/platform/uuid.ts). These
- * ids land in `eq(bookings.id, …)` a few frames later, and Postgres does not
- * coerce a malformed literal there — it raises `invalid input syntax for type
- * uuid`. So a truncated id took the counter down with an error page at exactly
- * the moment the queue's own `invalid` notice was the honest answer. The same
- * guard the trip roster's actions already carry, pinned the same way on both
- * surfaces (`actions.ids.test.ts`).
- */
+/** **Every refusal lands back on the boat the staffer was working.** */
 export const checkInAction = defineAnswer({
   gate: "staff",
   bound: tripBound,
@@ -81,20 +65,10 @@ export const checkInAction = defineAnswer({
       expectedTripId: tripId,
     });
     if (outcome.ok) {
-      // No success banner: the diver's row sinking into the settled group,
-      // wearing its drawn check where the finger just was, is the confirmation
-      // (docs/design/forms-and-controls.md; design principle 9). A duplicate tap
-      // lands on the same settled row, which already says everything a banner
-      // would. Refusals below keep their notices — they have no row state to
-      // land on.
-      //
-      // Nothing is carried back about *which* row settled, because nothing on
-      // the page needs it any more: the row used to wear a "tap again to undo"
-      // sentence, and a settled control that a finger just put into that state
-      // is its own affordance.
-      //
-      // Redirecting to the same path forces the server-rendered row to settle;
-      // unlike a bare revalidation it also refreshes the current browser view.
+      // No success banner: the diver's row sinking into the settled group, wearing its drawn check
+      // where the finger just was, is the confirmation (docs/design/forms-and-controls.md; design
+      // principle 9). Redirecting to the same path forces the server-rendered row to settle; unlike
+      // a bare revalidation it also refreshes the current browser view.
       ctx.revalidate(back);
       return { ok: true };
     }
@@ -103,19 +77,16 @@ export const checkInAction = defineAnswer({
     if (outcome.reason === "not_ready" && outcome.tripId) {
       arrive(land(back, "not-ready", { extra: { bid: bookingId, tid: outcome.tripId } }));
     }
-    // `outcome.reason` is a domain code in the domain's own casing; `noticeUrl`
-    // encodes it and normalises it to the one spelling the queue's notice map
-    // holds. Interpolating it raw was how a value carrying `&` or `#` could
-    // append query params of its own.
+    // `outcome.reason` is a domain code in the domain's own casing; `noticeUrl` encodes it and
+    // normalises it to the one spelling the queue's notice map holds.
     arrive(land(back, reasonNotice(outcome.reason)));
   },
 });
 
 /**
- * The re-tap half of the queue's one-tap row: a settled "Checked in" row
- * tapped again reopens the arrival queue (design principle 7 — a
- * high-frequency toggle gets re-tap undo, never a blocking confirm). The
- * correction lands in the activity trail as its own event.
+ * The re-tap half of the queue's one-tap row: a settled "Checked in" row tapped again reopens the
+ * arrival queue (design principle 7 — a high-frequency toggle gets re-tap undo, never a blocking
+ * confirm).
  */
 export const undoCheckInAction = defineAnswer({
   gate: "staff",
@@ -160,18 +131,7 @@ export const undoCheckInAction = defineAnswer({
 
 /**
  * **"Not here" — the counter records that a diver never turned up**, and the seat goes back to the
- * shop as the consequence of that one
- * tap.
- *
- * The two halves below are shaped exactly like `checkInAction` and
- * `undoCheckInAction` above, for the reason those two are shaped that way: a
- * refusal has to land back on the boat the staffer was working, or a queue
- * holding three departures answers a question about the wrong one.
- *
- * This layer adds nothing to the gate. `noShowGate` decides on the page
- * whether the disclosure is drawn, and `markBookingNoShow` runs it again
- * against locked rows because that is the run that counts; a third opinion in
- * between is one nobody asked for.
+ * shop as the consequence of that one tap.
  */
 export const markNoShowAction = defineAnswer({
   gate: "staff",
@@ -196,10 +156,9 @@ export const markNoShowAction = defineAnswer({
       recordedByPersonId: session.user.personId,
     });
     if (outcome.ok) {
-      // No success banner, the same rule the two taps above follow: the row
-      // moves into the "Not here" group wearing that word and its Undo, and the
-      // panel under it says who the seat can go to. A sentence at the top of the
-      // page would restate that a screen away (design principle 9).
+      // No success banner, the same rule the two taps above follow: the row moves into the "Not
+      // here" group wearing that word and its Undo, and the panel under it says who the seat can go
+      // to.
       ctx.revalidate(back);
       return;
     }
@@ -217,14 +176,7 @@ const undoNoShowForm = z.object({
     .optional(),
 });
 
-/**
- * **"They're here"**: the diver who walks up as the lines come off.
- *
- * The tap is recorded before anything else is asked (`undoBookingNoShow`), so
- * a sold seat or a busy departure never loses it. The row settles into its
- * seat when the boat has room; otherwise the departure keeps the observation
- * open and says why, and a pending one is settled again after the response.
- */
+/** **"They're here"**: the diver who walks up as the lines come off. */
 export const undoNoShowAction = defineAnswer({
   gate: "staff",
   bound: tripBound,
@@ -278,12 +230,6 @@ const turnAwayForm = z.object({
 /**
  * **"Turned away" — the desk saw this diver and would not board them**
  * (H-20261015-who-may-turn-someone: any active staff, blocked rows only).
- *
- * Shaped like `markNoShowAction`: the seat must be this departure's, and every
- * refusal lands back on this boat. The reason is shape-checked against the
- * enum here, and `turnBookingAway` checks it against the row's live blockers
- * under the seat's lock, which is the check that counts — a posted reason the
- * row does not show is refused, never stored.
  */
 export const turnAwayAction = defineAnswer({
   gate: "staff",
@@ -325,14 +271,7 @@ const offerForm = z.object({
   personId: z.string().refine((id) => uuidParam(id) !== undefined),
 });
 
-/**
- * **"Email them this date"**: the no-show
- * panel's rebooking door, sent to the diver in one tap. A direct invitation to
- * the sister departure (`offerDepartureToDiver`), so the diver books the seat
- * from the link themselves; the counter seats nobody and charges nothing.
- * Lands back on this boat with a notice that says whether mail went, and when
- * it did not, why, so the staffer knows to call.
- */
+/** **"Email them this date"**: the no-show panel's rebooking door, sent to the diver in one tap. */
 export const offerAnotherDayAction = defineAction({
   gate: "staff",
   bound: tripBound,

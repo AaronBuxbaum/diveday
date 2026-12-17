@@ -3,11 +3,8 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-// The spine composes WaiverSendControl/ResendConfirmationControl/
-// PaymentActionControl, each of which statically imports its own `"use server"`
-// action file. Those import `requireStaffSession` -> better-auth, which fails
-// to resolve under vitest's module graph — mocking them here is what makes the
-// spine renderable in this environment at all.
+// The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
+// which statically imports its own `"use server"` action file.
 vi.mock("@/app/actions/invoices", () => ({ resendInvoiceAction: vi.fn() }));
 vi.mock("@/app/actions/notifications", () => ({ resendConfirmationAction: vi.fn() }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -15,9 +12,8 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-// The rental-fit row binds its keep action, which lives in the home's sibling
-// `actions.ts` — a `"use server"` module whose imports reach better-auth and
-// the database. Same reason as the three above.
+// The rental-fit row binds its keep action, which lives in the home's sibling `actions.ts` — a
+// `"use server"` module whose imports reach better-auth and the database.
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   keepRentalFitAction: vi.fn(),
   acknowledgeCrewAwayAction: vi.fn(),

@@ -93,10 +93,8 @@ function sheet(
 }
 
 /**
- * **A departure on paper**: the public trip page, framed or
- * not, prints this one sheet and never its screen. It carries what a diver
- * reads before they buy; it never carries what the page reserves for a
- * booked diver or what a bearer link opened.
+ * **A departure on paper**: the public trip page, framed or not, prints this one sheet and never
+ * its screen.
  */
 describe("the departure's sheet", () => {
   it("is a print-only sheet that names the shop, the trip and its date with the year and zone", () => {

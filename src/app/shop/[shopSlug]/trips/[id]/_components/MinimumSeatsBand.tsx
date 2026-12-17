@@ -4,23 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { type MinimumSeatsPolicy, minimumSeatsState } from "@/lib/trips/minimum-seats";
 
-/**
- * Where a departure stands against the head count it needs to run.
- *
- * Renders **nothing** for a trip with no minimum, which is every trip that
- * exists today — and nothing for one that has met it, because "this is going
- * ahead" is what a scheduled departure already means and a band saying so on
- * every filled boat is the absence of news formatted as news (principle 9).
- *
- * It speaks up for the two states a shop can act on. *Short* is the working
- * state: how many seats short, and the moment the answer is due, which is the
- * window in which ringing round the regulars still saves the day. *Due* is the
- * hour after that moment and before the sweep's next pass — the departure is
- * about to be cancelled and its divers emailed, and a staffer who wants to run
- * it anyway has until then to raise the seat count or clear the minimum from
- * Details. Both are the same news at different urgencies, so they are one band
- * in two tones rather than two components.
- */
+/** Where a departure stands against the head count it needs to run. */
 export function MinimumSeatsBand({
   trip,
   booked,

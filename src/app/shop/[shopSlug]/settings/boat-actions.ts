@@ -148,13 +148,8 @@ async function confirmationNotice(
 }
 
 /**
- * Mints a confirmation link for the shop's shore address and sends it there,
- * and nowhere else (H-20261014-stale-roll-call-recipients security review). Rate-limited per shop, and per
- * recipient in the front desk confirmation's own bucket, so one
- * inbox has one hourly allowance whichever link the shop sends it (security
- * re-review #4): without them a save-and-resend loop is a branded-mail relay
- * to anybody's inbox. A refused or failed send leaves the address saved and
- * unconfirmed, which still receives alerts; the resend control is still there.
+ * Mints a confirmation link for the shop's shore address and sends it there, and nowhere else
+ * (H-20261014-stale-roll-call-recipients security review).
  */
 async function sendShoreAlertConfirmation(shop: {
   id: string;

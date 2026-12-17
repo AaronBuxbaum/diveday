@@ -88,9 +88,8 @@ describe("YourWeekList", () => {
 });
 
 /**
- * "At the dock 6:15 AM · leaves 7:00 AM", and
- * "Divers at the dock …" when no shift of theirs says when the crew are due
- * (dive-domain review of layer r5-4, fix 4).
+ * "At the dock 6:15 AM · leaves 7:00 AM", and "Divers at the dock …" when no shift of theirs says
+ * when the crew are due.
  */
 describe("YourWeekList's dock time", () => {
   const line = (crewCall: { at: Date; source: "shift" | "crew" | "divers" }) => ({

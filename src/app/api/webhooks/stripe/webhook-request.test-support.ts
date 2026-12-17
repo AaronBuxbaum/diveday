@@ -19,10 +19,9 @@ export function webhookRequest(payload: string, signature: string | null) {
 }
 
 export function eventPayload(event: Record<string, unknown>) {
-  // Every test in this file signs with the "live" secret (STRIPE_WEBHOOK_SECRET)
-  // unless it explicitly overrides `livemode` or signs with the test secret, so
-  // default livemode:true keeps the whole suite realistic without touching
-  // every call site individually.
+  // Every test in this file signs with the "live" secret (STRIPE_WEBHOOK_SECRET) unless it
+  // explicitly overrides `livemode` or signs with the test secret, so default livemode:true keeps
+  // the whole suite realistic without touching every call site individually.
   return JSON.stringify({ livemode: true, ...event });
 }
 

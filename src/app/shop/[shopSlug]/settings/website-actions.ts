@@ -85,11 +85,9 @@ const shopPhotosForm = z.object({
 const searchListingForm = z.object({ searchListed: checkbox() });
 
 /**
- * Shop profile & branding — tagline, about/description, the logo, and the
- * brand the storefront wears (Harbor, ADR 20260901-diveday-reimagined,
- * decision 2): colour, display face, hero photograph, badges, opening year.
- * The colour is stored as typed and checked at render; only its shape is
- * refused here.
+ * Shop profile & branding — tagline, about/description, the logo, and the brand the storefront
+ * wears (Harbor, ADR 20260901-diveday-reimagined, decision 2): colour, display face, hero
+ * photograph, badges, opening year.
  */
 export const saveProfileAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -187,17 +185,7 @@ export const saveProfileAction = defineAction({
 /** What `/settings/profile` can be told after a save (`profileNoticeMessages`). */
 export type ProfileNotice = NoticeOf<typeof saveProfileAction>;
 
-/**
- * The storefront's photo strip: keep what was not ticked, add what was picked.
- *
- * Its own form rather than a field on the profile, because the profile already
- * posts a logo and a cover, and three more photos beside them would push one
- * save past the Server Action body limit (`MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE`).
- * Both caps are checked before a byte is stored. A refusal after storing (one
- * file of three rejected, or another save landing first) queues what it stored
- * for deletion, so it leaves no object behind; a photo taken off is queued for
- * deletion only once the row is saved (CR-012).
- */
+/** The storefront's photo strip: keep what was not ticked, add what was picked. */
 export const saveShopPhotosAction = defineAction({
   gate: [SETTINGS_GATE],
   input: shopPhotosForm,
@@ -258,10 +246,9 @@ export const saveShopPhotosAction = defineAction({
 });
 
 /**
- * Whether this shop is listed in search engines. One checkbox, checked by
- * default, because a shop is listed by default — the box states the current
- * setting rather than asking the shop to opt in to something it already has
- * (ADR 20260813-search-listing-is-a-choice).
+ * Whether this shop is listed in search engines. One checkbox, checked by default, because a shop
+ * is listed by default — the box states the current setting rather than asking the shop to opt in
+ * to something it already has (ADR 20260813-search-listing-is-a-choice).
  */
 export const saveSearchListingAction = defineAction({
   gate: [SETTINGS_GATE],

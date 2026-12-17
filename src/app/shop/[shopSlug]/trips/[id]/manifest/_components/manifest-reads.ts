@@ -131,8 +131,7 @@ export async function readManifestPage(
     // The private staff notes written on the Trip surface. Read here, never
     // written here — see `StaffNotes`.
     listBookingNotes(db, shopId, tripId),
-    // Person-scoped notes written on the Diver record. Resolve them onto this
-    // trip's booking below so every interface reads the same source of truth.
+    // Person-scoped notes written on the Diver record.
     listDiverNotesForTrip(db, shopId, tripId),
     listChecklistItems(db, shopId),
     // After the roster, never beside it: the saved copy carries these ticks
@@ -149,9 +148,8 @@ export async function readManifestPage(
     listCatchUpSince(db, shopId, tripId, personId),
     // Codes and counts, never a row per seat.
     diveIntentTallyForTrip(db, shopId, tripId),
-    // The newest word the crew tapped; `stageStripProps` reads it by the rule
-    // Today's card and the departure header print, so the strip still speaks
-    // on a boat that is hours overdue.
+    // The newest word the crew tapped; `stageStripProps` reads it by the rule Today's card and the
+    // departure header print, so the strip still speaks on a boat that is hours overdue.
     latestTripStage(db, shopId, tripId),
     // Where the boat meets, so the plan says what the diver's `/ready` says
     getTripMeetingPointFields(db, shopId, tripId),
@@ -160,11 +158,9 @@ export async function readManifestPage(
     mayStartTripIncidentReport(db, shopId, tripId, personId),
     // The departure's own boat, for the emergency card and the printed head
     vesselRows,
-    // The oxygen and first aid kit the register holds aboard that boat, for
-    // the printed kit lines.
+    // The oxygen and first aid kit the register holds aboard that boat, for the printed kit lines.
     departureKitRecord(db, shopId, tripId),
-    // What earlier crews on this boat said is wrong with it, and what this
-    // crew wrote.
+    // What earlier crews on this boat said is wrong with it, and what this crew wrote.
     openSnagsForTrip(db, shopId, tripId),
     // Who booked together, and which parties one tap may team (item 50).
     planPartyTeams(db, shopId, tripId),
@@ -221,8 +217,7 @@ export async function readManifestPage(
       alerted: new Set(
         missingAlerts.flatMap((row) => [row.bookingId, row.personId]).filter((id) => id !== null),
       ),
-      // Every open alert, including one that names nobody: it still leads the
-      // trip page's sentence (domain review of layer D).
+      // Every open alert, including one that names nobody: it still leads the trip page's sentence.
       openAlerts: missingAlerts.length,
       mayReadMedicalAlerts,
       // Offered only where the crew rule refused (`bindManifestActions`), and

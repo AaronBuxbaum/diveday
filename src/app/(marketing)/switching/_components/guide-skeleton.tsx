@@ -12,11 +12,9 @@ import {
 const HERO_NOTE_LINES: SkeletonLines = { base: 2, sm: 1 };
 
 /**
- * **How far one guide's own words wrap**, for {@link GuideBodySkeleton}: its
- * title, its lede, each "you are here" paragraph, and (the spreadsheet guide's
- * wedge list) each list item's title and detail. Each is a `SkeletonLines`, one
- * count or one below `sm` and one from it, counted on the guide's captures at
- * 390 and 1280. The counts live in `guide-skeleton-lines.ts`.
+ * **How far one guide's own words wrap**, for {@link GuideBodySkeleton}: its title, its lede, each
+ * "you are here" paragraph, and (the spreadsheet guide's wedge list) each list item's title and
+ * detail.
  */
 export type GuideSkeletonLines = {
   title: SkeletonLines;
@@ -49,17 +47,14 @@ export function GuideBodySkeleton({ lines }: { lines: GuideSkeletonLines }) {
     <main className="flex-1 animate-pulse">
       <section className="border-b border-border">
         <div className={HERO_BOX_CLASS}>
-          {/* The back link's 20px line, then the eyebrow's. */}
           <div className={`h-5 w-40 ${bar}`} />
           <div className={`mt-6 h-5 w-52 ${bar}`} />
-          {/* `DISPLAY_TITLE_CLASS`'s 40px lines, `sm:text-5xl`'s 48. */}
           <div className="mt-4">
             <SkeletonLineBars lines={lines.title} height="h-10 sm:h-12" width="w-full max-w-xl" />
           </div>
           <div className="mt-6">
             <SkeletonLineBars lines={lines.lede} height="h-8" width="w-full max-w-2xl" />
           </div>
-          {/* The demo and set-up doors: md buttons, 48px, stacked below sm. */}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <div className={`${door} sm:w-40`} />
             <div className={`${door} sm:w-28`} />

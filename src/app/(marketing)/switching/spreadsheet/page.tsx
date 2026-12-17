@@ -24,43 +24,14 @@ import {
 } from "../_components/guide";
 import { ImportPhase, MovePath, MovePhase, ScopePhase } from "../_components/guide-phases";
 
-// `instant = true`: navigating here paints immediately. Every request-scoped
-// read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or
-// one placed inside the page — so the frame lands without waiting on the
-// request. `next build` audits the claim. See ADR 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately. Every request-scoped read sits behind a
+// `<Suspense>` boundary — this segment's `loading.tsx`, or one placed inside the page — so the
+// frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /**
- * "Coming from a spreadsheet" — the front door for the largest, most
- * under-served pool in the market: shops running the whole day on a spreadsheet
- * (and a clipboard). It sits under /switching with the incumbent guides, but it
- * is deliberately NOT one of them: a spreadsheet is not a vendor to leave, so
- * there is no incumbent to describe, no export click-path to reverse-engineer,
- * and no `sources`. The wedge here is not portability (they were never locked
- * in) — it is the things a spreadsheet cannot do: re-check a card at the dock,
- * run the day's blocker queue, let a diver book and sign without an account.
- *
- * Because that framing diverges from the incumbent template, this is its own
- * static route rather than a `migration-guides.ts` entry; a static segment wins
- * over the sibling `[competitor]` dynamic segment for this exact path. The one
- * shared invariant is honesty: the "what comes across" table renders
- * IMPORT_HONESTY_TABLE verbatim, the same source the importer and every
- * incumbent guide use, so the promise and the running code cannot drift.
- *
- * What it *does* share with the incumbent guides is its shape. Both pages were
- * nine sections of the same card grids, duplicated file to file; both now
- * render the one guided path in `../_components/guide` — you're here, what
- * changes, how the move works, what comes across, a person, act — so the only
- * thing that differs between a spreadsheet shop's page and an EVE shop's is
- * what is genuinely different about them. This one has three phases on the
- * move rail rather than four: there is no incumbent to cut over from, so the
- * shared cutover section would be answering a question nobody here asked.
- *
- * The concierge switch offer is a service commitment authorized by the product
- * owner (docs/product/marketing.md, claims policy) — not a product feature. It
- * is the shared `SwitchingConcierge` block, whose door is the Get set up form,
- * so a shop has a real handoff (in and out) on every switching page, not just
- * the self-service importer and export.
+ * "Coming from a spreadsheet" — the front door for the largest, most under-served pool in the
+ * market: shops running the whole day on a spreadsheet (and a clipboard).
  */
 
 export const metadata: Metadata = {
@@ -78,9 +49,8 @@ export const metadata: Metadata = {
       "Bring the sheet you already keep (divers, certification records, sizes) and add what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves.",
     url: "/switching/spreadsheet",
   },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from
-  // `/link-card`) gives the large card an image to fill it — docs/product/marketing.md,
-  // Twitter-card policy.
+  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
+  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
   twitter: {
     card: "summary_large_image",
     title: "Move your dive shop off spreadsheets — DiveDay",
@@ -90,14 +60,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * The body renders **once**, in the reader's own language.
- *
- * The `<Suspense>` fallback is this segment's `loading.tsx` skeleton, never the
- * English guide: React carries no DOM state across a replaced subtree, so a
- * second render swapped in would discard what a reader had done to it (ADR
- * 20260804-instant-navigation: a fallback holds shape, never interaction). The
- * nav keeps its own boundary because it reads the *session* as well as the
- * locale; the body must not wait on that.
+ * The body renders **once**, in the reader's own language. The `<Suspense>` fallback is this
+ * segment's `loading.tsx` skeleton, never the English guide: React carries no DOM state across a
+ * replaced subtree, so a second render swapped in would discard what a reader had done to it (ADR
+ * 20260804-instant-navigation: a fallback holds shape, never interaction).
  */
 export default async function SpreadsheetSwitchPage() {
   const [locale, offer] = await Promise.all([requestLocale(), requestPricingOffer()]);
@@ -135,13 +101,7 @@ const WEDGE_ITEMS = [
   "manifestHeadCount",
 ] as const;
 
-/**
- * Cached per negotiated locale (DIVER_LOCALES — two entries). `importCta` carries
- * {@link SwitchingImportCta} (session-scoped — reads `auth()`) as a
- * pass-through slot per Next's `"use cache"` interleaving rules. This body only
- * renders the slot unchanged, so its per-visitor content never enters the
- * cache entry.
- */
+/** Cached per negotiated locale (DIVER_LOCALES — two entries). */
 async function SpreadsheetBody({
   locale,
   offer,
@@ -170,9 +130,6 @@ async function SpreadsheetBody({
 
       <GuideProof locale={locale} source="switching-spreadsheet-mid" />
 
-      {/* What changes. The two paragraphs set up the trade and the second one
-          ends in a colon, so the four jobs are that sentence's own list rather
-          than a second band of cards under a second heading. */}
       <GuideContext
         locale={locale}
         paragraphs={[
@@ -188,15 +145,7 @@ async function SpreadsheetBody({
         />
       </GuideContext>
 
-      {/* The whole mechanical path, as one rail: ready your own sheet → the
-          importer's own scope table, verbatim → the importer. */}
       <MovePath locale={locale}>
-        {/* `id="columns"`: the homepage's records band links straight here
-            ("Your spreadsheet, column by column"), and the column table is why
-            that door is worth having — a reader who has just looked at an
-            import preview is the one reader who wants this list. Without the
-            anchor the link lands on the hero, three blocks above what its words
-            promise. Pinned in e2e/marketing.spec.ts. */}
         <MovePhase
           id="prepare"
           title={t("switching.spreadsheet.columnsTitle")}
@@ -241,22 +190,11 @@ async function SpreadsheetBody({
           </div>
         </MovePhase>
         <ScopePhase locale={locale} />
-        {/* `importerNote` is the one slot a guide tailors the shared import
-            phase with, and this is the spreadsheet shop's tailoring: they have
-            no vendor to cut over from, so the three phases here stop before the
-            incumbent guides' cutover rail — and with it the parallel-run answer
-            its first step gives ("Run both systems for one trip cycle"). A shop
-            still keeping a sheet needs that answer more than an EVE shop does,
-            not less: nothing here asks them to stop. Deliberately not a second
-            copy of the cutover step — this one is about the sheet staying, and
-            it says the re-import mechanics `findOrCreatePerson` actually
-            implements (match on email, update in place). */}
         <ImportPhase locale={locale} importerNote={t("switching.spreadsheet.parallelRunNote")}>
           <Suspense fallback={null}>{importCta}</Suspense>
         </ImportPhase>
       </MovePath>
 
-      {/* The owner-authorized concierge switch offer (shared across /switching). */}
       <SwitchingConcierge locale={locale} source="switching-spreadsheet-concierge" />
 
       <ClosingCta

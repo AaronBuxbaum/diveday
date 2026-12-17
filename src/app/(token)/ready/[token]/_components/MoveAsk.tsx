@@ -9,14 +9,9 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { MoveAskTarget } from "./MoveAskTarget";
 
 /**
- * **"Ask to move"** (H-20261014-ask-to-move). Past the free-cancellation window the only
- * button the diver had was one that forfeits what they paid. This sits above
- * it: a request to the shop for another date, with an optional note and the
- * shop's phone, that lands in the shop's Inbox against the seat. Staff decide;
- * nothing moves from here.
- *
- * Rendered only while `moveAsk` is set; once asked it says so in place of the
- * form, so the same ask is never offered twice.
+ * **"Ask to move"** (H-20261014-ask-to-move): past the free-cancellation window, a request to the
+ * shop for another date; staff decide. Rendered only while `moveAsk` is set; once asked
+ * it says so in place of the form, so the same ask is never offered twice.
  */
 export function MoveAsk({
   state,

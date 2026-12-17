@@ -19,10 +19,8 @@ import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /**
- * Every value the column can hold — which is not the same as every value this
- * control may *set* (`isHandMarkStatus`). `partly_refunded` is here so a seat
- * that reached it through a recorded partial refund still shows its own word,
- * as a selected option that posts nothing.
+ * Every value the column can hold — which is not the same as every value this control may *set*
+ * (`isHandMarkStatus`).
  */
 export type PaymentStatus =
   | "unpaid"
@@ -36,10 +34,7 @@ export type PaymentStatus =
  * note in src/i18n/staff-messages.ts. */
 export type PaymentStatusControlCopy = {
   prefix: string;
-  /**
-   * The select's accessible name ("Payment status"). The visible prefix beside
-   * it reads as a sentence with the current status, not as the select's label.
-   */
+  /** The select's accessible name ("Payment status"). */
   label: string;
   statuses: Record<PaymentStatus, string>;
   update: string;
@@ -79,9 +74,8 @@ export type PaymentMarkDefaults = {
    */
   handMarkRefused?: boolean;
   /**
-   * The mark the server just refused: the status picked, the
-   * amount typed and the method chosen, so the sheet reopens holding them
-   * instead of empty. Absent on every other render.
+   * The mark the server just refused: the status picked, the amount typed and the method chosen, so
+   * the sheet reopens holding them instead of empty.
    */
   retry?: MarkRetry | null;
 };
@@ -124,8 +118,7 @@ export function PaymentStatusControl({
   /**
    * The diver holds unspent package dives this trip could take
    * (H-20260916-unconfirmed-identity-withhold-cost). Shown only while money is still to be taken: a
-   * fare already
-   * collected stands, so the line exists to be read before the cash.
+   * fare already collected stands, so the line exists to be read before the cash.
    */
   packageNote?: string | null;
   mark: PaymentMarkDefaults;
@@ -178,8 +171,6 @@ export function PaymentStatusControl({
           {packageNote}
         </span>
       ) : null}
-      {/* Keep the picker and Update together; on narrow rows, wrap the group
-          internally to avoid separating the button or causing page overflow. */}
       <span className="flex flex-wrap items-center gap-2">
         {/* `w-fit` overrides controlClass's `w-full` on the wrapper. Keep the
             shared 16px control type, padding, and visible focus border. */}
@@ -261,9 +252,8 @@ export function PaymentStatusControl({
                   size="field"
                   name="method"
                   value={method}
-                  // No default: a method nobody picked would be recorded as
-                  // how the money came in. The browser asks first, and the
-                  // action asks again for a post without one.
+                  // No default: a method nobody picked would be recorded as how the money came in.
+                  // The browser asks first, and the action asks again for a post without one.
                   required
                   defaultChecked={mark.retry?.method === method}
                 >

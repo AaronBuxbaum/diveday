@@ -15,9 +15,8 @@ export type RentalFitToggle = {
 };
 
 /**
- * **The suit, as one choice** (H-20260916-rental-fit-describe-shop): own wetsuit, ours, own drysuit, ours.
- * Its own question rather than two of the ticks, because a diver dives one
- * suit and the fit has to be able to say a drysuit is their own.
+ * **The suit, as one choice** (H-20260916-rental-fit-describe-shop): own wetsuit, ours, own
+ * drysuit, ours.
  */
 export type RentalFitSuit = {
   legend: string;
@@ -45,16 +44,9 @@ export type RentalFitSize = {
    */
   drysuitPlaceholder?: string;
   defaultValue: string;
-  /**
-   * Checkbox names that put this size on the packing list. Fin and boot sizes
-   * follow their respective rental choices.
-   */
+  /** Checkbox names that put this size on the packing list. */
   requires: readonly string[];
-  /**
-   * What this box is for beyond its label, behind an `InfoHint`. One field has
-   * one so far: a drysuit's size is also the only place a rock-boot size can
-   * be written down, and nothing else on the form says so.
-   */
+  /** What this box is for beyond its label, behind an `InfoHint`. */
   info?: { label: string; detail: string };
 };
 

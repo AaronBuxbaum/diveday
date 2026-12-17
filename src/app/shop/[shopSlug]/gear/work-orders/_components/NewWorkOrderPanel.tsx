@@ -44,19 +44,8 @@ export type NewWorkOrderSearch = {
 export const NEW_WORK_ORDER_KEYS = ["diverq", "personId", "unitId"] as const;
 
 /**
- * **Opening a ticket, in the order a counter does it** (ADR
- * 20261008-gear-work-orders): whose gear, which pieces, then the job. The
- * bench's add panel (`/gear/work-orders?add=1`).
- *
- * Server-fed and URL-driven, like the returning-diver picker it borrows
- * (`PersonSearchForm`): the chosen customer is `?personId=`, a bench ticket on
- * the shop's own unit is `?unitId=`, and a piece added mid-form comes back to
- * the same URL with the piece on file. No client state, so the form survives a
- * reload and photographs the same way twice.
- *
- * A subject the URL names but this shop does not have (or two at once, which
- * `work_orders_one_subject` forbids) is no subject: the panel asks whose gear
- * it is again rather than refusing the bench around it.
+ * **Opening a ticket, in the order a counter does it** (ADR 20261008-gear-work-orders): whose gear,
+ * which pieces, then the job.
  */
 export async function NewWorkOrderPanel({
   surface: { db, shop, session },
@@ -81,8 +70,7 @@ export async function NewWorkOrderPanel({
 
   const notice = noticeFromParam(search.notice, NEW_ORDER_NOTICES);
   const noticeKey = notice?.messageKey;
-  // A refusal says itself beside the box it is about;
-  // the foot keeps the ones no single box owns.
+  // A refusal says itself beside the box it is about; the foot keeps the ones no single box owns.
   const fieldError = (field: NewOrderNoticeField) =>
     notice?.field === field && noticeKey ? t(noticeKey) : undefined;
   const refused = noticeKey != null && search.notice !== "piece-added";
@@ -180,7 +168,6 @@ export async function NewWorkOrderPanel({
       {personId || chosenUnit ? (
         <SectionCard title={t("workOrders.new.jobHeading")} padding="lg">
           <FieldGrid as="form" action={createWorkOrderAction} columns={2}>
-            {/* The customer's paragraph survives a refused date. */}
             <KeepTypedOnRefusal
               form="work-order-new"
               scope={keptTypedScope(shopSlug, session.user.personId)}
@@ -300,11 +287,9 @@ function AddPieceForm({
       id="add-piece"
       label={t("workOrders.new.addPieceHeading")}
       className="mt-4"
-      // Open when this form has an outcome to show: the save redirects and the
-      // page re-renders with the disclosure shut, so the "On the record." it
-      // earned would otherwise sit inside a closed box (the call
-      // `GearAndSizes` documents at length). `undefined` on every other
-      // render, never `false`, or the reader's own tap cannot open it.
+      // Open when this form has an outcome to show: the save redirects and the page re-renders with
+      // the disclosure shut, so the "On the record." it earned would otherwise sit inside a closed
+      // box (the call `GearAndSizes` documents at length).
       open={status ? true : undefined}
     >
       <FieldGrid as="form" action={addCustomerGearItemAction} columns={2} className="mt-4">

@@ -6,15 +6,8 @@ import type { ClockPhase } from "@/lib/trips/trip-clock";
 import { STAGE_WORD_KEYS, type TripStage } from "@/lib/trips/trip-stages";
 
 /**
- * **The one sentence under the phase strip** (ADR 20261117-trip-page-clock):
- * where the trip stands, for the phase being shown, and one quieter line under
- * it. `emphasis` is the part of `headline` the page sets in the alarm color
- * ("2 guests"), or null.
- *
- * **Never a claim from the clock about where people are.** Who is aboard, in
- * the water or back comes only from recorded roll-call evidence (`notBack`,
- * the seats recorded not back aboard) and the crew's own stage tap (`stage`).
- * With neither, the sentence says what the schedule says.
+ * **The one sentence under the phase strip** (ADR 20261117-trip-page-clock): where the trip stands,
+ * for the phase being shown, and one quieter line under it.
  */
 export type TripSentence = { headline: string; emphasis: string | null; sub: string | null };
 
@@ -85,8 +78,8 @@ export function tripSentence(input: TripSentenceInput, t: StaffTranslator): Trip
         return {
           headline: join(lead, leaves),
           emphasis: null,
-          // One count, the one the bar draws: who is ready. With nobody
-          // booked, how the guests get here.
+          // The headline is one count, the one the bar draws: who is ready. With nobody booked,
+          // the line under it says how guests get here.
           sub: input.guests === 0 ? t("trips.clock.filling.typeOrPaste") : null,
         };
       }
@@ -194,10 +187,7 @@ function join(lead: string, leaves: string | null): string {
   return leaves ? `${lead} ${leaves}` : lead;
 }
 
-/**
- * "The boat leaves in 50 minutes." Only while the next departure is ahead;
- * once its hour has passed, the clock has nothing true to add.
- */
+/** "The boat leaves in 50 minutes." */
 function leavesClause(input: TripSentenceInput, t: StaffTranslator): string | null {
   const { now, nextStartsAt: at, locale, timeZone } = input;
   const ms = at.getTime() - now.getTime();

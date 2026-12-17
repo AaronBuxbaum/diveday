@@ -21,20 +21,7 @@ import type { AgencyCheckResult, AgencyListedAddResult } from "../agency-check-a
 
 const LINK_CLASS = buttonClass({ variant: "link", size: "sm", flush: true, className: "mt-1" });
 
-/**
- * **"Check with SSI" on one card of the diver record**
- * (H-20261008-cert-check-extension).
- *
- * Without the extension this is the agency's page in a new tab. With it, the
- * card is a row of `AgencyCheckHost`, the same state machine and outcome view
- * as a departure's Divers tab and Today: the button, what the agency's page
- * showed, the link or PADI's sign-in as the next step, "Try another
- * spelling", the card's last check, a match's other cards and its Undo.
- *
- * Like `MarkCertifiedControl`, it renders for a card that has just been
- * certified too, because the host keeps the outcome and the toast's Undo
- * through the re-render that settles the card.
- */
+/** **"Check with SSI" on one card of the diver record** (H-20261008-cert-check-extension). */
 export function AgencyCheck({
   card,
   awaiting,

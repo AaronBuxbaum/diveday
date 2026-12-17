@@ -107,9 +107,8 @@ function asQuestions(rows: readonly DraftQuestion[]): ShopQuestion[] {
 }
 
 /**
- * The health word a question names, in its prompt or in any of a choice's
- * options (dive-domain review 1, S3): a list of "Asthma / Heart condition /
- * None" under "Anything we should know?" is the same buried disclosure.
+ * The health word a question names, in its prompt or in any of a choice's options: a list of
+ * "Asthma / Heart condition / None" under "Anything we should know?" is the same buried disclosure.
  */
 function questionHealthWord(row: DraftQuestion, words: readonly string[]): string | null {
   const texts = [row.prompt, ...(row.kind === "choice" ? optionLines(row.optionsText) : [])];
@@ -121,9 +120,8 @@ function questionHealthWord(row: DraftQuestion, words: readonly string[]): strin
 }
 
 /**
- * A control that tells the browser it is invalid, so the form's own gate stops
- * Publish before anything is lost (dive-domain review 2, S2). The message is
- * the same words shown under the control.
+ * A control that tells the browser it is invalid, so the form's own gate stops Publish before
+ * anything is lost.
  */
 function useValidity<T extends HTMLInputElement | HTMLTextAreaElement>(message: string) {
   const ref = useRef<T>(null);

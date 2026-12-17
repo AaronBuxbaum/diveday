@@ -60,10 +60,9 @@ export type RosterRowContext = {
 };
 
 /**
- * The drawn mark a cleared seat wears — the same circle-and-check geometry as
- * `SettledCheck`, so one hand drew every settled mark in the app. Decorative:
- * the group band above the row already says "Ready" in words, which is what
- * lets seven rows stop repeating it (ADR
+ * The drawn mark a cleared seat wears — the same circle-and-check geometry as `SettledCheck`, so
+ * one hand drew every settled mark in the app. Decorative: the group band above the row already
+ * says "Ready" in words, which is what lets seven rows stop repeating it (ADR
  * 20260827-the-departure-is-two-working-surfaces; emoji never — decision 5).
  */
 function ReadyMark({ className = "" }: { className?: string }) {
@@ -71,10 +70,9 @@ function ReadyMark({ className = "" }: { className?: string }) {
 }
 
 /**
- * **One seat on the guests ledger** — its name line, its reason lines, and the
- * one panel behind its mark (what the seat still needs, then what is true
- * about it, then notes, then the seat's own actions). `RosterSection` files
- * it under its group; this draws it.
+ * **One seat on the guests ledger** — its name line, its reason lines, and the one panel behind its
+ * mark (what the seat still needs, then what is true about it, then notes, then the seat's own
+ * actions).
  */
 export function RosterRow({
   entry,
@@ -116,7 +114,6 @@ export function RosterRow({
     ),
   };
   // One remedy per actual reason family, in the open beside that reason.
-  // Sending a link records delivery only; readiness still comes from the server.
   let waiverPlaced = false;
   let certificationPlaced = false;
   let courseFormsPlaced = false;
@@ -229,18 +226,8 @@ export function RosterRow({
       className="relative scroll-mt-24 px-4 py-1 sm:px-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pe-11">
-        {/* From `sm`, the line's end (`ms-auto`, `justify-end`). On a
-            phone, where this wraps under the name, the row's
-            `justify-between` still sends an unwrapped cluster to the end,
-            and a wrapped one starts on the name's column like the name's
-            own wrap (K-278: it right-aligned to the mark's edge, on no
-            shared edge). */}
         {arrivalControl && s7.blockerTexts.length === 0 ? (
           <>
-            {/* **The desk's tap keeps the name's line at every width**: the
-                name, its chips and its capsules wrap inside their own
-                column, so "Check in" stands at the same edge, on the first
-                line, of every row a finger runs down. */}
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               {headerLeft}
               {badgeCluster}
@@ -254,8 +241,6 @@ export function RosterRow({
           </>
         )}
       </div>
-      {/* Blockers and their existing remedies stay visible. Optional facts and
-          routine preparation remain in the guest's details. */}
       {record && countedBlocked ? <RosterRecordBlocked t={t} blocked={countedBlocked} /> : null}
       {record ? null : (
         <>
@@ -278,16 +263,12 @@ export function RosterRow({
       {record ? null : identityCheck}
       {record ? null : reEntryNote}
       {arrivalBelow}
-      {/* The Inbox's "Move to another departure" lands on `#move-booking-…`,
-          which opens this row and the move inside it. */}
       <AutoOpenDetails
         openOnHash={[`booking-${booking.id}`, `move-booking-${booking.id}`]}
         open={holdOpen}
         className="group"
       >
         {markSummary}
-        {/* **One panel per seat**: one sunken card, what the seat still needs, then what is
-            true about it, then notes, then the seat's own actions, each a band of its own. */}
         <div className="mb-3 rounded-lg border border-border bg-surface-sunken/50 p-4 sm:p-5">
           {(hasWork ||
             (!waiverPlaced && s6.waiverControl.action !== null) ||

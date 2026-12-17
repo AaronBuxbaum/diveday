@@ -36,17 +36,7 @@ const EXPERIENCE_KEYS: Record<CourseInquiryExperience, StaffMessageKey> = {
  */
 const SEPARATOR = " · ";
 
-/**
- * **A 44px target that leaves its line alone** (principles.md §2; pixel-craft
- * class 7, K-458). The row's two own links sit in lines of text — the name in
- * its 24px line, the address in a 20px one — and a `min-h-11` box would push
- * every line under them 20px or more down. So each keeps its line and
- * stretches an `::after` to 44px, which the rubric counts as the target as far
- * as nothing clips it (docs/design/pixel-craft.md, "Targets"); nothing in the
- * row clips. The name's flex box is 24px, so 10px a side; the address is a
- * 20px inline block, so 12. A block rather than an inline run, because an
- * inline link split over two lines would stretch its overlay across both.
- */
+/** **A 44px target that leaves its line alone**. */
 const NAME_TARGET = "relative after:absolute after:inset-x-0 after:-inset-y-2.5";
 const ADDRESS_TARGET =
   "relative inline-block max-w-full wrap-anywhere after:absolute after:inset-x-0 after:-inset-y-3";
@@ -101,9 +91,8 @@ export function RequestLedgerRow({
 }: {
   request: DateInterestRow;
   /**
-   * The reply form, when a reply can go from DiveDay: the request
-   * left an email, or a number that reads as a phone. Absent, the row keeps
-   * only its `mailto:`/`tel:` link in the menu, which stays either way.
+   * The reply form, when a reply can go from DiveDay: the request left an email, or a number that
+   * reads as a phone.
    */
   reply?: {
     action: (formData: FormData) => void;
@@ -111,12 +100,7 @@ export function RequestLedgerRow({
     quote?: RequestQuoteField;
     error?: string;
   };
-  /**
-   * The day's one act, on each request it answers (visual review A23): the
-   * group header no longer carries it. A text link at the row's quiet
-   * weight, not a button: eleven rows read as eleven buttons. Absent on the
-   * undated tail.
-   */
+  /** The day's one act, on each request it answers: the group header no longer carries it. */
   openDeparture?: { href: string; label: string };
   locale: string;
   timezone: string;
@@ -132,12 +116,8 @@ export function RequestLedgerRow({
     ? t("requests.aboutCourse", { course: request.courseTitle })
     : t("requests.aboutDive", { interest: request.interest ?? "" });
 
-  // The row's quiet facts, in planning order: how many of them, where they are
-  // up to, why they are filed here, and how long the interest has been sitting.
-  // `whole` is a unit a wrap may not split — a count, "Flexible", the date it
-  // was asked on (K-462); where the diver is up to is a phrase ("Certified,
-  // can share certification record", longer still in Spanish) and wraps like
-  // one, or it would run out of a phone's column.
+  // The row's quiet facts, in planning order: how many of them, where they are up to, why they are
+  // filed here, and how long the interest has been sitting.
   const experienceFact = request.experienceLevel
     ? t(EXPERIENCE_KEYS[request.experienceLevel])
     : null;
@@ -172,10 +152,8 @@ export function RequestLedgerRow({
     },
   ].filter((fact): fact is { text: string; whole: boolean; desktop?: boolean } => fact !== null);
 
-  // **The way back to whoever asked**: an email
-  // with the shop named in the subject, or the number they left when there is
-  // no address. The inbox composer answers a diver's own message, and an interest
-  // has none yet, so the door is the channel the diver gave.
+  // **The way back to whoever asked**: an email with the shop named in the subject, or the number
+  // they left when there is no address.
   const replyHref = request.email
     ? `mailto:${request.email}?subject=${encodeURIComponent(t("requests.replySubject", { shopName }))}`
     : request.phone
@@ -189,9 +167,8 @@ export function RequestLedgerRow({
       pad="lg"
       // The booking link on the name's line, not centred on the whole request.
       align="first-line"
-      // The "⋯" stays on the name's line at every width (visual review A23):
-      // the request wraps beneath the name, the menu never drops a line.
-      // `first-line` aligns on the baseline from `sm`; a phone takes the same.
+      // The "⋯" stays on the name's line at every width: the request wraps beneath the name, the
+      // menu never drops a line.
       className="max-sm:items-baseline"
       trailing={
         <RowMenu label={t("requests.moreFor", { name })} panelClassName="w-60">
@@ -240,14 +217,10 @@ export function RequestLedgerRow({
           {request.email || request.phone ? (
             <p className="mt-0.5 text-sm text-muted">
               {request.email ? (
-                // **Underlined always, not on hover.** This link sits *inside*
-                // a run of text — the diver's phone number beside it — where
-                // colour alone is the only thing marking it as a link, and
-                // `--primary` against the surrounding ink is 2.8:1, under
-                // WCAG's 3:1 floor for exactly that (axe `link-in-text-block`,
-                // found by the axe scan). The booking link in
-                // the row's trailing slot stands alone, so the rule does not
-                // reach it and it keeps the hover underline.
+                // **Underlined always, not on hover.** This link sits *inside* a run of text — the
+                // diver's phone number beside it — where colour alone is the only thing marking it
+                // as a link, and `--primary` against the surrounding ink is 2.8:1, under WCAG's 3:1
+                // floor for exactly that (axe `link-in-text-block`, found by the axe scan).
                 <a
                   href={`mailto:${request.email}`}
                   className={`${ADDRESS_TARGET} text-primary underline`}
@@ -256,12 +229,6 @@ export function RequestLedgerRow({
                 </a>
               ) : null}
               {request.email && request.phone ? SEPARATOR : null}
-              {/* A request's number is the diver's own typing, not a
-                  normalised `people.phone`, so this mostly hands back exactly
-                  what they wrote — it groups the one shape that would
-                  otherwise arrive here as an unbroken run, a diver who typed
-                  E.164 into the public form. One unbreakable run: it split
-                  after its hyphens at 390 (K-462). */}
               {request.phone ? (
                 <a
                   href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}

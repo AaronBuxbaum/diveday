@@ -2,14 +2,8 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { isoWeekKeyUTC } from "@/lib/time/iso-week";
 
 /**
- * The backup cadence's unit of idempotency: one ISO-8601 week, in UTC.
- *
- * The weekly cron may fire more than once inside a week — a platform retry, a
- * redeploy replaying the tick, an operator invoking it by hand — and "one
- * succeeded scheduled delivery per shop per period" is what turns those into
- * no-ops instead of duplicate uploads. ISO weeks rather than calendar dates so
- * the cadence is stable across however many days a retry drifts, and UTC rather
- * than each shop's timezone so one cron pass computes one key for every shop.
+ * One ISO-8601 week in UTC: a cron firing more than once a week is a no-op, and one pass computes one
+ * key for every shop.
  */
 
 /** "2026-W32" for any instant inside that ISO week (UTC). */
@@ -17,103 +11,41 @@ export function backupPeriodKey(now: Date): string {
   return isoWeekKeyUTC(now);
 }
 
-/** "1999-08-12" — the UTC calendar date, which is what a platform run is filed under. */
 export function backupRunDate(now: Date): string {
   return calendarDateInTimezone(now, "UTC");
 }
 
 /**
- * Where one shop's bundle lands in DiveDay's *own* backup bucket:
- * `exports/<YYYY-MM-DD>/<shop-slug>.zip`.
- *
- * Date first, so a whole run is one prefix. That is not cosmetic — it is the
- * property the freshness watchdog depends on. The uploader credential is
- * write-only by design (no `ListBucket`, `infra/lib/infra-stack.ts` §11), so
- * nothing on the application side can ever see what landed; the check has to
- * come from a different principal in AWS, and a single `ListObjectsV2` with
- * `delimiter=/` over `exports/` returns the run dates as common prefixes that
- * sort lexicographically into chronological order. A key laid out any other way
- * would make that one cheap call into a full-bucket scan.
- *
- * Deterministic, like the shop-owned key: a re-run on the same day overwrites
- * its own objects rather than accumulating copies. The bucket is versioned, so
- * an overwrite adds a version instead of destroying the earlier bundle.
+ * `exports/<YYYY-MM-DD>/<shop-slug>.zip`, date first so the freshness watchdog, a different AWS principal
+ * (the uploader is write-only), reads run dates from one delimited `ListObjectsV2`. A same-day re-run adds a
+ * version in the versioned bucket.
  */
 export function platformBackupObjectKey(runDate: string, shopSlug: string): string {
   return `exports/${runDate}/${shopSlug}.zip`;
 }
 
-/** What one platform pass did, as counts. Never shop names -- see the census key. */
+/** Counts only, never shop names. */
 export type PlatformBackupCensus = {
-  /** Every non-demo shop the pass was supposed to reach. */
   shops: number;
-  /** Bundles it actually PUT. */
   stored: number;
   /** Shops whose bundle build or upload raised. */
   failed: number;
-  /** Shops it never started, because the soft deadline came first. */
+  /** Shops never started because the soft deadline came first. */
   skipped: number;
 };
 
 /**
- * The one object per run that says how big the run *should* have been:
- * `exports/<YYYY-MM-DD>/_run.shops-40.stored-25.failed-0.skipped-15`.
- *
- * ## Why the counts are in the key rather than the body
- *
- * The freshness watchdog (`infra/lib/infra-stack.ts` S19) could see that a run
- * prefix existed, was recent, and held at least one `.zip`. It could not see
- * how many bundles it *should* have found -- so the failure that gets worse as
- * the product succeeds was invisible: once the estate outgrows the pass's
- * 300-second slot, the run backs up the oldest N shops in `createdAt` order and
- * skips the rest, every week, forever. The prefix exists. It has bundles in it.
- * It is one day old. The watchdog says ok, and the newest-joined shops -- the
- * ones a growing business can least afford to lose -- have never been backed up
- * at all. Nobody finds out until a restore.
- *
- * The obvious fix is a `_manifest.json` the watchdog fetches. That costs a
- * `s3:GetObject`, and `infra/lib/backup-freshness.test.ts` asserts, on purpose
- * and in its own test, that this watchdog can never read, write or delete an
- * object. That property is load-bearing: the uploader credential is safe to
- * keep in Vercel precisely because no principal reachable from the app can read
- * a bundle back, and a weekly unattended function with GetObject on the bundles
- * is exactly the principal an attacker would want. Scoping the grant to one key
- * pattern would weaken a tested invariant to save an API call.
- *
- * So the census goes where the watchdog can already see it. It does one
- * `ListObjectsV2` over the run prefix to count `.zip`s, and a listing returns
- * **keys** -- so a key that carries the numbers is read for free, with no new
- * IAM, no second call, and the write-only posture untouched. That is continuous
- * with why the prefix is date-first in the first place (see
- * `platformBackupObjectKey`): this layout exists to be legible to a principal
- * that may only list.
- *
- * The object still gets a JSON body, which nothing automated reads. It is for
- * the operator who is already in the console during an incident and can open
- * it -- the key is the contract, the body is the courtesy.
- *
- * `_` leads the name so the census sorts above the letter-initial slugs a
- * listing mostly holds. Only mostly: `_` is 0x5F, so a shop whose slug starts
- * with a digit files above it. That is cosmetic -- the watchdog finds the
- * census by pattern, never by position. What is *not* cosmetic is that a census
- * can never be mistaken for a bundle, in either direction: the watchdog counts
- * only keys ending `.zip`, and this one never does.
+ * The one object per run that says how big it should have been. The counts are in the key because the
+ * watchdog may only list, never read (`infra/lib/backup-freshness.test.ts`), so a truncated pass is visible
+ * without a new grant. The body is for an operator in the console. It never ends `.zip`, so it is never
+ * counted as a bundle.
  */
 export function platformBackupCensusKey(runDate: string, census: PlatformBackupCensus): string {
   const { shops, stored, failed, skipped } = census;
   return `exports/${runDate}/_run.shops-${shops}.stored-${stored}.failed-${failed}.skipped-${skipped}`;
 }
 
-/**
- * The census key's fields, or `null` for any key that is not one.
- *
- * This is the *reference* implementation of the parse the watchdog's inline
- * Lambda performs (S19). Two copies exist because the Lambda cannot import from
- * `src/` -- it is a string of inline JavaScript in a CDK template -- so this one
- * is what the tests pin the format against, and the Lambda's regex is asserted
- * to match it in `infra/lib/backup-freshness.test.ts`. Change the format here
- * and that test fails until the Lambda agrees.
- */
+/** The reference parse for the watchdog's inline Lambda regex; `infra/lib/backup-freshness.test.ts` asserts they agree. */
 export function parsePlatformBackupCensusKey(key: string): PlatformBackupCensus | null {
   const match = /_run\.shops-(\d+)\.stored-(\d+)\.failed-(\d+)\.skipped-(\d+)$/.exec(key);
   if (!match) return null;
@@ -125,12 +57,7 @@ export function parsePlatformBackupCensusKey(key: string): PlatformBackupCensus 
   };
 }
 
-/**
- * Where one delivery's bundle lands inside the bucket. Every delivery has a
- * distinct key, so an out-of-order upload cannot replace a newer successful
- * backup. Scheduled attempts use their monotonic number; manual runs use the
- * delivery row id.
- */
+/** A distinct key per delivery, so an out-of-order upload never replaces a newer backup. */
 export type BackupObjectAttempt =
   | { trigger: "scheduled"; attemptNumber: number }
   | { trigger: "manual"; deliveryId: string };

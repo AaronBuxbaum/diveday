@@ -36,20 +36,8 @@ import { deleteStoredImage, storeRecapImage } from "@/lib/platform/storage";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language,
- * decision 4; H-20260827-close-out-remain-own).
- *
- * The evening is a state the home's spine settles into, not a second surface,
- * so its acts live in the sibling `actions.ts` AGENTS.md asks of a large page
- * rather than on a 700-line component.
- *
- * They are module-level rather than closures because a settled station binds
- * the recap acts. None of them takes a shop from its caller — every one
- * resolves the tenant from the session, which is what makes them safe to bind
- * anywhere. A bound id is a claim (`.bind` arguments are not encrypted), so
- * every id is shape-checked with `uuidParam` before it reaches a query: a
- * crafted one gets the same refusal as a missing one, not a Postgres cast
- * error (security review of layer C2).
+ * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language, decision 4;
+ * H-20260827-close-out-remain-own).
  */
 
 /** The evening acts' forms, read through one parser. */
@@ -173,13 +161,7 @@ export const helpRequestAction = defineAnswer({
   },
 });
 
-/**
- * Save one departure's post-trip recap note, from its own station. Every staff
- * role may write one: whoever came back with the boat is who remembers the
- * dive. `?noted=<tripId>` is what
- * re-opens that station's editor with its confirmation after the redirect — a
- * page-level banner would answer a question asked six stations down.
- */
+/** Save one departure's post-trip recap note, from its own station. */
 export const saveRecapNoteAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -303,10 +285,7 @@ export const deleteCrewRecapPhotoAction = defineAction({
   },
 });
 
-/**
- * A staff send for one returned departure. Staff can send the recap whenever
- * they want once the departure has ended.
- */
+/** A staff send for one returned departure. */
 export const sendRecapAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -341,22 +320,8 @@ export const sendRecapAction = defineAction({
 
 /**
  * **Keep the size a unit actually went out in** — the evening's one-tap answer, from the leftovers
- * group.
- *
- * Every staff role may answer it, the same rule as closing the day: whoever
- * was at the counter when the swap happened is who knows. That is only true
- * because the tap writes down what a human already decided rather than making
- * a new call — and until a `security-reviewer` pass read this next door to the
- * guardian layer, nothing made it true. The action took the *size* as an
- * argument, so a crew member could post any person id in their shop with any
- * string and rewrite that diver's stated fit, which is the act
- * `canOverrideGearRequest` reserves for owner, manager, instructor and
- * divemaster.
- *
- * So the tap names the reservation and nothing else. `fitAdjustedReturnTeaching`
- * re-proves the desk's own `fit_adjusted` return, shop-scoped, and hands back
- * the person, the kind and the size; a caller who invents an id gets `invalid`
- * and writes nothing.
+ * group. It takes only the reservation, never a size: rewriting a diver's stated fit is the act
+ * `canOverrideGearRequest` reserves for owner, manager, instructor and divemaster.
  */
 export const keepRentalFitAction = defineAction({
   gate: "staff",
@@ -379,19 +344,14 @@ export const keepRentalFitAction = defineAction({
       confirmedByPersonId: staff.user.personId,
     });
     if (result !== "saved") return land(home, reasonNotice(result));
-    // No notice on the way back. The row leaving the leftovers group is the
-    // answer, and a banner reading "Fit saved." over three of those rows told a
-    // staffer who tapped two in a row nothing about which one landed.
+    // No notice on the way back.
     return land(home);
   },
 });
 
 /**
- * "Working it anyway" on Today's `crew_away` row: the staffer
- * says an away crew member is working this departure all the same. Any live
- * staffer may, as any may change the crew; the db re-proves the person is on
- * this live departure's crew in the session's shop. No notice: the row
- * leaving Today is the answer.
+ * "Working it anyway" on Today's `crew_away` row: the staffer says an away crew member is working
+ * this departure all the same.
  */
 export const acknowledgeCrewAwayAction = defineAction({
   gate: "staff",

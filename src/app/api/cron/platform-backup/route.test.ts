@@ -139,9 +139,8 @@ describe("GET /api/cron/platform-backup — the uploader credential", () => {
     expect(runPlatformBackup).not.toHaveBeenCalled();
   });
 
-  // The important half: an unconfigured deployment must not tell the cron
-  // monitor that a backup happened, or a missing backup reads as a healthy one
-  // forever.
+  // The important half: an unconfigured deployment must not tell the cron monitor that a backup
+  // happened, or a missing backup reads as a healthy one forever.
   it("never checks in when the uploader is not configured", async () => {
     vi.stubEnv("PLATFORM_BACKUP_BUCKET", "");
 
@@ -400,12 +399,8 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
 });
 
 /**
- * The census object is what lets the AWS-side watchdog tell a complete pass
- * from a truncated one (FU-20260812-backup-watchdog-cannot-see-a-short-run).
- * Before it, a pass that outgrew its 300-second slot and backed up the oldest N
- * shops every week was indistinguishable, from the bucket, from one that backed
- * up all of them — and because the shop ordering is stable by design, the same
- * newest-joined shops lost every single week.
+ * The census object is what lets the AWS-side watchdog tell a complete pass from a truncated one
+ * (FU-20260812-backup-watchdog-cannot-see-a-short-run).
  */
 describe("GET /api/cron/platform-backup — the run census", () => {
   beforeEach(() => {
@@ -461,10 +456,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
   });
 
   it("never turns a refused census into a failed backup", async () => {
-    // Every bundle is already stored by this point. Answering 500 here would
-    // report a good backup as broken — the exact opposite of the object's
-    // purpose — and would train whoever reads the cron log to ignore a real
-    // failure.
+    // Every bundle is already stored by this point.
     vi.mocked(storePlatformBackupCensus).mockResolvedValue({
       ok: false,
       errorCode: "upload_rejected",
@@ -494,8 +486,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
   });
 
   it("still files a census for an empty estate, so an empty run reads as covered", async () => {
-    // Zero shops is a clean pass, not a broken one. Without a census the
-    // watchdog would call it `census_missing` and page someone weekly.
+    // Zero shops is a clean pass, not a broken one.
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([] as never);
 
     await GET(cronRequest(`Bearer ${secret}`));

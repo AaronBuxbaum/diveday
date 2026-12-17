@@ -17,18 +17,8 @@ import { KindFacts } from "./KindFacts";
 import { StatusControls, UnitStatusLine } from "./UnitStatus";
 
 /**
- * **One summary panel**: the status line, the
- * record's facts as a list, and the acts that change the unit's standing.
- * Status and Details were two cards, and Details held nothing but its own
- * Edit door. "Edit details" is the page header's door now; the form opens
- * here, server-rendered (`?edit=details`), and a refused save comes back to
- * it standing.
- *
- * A deleted unit's record is read-only (`getGearItemDetail` reports the stamp
- * rather than hiding the row), so its panel says when it came off the register
- * and offers the one act that reverses it. The restore is the register's own
- * action, so a refused one (another unit wears this one's tag now) lands on
- * the register beside the fleet that refused it.
+ * **One summary panel**: the status line, the record's facts as a list, and the acts that change
+ * the unit's standing.
  */
 export function UnitSummary({
   detail,
@@ -108,9 +98,6 @@ export function UnitSummary({
                 className={controlClass}
               />
             </Field>
-            {/* The action's own cap, which is the fit forms' cap
-              (`RENTAL_FIT_TEXT_LIMITS.size`) because `keepRentalFitAction`
-              copies this value into `rental_fit_profiles`. */}
             <Field label={t("gear.form.size")} hint={t("gear.form.optionalHint")}>
               <input
                 name="size"

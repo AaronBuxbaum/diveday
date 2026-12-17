@@ -10,14 +10,6 @@ import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test
 /**
  * **What a crew member would be told, without telling them** (ADR
  * 20261009-crew-hear-about-their-boats).
- *
- * The crew message goes out on an hourly pass, after the person's crew has been
- * still for a few minutes, and the e2e fleet's clock is frozen — so a spec can
- * neither wait for it nor read an inbox. This answers with the message the pass
- * would build from what is pending right now, and how many notices are
- * pending, claiming and sending nothing.
- *
- * Gated like every other `/api/test/*` route, and demo shops only.
  */
 const bodySchema = z.object({
   shopSlug: z.string().trim().min(1),

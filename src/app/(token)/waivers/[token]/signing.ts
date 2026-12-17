@@ -335,11 +335,7 @@ function readFormMedicalAnswers(
   );
 }
 
-/**
- * **"Save and finish later"**, through either door. The caller has already
- * rate-limited and authorized the request; `door.key` names the record and
- * `door.path` is the page every outcome lands back on.
- */
+/** **"Save and finish later"**, through either door. */
 /**
  * What a draft save came to: written (and whether the contact pair was
  * refused), refused for a named field, or the link no longer takes one.

@@ -43,9 +43,8 @@ export async function loadCourseFormsRequirement(
 }
 
 /**
- * The Forms section's own outcome, shown beside its button rather than in the
- * page's banner (a staffer who pressed it is looking at it). Codes the other
- * forms on the page send are not in this map, so they fall through to the banner.
+ * The Forms section's own outcome, shown beside its button rather than in the page's banner (a
+ * staffer who pressed it is looking at it).
  */
 function courseFormsNotice(
   notice: string | undefined,
@@ -61,24 +60,7 @@ function courseFormsNotice(
   return undefined;
 }
 
-/**
- * **Which course forms this course asks each student to sign** (ADR
- * 20261008-course-forms).
- *
- * This section is part of the course editor's one form and Save. It selects
- * which existing forms the course asks students to sign; form definitions are
- * written on the waivers page, linked here for readers who can manage them.
- *
- * Ticked forms are listed first in the order students meet them; the number
- * box beside each is that order. A reader who may not take a form off (not an
- * owner or manager) sees the course's forms ticked and fixed, still posted,
- * so their save can add and reorder but never drop one. Beside the button,
- * who a form added now would ask to sign, before the tap.
- *
- * Under each form, an optional age: the form is then asked only of students
- * that age or younger on the session's first day, as PADI asks
- * its youth acknowledgment of 10- and 11-year-olds. Blank asks everyone.
- */
+/** **Which course forms this course asks each student to sign** (ADR 20261008-course-forms). */
 export function CourseFormsRequirement({
   id,
   label,
@@ -126,8 +108,6 @@ export function CourseFormsRequirement({
       as="fieldset"
       description={t("courses.edit.forms.description")}
     >
-      {/* Part of the editor's one form now, saved by its one Save. The marker says this reader was shown the
-            list, so a save without it never reads as "ask for no forms". */}
       <input type="hidden" name="formsSection" value="1" />
       {forms.length === 0 ? (
         <p className="text-sm text-muted">{t("courses.edit.forms.none")}</p>
@@ -147,8 +127,6 @@ export function CourseFormsRequirement({
                   >
                     {form.title}
                   </ChoiceRow>
-                  {/* A form made from the course's template starts with no
-                        text, and asks nobody anything until it has some. */}
                   {courseFormAwaitingText(form.body) ? (
                     <p className="text-sm text-warning-strong" data-course-form-awaiting-text>
                       <Link
@@ -177,7 +155,6 @@ export function CourseFormsRequirement({
                       />
                     </span>
                   </label>
-                  {/* A medical statement is every student's: no age (G3). */}
                   {form.medicalScreening ? null : (
                     <label className="flex flex-col gap-1 text-sm text-muted">
                       {t("courses.edit.forms.maxAgeLabel")}

@@ -11,16 +11,8 @@ import { nowDate } from "@/lib/time/clock";
 import { monthEndFiles } from "../month-end-files";
 
 /**
- * **"Download month-end files"**: the month's report,
- * orders and crew sheet as one zip, the three downloads a bookkeeper asks for
- * at month end.
- *
- * Gated as the crew sheet is, the strictest of the three: diver names, crew
- * names and money leaving the tenant together is the full-shop export's class
- * of act, so the same owner/manager check (`canPersonExportShopData`), re-read
- * from the database so a demoted manager loses it at once, and the same
- * step-up challenge. **The shop comes from the session, never the URL.**
- * `?month=` is parsed, never trusted: anything but `YYYY-MM` is a 400.
+ * **"Download month-end files"**: the month's report, orders and crew sheet as one zip, the three
+ * downloads a bookkeeper asks for at month end.
  */
 export async function GET(request: Request) {
   const session = await requireStaffSession();
