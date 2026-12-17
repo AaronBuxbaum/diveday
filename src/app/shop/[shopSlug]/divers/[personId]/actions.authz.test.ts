@@ -408,7 +408,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
 });
 
 /**
- * **Answering a diver is open to every live staff role** (decided 2026-09-10 as an
+ * **Answering a diver is open to every live staff role** (an
  * H-20260724-staff-role-reach amendment).
  */
 describe("answering a diver from their record", () => {

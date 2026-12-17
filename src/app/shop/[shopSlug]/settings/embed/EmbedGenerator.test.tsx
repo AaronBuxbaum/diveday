@@ -141,8 +141,7 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * **"What it shows" now has four answers, not two** (completing ADR 20260901-diveday-reimagined
-   * decision 2).
+   * **"What it shows" has four answers** (ADR 20260901-diveday-reimagined decision 2).
    */
   it("offers the shop's courses when the widget is the course list", async () => {
     const user = userEvent.setup();
@@ -244,8 +243,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * The look's caption wrapped both radios in its `<label>`, so it labelled the first: "Your site"
-   * was named by the caption and its own words together, and a click on "Look" chose it.
+   * A caption wrapping both radios in its `<label>` would label the first, and a click on "Look"
+   * would choose it.
    */
   it("captions the two looks as a group, each radio named by its own words", () => {
     const { container } = renderGenerator();

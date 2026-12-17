@@ -253,7 +253,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
     ? t("trips.conditions.holdOnSummary")
     : // Deliberately no tide fallback here. `tideLines[0]` is *one site's*
       // water, and the strip strips the site prefix the panel below adds for exactly that reason --
-      // so on a two-stationed-site day it stated dive one's tide as the whole departure's
+      // so on a two-stationed-site day it would state dive one's tide as the whole departure's
       // conditions.
       conditionParts.join(" · ") || t("trips.about.noConditions");
   const assignedCrew = assignedCrewNames(overview);

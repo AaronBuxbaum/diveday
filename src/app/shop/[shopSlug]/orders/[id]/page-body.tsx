@@ -253,7 +253,7 @@ export async function OrderDetailPageBody({
               />
             ) : (
               /*
-               * *The amount is a field, not a decision made for the shop.** `max` is the balance
+               * The amount is a field, not a decision made for the shop. `max` is the balance
                * and `step` the currency's own minor unit, so the browser catches the ordinary slip.
                * The box is 48px, like every text control, level with the `md` danger button; at
                * 44px it stood 4px below the button's top in this `items-end` row.

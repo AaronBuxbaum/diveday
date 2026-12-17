@@ -12,8 +12,8 @@ import { formatMoneyCents } from "@/lib/time/format";
 import type { MonthFigure } from "./MonthFigures";
 
 /**
- * **The month's five figures, and the baseline line under each** — moved out of the page whole so
- * the route stays thin.
+ * **The month's five figures, and the baseline line under each** — kept out of the page so the
+ * route stays thin.
  */
 export function monthFigureList({
   report,

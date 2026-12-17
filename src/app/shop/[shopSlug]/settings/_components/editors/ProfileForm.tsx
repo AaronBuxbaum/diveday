@@ -31,8 +31,7 @@ import type { SettingsShop } from "../groups/kit";
 import { PickField } from "./PickField";
 
 /**
- * **The storefront's profile and branding** — the editor that was the Website group's first row on
- * the settings hub and is a page of its own now (`/settings/profile`).
+ * **The storefront's profile and branding**, on a page of its own (`/settings/profile`).
  */
 export function ProfileForm({
   shop,

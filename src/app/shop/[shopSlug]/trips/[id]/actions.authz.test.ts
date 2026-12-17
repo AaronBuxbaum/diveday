@@ -227,8 +227,8 @@ describe("setting what a trip admits", () => {
   });
 
   /**
-   * **The notice was quietest exactly where it had the most to say.** The count filtered blockers
-   * to `BLOCKER_CATEGORY === "certification"`, and this form has four toggles.
+   * **The count covers every gate this form sets**, not only certification: the form has four
+   * toggles.
    */
   it("counts the divers a payment gate just blocked, not only certification ones", async () => {
     const { db, shop, tripId, owner } = await context();
@@ -262,7 +262,7 @@ describe("setting what a trip admits", () => {
   });
 
   /**
-   * **The other half of issue #692.** A payment gate on a departure with no price asks nobody for
+   * A payment gate on a departure with no price asks nobody for
    * money and blocks every diver who books it, forever — `checkoutCharge` returns null, the booking
    * action never reaches Stripe, and `payment_due` stands with no route out from the diver's side.
    */
@@ -447,9 +447,8 @@ describe("removing a paid diver from the manifest", () => {
 });
 
 /**
- * **Every action in this file has a written-down answer, open or closed.** `tripConfigGate` was
- * introduced for the configuration actions and named for them, so it reads as "the trips gate" —
- * and the nineteen actions that are not about *configuring* a trip naturally did not take it.
+ * **Every action in this file has a written-down answer, open or closed.** `tripConfigGate` is
+ * for the configuration actions, and the rest are not about *configuring* a trip.
  */
 describe("who may run each action on the trip page", () => {
   /** The dive itself and who it admits — never the crew's to change. */
@@ -492,9 +491,8 @@ describe("who may run each action on the trip page", () => {
     "clearConditionsAction",
     "cancelTripAction",
     // Cancelling one departure for weather is the crew's, and putting it back is not — an asymmetry
-    // that reads like an oversight and is H-20260724-staff-role-reach's own decision: its
-    // 2026-07-24 `dive-domain-expert` review lists reinstate among trip *definition* and one
-    // departure's weather cancellation among the day-of operating actions.
+    // that reads like an oversight and is H-20260724-staff-role-reach's own decision: reinstate is
+    // trip *definition*, and one departure's weather cancellation is a day-of operating action.
     "addInternalNoteAction",
     "deleteInternalNoteAction",
     "restoreInternalNoteAction",
@@ -513,8 +511,7 @@ describe("who may run each action on the trip page", () => {
     "removeBookingAction",
     "undoRemoveBookingAction",
     // Attesting that a flagged booking really is the diver it was attached to is a lighter-weight
-    // diver merge, and merge is owner-or-manager — so this was re-examined in the RFH-07 security
-    // pass and deliberately left open.
+    // diver merge, and merge is owner-or-manager — deliberately left open all the same.
     "confirmDiverIdentityAction",
     // The other answer to the same flag, open for the same reason: the staffer who raised it
     // answers it.
@@ -544,7 +541,7 @@ describe("who may run each action on the trip page", () => {
     "markCardProcessedAction",
     "updateBookingPickupAction",
     "updateBookingDietaryNoteAction",
-    // **A rider added at the dock** (batch 4, D6) is the counter's walk-in at the rail: whoever
+    // **A rider added at the dock** is the counter's walk-in at the rail: whoever
     // holds the roster when somebody turns up, on the same terms as seating a walk-in.
     "addDockRiderAction",
     // **A note to everyone on a departure** (batch 4, J4): "the marina lot is
@@ -554,7 +551,7 @@ describe("who may run each action on the trip page", () => {
     // diver's own, three per departure, never to a canceled or sailed one, and
     // held with Undo (H-20261025-departure-note-limits puts the role question to the owner).
     "holdDepartureNoteAction",
-    // **Lost and found** (batch 4, J2), from the Boat tab and the shop's list: crew bookkeeping
+    // **Lost and found**, from the Boat tab and the shop's list: crew bookkeeping
     // that gates nothing.
     "recordLostItemAction",
     "lostItemRowAction",
@@ -633,11 +630,6 @@ describe("who may run each action on the trip page", () => {
   });
 });
 
-/**
- * The money actions themselves, which had no gate at all: a captain could mint a percentage coupon
- * on the shop's connected Stripe account and mail it to a list of divers, on a departure whose
- * price they are explicitly not allowed to change.
- */
 describe("changing a seat into diving past a missing card", () => {
   async function snorkelerSeat(db: AppDb, shopId: string, tripId: string) {
     const seated = await createBooking(db, {

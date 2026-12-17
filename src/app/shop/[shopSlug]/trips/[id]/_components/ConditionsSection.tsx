@@ -79,8 +79,7 @@ export function ConditionsSection({
   return (
     /*
      * The About row above is the heading and the disclosure control, and its value is the crew's
-     * own read — including the hold, which used to be restated here in warning ink one line below
-     * the row that already said it (`TripAboutSection`).
+     * own read — including the hold, so it is not restated here (`TripAboutSection`).
      */
     <div className="pt-1">
       {published ? (

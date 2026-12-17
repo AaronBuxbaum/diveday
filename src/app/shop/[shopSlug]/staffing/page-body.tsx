@@ -127,10 +127,8 @@ export async function StaffingPageBody({
   const selectedValue = selectedPerson === session.user.personId ? "me" : (selectedPerson ?? "all");
   const selectionQuery = `&person=${encodeURIComponent(selectedValue)}`;
   const staffingPath = shopPath(shopSlug, "staffing");
-  // **Every act carries the week it was performed in.** The page grew a week dimension and the
-  // actions did not, so building next week's roster — the ordinary Sunday-evening job — meant being
-  // thrown back to this week after every save, with the shift just added nowhere on screen and the
-  // add form's date reset under it.
+  // **Every act carries the week it was performed in**, so building next week's roster does not
+  // throw the staffer back to this week after every save.
   const createShift = createShiftAction.bind(null, weekStart);
   const deleteShift = deleteShiftAction.bind(null, weekStart);
   // Crew requests and availability, plus the manager's answer.

@@ -50,8 +50,7 @@ function RoleCheckboxes({
 }
 
 /**
- * **Inviting is a button under the team**: the page used to open on a blank invite form above the
- * people it was about.
+ * **Inviting is a button under the team**, not a blank form above the people it is about.
  */
 export function InviteStaffDisclosure({
   emailError,

@@ -9,9 +9,8 @@ export type FitAtCheckInRow = {
 };
 
 /**
- * **"Fit at check-in" once per diver**. The by-item packing list grouped a fit-in-person piece into
- * a line of its own per kind, so a flagged diver read "Fit at check-in" on every piece of their
- * kit.
+ * **"Fit at check-in" once per diver**. Grouping a fit-in-person piece into a line of its own per
+ * kind would have a flagged diver read "Fit at check-in" on every piece of their kit.
  */
 export function foldFitAtCheckIn(lines: readonly PrepLine[]): {
   lines: PrepLine[];

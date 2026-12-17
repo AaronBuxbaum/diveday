@@ -52,9 +52,8 @@ function renderHeader({
 }
 
 /**
- * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/people/person-phone.ts), so this
- * line read `+13055550142` — right, and eleven digits in a row for the staffer reading it aloud
- * while the diver stands at the counter.
+ * `people.phone` holds E.164 (`storedPhone`, src/db/people/person-phone.ts): `+13055550142` is
+ * right, and eleven digits in a row for the staffer reading it aloud at the counter.
  */
 describe("the diver's phone number", () => {
   it("groups the stored number and still dials the stored one", () => {

@@ -14,8 +14,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * The order page's three Stripe-invoice doors, which lived inline in `page.tsx` until they moved
- * here.
+ * The order page's three Stripe-invoice doors.
  */
 
 vi.mock("next/navigation", () => ({

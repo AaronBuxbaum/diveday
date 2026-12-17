@@ -27,7 +27,7 @@ afterEach(resetScheduleBuilderFixtures);
 
 /**
  * **The week, at `xl` and up** — ADR 20260827-clearwater-surface-language, decision 5, and the
- * width floor H-20260827-clearwater-week-board-roadmap set on 2026-08-27.
+ * width floor H-20260827-clearwater-week-board-roadmap set.
  */
 describe("ScheduleBuilder week board", () => {
   const DAY_ISOS = [
@@ -142,9 +142,7 @@ describe("ScheduleBuilder week board", () => {
   const grid = () => screen.getByRole("region", { name: "The week" });
 
   it("is the board's one reading, at every width, with no stream beneath it", () => {
-    // **The point of #1923.** The board composed the same departures twice — this grid from 1280
-    // up, a vertical day stream below it — and a breakpoint decided which one a reader, a test or a
-    // screen reader got.
+    // One composition of the departures, never a grid and a day stream chosen by breakpoint.
     const { container } = board(
       weekWithThursday([weekEntry({ tripId: "t1", dateIso: "2026-08-27" })]),
     );
@@ -182,7 +180,7 @@ describe("ScheduleBuilder week board", () => {
     board(week());
 
     expect(within(grid()).queryAllByRole("listitem")).toHaveLength(0);
-    // **Seven rows saying "No trips", where the grid said nothing at all.** An empty *column* is
+    // **Rows saying "No trips".** An empty *column* is
     // read against the six beside it, which is what gave the blank its meaning; one empty row in a
     // run of rows is just a gap, so the week says it in words.
     expect(within(grid()).getAllByText("No trips")).toHaveLength(5);
@@ -645,10 +643,8 @@ describe("ScheduleBuilder week board", () => {
   });
 
   /**
-   * **The crew answer, which the week did not have**. A stream row printed who was crewing a
-   * departure and a week row printed nothing, so deleting the stream would have taken the question
-   * a manager opens the board on a Thursday to answer — *which boat has no divemaster* — off the
-   * board entirely, with nothing going red for it.
+   * **The crew answer**: the question a manager opens the board on a Thursday to answer — *which
+   * boat has no divemaster* — stays on the week.
    */
   describe("the week says who is crewing, and only where it differs", () => {
     /** Four boats crewed alike, which is a habit by both thresholds. */

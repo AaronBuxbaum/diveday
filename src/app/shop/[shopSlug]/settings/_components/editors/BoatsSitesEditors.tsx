@@ -29,9 +29,8 @@ import type { SettingsShop } from "../groups/kit";
 import { ShoreAlertTickReset } from "../ShoreAlertTickReset";
 
 /*
- * **The emergency reference and the dock-day rhythm**, the two Boats & sites editors that were rows
- * on the settings hub and are pages of their own now (`/settings/emergency-reference`,
- * `/settings/dock-day`).
+ * **The emergency reference and the dock-day rhythm**, the two Boats & sites editors on pages of
+ * their own (`/settings/emergency-reference`, `/settings/dock-day`).
  */
 
 /** Staff words for the beats of the dock day these fields produce. */

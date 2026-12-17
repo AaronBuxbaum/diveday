@@ -80,7 +80,7 @@ export const NOTICES: Record<
   // Another tap's claim is still with Stripe, or Stripe never answered this
   // one: either way the money may already be recorded, so not a failure.
   "payment-in-flight": { tone: "warning", key: "orders.detail.notice.paymentInFlight" },
-  // An Undo the hold outran (dde-a F1).
+  // An Undo the hold outran.
   "payment-undo-too-late": { tone: "warning", key: "orders.detail.notice.undoTooLate" },
 };
 

@@ -21,8 +21,8 @@ export function PrintedSoulsOnBoard({
    */
   isDeparture?: boolean;
   /**
-   * The boat this departure sails on, leading the line: the sheet in a coastguard's hands said how
-   * many were aboard and never which hull.
+   * The boat this departure sails on, leading the line, so the sheet in a coastguard's hands says
+   * which hull as well as how many were aboard.
    */
   vesselName: string | null;
   t: StaffTranslator;

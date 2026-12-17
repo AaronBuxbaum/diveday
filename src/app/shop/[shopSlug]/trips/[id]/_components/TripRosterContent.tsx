@@ -641,7 +641,7 @@ function AddDiverGroup({ context }: { context: TripRosterContentContext }) {
   );
 }
 
-/** **Promote and Activity, on Details**. Both used to close the Trip page, under the roster. */
+/** **Promote and Activity, on Details**. */
 export function TripPromoteAndActivity({
   guests,
   shopSlug,

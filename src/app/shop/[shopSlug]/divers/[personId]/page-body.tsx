@@ -34,7 +34,7 @@ import { deletePersonAction } from "./record-actions";
  * **The diver record, which answers one question**: can this diver dive with us, and what's the
  * story so far? (ADR 20260827-people-not-lists; the language is
  * 20260827-clearwater-surface-language.) A row with a gap wears it: its fact in warning ink, or
- * danger when the gap keeps the diver off a departure, with that departure beneath. 4.
+ * danger when the gap keeps the diver off a departure, with that departure beneath.
  */
 export async function DiverDetailPageBody({
   surface: { session, db, shop },

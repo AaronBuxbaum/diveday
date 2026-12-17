@@ -243,7 +243,7 @@ export type ReviewReplyResult =
     }
   | null;
 
-/** **Write, change or delete the shop's public reply under a review** (batch 4, K2). */
+/** **Write, change or delete the shop's public reply under a review**. */
 export const reviewReplyAction = defineAnswer({
   gate: "staff",
   takes: "state",

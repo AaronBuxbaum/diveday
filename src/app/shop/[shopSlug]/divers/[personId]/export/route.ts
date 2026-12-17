@@ -15,7 +15,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * One diver's own record, as a ZIP, the subject-access-request answer. asked for. Same shape as
+ * One diver's own record, as a ZIP, the subject-access-request answer. Same shape as
  * `settings/export/download` (ADR 20260722-full-shop-export), same gate (`canPersonExportShopData`
  * — see that function's own doc for why this is a database re-check rather than a role read off the
  * session token), scoped to one `person_id` instead of the whole shop.

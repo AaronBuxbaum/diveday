@@ -33,9 +33,8 @@ const YEAR = summarizeShopYear({
 
 describe("YearReport", () => {
   /**
-   * **One rhythm between the year's sections, and one owner of it.** The strip took `mt-8`, the
-   * figures nothing, the sites `mt-10`: the pixel probe measured the stack at 0/40px, and the
-   * strip's legend sat about 4px above the figures' top hairline.
+   * **One rhythm between the year's sections, and one owner of it**: the wrapper, never a child's
+   * own top margin.
    */
   it("stacks the strip, figures and sites on one mt-8 space-y-10 wrapper, with no child carrying its own top margin", () => {
     render(<YearReport year={YEAR} locale="en-US" shopSlug="blue-mantis" t={t} />);

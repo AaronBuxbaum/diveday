@@ -234,8 +234,8 @@ function ResultNotice({
   if (nothing && !state.emptySelection) return null;
 
   return (
-    // A note carved into the station's card, so the one inset box on the sunken fill: it was a
-    // third spelling, 10px down behind a hairline the sunken fill already made redundant.
+    // A note carved into the station's card: the one inset box, on the sunken fill, with no
+    // hairline of its own.
     <div role="status" className={`mt-3 ${INSET_NOTE_BOX} bg-surface-sunken`}>
       {state.emptySelection ? (
         <p className="flex items-start gap-1.5 text-danger">

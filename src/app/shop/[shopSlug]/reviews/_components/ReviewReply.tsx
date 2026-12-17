@@ -33,7 +33,7 @@ export type ReviewReplyCopy = {
   error: string;
 };
 
-/** **The shop's public reply under one published review** (batch 4, K2). */
+/** **The shop's public reply under one published review**. */
 export function ReviewReply({
   reviewId,
   reply,

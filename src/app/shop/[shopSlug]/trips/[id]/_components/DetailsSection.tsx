@@ -657,11 +657,6 @@ function PayAtBookingFields({
 }
 
 /**
- * The departure's switches, in a grid of their own two across, so the last one never sits alone
- * under three selects in a narrow column.
- */
-
-/**
  * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took stops, so
  * a departure marked here gets no flying sentence on the recap.
  */

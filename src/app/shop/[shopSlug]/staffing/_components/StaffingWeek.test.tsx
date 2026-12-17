@@ -55,7 +55,6 @@ describe("StaffingWeek", () => {
     expect(screen.getAllByText("1:00 PM").length).toBeGreaterThan(0);
   });
 
-  /** Issue #1853. */
   it("says a lapsed rating is why a crewed departure is short, and only then", () => {
     renderWeek({ gaps: [{ ...GAP, gap: "uncrewed_course", ratingLapsed: true }] });
     expect(screen.getAllByText("A crew rating isn’t current").length).toBeGreaterThan(0);
@@ -134,8 +133,8 @@ describe("StaffingWeek", () => {
   });
 
   /**
-   * UX review 2026-10-13, item 21: Tuesday's chip for Monday's 11:30 PM boat printed "11:30 PM –
-   * 3:00 AM" above Tuesday's own dawn boat, and read as a second night boat.
+   * Tuesday's chip for Monday's 11:30 PM boat must not read "11:30 PM – 3:00 AM" above Tuesday's
+   * own dawn boat, as a second night boat.
    */
   it("says the tail of an overnight window ends on its own day and left the day before", () => {
     const night = {
@@ -186,8 +185,6 @@ describe("StaffingWeek", () => {
     expect(uncrewed.container.querySelector(".bg-warning-tint")).not.toBeNull();
   });
 
-  /** Issue #1339. */
-  /** Issue #1677. */
   // Past the per-instructor ceiling (12 for the student cap) an assistant buys
   // no seat either, so that case names the instructor too (dive-domain review).
   it.each([
@@ -264,7 +261,6 @@ describe("StaffingWeek", () => {
     expect(screen.queryByRole("link", { name: "Assign crew to Spiegel Grove" })).toBeNull();
   });
 
-  /** Issue #1339's other reader. */
   it("tells the decider, beside Approve, when approving would not close the gap", () => {
     const ask = (overrides: Partial<CrewAssignmentRequest> = {}): CrewAssignmentRequest => ({
       id: "r1",
@@ -389,8 +385,8 @@ describe("StaffingWeek standing crew clash", () => {
   /**
    * **Both renderings, asserted separately**. This component draws the week twice — the
    * seven-column grid from `lg` up and a day list below it — and jsdom renders both subtrees
-   * whatever the viewport says, so a singular `getByText` here *passed because the phone branch was
-   * missing the line*: two matches throw.
+   * whatever the viewport says, so a singular `getByText` here would pass with the line missing
+   * from one branch: two matches throw.
    */
   function branches(container: HTMLElement) {
     const grid = container.querySelector<HTMLElement>('[class~="xl:block"]');
@@ -457,10 +453,6 @@ describe("StaffingWeek geometry", () => {
   const horizontalInset = (element: Element | undefined) =>
     [...(element?.classList ?? [])].filter((token) => /^p[xse]-/.test(token));
 
-  /**
-   * K-239: the names and "Needs crew" started 8px inside the column every other line on the page
-   * starts on (the pager, the h1, the ledger's words).
-   */
   it("starts the person column's words on the page's own edge", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const rows = [...branches(container).grid.querySelectorAll("tr")];
@@ -483,10 +475,6 @@ describe("StaffingWeek geometry", () => {
       expect(row).toHaveClass(...ledgerRowBoxClass.split(" "));
   });
 
-  /**
-   * K-240: a day's label started 2px right of its chips' painted edge and 6–8px left of their
-   * words.
-   */
   it("insets each day's label as its day cells inset their chips", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const [header, person, gapRow] = branches(container).grid.querySelectorAll("tr");
@@ -557,11 +545,6 @@ describe("StaffingWeek geometry", () => {
     return { ...rendered, grid, chips };
   }
 
-  /**
-   * K-498: the crew and away chips carried a 1px border and the shift and gap chips none, so in one
-   * day column the chips' words started 1px apart and a bordered chip stood 2px taller for the same
-   * lines.
-   */
   it("reserves one 1px border on every chip kind, so their words share an edge", () => {
     for (const canManage of [true, false]) {
       const { chips, unmount } = renderEveryChip({ canManage });
@@ -581,7 +564,6 @@ describe("StaffingWeek geometry", () => {
     return edge + (padding ? Number(padding[1]) * 4 : 0);
   }
 
-  /** K-498, carried into the opened shift. */
   it("starts the opened shift's words on the chip's own inset", () => {
     const { chips } = renderEveryChip();
     const disclosure = chips.shift?.nextElementSibling;
@@ -592,9 +574,8 @@ describe("StaffingWeek geometry", () => {
   });
 
   /**
-   * K-535, K-501: the two chips a manager can press hovered to a translucent copy of their own
-   * fill, which over the page's ground is lighter, not deeper — `#e6f0ff` to `#eaf1fd` on the crew
-   * chip, `#ececf1` to `#eeeef3` on the shift chip, 0px changed at the state atlas's threshold.
+   * A translucent copy of a chip's own fill is lighter over the page's ground, not deeper, so the
+   * hover steps the fill itself.
    */
   it("hovers each chip a person can press a step past its rest, never a fainter copy of it", () => {
     const { chips } = renderEveryChip();
@@ -621,11 +602,6 @@ describe("StaffingWeek geometry", () => {
     expect(chips.crew).toHaveClass("hover:border-primary/50");
   });
 
-  /**
-   * K-241: the week's one warning glyph was drawn at 10px beside a 4px gap on the crew chip, 12px
-   * beside 6px on the gap chip, and nudged down `mt-0.5` on both, which set it 1–1.5px below its
-   * line's capitals.
-   */
   it("draws the warning glyph one way per type size, centered on its line", () => {
     const { container } = renderWeek({
       people: [
@@ -700,9 +676,6 @@ describe("StaffingWeek geometry", () => {
     }
   });
 
-  /**
-   * K-273: the grid's "Assign ›" was the `text-xs` line box, about 52×16px, four or five to a week.
-   */
   it("gives the grid's Assign a 44px target, spelled as the ask beside it is", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const { grid } = branches(container);
@@ -722,11 +695,6 @@ describe("StaffingWeek geometry", () => {
     expect(rendersFlush(ask, "link", "sm")).toBe(true);
   });
 
-  /**
-   * K-195: the page's doors drew a ledger row's box under a week that had already closed itself, so
-   * the rule above "Add a shift" was two 1px rules stacked, and with the consent row after them
-   * `last:border-b` never fired under "Add days away".
-   */
   it("closes itself in both renderings, and hangs a row under it on its closing rule alone", () => {
     const { container } = renderWeek({ gaps: [GAP] });
     const { grid, list } = branches(container);

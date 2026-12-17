@@ -102,8 +102,7 @@ function renderList({
 
 describe("DiverList search", () => {
   it("opens with the search box focused, so a staffer can just start typing", () => {
-    // Check-in has done this since it shipped and the roster had not, which is the one difference
-    // between two pages a staffer uses for the same reason: they arrive holding a name.
+    // As check-in does: a staffer arrives at both pages holding a name.
     renderList();
     expect(document.activeElement).toBe(screen.getByRole("searchbox"));
   });
@@ -219,8 +218,8 @@ describe("DiverList empty state", () => {
   });
 
   /**
-   * **Clearing the box swaps the door, and moves nothing.** The button used to unmount on an exit
-   * animation while the search box slid back across the row to reclaim the space.
+   * **Clearing the box swaps the door, and moves nothing**: no exit animation, and the search box
+   * never slides across the row.
    */
   it("swaps the quick-add for the full form when the search is cleared, without moving either", () => {
     renderList({ query: "nobody" });
@@ -240,9 +239,8 @@ describe("DiverList empty state", () => {
   });
 
   /**
-   * **The motion is gone from the row, not merely quiet on a phone.** `.animate-slide-in-right` /
-   * `.animate-slide-out-right` slid the search box sideways to make room for a button that mounted
-   * on the first keystroke.
+   * **No motion on the row, not merely quiet on a phone**: the search box never slides sideways to
+   * make room for a button.
    */
   it("leaves no horizontal travel on the search row, in the markup or the stylesheet", () => {
     const { container } = renderList({ query: "" });
@@ -260,14 +258,13 @@ describe("DiverList empty state", () => {
     expect(css).not.toContain("animate-slide-in-right");
     expect(css).not.toContain("animate-slide-out-right");
     expect(css).not.toContain("--quick-add-shift");
-    // No phone breakpoint cutting a motion short, which is what that block was.
+    // No phone breakpoint cutting a motion short.
     expect(css).not.toMatch(/@media \(width < 40rem\)\s*\{[^}]*animation/);
   });
 
   /**
-   * The box wore the stacked field's 44px beside a 48px `md` "Add diver": centred on one line, 2px
-   * short at the top and at the bottom (the pixel probe's `mismatched-controls` cluster on the
-   * roster).
+   * The box and the `md` "Add diver" beside it are one height (the pixel probe's
+   * `mismatched-controls` cluster on the roster).
    */
   it("stands the search box level with whichever Add diver door is showing", () => {
     renderList({ query: "" });
@@ -500,9 +497,8 @@ describe("DiverList removed view", () => {
   });
 
   /**
-   * **A row is a link, and nothing else.** The Deleted view used to hang a "Restore" off every row,
-   * which put a consequential write on a list a staffer *scans* — one mis-tap away from a name they
-   * were only looking for, and with none of the record's context on screen.
+   * **A row is a link, and nothing else.** A "Restore" on every Deleted row would put a
+   * consequential write on a list a staffer *scans*, with none of the record's context on screen.
    */
   it("carries no buttons and no forms on a row — not even a restore", () => {
     renderList({ filter: "removed", rows: removedRows });
@@ -564,7 +560,7 @@ describe("DiverList removed view", () => {
     }
   });
 
-  /** The third door, and the one that had no cancel at all. */
+  /** The third door: a page turn. */
   it("does not let a pending search undo a page turn taken inside the debounce window", () => {
     vi.useFakeTimers();
     try {
@@ -593,8 +589,8 @@ describe("DiverList removed view", () => {
   });
 
   /**
-   * The roster wrapper renders whether or not there are rows, so the listener can no longer mount
-   * against a null ref.
+   * The roster wrapper renders whether or not there are rows, so the listener never mounts against
+   * a null ref.
    */
   it("still cancels for a roster that first rendered empty", () => {
     vi.useFakeTimers();

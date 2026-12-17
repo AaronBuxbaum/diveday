@@ -111,7 +111,7 @@ describe("noShowSalvageCopy", () => {
   });
 
   /**
-   * Layer 3 review (dde-2 #3): a turned-away diver's next day is their own booking moved, not a new
+   * A turned-away diver's next day is their own booking moved, not a new
    * one.
    */
   it("names only the move for a turned-away diver, and offers no new booking", () => {

@@ -78,10 +78,7 @@ function renderStory(
   );
 }
 
-/**
- * The three lists this replaced told one story three times — Upcoming, a row per booking in
- * Payments, and the whole history again below.
- */
+/** One story told once: a seat is one row, never again under Upcoming, Payments and history. */
 describe("one seat, one row", () => {
   it("puts a departure still ahead above one already behind, in one list", () => {
     renderStory(diver({ bookings: [BEHIND, AHEAD] }));
@@ -314,7 +311,7 @@ describe("the story's bounds and its foot", () => {
   /**
    * **The surface agreeing with the door.** `orders?add=1` gates on `canPersonManageOrders` and
    * bounces a staffer without it to the Orders index with `notice=not-authorized` — so the link
-   * offered a captain an act they cannot perform, and answered by taking the person off the screen.
+   * would offer a captain an act they cannot perform, and take the person off the screen.
    */
   it("offers no invoice door to a reader who may not raise one", () => {
     renderStory(diver({ bookings: [AHEAD] }), true, {

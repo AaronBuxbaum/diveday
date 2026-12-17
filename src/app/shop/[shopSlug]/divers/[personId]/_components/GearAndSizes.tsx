@@ -198,8 +198,7 @@ export function GearAndSizes({
   const flagged = Boolean(profile?.needsStaffFitAt);
   // **Only an outcome this form produced.** All four fit notices carry `form: "fit"` — the two flag
   // controls below the disclosure share it with the size editor inside it — so `Boolean(status)`
-  // popped the editor open when a staffer merely cleared a flag, and the "Edit" control they then
-  // reached for *closed* it.
+  // would pop the editor open when a staffer merely cleared a flag.
   const editorOutcome = status?.code === "profile-saved" || status?.code === "not-authorized-fit";
   // The other two, which belong to the flag form below rather than to the
   // editor — one `form: "fit"` covers all four, so the split is by code.

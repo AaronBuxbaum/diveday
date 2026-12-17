@@ -589,7 +589,7 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.diverDateRequestFull",
   },
   "waiver-complete": { form: "roster", tone: "success", key: "trips.notices.waiverComplete" },
-  // No `waiver-in-person` entry: recording a paper signature no longer navigates, so there is no
+  // No `waiver-in-person` entry: recording a paper signature does not navigate, so there is no
   // notice to carry.
   "waiver-medical-attestation": {
     form: "roster",

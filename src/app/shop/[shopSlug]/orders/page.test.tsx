@@ -36,9 +36,9 @@ import { ledgerDays, SHOP_SLUG } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as../settings/page-body.test.tsx: the page is invoked directly, outside Next's
-// request scope, so the three things that only exist inside one (the db handle, better-auth, and
-// request headers) are stubbed and nothing else.
+// Same mocking shape as ../settings/page-body.test.tsx: the page is invoked directly, outside
+// Next's request scope, so the three things that only exist inside one (the db handle, better-auth,
+// and request headers) are stubbed and nothing else.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -124,8 +124,8 @@ async function stickAnOperation(db: AppDb, session: DiveDaySession) {
 }
 
 /*
- * The stuck-payment-operations panel, which moved here from the monthly report: reconciling an
- * unconfirmed Stripe call is order work, not a report.
+ * The stuck-payment-operations panel: reconciling an unconfirmed Stripe call is order work, not a
+ * report.
  */
 const PANEL = "Payments that need a check";
 

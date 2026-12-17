@@ -16,10 +16,9 @@ afterEach(() => {
 });
 
 /**
- * **A code carries its own quiet zone, and its ink still starts where the text column starts.** The
- * code was encoded with one white module inside its own image, so its black edge stood a module
- * inside the box the sheet lines up: the pixel probe measured the paper pass's finder pattern 3px
- * right of the title above it, and the dock sign's two codes 2px and 4px right of their captions.
+ * **A code carries its own quiet zone, and its ink still starts where the text column starts.** A
+ * white module inside the image would stand its black edge a module inside the box the sheet lines
+ * up.
  */
 describe("a code on a sheet", () => {
   it("encodes the four-module quiet zone the QR spec asks for", async () => {

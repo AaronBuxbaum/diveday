@@ -57,7 +57,7 @@ export async function GearUnitPageBody({
   const banner = noticeFromParam(notice, NOTICES);
   /**
    * A deleted unit keeps this record — the service history is the reason the row survives the
-   * delete, and reaching it used to mean restoring the unit onto the live register to read it.
+   * delete, and it reads here without restoring the unit onto the live register.
    */
   const deletedAt = item.deletedAt;
   const openReservations = deletedAt

@@ -15,5 +15,5 @@ export const metadata: Metadata = {
   title: "Courses — DiveDay",
 };
 
-// **Find a course in one line**: 55 courses over three pages had paging and nothing else.
+// **Find a course in one line**: a search above the roster, not paging alone.
 export default staffPage(CoursesPageBody);

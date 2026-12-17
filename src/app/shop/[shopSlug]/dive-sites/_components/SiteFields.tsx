@@ -228,7 +228,7 @@ export function SiteFields({
       ),
     },
 
-    // Photos arrive as files now, never as pasted links.
+    // Photos arrive as files, never as pasted links.
     photos: {
       grouped: true,
       description: t("diveSites.form.photosDescription"),

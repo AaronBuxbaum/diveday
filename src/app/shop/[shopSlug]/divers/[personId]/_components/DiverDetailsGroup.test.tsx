@@ -183,7 +183,6 @@ describe("DiverDetailsGroup", () => {
     expect(getByRole("alert")).toHaveTextContent(status.text);
   });
 
-  // Issue #2073: a diver under a departure's minimum age showed nothing on their record.
   it("says an age under a departure's minimum, and opens on it", () => {
     const { container } = renderGroup({
       emergency: "Ana Castellanos",

@@ -9,7 +9,6 @@ export const AUTH_NOTICES: Record<TodayRefusalNotice, StaffMessageKey | StaffWor
   "export-not-authorized": "shared.refusal.exportNotAuthorized",
   "reports-not-authorized": "shared.refusal.reportsNotAuthorized",
   "settings-not-authorized": "shared.refusal.settingsNotAuthorized",
-  // These four used to land on Settings, which was the nearest parent that could explain them.
   "team-not-authorized": "shared.refusal.teamNotAuthorized",
   "import-not-authorized": "shared.refusal.importNotAuthorized",
   "backup-not-authorized": ownerOrManagerWords("backup"),

@@ -313,8 +313,8 @@ describe("what arrived with it", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: "Running about 15 min late, traffic on the causeway" sat in the
- * Inbox with no boat named while the manifest said nothing.
+ * "Running about 15 min late, traffic on the causeway" names the boat its sender is on, so the
+ * desk need not look it up.
  */
 describe("a message from somebody with a boat to catch", () => {
   const SEAT: InboxSeat = {
@@ -378,7 +378,7 @@ describe("a message from somebody with a boat to catch", () => {
 });
 
 /**
- * Issue #2551: a sender holding two seats inside the window gets one act per seat, and the desk
+ * A sender holding two seats inside the window gets one act per seat, and the desk
  * chooses.
  */
 describe("a message from somebody with two boats to catch", () => {
@@ -443,7 +443,7 @@ describe("a message from somebody with two boats to catch", () => {
   });
 });
 
-/** Fourth UX review, item 32: Priya asks to switch boats three days out. */
+/** Priya asks to switch boats three days out. */
 describe("a message asking to move a seat", () => {
   const SEAT: InboxSeat = {
     bookingId: "bf000000-1111-4222-8333-555555555555",
@@ -478,7 +478,7 @@ describe("a message asking to move a seat", () => {
     expect(screen.queryByRole("button", { name: /running late/i })).toBeNull();
   });
 
-  /** dive-domain review r4-4, F1: Priya also holds Wednesday's wreck boat. */
+  /** Priya also holds Wednesday's wreck boat. */
   it("names every seat she holds, each with its own move", async () => {
     const WEDNESDAY: InboxSeat = {
       ...SEAT,

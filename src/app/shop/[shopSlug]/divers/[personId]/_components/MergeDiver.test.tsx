@@ -45,7 +45,6 @@ function renderPanel(list: DiverMergeCandidate[] = candidates, locale = "en-US")
   );
 }
 
-/** Nothing merges from the record any more. */
 describe("the possible duplicates panel", () => {
   it("opens the preview for each duplicate, never for the record itself", () => {
     renderPanel();
@@ -203,7 +202,7 @@ describe("the possible duplicates panel", () => {
   });
 
   /**
-   * `people.phone` holds E.164 since #1547, and this list is where an owner decides two records are
+   * `people.phone` holds E.164, and this list is where an owner decides two records are
    * the same person by reading their numbers off the screen.
    */
   it("groups a candidate's stored number for the eye comparing them", () => {

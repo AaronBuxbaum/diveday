@@ -26,8 +26,8 @@ it("keeps its padding unless asked", () => {
 });
 
 /**
- * **A copy that cannot fail into "Select the link above"** (Trip page rebuild, layer C): the button
- * stands alone on its row, so there was no link above to select.
+ * **A copy that cannot fail into "Select the link above"**: the button stands alone on its row, so
+ * there is no link above to select.
  */
 it("shows the link, selected, when the clipboard refuses", async () => {
   Object.defineProperty(navigator, "clipboard", {

@@ -119,7 +119,6 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
   });
 
   it("lets a captain do it — the inbox carries no predicate since 2026-09-10", async () => {
-    // Issues #1505/#1518 deleted `canPersonAnswerShopInbox` rather than relaxing it.
     const { db, shop, message, captain } = await context();
     signIn(shop, captain);
 
@@ -278,8 +277,7 @@ describe("marking a message done, and taking it back", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: marking the sender of "Running about 15 min late" running late
- * from the Inbox row.
+ * Marking the sender of "Running about 15 min late" running late from the Inbox row.
  */
 describe("marking a message's sender running late", () => {
   /** The late form posts the message and the seat the desk chose. */

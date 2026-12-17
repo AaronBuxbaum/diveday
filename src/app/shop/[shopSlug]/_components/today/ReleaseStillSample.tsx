@@ -7,8 +7,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Read your release", standing on Today until the shop does**. The checklist above goes the
- * moment a first departure is saved, and an owner who adds a boat first never saw its release step
- * again while divers kept signing DiveDay's sample.
+ * moment a first departure is saved, and an owner who adds a boat first would never see its release
+ * step again while divers keep signing DiveDay's sample.
  */
 export async function ReleaseStillSample({
   db,

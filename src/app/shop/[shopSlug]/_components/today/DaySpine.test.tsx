@@ -138,9 +138,8 @@ describe("the evening reading", () => {
   });
 
   it("says nobody was aboard rather than counting a boat that carried no divers back", () => {
-    // **Issue #1689's review, finding 7.** The numbers sentence is gated on who sailed, never on
-    // the roster — a one-seat boat whose only diver was marked absent printed "0 of 0 back", which
-    // reads as a head count of an empty boat somebody closed.
+    // The numbers sentence is gated on who sailed, never on the roster: "0 of 0 back" for a boat
+    // whose only diver was marked absent reads as a head count of an empty boat somebody closed.
     renderSpine({
       departures: [],
       evening: evening([closed({ tripId: "t1", booked: 1, sailed: 0 })]),
@@ -151,9 +150,8 @@ describe("the evening reading", () => {
   });
 
   it("says the plan changed as its own sentence on its own line, and nothing when it did not", () => {
-    // **Its own line, and a capital letter.** It used to ride the status line as a lower-case
-    // fragment, which on a station whose status detail is a full sentence read as one run-on: "No
-    // roll call was run… the plan changed: dive 2 moved to Benwood".
+    // **Its own line, and a capital letter.** As a lower-case fragment on the status line it would
+    // run on from a status detail that is a full sentence.
     renderSpine({
       departures: [],
       evening: evening([
@@ -525,8 +523,8 @@ describe("the evening reading", () => {
 });
 
 /**
- * **The empty queue names no season**. It used to append a June-to-August-is-summer sentence for
- * every shop, which is the wrong season for a southern-hemisphere or tropical shop.
+ * **The empty queue names no season**: June to August is not summer for a southern-hemisphere or
+ * tropical shop.
  */
 describe("the empty queue", () => {
   const EMPTY_BODY =

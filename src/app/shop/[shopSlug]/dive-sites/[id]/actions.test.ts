@@ -14,8 +14,6 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/** The dive-site editor's doors, moved out of `page.tsx` closures. */
-
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);

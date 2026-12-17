@@ -48,7 +48,7 @@ export function useAddPanel({
   // away the moment the real options replaced the stand-in row below.
   const [courseId, setCourseId] = useState(initialCourse?.id ?? "");
 
-  // **What this shop actually runs, in the order the select offers it.** Boat is no longer assumed:
+  // **What this shop actually runs, in the order the select offers it.** Boat is not assumed:
   // a shore-and-pool operation must not be able to put a departure on a hull it has told us it does
   // not have, and its form should open on the mode it does run rather than on one it has to change
   // away from every time.

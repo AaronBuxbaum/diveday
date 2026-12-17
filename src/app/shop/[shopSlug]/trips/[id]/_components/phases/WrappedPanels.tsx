@@ -125,7 +125,7 @@ export function CloseOutCard({
                   : item.kind
             }
             // Wraps: an armed "Dive 2 not made" confirm is wider than the row leaves it, and
-            // squeezed beside it the names stood one letter to a line.
+            // squeezed beside it the names would stand one letter to a line.
             className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 sm:items-center ${CARD_INSET}`}
           >
             <StatusMark variant="danger" size="md" className="mt-0.5 sm:mt-0" />

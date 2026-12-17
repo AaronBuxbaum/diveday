@@ -224,9 +224,8 @@ export function ImportPreview({
       <p className="mt-4 text-sm font-medium text-muted sm:hidden">{copy.previewSwipeHint}</p>
       <Table
         flush
-        // Six equal tracks at 36rem gave the row number as much room as the notes, so a note or a
-        // "same diver as row 1" chip folded into a 96px column and swelled its row to 180–280px on
-        // a phone (`assist-import-mapping`, `settings-import-bookings-after-today`).
+        // Six equal tracks would give the row number as much room as the notes, folding a note
+        // into a narrow column on a phone (`assist-import-mapping`).
         minWidth="56rem"
         shellClassName="mt-2 rounded-inset border border-border sm:mt-4"
       >
@@ -242,9 +241,8 @@ export function ImportPreview({
         </THead>
         <TBody>
           {previewRows.map((row) => (
-            // Quiet ink rather than `opacity-60`: dimming the whole row dimmed its "skipped" chip
-            // with it, to 2.81:1 — a row you are being asked to *check* rendered below the floor
-            // for reading it.
+            // Quiet ink rather than `opacity-60`: dimming the whole row would dim its "skipped"
+            // chip with it, below the contrast floor for a row you are being asked to *check*.
             <tr key={row.rowNumber} className={row.action === "skip" ? "text-muted" : ""}>
               <Td numeric muted>
                 {row.rowNumber}

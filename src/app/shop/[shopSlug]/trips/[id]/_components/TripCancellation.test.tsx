@@ -23,7 +23,7 @@ const base = {
 };
 
 /**
- * **A cancelled trip says so first, in a plain sentence** (layer E): what happened and when, then
+ * **A cancelled trip says so first, in a plain sentence**: what happened and when, then
  * the doors, whoever is reading.
  */
 describe("the cancellation", () => {

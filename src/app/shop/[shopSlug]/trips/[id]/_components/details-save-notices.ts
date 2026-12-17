@@ -13,9 +13,11 @@ export const DETAILS_SAVE_NOTICES = {
     key: "trips.notices.capacityBelowBooked",
     countKey: "trips.notices.capacityBelowBookedCount",
   },
+  // A hull that is not this shop's live one: only a hand-built submission or a boat deleted in
+  // another tab reaches it, so it reads as a plain refusal.
+  "boat-not-found": { form: "details", tone: "danger", key: "trips.notices.boatNotFound" },
   // This form has no boat field, so the refusal has to name the hull's number — otherwise a staffer
   // is told they are over a limit they cannot see.
-  "boat-not-found": { form: "details", tone: "danger", key: "trips.notices.boatNotFound" },
   "capacity-above-boat": {
     form: "details",
     tone: "danger",

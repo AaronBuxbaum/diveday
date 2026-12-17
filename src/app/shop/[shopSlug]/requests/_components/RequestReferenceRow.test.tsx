@@ -57,9 +57,8 @@ function row(
 }
 
 /**
- * **The same interest, said once.** A request lands in every group it could make, and each of those
- * used to print the whole four-line body: five divers appeared twice on one screen, identical down
- * to the phone number.
+ * **The same interest, said once.** A request lands in every group it could make, so only one of
+ * them prints the whole four-line body.
  */
 describe("a request seen from a day it did not name first", () => {
   it("says who and how many, and nothing else the full row already says", () => {

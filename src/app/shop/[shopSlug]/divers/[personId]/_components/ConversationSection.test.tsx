@@ -109,10 +109,8 @@ describe("a conversation", () => {
   });
 
   /**
-   * The composer used to name only the channel, so a staffer answering a diver whose message came
-   * from an address that is *not* the one on their record — a work account, a partner's phone, a
-   * stranger who wrote about somebody else's booking — could not see where the answer was going
-   * until after they sent it.
+   * A diver may write from an address that is *not* the one on their record — a work account, a
+   * partner's phone — so the composer names where the answer is going before it is sent.
    */
   it("names the address it will write to, not only the channel", () => {
     renderSection([

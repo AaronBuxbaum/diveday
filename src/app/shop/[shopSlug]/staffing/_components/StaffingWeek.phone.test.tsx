@@ -51,8 +51,8 @@ describe("the phone staffing day", () => {
   }
 
   /**
-   * K-213: each departure a person crews was one line of blue text, 358×20 (or ×40 wrapped), 4px
-   * from the next: a thumb aimed at one landed on its neighbour.
+   * A line of text per departure would put each 4px from the next, so a thumb lands on its
+   * neighbour.
    */
   it("makes each crewed departure on the phone a 44px target in a list of 44px lines", () => {
     for (const canManage of [true, false]) {

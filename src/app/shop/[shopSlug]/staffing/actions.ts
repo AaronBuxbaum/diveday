@@ -37,8 +37,8 @@ const shiftSchema = z.object({
 
 /**
  * The week the staffer was working in, as the extra `noticeUrl` merges into every redirect back to
- * the page. `resolveWeekStart` would forgive it on the way back in — this refuses to write it in
- * the first place.
+ * the page. A value that is not a real date is dropped here rather than left for `resolveWeekStart`
+ * to forgive on the way back in.
  */
 function weekExtra(week: string): { week?: string } {
   return isValidCalendarDate(week) ? { [WEEK_PARAM]: weekStartOf(week) } : {};
@@ -298,8 +298,7 @@ export const decideCrewRequestAction = defineAction({
     }
     // **An approval that changed nothing says so**. A real assignment can move a session's capacity
     // by not one seat (an intro session, or an entry-level one past its per-instructor ceiling),
-    // and the plain "Approved, and they're on the crew" was the last thing the queue said about it
-    // — at 06:40 on a Saturday nobody re-reads the chip afterwards.
+    // and at 06:40 on a Saturday nobody re-reads the chip after "Approved".
     const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
       db,
       session.user.shopId,

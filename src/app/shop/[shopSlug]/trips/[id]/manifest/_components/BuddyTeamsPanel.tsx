@@ -268,9 +268,9 @@ export function BuddyTeamsPanel({
                       return (
                         <li
                           key={token}
-                          // A team row carries two lists of names now — who is *on* the team, and
-                          // who its divers must dive with — so "the row with Omar in it" stopped
-                          // being a question the DOM could answer.
+                          // A team row carries two lists of names — who is *on* the team, and who
+                          // its divers must dive with — so "the row with Omar in it" is not a
+                          // question the DOM can answer.
                           data-buddy-member=""
                           className={`${MEMBER_CHIP_CLASS} ${removable ? "pe-1" : "pe-4"}`}
                         >

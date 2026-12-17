@@ -485,7 +485,7 @@ describe("AddDiverSection spacing", () => {
   );
 });
 
-/** **A band opened from a date request**: what the retired pick-the-diver page carried. */
+/** **A band opened from a date request**. */
 describe("AddDiverSection opened from a date request", () => {
   const REQUEST = "6f1c2c9e-1111-4000-8000-000000000001";
   const candidate = {

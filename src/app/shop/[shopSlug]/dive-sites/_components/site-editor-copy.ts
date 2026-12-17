@@ -8,7 +8,6 @@ import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 import type { FieldGuideCatalogEntry, FieldGuideEditorCopy } from "./FieldGuideEditor";
 import type { LandmarkEditorCopy } from "./LandmarkEditor";
 
-/** Words for the two list editors on the dive-site form. */
 /**
  * What `{name}` is replaced back to, so the client can substitute the row's own name into an
  * otherwise fully translated sentence.

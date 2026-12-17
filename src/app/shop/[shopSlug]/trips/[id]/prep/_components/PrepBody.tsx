@@ -44,7 +44,7 @@ const GEAR_NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey; cou
 };
 
 /**
- * **The morning packing list, minus the page it used to be.** The header, the notice flash and the
+ * **The morning packing list, without a page around it.** The header, the notice flash and the
  * reads stay with each caller, because a printed sheet and a screen want different ones.
  */
 export function PrepBody({
@@ -131,7 +131,7 @@ export function PrepBody({
   // A shop that has never offered nitrox can never have live nitrox data here (setBookingNitrox
   // fails closed), so this is purely cosmetic for that common case — but a shop that *disabled*
   // nitrox after a diver requested it (with or without a verified card) must not have this trip's
-  // already- real tank split or blocker silently disappear out from under the crew.
+  // already-real tank split or blocker silently disappear out from under the crew.
   const Assignments = paper ? PrepAssignedPaper : PrepAssignments;
   const showNitrox =
     shopOffersNitrox(rentalItems) ||

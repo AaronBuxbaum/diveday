@@ -93,7 +93,7 @@ export const markPaymentAction = defineAction({
     // it would be a confusing refusal rather than a protection.
     if (submitted === undefined) return land(back, "payment", { extra: { bid: bookingId } });
     // Counter cash is still money the shop took in its own currency — stamping this row `usd` by
-    // default told a Mexican shop's diver their balance was in dollars.
+    // default would tell a Mexican shop's diver their balance was in dollars.
     const shopCurrency = await getShopCurrency(db, s.user.shopId);
     const currency = current?.currency ?? shopCurrency;
     // **The Paid mark says how much and how** (batch 6 item 1). A paid row with

@@ -14,10 +14,9 @@ export const REVIEW_REASON_KEYS: Record<ReviewModerationReason, StaffMessageKey>
 };
 
 /*
- * **This page has no `?notice=` map any more, and nothing here redirects.** The controls now settle
- * in place and report beside themselves (`ReviewRowActions`, `PublishAllStatus`), so the map, the
- * `?published=` count it had to defend against tampering, and the page banner they fed are all gone
- * with the redirects that wrote them.
+ * **The page's few `?notice=` codes.** The review controls settle in place and report beside
+ * themselves (`ReviewRowActions`, `PublishAllStatus`); marking a pulse addressed can take its whole
+ * panel away, so that act redirects with a notice instead.
  */
 export const PULSE_NOTICES: Record<string, { tone: "success" | "danger"; key: StaffMessageKey }> = {
   "pulse-addressed": { tone: "success", key: "reviews.notice.pulseAddressed" },

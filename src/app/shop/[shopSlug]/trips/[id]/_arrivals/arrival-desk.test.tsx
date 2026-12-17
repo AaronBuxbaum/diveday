@@ -345,7 +345,7 @@ function reasonsOffered(below: HTMLElement) {
 }
 
 describe("the paper pass on an arrived row (fourth review, item 48)", () => {
-  /** Two controls at the row's end broke a short name over two lines at 390. */
+  /** Two controls at the row's end would break a short name over two lines at 390. */
   it("puts Print a pass under a cleared, checked-in diver's name, not beside Checked in", async () => {
     const { db, shop } = ctx;
     const now = nowDate();

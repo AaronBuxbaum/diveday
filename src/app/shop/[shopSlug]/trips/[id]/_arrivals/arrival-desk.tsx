@@ -64,13 +64,6 @@ function deskIsOpen(trip: { status: string; startsAt: Date }, now: Date): boolea
   return trip.status === "scheduled" && trip.startsAt >= window.from && trip.startsAt <= window.to;
 }
 
-/**
- * **The desk, composed for the Trip page**. The counter used to be a tab of its own that listed the
- * same divers as the roster, with the same blockers and the same fixes; arrival is a state of the
- * roster now, and this is the part of the old counter that the roster does not already have: the
- * count, the check-in tap and its undo, "Not here" and the released seat's next step and the paper
- * pass.
- */
 /** Seats the desk already said are here, still waiting on the boat. */
 async function observedSeatIds(db: AppDb, shopId: string, tripId: string): Promise<Set<string>> {
   const observations = await openBoardingObservationsByTrip(db, shopId, [tripId]);
@@ -113,6 +106,10 @@ function releasedSeatControl({
   );
 }
 
+/**
+ * **The desk, composed for the Trip page**: what the roster does not already have — the count, the
+ * check-in tap and its undo, "Not here", the released seat's next step and the paper pass.
+ */
 export async function buildArrivalDesk({
   db,
   shopId,
@@ -320,7 +317,7 @@ export async function buildArrivalDesk({
     placeTurnAway(ready ? null : turnAwayFor(row), row.bookingId, act);
   }
 
-  // **"Running late, said 7:42"** (J3): the diver's own word, on a seat still to arrive, ahead of
+  // **"Running late, said 7:42"**: the diver's own word, on a seat still to arrive, ahead of
   // everything else under the name — it is the answer to the question the desk is asking about that
   // row.
   for (const row of rows) {

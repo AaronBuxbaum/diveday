@@ -6,8 +6,8 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
- * **A dive's water times as one fact**. Printed as two full date-times, a same-day dive wrapped
- * onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT").
+ * **A dive's water times as one fact**: printed as two full date-times, a same-day dive would wrap
+ * onto four lines on paper.
  */
 export function waterTimes(
   dive: Pick<IncidentExecutedDive, "enteredAt" | "exitedAt">,

@@ -49,9 +49,8 @@ function writeKeptCustomer(key: string, customer: OrderableCustomer | null) {
 const SEARCH_PAUSE_MS = 200;
 
 /**
- * **Who the order is for, found by typing**. Both order forms used to list every live person in the
- * shop in one `<select>`, which for a shop with years of divers is thousands of options in the
- * page.
+ * **Who the order is for, found by typing**: one `<select>` of every live person would be
+ * thousands of options for a shop with years of divers.
  */
 export function CustomerPicker({
   name,

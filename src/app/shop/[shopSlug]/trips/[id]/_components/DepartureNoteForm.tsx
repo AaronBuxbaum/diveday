@@ -50,7 +50,7 @@ function refusalText(copy: DepartureNoteFormCopy, reason: string): string {
 }
 
 /**
- * The box and the button behind "Note to everyone" (batch 4, J4): a held send like every other
+ * The box and the button behind "Note to everyone": a held send like every other
  * message a staffer can take back, so the tap shows "Sending…" with Undo for eight seconds before
  * anything leaves.
  */

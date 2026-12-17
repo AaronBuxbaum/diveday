@@ -21,7 +21,7 @@ export type UpcomingTrip = Awaited<
   ReturnType<typeof pagedUpcomingTripsWithCounts>
 >["trips"][number];
 
-/** Every value resolves to a `StaffMessageKey` now, not a rendered word — see `divers.shared.*`. */
+/** Every value resolves to a `StaffMessageKey`, not a rendered word — see `divers.shared.*`. */
 export const AGENCY_KEYS: Record<CertificationAgency, StaffMessageKey> = {
   padi: "divers.shared.agencies.padi",
   ssi: "divers.shared.agencies.ssi",

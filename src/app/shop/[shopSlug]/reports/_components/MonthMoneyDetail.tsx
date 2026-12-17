@@ -181,7 +181,7 @@ export function MoneyByLine({
 /**
  * A month with no departures. It is this page's rest state, not news about it: `ShopNotice` is the
  * vocabulary for something that *happened* (a save, a refusal, a permission bounce), and wearing it
- * here made an ordinary quiet January read as a warning.
+ * here would make an ordinary quiet January read as a warning.
  */
 export function QuietMonth({
   title,

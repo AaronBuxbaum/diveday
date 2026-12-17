@@ -239,7 +239,6 @@ describe("the day rail (K-326, K-327, K-328)", () => {
   });
 
   it("starts every numeral at one x: each weekday is one fixed width", () => {
-    // The numerals sat at x = 45.9 to 56.3 at 390, each after its own word.
     const ahead = week();
     board({ ...ahead, days: ahead.days.map((day) => ({ ...day, isPast: false })) });
     const widths = WEEKDAYS.map((day) => token(screen.getByText(day), /^w-(\d+)$/));
@@ -254,8 +253,6 @@ describe("the day rail (K-326, K-327, K-328)", () => {
   });
 
   it("centers the weekday, a departure's first line and 'No trips' on one 32px line, 8px down the day", () => {
-    // The weekday's cap sat 9px above the first departure's time at 1280, and 4px above "No trips"
-    // on an empty day.
     board(week({}, [entry()]));
     const weekday = screen.getByText("Thu");
     const time = screen.getByText("7:00 AM");
@@ -341,8 +338,6 @@ describe("a departure row is one door (K-325, K-530)", () => {
   };
 
   it("makes the whole row its title's target: one stretched link, last in the row", () => {
-    // The title was a 19–38px link and the row painted a hover fill it did not answer to
-    // (schedule-builder@390, 11 of them).
     board(week({}, [entry()]));
     const door = screen.getByRole("link", { name: "Two-Tank Reef" });
     const row = screen.getByText("7:00 AM").closest("li")?.firstElementChild as HTMLElement;

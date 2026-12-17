@@ -64,7 +64,6 @@ describe("the shop's divemaster target", () => {
   });
 });
 
-/** Issue #1853. */
 describe("a rating that lapses before the departure", () => {
   const props = {
     tripId: "trip-1",
@@ -255,7 +254,6 @@ describe("CrewSection confirm-then-render", () => {
   });
 });
 
-/** Review 20260803, D5. */
 describe("CrewSection per-trip role picker", () => {
   it("posts the job on this sailing through the same assign mutation, and only renders it once the server agrees", async () => {
     const calls: unknown[] = [];
@@ -404,11 +402,9 @@ describe("CrewSection shift coverage", () => {
 });
 
 /**
- * **The clash a staffer used to have to open the Move panel to learn about**. Three writes
- * manufacture it, each of which moves the boat without reading the roster — `moveTrip`, the Details
- * form two panels above this one, and reinstating a called-off departure (`crewClashes` names all
- * three) — and until this row carried the mark, the only panel that ever warned about any of them
- * had already closed.
+ * **A standing crew clash, marked on the row**. Three writes manufacture it, each of which moves
+ * the boat without reading the roster — `moveTrip`, the Details form two panels above this one, and
+ * reinstating a called-off departure (`crewClashes` names all three).
  */
 describe("CrewSection standing crew clash", () => {
   const props = {
@@ -494,9 +490,8 @@ describe("CrewSection standing crew clash", () => {
   });
 
   /**
-   * **Trying to create one is not a network failure**. Every `ok: false` reached `assignFailed` —
-   * "Recheck your connection or try again" — so the panel that explains this state in exact words
-   * told the staffer who had just walked into it to check their signal.
+   * **Trying to create one is not a network failure**: a clash refusal is named, never answered
+   * with `assignFailed`'s "Recheck your connection or try again".
    */
   it("says which refusal it was when an assignment would create a clash", async () => {
     const updateCrewAction = vi.fn(async () => ({

@@ -184,7 +184,7 @@ describe("the review row's responsive actions", () => {
     expect(panel).toContainElement(screen.getByRole("button", { name: copy.hide }));
   });
 
-  /** **The ⋯ behaves like every menu in the app** (the Reviews bug). */
+  /** **The ⋯ behaves like every menu in the app**. */
   it("closes on a second tap, on Escape and on a tap elsewhere", async () => {
     render(
       <>

@@ -138,9 +138,7 @@ export function SettingsRow({
   children: ReactNode;
 }) {
   // **A row opens for one reason: the reader asked, or the save they just made landed here.**
-  // "Online payments" used to force itself open whenever the shop had no Stripe account — so the
-  // one row on a directory of twenty-seven arrived expanded, showing a warning box its own summary
-  // already states as "Not connected".
+  // A row whose summary already states a warning ("Not connected") still opens closed.
   const open = Boolean(sectionId != null && activeSection === sectionId);
   const body = (
     <>

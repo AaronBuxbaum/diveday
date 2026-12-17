@@ -48,7 +48,6 @@ describe("RequirementsSection — which site the extra gate is attributed to", (
     expect(screen.getByText(/also requires/)).toBeTruthy();
   });
 
-  /** The regression. */
   it("names every site a two-site trip visits, never just the first", () => {
     render(
       <RequirementsSection

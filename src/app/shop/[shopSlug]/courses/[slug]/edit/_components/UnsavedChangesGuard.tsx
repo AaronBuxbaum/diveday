@@ -205,7 +205,7 @@ export function UnsavedChangesGuard({
 
   // **Flush on the way out, never cancel.** React runs an effect's cleanup when Activity *hides* a
   // page, not only when it unmounts one — so a writer who types and taps a nav tab inside the
-  // debounce window used to lose exactly the keystrokes the draft existed to keep.
+  // debounce window would lose exactly the keystrokes the draft existed to keep.
   useEffect(
     () => () => {
       if (!timer.current) return;

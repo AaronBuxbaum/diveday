@@ -99,9 +99,9 @@ function waiverDetail(
 }
 
 /**
- * **The closed door's one fact: where the release stands, and until when.** The ones that do not
- * are already whole sentences: "Not signed" needs no "· Not sent" after it, and a minor's solo
- * signature states its own problem.
+ * **The closed door's one fact: where the release stands, and until when.** A state with a date
+ * carries it; the ones without one are already whole sentences: "Not signed" needs no "· Not sent"
+ * after it, and a minor's solo signature states its own problem.
  */
 function waiverSummary(
   diver: DiverProfile,

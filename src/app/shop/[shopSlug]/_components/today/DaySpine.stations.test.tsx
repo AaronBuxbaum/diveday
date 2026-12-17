@@ -99,9 +99,8 @@ describe("a station owns its departure's facts", () => {
   });
 
   /**
-   * What the divers aboard came for, as one counted line. It rendered only inside the manifest's
-   * collapsed buddy panel until now, so a shop could collect answers for weeks and meet them only
-   * by opening a fold on a safety surface.
+   * What the divers aboard came for, as one counted line, so a shop meets the answers without
+   * opening a fold on a safety surface.
    */
   it("renders no extra line on a station whose bookings carry no intent", () => {
     renderSpine({ departures: [departure({ intents: [] })] });
@@ -127,7 +126,7 @@ describe("a station owns its departure's facts", () => {
     expect(line.textContent).not.toMatch(/Priya|Grace|Yara/);
   });
 
-  // Third review, item 9: one range form across the app.
+  // One range form across the app.
   it("prints a same-day boat's return with the en dash, and an overnight one with until", () => {
     const { unmount } = renderSpine({
       departures: [

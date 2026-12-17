@@ -13,7 +13,7 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowMs } from "@/lib/time/clock";
 
-/** The trip page's "Note to everyone" (batch 4, J4): the hold half of a held send. */
+/** The trip page's "Note to everyone": the hold half of a held send. */
 
 export type HoldDepartureNoteResult =
   | { ok: true; ticket: HeldTicket }

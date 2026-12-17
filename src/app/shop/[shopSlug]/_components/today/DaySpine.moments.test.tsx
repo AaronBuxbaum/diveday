@@ -45,7 +45,6 @@ afterEach(() => {
   cleanup();
 });
 
-/** The two good-news moments (principles.md §3). */
 /**
  * **A claim a wind row would contradict waits for the wind**. The high-wind rows stream in after
  * the queue, so the two good-news claims render only once the forecast has answered.
@@ -274,8 +273,8 @@ describe("the first booking ever", () => {
 });
 
 describe("the role lens", () => {
-  // Third review, item 5: a captain's Today opened on "22 jobs for the front desk", rows the role
-  // cannot see, above a fold of rows it can.
+  // A captain's Today must not open on "22 jobs for the front desk", rows the role cannot see,
+  // above a fold of rows it can.
   it("prints no count of the work a role does not see", () => {
     renderSpine({ actions: [action({ id: "on-boat", departure: boat("t1") })] });
     expect(screen.queryByText(/jobs? for the front desk/)).toBeNull();

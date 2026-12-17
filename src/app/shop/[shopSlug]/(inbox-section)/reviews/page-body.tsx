@@ -48,7 +48,7 @@ import { markPulseAddressedAction } from "../../reviews/actions";
  * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3; the language is
  * 20260827-clearwater-surface-language). A hidden review still counts against the share that
  * decides whether DiveDay publishes this shop's rating (ADR
- * 20260813-review-moderation-has-a-floor); only where that fact renders has moved.
+ * 20260813-review-moderation-has-a-floor).
  */
 export async function ReviewsPageBody({
   surface: { session, db, shop },

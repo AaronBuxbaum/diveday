@@ -93,7 +93,6 @@ describe("an empty departure on the departure page", () => {
   });
 });
 
-/** Issue #2213. */
 describe("snorkel vests", () => {
   it("draws the prep for a snorkel-only boat rather than an empty state", () => {
     const { container } = renderPrep(withSeats(["snorkeler"]));
@@ -101,10 +100,6 @@ describe("snorkel vests", () => {
   });
 });
 
-/**
- * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
- * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
- */
 describe("the pulled-for-service notice (issue #2345)", () => {
   it("names how many units went to the bench", () => {
     renderPrep(everyPanelPrep(), { notice: "gear-returned-set-pulled", noticeCount: "2" });

@@ -57,10 +57,8 @@ function row(request: Partial<DateInterestRow> = {}) {
 }
 
 /**
- * **Neither a tint nor a pill** (ADR 20260827-people-not-lists, decision 5). A request in a day's
- * group because it *can* make that day used to arrive as a `bg-surface-sunken` card wearing a
- * neutral `Badge` — a second pill grammar and a filled panel at rest, both of which the Clearwater
- * language spends its rules closing (20260827-clearwater-surface-language, decisions 1 and 3).
+ * **Neither a tint nor a pill** (ADR 20260827-people-not-lists, decision 5): no sunken card and no
+ * neutral `Badge` at rest (20260827-clearwater-surface-language, decisions 1 and 3).
  */
 describe("a request row renders flat, in one shape", () => {
   const FILL = /\bbg-(surface-sunken|[a-z-]+-tint)\b/;

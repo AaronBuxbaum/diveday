@@ -95,8 +95,8 @@ const WAITLIST_NOTICE = {
 } as const satisfies Record<Extract<DepartureAskOutcome, { ok: false }>["reason"], string>;
 
 /**
- * An in-person waiver refusal no longer has a `?notice=` code at all: it is answered in the form
- * that produced it, which is also what carries the typed values back.
+ * An in-person waiver refusal has no `?notice=` code: it is answered in the form that produced it,
+ * which is also what carries the typed values back.
  */
 
 /** Staff-entered wait-list entry — only valid once the trip is actually full. */

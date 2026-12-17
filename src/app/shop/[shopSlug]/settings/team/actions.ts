@@ -427,9 +427,8 @@ export const restoreStaffAction = defineAction({
 
 /**
  * **Staff credentials** — ratings, insurance and first-aid cards with the date each one renews.
- * They lived on the Crew view of Schedule, which a shop can now switch off (ADR
- * 20261005-crew-schedule-is-a-setting); a rating's renewal is a fact about the person whether or
- * not the shop plans shifts, so they live with the people, here.
+ * A rating's renewal is a fact about the person whether or not the shop plans shifts (ADR
+ * 20261005-crew-schedule-is-a-setting), so they live with the people, here.
  */
 const credentialSchema = z.object({
   personId: z.string().uuid(),

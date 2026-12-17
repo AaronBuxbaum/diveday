@@ -2,8 +2,8 @@ import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/d
 import type { ActionGate } from "@/features/platform/server-action";
 
 /*
- * -------------------------------------------------------------------------- * Shop settings
- * mutations
+ * Shop settings mutations: every form on `./page-body.tsx` posts to an action in this folder's
+ * `*-actions.ts` files, and each asks the gates below against live roles.
  */
 
 /**

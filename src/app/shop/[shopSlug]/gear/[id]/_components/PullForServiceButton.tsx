@@ -8,9 +8,8 @@ import { Field, FieldActions, textareaClassFor } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/layer";
 
 /**
- * The trigger and the form both used to be "Status": a single card titled generically, with a note
- * field ("Why it's coming off the wall") sitting inline and always visible whether or not staff
- * were pulling the unit.
+ * Pulling a unit for service is its own button, and its note field ("Why it's coming off the wall")
+ * shows only in the dialog it opens.
  */
 export function PullForServiceButton({
   gearItemId,

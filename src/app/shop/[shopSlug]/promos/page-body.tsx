@@ -135,10 +135,8 @@ export async function PromosPageBody({
   const codeRows: PromoCodeRow[] = promos.map((promo) => {
     const badge = STATUS_BADGES[promo.status];
     const group = promoLedgerGroup(promo, now);
-    // **Nothing to switch on a code that is over.** "Switch off" stood on every row of the Ended
-    // shelf, offering to stop something the heading directly above had already said had stopped — a
-    // code past its window, or with its last redemption spent, is not redeemable whatever this flag
-    // says.
+    // **Nothing to switch on a code that is over**: a code past its window, or with its last
+    // redemption spent, is not redeemable whatever this flag says.
     const switchable =
       (promo.status === "active" || promo.status === "disabled") && group !== "ended";
     return {

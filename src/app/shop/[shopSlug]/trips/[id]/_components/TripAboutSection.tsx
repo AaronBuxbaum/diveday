@@ -84,9 +84,8 @@ export function TripAboutSection({
   heading?: string;
   rows: TripAboutRow[];
   /**
-   * The one word on every row's control, "Edit": five spellings ("Edit details", "Edit crew
-   * prediction", "Edit requirements", "Edit", "Edit crew") made five rows look like five kinds of
-   * act.
+   * The one word on every row's control, "Edit": five spellings would make five rows look like five
+   * kinds of act.
    */
   editLabel: string;
   /**

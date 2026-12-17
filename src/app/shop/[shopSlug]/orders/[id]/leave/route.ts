@@ -10,7 +10,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 
 const body = z.object({ heldId: z.uuid() });
 
-/** **The order page left inside a counter payment's hold** (dde-a F2). */
+/** **The order page left inside a counter payment's hold**. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ shopSlug: string; id: string }> },

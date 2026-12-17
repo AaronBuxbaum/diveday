@@ -76,8 +76,6 @@ function fixHref(row: DiverStatusRow, shopSlug: string, recordPath: string): str
 }
 
 /** **A fragment on this page is not a route change** — but only while "this page" is the record. */
-
-/** **A fragment on this page is not a route change.** */
 function FixLink({
   href,
   className,

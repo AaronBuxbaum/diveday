@@ -313,7 +313,7 @@ export const actions = {
 export const PRICE: BuilderPriceInput = { step: "0.01", max: 100_000, placeholder: "$0.00" };
 
 /**
- * The board no longer ships the catalogue with every render: the add panel asks for its two option
+ * The board does not ship the catalogue with every render: the add panel asks for its two option
  * lists when it opens.
  */
 export const loadOptions = vi.fn(async () => ({

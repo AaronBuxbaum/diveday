@@ -38,8 +38,8 @@ const COURSE_VIEW_KEYS: Record<CourseListView, StaffMessageKey> = {
 /**
  * The staff course roster: every course including the hidden ones, as one ledger grouped by agency
  * (ADR 20260827-the-shops-shelves, decision 1 — the library pattern). Staff-only, like everything
- * else under `/shop/**` — that catalog is `/s/[shopSlug]/courses`, which this page used to render
- * as its other half behind a session check (ADR 20260803-public-shop-namespace).
+ * else under `/shop/**`; the diver catalog is `/s/[shopSlug]/courses` (ADR
+ * 20260803-public-shop-namespace).
  */
 export async function CoursesPageBody({
   surface: { db, shop, session },
@@ -60,9 +60,8 @@ export async function CoursesPageBody({
   const st = staffTranslator(locale);
 
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it into range so a
-  // bookmarked page past the end lands on the last real one. **The one live fact on a page of
-  // standing ones** (ADR 20260919-one-idea, decision I · Tide, slice 23g — "a course is sessions on
-  // days"): when each course next runs, one query for the whole page rather than one per row.
+  // bookmarked page past the end lands on the last real one. `nextSessions`, when each course next
+  // runs, is one query for the whole page rather than one per row.
   const { coursePage, can, nextSessions, formsAwaitingText } = await getCoursesPage(
     db,
     shop.id,
@@ -132,9 +131,9 @@ export async function CoursesPageBody({
     // never inside "2 dives" or before a lone price.
     return joinFacts([
       // **First, so it is a column rather than a footnote.** It is the one fact on this line that
-      // changes, and the reason the roster has a time in it at all; appended last it landed at the
-      // end of a wrapped second line at 390, in the same muted grey as the price, and "Not
-      // scheduled" read as one more item in a run rather than a gap to act on.
+      // changes, and the reason the roster has a time in it at all; appended last it would land at
+      // the end of a wrapped second line at 390, and "Not scheduled" would read as one more item in
+      // a run rather than a gap to act on.
       nextLine(course),
       course.minimumCertificationLevel
         ? st("courses.list.orHigher", {
@@ -159,8 +158,8 @@ export async function CoursesPageBody({
       ? st("courses.list.editSrLabel", { title: course.title })
       : st("courses.list.scheduleSrLabel", { title: course.title }),
     // **A phone reads when it next runs and what it costs**; who it is for and how long it takes
-    // are the desktop's scan, and on a phone they ran every one of twenty rows onto a second and
-    // third line.
+    // are the desktop's scan, and on a phone they would run every row onto a second and third
+    // line.
     meta: (
       <>
         <span className="tabular-nums max-sm:hidden">{metaLine(course)}</span>
@@ -177,8 +176,7 @@ export async function CoursesPageBody({
       <ShopPageHeader
         title={st("shared.shopSections.courses")}
         actions={
-          // The one door to the catalog a diver sees — replacing the arrow-out-of-a-box icon every
-          // row used to carry.
+          // The one door to the catalog a diver sees.
           <Link
             href={publicCoursesPath(shop.slug)}
             className={buttonClass({ variant: "link", flush: true })}
@@ -247,8 +245,7 @@ export async function CoursesPageBody({
       {courseList.length === 0 && narrowed ? (
         <EmptyState title={st("courses.list.noMatch")} className="mt-6" />
       ) : courseList.length === 0 ? (
-        // The roster used to render its card shell around nothing, giving a shop with no courses an
-        // empty box and no sentence.
+        // No courses: a sentence, not a card shell around nothing.
         <EmptyState
           title={st("courses.list.emptyTitle")}
           body={st("courses.list.emptyBody")}

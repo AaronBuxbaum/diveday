@@ -104,7 +104,7 @@ describe("SiteForecastFields — the tide station echo (issue #1468)", () => {
   });
 });
 
-/** **A prompt a shop can answer** — issue #1731. */
+/** **A prompt a shop can answer**. */
 describe("SiteForecastFields — answering the tide station prompt (issue #1731)", () => {
   const confirmedBox = () => document.querySelector('input[name="tideStationConfirmed"]');
 

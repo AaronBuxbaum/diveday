@@ -32,8 +32,9 @@ export function NoCertificationRows({
     <>
       {noCertificationDeclared ? (
         /*
-         * *The one statement on this record a staffer could not correct.** Clearing it takes the
-         * record to *silence*, never to "certified". The phrase comes from
+         * **The diver's own "not certified", the one statement on this record a staffer did not
+         * make.** It is shown in warning ink as the diver's word. Clearing it takes the record to
+         * silence, never to "certified". The phrase comes from
          * `shared.certificationSummary.notCertified` and is never respelled here.
          */
         <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">

@@ -14,7 +14,7 @@ import { formatShortDate } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 
 /**
- * **Lost and found** (batch 4, J2): everything crews found aboard that has not gone home yet,
+ * **Lost and found**: everything crews found aboard that has not gone home yet,
  * across every departure, newest first.
  */
 export async function LostFoundPageBody({

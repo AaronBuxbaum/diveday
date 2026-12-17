@@ -255,7 +255,7 @@ export const saveRosterEmergencyContactAction = defineAction({
       actor: "staff",
     });
     // A contact is only usable with a reachable number, and the writer holds that line for every
-    // surface (`readEmergencyContact`): a name without a number wrote nothing at all, rather than
+    // surface (`readEmergencyContact`): a name without a number writes nothing at all, rather than
     // landing the new name on the contact's old phone.
     const complete = Boolean(name && phone);
     return land(back, complete ? "contact-saved" : "contact-incomplete", {

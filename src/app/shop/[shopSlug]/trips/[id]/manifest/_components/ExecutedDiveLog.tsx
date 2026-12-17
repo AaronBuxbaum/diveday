@@ -65,9 +65,9 @@ export type ExecutedDiveLabels = {
 };
 
 /**
- * One dive's log, for the checkpoint the crew is standing at. A refusal has to leave what the
- * divemaster typed exactly where it was — that is the whole harm this fixes — and an uncontrolled
- * form is at the mercy of React's own post-action form reset.
+ * One dive's log, for the checkpoint the crew is standing at. Every field is controlled,
+ * deliberately: a refusal must leave what the divemaster typed where it was, and an uncontrolled
+ * form is reset by React after the action.
  */
 export function ExecutedDiveLog({
   idPrefix,

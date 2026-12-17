@@ -19,8 +19,8 @@ import { CallOffCard, PrintCard, RepeatsCard } from "./EditTripSide";
 
 /**
  * **Edit trip** (`?view=edit`, ADR 20261117-trip-page-clock): everything about the trip that is not
- * about today. Beside them: the run's one line and its door to Schedule, Print, and last, calling
- * the trip off.
+ * about today: the rows a staffer changes. Beside them: the run's one line and its door to
+ * Schedule, Print, and last, calling the trip off.
  */
 export async function EditTrip({
   context,

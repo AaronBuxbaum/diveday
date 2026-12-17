@@ -47,8 +47,7 @@ import {
 
 /**
  * Shared structure for the exception control below: the dock target (design/forms-and-controls.md),
- * coloured per row state at the call site. It used to be a literal class string, and its own
- * comment named the API it was bypassing — `buttonClass({ size: "boat" })`.
+ * coloured per row state at the call site.
  */
 const BOAT_TARGET_CLASS = buttonClass({
   variant: "bare",
@@ -222,7 +221,7 @@ export const ROW_DISCLOSURE_PANEL_CLASS =
   "rounded-inset border border-border/70 bg-surface-sunken/50 p-3";
 
 /**
- * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx` now, because the offline
+ * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx`, because the offline
  * copy derives it too.
  */
 export { rollCallMarkState };

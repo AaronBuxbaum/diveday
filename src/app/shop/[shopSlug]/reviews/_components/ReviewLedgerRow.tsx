@@ -12,9 +12,9 @@ import type { ReviewReplyContext } from "./review-reply-context";
 
 /**
  * **One review, in whichever group it belongs to** (ADR 20260827-people-not-lists, decision 3; the
- * language is 20260827-clearwater-surface-language). It sits on the row's content block rather than
- * on the `<li>` because `LedgerRow` owns the element and the hairline it carries; the browser
- * scrolls to whatever the fragment names either way.
+ * language is 20260827-clearwater-surface-language). Today deep-links a single waiting review by
+ * its `#review-<id>` anchor, which sits on the row's content block rather than on the `<li>`
+ * because `LedgerRow` owns the element and the hairline it carries.
  */
 
 /** The reason codes as words — `src/db` returns codes, the UI picks sentences. */

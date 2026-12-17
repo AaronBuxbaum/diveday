@@ -91,7 +91,7 @@ export const saveJuniorBuddyPolicyAction = defineAction({
 const seasonStartForm = z.object({ seasonStartMonth: formValue(), seasonStartDay: formValue() });
 /**
  * The three units a shop reads its own numbers in — depth, water temperature, and money — saved
- * together from one card. And it is owner/manager work (H-20260724-staff-role-reach) rather than
+ * together from one card. It is owner/manager work (H-20260724-staff-role-reach) rather than
  * anything a divemaster may do, because it decides what a diver's card is charged in.
  */
 export const saveUnitsAction = defineAction({
@@ -152,8 +152,7 @@ export const saveUnitsAction = defineAction({
   },
 });
 
-/** The address a diver who is not booking yet writes to. */
-/** Sends the shop its confirmation link. */
+/** Sends the shop its confirmation link for the address a diver not yet booking writes to. */
 async function sendContactEmailConfirmation(shop: {
   id: string;
   name: string;

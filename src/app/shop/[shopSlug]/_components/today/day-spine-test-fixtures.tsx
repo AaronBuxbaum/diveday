@@ -16,7 +16,7 @@ import { DaySpine, type EveningReading, type SpineDraft } from "./DaySpine";
 
 /**
  * **The day spine's fixtures**, shared by its four test files (stations, moments, rows and the
- * evening reading), which were one 2,104-line file.
+ * evening reading).
  */
 
 export const NOW = new Date("2026-08-27T11:00:00Z");

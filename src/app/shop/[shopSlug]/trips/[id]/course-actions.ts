@@ -102,7 +102,7 @@ export const certifyDiverFromRosterAction = defineAction({
           : null;
     if (!level && !specialty && award !== "nitrox") return land(back);
 
-    // **The student hears it**: a new level card is the course's peak, and until now it was silent.
+    // **The student hears it**: a new level card is the course's peak.
     if (level && written) {
       await tellCourseCertified(db, {
         shopId: s.user.shopId,

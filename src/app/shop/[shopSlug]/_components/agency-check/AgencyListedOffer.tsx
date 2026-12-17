@@ -34,7 +34,10 @@ export function agencyListedForm(
   return formData;
 }
 
-/** **"PADI also shows these certifications. */
+/**
+ * **"PADI also shows these certifications. Add them?"**: each ticked card is filed as pending for
+ * a staffer's Mark certified, never certified from here.
+ */
 export function AgencyListedOffer({
   lead,
   offers,

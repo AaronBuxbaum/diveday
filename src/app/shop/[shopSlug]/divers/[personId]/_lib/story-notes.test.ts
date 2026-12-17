@@ -68,7 +68,7 @@ describe("a seat the desk turned away (H-20261015-who-may-turn-someone)", () => 
     ]);
   });
 
-  /** Layer 3 review (dde-2 #2): removing the seat afterwards is not the diver cancelling. */
+  /** Removing the seat afterwards is not the diver cancelling. */
   it("reads a turned-away seat removed afterwards as turned away, then removed", () => {
     const removed = seat({ status: "cancelled", turnedAwayReason: "card" });
     expect(storyNotes(removed, behind, t, "en-US")).toEqual([
@@ -95,7 +95,7 @@ describe("a seat the desk turned away (H-20261015-who-may-turn-someone)", () => 
     ]);
   });
 
-  /** Security F1: a held seat sits on the matched person's story on a guess. */
+  /** A held seat sits on the matched person's story on a guess. */
   it("says nothing on a seat still held behind the identity question", () => {
     const held = seat({ status: "no_show", turnedAwayReason: "identity", held: true });
     expect(storyNotes(held, behind, t, "en-US")).toEqual([]);

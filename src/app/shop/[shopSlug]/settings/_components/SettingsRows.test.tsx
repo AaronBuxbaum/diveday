@@ -33,9 +33,8 @@ function settingRow(props: Partial<Parameters<typeof SettingsRow>[0]> = {}) {
 
 describe("one row height, whichever kind of row", () => {
   /**
-   * A door row put `min-h-14` on the very element `divide-y` borders, so its 1px rule came out of
-   * its 56px (box-sizing is border-box) and it drew 55px, while a setting's `<summary>` keeps its
-   * 56px *inside* the `<details>` that takes the rule.
+   * `min-h-14` on the element `divide-y` borders would take its 1px rule out of the 56px
+   * (box-sizing is border-box), so a door row keeps it on a child, as a setting's `<summary>` does.
    */
   it("carries min-h-14 on a child of the element the group's divide-y borders, never on that element", () => {
     for (const row of [doorRow(), settingRow()]) {
@@ -63,8 +62,8 @@ describe("where a row states its value", () => {
   });
 
   /**
-   * Beside the heading on a phone, the pill and the heading both shrank when the line was short for
-   * the two: the heading wrapped, and so did the pill's own words, inside a `rounded-full` box.
+   * Beside the heading on a phone, a short line would shrink both: the pill's own words would wrap
+   * inside a `rounded-full` box.
    */
   it("keeps an inline pill whole, dropping it under its heading when the line is too short", () => {
     const t = staffTranslator("es-ES");

@@ -12,7 +12,7 @@ import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **Why seats went unsold**, once the boat has sailed short: a fact row with no editor, a
- * post-mortem for whoever plans the next run of this trip, moved off the day spine.
+ * post-mortem for whoever plans the next run of this trip.
  */
 async function openSeatsDetailsRows({
   db,

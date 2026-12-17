@@ -128,9 +128,8 @@ async function expand(node: unknown): Promise<unknown> {
 
 describe("settings findability", () => {
   it("renders exactly the groups the sub-nav offers anchors for", async () => {
-    // The `<h2 id>`s shipped with `scroll-mt-24` and no link to them for a whole release, and this
-    // is half the pair that keeps that from recurring: every registered group is a section on this
-    // page.
+    // Half of a pair: every registered group is a section on this page, so no `<h2 id>` goes
+    // unlinked.
     const element = await renderSettings("owner");
     const groups = findElements<{ group: { id: string } }>(element, SettingsGroup);
     expect(groups.map((group) => group.props.group.id)).toEqual(
@@ -139,8 +138,7 @@ describe("settings findability", () => {
   });
 
   it("gives an owner a door to Team, and none to the Money section's pages", async () => {
-    // Team existed only in the nav registry and ⌘K: an owner who opened Settings to add a colleague
-    // found no card.
+    // An owner who opens Settings to add a colleague finds Team here, not only in ⌘K.
     const hrefs = hrefsIn(await renderSettings("owner"));
     expect(hrefs).toContain(`/shop/${SHOP_SLUG}/settings/team`);
     expect(hrefs).not.toContain(`/shop/${SHOP_SLUG}/promos`);
@@ -158,8 +156,7 @@ describe("settings findability", () => {
 
 /**
  * **A deep link into a `<details>` opens nothing on its own.** Every settings row is a closed
- * disclosure, so `settings#units` scrolled a brand-new shop to the top of a 7,000px page with the
- * row it had just been sent to still shut.
+ * disclosure, so without this `settings#units` would land on a row still shut.
  */
 describe("deep links into settings", () => {
   it("opens the row every settings fragment in the app points at", async () => {
@@ -196,8 +193,7 @@ describe("deep links into settings", () => {
 
 describe("the units card", () => {
   it("puts all three units in one card for an owner", async () => {
-    // Depth, water temperature, and currency used to be three cards in two different groups, each
-    // with its own save button and its own paragraph explaining what it does and does not convert.
+    // Depth, water temperature, and currency: one card and one save button.
     const names = selectNamesIn(await renderSettings("owner"));
     expect(names).toContain("depthUnit");
     expect(names).toContain("temperatureUnit");
@@ -218,8 +214,8 @@ describe("the units card", () => {
 });
 
 /*
- * The two data-compliance queues that moved here from the monthly report: stored files a provider
- * delete never finished, and erasures that never landed at Stripe.
+ * The two data-compliance queues: stored files a provider delete never finished, and erasures that
+ * never landed at Stripe.
  */
 const MEDIA_PANEL = "Photos that didn’t finish deleting";
 const ERASURE_PANEL = "Erasures not finished at Stripe";
@@ -285,8 +281,7 @@ describe("the data-compliance queues in the Data group", () => {
   });
 
   it("shows a stuck photo deletion to a manager too — same owner/manager gate as before", async () => {
-    // The read gate moved from `canPersonViewShopReports` to this page's
-    // `canPersonManageShopSettings`.
+    // The read gate is this page's `canPersonManageShopSettings`.
     const element = await renderSettings("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await queueStuckDeletion(db, session);
@@ -326,7 +321,6 @@ describe("the data-compliance queues in the Data group", () => {
     expect(hiddenInputNamesIn(element).filter((name) => name === "obligationId")).toHaveLength(1);
   });
 
-  /** Desk review of #1721, F5: one paragraph explained every kind at once. */
   it("tells each row the one step its own kind needs", async () => {
     const element = await renderSettings("owner", async (db, session) => {
       await oweErasure(db, session, "stripe_customer");
@@ -339,8 +333,8 @@ describe("the data-compliance queues in the Data group", () => {
   });
 
   it("shows a manager the owed erasure but no button to close it", async () => {
-    // The gate that did *not* move: discharging is an attestation that a diver's data is gone from
-    // Stripe, and stays owner-only (ADR 20260803-processor-erasure-obligations).
+    // Discharging is an attestation that a diver's data is gone from Stripe, and stays owner-only
+    // (ADR 20260803-processor-erasure-obligations).
     const element = await renderSettings("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await oweErasure(db, session, "stripe_customer");
@@ -671,7 +665,7 @@ describe("the rail and the pane say the same thing", () => {
   });
 
   it("carries no standing caption on a door row", async () => {
-    // The heaviest deletion in this slice: fourteen captions whose only reader was a closed row.
+    // A caption whose only reader is a closed row is not drawn.
     const doors = findElements<Record<string, unknown>>(
       await renderSettings("owner"),
       settingsRowsModule.SettingsDoorRow,

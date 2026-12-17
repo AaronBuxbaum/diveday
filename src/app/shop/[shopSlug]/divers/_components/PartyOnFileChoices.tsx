@@ -9,7 +9,7 @@ import { noDiveDayNeedsSaying } from "@/lib/people/name-match-evidence";
 export type PartyOnFileRow = { row: number; typedName: string; matches: SimilarDiver[] };
 
 /**
- * **Which record is each of these people?**. The party's on-file check names every row whose name
+ * **Which record is each of these people?** The party's on-file check names every row whose name
  * reads like somebody already on file, and each gets its own choice here, inside the form: the
  * record on file (with the same facts the single walk-in's prompt prints, so a namesake can be told
  * apart) or a new person.

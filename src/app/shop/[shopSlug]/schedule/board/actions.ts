@@ -48,8 +48,7 @@ import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults
 const removeDepartureForm = z.object({ tripId: z.uuid() });
 
 /*
- * -------------------------------------------------------------------------- * The schedule builder
- * "Add a departure" is the *only* way a trip is created — the whole former `/trips/new` form lives
+ * The schedule builder "Add a departure" is the *only* way a trip is created; the full form lives
  * here behind a "More options" disclosure (ADR 20260806-one-trip-create-form).
  */
 

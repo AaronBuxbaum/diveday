@@ -203,8 +203,7 @@ describe("the rail as it renders", () => {
 
   /**
    * The rail moves to the current row from an effect, after the page paints, so a screenshot fired
-   * early caught it at the top (`settings-embed` moved between two runs that never touched
-   * Settings).
+   * early can catch it at the top.
    */
   it("updates the persistent rail when a form returns to another saved section", () => {
     const tree = (saved: "units" | null) => (
@@ -261,7 +260,7 @@ describe("the rail as it renders", () => {
   });
 
   it("ends a row that opens its own page in the door's chevron, and only that row", () => {
-    // Aaron, 2026-10-03: the rail should say which rows open a new page.
+    // The rail says which rows open a new page.
     renderRail();
     const chevron = (name: string) =>
       screen.getByRole("link", { name }).querySelector("svg[aria-hidden='true']");
@@ -310,9 +309,8 @@ describe("the rail as it renders", () => {
 
 /**
  * **The current row is on screen when the page opens.** The rail scrolls in a box of its own, and
- * the settings layout keeps it across a click inside the rail, but every other way in (a direct
- * link, ⌘K's "Go to", the hub's own rows) landed with the box at its top: 19 grey rows and no
- * selected one on Trip tags, Print and WhatsApp, whose rows sit 140–750px below the box's fold.
+ * the settings layout keeps it across a click inside the rail, and every other way in (a direct
+ * link, ⌘K's "Go to", the hub's own rows) scrolls the box to it too.
  */
 describe("the rail keeps the current row in view", () => {
   type Box = { top: number; height: number };

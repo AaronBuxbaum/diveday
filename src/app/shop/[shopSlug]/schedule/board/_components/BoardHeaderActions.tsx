@@ -7,7 +7,7 @@ import { callPanelHref } from "@/lib/messages/took-a-call";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
- * **One primary, the board's own act; its peers at one weight** "Add a departure" leads for a role
+ * **One primary, the board's own act; its peers at one weight**: "Add a departure" leads for a role
  * that can make one; a role that cannot sees "Add a booking" lead instead.
  */
 export function BoardHeaderActions({

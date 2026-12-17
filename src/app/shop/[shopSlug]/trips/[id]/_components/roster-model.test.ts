@@ -330,8 +330,7 @@ describe("groupRoster", () => {
   });
 
   it("in the record, files every combination of records as it did before the seat ladder", () => {
-    // The rule `recordGroups` used before it read `readSeatLadder`, written out by hand as the
-    // oracle: the ladder moved the read, not one seat.
+    // The grouping rule written out by hand as the oracle: reading `readSeatLadder` moves no seat.
     type Group =
       | "joinedAtSite"
       | "unaccounted"
@@ -548,7 +547,7 @@ describe("seatMoveForRow", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word, so a `booked` seat the desk has seen is an arrived
+   * Arrival is the trail's word, so a `booked` seat the desk has seen is an arrived
    * seat and offers no move (`moveBooking` refuses it).
    */
   it("reads arrival from the trail, never from the seat word", () => {

@@ -12,8 +12,8 @@ import {
 afterEach(cleanup);
 
 /**
- * Slice 9g of ADR 20260827-the-shops-shelves: the codes list is one ledger shelved live / scheduled
- * / ended, on one Pager. A "Live" pill on every live code is a badge on the expected state
+ * The codes list is one ledger shelved live / scheduled / ended, on one Pager (ADR
+ * 20260827-the-shops-shelves). A "Live" pill on every live code is a badge on the expected state
  * (20260827-clearwater-surface-language, decision 3) and it is exactly what a future edit puts
  * back.
  */

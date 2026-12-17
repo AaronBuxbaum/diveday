@@ -47,8 +47,8 @@ function focusHeading(h1: HTMLElement): void {
 
 /**
  * **Where focus goes after a staff route change**. Following a link leaves focus on the anchor, and
- * the client router keeps the old route mounted but hidden, so Chromium answered a keyboard user's
- * next Tab by restarting from the top of the document.
+ * the client router keeps the old route mounted but hidden, so without this Chromium answers a
+ * keyboard user's next Tab by restarting from the top of the document.
  */
 export function RouteFocus() {
   const pathname = usePathname();

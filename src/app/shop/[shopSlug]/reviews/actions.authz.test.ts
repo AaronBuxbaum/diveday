@@ -147,7 +147,7 @@ describe("marking a private pulse addressed", () => {
   });
 });
 
-/** **Answering a review in public is owner/manager work** (batch 4, K2). */
+/** **Answering a review in public is owner/manager work**. */
 describe("replying to a review in public", () => {
   async function replyContext() {
     const { db, shop } = ctx;

@@ -36,8 +36,9 @@ export type PromoCodeRow = {
 const DOT = "\u00a0·";
 
 /**
- * **A row's quiet line of facts, broken between facts**. The dot lives inside the box because a
- * browser may break on either side of an atomic inline, no-break space or not.
+ * **A row's quiet line of facts, broken between facts**: each fact is one `inline-block` carrying
+ * the dot after it, because a browser may break on either side of an atomic inline, no-break space
+ * or not.
  */
 function FactsLine({ facts }: { facts: readonly string[] }) {
   return (

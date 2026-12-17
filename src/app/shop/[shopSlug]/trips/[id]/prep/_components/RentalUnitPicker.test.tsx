@@ -49,14 +49,13 @@ function renderPicker(assign: Assign, defaultValue = "") {
 }
 
 /**
- * **The pick is the act, and the refusal is why this is a component.** The row used to be a
- * `<form>` with a separate "Assign" button — 21 of them on a seeded departure, 42 taps at a counter
- * on the morning of a departure.
+ * **The pick is the act, and the refusal is why this is a component**: no separate "Assign"
+ * button, so a departure is one tap per unit at the counter.
  */
 describe("RentalUnitPicker", () => {
   it("draws the boundary between this diver's size and everything else free", () => {
-    // A flat ranked list put the right answers at the top and the boundary nowhere on screen — at a
-    // counter, reading down sixteen free BCDs, "L" and "M" are one character apart.
+    // A flat ranked list would put the boundary nowhere on screen — at a counter, reading down
+    // sixteen free BCDs, "L" and "M" are one character apart.
     const select = renderPicker(vi.fn(async () => ({ ok: true }) as const));
     const groups = Array.from(select.querySelectorAll("optgroup"));
     expect(groups.map((group) => group.label)).toEqual(["Size L", "Other sizes free"]);

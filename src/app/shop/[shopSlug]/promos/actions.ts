@@ -166,8 +166,7 @@ export const deletePromoAction = defineAction({
     }
 
     // The row's fields ride back as `noticeUrl`'s `extra` rather than a hand-assembled
-    // `URLSearchParams`: an `undefined` value drops out of the query on its own, which is what the
-    // four conditional `.set()` calls this replaced were for.
+    // `URLSearchParams`: an `undefined` value drops out of the query on its own.
     const undoDiscount =
       existing.discountAmountCents !== null
         ? {

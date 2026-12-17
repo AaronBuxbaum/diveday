@@ -6,8 +6,8 @@ import { CourseRoster, type CourseRosterRow, groupCoursesByAgency } from "./Cour
 afterEach(cleanup);
 
 /**
- * Slice 9g of ADR 20260827-the-shops-shelves: the roster is one ledger grouped by agency, in place
- * of a tab strip that showed one agency at a time. Hidden is the roster's one exceptional state and
+ * The roster is one ledger grouped by agency, in progression order (ADR
+ * 20260827-the-shops-shelves). Hidden is the roster's one exceptional state and
  * its one badge; the greyed title is not allowed to be the only thing carrying it
  * (20260827-clearwater-surface-language: every colour-carried state also carries a word).
  */

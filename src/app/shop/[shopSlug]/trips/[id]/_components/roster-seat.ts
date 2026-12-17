@@ -93,11 +93,6 @@ function courseSeatActions(actions: RosterRowContext["actions"]) {
   };
 }
 
-/**
- * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
- * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
- * take.
- */
 /** A row's blockers, each in its own sentence. */
 function rowBlockerTexts(
   readiness:
@@ -129,6 +124,11 @@ function rowBlockerTexts(
   }));
 }
 
+/**
+ * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
+ * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
+ * take.
+ */
 export function rosterSeat(entry: RosterEntry, settled: boolean, context: RosterRowContext) {
   const settledRow = settled;
   const { booking, person } = entry;

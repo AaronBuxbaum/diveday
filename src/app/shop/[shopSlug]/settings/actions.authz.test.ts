@@ -618,7 +618,7 @@ describe("every settings mutation refuses the daily crew", () => {
 });
 
 /**
- * The two data-compliance queues moved here from the monthly report, and with them three actions.
+ * The two data-compliance queues' three actions.
  */
 async function queueStuckDeletion(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
@@ -676,8 +676,7 @@ async function erasureStatus(db: AppDb, shopId: string, id: string) {
 
 describe("the data-compliance queue actions", () => {
   it("refuses a captain's photo-deletion retry", async () => {
-    // The gate that moved: it was `canPersonViewShopReports`, it is now this page's
-    // `canPersonManageShopSettings`.
+    // The gate is this page's `canPersonManageShopSettings`.
     const { db, shop, captain } = await context();
     const attemptId = await queueStuckDeletion(db, shop.id);
     signIn(shop, captain);
@@ -689,8 +688,8 @@ describe("the data-compliance queue actions", () => {
   });
 
   it("refuses a manager's erasure retry and discharge — owner-only, and that did not move", async () => {
-    // The gate that deliberately did *not* move: discharging attests a diver's data is gone from
-    // Stripe (ADR 20260803-processor-erasure-obligations).
+    // Owner-only, deliberately: discharging attests a diver's data is gone from Stripe (ADR
+    // 20260803-processor-erasure-obligations).
     const { db, shop, owner } = await context();
     const obligationId = await oweErasure(db, shop.id, owner);
     await demoteOwnerToManager(db, owner);
@@ -710,9 +709,8 @@ describe("the data-compliance queue actions", () => {
     await dischargeProcessorErasureAction(withId("obligationId", obligationId));
 
     expect(await erasureStatus(db, shop.id, obligationId)).toBe("discharged");
-    // The revalidated path is derived from the session, never from an argument. These three actions
-    // used to take a bound `shopSlug`, and a server action's arguments are attacker-controlled — a
-    // hand-crafted POST could name any shop and invalidate its cached settings page.
+    // The revalidated path is derived from the session, never from an argument: a server action's
+    // arguments are attacker-controlled, and a hand-crafted POST could name any shop.
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith(`/shop/${shop.slug}/settings`);
   });
 

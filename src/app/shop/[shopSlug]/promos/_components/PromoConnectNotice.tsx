@@ -5,8 +5,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Connect Stripe before creating a code", where it is true.** It is about creating, so on a shop
- * with codes on its list it sits inside the "New code" door; a page-wide copy stood over a live,
- * redeemed REEF10 and read as if those codes were broken.
+ * with codes on its list it sits inside the "New code" door; a page-wide copy would stand over
+ * live, redeemed codes and read as if they were broken.
  */
 export function PromoConnectNotice({
   t,

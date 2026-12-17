@@ -27,7 +27,8 @@ import { sheetAttribution } from "../../../print/_components/ShopSheet";
  * **The paper pass** (A6, printed at the counter from one booking, `?pass=<bookingId>` on its
  * departure) — ADR 20260908-one-hand, decision 6, lever X. **On a receipt roll too**
  * (`&receipt=1`): the same words and the same code, stacked in the 48 mm that 58 mm and 80 mm
- * thermal printers both hold.
+ * thermal printers both hold. It leaves the building in a stranger's pocket, so it prints nothing
+ * about the diver but their name.
  */
 export async function PaperPassSheet({
   shopSlug,

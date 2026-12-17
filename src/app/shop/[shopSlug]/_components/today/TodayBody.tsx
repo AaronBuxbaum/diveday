@@ -202,8 +202,7 @@ export async function TodayBody({
   const firstBookableMoment =
     Boolean(created) && !shop.isDemo && shopTripCount === Math.max(seriesCount, 1);
   // **One orientation moment at a time.** The shop's first-bookable card and the role orientation
-  // are both "you are new here, look at this", and they used to render one directly beneath the
-  // other — a tinted panel with a URL box and a copy button, and then a tip line under it.
+  // are both "you are new here, look at this", so the orientation waits while the card shows.
   const showOrientation =
     orientationRole !== null &&
     !showFirstRunChecklist &&

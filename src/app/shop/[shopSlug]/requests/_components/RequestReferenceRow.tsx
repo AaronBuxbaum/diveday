@@ -7,10 +7,9 @@ import type { DateRequestMatch } from "@/lib/bookings/date-requests";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * **The same request, seen from a day it did not ask for first.** That is the whole point of the
- * grouping, and it used to mean the same four-line body printed under each of them: five divers
- * each appeared twice on one screen, identical down to the phone number, and a staffer reading the
- * page top to bottom could not tell thirteen interests from five.
+ * **The same request, seen from a day it did not ask for first**: one line naming the day that
+ * holds the full record, so a diver who named several days is not printed in full twice on one
+ * screen.
  */
 export function RequestReferenceRow({
   request,

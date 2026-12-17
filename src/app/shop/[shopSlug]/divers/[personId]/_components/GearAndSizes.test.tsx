@@ -265,9 +265,8 @@ describe("GearAndSizes", () => {
   });
 
   /**
-   * A heading, a two-line caption, an input and a button stood under the facts on every diver who
-   * rents anything — a form for the morning the rack is empty, open on the four hundred mornings it
-   * is not.
+   * The can't-fill form is for the morning the rack is empty, so it stays shut on the four hundred
+   * mornings it is not.
    */
   it("keeps the can’t-fill form behind one control, with no caption standing", () => {
     renderGear(makeRentalFit({ rentsBcd: true, bcdSize: "M" }), ["bcd"]);

@@ -36,7 +36,6 @@ describe("PrepKitList", () => {
   });
 });
 
-/** Issue #2213. */
 describe("snorkel vests", () => {
   it("says how many vests to load on a mixed boat, one per snorkeler", () => {
     const { container } = renderKitList(withSeats(["diver", "snorkeler", "snorkeler", "rider"]));
@@ -49,10 +48,6 @@ describe("snorkel vests", () => {
   });
 });
 
-/**
- * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
- * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
- */
 /**
  * **The tab says what is short on the piece, not in a sentence about the list**. Grace rents
  * weights and gave no weight: her weights line carries "Size missing" in the warning ink, by item
@@ -88,8 +83,8 @@ describe("the packing list's geometry", () => {
   });
 
   it("keeps the piece, recipient and count together in each phone packing item", () => {
-    // Twenty-three cards of a Size row and a For row ran a seeded boat's Gear tab to 7,000px at
-    // 390.
+    // A card of a Size row and a For row per line would run a seeded boat's Gear tab to 7,000px
+    // at 390.
     const { container } = renderKitList(everyPanelPrep());
     const card = container.querySelector("ul.sm\\:hidden");
     expect(card).not.toBeNull();

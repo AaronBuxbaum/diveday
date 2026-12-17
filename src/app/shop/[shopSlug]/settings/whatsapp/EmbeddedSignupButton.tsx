@@ -6,9 +6,9 @@ import { buttonClass } from "@/components/ui/button";
 import type { FacebookSdk, SignupAction, SignupCopy } from "./signup-types";
 
 /**
- * Launches Meta's **Embedded Signup** popup and hands what it returns to the server (docs ADR
- * 20260802-whatsapp-embedded-signup). All three go to a server action, which does the actual token
- * exchange; nothing sensitive is minted or held in the browser.
+ * Launches Meta's **Embedded Signup** popup (docs ADR 20260802-whatsapp-embedded-signup) and hands
+ * the one-time code and the account and phone-number ids it returns to a server action, which does
+ * the token exchange; nothing sensitive is minted or held in the browser.
  */
 
 declare global {

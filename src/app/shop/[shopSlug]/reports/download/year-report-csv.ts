@@ -13,8 +13,7 @@ const HEADER = [
 ];
 
 /**
- * **The year as twelve month rows**: the tax-year total an owner used to build by paging ten months
- * and adding.
+ * **The year as twelve month rows**: the tax-year total, without paging ten months and adding.
  */
 export function yearReportCsv(
   months: readonly { month: MonthRef; report: MonthlyReport }[],

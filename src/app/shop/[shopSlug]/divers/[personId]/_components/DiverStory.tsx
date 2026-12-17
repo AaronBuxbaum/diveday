@@ -18,10 +18,10 @@ import { bookingMoney, bookingMoneyStatusKey, type DiverProfile, type Shop } fro
 
 /**
  * **The story — one chronological ledger of everything this diver has done with the shop** (ADR
- * 20260827-people-not-lists, decision 1). Marked, and never a door (ADR
- * 20260725-import-prior-visits, enforced inside `BookingStoryRow` itself); - a **person-level
- * order** with no booking behind it — a shop payment that belongs to the person rather than to a
- * seat.
+ * 20260827-people-not-lists, decision 1): each seat once, in date order. An imported prior visit is
+ * marked and never a door (ADR 20260725-import-prior-visits, enforced inside `BookingStoryRow`). A
+ * person-level order with no booking behind it is a shop payment that belongs to the person, not
+ * to a seat.
  */
 
 /** How the row is weighted, from the order that raised it. See `BookingStoryRow`. */

@@ -173,8 +173,8 @@ describe("UnsavedChangesGuard", () => {
   });
 
   /**
-   * **The bug this pair of tests exists for.** The draft used to be deleted on submit, which
-   * assumed every save lands.
+   * **Why this pair of tests exists.** Deleting the draft on submit would assume every save
+   * lands.
    */
   it("keeps the draft across a submit, so a refused save comes back to it", () => {
     vi.useFakeTimers();

@@ -230,14 +230,6 @@ describe("the guests ledger (slice 5d)", () => {
  * rows.
  */
 describe("the roster's row geometry", () => {
-  /** K-157: the mark was pinned at `top-2.5`, the row's top padding when the `li` was `py-2.5`. */
-
-  /** A row that opens on a mark, then its words: the mark stands on the words' first line. */
-
-  /**
-   * K-494: a bare 16px mark in a stretched `flex gap-2` row stood at the top of the words' 20px
-   * line, 2.5–3px above its centre, on every blocker and warning line.
-   */
   it("keeps requirement remedies and preparation instructions visible on their guest", () => {
     const rusty = entry("r", "Olga Rust");
     renderRoster({
@@ -265,14 +257,6 @@ describe("the roster's row geometry", () => {
     expect(warning.closest("details")).toBeNull();
   });
 
-  /** K-181: the band aligns its title on the first baseline of the facts beside it. */
-
-  /**
-   * K-267: the facts' column right-aligned each line (`sm:items-end`), so the red marks in front of
-   * them stepped left line by line (x 888, 827, 741 on minimum-seats).
-   */
-
-  /** K-278 and K-364, the name line's trailing capsules. */
   it("opens the guest in place with one name, every remedy before the facts", () => {
     const { container } = renderRoster({ ...fixtures, selectedBookingId: null, phase: "ready" });
     fireEvent.click(screen.getByRole("button", { name: blocked.person.fullName }));
@@ -286,11 +270,6 @@ describe("the roster's row geometry", () => {
     expect(container.querySelector('details[id^="guest-reference-"]')).toBeNull();
   });
 
-  /**
-   * K-174: the roster drew its waiver send as a hand-rolled pill (fully round, 16px inset, no
-   * `pressable`, no disabled state) while the diver record draws the same act as the app's `sm`
-   * button.
-   */
   it("draws the waiver's send as the app's own sm button, as the diver record does", () => {
     const unsent = entry("n", "Nadia Petrov");
     const lapsed = entry("x", "Xavier Lind");
@@ -322,16 +301,6 @@ describe("the roster's row geometry", () => {
     expect(send).not.toHaveClass("rounded-full");
   });
 
-  /**
-   * K-352: the notes row is the last thing in a row with open work, and its body had no padding of
-   * its own below the form, so the bordered "Add private note" button ended 4px above the row's
-   * rule: the `li`'s `py-1`, which was sized for the 44px summary's own air.
-   */
-  /**
-   * K-551: "Review certifications →" is 14px of text in a 44px box, and the next line's `mt-3`
-   * stacked on the box's unseen 12px below it: 45px from the link's ink to the note row's, where
-   * the row's other steps are 24–26.
-   */
   it("gives back the unseen lower half of the certification link's target", () => {
     renderRoster(fixtures);
 

@@ -211,9 +211,8 @@ describe("the address card with a geocoder", () => {
   });
 
   /**
-   * The label lines up with the address above it through `flush`, not a hand `-ml-3`: that cancel
-   * left the button 4px from the settings card's `overflow-hidden` on a phone and needed an inset
-   * ring to survive (`settings-address` at 390).
+   * The label lines up with the address above it through `flush`, not a hand `-ml-3`, which would
+   * leave the button 4px from the settings card's `overflow-hidden` on a phone.
    */
   it("lines the Remove address label up with the address through flush, clear of the card's clip", () => {
     renderCard({ initial: KEY_LARGO_ADDRESS });
@@ -224,8 +223,7 @@ describe("the address card with a geocoder", () => {
 
   /**
    * Every fire is a *billed* Amazon Location request against an hourly budget, and the budget
-   * running out looks, from this box, exactly like the geocoder being down — which is how the card
-   * came to be reported as simply not working.
+   * running out looks, from this box, exactly like the geocoder being down.
    */
   it("does not re-ask the same question, however many times the typist pauses", async () => {
     // Fake timers for the same reason as the too-short test above: the assertion is "the debounce

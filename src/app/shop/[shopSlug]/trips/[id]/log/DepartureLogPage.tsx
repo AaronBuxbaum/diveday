@@ -62,8 +62,8 @@ export async function DepartureLogPage({
   const checkpointText = (checkpoint: string) =>
     rollCallCheckpointText(t, checkpoint as RollCallCheckpoint);
   // A checkpoint column takes a share of the sheet (`roll-call-columns.ts`), so fixed layout stops
-  // splitting a roll-call table into equal columns: "Awaiting roll call" had as much room as a
-  // buddy team, which ran four and five lines.
+  // splitting a roll-call table into equal columns: "Awaiting roll call" would have as much room
+  // as a buddy team.
   const checkpointClass = rollCallCheckpointClass(doc.meta.checkpoints.length);
   // The trail's names join in the reader's own locale, never a hard-coded ", ".
   const memberList = cachedListFormat(locale, { type: "conjunction" });

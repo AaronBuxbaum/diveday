@@ -45,7 +45,7 @@ export function CalendarFeedPanel({
 }: {
   view: FeedScopeView;
   subscribed: boolean;
-  /** Two panels share this screen. */
+  /** Two panels share this screen, so the create button's weight is the caller's. */
   createVariant?: "primary" | "secondary" | "link";
 }) {
   const t = useStaffTranslations("calendar");

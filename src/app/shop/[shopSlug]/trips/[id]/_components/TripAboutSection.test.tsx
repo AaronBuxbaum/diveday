@@ -51,8 +51,7 @@ describe("Trip About panel", () => {
   });
 
   it("puts the rows' rules 8px past the column, and an editable row's square fill between them with the words inset 8px", () => {
-    // The pixel probe (trip-crew-clash and five more): the row's summary is its hover fill, and
-    // with no room of its own the fill's edge ran into "THE PLAN" (0px).
+    // The row's summary is its hover fill, so it needs room of its own before the next label.
     const { container } = render(<TripAboutSection {...props} />);
     const editable = container.querySelector("details#details");
     const fact = container.querySelector("#conditions");
@@ -73,9 +72,6 @@ describe("Trip About panel", () => {
   });
 
   it("sets a row's label, value and 'Edit …' on one baseline from sm", () => {
-    // K-180: the grid was `sm:items-start` and the action `self-start`, so its 20px line centred in
-    // its 44px box while the label and value sat at the box's top: "Edit details ▾" 12px under the
-    // value it edits, and the label 3px off the value.
     const { container } = render(<TripAboutSection {...props} />);
     const summaryGrid = container.querySelector("details#details > summary")?.firstElementChild;
     const fact = container.querySelector("#conditions");
@@ -90,7 +86,6 @@ describe("Trip About panel", () => {
   });
 
   it("rings an editable row inside its own box", () => {
-    // Three focus classes here compiled and did nothing: the global ring rule beat them.
     const { container } = render(<TripAboutSection {...props} />);
     const summary = container.querySelector("details#details > summary");
     expect(summary).toHaveClass("focus-visible:focus-ring-inset");

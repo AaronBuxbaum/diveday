@@ -250,7 +250,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
   });
 
-  /** A clash on its own used to print the "If you move it" heading over one grey line. */
+  /** A clash on its own prints no "If you move it" heading over one grey line. */
   it("renders the alert with no heading when the clash is the only consequence", async () => {
     loadMovePreflight.mockImplementation(async () => ({
       blocked: null,
@@ -393,8 +393,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
 
   /**
    * **The two crew lines, and the re-read that makes them possible**. Every other line in this
-   * preview is a property of the departure and is the same wherever it lands, so the panel could —
-   * and did — fetch once on mount.
+   * preview is a property of the departure and is the same wherever it lands, so only the crew
+   * lines need the re-read when the date or time changes.
    */
   it("asks again, with the date and the time, when either changes", async () => {
     loadMovePreflight.mockImplementation(
@@ -442,7 +442,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
 
   /**
    * The blackout is a separate sentence because it is a separate fact — the crew member's own
-   * statement, which the app has held since #1235 and which *informs rather than gates*, so nobody
+   * statement, which the app holds and which *informs rather than gates*, so nobody
    * is taken off a boat by it and no clash is ever found for it.
    */
   it("says who has told the shop they are away, in its own words", async () => {

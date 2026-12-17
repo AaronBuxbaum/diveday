@@ -456,7 +456,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     ).toHaveValue("Lucia Vega");
   });
 
-  // Aaron, 2026-10-06: the question needs something to compare, and a way to ask.
+  // The question needs something to compare, and a way to ask.
   it("shows the record's email and phone beside the question, as links", () => {
     renderRoster({
       roster: [

@@ -5,9 +5,7 @@ import { type OrderLedgerDay, type OrderLedgerRow, OrdersLedger } from "./Orders
 
 /**
  * The day ledger's pins for ADR 20260827-clearwater-surface-language, decision 7 — the rules, never
- * the pixels. That is the defect this slice exists for — eight of Wednesday's orders each printing
- * "Wed, Aug 26" down a column as wide as the diver's name — and the only way it comes back is a row
- * growing a date field, which is what these assertions refuse.
+ * the pixels. A group header owns the date, so no row may say it again.
  */
 afterEach(cleanup);
 

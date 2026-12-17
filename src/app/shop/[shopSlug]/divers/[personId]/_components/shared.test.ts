@@ -32,8 +32,7 @@ describe("money status vocabulary", () => {
   });
 
   /**
-   * The regression this pass fixed: `refunded` was amber on the Orders index, grey on the order
-   * detail page, and grey again in two hand-rolled pills on the diver record.
+   * `refunded` wears one tone on the Orders index, the order detail page and the diver record.
    */
   it("colors a refund the same whichever record carries it", () => {
     expect(ORDER_STATUS_TONES.refunded).toBe("warning");
@@ -41,7 +40,6 @@ describe("money status vocabulary", () => {
   });
 
   it("keeps a written-off invoice distinguishable from a voided one", () => {
-    // Both used to render the same grey.
     expect(ORDER_STATUS_TONES.uncollectible).toBe("danger");
     expect(ORDER_STATUS_TONES.void).toBe("neutral");
   });

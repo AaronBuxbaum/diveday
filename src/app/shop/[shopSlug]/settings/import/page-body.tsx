@@ -19,8 +19,7 @@ import { importWizardCopy } from "./import-wizard-copy";
 import { WebsiteSetupTab } from "./WebsiteSetupTab";
 
 /**
- * **One Import page, a tab per kind of file**. Divers, gear history and dive sites were three
- * Settings pages and three rows on the hub and the rail, each a file picker and a submit.
+ * **One Import page, a tab per kind of file**: divers, gear history, dive sites and the website.
  */
 const IMPORT_TABS = ["divers", "gear", "dive-sites", "website"] as const;
 
@@ -101,8 +100,8 @@ const SCOPE_ROW_KEYS: Record<ImportScopeRowId, { what: StaffMessageKey; detail: 
 
 /**
  * **Only the exception wears a chip.** The card is headed "What comes across" and fourteen of its
- * fifteen rows do, so a green "Comes across" pill on each was the group's own fact reprinted
- * fifteen times — the surface saying once what it then repeats (principle 9).
+ * fifteen rows do, so a green "Comes across" pill on each would reprint the group's own fact
+ * fifteen times (principle 9).
  */
 function staysBehindChip(t: StaffTranslator): { label: string; className: string } {
   return {

@@ -39,7 +39,7 @@ async function requestOrigin(): Promise<string> {
 }
 
 /**
- * The panel's single mutation, dispatched on `intent`. And the raw token comes back in the action's
+ * The panel's single mutation, dispatched on `intent`. The raw token comes back in the action's
  * *return value* rather than a redirect query param: it is a long-lived bearer credential, and a
  * URL would put it in browser history, the referrer of the next outbound click, and any proxy log
  * in between.

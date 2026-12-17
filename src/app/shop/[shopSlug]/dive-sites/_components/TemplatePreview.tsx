@@ -120,8 +120,8 @@ export function TemplatePreview({
       ) : null}
 
       {briefing.fitNote ? (
-        // A card in a tone (`TONE_PANEL_CLASS`), under the facts and gates cards: at a hand-rolled
-        // `p-5` with no bed, its words sat 4px inside theirs on a phone.
+        // A card in a tone (`TONE_PANEL_CLASS`), under the facts and gates cards, so its words
+        // line up with theirs on a phone.
         <section className={`mt-6 ${TONE_PANEL_CLASS} border-primary/30 bg-primary-tint`}>
           <h2 className={`${SECTION_TITLE_CLASS} text-primary`}>
             {t("diveSites.catalog.preview_fit")}

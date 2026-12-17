@@ -68,7 +68,7 @@ describe("WantedPiece", () => {
   });
 
   /**
-   * Issue #2207: a regulator the shop keeps for enriched air says so in the picker on every row:
+   * A regulator the shop keeps for enriched air says so in the picker on every row:
    * plainly on a nitrox diver's, as a caution on an air diver's.
    */
   describe("a nitrox-designated regulator", () => {
@@ -104,7 +104,7 @@ describe("WantedPiece", () => {
     });
 
     it("is labelled as a caution on an air diver's row, and sorted last", () => {
-      // Domain review A2/F7: the word is never hidden, so a designated set cannot go out on air
+      // The word is never hidden, so a designated set cannot go out on air
       // unnoticed; on an air row it is a caution, and the air sets come first.
       renderReg(false);
       openPicker();

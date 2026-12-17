@@ -55,8 +55,8 @@ export function DiverFacts({
   timezone: string;
   /**
    * How much width these facts have, which differs by a factor of two between the two places they
-   * render — and the answer is not the same in both. `2` is paper, which has the whole page and no
-   * disclosure beside it.
+   * render. `1` is the on-screen panel, inset inside the row; `2` is paper, which has the whole
+   * page and no disclosure beside it.
    */
   columns: 1 | 2;
   /**
@@ -95,9 +95,10 @@ export function DiverFacts({
     </p>
   ) : null;
   if (diver.identityWithheld) {
-    // Said, on screen and on paper alike, rather than "Not on file": a held seat with no contact
-    // reads as a diver who has none, which is a wrong fact. The one contact a held seat carries is
-    // the one the desk recorded for the person on it, never the matched record's.
+    // The details wait on the desk, said on screen and on paper alike, rather than "Not on file": a
+    // held seat with no contact reads as a diver who has none, which is a wrong fact. The one
+    // contact a held seat carries is the one the desk recorded for the person on it, never the
+    // matched record's.
     return (
       <div className={`grid gap-2 text-base${columns === 2 ? " sm:grid-cols-2" : ""}`}>
         <p className="text-muted">{t("manifest.identityWithheldDetails")}</p>

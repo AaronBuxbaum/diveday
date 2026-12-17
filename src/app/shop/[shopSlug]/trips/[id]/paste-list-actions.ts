@@ -17,9 +17,10 @@ import { isUuid } from "@/lib/platform/uuid";
 import { tripBound } from "./trip-config";
 
 /**
- * **Paste a list onto this departure**. Nothing is written. - `seat`: the same text read again (the
- * browser's copy of the preview is never trusted) with the staffer's choice for each person, and
- * everybody seated on a booking of their own (`seatPastedList`, which says why).
+ * **Paste a list onto this departure**, in two steps. `read`: parse the text and match each
+ * person; nothing is written. `seat`: the same text read again (the browser's copy of the preview
+ * is never trusted) with the staffer's choice for each person, and everybody seated on a booking
+ * of their own (`seatPastedList`, which says why).
  */
 
 type PasteListPreviewRow = PastedPerson & {

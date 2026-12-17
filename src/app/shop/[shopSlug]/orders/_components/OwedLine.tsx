@@ -9,8 +9,7 @@ import { FACT_SEPARATOR } from "./notice-rows";
 
 /**
  * **"Owed: $1,283 on 6 open orders, the oldest from Sep 18 · $95 on 1 seat that sailed unpaid"**.
- * Filtered to Open, the ledger listed six amounts and no total, and seats owing money with no order
- * behind them were on no money page at all.
+ * The total the Open ledger's amounts add to, and the seats owing money with no order behind them.
  */
 export async function OwedLine({
   db,

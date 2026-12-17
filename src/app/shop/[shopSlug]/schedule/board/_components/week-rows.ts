@@ -1,7 +1,7 @@
 /**
  * **The week's rows: a day each, except a run of days already gone by with nothing on them, which
- * is one row**. The week starts Monday, so on a Saturday the desk scrolled past five "No boats"
- * rows to reach today.
+ * is one row**. The week starts Monday, so on a Saturday the desk is spared five "No boats" rows
+ * before today.
  */
 export type WeekRow<Day> = { kind: "day"; day: Day } | { kind: "quiet"; days: Day[] };
 

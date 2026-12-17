@@ -4,7 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * **All / 3 stars and under / With a comment**. The record runs to pages, and the review an owner
- * most needs to read, the 3-star one with words, was found by paging.
+ * most needs to read, the 3-star one with words, is one tap away rather than found by paging.
  */
 export function ReviewNarrowChips({
   base,

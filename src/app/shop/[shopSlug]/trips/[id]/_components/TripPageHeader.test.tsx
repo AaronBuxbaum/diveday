@@ -32,9 +32,6 @@ function renderHeader(actions?: ReactNode, stackActionsOnPhone = false) {
 
 /** The header the manifest, prep, guests and the printed packet share. */
 describe("TripPageHeader", () => {
-  /**
-   * K-196 and K-357: the manifest's 48px ••• sat in a grid cell beside the 16px eyebrow on a phone.
-   */
   it("ends the title's row with one small door at every width", () => {
     renderHeader(<button type="button">More</button>);
 

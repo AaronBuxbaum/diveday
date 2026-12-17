@@ -330,8 +330,8 @@ describe("clearing a wrong 'not certified yet'", () => {
   });
 
   /**
-   * The asymmetry that mattered more than the one above, and it ran backwards for an afternoon: the
-   * *weakest* act on this page re-read live roles while the strongest ones did not.
+   * The asymmetry that matters more than the one above: the strongest acts on this page re-read
+   * live roles, not only the *weakest*.
    */
   it("refuses a revoked account the sighting itself, not just the eraser", async () => {
     const { db, shop, personId } = await context();

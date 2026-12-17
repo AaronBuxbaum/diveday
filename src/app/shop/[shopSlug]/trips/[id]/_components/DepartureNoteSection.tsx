@@ -14,7 +14,7 @@ import { DepartureNoteForm } from "./DepartureNoteForm";
 import { FOOT_ROW_BODY, FOOT_ROW_SUMMARY } from "./TripAboutSection";
 
 /**
- * **A note to everyone on a departure** (batch 4, J4), a row on the trip's Details tab beside the
+ * **A note to everyone on a departure**, a row on the trip's Details tab beside the
  * last-minute deal: the box while the departure can still take one, and the notes it has carried.
  */
 export async function DepartureNoteSection({

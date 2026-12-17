@@ -212,7 +212,7 @@ export function ReviewRowActions({
           </ThanksRulingForm>
         ) : null}
         {hasQuietActs ? (
-          /* *The rare acts are revealed, not standing.** */
+          /* The rare acts are revealed, not standing. */
           <RowMenu
             label={moreLabel}
             panelClassName={hiding ? "w-72" : "w-48"}

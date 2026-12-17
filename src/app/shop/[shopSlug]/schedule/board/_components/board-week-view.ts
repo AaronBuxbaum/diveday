@@ -199,7 +199,7 @@ export function boardWeekView({
   /** The same week a year before. */
   lastYear?: LastYearWeek;
 }): BuilderWeek | null {
-  // ---- The week, for `xl` and up (ADR 20260827-clearwater-surface-language, decision 5).
+  // The week, for `xl` and up (ADR 20260827-clearwater-surface-language, decision 5).
   const boardPath = `/shop/${shopSlug}/schedule/board`;
   const weekDayIsos = weekDates(weekStartIso);
   // **Scanned, not ledgered**: a price read down a column of seven is a figure to compare, not a
@@ -247,10 +247,10 @@ export function boardWeekView({
           status: entry.status,
           sailedLabel: st("schedule.week.sailed"),
           siteName: entry.diveSiteName,
-          // **Which hull, or why there isn't one**. The day stream that used to carry this is gone,
-          // and a scheduling surface may not quietly stop saying what a departure is on. History,
-          // not the live fleet — a departure that sailed on a hull the shop has since deleted still
-          // says which one (ADR 20260820-every-delete-is-soft).
+          // **Which hull, or why there isn't one**: a scheduling surface may not quietly stop
+          // saying what a departure is on. History, not the live fleet — a departure that sailed on
+          // a hull the shop has since deleted still says which one (ADR
+          // 20260820-every-delete-is-soft).
           vessel:
             entry.diveMode === "shore"
               ? st("boats.modeShore")
@@ -377,8 +377,8 @@ export function boardWeekView({
       const shown = named.slice(0, 2);
       const others = named.length - shown.length;
       // **The overflow is an item in the list, not a clause after it.** `Intl.ListFormat` already
-      // puts the conjunction between the last two, so appending "and {n} others" to its output said
-      // "and" twice — "Tomás Ferreira and Priya Sharma and 2 others".
+      // puts the conjunction between the last two, so appending "and {n} others" to its output
+      // would say "and" twice — "Tomás Ferreira and Priya Sharma and 2 others".
       const names = cachedListFormat(locale, { style: "long", type: "conjunction" }).format(
         others > 0 ? [...shown, st("schedule.week.askedOthers", { others })] : shown,
       );

@@ -27,8 +27,7 @@ export default function ShopError({ reset }: { error: Error; reset: () => void }
     <ErrorPage
       title="That didn’t go through"
       // **Not "loading".** This boundary catches a failed render *and* whatever else unwinds
-      // through it, and it told the reader the screen failed to load when what had actually failed
-      // might be their tap.
+      // through it, and what failed might be the reader's tap rather than the screen.
       body="This screen ran into a problem. Your last change may not have saved — tap to try again."
       resetLabel="Try again"
       onReset={reset}

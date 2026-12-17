@@ -61,8 +61,7 @@ export type RecapNoteEditorContext = {
 /**
  * The crew's post-trip note, written where the crew is standing when they still remember the day:
  * the shop home's evening reading, on the settled station of the departure it belongs to (ADR
- * 20260827-clearwater-surface-language, decision 4 — the close-out page it used to live on folded
- * into the home).
+ * 20260827-clearwater-surface-language, decision 4).
  */
 export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }) {
   const {

@@ -10,7 +10,8 @@ export type PacketDive = {
 };
 
 /**
- * **The dive plan, on paper, with nothing to tap.** They decide who may *book*, which is answered
+ * **The dive plan, on paper, with nothing to tap.** Admission requirements are deliberately left
+ * off: they decide who may *book*, which is answered
  * before the boat leaves, and the manifest prints each diver's own readiness — a trip-level
  * "requires Nitrox" line on the sheet would invite re-adjudicating a diver at the rail against a
  * rule the office already applied.

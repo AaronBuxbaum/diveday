@@ -7,7 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { crewWarningLines } from "./crew-warning-lines";
 
 /**
- * **The week's crew warnings** (batch 4, D3): a departure with nobody first-aid ready aboard, a
+ * **The week's crew warnings**: a departure with nobody first-aid ready aboard, a
  * person on a long day, an expired credential on somebody crewing.
  */
 export async function StaffingWarnings({

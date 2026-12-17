@@ -12,7 +12,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as../team/page.test.tsx: the page is invoked directly, outside Next's request
+// Same mocking shape as ../team/page.test.tsx: the page is invoked directly, outside Next's request
 // scope, so the db handle, better-auth and request headers are stubbed and nothing else.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
