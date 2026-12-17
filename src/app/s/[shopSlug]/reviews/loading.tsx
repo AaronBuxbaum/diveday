@@ -16,13 +16,11 @@ export default function PublicReviewsLoading() {
       <Pending>
         <ShopPageHeader pending titleWidth="w-48" description={false} />
 
-        {/* Aggregate line. */}
         <div className="flex h-6 items-center gap-2">
           <Bone className="h-4 w-24" />
           <Bone className="h-4 w-28" />
         </div>
 
-        {/* Five rating rows. */}
         <div data-histogram className="mt-4 flex max-w-sm flex-col gap-1.5">
           {[5, 4, 3, 2, 1].map((rating) => (
             <div key={rating} className="flex h-5 items-center">
@@ -31,7 +29,6 @@ export default function PublicReviewsLoading() {
           ))}
         </div>
 
-        {/* Hairline rows matching `ReviewLedger`. */}
         <div className="mt-4 flex flex-col">
           {[0, 1, 2, 3].map((row) => (
             <div key={row} className={`py-4 ${ledgerRowBoxClass}`}>
