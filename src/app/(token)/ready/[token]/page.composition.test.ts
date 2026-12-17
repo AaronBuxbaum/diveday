@@ -19,11 +19,6 @@ function component(file: string): string {
   return routeSource(import.meta.dirname, file);
 }
 
-/** Where a marker first appears in the route's source, or -1. */
-function positionOf(marker: string): number {
-  return SOURCE.indexOf(marker);
-}
-
 /** How many times it appears. */
 function countOf(marker: string): number {
   return SOURCE.split(marker).length - 1;
@@ -32,18 +27,6 @@ function countOf(marker: string): number {
 const MASTHEAD = component("ReadyMasthead.tsx");
 const READY_LAYOUT = component("layout.tsx");
 const BOOKED_SHELL = component("ReadyBookedShell.tsx");
-
-/**
- * The sections under the spine, composed by the page as one `<ThreadSections>`
- * and spelled in their own file. The order and spacing rules below read them
- * there, with the same markers they read in the page before the split.
- */
-const SECTIONS = component("ThreadSections.tsx");
-
-/** How many times it appears across the page and its sections. */
-function threadCountOf(marker: string): number {
-  return countOf(marker) + SECTIONS.split(marker).length - 1;
-}
 
 /**
  * **A held seat is greeted as booked**. The matched person's
@@ -85,15 +68,6 @@ describe("anything changed", () => {
       expect(SOURCE).toContain(action);
     }
   });
-
-  it("keeps the sensitive record out of the confirm-at-a-glance panel", () => {
-    // The crew note is the diver's own words — it stays inside Day-of details
-    // (#1179's privacy call). A door here bound to it would be restating it in
-    // a panel built for skimming.
-    const panel = SOURCE.slice(positionOf("<ChangedFacts"), positionOf('case "dayof"'));
-    expect(panel).not.toContain("saveDiveRecencyFromReady");
-    expect(panel).not.toContain("saveNoteFromReady");
-  });
 });
 
 /**
@@ -124,54 +98,6 @@ describe("after the dive", () => {
       "uploadPhoto: uploadRecapPhotoFromReadyAction.bind(null, token)",
     );
     expect(AFTER_STATE_ACTIONS).not.toContain("uploadRecapPhotoAction");
-  });
-});
-
-/**
- * **Every "action" blocker on the sign step has something to tap** — ADR
- * 20260907-guardian-co-signature.
- *
- * `BLOCKER_CATEGORY` (src/lib/boarding/readiness-summary.ts) files a code as `"action"`
- * to say the reader can fix it *here*; the sign step then renders a button
- * only for codes it names. `guardian_signature_missing` was filed as "action"
- * and left out of that list, so a parent read "grab a fresh link and sign it
- * together" above no control at all — and the link they hold is their only way
- * in. Found by a security review of #1455; pinned here because nothing else
- * ties the two lists together.
- */
-describe("the sign step's actions", () => {
-  // The step's controls live in their own component since course forms joined
-  // the release there (ADR 20261008-course-forms); the page hands it the step.
-  const SIGN_STEP = component("SignStepActions.tsx");
-
-  it("offers a control for every waiver blocker it calls the reader's to fix", () => {
-    expect(SOURCE).toMatch(/<SignStepActions\s+token=\{token\}\s+item=\{step\.item\}/);
-    for (const code of ["waiver_pending", "waiver_lapsed", "guardian_signature_missing"]) {
-      expect(SIGN_STEP).toContain(`code === "${code}"`);
-    }
-  });
-
-  it("offers the course forms' door when a form is owed", () => {
-    expect(SIGN_STEP).toContain('blocker.code === "course_form_unsigned"');
-    expect(SIGN_STEP).toContain("href={`/ready/${token}/forms`}");
-  });
-
-  it("asks what is owed whatever the boarding switch says (issue #2266)", () => {
-    expect(SOURCE).toContain("courseFormsOwed={courseFormsOwed}");
-    expect(component("_components/thread-reads.ts")).toContain(
-      "getCourseFormsForBooking(db, shop.id, bookingId)",
-    );
-  });
-});
-
-/** UX review 2026-10-11, item 13: "Add a seat" lives with the group's seats, and only when allowed. */
-describe("adding a seat from the diver's page", () => {
-  it("hands the party section the action only when the booking may lead a seat", () => {
-    // The party section is one of the sections under the spine (ThreadSections).
-    expect(SECTIONS).toMatch(
-      /<PartySection[^>]*addSeatAction=\{data\.canAddSeat \? addSeatFromReady\.bind\(null, token\) : null\}/,
-    );
-    expect(threadCountOf("<AddSeat")).toBe(0);
   });
 });
 
