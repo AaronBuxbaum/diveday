@@ -236,7 +236,7 @@ async function pruneBatch(
 
 /**
  * Which column each window runs from; `extraWhere` is what the clock alone must not take.
- * `retention.test.ts` proves every arm deletes exactly the stale row.
+ * `store.windows.test.ts` proves every arm deletes exactly the stale row.
  */
 type PruneArm = {
   from: PgTable;

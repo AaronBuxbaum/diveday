@@ -3,13 +3,13 @@ import { activityEvents } from "@/db/schema/index";
 import type { ScrubContext } from "@/features/records/anonymize/context";
 import { log } from "@/lib/platform/log";
 
+/** `review_replies.body` cannot be empty and the row is deleted too; never shown. */
+export const REDACTED_REPLY = "[redacted]";
+
 /**
  * Below this many letters or digits a name is never a search handle against the activity log: `Al` must
  * not reach unrelated history. The exact-handle sweeps still run; a stated residual in the ADR.
  */
-/** `review_replies.body` cannot be empty and the row is deleted too; never shown. */
-export const REDACTED_REPLY = "[redacted]";
-
 export const MIN_NAME_MATCH_CHARS = 3;
 
 /** Letters, digits and `_` — what Postgres's `\y` treats as inside a word. */

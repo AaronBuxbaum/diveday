@@ -3,8 +3,8 @@ import { AFTER_DIVE_GAP_REASONS } from "@/lib/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 
 /**
- * A roll call still open after the boat should be home: the owners hear by email and push, and the shore
- * contact by email with consent (H-20261014-stale-roll-call-recipients), once per departure. It never
+ * A roll call still open after the boat should be home: the owners hear by email, every device following
+ * the manifest by push, and the shore contact by email with consent (H-20261014-stale-roll-call-recipients), once per departure. It never
  * closes, reopens or gates anything. "Open" is `listRollCallGaps`'s answer, kept to its after-dive
  * reasons: a dock count left unfinished is paperwork.
  */

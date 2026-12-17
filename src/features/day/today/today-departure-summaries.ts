@@ -62,7 +62,7 @@ export type DepartureSummary = {
   boarded: number;
   /**
    * How `blocked` splits once roll call starts, so the card cannot contradict itself.
-   * - `blockedAboard`: blocked and already on the boat; boarding them is allowed (we inform, never gate), but the screen must say so.
+   * - `blockedAboard`: blocked and already on the boat (readiness went blocked after boarding, or the crew recorded a physical-only observation); the screen must say so.
    * - `blockedAshore`: blocked with no departure result.
    * A `not_boarded` diver is in neither: they never left the dock.
    */

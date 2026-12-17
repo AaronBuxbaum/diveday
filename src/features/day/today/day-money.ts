@@ -25,7 +25,7 @@ export type CrewReading = {
 
 /**
  * The Today page's money reads, in one round trip of the second wave (ADR 20260919-one-idea, decision I).
- * The day's takings reuse `getMonthlyReport` over `shopDayBounds`, so tonight's figure and `/reports` cannot disagree; `reporting.test.ts` pins them.
+ * The day's takings reuse `getMonthlyReport` over `shopDayBounds`, so tonight's figure and `/reports` cannot disagree; `store.trips.test.ts` pins them.
  * Gated before it is read (`withTakings`), so a reader without the money gate never causes the query. The reader's own tips and month need no gate.
  */
 export async function readDayMoney(

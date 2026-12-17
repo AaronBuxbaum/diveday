@@ -52,6 +52,16 @@ describe("diffCounts", () => {
     expect(diffCounts({ ...RULE, root })).toBe(0);
   });
 
+  it("reads a base file whose name holds a line break by itself, keeping the rest in step", () => {
+    write("a\nb.txt", "MARK MARK MARK MARK\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "odd name");
+    git("branch", "-f", "main");
+    write("a\nb.txt", "MARK MARK MARK MARK\nmore\n");
+    write("second.txt", "MARK MARK\nmore\n");
+    expect(diffCounts({ ...RULE, root })).toBe(0);
+  });
+
   it("leaves alone a fall, a deleted file and a file the rule does not hold", () => {
     write("second.txt", "MARK\n");
     rmSync(path.join(root, "first.txt"));

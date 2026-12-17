@@ -49,9 +49,14 @@ function baseSources(root, base, changes) {
   const key = `${root}\0${base}`;
   const known = BASE_SOURCES.get(key);
   if (known) return known;
-  const paths = changes.filter(({ status }) => status !== "A").map(({ from }) => from);
   const sources = new Map();
   BASE_SOURCES.set(key, sources);
+  const paths = [];
+  for (const { status, from } of changes) {
+    if (status === "A") continue;
+    if (/[\n\r]/.test(from)) sources.set(from, git(root, ["show", `${base}:${from}`]) ?? "");
+    else paths.push(from);
+  }
   if (paths.length === 0) return sources;
   let out;
   try {
