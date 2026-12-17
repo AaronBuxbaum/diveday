@@ -6,24 +6,12 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /** The Orders index's refund of money paid after a checkout closed. */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -37,23 +25,17 @@ vi.mock("@/features/money/checkouts-paid-after-close", () => ({
   refundPaidAfterCloseCheckout: vi.fn(async () => ({ status: "refunded", amountCents: 100 })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { refundPaidAfterCloseCheckout } = await import(
-  "@/features/money/checkouts-paid-after-close"
-);
-const { attributeUnattributedRefund } = await import("@/features/money/unattributed-refunds");
-const { matchStripeRefundAction, refundPaidAfterCloseAction } = await import("./actions");
+import { refundPaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
+import { attributeUnattributedRefund } from "@/features/money/unattributed-refunds";
+import { signInAsPerson } from "@/test/harness";
+import { matchStripeRefundAction, refundPaidAfterCloseAction } from "./actions";
 
 const CHECKOUT_ID = "00000000-0000-4000-8000-000000000002";
 
 async function as(email: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return { shopId: shop.id, personId, back: shopPath(shop.slug, "orders") };
 }
 

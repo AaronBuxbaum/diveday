@@ -13,7 +13,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -25,20 +24,8 @@ const fileCtx = fileScopedShopContext();
  * `redirect`, and Stripe's HTTP faked.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { startBillingCheckoutAction, openBillingPortalAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -49,14 +36,11 @@ function stripeAnswers(body: unknown) {
 async function context({ demo = false } = {}) {
   const { db, shop } = fileCtx;
   if (!demo) await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   const signIn = (personId: string) =>
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      // The JWT claims owner every time: the gate must read the database instead.
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }) as never,
-    );
+    // The JWT claims owner every time: the gate must read the database instead.
+    signInAsPerson(personId, { claims: { roles: ["owner"] } });
   return { db, shop, owner, captain, signIn };
 }
 
@@ -83,7 +67,7 @@ describe("the owner gate", () => {
   it("refuses a captain whose session claims owner, before Stripe hears anything", async () => {
     const { captain, signIn } = await context();
     configure();
-    signIn(captain);
+    await signIn(captain);
     expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
       "/shop/blue-mantis?notice=billing-not-authorized",
     );
@@ -97,7 +81,7 @@ describe("the owner gate", () => {
     const { db, owner, signIn } = await context();
     configure();
     await demoteOwnerToManager(db, owner);
-    signIn(owner);
+    await signIn(owner);
     expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
       "/shop/blue-mantis?notice=billing-not-authorized",
     );
@@ -108,7 +92,7 @@ describe("the owner gate", () => {
 describe("before Stripe is asked", () => {
   it("says billing is not turned on when the three values are absent", async () => {
     const { owner, signIn } = await context();
-    signIn(owner);
+    await signIn(owner);
     expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
       "/shop/blue-mantis/settings/billing?notice=not-configured",
     );
@@ -118,7 +102,7 @@ describe("before Stripe is asked", () => {
   it("never bills a demo shop", async () => {
     const { owner, signIn } = await context({ demo: true });
     configure();
-    signIn(owner);
+    await signIn(owner);
     expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
       "/shop/blue-mantis/settings/billing?notice=demo",
     );
@@ -130,7 +114,7 @@ describe("Add a card", () => {
   it("mints the shop's customer, records it, and opens Checkout with nothing deferred", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     fetchMock
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: "cus_new" }), { status: 200 }))
       .mockResolvedValueOnce(
@@ -170,7 +154,7 @@ describe("Add a card", () => {
     vi.stubEnv("BILLING_STRIPE_PERCENT_PRICE_ID", "");
     vi.stubEnv("BILLING_STRIPE_PERCENT_METER_EVENT", "");
     vi.stubEnv("PRICING_BASIS_POINTS", "300");
-    signIn(owner);
+    await signIn(owner);
     await db.insert(shopSubscriptions).values({
       shopId: shop.id,
       pricingPlan: "percent_of_volume",
@@ -189,7 +173,7 @@ describe("Add a card", () => {
     vi.stubEnv("PRICING_BASIS_POINTS", "250");
     vi.stubEnv("BILLING_STRIPE_PERCENT_PRICE_ID", "price_metered");
     vi.stubEnv("BILLING_STRIPE_PERCENT_METER_EVENT", "diveday_fee_cents");
-    signIn(owner);
+    await signIn(owner);
     await db.insert(shopSubscriptions).values({
       shopId: shop.id,
       pricingPlan: "percent_of_volume",
@@ -220,7 +204,7 @@ describe("Add a card", () => {
   it("says Stripe did not answer, rather than throwing, when the customer call fails", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     fetchMock.mockResolvedValue(new Response("{}", { status: 500 }));
     expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
       "/shop/blue-mantis/settings/billing?notice=unavailable",
@@ -231,7 +215,7 @@ describe("Add a card", () => {
   it("sends a shop that already pays to the Portal instead of a second subscription", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     stripeAnswers({ id: "cus_new", url: "https://billing.stripe.com/p/1" });
     await db.insert(shopSubscriptions).values({
       shopId: shop.id,
@@ -260,7 +244,7 @@ describe("one subscription per shop", () => {
   async function linkedWithoutStatus() {
     const ctx = await context();
     configure();
-    ctx.signIn(ctx.owner);
+    await ctx.signIn(ctx.owner);
     await ctx.db.insert(shopSubscriptions).values({
       shopId: ctx.shop.id,
       stripeCustomerId: "cus_paid",
@@ -295,7 +279,7 @@ describe("one subscription per shop", () => {
   it("expires the Checkout another tab left open before opening its own", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     await db.insert(shopSubscriptions).values({ shopId: shop.id, stripeCustomerId: "cus_a" });
     await recordShopCheckoutSession(db, shop.id, { previous: null, sessionId: "cs_old" });
     const bodies = [
@@ -320,7 +304,7 @@ describe("one subscription per shop", () => {
   it("opens no second Checkout while the first one's payment is still on its way", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     await db.insert(shopSubscriptions).values({ shopId: shop.id, stripeCustomerId: "cus_a" });
     await recordShopCheckoutSession(db, shop.id, { previous: null, sessionId: "cs_paid" });
     stripeAnswers({ status: "complete" });
@@ -333,7 +317,7 @@ describe("one subscription per shop", () => {
   it("refuses when Stripe hands back a customer another shop already holds", async () => {
     const { db, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Shop", slug: "other-shop-billing-action", timezone: "UTC" })
@@ -353,7 +337,7 @@ describe("Cancel plan", () => {
   it("opens the Portal's cancel flow on the shop's own subscription, whatever the form says", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     stripeAnswers({ url: "https://billing.stripe.com/p/cancel" });
     await db.insert(shopSubscriptions).values({
       shopId: shop.id,
@@ -375,7 +359,7 @@ describe("Cancel plan", () => {
   it("has nothing to open for a shop with no customer yet", async () => {
     const { owner, signIn } = await context();
     configure();
-    signIn(owner);
+    await signIn(owner);
     expect(await redirectedTo(() => openBillingPortalAction(new FormData()))).toBe(
       "/shop/blue-mantis/settings/billing?notice=unavailable",
     );

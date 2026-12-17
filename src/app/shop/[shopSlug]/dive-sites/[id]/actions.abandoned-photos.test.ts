@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { diveSites, mediaDeletionAttempts, shops } from "@/db/schema";
 import { depthInUnit } from "@/lib/sites/depth-units";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -16,20 +16,6 @@ vi.stubEnv("MEDIA_PUBLIC_URL_BASE", "https://blob.example");
  * staffer picks them again, which would otherwise store each photo twice.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const stored = vi.hoisted(() => ({ n: 0 }));
 vi.mock("@/lib/platform/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
@@ -42,17 +28,13 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { saveDiveSiteAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { saveDiveSiteAction } from "./actions";
 
 async function twoSites() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   const sites = await db
     .select()
     .from(diveSites)

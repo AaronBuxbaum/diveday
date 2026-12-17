@@ -5,12 +5,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * **The shore contact's address on Settings → Emergency reference**
@@ -20,17 +15,6 @@ import {
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const sent = vi.hoisted(() => ({ list: [] as Notification[] }));
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
@@ -60,22 +44,16 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { resendShoreAlertConfirmationAction, saveEmergencyReferenceAction } = await import(
-  "./boat-actions"
-);
+import { signInAsPerson } from "@/test/harness";
+import { resendShoreAlertConfirmationAction, saveEmergencyReferenceAction } from "./boat-actions";
 
 const SHORE = "shore@example.com";
 
 async function signedIn({ demo }: { demo: boolean }) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, shop.id));
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   sent.list.length = 0;
   const page = `/shop/${shop.slug}/settings/emergency-reference?notice=`;
   return { db, shop, owner, page };

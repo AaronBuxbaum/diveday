@@ -9,7 +9,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 /**
@@ -17,22 +16,6 @@ import {
  * the owner-or-manager settings gate the panel is read behind.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 // Never reach Stripe: a refused retry must not call it, and an allowed one is
 // not what this file proves.
 vi.mock("@/features/records/processor-erasure", async (importOriginal) => {
@@ -40,12 +23,9 @@ vi.mock("@/features/records/processor-erasure", async (importOriginal) => {
   return { ...actual, retryProcessorErasure: vi.fn(actual.retryProcessorErasure) };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { retryProcessorErasure } = await import("@/features/records/processor-erasure");
-const { dischargeProcessorErasureAction, retryProcessorErasureAction } = await import(
-  "./data-actions"
-);
+import { retryProcessorErasure } from "@/features/records/processor-erasure";
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { dischargeProcessorErasureAction, retryProcessorErasureAction } from "./data-actions";
 
 const ctx = fileScopedShopContext();
 
@@ -81,15 +61,6 @@ async function obligation(db: AppDb, id: string) {
   return row;
 }
 
-function signIn(personId: string) {
-  const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    // An inflated role list: the gate must re-read the database, not the JWT.
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }),
-  );
-}
-
 function form(obligationId: string): FormData {
   const data = new FormData();
   data.set("obligationId", obligationId);
@@ -102,7 +73,7 @@ describe("discharging a processor-erasure obligation", () => {
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await demoteOwnerToManager(db, dana);
-    signIn(dana);
+    await signInAsPerson(dana);
 
     await dischargeProcessorErasureAction(form(id));
 
@@ -116,7 +87,7 @@ describe("discharging a processor-erasure obligation", () => {
   it("refuses a captain", async () => {
     const { db, shop } = ctx;
     const id = await owedObligation(db, shop.id);
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL));
+    await signInAsPerson(await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL));
 
     await dischargeProcessorErasureAction(form(id));
 
@@ -127,11 +98,10 @@ describe("discharging a processor-erasure obligation", () => {
     const { db, shop } = ctx;
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, dana));
-    signIn(dana);
+    await signInAsPerson(dana);
+    afterTheSessionGate(() =>
+      db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, dana)),
+    );
 
     await dischargeProcessorErasureAction(form(id));
 
@@ -142,7 +112,7 @@ describe("discharging a processor-erasure obligation", () => {
     const { db, shop } = ctx;
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    signIn(dana);
+    await signInAsPerson(dana);
 
     await dischargeProcessorErasureAction(form(id));
 
@@ -158,7 +128,7 @@ describe("retrying a processor-erasure obligation", () => {
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await demoteOwnerToManager(db, dana);
-    signIn(dana);
+    await signInAsPerson(dana);
     vi.mocked(retryProcessorErasure).mockClear();
 
     await retryProcessorErasureAction(form(id));
@@ -171,11 +141,10 @@ describe("retrying a processor-erasure obligation", () => {
     const { db, shop } = ctx;
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, dana));
-    signIn(dana);
+    await signInAsPerson(dana);
+    afterTheSessionGate(() =>
+      db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, dana)),
+    );
     vi.mocked(retryProcessorErasure).mockClear();
 
     await retryProcessorErasureAction(form(id));
@@ -190,7 +159,7 @@ describe("an obligation id that is not one", () => {
   it("is refused quietly by both actions, before the database sees it", async () => {
     const { db, shop } = ctx;
     const id = await owedObligation(db, shop.id);
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
+    await signInAsPerson(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
 
     await expect(dischargeProcessorErasureAction(form("not-a-uuid"))).resolves.toBeUndefined();
     await expect(retryProcessorErasureAction(form("'; select 1 --"))).resolves.toBeUndefined();

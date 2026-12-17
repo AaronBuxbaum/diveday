@@ -10,7 +10,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -31,17 +30,6 @@ const ctx = fileScopedShopContext();
  * in depth is supposed to look like.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/money/orders", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return { ...actual, createOrder: vi.fn(actual.createOrder) };
@@ -51,11 +39,10 @@ vi.mock("@/features/shop-setup/integrations", async (importOriginal) => {
   return { ...actual, dispatchIntegrationsAfterResponse: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { createOrder } = await import("@/db/money/orders");
-const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { createOrderAction } = await import("./create-order-actions");
+import { createOrder } from "@/db/money/orders";
+import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { signInAsPerson } from "@/test/harness";
+import { createOrderAction } from "./create-order-actions";
 
 async function orderCount(db: AppDb, shopId: string) {
   return (await db.select({ id: orders.id }).from(orders).where(eq(orders.shopId, shopId))).length;
@@ -64,7 +51,6 @@ async function orderCount(db: AppDb, shopId: string) {
 /** Seeded shop with a payable Stripe account, plus both actors. */
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   // Marks the shop connected in the database only — no Stripe call.
   await upsertShopStripeAccount(db, shop.id, "acct_authz");
   await setShopStripeAccountStatus(db, "acct_authz", {
@@ -78,12 +64,6 @@ async function context() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 /** A complete, valid one-line invoice for a seeded diver. */
@@ -112,7 +92,7 @@ async function seededCustomer(db: AppDb, shopId: string) {
 describe("raising an invoice", () => {
   it("preserves the same validated route target on refusal without echoing a success receipt", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const personId = await seededCustomer(db, shop.id);
     const form = invoiceFor(personId);
     form.set("invoiceTarget", `:${personId}`);
@@ -126,7 +106,7 @@ describe("raising an invoice", () => {
   });
   it("refuses a partly entered line instead of sending an incomplete invoice", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const form = invoiceFor(await seededCustomer(db, shop.id));
     form.set("lineItemCount", "2");
     form.set("kind-1", "other");
@@ -142,7 +122,7 @@ describe("raising an invoice", () => {
   it("refuses a captain — billing a diver is owner/manager work, not deck work", async () => {
     const { db, shop, captain } = await context();
     const customer = await seededCustomer(db, shop.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await orderCount(db, shop.id);
 
     const to = await redirectedTo(() => createOrderAction(invoiceFor(customer)));
@@ -158,14 +138,7 @@ describe("raising an invoice", () => {
     // token the client holds.
     const { db, shop, captain } = await context();
     const customer = await seededCustomer(db, shop.id);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        personId: captain,
-        roles: ["owner", "manager"],
-      }),
-    );
+    await signInAsPerson(captain, { claims: { roles: ["owner", "manager"] } });
     const before = await orderCount(db, shop.id);
 
     const to = await redirectedTo(() => createOrderAction(invoiceFor(customer)));
@@ -177,7 +150,7 @@ describe("raising an invoice", () => {
   it("lets an owner through the gate to the invoice itself", async () => {
     const { db, shop, owner } = await context();
     const customer = await seededCustomer(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => createOrderAction(invoiceFor(customer)));
 
@@ -195,7 +168,7 @@ describe("raising an invoice", () => {
     // supplied bills itself rather than refusing (`demoShopBillingAddress`) — deliberate, for the
     // one shop with nobody to ask, and the opposite of the rule under test here.
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await orderCount(db, shop.id);
 
     const to = await redirectedTo(() => createOrderAction(invoiceFor(customer)));
@@ -209,7 +182,7 @@ describe("the integrations outbox after raising an invoice", () => {
   it("is drained after an order is created, and not after a refused one", async () => {
     const { db, shop, owner } = await context();
     const customer = await seededCustomer(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
 
     expect(await redirectedTo(() => createOrderAction(invoiceFor(customer)))).toBe(

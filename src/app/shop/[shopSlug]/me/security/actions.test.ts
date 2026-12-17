@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   beginTotpEnrollment,
   disableTotp,
@@ -20,37 +20,22 @@ import { TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { signInAsPerson } from "@/test/harness";
 import { passkeyAuthenticator } from "@/test/passkey-authenticator";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { redirectedTo } from "@/test/staff-session";
 
 /**
  * The second-factor doors on Settings > Security, run against a real database and the real
  * in-memory rate limiter, with only the session and Next's request primitives faked.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getDb } = await import("@/db/client");
-const {
+import {
   beginTotpEnrollmentAction,
-  enableTotpAction,
   disableTotpAction,
+  enableTotpAction,
   revokeSessionAction,
   verifyStepUpAction,
-} = await import("./actions");
+} from "./actions";
 
 const ctx = fileScopedShopContext();
 
@@ -102,12 +87,9 @@ async function sessionRow(
   return row.id;
 }
 
-function signIn(personId: string, sessionId: string) {
-  const { db, shop } = ctx;
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
+async function signIn(personId: string, sessionId: string) {
+  const { session } = await signInAsPerson(personId);
   session.user.sessionId = sessionId;
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
 }
 
 function form(entries: Record<string, string>): FormData {
@@ -141,7 +123,7 @@ async function passkeyOnlyOwner() {
       "Phone",
     ),
   ).toBe(true);
-  signIn(owner.personId, owner.sessionId);
+  await signIn(owner.personId, owner.sessionId);
   return owner;
 }
 
@@ -188,7 +170,7 @@ describe("disableTotpAction", () => {
   it("refuses with no code or a wrong one, and two-factor stays on", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     for (const entries of [{}, { code: "000000" }] as Record<string, string>[]) {
       const to = await redirectedTo(() => disableTotpAction(form(entries)));
@@ -202,7 +184,7 @@ describe("disableTotpAction", () => {
   it("stops listening after five wrong codes, even to the right one", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const to = await redirectedTo(() => disableTotpAction(form({ code: "000000" })));
@@ -217,7 +199,7 @@ describe("disableTotpAction", () => {
   it("turns two-factor off on the current code", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     const to = await redirectedTo(() => disableTotpAction(form({ code: totpCode(owner.secret) })));
 
@@ -237,7 +219,7 @@ describe("verifyStepUpAction", () => {
   it("uses a current existing TOTP code for a separate five-minute security proof", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
     expect(
       await redirectedTo(() =>
         verifyStepUpAction(
@@ -257,7 +239,7 @@ describe("verifyStepUpAction", () => {
   it("grants the purpose to this session and resumes at the shop path it was given", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
@@ -277,7 +259,7 @@ describe("verifyStepUpAction", () => {
   ])("refuses a return path to %s and grants nothing", async (_, target) => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
@@ -292,7 +274,7 @@ describe("verifyStepUpAction", () => {
   it("refuses an unknown purpose", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
@@ -309,7 +291,7 @@ describe("verifyStepUpAction", () => {
     const owner = await enrolledOwner(db, shop);
     const other = await enrolledOwner(db, shop);
     // Owner's own code, but a session claim naming the other account's row.
-    signIn(owner.personId, other.sessionId);
+    await signIn(owner.personId, other.sessionId);
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
@@ -330,7 +312,7 @@ describe("verifyStepUpAction", () => {
   it("leaves the code's time step unspent", async () => {
     const { db, shop } = ctx;
     const owner = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
     // Turning two-factor on spent the current step; the next one is still
     // unspent, and the checker's one step of drift takes it now.
     const code = totpCode(owner.secret, nowMs() + TOTP_STEP_SECONDS * 1000);
@@ -353,7 +335,7 @@ describe("revokeSessionAction", () => {
     const owner = await enrolledOwner(db, shop);
     const siblingSessionId = await sessionRow(db, shop, owner.personId, owner.accountId);
     const other = await enrolledOwner(db, shop);
-    signIn(owner.personId, owner.sessionId);
+    await signIn(owner.personId, owner.sessionId);
 
     const to = await redirectedTo(() => revokeSessionAction(form({ sessionId: siblingSessionId })));
 
