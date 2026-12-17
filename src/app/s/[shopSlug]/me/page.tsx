@@ -208,7 +208,6 @@ function TripList({
     <ul className="divide-y divide-border">
       {trips.map((trip) => (
         <li key={trip.bookingId} className="py-2">
-          {/* A plain link: the route mints the seat's page link, so nothing prefetches it. */}
           <a
             href={publicOwnTripPath(shopSlug, trip.bookingId)}
             className="flex min-h-11 flex-col justify-center hover:underline sm:flex-row sm:items-center sm:justify-between sm:gap-4"

@@ -7,9 +7,8 @@ import { isUuid } from "@/lib/platform/uuid";
 import { publicProfilePath, publicSignInPath } from "@/lib/public-site/public-routes";
 
 /**
- * A My profile trip row: the signed-in diver's own trip-prep page, or the
- * recap of a day already dived (`openOwnTrip`). Signed out, the sign-in page;
- * a seat that is not theirs, back to the profile.
+ * A My profile trip row: the signed-in diver's own trip-prep page, or the recap of a day already
+ * dived (`openOwnTrip`).
  */
 export async function GET(
   request: NextRequest,
