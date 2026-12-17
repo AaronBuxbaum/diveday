@@ -13,7 +13,7 @@ import { defineAnswer } from "@/features/platform/server-action";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * **Lost and found** (batch 4, J2): recorded from a departure's Boat tab, worked from there or from
+ * **Lost and found**: recorded from a departure's Boat tab, worked from there or from
  * the shop's open list.
  */
 

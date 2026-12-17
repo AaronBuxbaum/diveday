@@ -84,9 +84,9 @@ function demoForm(fields: Record<string, string>): FormData {
 }
 
 /**
- * Hydrate a database for the tests that actually mint a demo, and only those. Paying for a
- * hydration in those was enough extra load to time this file out when the suite runs it beside the
- * other database-heavy specs.
+ * Hydrate a database for the tests that actually mint a demo, and only those: each hydration is an
+ * embedded Postgres, and one per test is enough load to time this file out beside the other
+ * database-heavy specs.
  */
 async function useDb(): Promise<void> {
   vi.mocked(getDb).mockResolvedValue(ctx.db);
@@ -225,7 +225,6 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("counts nothing when the rate limiter refused the attempt", async () => {
-    // The regression this file was written for.
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false } as never);
 
     expect(await enterDemo(demoForm({ role: "owner", source: "pricing" }))).toBe(
@@ -292,7 +291,6 @@ describe("enterDemoAction instrumentation", () => {
 
 describe("announceDemoEntry failure paths", () => {
   it("is not a server action — it must never become a callable endpoint", async () => {
-    // Security review of this change's own diff.
     const serverActionModule = await import("./demo");
     expect(serverActionModule).not.toHaveProperty("announceDemoEntry");
   });

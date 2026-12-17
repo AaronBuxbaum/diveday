@@ -74,8 +74,8 @@ describe("every seat surface escapes what it puts in a path segment", () => {
 /**
  * A seating has three outcomes a staffer acts on differently, and each door owes three distinct
  * codes for them. A seat taken off the counter's "is this the same diver?" prompt is
- * identity-unconfirmed, so the boarding gate refuses it (H-20260724-one-person-per-email) — and
- * every door answered that with the same "Added" it answers an ordinary seat with.
+ * identity-unconfirmed, so the boarding gate refuses it (H-20260724-one-person-per-email), and no
+ * door may answer it with the plain "Added" an ordinary seat gets.
  */
 describe("every seat surface says a held seat is held", () => {
   for (const id of ids) {

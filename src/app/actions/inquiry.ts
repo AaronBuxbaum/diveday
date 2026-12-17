@@ -167,8 +167,7 @@ async function submitInquiry(
     });
   }
 
-  // **The diver hears it arrived**. "We'll be in touch" used to be the whole of it, and the only
-  // message DiveDay sent went to the shop.
+  // **The diver hears it arrived**, not only the shop.
   if (
     email &&
     (

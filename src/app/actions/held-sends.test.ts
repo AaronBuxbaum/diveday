@@ -222,7 +222,7 @@ describe("holdSendAction wait-list invite", () => {
     return form;
   };
 
-  // Security review S1: the gate reads the database, not the session's cached roles.
+  // The gate reads the database, not the session's cached roles.
   it("refuses a stale session that claims manager for a person the database says is crew", async () => {
     const { db, shop, captain, seat } = await context();
     vi.mocked(requireStaffSession).mockResolvedValue({

@@ -8,8 +8,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * **`switchDemoRoleAction` takes a role string from an unauthenticated caller.** It used to cast
- * that string straight into `eq(personRoles.role, …)`.
+ * **`switchDemoRoleAction` takes a role string from an unauthenticated caller**, so the string
+ * never reaches `eq(personRoles.role, …)` unchecked.
  */
 
 const hoisted = vi.hoisted(() => ({

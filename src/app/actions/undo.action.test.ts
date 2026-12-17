@@ -163,7 +163,7 @@ describe("an Undo puts back exactly what was removed", () => {
     }
   });
 
-  /** Issue #3701: the offer names the note, never its words. */
+  /** the offer names the note, never its words. */
   it("a note: the same row back on the same record, by its id", async () => {
     const { db, shop, owner, personId } = await context();
     const body = "Prefers the starboard bench; seasick on the 7am.";
@@ -381,7 +381,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 });
 
 /**
- * Issue #3701: a card's Undo puts back only a card a staffer deleted by hand in the last 15
+ * a card's Undo puts back only a card a staffer deleted by hand in the last 15
  * minutes.
  */
 describe("a card's Undo is bounded to a recent staff delete", () => {
