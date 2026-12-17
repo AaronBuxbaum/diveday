@@ -8,6 +8,7 @@ import {
   harnessEagerImports,
   harnessModuleMockCount,
   scannedForClientMocks,
+  scannedForHarnessModuleMocks,
 } from "./check-db-mocks.mjs";
 
 describe("dbMockCount", () => {
@@ -105,6 +106,21 @@ describe("the db-client-mocks list covers helper files", () => {
     const count = clientMockCount('vi.mock("@/db/client", () => ({ getDb: vi.fn() }));', helper);
     const [refusal] = compareClientMocks({ [helper]: count }, {});
     expect(refusal).toContain(`${helper}: 1 hand-written mocks of @/db/client, 0 allowed`);
+  });
+});
+
+describe("the harness-module-mocks list leaves the shared fakes alone", () => {
+  it("reads every source file under src but the harness and the client navigation fake", () => {
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.test.tsx")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/test/sneaky-fakes.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
+  });
+
+  it("names the client navigation fake when it refuses a new mock", () => {
+    const [refusal] = compareHarnessModuleMocks({ "src/new.test.tsx": 1 }, {});
+    expect(refusal).toContain("@/test/client-navigation");
   });
 });
 
