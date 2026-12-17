@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import { seatMarks } from "@/db/schema";
 import {
   activityEvents,
@@ -138,8 +138,7 @@ export async function getDisputeSheet(
                 lte(waiverRecords.signedAt, seat.startsAt),
               ),
             )
-            // biome-ignore lint/plugin/timeIdOrder: picks the newest signature; nobody is shown a list.
-            .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
+            .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
             .limit(1),
     () =>
       db

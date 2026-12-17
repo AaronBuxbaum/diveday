@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -270,8 +271,7 @@ async function moneyByBooking(
       .select({ id: orders.id, bookingId: orders.bookingId, status: orders.status })
       .from(orders)
       .where(and(eq(orders.shopId, shopId), inArray(orders.bookingId, [...bookingIds])))
-      // biome-ignore lint/plugin/timeIdOrder: it only picks each booking's newest order; the order is never shown
-      .orderBy(desc(orders.createdAt), desc(orders.id)),
+      .orderBy(...unshownOrder(desc(orders.createdAt), desc(orders.id))),
     db
       .select({ bookingId: bookingPayments.bookingId, status: bookingPayments.status })
       .from(bookingPayments)

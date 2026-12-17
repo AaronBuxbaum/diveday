@@ -23,6 +23,7 @@ import {
   recordCheckoutStripeCustomer,
 } from "@/db/money/checkouts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { fareCheckouts } from "@/db/schema";
 import {
   bookingPayments,
@@ -166,8 +167,7 @@ export async function sendDueCheckoutRecoveries(
           and extract(hour from (${now.toISOString()}::timestamptz at time zone ${shops.timezone})) < ${DEFAULT_SEND_WINDOW.endHour}`,
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: a batch nobody is shown.
-    .orderBy(asc(fareCheckouts.createdAt), asc(fareCheckouts.id))
+    .orderBy(...unshownOrder(asc(fareCheckouts.createdAt), asc(fareCheckouts.id)))
     .limit(options.batchLimit ?? BATCH_LIMIT);
 
   const summary: CheckoutRecoveryRunSummary = {

@@ -9,6 +9,7 @@ import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { recordDiverActivity } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookings,
@@ -664,8 +665,7 @@ export async function getDiverMedicalFormForHold(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
-    .orderBy(desc(waiverRecords.diverMedicalFormSentAt), desc(waiverRecords.id))
+    .orderBy(...unshownOrder(desc(waiverRecords.diverMedicalFormSentAt), desc(waiverRecords.id)))
     .limit(1);
   return row?.sentAt ? { recordId: row.recordId, sentAt: row.sentAt } : null;
 }

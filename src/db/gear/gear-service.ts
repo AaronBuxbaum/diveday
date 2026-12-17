@@ -4,6 +4,7 @@
  */
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   gearItems,
@@ -147,10 +148,11 @@ export async function latestServiceClocks(
       ),
     )
     .orderBy(
-      asc(gearServiceEvents.servicedOn),
-      // biome-ignore lint/plugin/timeIdOrder: only the latest event of each kind is kept; nobody is shown this order.
-      asc(gearServiceEvents.createdAt),
-      asc(gearServiceEvents.id),
+      ...unshownOrder(
+        asc(gearServiceEvents.servicedOn),
+        asc(gearServiceEvents.createdAt),
+        asc(gearServiceEvents.id),
+      ),
     );
 
   const latest = new Map<string, Map<GearServiceKind, GearServiceClock>>();

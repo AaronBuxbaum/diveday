@@ -16,7 +16,7 @@ import {
 import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { isTransactionExecutor } from "@/db/platform/query-helpers";
+import { isTransactionExecutor, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
@@ -207,8 +207,9 @@ async function seatsWhoseTextFailed(
         inArray(notificationDeliveries.bookingId, [...bookingIds]),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: only the latest attempt per seat is kept; nobody is shown this order.
-    .orderBy(asc(notificationDeliveries.attemptedAt), asc(notificationDeliveries.id));
+    .orderBy(
+      ...unshownOrder(asc(notificationDeliveries.attemptedAt), asc(notificationDeliveries.id)),
+    );
   const latest = new Map<string, string | null>();
   for (const row of rows) latest.set(row.bookingId, row.providerStatus);
   return new Set([...latest].filter(([, status]) => status === "failed").map(([id]) => id));

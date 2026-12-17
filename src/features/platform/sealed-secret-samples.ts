@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   shopBackupDestinations,
   shopIntegrations,
@@ -31,8 +32,7 @@ export async function sealedSecretSamples(db: DbExecutor): Promise<SealedSecretS
     .from(shopIntegrations)
     .innerJoin(shops, eq(shops.id, shopIntegrations.shopId))
     .where(and(isNull(shopIntegrations.deletedAt), eq(shops.isDemo, false)))
-    // biome-ignore lint/plugin/timeIdOrder: one row picked for a trial open, never shown
-    .orderBy(asc(shopIntegrations.connectedAt), asc(shopIntegrations.id))
+    .orderBy(...unshownOrder(asc(shopIntegrations.connectedAt), asc(shopIntegrations.id)))
     .limit(1);
   const [backup] = await db
     .select({ sealed: shopBackupDestinations.secretAccessKeySealed })

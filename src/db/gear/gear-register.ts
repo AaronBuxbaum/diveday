@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   type GearItem,
@@ -523,10 +524,11 @@ async function listItemReservationHistory(
       ),
     )
     .orderBy(
-      desc(gearReservations.reservedFrom),
-      // biome-ignore lint/plugin/timeIdOrder: one unit's reservations cannot overlap, so the id only settles a released row against its replacement.
-      desc(gearReservations.createdAt),
-      desc(gearReservations.id),
+      ...unshownOrder(
+        desc(gearReservations.reservedFrom),
+        desc(gearReservations.createdAt),
+        desc(gearReservations.id),
+      ),
     )
     .limit(20);
   return rows;

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import type { Order } from "@/db/schema";
 import {
   bookings,
@@ -104,8 +105,7 @@ export async function openOrdersForBookings(
         inArray(orders.bookingId, bookingIds),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: only the newest open order per booking is read; nobody is shown this order.
-    .orderBy(desc(orders.createdAt), desc(orders.id));
+    .orderBy(...unshownOrder(desc(orders.createdAt), desc(orders.id)));
   // Newest first, so the first row seen per booking is the one still open.
   for (const row of rows) {
     if (row.bookingId && !byBooking.has(row.bookingId)) byBooking.set(row.bookingId, row);

@@ -1,5 +1,6 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { includingRemoved, peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -105,8 +106,7 @@ export async function seedWaiverQuestions(db: DbExecutor, shopId: string): Promi
         isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: `createdAt` is unique per seeded row, so the id never decides.
-    .orderBy(asc(waiverRecords.createdAt), asc(waiverRecords.id))
+    .orderBy(...unshownOrder(asc(waiverRecords.createdAt), asc(waiverRecords.id)))
     .limit(1);
   if (!standing) return;
 

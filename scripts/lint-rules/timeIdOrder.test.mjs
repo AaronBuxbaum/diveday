@@ -35,16 +35,42 @@ describe("timeIdOrder", () => {
     expect(refused(order)).toEqual([]);
   });
 
-  it("leaves an order that says why nobody is shown it, a test and the export alone", () => {
+  it("leaves an order spelled through unshownOrder, a test and the export alone", () => {
+    expect(refused(".orderBy(...unshownOrder(asc(t.createdAt), asc(t.id)))")).toEqual([]);
     expect(
       refused(
-        ".orderBy(\n      // biome-ignore lint/plugin/timeIdOrder: an outbox drain, delivery order only\n      asc(t.createdAt),\n      asc(t.id),\n    )",
+        ".orderBy(\n      ...unshownOrder(\n        sql`${t.checkedAt} asc nulls first`,\n        t.id,\n      ),\n    )",
       ),
     ).toEqual([]);
     expect(refused(".orderBy(asc(t.createdAt), asc(t.id))", "src/db/trips/lenses.test.ts")).toEqual(
       [],
     );
     expect(refused(".orderBy(asc(t.createdAt), asc(t.id))", "src/db/export/index.ts")).toEqual([]);
+  });
+
+  it.each([
+    ["an order that ends on a name", ".orderBy(...unshownOrder(asc(t.createdAt), asc(t.name)))"],
+    [
+      "an id after a key that is not a timestamp",
+      ".orderBy(...unshownOrder(asc(t.title), asc(t.id)))",
+    ],
+    ["a timestamp alone", ".orderBy(...unshownOrder(desc(t.createdAt)))"],
+  ])("refuses unshownOrder around %s, which needs no exemption", (_name, order) => {
+    expect(refused(order)).toEqual([`${FILE}:3`]);
+  });
+
+  it("reads a function declaration's body as well as an arrow's", () => {
+    const source = (order) =>
+      `export async function q(db, t) {\n  return db\n    .select()\n    .from(t)\n    ${order};\n}\n`;
+    expect(
+      refusals({ [FILE]: source(".orderBy(asc(t.createdAt), asc(t.id))") }, "timeIdOrder"),
+    ).toEqual([`${FILE}:5`]);
+    expect(
+      refusals(
+        { [FILE]: source(".orderBy(...unshownOrder(asc(t.createdAt), asc(t.id)))") },
+        "timeIdOrder",
+      ),
+    ).toEqual([]);
   });
 
   it("holds in every layer that orders rows", () => {

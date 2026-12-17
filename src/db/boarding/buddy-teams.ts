@@ -5,7 +5,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
+import { isUniqueConstraintViolation, queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamEvents,
@@ -643,8 +643,7 @@ export async function planPartyTeams(
             isNull(peopleWithRemoved.anonymizedAt),
           ),
         )
-        // biome-ignore lint/plugin/timeIdOrder: the order seats are grouped into parties; no reader sees it.
-        .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+        .orderBy(...unshownOrder(asc(bookings.createdAt), asc(bookings.id))),
     () =>
       db
         .select({ bookingId: buddyTeamMembers.bookingId })

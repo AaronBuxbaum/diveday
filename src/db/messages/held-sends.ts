@@ -2,6 +2,7 @@ import { and, asc, eq, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
 import type { SeatOffersOutcome } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { notificationSendQueue } from "@/db/schema";
 import type { ConditionsNoticeOutcome } from "@/db/trips/conditions-notices";
 import { type SendDepartureNoteOutcome, sendDepartureNote } from "@/db/trips/departure-notes";
@@ -187,20 +188,19 @@ export async function claimHeldSend(
 
 /** Every held row of every shop whose hold has drained, oldest first. */
 export function dueHeldIds(db: AppDb, now: Date) {
-  return (
-    db
-      .select({ id: notificationSendQueue.id })
-      .from(notificationSendQueue)
-      .where(
-        and(
-          isNotNull(notificationSendQueue.intent),
-          eq(notificationSendQueue.status, "queued"),
-          lte(notificationSendQueue.nextAttemptAt, now),
-        ),
-      )
-      // biome-ignore lint/plugin/timeIdOrder: a drain order, never shown to anyone.
-      .orderBy(asc(notificationSendQueue.nextAttemptAt), asc(notificationSendQueue.id))
-  );
+  return db
+    .select({ id: notificationSendQueue.id })
+    .from(notificationSendQueue)
+    .where(
+      and(
+        isNotNull(notificationSendQueue.intent),
+        eq(notificationSendQueue.status, "queued"),
+        lte(notificationSendQueue.nextAttemptAt, now),
+      ),
+    )
+    .orderBy(
+      ...unshownOrder(asc(notificationSendQueue.nextAttemptAt), asc(notificationSendQueue.id)),
+    );
 }
 
 /** A claim whose lock lapsed died mid-send. It may have reached some divers, so it is not sent again. */

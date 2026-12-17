@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
 import {
   fareCheckouts,
@@ -210,23 +211,22 @@ export async function requeueExpiredNotificationClaims(db: AppDb, now: Date): Pr
 }
 
 export async function dueNotificationRetries(db: AppDb, now: Date, limit: number) {
-  return (
-    db
-      .select()
-      .from(notificationSendQueue)
-      .where(
-        and(
-          drainableStatus(),
-          // Held sends have their own arm (`drainHeldQueueRows`), above the key.
-          isNull(notificationSendQueue.intent),
-          lte(notificationSendQueue.nextAttemptAt, now),
-          or(isNull(notificationSendQueue.lockedUntil), lt(notificationSendQueue.lockedUntil, now)),
-        ),
-      )
-      // biome-ignore lint/plugin/timeIdOrder: a drain order, never shown to anyone.
-      .orderBy(asc(notificationSendQueue.nextAttemptAt), asc(notificationSendQueue.id))
-      .limit(limit)
-  );
+  return db
+    .select()
+    .from(notificationSendQueue)
+    .where(
+      and(
+        drainableStatus(),
+        // Held sends have their own arm (`drainHeldQueueRows`), above the key.
+        isNull(notificationSendQueue.intent),
+        lte(notificationSendQueue.nextAttemptAt, now),
+        or(isNull(notificationSendQueue.lockedUntil), lt(notificationSendQueue.lockedUntil, now)),
+      ),
+    )
+    .orderBy(
+      ...unshownOrder(asc(notificationSendQueue.nextAttemptAt), asc(notificationSendQueue.id)),
+    )
+    .limit(limit);
 }
 
 export async function terminalizeStaleRetry(db: AppDb, queueId: string): Promise<void> {

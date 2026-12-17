@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, walletPasses, walletPassRegistrations } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { PassContent, WalletPlatform } from "@/lib/boarding/wallet-passes";
@@ -154,8 +155,9 @@ export async function pushChangedWalletPasses(
         ),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: scheduler fairness only; this list is never shown.
-    .orderBy(sql`${walletPasses.lastCheckedAt} asc nulls first`, asc(walletPasses.id))
+    .orderBy(
+      ...unshownOrder(sql`${walletPasses.lastCheckedAt} asc nulls first`, asc(walletPasses.id)),
+    )
     .limit(Math.max(1, Math.min(opts.limit ?? 100, 500)));
   const started = performance.now();
   for (const candidate of rows) {

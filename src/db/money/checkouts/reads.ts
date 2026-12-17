@@ -1,5 +1,6 @@
 import { and, desc, eq, getViewSelectedFields, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import type { BookingCheckout } from "@/db/schema";
 import {
   bookings,
@@ -24,8 +25,7 @@ export async function latestCheckoutForBookingIds(
         inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the one newest checkout; nobody is shown a list.
-    .orderBy(desc(fareCheckouts.createdAt), desc(fareCheckouts.id))
+    .orderBy(...unshownOrder(desc(fareCheckouts.createdAt), desc(fareCheckouts.id)))
     .limit(1);
   return row?.checkout ?? null;
 }

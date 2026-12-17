@@ -37,6 +37,7 @@ import { and, asc, eq, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { idempotencyKeyFor } from "@/db/money/payment-operations";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   type ProcessorErasureObligation,
   type ProcessorErasureTarget,
@@ -371,8 +372,12 @@ export async function retryPendingProcessorErasures(
         lt(processorErasureObligations.attempts, MAX_AUTOMATIC_DELETE_ATTEMPTS),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: a retry drain, never shown to anyone.
-    .orderBy(asc(processorErasureObligations.createdAt), asc(processorErasureObligations.id))
+    .orderBy(
+      ...unshownOrder(
+        asc(processorErasureObligations.createdAt),
+        asc(processorErasureObligations.id),
+      ),
+    )
     .limit(limit);
 
   // One obligation's throw must not leave the rest of the night's queue undrained.

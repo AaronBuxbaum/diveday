@@ -18,7 +18,7 @@ import {
 import { departuresMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   boats,
   bookingPayments,
@@ -882,8 +882,7 @@ export async function rollAllSeriesForward(
     // its own keyword, which would put the null clause in front of it and make
     // the SQL unparseable. A never-rolled run has to sort first — it is the one
     // most in need of a pass.
-    // biome-ignore lint/plugin/timeIdOrder: the nightly roll's queue order; no one is shown it.
-    .orderBy(sql`${tripSeries.lastRolledAt} asc nulls first`, asc(tripSeries.id))
+    .orderBy(...unshownOrder(sql`${tripSeries.lastRolledAt} asc nulls first`, asc(tripSeries.id)))
     .limit(SERIES_SWEEP_LIMIT + 1);
 
   const batch = candidates.slice(0, SERIES_SWEEP_LIMIT);

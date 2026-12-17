@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { tripConservation, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -79,8 +80,7 @@ export async function seedConservation(db: DbExecutor, shopId: string, recorderI
         notRehearsal(trips),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: seed picks the latest returned departures; no ordered list is shown.
-    .orderBy(desc(trips.endsAt), desc(trips.id))
+    .orderBy(...unshownOrder(desc(trips.endsAt), desc(trips.id)))
     .limit(HISTORY.length);
   if (past.length === 0) return;
   await db.insert(tripConservation).values(

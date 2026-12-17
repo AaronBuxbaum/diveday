@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   type Card,
   type Certification,
@@ -73,8 +73,7 @@ export async function issuedCardsForTrip(
           isNull(cards.deletedAt),
         ),
       )
-      // biome-ignore lint/plugin/timeIdOrder: only the first card per person is kept; nobody is shown this order.
-      .orderBy(asc(cards.createdAt), asc(cards.id));
+      .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
     for (const row of rows) {
       if (!row.issuedAt || byPerson.has(row.personId)) continue;
       byPerson.set(row.personId, {

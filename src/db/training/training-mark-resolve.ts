@@ -12,7 +12,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
@@ -310,8 +310,7 @@ export async function trainingDiveRoom(
         isNotNull(bookings.trainingMarkedAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the earliest marks are the ones the ratio seats first.
-    .orderBy(asc(bookings.trainingMarkedAt), asc(bookings.id));
+    .orderBy(...unshownOrder(asc(bookings.trainingMarkedAt), asc(bookings.id)));
   const crew = await trustedCrewOfTrips(db, shopId, [
     ...pairs.flatMap((pair) => [pair.departureTripId, pair.sessionTripId]),
     ...marked.map((row) => row.sessionTripId),

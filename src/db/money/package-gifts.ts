@@ -2,6 +2,7 @@ import { aliasedTable, and, asc, eq, isNull, lte } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { findOrCreatePerson } from "@/db/people/people";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   divePackages,
   includingRemoved,
@@ -144,8 +145,9 @@ export async function sendDuePackageGifts(
         packageOrderStillBacks(),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the order gifts go out in, shown to nobody.
-    .orderBy(asc(packageGifts.sendOn), asc(packageGifts.createdAt), asc(packageGifts.id));
+    .orderBy(
+      ...unshownOrder(asc(packageGifts.sendOn), asc(packageGifts.createdAt), asc(packageGifts.id)),
+    );
 
   const provider = notificationProviderForDb(options.emailProvider);
   const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;

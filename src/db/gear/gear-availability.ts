@@ -18,6 +18,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, gearItems, gearReservations, gearServiceEvents, shops } from "@/db/schema";
 import {
   type GearItemKind,
@@ -99,10 +100,11 @@ export async function openServiceConcerns(
       ),
     )
     .orderBy(
-      gearReservations.gearItemId,
-      // biome-ignore lint/plugin/timeIdOrder: keeps each unit's last return; nobody is shown this order.
-      desc(gearReservations.returnedAt),
-      desc(gearReservations.id),
+      ...unshownOrder(
+        gearReservations.gearItemId,
+        desc(gearReservations.returnedAt),
+        desc(gearReservations.id),
+      ),
     );
   const flagged = lastReturns.filter(
     (row): row is typeof row & { returnedAt: Date } =>

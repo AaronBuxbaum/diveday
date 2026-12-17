@@ -28,7 +28,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { isUniqueConstraintViolation, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -743,8 +743,7 @@ export async function issuePartySeatClaims(
         .select({ materialGeneration: waiverTemplates.materialGeneration })
         .from(waiverTemplates)
         .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
-        // biome-ignore lint/plugin/timeIdOrder: picks the newest template; nobody is shown a list.
-        .orderBy(desc(waiverTemplates.createdAt), desc(waiverTemplates.id))
+        .orderBy(...unshownOrder(desc(waiverTemplates.createdAt), desc(waiverTemplates.id)))
         .limit(1)})`,
       leadTripId: partyLead.tripId,
       course: courses,

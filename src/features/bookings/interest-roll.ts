@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "dr
 import { alias } from "drizzle-orm/pg-core";
 import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, interests, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
@@ -69,8 +70,7 @@ async function copyInterests(
         input.uninvitedOnly ? isNull(interests.offeredAt) : undefined,
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the order interests are copied in, shown to nobody.
-    .orderBy(asc(interests.askedAt), asc(interests.id));
+    .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id)));
   if (waiting.length === 0) return [];
   const seated = await db
     .select({ personId: bookings.personId })
@@ -282,8 +282,7 @@ export async function rollSailedSeriesInterests(
           notExists(db.select({ id: bookings.id }).from(bookings).where(seatedOn(next.id))),
         ),
       )
-      // biome-ignore lint/plugin/timeIdOrder: the order invites go out in, shown to nobody; the id only breaks a tie between two interests who asked in the same instant.
-      .orderBy(asc(interests.askedAt), asc(interests.id));
+      .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id)));
     // A party is invited only when the whole party fits: two divers are never
     // split across dates. A party too big for
     // what is free waits, and a smaller interest behind it may still fit, since a

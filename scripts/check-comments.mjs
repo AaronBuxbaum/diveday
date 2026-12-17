@@ -15,7 +15,8 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`) or cites the id of
  * an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
- * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit.
+ * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit. Nor may the
+ * `biome-ignore` lines under `src` and `e2e`: an exemption is a name the rule reads, not a note.
  *
  * Comments are found line by line, not parsed: a `//` inside a string after a space is misread
  * as a comment, on both sides of the diff alike.
@@ -28,6 +29,7 @@ const SKIPPED = [/^src\/content\//];
 
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__)/;
+const LINT_IGNORE = /^\s*\*?\s*biome-ignore(?!-end)\b/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 const DECISION_DIRS = ["docs/architecture/decisions", "docs/product/human-decisions"];
 const ISSUE = /(?<![\w&/])#\d{2,6}\b|\bissues?\s+\d{2,6}\b/gi;
@@ -105,6 +107,11 @@ export function countComments(source, decisions) {
   return count;
 }
 
+/** How many comment lines of a source switch a lint rule off. */
+export function countLintIgnores(source) {
+  return commentLines(source).filter((text) => LINT_IGNORE.test(text)).length;
+}
+
 /** How many history markers a source file's comments carry. */
 export function countHistoryMarkers(source) {
   let count = 0;
@@ -154,6 +161,18 @@ export function compareHistory(changes) {
   return compareCounts(changes, HISTORY);
 }
 
+const IGNORES = {
+  guard: "comments",
+  noun: "biome-ignore lines",
+  fix: "Do what the rule asks, or spell the exemption with the name the rule reads: `unshownOrder` for an order nobody is shown, `byPlace` or `placeholders` for rows whose place is their only identity.",
+  rule: ".claude/rules/comments.md",
+};
+
+/** @param {{ file: string, before: number, after: number, added: boolean }[]} changes */
+export function compareLintIgnores(changes) {
+  return compareCounts(changes, IGNORES);
+}
+
 function main() {
   const decisions = decisionIds();
   const lines = diffCounts({
@@ -162,7 +181,8 @@ function main() {
     count: (source) => countComments(source, decisions),
   });
   const history = diffCounts({ ...HISTORY, held: holdsHistory, count: countHistoryMarkers });
-  return lines || history;
+  const ignores = diffCounts({ ...IGNORES, held: isHeld, count: countLintIgnores });
+  return lines || history || ignores;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

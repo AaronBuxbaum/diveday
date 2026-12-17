@@ -24,6 +24,7 @@ import {
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
@@ -267,8 +268,7 @@ export async function medicalAlertPrefill(
         isNull(waiverRecords.anonymizedAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the newest signed waiver; nobody is shown a list.
-    .orderBy(desc(waiverRecords.signedAt), desc(waiverRecords.id))
+    .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
     .limit(1);
   return latest?.hasAlert ? { draft: null, earlierAlert: true } : nothing;
 }

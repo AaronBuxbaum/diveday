@@ -13,6 +13,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   capabilities,
   includingRemoved,
@@ -541,8 +542,7 @@ export async function liveShopCapability(
         unrevokedAndUnexpired(input.now ?? nowDate()),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the one newest capability; nobody is shown a list.
-    .orderBy(desc(capabilities.issuedAt), desc(capabilities.id))
+    .orderBy(...unshownOrder(desc(capabilities.issuedAt), desc(capabilities.id)))
     .limit(1);
   return row ?? null;
 }

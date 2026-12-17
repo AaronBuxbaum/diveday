@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { shops, waiverRecords } from "@/db/schema";
 import {
   recordKeyOf,
@@ -143,10 +144,11 @@ export async function recheckWaiverSeals(
         .innerJoin(shops, eq(shops.id, waiverRecords.shopId))
         .where(due)
         .orderBy(
-          sql`coalesce(${waiverRecords.integrityCheckedAt} > ${options.now}, false) desc`,
-          // biome-ignore lint/plugin/timeIdOrder: a drain nobody is shown; the id only keeps a batch stable.
-          sql`${waiverRecords.integrityCheckedAt} asc nulls first`,
-          waiverRecords.id,
+          ...unshownOrder(
+            sql`coalesce(${waiverRecords.integrityCheckedAt} > ${options.now}, false) desc`,
+            sql`${waiverRecords.integrityCheckedAt} asc nulls first`,
+            waiverRecords.id,
+          ),
         )
         .limit(take)
         .for("update", { of: waiverRecords });

@@ -17,6 +17,7 @@ import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
 import {
   activityEvents,
@@ -197,8 +198,7 @@ export async function threadWaiverKey(
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the seat's one current release; nobody is shown this order.
-    .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
+    .orderBy(...unshownOrder(desc(waiverRecords.createdAt), desc(waiverRecords.id)))
     .limit(1);
   if (!row) return null;
   // An unsigned release on terms the shop has since changed would read as
