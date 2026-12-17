@@ -16,17 +16,9 @@ import { clientIp } from "@/lib/platform/request-ip";
 const requestSchema = z.object({ email: z.string().trim().email().max(150) });
 
 /**
- * Always redirects to the same generic confirmation, whether the email
- * matched an account or not — a password-reset request must never become an
- * oracle for which emails are registered (CR-013's "never reveal which
- * dimension tripped" rule, applied here to account existence). That has to
- * hold for response *time*, not just response content: issuing a token and
- * awaiting a Resend network call only on the matched branch would make a
- * matched request measurably slower than an unmatched one, reopening the
- * oracle as a timing side-channel a security review found. `after()` defers
- * that work past the response instead — both branches redirect on the same
- * single indexed lookup, and the deferred work still runs to completion
- * (unlike a bare unawaited promise, which a serverless runtime can kill).
+ * Always redirects to the same generic confirmation, whether the email matched an account or not —
+ * a password-reset request must never become an oracle for which emails are registered (CR-013's
+ * "never reveal which dimension tripped" rule, applied here to account existence).
  */
 export async function requestPasswordReset(formData: FormData) {
   const parsed = requestSchema.safeParse(Object.fromEntries(formData));
@@ -34,10 +26,9 @@ export async function requestPasswordReset(formData: FormData) {
   const email = parsed.data.email.toLowerCase();
 
   const ip = await clientIp();
-  // Parallel, not sequential: both checks happen on every request regardless
-  // of whether the email matches, so running them concurrently keeps that
-  // symmetry under the distributed store's real network latency too (see the
-  // module comment's timing-side-channel note).
+  // Parallel, not sequential: both checks happen on every request regardless of whether the email
+  // matches, so running them concurrently keeps that symmetry under the distributed store's real
+  // network latency too (see the module comment's timing-side-channel note).
   const [byIp, byEmail] = await Promise.all([
     checkRateLimit(rateLimitKey("password-reset-ip", ip), RATE_LIMITS.passwordResetRequestByIp),
     checkRateLimit(
