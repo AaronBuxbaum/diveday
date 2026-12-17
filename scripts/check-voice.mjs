@@ -99,7 +99,7 @@ const CLAUSE_WORDS = 3;
  * Deliberately *not* a blanket `'[^']*'`: that would also swallow everything
  * between two prose apostrophes, so `"You're on {shopName}'s list"` would go
  * unmeasured. Same shape, same reasoning, as `namesAnArgument` in
- * `src/i18n/raw-messages.test.ts`.
+ * `scripts/check-raw-messages.mjs`.
  */
 const ICU_QUOTED = /'[{}#][^']*'/g;
 

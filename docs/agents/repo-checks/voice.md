@@ -34,7 +34,7 @@ DOUBLE_OPTIONAL mode `'` opens a literal span only when the next character is `{
 is what shows a shop the literal `'{depth18}'` marker to type and what escapes WhatsApp's `'{{1}}'`
 past ICU. A curly quote there would print *and* leave `{depth18}` to be read as a missing argument.
 The guard strips exactly `'[{}#][^']*'` first — the same shape as `namesAnArgument` in
-`src/i18n/raw-messages.test.ts`, and deliberately not a blanket `'[^']*'`, which would swallow
+`scripts/check-raw-messages.mjs`, and deliberately not a blanket `'[^']*'`, which would swallow
 everything between two prose apostrophes. The keys are `courses.edit.depthMarkersHint` and
 `courses.edit.errorDepthPlaceholder` in both locales, and `notifications.whatsappTemplate.body` in
 both. Note that the sweep also forced the `leadIn` and `notJust` patterns to spell contractions

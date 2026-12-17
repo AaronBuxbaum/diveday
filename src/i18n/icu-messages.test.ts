@@ -72,7 +72,7 @@ function argsIn(message: string): Set<string> {
     // it would otherwise have to escape. Anything else is an apostrophe in
     // prose ("You're on {shopName}'s list"), and treating it as a quote would
     // swallow the argument between two of them — the same rule
-    // `raw-messages.test.ts` states at more length.
+    // `scripts/check-raw-messages.mjs` states at more length.
     if (char === "'" && /[{}#]/.test(message[i + 1] ?? "")) {
       const close = message.indexOf("'", i + 1);
       i = close === -1 ? message.length : close;
