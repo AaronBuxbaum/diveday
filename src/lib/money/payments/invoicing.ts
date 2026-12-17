@@ -32,11 +32,7 @@ export type InvoiceCustomerAddress = {
   country: string;
 };
 
-/**
- * Stripe needs a recognized customer location before it can finalize a
- * tax-enabled invoice. Keep the validation shared by the provider and domain
- * caller so a direct caller cannot bypass the form's location requirement.
- */
+/** Stripe needs a recognized location to finalize a tax-enabled invoice; shared so no caller bypasses it. */
 export function isUsableInvoiceCustomerAddress(
   address: InvoiceCustomerAddress | undefined,
 ): address is InvoiceCustomerAddress {
@@ -64,25 +60,15 @@ export type CreateInvoiceRequest = {
   /** Days a diver has to pay before the invoice is overdue; Stripe requires this for `send_invoice`. */
   daysUntilDue?: number;
   /**
-   * Whether Stripe emails the invoice once it is finalized. Defaults to true:
-   * staff raise an invoice so the diver receives it. A diver buying online is
-   * already looking at the hosted page, and an email to whatever address a
-   * public form was given would let anyone make the shop's Stripe account
-   * write to a stranger, so that path passes false.
+   * Whether Stripe emails the finalized invoice. Online checkout passes false: a
+   * public form's address must not let anyone make the shop's Stripe write to a stranger.
    */
   sendEmail?: boolean;
   /** Opt-in Stripe Tax. When enabled, every invoice item is tax-exclusive. */
   taxEnabled?: boolean;
   /** Sent to Stripe's Customer object for tax calculation; never stored locally. */
   customerAddress?: InvoiceCustomerAddress;
-  /**
-   * Deterministic per-attempt key (`idempotencyKeyFor`,
-   * src/db/money/payment-operations.ts). Invoice creation is several POSTs
-   * (customer, invoiceitem(s), invoice, finalize) — each gets its own
-   * `:step` suffix so a retry replays each step against the same Stripe
-   * object it created the first time, never a second customer/item/invoice
-   * (CR-005).
-   */
+  /** Per-attempt key (`idempotencyKeyFor`); each POST gets a `:step` suffix so a retry replays, never duplicates. */
   idempotencyKey: string;
 };
 
@@ -133,11 +119,7 @@ type MarkInvoicePaidResult = {
   status: "paid" | "not_configured" | "refused" | "unknown";
 };
 
-/**
- * How long the out-of-band mark waits for Stripe. Well under the counter
- * claim's horizon (`PAYMENT_CLAIM_STALE_AFTER_MS`, five minutes), so a call is over before a
- * second tap can retake the claim it is answering for.
- */
+/** Well under `PAYMENT_CLAIM_STALE_AFTER_MS`, so a call ends before a second tap can retake the claim. */
 const MARK_PAID_TIMEOUT_MS = 30_000;
 
 export type ResendInvoiceResult = { status: "sent" | "not_configured" | "failed" };
@@ -148,48 +130,26 @@ export type RefundInvoiceResult = {
    */
   status: "refunded" | "not_configured" | "not_refundable" | "failed" | "unanswered";
   refundId?: string;
-  /**
-   * What Stripe says it actually reversed, in minor units — read back off the
-   * refund object rather than echoed from the request. A caller must record
-   * *this*, not the amount it asked for: Stripe is the authority on what
-   * moved, and it is the only party that can see refunds this app did not
-   * make (a dispute, a reversal from the Stripe dashboard).
-   */
+  /** What Stripe says it reversed, read off the refund object; record this, not the request. */
   amountCents?: number;
 };
 
 export interface InvoicingProvider {
   createInvoice(request: CreateInvoiceRequest): Promise<CreateInvoiceResult>;
   voidInvoice(stripeAccountId: string, stripeInvoiceId: string): Promise<VoidInvoiceResult>;
-  /**
-   * Marks an open invoice paid out of band: the money came at the counter, in
-   * cash or on the shop's own card machine. Stripe
-   * stops collecting it, so the diver's hosted invoice reads paid and no
-   * reminder asks them a second time.
-   */
+  /** Marks an open invoice paid out of band (cash, the shop's card machine), so Stripe stops collecting. */
   markInvoicePaidOutOfBand(
     stripeAccountId: string,
     stripeInvoiceId: string,
     /** One per order, so a retaken claim replays the first call rather than re-issuing it. */
     idempotencyKey: string,
   ): Promise<MarkInvoicePaidResult>;
-  /**
-   * Re-sends the email for an invoice already created and finalized (the
-   * same `/send` call `createInvoice` makes best-effort on the way out) —
-   * the Today queue's "resend invoice" row acts on an existing invoice, it
-   * never creates a second one.
-   */
+  /** Re-sends an existing invoice's email; never creates a second invoice. */
   resendInvoice(stripeAccountId: string, stripeInvoiceId: string): Promise<ResendInvoiceResult>;
   /**
-   * `idempotencyKey` — see CreateInvoiceRequest; a retry converges on one
-   * Stripe refund.
-   *
-   * `amountCents` omitted reverses the whole captured amount, exactly as
-   * before. Given, it reverses that much and leaves the rest — the same
-   * optional-amount contract `refundCheckoutSession` already has, and the
-   * reason the two now read alike. The key is never derived
-   * from the amount: two genuine part-refunds of the same size are two
-   * refunds, not one retried (PAY-C1).
+  /**
+   * A retry converges on one refund. Omitted `amountCents` reverses everything.
+   * The key is never derived from the amount: two equal part-refunds are two (PAY-C1).
    */
   refundInvoice(
     stripeAccountId: string,
@@ -227,12 +187,8 @@ const invoiceResponseSchema = z.object({
     .nullable()
     .optional(),
   /**
-   * The current shape of "which charge paid this invoice". Stripe moved the
-   * payment off the Invoice object and into a list of `invoice_payment`
-   * records; `payment_intent` above is the older spelling, kept because this
-   * repo sends no `Stripe-Version` header (see `stripe-api-version.test.ts`),
-   * so which of the two an account returns depends on the API version that
-   * account defaults to. Accept either rather than betting on one.
+   * The current "which charge paid this invoice"; `payment_intent` is the older
+   * spelling. No `Stripe-Version` is pinned, so accept either.
    */
   payments: z
     .object({
@@ -254,19 +210,9 @@ const invoiceResponseSchema = z.object({
 });
 
 /**
- * The payment intent that actually paid an invoice, under either shape.
- *
- * Prefers the invoice-payments list — it is what a current account returns,
- * and it is the only one that survives once the legacy field is gone — and
- * falls back to the flat field for an account still pinned to an older
- * version. Within the list, the settled default payment wins, then any settled one, then the default:
- * an invoice can carry several attempts, and refunding a failed one is not a
- * refund.
- *
- * Returning `null` here means genuinely nothing to refund. That distinction
- * matters because the caller turns it into `not_refundable`, which staff read
- * as "Stripe says there is no money here" — so it must never be the answer to
- * "we looked in the wrong field".
+ * The payment intent that paid an invoice, under either shape: the list first,
+ * settled default then any settled then default. `null` means genuinely nothing
+ * to refund (staff read it as "no money here"), never a missed field.
  */
 function paidPaymentIntentId(
   invoice: Pick<z.infer<typeof invoiceResponseSchema>, "payments" | "payment_intent">,
@@ -318,15 +264,8 @@ function fromStripe(amount: number, currency: string | null | undefined): number
   return currency ? fromStripeAmount(amount, currency) : amount;
 }
 
-// `amount` is a non-negative **integer** count of minor units, matching every
-// other amount this file parses. It is not pedantry: `refundOrder` hands this
-// figure to `applyOrderUpdate` as the `reverseCents` delta, and a bare
-// `z.number()` accepts a negative one — which subtracts through the clamp,
-// *raising* `amount_paid_cents` above what the order ever held and *lowering*
-// `refunded_cents`. A fractional one writes a non-integer into an integer
-// column. Refusing it here means a malformed provider response fails the parse
-// and lands on `failed`, where a caller can see it, rather than silently
-// corrupting the ledger.
+// `amount` is a non-negative integer in minor units: a negative one would raise
+// `amount_paid_cents` through the clamp, so a malformed response fails as `failed`.
 const refundResponseSchema = z.object({
   id: z.string().min(1),
   amount: z.number().int().nonnegative().optional(),
@@ -506,13 +445,7 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
       // As `refundCheckoutSession`: no answer after the refund POST may be money moved.
       let refundSent = false;
       try {
-        // No `expand[]=payment_intent`. That parameter is not merely
-        // redundant on a current account — Stripe rejects the whole request
-        // with `parameter_unknown` ("This property cannot be expanded"), so
-        // the invoice never came back and a staff refund died as a bare
-        // `failed` with no money moved and nothing naming the cause. Both
-        // shapes carry the intent *id* unexpanded, which is all a refund
-        // needs, so ask for the plain object.
+        // No `expand[]=payment_intent`: Stripe rejects it with `parameter_unknown`; the id is enough.
         const invoiceBody = invoiceResponseSchema.safeParse(
           await onAccount(stripeAccountId, {
             method: "GET",
@@ -524,10 +457,7 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
         if (!paymentIntentId) return { status: "not_refundable" };
 
         const form = new URLSearchParams({ payment_intent: paymentIntentId });
-        // Only when asked. Stripe reads an absent `amount` as "all of it",
-        // and sending the full figure explicitly would be a different
-        // request that Stripe could reject on a rounding disagreement —
-        // the same reason `refundCheckoutSession` omits it too.
+        // Only when asked: an absent `amount` is "all of it"; the full figure could hit a rounding refusal.
         if (amountCents !== undefined) {
           const currency = invoiceBody.data.currency;
           form.set(
@@ -604,12 +534,7 @@ const disabledInvoicingProvider: InvoicingProvider = {
   },
 };
 
-/**
- * The provider over a key source, or the one that answers `not_configured` when
- * there is none. The key source is built in `src/db/money/stripe-providers.ts`
- * (`invoicingProviderFromEnvironment`), because choosing a key reads who holds the
- * connected account, and that is a database read this layer does not make.
- */
+/** The provider over a key source, or one answering `not_configured`; keys come from `stripe-providers.ts`. */
 export function invoicingProviderFor(
   keys: StripeKeySource | null,
   fetchImpl: Fetch = fetch,
