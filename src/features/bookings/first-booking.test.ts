@@ -15,15 +15,7 @@ import { shopFirstBooking } from "./first-booking";
 
 const ctx = fileScopedShopContext();
 
-/**
- * **The shop's first booking ever, while it is still the only one** — the
- * coral moment ADR 20260827-first-light, decision 6 puts on the day spine, and
- * the once-ever row of ADR 20260827-clearwater-surface-language's coral budget.
- *
- * Every case here is a *transition*: what turns the moment on, and each of the
- * four things that turn it off forever. Nothing is stored, so nothing here
- * writes a flag — the reader is the whole rule.
- */
+/** Nothing is stored: the reader is the whole rule (ADR 20260827-first-light). */
 const NOW = new Date("2026-09-01T14:00:00.000Z");
 
 async function freshShop(slug: string, { fresh = false } = {}) {
@@ -105,11 +97,7 @@ describe("shopFirstBooking", () => {
     expect(await shopFirstBooking(db, shopId, NOW)).toBeNull();
   });
 
-  /**
-   * The query has no promised row order. Holding `createdAt` equal and
-   * reversing the UUIDs still proves the observable rule: two rows end the
-   * moment, regardless of which pair `limit(2)` returns.
-   */
+  /** The query has no promised row order, so equal `createdAt` with reversed UUIDs must end it either way. */
   it("ends the moment on a second seat regardless of booking UUIDs", async () => {
     const together = new Date("2026-08-20T15:00:00.000Z");
     const lower = "00000000-0000-4000-8000-000000000001";
@@ -140,10 +128,7 @@ describe("shopFirstBooking", () => {
   });
 
   it("counts a canceled booking against the history but never celebrates one", async () => {
-    // **Why the count is over every row rather than the live ones.** A shop on
-    // its second diver after one cancellation has exactly one *live* booking
-    // and nothing to celebrate — and its own first booking, cancelled, is not
-    // a moment either.
+    // The count is over every row: a second diver after one cancellation is no first booking.
     const { db, shopId } = await freshShop("first-booking-cancelled");
     const trip = await aDeparture(db, shopId, new Date("2026-09-05T12:30:00.000Z"));
     await aSeat(db, shopId, trip.id, "Ravi Chandra", "cancelled");
@@ -154,14 +139,8 @@ describe("shopFirstBooking", () => {
   });
 
   /**
-   * **The two doors do not share a boundary** (on a docblock that called `no_show` unreachable
-   * here). The
-   * counter's no-show mark opens at the scheduled departure (`noShowGate`,
-   * src/lib/boarding/no-show.ts) and this reader only calls the boat gone an hour after
-   * it (`hasSailed`), so for that hour a shop's one booking can be written off
-   * while its departure is still ahead by this reader's rule. The status test
-   * is what ends the moment there, not the clock — and the first assertion is
-   * what proves the clock has not ended it yet.
+   * `noShowGate` opens at the scheduled start and `hasSailed` an hour after, so in that hour the
+   * status ends the moment, not the clock.
    */
   it("lets the counter end the moment in the hour the departure is still ahead", async () => {
     const { db, shopId } = await freshShop("first-booking-no-show");
@@ -177,8 +156,7 @@ describe("shopFirstBooking", () => {
 
   it("holds through the late-arrival buffer, then lets the boat take the moment with it", async () => {
     const { db, shopId } = await freshShop("first-booking-sailed");
-    // Fifty minutes ago: inside the standing one-hour buffer every "has it
-    // sailed" question in this app carries, so the boat has not gone yet.
+    // Fifty minutes ago: inside the one-hour sailed buffer.
     const trip = await aDeparture(db, shopId, new Date(NOW.getTime() - 50 * 60 * 1000));
     await aSeat(db, shopId, trip.id, "Ravi Chandra");
     expect(await shopFirstBooking(db, shopId, NOW)).not.toBeNull();
@@ -199,11 +177,7 @@ describe("shopFirstBooking", () => {
   });
 
   it("still fires for a shop that imported ten years of history last week", async () => {
-    // **The false-fire that would have been embarrassing.** Prior visits live
-    // in `prior_visits`, not `bookings` — a shop that migrated its roster on
-    // Monday and takes its first DiveDay booking on Tuesday is still having
-    // its first booking *here*, and the reader must not confuse "we have a
-    // history" with "we have taken a seat".
+    // Imported prior visits live in `prior_visits`, not `bookings`.
     const { db, shopId } = await freshShop("first-booking-imported");
     const trip = await aDeparture(db, shopId, new Date("2026-09-05T12:30:00.000Z"));
     const booking = await aSeat(db, shopId, trip.id, "Ravi Chandra");

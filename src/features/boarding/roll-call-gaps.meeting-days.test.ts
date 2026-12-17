@@ -14,14 +14,7 @@ import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
-/**
- * **A course on two Saturdays opens no roll call between them, and day one's
- * count never closes day two's**. Checkpoints are keyed per booking,
- * not per day, so every result belongs to the meeting day it was taken on.
- * Adversarial: each case below is a way the one-window reading either kept a
- * boat "on the water" for a fortnight or let Saturday's count answer for the
- * Saturday two weeks on.
- */
+/** Checkpoints are keyed per booking, not per day, so every result belongs to the meeting day it was taken on. */
 
 const ctx = fileScopedShopContext();
 
@@ -194,8 +187,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
       meetingDay: 0,
       observesPrevious: true,
     });
-    // The one-window reading called this underway until Aug 15 and stayed quiet
-    // about a count nobody started; Saturday's own window says it is home.
+    // Saturday's own window says it is home.
     const [gap] = await c.gaps("2026-08-02T14:00:00.000Z");
     expect(gap).toMatchObject({
       reason: "after_dive_uncounted",
