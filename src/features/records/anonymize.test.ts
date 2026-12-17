@@ -21,6 +21,7 @@ import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { demoteOwnerToManager } from "@/test/staff-session";
 import { anonymizeDiver } from "./anonymize";
 
 const fileCtx = fileScopedShopContext({ history: true });
@@ -573,5 +574,36 @@ describe("anonymizeDiver — the address sweeps stop at the shop boundary", () =
     const theirs = await db.select().from(formDrafts).where(eq(formDrafts.shopId, other.id));
     expect(theirs).toHaveLength(1);
     expect(theirs[0]?.fields.email).toBe(shared);
+  });
+});
+
+describe("anonymizeDiver — who may erase", () => {
+  it("refuses a manager who is not the owner, and erases nothing", async () => {
+    const { db, shop, owner } = await erasureFixtures();
+    await demoteOwnerToManager(db, owner.id);
+    const [diver] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: shop.id, fullName: "Marta Quiroga", email: "marta@example.com" })
+      .returning({ id: peopleWithRemoved.id });
+    if (!diver) throw new Error("fixture insert failed");
+    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+
+    expect(
+      await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: owner.id }),
+    ).toEqual({ ok: false, reason: "not_authorized" });
+
+    const [after] = await db
+      .select({
+        fullName: peopleWithRemoved.fullName,
+        email: peopleWithRemoved.email,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+      })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
+    expect(after).toEqual({
+      fullName: "Marta Quiroga",
+      email: "marta@example.com",
+      anonymizedAt: null,
+    });
   });
 });

@@ -377,8 +377,7 @@ export async function retireMedicalRefusal(
   const now = input.now ?? nowDate();
   const result = await db.transaction(async (tx): Promise<RetireMedicalRefusalResult> => {
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
-    if (!can(roles ?? undefined, "retireMedicalRefusal"))
-      return { ok: false, reason: "not_authorized" };
+    if (!can(roles, "retireMedicalRefusal")) return { ok: false, reason: "not_authorized" };
     const [retired] = await retireDeclinedMedicalReview(tx, {
       shopId: input.shopId,
       bookingId: input.bookingId,

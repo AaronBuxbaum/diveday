@@ -105,7 +105,7 @@ export const PERMISSIONS = {
 export type Permission = keyof typeof PERMISSIONS;
 export type PermissionList = readonly [Permission, ...Permission[]];
 
-export function can(roles: readonly Role[] | undefined, permission: Permission): boolean {
+export function can(roles: readonly Role[] | null | undefined, permission: Permission): boolean {
   const holders: readonly Role[] = PERMISSIONS[permission];
   return (roles ?? []).some((role) => holders.includes(role));
 }

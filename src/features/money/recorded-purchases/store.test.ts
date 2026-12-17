@@ -57,6 +57,20 @@ async function setup() {
 }
 
 describe("recorded purchases", () => {
+  it("opens the purchase form to every staff role, and offers a due order only to who manages orders", async () => {
+    const { db, shop, input, owner, captain } = await setup();
+    expect(await getPurchaseForm(db, shop.id, captain)).toEqual({
+      customer: null,
+      currency: "usd",
+      canCreateDue: false,
+    });
+    expect(await getPurchaseForm(db, shop.id, owner, input.personId)).toMatchObject({
+      customer: { id: input.personId },
+      currency: "usd",
+      canCreateDue: true,
+    });
+  });
+
   it("keeps zero-decimal receipts and refunds in their own currency and refuses a refund in another", async () => {
     const { db, input, owner } = await setup();
     await reseedShopMoneyInCurrency(db, input.shopId, "jpy");

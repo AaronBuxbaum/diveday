@@ -75,6 +75,33 @@ describe("pre-departure checklist items (in-memory PGlite)", () => {
     expect(await listChecklistItems(db, shop.id)).toEqual(before);
   });
 
+  it("refuses a non-owner/manager reordering the list, and leaves the order as it was", async () => {
+    const { db, shop, nonManager } = await checklistContext();
+    const before = await listChecklistItems(db, shop.id);
+    expect(before.length).toBeGreaterThan(1);
+    const outcome = await reorderChecklistItems(db, {
+      shopId: shop.id,
+      personId: nonManager.id,
+      orderedIds: before.map((item) => item.id).reverse(),
+    });
+    expect(outcome).toEqual({ ok: false, reason: "not_authorized" });
+    expect(await listChecklistItems(db, shop.id)).toEqual(before);
+  });
+
+  it("refuses a non-owner/manager deleting an item, and keeps it on the live list", async () => {
+    const { db, shop, nonManager } = await checklistContext();
+    const before = await listChecklistItems(db, shop.id);
+    const target = before[0];
+    if (!target) throw new Error("setup: the demo shop ships checklist items");
+    const outcome = await deleteChecklistItem(db, {
+      shopId: shop.id,
+      personId: nonManager.id,
+      itemId: target.id,
+    });
+    expect(outcome).toEqual({ ok: false, reason: "not_authorized" });
+    expect(await listChecklistItems(db, shop.id)).toEqual(before);
+  });
+
   it("refuses a duplicate label, live items only", async () => {
     const { db, shop, owner } = await checklistContext();
     await createChecklistItem(db, {
