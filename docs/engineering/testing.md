@@ -69,7 +69,7 @@ importing from it (`import { redirectedTo, signInAs } from "@/test/harness"`, or
 | --- | --- |
 | `@/db/client` | `getDb` resolves to this test's transaction on the file's `fileScopedShopContext()` (or `fileScopedEmptyContext()`); it throws when the file has none or two. It is a `vi.fn`, so a test on its own `seededShopContext()` still writes `vi.mocked(getDb).mockResolvedValue(db)` |
 | `next/navigation` | `redirect` and `permanentRedirect` throw `Redirected` (`.to`, message `REDIRECT:<to>`); `notFound` throws `NotFound` (message `NOT_FOUND`); the client hooks are the real ones |
-| `next/cache` | `revalidatePath`, `revalidateTag`, `updateTag` and `refresh` are recording `vi.fn`s; import them from `next/cache` to assert |
+| `next/cache` | `revalidatePath`, `revalidateTag`, `updateTag`, `refresh`, `cacheLife` and `cacheTag` are recording `vi.fn`s (the real `cacheLife` and `cacheTag` throw outside a cached scope); import them from `next/cache` to assert |
 | `next/headers` | an empty request; `requestWith({ headers, cookies })` sets one and returns the cookie jar, which keeps what an action sets |
 | `@/db/accounts/auth` | `auth()` returns the session `signInAs` set, `null` when signed out |
 
@@ -85,8 +85,11 @@ from an action turns its test red. Every fake resets before each test.
 imports `@/test/harness`, imports the harness before the file's own imports run. The harness's
 `vi.mock` calls are therefore registered before anything loads `@/db/client` or `next/*`, whatever
 order Biome sorts the file's imports into, and a file's own `vi.mock` of the same module still wins
-because it is registered later. A file that does not import the harness pays one source read and
-none of its mocks, so pure unit tests stay in the shared `lib` worker. `src/test/projects.ts` runs
+because it is registered later. The harness itself loads only the request state at import; the
+database fixture, the schema and the seeded cast load inside `getDb`, `signInAs` and
+`signInAsPerson`, so a file that never reads the database or a session pays for none of them. A
+file that does not import the harness pays one source read and none of its mocks, so pure unit
+tests stay in the shared `lib` worker. `src/test/projects.ts` runs
 every harness file isolated (`db` or `node`, never `dbShared` or `lib`), because the harness's
 mocks are per file.
 

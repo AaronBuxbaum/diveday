@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { describe, expect, it } from "vitest";
@@ -57,6 +58,24 @@ describe("the cache", () => {
 
   it("starts each test with nothing recorded", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  it("records a cache lifetime and tag outside a cached scope, where the real ones throw", () => {
+    cacheLife("hours");
+    cacheTag("shop:blue-mantis");
+    expect(cacheLife).toHaveBeenCalledWith("hours");
+    expect(cacheTag).toHaveBeenCalledWith("shop:blue-mantis");
+  });
+});
+
+describe("loading the harness", () => {
+  it("imports no database, session or seed module until a helper needs one", () => {
+    const source = readFileSync("src/test/harness.ts", "utf8");
+    const loaded = [...source.matchAll(/^import (?!type )[^"]*"([^"]+)";$/gm)].map(
+      ([, specifier]) => specifier,
+    );
+    expect(loaded).toEqual(["vitest", "./harness-state", "./next-headers"]);
   });
 });
 
