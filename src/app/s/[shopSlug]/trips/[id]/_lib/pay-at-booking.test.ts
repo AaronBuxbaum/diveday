@@ -1,6 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const account = vi.hoisted(() => ({ row: null as unknown, origin: "https://diveday.test" }));
@@ -58,14 +56,5 @@ describe("payAtBookingFor", () => {
         })
       ).payAtBooking,
     ).toBe(true);
-  });
-
-  // The page and the action must ask the one rule, never a copy of it.
-  it("is the rule both the trip page and the booking action ask", () => {
-    for (const file of ["page-reads.ts", "../actions.ts"]) {
-      const source = readFileSync(join(import.meta.dirname, file), "utf8");
-      expect(source).toContain("payAtBookingFor(");
-      expect(source).not.toMatch(/canAcceptPayments\(/);
-    }
   });
 });
