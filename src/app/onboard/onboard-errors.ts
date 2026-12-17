@@ -6,15 +6,8 @@ import {
 } from "@/lib/shop-setup/onboarding";
 
 /**
- * Every code `onboardAction`'s `backToForm` can hand back, resolved to a
- * diver-bundle message right here — never earlier. `onboardSchema`'s
- * validation messages are codes for exactly this reason (Zod has no
- * request-scoped locale to translate with at schema-definition time; see
- * src/lib/shop-setup/onboarding.ts), and the rate limiter's rejection and the action's
- * business-rule refusals (shop link taken, email taken, create/sign-in
- * failure) are the same kind of code. Every path is covered: an unknown
- * `?error=` value falls back to the generic invalid-input message rather
- * than echoing a raw string.
+ * Every code `onboardAction`'s `backToForm` can hand back, resolved to a diver-bundle message right
+ * here — never earlier.
  */
 const ONBOARD_ERROR_MESSAGES: Record<
   | OnboardErrorCode
@@ -67,11 +60,9 @@ export function onboardErrorMessage(
 }
 
 /**
- * Which box each refusal lands on (docs/design/forms-and-controls.md): a slug
- * problem names the shop-link field, a taken email names the email field, and
- * only the codes about the submission as a whole (rate limit, create/sign-in
- * failure) fall back to the form's action row. An unknown code is form-level,
- * like the generic message it resolves to.
+ * Which box each refusal lands on (docs/design/forms-and-controls.md): a slug problem names the
+ * shop-link field, a taken email names the email field, and only the codes about the submission as
+ * a whole (rate limit, create/sign-in failure) fall back to the form's action row.
  */
 const ONBOARD_ERROR_FIELDS: Record<
   keyof typeof ONBOARD_ERROR_MESSAGES,

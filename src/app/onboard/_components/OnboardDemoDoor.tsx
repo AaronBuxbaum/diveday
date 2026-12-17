@@ -5,18 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * `/onboard`'s footer line offering the demo, on both faces of the page (the
- * closed door and the keyed form). It submits `enterDemoAction`, because the
- * site-wide "Try the live demo" names exactly one action everywhere it
- * appears (docs/product/marketing.md), never a link back to the homepage to
- * find the demo again.
- *
- * Link weight, never the primary variant: the page's one primary is its own
- * mail or "Create your shop", and this is the aside the nav's hidden
- * CTA would otherwise have been. It is a `<div>`, not the `<p>` the link sat
- * in, because a `<form>` may not be a descendant of a paragraph. The `-my-3`
- * is the 44px target reaching past the line, the same trade the footer's
- * links make (`EntryShell`'s `FOOTER_LINK_SLOT`).
+ * `/onboard`'s footer line offering the demo, on both faces of the page (the closed door and the
+ * keyed form).
  */
 export function OnboardDemoDoor({ t }: { t: DiverTranslator }) {
   return (

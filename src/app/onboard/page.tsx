@@ -57,10 +57,9 @@ export const metadata: Metadata = {
   title: "Get set up — DiveDay",
   description: "Every DiveDay shop is set up by hand. Write to us to get yours.",
   robots: { index: false, follow: true },
-  // The setup link's token rides this page's URL, and the default policy sends the full
-  // URL as the referrer on every same-origin navigation away from it — where
-  // analytics would read it off `document.referrer`. Nothing about this page
-  // is worth telling the next one.
+  // The setup link's token rides this page's URL, and the default policy sends the full URL as the
+  // referrer on every same-origin navigation away from it — where analytics would read it off
+  // `document.referrer`.
   referrer: "no-referrer",
 };
 
@@ -110,9 +109,6 @@ export default async function OnboardPage({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* A door, not a page of the marketing face: the wordmark and the form,
-          with no bar whose demo CTA would repeat the footer's and compete with
-          "Create your shop", the one primary here. */}
       <EntryShell
         wordmark
         homeLink
@@ -151,21 +147,7 @@ export default async function OnboardPage({
               </Field>
               <Field
                 label={t("account.onboard.shopLinkLabel")}
-                // `description`, not `hint`. A `hint` renders inside the
-                // `<label>`, so a sentence there becomes part of the control's
-                // accessible *name* and a screen reader reads all of it every
-                // time the field is announced — and on the caption row it
-                // pushed the label five lines tall, leaving a ~100px hole above
-                // "Shop name" beside it and floating the required `*` at the
-                // end of a paragraph.
-                //
-                // The description is now the storefront URL the box produces,
-                // written live as the owner types, and `SuggestShopLink` mounts
-                // *here* rather than beside the grid because that is the one
-                // slot under this control — it is still the component that
-                // fills the box from the shop's name, and it renders nothing at
-                // all while the box carries a refusal (the error wins; never
-                // both).
+                // `description`, not `hint`.
                 description={
                   <SuggestShopLink
                     nameId="shop-name"
@@ -235,9 +217,6 @@ export default async function OnboardPage({
                 untouchedValue={timezone || DEFAULT_TIMEZONE}
               />
             </FieldGrid>
-            {/* Optional. Filled, they become a real hull and a real departure
-                on tomorrow's board, so the first Today has a boat on it
-                (`src/features/shop-setup/first-day/store.ts`). */}
             <FieldGrid columns={2}>
               <Field label={t("account.onboard.boatLabel")} hint={t("common.optional")}>
                 <input
