@@ -12,36 +12,13 @@ import {
 } from "./public-address";
 
 /**
- * A `fetch`-shaped request over `node:http`/`node:https` that can only reach
- * public addresses, checked at connection time.
- *
- * Global `fetch` resolves the hostname itself and accepts no `lookup`; giving
- * it one would mean an `undici` dispatcher, a new runtime dependency. Node's
- * own client takes `lookup`, so the address check runs as the socket's
- * resolver and the socket connects to the address that was checked. TLS still
- * verifies the certificate against the hostname (SNI and `checkServerIdentity`
- * use `hostname`, not the resolved address).
- *
- * Deliberately narrow, because every caller is ours:
- * - a `string` or `URL`, `http:` or `https:` only;
- * - a body of `string` or `Uint8Array` (sent with its Content-Length — S3
- *   refuses a chunked PUT);
- * - **never follows a redirect**: a 3xx comes back as the response, the same
- *   as `redirect: "manual"`, because a redirect to an internal address is the
- *   classic way around a same-host check;
- * - a fresh connection per request (`agent: false`), so no pooled socket is
- *   reused across a later resolution. This also means no egress proxy: through
- *   a proxy, `lookup` would only ever vet the proxy's address;
- * - an idle timeout on the socket, while connecting, sending, and reading the
- *   body: a server that sends headers and then trickles nothing cannot hold a
- *   caller open. A caller's `signal` bounds the request as a whole.
+ * A `fetch`-shaped request that can reach only public addresses, checked at connect time through Node's `lookup` (global `fetch` would need an `undici` dispatcher, a new dependency). TLS still verifies against the hostname.
+ * Deliberately narrow: `http:`/`https:` only; `string`/`Uint8Array` bodies with Content-Length (S3 refuses chunked PUT); never follows a redirect; a fresh connection per request (`agent: false`, so no egress proxy); an idle timeout on the socket.
  */
 export type PublicFetchOptions = {
-  /** How a hostname resolves; the system resolver unless a test injects one. */
   resolve?: ResolveHost;
 };
 
-// A response to these statuses has no body; `new Response()` refuses one.
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 
 function requestBody(body: RequestInit["body"]): Uint8Array | undefined {
@@ -71,15 +48,11 @@ function requestUrl(input: URL | RequestInfo): URL {
   return url;
 }
 
-/** "[::1]" → "::1": Node wants the bare address. */
 function bareHostname(url: URL): string {
   return url.hostname.replace(/^\[(.*)\]$/, "$1");
 }
 
-/**
- * The public-only `fetch`: `publicOnlyLookup` as the socket's resolver, plus
- * the literal-IP check Node's skipped `lookup` would otherwise miss.
- */
+/** Plus the literal-IP check Node's skipped `lookup` would miss. */
 export function publicOnlyFetch(options: PublicFetchOptions = {}): typeof fetch {
   const send = fetchOverNode(publicOnlyLookup(options.resolve ?? resolveHost));
   const guarded = async (input: URL | RequestInfo, init?: RequestInit): Promise<Response> => {
@@ -90,11 +63,7 @@ export function publicOnlyFetch(options: PublicFetchOptions = {}): typeof fetch 
   return guarded as typeof fetch;
 }
 
-/**
- * The transport under `publicOnlyFetch`, with whatever socket resolver it is
- * given. Exported for its own tests, which point it at a local server; any
- * other caller wants `publicOnlyFetch`.
- */
+/** Exported for its own tests; any other caller wants `publicOnlyFetch`. */
 const IDLE_TIMEOUT_MS = 30_000;
 
 export function fetchOverNode(

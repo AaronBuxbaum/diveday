@@ -4,7 +4,6 @@ const shared = globalThis as CounterGlobal;
 const counts = shared.__divedayE2EManifestReads ?? new Map<string, number>();
 shared.__divedayE2EManifestReads = counts;
 
-/** Only armed trips are counted; the caller must be in the E2E harness. */
 export function recordManifestRead(tripId: string): void {
   const count = counts.get(tripId);
   if (count !== undefined) counts.set(tripId, count + 1);

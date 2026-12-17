@@ -3,62 +3,27 @@ import type { Environment } from "@/lib/platform/env";
 import type { Fetch } from "@/lib/platform/seam";
 
 /**
- * What every provider usage probe shares: the injected `fetch`, the refusal to
- * reach the network when the fleet has switched external HTTP off, and the two
- * ways a read can come back with no number.
- *
- * **The one rule these adapters exist to enforce: never answer "fine" because
- * you could not look.** Absent credentials are `not_configured`; a credential
- * that is present and still failed is `unavailable`. Both are distinct from
- * `ok` all the way to the alert, the log line, and the response body. Collapsing
- * either into a zero reading would produce a monitor that goes quiet at exactly
- * the moment it is most needed — the state where a bill grows and a green
- * dashboard says nothing is wrong.
- *
- * Environment variable names deliberately carry a `USAGE_` prefix rather than
- * `VERCEL_`/`NEON_`. `VERCEL_` is the namespace Vercel itself injects into
- * every deployment (`VERCEL_ENV`, `VERCEL_URL`, `VERCEL_GIT_*`), and a
- * hand-set variable in a platform-owned namespace is a collision waiting to
- * happen; keeping DiveDay's own keys in one `USAGE_` namespace also makes the
- * whole feature greppable from `.env.example`.
+ * Never answer "fine" because you could not look: absent credentials are `not_configured`, a failed read with credentials `unavailable`, both distinct from `ok` through the alert and the log.
+ * `USAGE_`-prefixed variables: `VERCEL_` is Vercel's injected namespace.
  */
 
 export type ProbeOptions = {
   readonly env?: Environment;
   readonly fetcher?: Fetch;
-  /** The instant the sample is being taken at. Callers pass the cron's own `now`. */
   readonly now?: Date;
 };
 
-/**
- * Long enough for a usage API doing a range aggregation, short enough that four
- * probes plus the alert still fit comfortably inside the route's `maxDuration`.
- * A provider that has not answered in fifteen seconds is one we cannot measure
- * today, which is a supported state — not a reason to hold a function slot open.
- */
+/** Four probes plus the alert must fit in `maxDuration`; a silent provider is a supported state. */
 const PROBE_TIMEOUT_MS = 15_000;
 
-/**
- * Cap on how much of a streamed response body is parsed.
- *
- * The Vercel charges endpoint streams newline-delimited JSON with one row per
- * service per day, so a wide date range on a busy account is unbounded from
- * this side. A daily monitor does not need the tail, and an OOM in a cron is a
- * worse outcome than a slightly short sum — the probe reports `unavailable`
- * rather than a truncated number if it hits this, so a partial read can never
- * masquerade as a low reading.
- */
+/** Vercel's charges stream is unbounded per account. Hitting the cap reports `unavailable`, never a truncated low number. */
 export const MAX_RESPONSE_ROWS = 20_000;
 
 export function unavailable(reason: string): UsageSample {
   return { status: "unavailable", reason };
 }
 
-/**
- * `Authorization: Bearer` plus the timeout and no-store every probe wants.
- * Extracted so a second probe cannot quietly forget the abort signal, which is
- * the difference between a slow provider and a wedged cron.
- */
+/** So no probe forgets the abort signal: the difference between a slow provider and a wedged cron. */
 export function probeRequest(token: string): RequestInit {
   return {
     headers: { authorization: `Bearer ${token}`, accept: "application/json" },
@@ -67,13 +32,7 @@ export function probeRequest(token: string): RequestInit {
   };
 }
 
-/**
- * Map a non-2xx to a machine code an operator can act on without reading a
- * stack trace: `unauthorized` means the token is wrong or expired,
- * `forbidden` means it is valid but lacks the scope, `rate_limited` means back
- * off, `http_<status>` covers the rest. Codes, never sentences (this is
- * `src/lib`).
- */
+/** `unauthorized`, `forbidden`, `rate_limited`, `http_<status>`: codes, never sentences. */
 export function httpFailureReason(status: number): string {
   if (status === 401) return "unauthorized";
   if (status === 403) return "forbidden";

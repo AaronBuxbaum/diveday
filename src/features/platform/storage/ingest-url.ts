@@ -16,17 +16,7 @@ import {
   type StoredImage,
 } from "@/lib/platform/storage";
 
-/**
- * Fetches a staff-pasted third-party image URL once, server-side, and hands
- * the bytes to the same validate/decode/strip-metadata/re-encode/store
- * pipeline every direct upload already goes through (`storeImage` in
- * `./index.ts`) — so the resulting first-party URL is what a public page
- * renders, and the third-party host never sees a visitor's IP or referrer
- * (CR-020). A root-relative path or an already-managed blob URL passes
- * through untouched; anything else that isn't a plain http(s) URL, resolves
- * to a private/reserved address, redirects, or fails validation is rejected
- * — never silently kept as the raw external URL.
- */
+/** Fetches a staff-pasted image URL once, server-side, through the same pipeline as uploads (`storeImage`), so public pages render a first-party URL (CR-020). Anything not plain http(s), private, redirecting or invalid is rejected, never kept raw. */
 
 export type IngestResult =
   | { status: "stored"; url: string }
@@ -35,7 +25,7 @@ export type IngestResult =
   | { status: "not_configured" }
   | { status: "failed" };
 
-/** Reads the response body up to `maxBytes`, aborting the stream early rather than trusting Content-Length alone. */
+/** Aborts early rather than trusting Content-Length. */
 async function readBounded(response: Response, maxBytes: number): Promise<ArrayBuffer | null> {
   if (!response.body) {
     const buffer = await response.arrayBuffer();
@@ -87,15 +77,7 @@ export async function ingestImageUrl(
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return { status: "blocked" };
 
-  // Browser tests exercise our full Next/database stack, but must not wait on or depend on a
-  // live third-party host — this is the same guard marine-forecast.ts and analytics.ts already
-  // check, extended here so a staff-pasted image URL can't make the e2e fleet perform a real DNS
-  // lookup (previously ungated: DIVEDAY_DISABLE_EXTERNAL_HTTP was set in every e2e worker's env
-  // but nothing here read it). A literal IP is exempt: `dns.lookup()` resolves those synchronously
-  // with no network round-trip regardless, which is exactly why the CR-020 SSRF e2e test
-  // (dive-sites.spec.ts) uses a loopback literal — it wants the *real* isUnsafeAddress check to
-  // run, not a stubbed-out one. Passing an explicit `lookup` still exercises the real code path
-  // in unit tests.
+  // `DIVEDAY_DISABLE_EXTERNAL_HTTP` keeps e2e off live hosts. A literal IP is exempt: it needs no DNS, and the SSRF e2e test (dive-sites.spec.ts) uses a loopback literal to exercise the real `isUnsafeAddress`.
   const lookup = options.lookup ?? resolveHost;
   if (externalHttpBlocked(liveEnvironment(), lookup, resolveHost) && !isIP(parsed.hostname)) {
     return { status: "failed" };
@@ -107,15 +89,11 @@ export async function ingestImageUrl(
     return { status: "failed" };
   }
   if (addresses.length === 0) return { status: "failed" };
-  // The early answer: refuse before opening any connection. It is not the
-  // guard against DNS rebinding — a second resolution can answer differently.
-  // That guard is the default transport, which checks the address it actually
-  // connects to.
+  // The early refusal only; the rebinding guard is the transport, which checks the address it connects to.
   if (addresses.some(({ address }) => isUnsafeAddress(address))) return { status: "blocked" };
 
   const fetchImpl = options.fetchImpl ?? publicOnlyFetch({ resolve: lookup });
-  // One budget for the whole download, headers and body alike: a server that
-  // answers promptly and then trickles the body must not hold the save open.
+  // One budget for headers and body: a trickling body must not hold the save open.
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   let response: Response;
@@ -123,8 +101,7 @@ export async function ingestImageUrl(
   try {
     try {
       response = await fetchImpl(parsed.toString(), {
-        // Never auto-follow — a redirect to an internal address is the classic
-        // SSRF bypass for a same-host-validated URL.
+        // A redirect to an internal address is the classic SSRF bypass.
         redirect: "manual",
         signal: controller.signal,
         headers: { "user-agent": "DiveDayImageIngest/1.0" },
@@ -132,7 +109,7 @@ export async function ingestImageUrl(
     } catch (error) {
       return isPrivateAddressError(error) ? { status: "blocked" } : { status: "failed" };
     }
-    // An unread body would hold the connection open; release it on every refusal.
+    // An unread body holds the connection open.
     const release = async () => {
       await response.body?.cancel().catch(() => undefined);
     };

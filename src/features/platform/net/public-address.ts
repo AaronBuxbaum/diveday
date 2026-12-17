@@ -2,26 +2,14 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import { isIP } from "node:net";
 
-/**
- * Which network addresses an outbound request on behalf of a shop may reach:
- * public unicast only. Shared by every server-side fetch of a URL that staff
- * typed (a pasted image URL, a backup endpoint), because each one is
- * server-side request forgery surface.
- *
- * Checking a name once and then letting the HTTP client resolve it again is a
- * check-then-connect race: a DNS server that answers public first and private
- * second (DNS rebinding) gets the request through. `publicOnlyLookup` closes
- * that gap by being the socket's own resolver, so the address the socket
- * connects to is the address that was checked.
- */
+/** Outbound requests for staff-typed URLs may reach public unicast only (SSRF). `publicOnlyLookup` is the socket's own resolver, so the checked address is the connected one and DNS rebinding cannot slip between check and connect. */
 
 export type ResolvedAddress = { address: string; family: number };
 export type ResolveHost = (hostname: string) => Promise<ResolvedAddress[]>;
 
-/** The code carried by every refusal, so a caller can tell it from a network failure. */
+/** So a caller can tell a refusal from a network failure. */
 const PRIVATE_ADDRESS_ERROR_CODE = "EPRIVATEADDRESS";
 
-/** A destination that resolved to (or is) an address this app must not reach. */
 export class PrivateAddressError extends Error {
   readonly code = PRIVATE_ADDRESS_ERROR_CODE;
   constructor() {
@@ -38,13 +26,9 @@ export function isPrivateAddressError(error: unknown): boolean {
   );
 }
 
-/**
- * `dns.lookup()` takes no `AbortSignal` and, against a hostname the resolver
- * can't reach, can hang far longer than any caller's request budget.
- */
+/** `dns.lookup()` takes no `AbortSignal` and can hang past any request budget. */
 const DNS_LOOKUP_TIMEOUT_MS = 5_000;
 
-/** The system resolver, every address, bounded in time. */
 export async function resolveHost(hostname: string): Promise<ResolvedAddress[]> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -59,7 +43,7 @@ export async function resolveHost(hostname: string): Promise<ResolvedAddress[]> 
   }
 }
 
-/** IPv4 loopback, private, link-local (incl. cloud metadata 169.254.169.254), CGNAT, and reserved/test/multicast ranges. */
+/** Includes link-local cloud metadata (169.254.169.254) and CGNAT. */
 function isUnsafeIPv4(ip: string): boolean {
   const parts = ip.split(".");
   if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
@@ -81,7 +65,6 @@ function isUnsafeIPv4(ip: string): boolean {
   return false;
 }
 
-/** Eight 16-bit groups, or null when the text is not an IPv6 address. */
 function parseIPv6(ip: string): number[] | null {
   let text = ip;
   const groups: number[] = [];
@@ -115,13 +98,7 @@ function embeddedIPv4(high: number, low: number): string {
   return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 
-/**
- * Anything outside global unicast (2000::/3) — loopback, unspecified,
- * unique-local, link-local, site-local, multicast — plus the documentation
- * ranges and 2001::/23 (Teredo and other protocol assignments). An address that carries an IPv4 address inside it
- * (IPv4-mapped, IPv4-translated, NAT64, 6to4) is judged by that address, so
- * "::ffff:127.0.0.1" and "::ffff:7f00:1" are both loopback.
- */
+/** Outside global unicast (2000::/3), plus documentation ranges and 2001::/23. An embedded IPv4 (mapped, translated, NAT64, 6to4) is judged as IPv4. */
 function isUnsafeIPv6(ip: string): boolean {
   const groups = parseIPv6(ip.split("%")[0] ?? "");
   if (!groups) return true; // malformed — refuse rather than guess
@@ -135,15 +112,14 @@ function isUnsafeIPv6(ip: string): boolean {
     return isUnsafeIPv4(embeddedIPv4(g6, g7));
   }
   if ((g0 & 0xe000) !== 0x2000) return true; // not global unicast
-  // 2001::/23 is IETF protocol assignments (Teredo, benchmarking, ORCHID and
-  // the like), none of them a storage endpoint; 2001:db8::/32 is documentation.
+  // 2001::/23 is protocol assignments (Teredo and the like); 2001:db8::/32 is documentation.
   if (g0 === 0x2001 && (g1 < 0x200 || g1 === 0xdb8)) return true;
   if (g0 === 0x3fff && g1 < 0x1000) return true; // documentation (3fff::/20)
   if (g0 === 0x2002) return isUnsafeIPv4(embeddedIPv4(g1, g2)); // 6to4
   return false;
 }
 
-/** Whether an address (either family, as text) is one this app must not reach. Not an IP at all counts as unsafe. */
+/** Not an IP at all counts as unsafe. */
 export function isUnsafeAddress(address: string): boolean {
   const bare = address.replace(/^\[(.*)\]$/, "$1");
   const family = isIP(bare.split("%")[0] ?? "");
@@ -183,17 +159,8 @@ function decide(
 }
 
 /**
- * A `lookup` for `net`/`http`/`https` that resolves through `resolve` and
- * fails with `PrivateAddressError` when any answer is unsafe — one bad answer
- * refuses the whole name, so the client can't fall back onto it. The socket
- * then connects to exactly the addresses this function returned.
- *
- * Node skips `lookup` for a literal IP host, so a caller must check a literal
- * itself (`publicOnlyFetch` does).
- *
- * The callback runs on its own tick, outside the promise chain, the way
- * `dns.lookup` calls back: a throw from inside `net` stays an ordinary
- * exception instead of becoming an unhandled rejection.
+ * One unsafe answer refuses the whole name, so the client cannot fall back onto it. Node skips `lookup` for a literal IP, so callers check literals (`publicOnlyFetch` does).
+ * The callback runs on its own tick, like `dns.lookup`, so a throw inside `net` is not an unhandled rejection.
  */
 export function publicOnlyLookup(resolve: ResolveHost = resolveHost): LookupFunction {
   return (hostname, options, callback) => {

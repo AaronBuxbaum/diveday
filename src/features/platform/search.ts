@@ -30,11 +30,7 @@ const PER_GROUP = 8;
 /** One character matches everything; wait for a real query. */
 const MIN_QUERY = 2;
 
-/**
- * Every group, empty. Exported because the route hands it back for a session
- * whose shop no longer resolves, and a second hand-written copy there silently
- * lost a group the day one was added.
- */
+/** Exported for the route's no-shop answer; a hand-written copy lost a group. */
 export const EMPTY_RESULTS: SearchResults = {
   divers: [],
   trips: [],
@@ -50,39 +46,19 @@ export async function searchShop(
   shopId: string,
   rawQuery: string,
   timeZone: string,
-  /**
-   * The reader's negotiated locale, for the dates and amounts in each result's
-   * detail line. Passed in rather than defaulted: this module formats for a
-   * person, and a hard-coded default here is invisible from the palette.
-   */
+  /** Passed in: a hard-coded default is invisible from the palette. */
   locale: string,
-  /**
-   * The instant the trips group measures nearness from. Defaulted through the
-   * application clock rather than read from the wall clock here, so the e2e
-   * fleet's frozen instant reaches the ordering — an ordering that moved with
-   * real time would make both the palette's captures and its tests the flaky
-   * kind.
-   */
+  /** Through the app clock so the e2e frozen instant reaches the ordering. */
   now: Date = nowDate(),
 ): Promise<SearchResults> {
   const query = rawQuery.trim();
   if (query.length < MIN_QUERY) return EMPTY_RESULTS;
   const like = containsPattern(query);
 
-  // **Nearest to now, in either direction.** `desc(startsAt)` is the right
-  // default nearly everywhere else `trips` is read, because those surfaces page
-  // a stream forward from now — but `trips` is forward-looking, so in a *search*
-  // that idiom spends all eight slots on the furthest-future matches and
-  // truncates today's boat out of the results entirely. A staffer
-  // typing a trip name wants the boat they are working on now, and is as likely
-  // to want yesterday's manifest as next week's departure, so the sort key is
-  // distance from `now` and past departures stay eligible. It has to be the
-  // database's `ORDER BY`, not a re-sort in JavaScript: the `LIMIT` is what
-  // truncates, and sorting eight already-wrong rows changes nothing.
+  // Nearest to now in either direction: `desc(startsAt)` would spend every slot on the far future. In SQL, since the `LIMIT` truncates.
   const nearestToNow = sql`abs(extract(epoch from ${tripsWithDeleted.startsAt} - ${now}::timestamptz))`;
 
-  // A bare ticket number, with or without its "#", finds that ticket; a name or a unit's tag finds
-  // the tickets it is on, open or picked up long ago.
+  // A bare ticket number finds that ticket; a name or tag finds every ticket it is on.
   const ticketNumber = /^#?\d{1,9}$/.test(query) ? Number(query.replace("#", "")) : null;
   const [diverRows, tripRows, diveSiteRows, courseRows, orderRows, gearRows, workOrderRows] =
     await Promise.all([
@@ -113,8 +89,7 @@ export async function searchShop(
             or(ilike(tripsWithDeleted.title, like), ilike(diveSites.name, like)),
           ),
         )
-        // The tie-break: a departure the same distance either side of now reads
-        // as the upcoming one first, which is the old idiom kept where it is right.
+        // Equidistant reads upcoming first.
         .orderBy(
           nearestToNow,
           desc(tripsWithDeleted.startsAt),
@@ -153,10 +128,7 @@ export async function searchShop(
         )
         .orderBy(desc(orders.createdAt), asc(orders.description), asc(orders.id))
         .limit(PER_GROUP),
-      // The register is opt-in **by presence** (ADR 20260815-minimal-gear-register),
-      // so a shop that has never used it simply matches nothing here and the
-      // group does not render — no extra "does this shop have gear" query, and no
-      // empty heading for the shops that don't.
+      // The register is opt-in by presence (ADR 20260815-minimal-gear-register): no units, no group, no extra query.
       db
         .select({
           id: gearItems.id,
@@ -170,7 +142,6 @@ export async function searchShop(
           and(
             eq(gearItems.shopId, shopId),
             isNull(gearItems.deletedAt),
-            // The register's own search box asks the same question.
             gearUnitSearchMatch(query),
           ),
         )
@@ -268,17 +239,14 @@ function toResults(
     orders: orderRows.map((row) => ({
       id: row.id,
       personName: row.personName,
-      // The order row's own currency, not the shop's current setting — a
-      // settled amount is evidence and is never re-denominated.
+      // The order's own currency: a settled amount is never re-denominated.
       detail: `${formatMoneyCents(row.totalCents, row.currency, locale)} · ${formatShortDate(row.createdAt, locale, timeZone)}`,
     })),
     gear: gearRows.map((row) => ({
       id: row.id,
       label: row.label,
       status: row.status,
-      // What the unit *is*, beside what it is called — a serial only matters
-      // when a recall or a service centre names one, and then it is the whole
-      // question, so it wins the line.
+      // A serial wins the line when there is one: a recall names it.
       detail: row.serialNumber ?? row.brandModel ?? null,
     })),
     workOrders: workOrderRows.map((row) => ({
@@ -294,12 +262,7 @@ function toResults(
 const idsOf = (refs: readonly RecentRef[], kind: RecentRef["kind"]) =>
   refs.filter((ref) => ref.kind === kind).map((ref) => ref.id);
 
-/**
- * **⌘K's recents, read back live** (security review F2). The browser keeps
- * only `{kind, id}`; the name and detail line come from here each time the
- * palette opens, scoped to the session's shop, so a record removed or erased
- * since is simply not returned and the palette drops it.
- */
+/** The browser keeps only `{kind, id}`; names come from here, shop-scoped, so a removed or erased record drops out. */
 export async function resolveRecentRecords(
   db: AppDb,
   shopId: string,

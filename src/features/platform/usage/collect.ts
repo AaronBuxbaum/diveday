@@ -7,23 +7,11 @@ import type { ProbeOptions } from "./probe";
 import { fetchVercelSpend } from "./vercel";
 
 /**
- * Every probe, run once, keyed by the ceiling id each reading answers.
- *
- * A ceiling with no entry in the returned map is `unobservable` by the time
- * `evaluateCeilings` is done with it — which is the correct reading for the
- * `console_only` entries in the registry, and a visible bug for a `polled` one
- * that nobody wired up here.
- *
- * Probes run concurrently and **independently**: one provider being down must
- * not cost us the reading from the other, so each is wrapped in its own guard
- * and a throw becomes `unavailable`, never an exception that ends the cron.
- * The probes already return rather than throw; this is the belt to that
- * braces, because a monitor that dies on an unexpected error is a monitor that
- * stops watching exactly when something unexpected is happening.
+ * A ceiling with no entry ends up `unobservable`: correct for `console_only`, a visible bug for `polled`.
+ * Probes run concurrently and each is guarded, so one provider down never costs the other's reading or ends the cron.
  */
 export async function collectUsageEvidence(
   options: ProbeOptions & {
-    /** Claude's spend comes from DiveDay's own ledger; the cron passes the db read in. */
     readonly readAnthropicSpendUsd?: AnthropicSpendReader;
   } = {},
 ): Promise<{ samples: Record<string, UsageSample>; neonProjects: readonly NeonProjectUsage[] }> {

@@ -1,29 +1,6 @@
 /**
- * **`Promise.allSettled` with a ceiling on how many are in flight**.
- *
- * The paper day composes one packet per departure of today, and each packet is
- * roughly forty database round trips: `getTripOverview`'s fifteen parallel
- * reads, the manifest page's twelve and its field-guide follow-up, and the prep
- * page's own. Started all at once, a twenty-boat day is about eight hundred
- * queries from one request — against a pool of five to ten connections
- * (`getDbPoolConfig` in src/lib/platform/db-pool-config.ts). They do not run at once;
- * they queue, and while they queue that one document owns the instance's whole
- * pool. Any staff role can open the page and hold refresh.
- *
- * So the day asks for a few boats at a time. Three keeps five connections busy
- * with a short queue behind them, and leaves the rest of the app able to reach
- * the database while a captain is printing.
- *
- * Two properties the caller depends on, both of them tested:
- *
- * - **Order is the caller's, not completion's.** Result `i` belongs to item
- *   `i`, so a document's sheets stay in clock order however the reads finish.
- * - **It never rejects.** A departure deleted between the day's list read and
- *   its own packet answers with `notFound()`, which throws; inside a plain
- *   `Promise.all` that one boat's absence becomes the *day's* answer and the
- *   captain gets a 404 instead of the other eleven sheets. Every outcome comes
- *   back settled, exactly as `Promise.allSettled` would hand it over, and
- *   `keptSheets` decides what to do with it.
+ * `Promise.allSettled` with a ceiling on in-flight items. A day's paper packet is about forty queries per departure against a pool of five to ten (`getDbPoolConfig`), so a few boats at a time keeps the app reachable while a captain prints.
+ * Tested: results keep the caller's order, and it never rejects, so one deleted departure's `notFound()` cannot turn the day into a 404.
  */
 export async function settleWithLimit<Item, Value>(
   items: readonly Item[],
@@ -33,11 +10,7 @@ export async function settleWithLimit<Item, Value>(
   if (limit < 1) throw new RangeError(`settleWithLimit: limit must be at least 1, got ${limit}`);
   const results: PromiseSettledResult<Value>[] = new Array(items.length);
   let next = 0;
-  // Each worker takes the next unclaimed index until there are none left, so a
-  // slow item holds up only itself. `next` is read and incremented in one
-  // synchronous step — there is no await between them, and JavaScript runs this
-  // function's own statements to completion, so two workers cannot claim the
-  // same index.
+  // `next` is read and incremented with no await between, so two workers cannot claim the same index.
   const worker = async () => {
     for (;;) {
       const index = next;

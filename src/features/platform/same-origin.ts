@@ -1,19 +1,8 @@
 import { publicAppUrl } from "@/lib/messages/notifications";
 
 /**
- * **Whether a cookie-authenticated route handler, server action or page render
- * should refuse a request as coming from another site**. Server actions get Next's own origin
- * check; a route handler
- * gets none, so a state-changing one that trusts the session cookie asks this
- * first. SameSite=Lax session cookies already keep a cross-site POST from
- * carrying the session, so this is defense in depth against a later
- * cookie-policy change. The print with medical alerts asks it before it reads or
- * records anything, and the emergency read's action before it reads the session.
- *
- * Its own origin is the host the request was sent to (`x-forwarded-host`,
- * then `host`) or DiveDay's public one (`publicAppUrl`), so a proxy that
- * rewrites `Host` without setting `x-forwarded-host` does not refuse the
- * app's own call.
+ * For route handlers, which get no Next origin check, and page renders that read sensitive data. Defense in depth behind SameSite=Lax.
+ * Own origin is `x-forwarded-host`, then `host`, or `publicAppUrl`, so a proxy rewriting `Host` does not refuse the app.
  */
 export function isCrossSiteHeaders(headers: HeaderReader): boolean {
   const host = headers.get("x-forwarded-host") ?? headers.get("host");
@@ -25,15 +14,7 @@ export function isCrossSiteHeaders(headers: HeaderReader): boolean {
 
 type HeaderReader = { get(name: string): string | null };
 
-/**
- * One rule for both. Refused: `Sec-Fetch-Site: cross-site`; an `Origin` that
- * is not the app's own (the opaque `null` included); a `same-site` request
- * (a sibling host) that does not show it came from the app's own pages; and,
- * with no fetch metadata at all, a `Referer` from somewhere else. A
- * same-origin request, a typed or bookmarked URL (`none`) and a bare
- * request with no `Origin` (a non-browser client, which carries no
- * victim's cookie) go on to the session check.
- */
+/** Refused: `Sec-Fetch-Site: cross-site`; a foreign `Origin` (opaque `null` included); `same-site` without proof it came from the app; with no fetch metadata, a foreign `Referer`. `none` and a bare request with no `Origin` carry no victim's cookie and pass. */
 function crossSite(headers: HeaderReader, isOwn: (origin: string) => boolean): boolean {
   const site = headers.get("sec-fetch-site");
   if (site === "cross-site") return true;

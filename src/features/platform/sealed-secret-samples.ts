@@ -10,14 +10,8 @@ import {
 import type { SealedSecretSample } from "@/lib/platform/secret-box";
 
 /**
- * One stored value of each sealed-secret kind the deploy's key check samples
- * besides two-factor (`keyringOpensSamples`, `scripts/check-sealing-keys.ts`): a WhatsApp access
- * token, a connector's credential envelope and
- * a backup destination's access key. The oldest row of each kind, because the
- * oldest is the one most likely still sealed under a previous key. Read-only.
- * Left out: a demo shop, whose seeded backup key is deliberately not a real
- * sealed value (`seedBackup`) and would fail every deploy; and a connector
- * that was disconnected, as it is nowhere read.
+ * One stored value per sealed-secret kind for the deploy's key check (`scripts/check-sealing-keys.ts`), the oldest, most likely sealed under a previous key. Read-only.
+ * Not demo shops (their seeded backup key is not really sealed) or disconnected connectors.
  */
 export async function sealedSecretSamples(db: DbExecutor): Promise<SealedSecretSample[]> {
   const [whatsapp] = await db
