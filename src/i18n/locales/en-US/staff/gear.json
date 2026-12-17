@@ -156,9 +156,6 @@
   "import": {
     "help": "One row per unit, service event, or historical rental. Units match by tag first, then serial number; assignments match an existing diver by email or exact name, stay display-only, and never affect current availability.",
     "downloadTemplate": "Download gear CSV template",
-    "submit": "Import gear history",
-    "chooseFile": "Choose CSV file",
-    "chooseDifferentFile": "Choose a different file",
     "existing": {
       "choose": "Choose CSV files",
       "chooseAnother": "Choose different files",
@@ -310,7 +307,6 @@
       "cancel": "Cancel"
     },
     "status": {
-      "title": "Status",
       "pull": "Pull for service",
       "pulling": "Pulling…",
       "pullNote": "Why it’s coming off the wall",
