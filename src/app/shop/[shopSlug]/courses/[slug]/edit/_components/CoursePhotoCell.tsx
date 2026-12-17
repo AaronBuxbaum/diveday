@@ -3,9 +3,8 @@ import { RemovablePhoto } from "@/components/RemovablePhoto";
 import { controlClass, Field } from "@/components/ui/form";
 
 /**
- * One stored photo in the editor: the picture with its Remove tick, and the
- * box for its description straight under it. The cover photo and every
- * gallery photo are drawn by this, so the two never drift apart again.
+ * One stored photo in the editor: the picture with its Remove tick, and the box for its description
+ * straight under it.
  */
 export function CoursePhotoCell({
   url,

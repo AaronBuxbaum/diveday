@@ -63,9 +63,8 @@ export async function planCourseFormRequirements(
     maxAgeYears.set(id, age);
   }
 
-  // What the list names is checked now, not only inside the write: the editor
-  // writes the page and its prices before the forms, so a refusal found only
-  // there would land after them.
+  // What the list names is checked now, not only inside the write: the editor writes the page and
+  // its prices before the forms, so a refusal found only there would land after them.
   const named = await courseFormListRefusal(db, staff.shopId, ordered, maxAgeYears);
   if (named) {
     return {

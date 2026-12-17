@@ -16,11 +16,9 @@ import { CourseLadder } from "./CourseLadder";
 export { LadderNotice } from "./CourseLadder";
 
 /**
- * What the course roster's follow-up work is, under the list: the cards
- * on file that nobody has validated with their agency, the cards
- * issued here that nobody has sent to the agency yet (fifth-loop ideas, item
- * 46), then who finished a course here and never took the next step (item
- * 45). Each renders nothing when it has nothing to say.
+ * What the course roster's follow-up work is, under the list: the cards on file that nobody has
+ * validated with their agency, the cards issued here that nobody has sent to the agency yet, then
+ * who finished a course here and never took the next step.
  */
 export async function CourseFollowUps({
   db,

@@ -61,7 +61,6 @@ export function CoursePitchPricingSections({
               className={textareaClassFor(8)}
             />
           </Field>
-          {/* Depth markers are typed in this prose, so the hint sits beside it. */}
           <p className="text-sm text-muted">
             {t.rich("courses.edit.depthMarkersHint", {
               marker: (chunks) => (

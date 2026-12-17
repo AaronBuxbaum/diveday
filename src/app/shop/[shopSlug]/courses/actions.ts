@@ -74,8 +74,7 @@ const processedSchema = z.object({ certificationId: z.uuid(), kind: z.enum(CARD_
 
 /**
  * **"Processed" on the course page's list of cards to process**: the same stamp as the session
- * roster's tick. Scoped to this
- * shop's own issued cards by the writer.
+ * roster's tick.
  */
 export const markCardProcessedFromCoursesAction = defineAction({
   gate: "staff",

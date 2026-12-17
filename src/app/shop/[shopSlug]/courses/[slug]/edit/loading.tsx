@@ -7,23 +7,11 @@ import {
   COURSE_EDITOR_OPEN_SECTIONS,
 } from "./course-editor-sections";
 
-/**
- * Form-shaped skeleton for the course editor (design principle 1). Without
- * one, this route would inherit the public course page's hero-shaped
- * skeleton from the parent segment — a shape mismatch for a staff form.
- *
- * The open sections as bars on hairlines, the closed ones as rows of one
- * card, and the sticky Save, because that is what the page draws. A skeleton
- * still drawing a rail would paint the old editor for a moment on every
- * navigation in.
- */
+/** Form-shaped skeleton for the course editor (design principle 1). */
 export default function EditCourseLoading() {
   return (
     <StaffPage width="reading">
       <Pending>
-        {/* The header's meta is one `text-sm` line — "Live at /s/…", or
-            "Hidden from divers · Preview" — 12px under the title. Without its
-            bar everything below the title dropped 32px on load (K-417). */}
         <ShopPageHeader
           pending
           description={false}

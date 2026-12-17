@@ -43,9 +43,8 @@ export async function loadCourseFormsRequirement(
 }
 
 /**
- * The Forms section's own outcome, shown beside its button rather than in the
- * page's banner (a staffer who pressed it is looking at it). Codes the other
- * forms on the page send are not in this map, so they fall through to the banner.
+ * The Forms section's own outcome, shown beside its button rather than in the page's banner (a
+ * staffer who pressed it is looking at it).
  */
 function courseFormsNotice(
   notice: string | undefined,
@@ -126,8 +125,6 @@ export function CourseFormsRequirement({
       as="fieldset"
       description={t("courses.edit.forms.description")}
     >
-      {/* Part of the editor's one form now, saved by its one Save. The marker says this reader was shown the
-            list, so a save without it never reads as "ask for no forms". */}
       <input type="hidden" name="formsSection" value="1" />
       {forms.length === 0 ? (
         <p className="text-sm text-muted">{t("courses.edit.forms.none")}</p>
@@ -147,8 +144,6 @@ export function CourseFormsRequirement({
                   >
                     {form.title}
                   </ChoiceRow>
-                  {/* A form made from the course's template starts with no
-                        text, and asks nobody anything until it has some. */}
                   {courseFormAwaitingText(form.body) ? (
                     <p className="text-sm text-warning-strong" data-course-form-awaiting-text>
                       <Link
@@ -177,7 +172,6 @@ export function CourseFormsRequirement({
                       />
                     </span>
                   </label>
-                  {/* A medical statement is every student's: no age (G3). */}
                   {form.medicalScreening ? null : (
                     <label className="flex flex-col gap-1 text-sm text-muted">
                       {t("courses.edit.forms.maxAgeLabel")}

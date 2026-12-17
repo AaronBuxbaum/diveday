@@ -45,19 +45,13 @@ export async function GET(
   if (!shop.coursesEnabled || !(await isLiveShopStaff(db, shop.id, session))) {
     return new Response(null, { status: 404 });
   }
-  // A token for a course that is not there would redirect to a URL the edge
-  // refuses anyway. Answering here costs one indexed read and says the true
-  // thing rather than the same thing one hop later.
+  // A token for a course that is not there would redirect to a URL the edge refuses anyway.
   const course = await getCourseBySlug(db, shop.id, slug);
   if (!course) return new Response(null, { status: 404 });
-  // **The rows, not the request.** `requireShopSurface` has already refused a
-  // slug that is not this session's shop and the read above a slug that names
-  // no course, so the two are equal to what came in — but a `Location` built
-  // from a path segment is a header built from user input, and the rule that
-  // keeps that honest is to build it from what the database returned. The
-  // signature covers the decoded slugs, which is what `publicRouteShape` hands
-  // the proxy; the encoding is for the URL alone (`publicCoursePath` does not
-  // encode, because every other caller passes it a slug it just rendered).
+  // **The rows, not the request.** `requireShopSurface` has already refused a slug that is not this
+  // session's shop and the read above a slug that names no course, so the two are equal to what
+  // came in — but a `Location` built from a path segment is a header built from user input, and the
+  // rule that keeps that honest is to build it from what the database returned.
   const token = signCoursePreview(shop.slug, course.slug);
   const target = publicCoursePath(encodeURIComponent(shop.slug), encodeURIComponent(course.slug));
   // Relative `Location`, by hand: `NextResponse.redirect()` demands an absolute

@@ -108,10 +108,9 @@ export async function EditCoursePageBody({
   });
 
   const { messages, errors } = courseEditNotices(t);
-  // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are
-  // attacker-supplied, and a bare lookup walks the prototype —
-  // `?notice=constructor` resolved to a *function*, which React then tried to
-  // render as a child (src/lib/platform/staff-notices.ts).
+  // `Object.hasOwn`, not `messages[notice]` / `errors[error]`: both params are attacker-supplied,
+  // and a bare lookup walks the prototype — `?notice=constructor` resolved to a *function*, which
+  // React then tried to render as a child (src/lib/platform/staff-notices.ts).
   const noticeText = noticeFromParam(notice, messages);
   const errorText = noticeFromParam(error, errors);
 
@@ -155,23 +154,16 @@ export async function EditCoursePageBody({
     { id: formsSection.id, label: formsSection.label },
   ];
 
-  // "Schedule a session" on every published course, for whoever may schedule:
-  // the roster row shows "Schedule" only on a course the shop has run,
-  // so this is the first session's door; after it
-  // the course has been on the board and the row shows "Schedule" by itself.
+  // "Schedule a session" on every published course, for whoever may schedule: the roster row shows
+  // "Schedule" only on a course the shop has run, so this is the first session's door; after it the
+  // course has been on the board and the row shows "Schedule" by itself.
   const offersSchedule = course.isActive;
 
   const templateFieldLabels = courseTemplateFieldLabels(t);
 
   return (
-    // The form's own measure: the jump rail that widened this page from `lg`
-    // up is gone.
+    // The form's own measure: the jump rail that widened this page from `lg` up is gone.
     <StaffPage width="reading">
-      {/* One-shot, like every other staff notice: without this, `?notice=saved`
-          stayed in the URL and replayed "Saved" on every refresh and every
-          back-navigation, long after the save. `field` rides along because it
-          only ever means "focus this on the render that just failed" — the
-          server already computed both, so stripping them changes no output. */}
       <FlashParams params={["notice", "error", "field"]} />
       <div>
         <ShopPageHeader
@@ -202,12 +194,11 @@ export async function EditCoursePageBody({
                 </Link>
               </p>
             ) : (
-              /* The hidden course's public URL now answers 404 to anyone the
-                 edge cannot verify as this shop's staff, which is the whole
-                 point of hiding it — so this is the only door
-                 left to it, and it has to be here. The link mints its
-                 capability on the tap rather than carrying one in this HTML;
-                 the route handler says why. */
+              /*
+               * The hidden course's public URL now answers 404 to anyone the edge cannot verify as
+               * this shop's staff, which is the whole point of hiding it — so this is the only door
+               * left to it, and it has to be here.
+               */
               <p className="text-sm text-muted">
                 {t("courses.edit.hiddenFromDivers")}{" "}
                 <Link
@@ -239,8 +230,6 @@ export async function EditCoursePageBody({
           t={t}
         />
       ) : null}
-      {/* Only when a save was refused — the shared component's no-`field`
-          fallback (first aria-invalid control) must not fire on a clean load. */}
       {error ? (
         <FieldErrorFocus
           field={
@@ -257,18 +246,7 @@ export async function EditCoursePageBody({
             reloadLabel={t("courses.edit.conflictReload")}
             className="min-w-0"
           >
-            {/* The row's edit generation, as this render saw it. The save
-                compares it and refuses rather than reverting somebody else's
-                page. `createdAt` when the row has never been saved
-                since the column arrived, which is what stops the protection
-                switching itself off for a course nobody has edited yet — the
-                comparison coalesces the same way. */}
             <input type="hidden" name="expectedVersion" value={String(course.rowVersion)} />
-            {/* The open sections on hairlines, then every other section
-                closed behind its name in one list. One rhythm on the wrapper rather than a margin per
-                section (docs/design/forms-and-controls.md § "Section rhythm").
-                The summary's Spanish and the forms a student signs are part of
-                this form, saved by its one Save. */}
             <div className="flex flex-col gap-6">
               <CoursePitchPricingSections
                 course={course}
@@ -330,11 +308,6 @@ export async function EditCoursePageBody({
               </DisclosureRowList>
             </div>
 
-            {/* One control, not two: "Preview" opened the same page the "Live
-                at" link in the header already points at. The refusal belongs
-                beside the button that earned it, and the note beside it names
-                the section holding the unsaved work. Sticky, because Save used
-                to live only at the far end of a four-thousand-pixel form. */}
             <StickyFormActions className="mt-8">
               <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
                 {t("courses.edit.save")}
@@ -355,11 +328,6 @@ export async function EditCoursePageBody({
           </ConflictGuardedForm>
         </UnsavedChangesGuard>
 
-        {/* Outside the save form, because a form cannot nest inside another —
-            and below it, because this is the page's rare act and Save is its
-            frequent one. `secondary`, not primary: the editor has exactly one
-            obvious next action and this is not it (principles §8). The word on
-            screen names what it does to the diver's catalog. */}
         <form action={visibilityAction} className="mt-8 border-t border-border pt-6">
           <SubmitButton
             pendingLabel="…"

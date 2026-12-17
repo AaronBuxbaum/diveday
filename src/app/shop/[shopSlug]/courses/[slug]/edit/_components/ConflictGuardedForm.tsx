@@ -6,30 +6,7 @@ import { type FormControlSnapshot, snapshotFormControls } from "./form-control-s
 
 export type SaveResult = { ok: false; reason: "conflict" } | null;
 
-/**
- * **The form, and the one refusal that must not cost the writer their work.**
- *
- * This editor posts its *whole* page — nine sections, pricing, photos, the
- * day-by-day plan, the FAQ — so two people with it open do not overwrite one
- * field between them: the second save reverts every section to whatever the row
- * held when that tab opened. It used to do that silently, and the first
- * writer's work was gone with no record it had existed.
- *
- * The save is refused now, and the refusal has to leave the typed text on
- * screen — otherwise the message announcing that nothing was lost is itself
- * what loses it.
- *
- * **Returning instead of redirecting is not enough, which I found out by
- * measuring.** Next re-renders the server tree after *any* server action, so
- * the fields are replaced and each one snaps back to its `defaultValue` from
- * the database — the same outcome as the redirect, one step later. So the
- * values are snapshotted from the DOM at submit and written back when the save
- * comes back refused.
- *
- * **It does not merge.** Resolution is a merge UI and this does not need one:
- * the honest options are "copy what you changed, then reload" and "reload and
- * start again", and both need the text to still be there.
- */
+/** **The form, and the one refusal that must not cost the writer their work.** */
 export function ConflictGuardedForm({
   action,
   conflictMessage,
@@ -55,9 +32,8 @@ export function ConflictGuardedForm({
     const form = formRef.current;
     const saved = typed.current;
     if (!form || !saved) return;
-    // Addressed by name *and* position, because a repeated name is how the
-    // day-by-day plan and the FAQ are posted — restoring by name alone would
-    // put every day's title in the first day's box.
+    // Addressed by name *and* position, because a repeated name is how the day-by-day plan and the
+    // FAQ are posted — restoring by name alone would put every day's title in the first day's box.
     const seen = new Map<string, number>();
     for (const element of Array.from(form.elements)) {
       const field = element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -89,10 +65,8 @@ export function ConflictGuardedForm({
           sibling's position, and React reconciles a keyless list by index. */}
       <div aria-live="polite">
         {result?.reason === "conflict" ? (
-          // `role="alert"` because the writer's eyes are on the field they were
-          // typing in, and this is the one thing that changed. At the top of
-          // the form rather than beside a field: nothing here belongs to one
-          // input.
+          // `role="alert"` because the writer's eyes are on the field they were typing in, and this
+          // is the one thing that changed.
           <ShopNotice tone="warning" role="alert">
             {conflictMessage}{" "}
             <button

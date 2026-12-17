@@ -132,14 +132,7 @@ export async function CoursesPageBody({
   ];
 
   /**
-   * The row's quiet line: when it next runs, who it is open to, how long it
-   * runs, what it costs.
-   *
-   * Duration is the shop's own words (`duration_text`); the price is a figure
-   * a reader is *scanning* rather than reconciling, so it drops the `.00` that
-   * would otherwise repeat down every row (`formatMoneyScanned`). Either can
-   * be missing — a course a shop has not priced yet says nothing about price
-   * rather than saying nothing at all.
+   * The row's quiet line: when it next runs, who it is open to, how long it runs, what it costs.
    */
   const nextLine = (course: (typeof courseList)[number]) => {
     const nextStart = nextSessions.get(course.id);
@@ -163,12 +156,10 @@ export async function CoursesPageBody({
     // `joinFacts`, not `.join(" · ")`: the line wraps only after a separator,
     // never inside "2 dives" or before a lone price.
     return joinFacts([
-      // **First, so it is a column rather than a footnote.** It is the one fact
-      // on this line that changes, and the reason the roster has a time in it
-      // at all; appended last it landed at the end of a wrapped second line at
-      // 390, in the same muted grey as the price, and "Not scheduled" read as
-      // one more item in a run rather than a gap to act on. Leading with it
-      // puts every row's answer at the same x, which is how a list is scanned.
+      // **First, so it is a column rather than a footnote.** It is the one fact on this line that
+      // changes, and the reason the roster has a time in it at all; appended last it landed at the
+      // end of a wrapped second line at 390, in the same muted grey as the price, and "Not
+      // scheduled" read as one more item in a run rather than a gap to act on.
       nextLine(course),
       course.minimumCertificationLevel
         ? st("courses.list.orHigher", {
@@ -192,10 +183,9 @@ export async function CoursesPageBody({
     linkLabel: canEdit
       ? st("courses.list.editSrLabel", { title: course.title })
       : st("courses.list.scheduleSrLabel", { title: course.title }),
-    // **A phone reads when it next runs and what it costs**; who it is for
-    // and how long it takes are the desktop's scan, and on a phone they ran
-    // every one of twenty rows onto a second and third line. The full line
-    // leads the markup, so a "first match" reads the desktop's words.
+    // **A phone reads when it next runs and what it costs**; who it is for and how long it takes
+    // are the desktop's scan, and on a phone they ran every one of twenty rows onto a second and
+    // third line.
     meta: (
       <>
         <span className="tabular-nums max-sm:hidden">{metaLine(course)}</span>
@@ -212,12 +202,8 @@ export async function CoursesPageBody({
       <ShopPageHeader
         title={st("shared.shopSections.courses")}
         actions={
-          // The one door to the catalog a diver sees — replacing the
-          // arrow-out-of-a-box icon every row used to carry. "How does my
-          // catalog read to a diver?" is a question about the catalog, so its
-          // answer lives once, up here (the same door Reviews and the board
-          // wear); "how does *this course's* page read?" is answered on the
-          // course's own editor, whose header names its live URL.
+          // The one door to the catalog a diver sees — replacing the arrow-out-of-a-box icon every
+          // row used to carry.
           <Link
             href={publicCoursesPath(shop.slug)}
             className={buttonClass({ variant: "link", flush: true })}
@@ -238,7 +224,6 @@ export async function CoursesPageBody({
       {formsAwaitingText[0] ? (
         <ShopNotice tone="warning" className="mt-6">
           {st("courses.list.formsAwaitingTextSummary", { count: formsAwaitingText.length })}
-          {/* The editor is an owner's or manager's, so the door is theirs alone. */}
           {canEdit ? (
             <>
               {" "}
@@ -287,10 +272,8 @@ export async function CoursesPageBody({
       {courseList.length === 0 && narrowed ? (
         <EmptyState title={st("courses.list.noMatch")} className="mt-6" />
       ) : courseList.length === 0 ? (
-        // The roster used to render its card shell around nothing, giving a
-        // shop with no courses an empty box and no sentence. The door is the
-        // same act every row carries: a catalog exists to be taught, and a
-        // shop with nothing in it can still put a departure on the board.
+        // The roster used to render its card shell around nothing, giving a shop with no courses an
+        // empty box and no sentence.
         <EmptyState
           title={st("courses.list.emptyTitle")}
           body={st("courses.list.emptyBody")}

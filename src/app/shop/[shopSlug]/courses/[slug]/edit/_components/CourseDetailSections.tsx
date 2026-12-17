@@ -6,9 +6,8 @@ import { CourseSwitches } from "./CourseSwitches";
 import type { EditableCourse } from "./course-types";
 
 /**
- * The editor's at-a-glance, who-may-enrol and what-the-fee-covers sections,
- * one component each, because the page opens the first and closes the other
- * two.
+ * The editor's at-a-glance, who-may-enrol and what-the-fee-covers sections, one component each,
+ * because the page opens the first and closes the other two.
  */
 export function CourseGlanceSection({
   course,
@@ -46,9 +45,6 @@ export function CourseGlanceSection({
           />
         </Field>
       </FieldGrid>
-      {/* Filed with how the course *runs* rather than with who may take
-            it: the shop's own calls about its own gas and its own gear, not
-            agency admission rules like the facts in the next section. */}
       <CourseSwitches course={course} rentalItems={rentalItems} t={t} />
     </CourseSection>
   );

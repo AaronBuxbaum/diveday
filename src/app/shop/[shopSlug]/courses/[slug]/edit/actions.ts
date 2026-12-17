@@ -47,25 +47,15 @@ import {
   writeCourseFormRequirements,
 } from "./course-form-requirements";
 
-/**
- * A typed price, empty meaning "not priced". The ceiling is currency-relative
- * (`maxPriceMinor`) — a flat 100,000 would refuse an ordinary
- * ¥150,000 course while allowing an absurd $100,000 one.
- */
+/** A typed price, empty meaning "not priced". */
 const moneyFor = (currency: string) =>
   z.union([z.literal(""), z.coerce.number().nonnegative().max(maxPriceMajor(currency))]);
-/**
- * A price a shop typed → stored minor units, empty meaning "not priced".
- * The multiplier comes from the shop's currency, so 5000 in a JPY shop's box
- * stores ¥5,000 rather than a hundredfold ¥500,000 (`src/lib/money/money.ts`).
- */
+/** A price a shop typed → stored minor units, empty meaning "not priced". */
 const centsFromAmount = (value: number | "", currency: string) =>
   value === "" ? null : majorToMinor(value, currency);
 
 /**
- * The course page saves as one document: the prose a diver reads, the photos,
- * and the two prices. The cert gate and the agency's minimum age deliberately
- * stay out — those are admission facts the shop does not set.
+ * The course page saves as one document: the prose a diver reads, the photos, and the two prices.
  */
 const contentSchemaFor = (currency: string) =>
   z.object({
@@ -82,10 +72,8 @@ const contentSchemaFor = (currency: string) =>
     excludes: z.string().max(COURSE_CONTENT_LIMITS.excludes),
     scheduleDaysJson: z.string().max(COURSE_CONTENT_LIMITS.scheduleDaysJson),
     faqsJson: z.string().max(COURSE_CONTENT_LIMITS.faqsJson),
-    // Optional on the wire: a page rendered by the release before this
-    // section existed posts no field, and that is "no materials typed", never
-    // a refusal (AGENTS.md's expand/contract rule). Its absence keeps what the
-    // row already holds rather than clearing it — see below.
+    // Optional on the wire: a page rendered by the release before this section existed posts no
+    // field, and that is "no materials typed", never a refusal (AGENTS.md's expand/contract rule).
     learningMaterialsJson: z.string().max(COURSE_CONTENT_LIMITS.learningMaterialsJson).optional(),
     // The eLearning codes pasted this time (ADR 20261120-course-elearning-codes); absent or blank adds none.
     newElearningCodes: z.string().max(20_000).optional(),
@@ -141,9 +129,8 @@ export const saveCourseContentAction = defineAnswer({
 
     const parsed = contentSchemaFor(currency).safeParse(Object.fromEntries(formData));
     if (!parsed.success) {
-      // The first failing field, so the page can anchor and highlight it rather
-      // than leaving a fifteen-input form to one generic "check the fields"
-      // message with no clue which one.
+      // The first failing field, so the page can anchor and highlight it rather than leaving a
+      // fifteen-input form to one generic "check the fields" message with no clue which one.
       const field = parsed.error.issues[0]?.path[0];
       redirect(`${base}?error=invalid${typeof field === "string" ? `&field=${field}` : ""}`);
     }
@@ -159,9 +146,7 @@ export const saveCourseContentAction = defineAnswer({
     const extras = readForm(courseExtrasForm, formData);
     const hero = await uploadImage(extras.heroImageFile);
     const gallery = await Promise.all(newGalleryFiles.map(uploadImage));
-    // Everything stored by this request. If the save is refused or loses a
-    // conflict nothing points at these, so they are queued for deletion (retried
-    // by `retryPendingMediaDeletions` if storage is down) rather than orphaned.
+    // Everything stored by this request.
     const uploadedUrls = [hero, ...gallery]
       .map((image) => image.url)
       .filter((url): url is string => Boolean(url));
@@ -198,9 +183,7 @@ export const saveCourseContentAction = defineAnswer({
 type SavedImage = Awaited<ReturnType<typeof uploadImage>>;
 
 /**
- * Everything after the photos are stored: the checks that can still refuse the
- * save and the writes. `progress.landed` flips once the content row holds the
- * new photo URLs; until then the caller owns the uploads and deletes them.
+ * Everything after the photos are stored: the checks that can still refuse the save and the writes.
  */
 async function persistCourseContent(input: {
   ctx: ActionContext;
@@ -312,15 +295,6 @@ async function persistCourseContent(input: {
   }
 
   // Depth markers, checked before anything is written.
-  //
-  // This is the one place shop-editable prose is also a small message format,
-  // and the failure it guards is silent by construction: a half-edited
-  // `{depth 18}` parses as ordinary text everywhere downstream and simply
-  // renders its own braces to a diver. Deleting a marker outright is *not* an
-  // error — that is a shop choosing to write the depth in its own words, which
-  // is what this content is for. Only a broken attempt is refused, and the
-  // whole save is refused rather than partially applied, so what staff see on
-  // the form is still exactly what is stored.
   const depthChecked: Array<[field: string, text: string]> = [
     ["summary", value.summary],
     ["overview", value.overview],
@@ -344,12 +318,7 @@ async function persistCourseContent(input: {
   const broken = depthChecked.find(([, text]) => courseDepthPlaceholderIssues(text).length > 0);
   if (broken) redirect(`${base}?error=depth-placeholder&field=${broken[0]}`);
 
-  // **The course page's one Save writes its forms and its Spanish too**
-  //. Both are asked here, before a single
-  // byte is written, so a refusal of either refuses the whole save while the
-  // course is still as it was. The forms list is read only when the page
-  // drew it (`formsSection`): a reader who was not shown the list has not
-  // asked for "no forms".
+  // **The course page's one Save writes its forms and its Spanish too**.
   const formsPlan = formData.has("formsSection")
     ? await planCourseFormRequirements(db, staff.user, course.id, formData)
     : null;
@@ -365,12 +334,7 @@ async function persistCourseContent(input: {
     redirect(`${base}?error=${spanish.reason === "stale" ? "spanish-stale" : "spanish-refused"}`);
   }
 
-  // The row's edit generation as this page last saw it. Absent means the page
-  // was rendered by a release that did not send one — see `editCourseContent`.
-  // A non-numeric value is treated as absent rather than thrown: this page is
-  // the only thing that writes the field, so a bad one means an old release or
-  // a hand-crafted post, and neither is worth a 500 over an input that can only
-  // ever tighten the write.
+  // The row's edit generation as this page last saw it.
   const expectedVersion = Number.parseInt(extras.expectedVersion, 10);
 
   const saved = await editCourseContent(
@@ -394,18 +358,14 @@ async function persistCourseContent(input: {
     },
     { expectedVersion: Number.isNaN(expectedVersion) ? null : expectedVersion },
   );
-  // **Refused, and the page keeps what you typed.** Returning rather than
-  // redirecting is the whole point: a redirect re-renders the form from the
-  // database, which would throw away the very work this refusal exists to
-  // protect. Nothing else has been written at this point — the
-  // pricing update below and the photo cleanup both come after.
+  // **Refused, and the page keeps what you typed.** Returning rather than redirecting is the whole
+  // point: a redirect re-renders the form from the database, which would throw away the very work
+  // this refusal exists to protect.
   if (!saved.ok && saved.reason === "conflict") {
     return { ok: false as const, reason: "conflict" as const };
   }
-  // The course is gone — deleted from another tab, or never this shop's. There
-  // is nothing to price and nothing to revalidate, and carrying on would tell
-  // the staffer their edit saved. `notFound()` is what the page itself does
-  // when the row disappears out from under it.
+  // The course is gone — deleted from another tab, or never this shop's. There is nothing to price
+  // and nothing to revalidate, and carrying on would tell the staffer their edit saved.
   if (!saved.ok) notFound();
   progress.landed = true;
   if (value.removeUnusedElearningCodes === "true") {

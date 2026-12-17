@@ -50,11 +50,7 @@ export type CourseRosterRow = {
   href: string;
   /** What the tap does, for the whole-row link's accessible name. */
   linkLabel: string;
-  /**
-   * The row's quiet facts, in one line: who it is open to, how long it runs,
-   * what it costs. Pre-formatted for the reader's locale — a price is a
-   * figure, so the page renders it tabular.
-   */
+  /** The row's quiet facts, in one line: who it is open to, how long it runs, what it costs. */
   meta: ReactNode;
   /** Set for a course the shop has taken off its public catalog. */
   hiddenLabel?: string;
@@ -67,13 +63,7 @@ export type CourseRosterGroup = {
   courses: CourseRosterRow[];
 };
 
-/**
- * Consecutive runs of one agency, never a re-sort. The rows come back
- * agency-major from `pagedCourses`, so a change of key *is* the group
- * boundary — and if the query ever stopped sorting that way, this would draw
- * the same agency twice rather than quietly gathering rows out of the
- * progression order they were read in.
- */
+/** Consecutive runs of one agency, never a re-sort. */
 export function groupCoursesByAgency(rows: readonly CourseRosterRow[]): CourseRosterGroup[] {
   const groups: CourseRosterGroup[] = [];
   for (const row of rows) {
@@ -101,8 +91,7 @@ export function CourseRoster({
             key={group.agency}
             as="h2"
             id={labelId}
-            // An agency code is shop data — a proper noun — so it is
-            // upper-cased, never translated.
+            // An agency code is shop data — a proper noun — so it is upper-cased, never translated.
             label={group.agency.toUpperCase()}
           >
             <ul aria-labelledby={labelId}>

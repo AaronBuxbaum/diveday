@@ -13,10 +13,8 @@ import type { CourseFaq } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
- * Every value is a plain ICU-style template string, never a function — the
- * row count is unbounded and changes purely client-side, so there is no fixed
- * set of server-rendered strings to hand down. Same contract as
- * `DayByDayEditorCopy` next door, for the same reason.
+ * Every value is a plain ICU-style template string, never a function — the row count is unbounded
+ * and changes purely client-side, so there is no fixed set of server-rendered strings to hand down.
  */
 export interface FaqEditorCopy {
   questionLabel: string;
@@ -67,10 +65,7 @@ export function FaqEditor({
   const hidden = useRef<HTMLInputElement>(null);
   const atMax = rows.length >= MAX_FAQS;
 
-  // The rows as the writer last left them, if this visit is a return to
-  // unsaved work. In an effect rather than the initial state, so the server
-  // and the first client render agree; the `input` event is what tells
-  // `UnsavedChangesGuard` the form is dirty, since nothing was typed.
+  // The rows as the writer last left them, if this visit is a return to unsaved work.
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "faqsJson");
     if (!draft) return;

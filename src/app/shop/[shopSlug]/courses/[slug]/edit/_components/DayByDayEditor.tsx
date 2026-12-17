@@ -14,12 +14,9 @@ import type { CourseScheduleDay } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
- * Every value is a plain ICU-style template string (e.g. "Day {number}"),
- * never a function — the day/item counts are unbounded and change purely
- * client-side (add/remove row), so there is no fixed set of server-rendered
- * strings to hand down. `fill()` below does the one-level `{token}`
- * substitution locally, entirely within the client bundle; no translator
- * function ever crosses the Server->Client boundary.
+ * Every value is a plain ICU-style template string (e.g. "Day {number}"), never a function — the
+ * day/item counts are unbounded and change purely client-side (add/remove row), so there is no
+ * fixed set of server-rendered strings to hand down.
  */
 export interface DayByDayEditorCopy {
   dayLabel: string;
@@ -47,20 +44,16 @@ export interface DayByDayEditorCopy {
 }
 
 /**
- * Items that would actually be stored — blank lines don't count, because
- * `sanitizeScheduleDays` drops them before the cap is applied server-side.
- * Warning on a trailing newline would be a warning about nothing.
+ * Items that would actually be stored — blank lines don't count, because `sanitizeScheduleDays`
+ * drops them before the cap is applied server-side.
  */
 function countItems(items: string[]): number {
   return items.filter((item) => item.trim()).length;
 }
 
 /**
- * Real per-day controls instead of one textarea round-tripped through an
- * implicit "Day 1 — 8:15am–5:30pm" formatting convention. State lives here and
- * serializes to one hidden JSON field on every change — the surrounding
- * `<form>` (edit/page.tsx) submits it like any other field; `sanitizeScheduleDays`
- * (src/lib/training/courses.ts) validates it server-side.
+ * Real per-day controls instead of one textarea round-tripped through an implicit "Day 1 —
+ * 8:15am–5:30pm" formatting convention.
  */
 export function DayByDayEditor({
   initialDays,
@@ -106,15 +99,7 @@ export function DayByDayEditor({
     setDays((current) => current.filter((_, i) => i !== index));
   }
 
-  /**
-   * One item per line, the same shape the Included / Not included boxes use.
-   *
-   * Split without trimming or dropping blanks: the textarea's value is rebuilt
-   * from this array on every keystroke, so filtering here would delete the
-   * newline a staffer just pressed before they could type the next item.
-   * `sanitizeScheduleDays` (src/lib/training/courses.ts) does the trimming and blank-line
-   * dropping server-side, where it cannot fight the cursor.
-   */
+  /** One item per line, the same shape the Included / Not included boxes use. */
   function updateItems(dayIndex: number, value: string) {
     setDays((current) =>
       current.map((day, i) => (i === dayIndex ? { ...day, items: value.split("\n") } : day)),
@@ -209,17 +194,6 @@ export function DayByDayEditor({
               </Field>
             </FieldGrid>
 
-            {/* One item per line, matching the Included / Not included boxes
-                above it. A row of inputs with its own Add/Remove buttons made
-                a five-item day a five-click build and let the page grow a
-                second, competing idea of what "a list" is; a textarea is the
-                one the editor already had. Over-cap is warned about rather
-                than truncated — silently eating a typed line is worse than a
-                save the server refuses, and it refuses by anchoring here. */}
-            {/* Its own FieldGrid, not a bare div: `Field` subgrids its caption
-                and control onto the two rows a grid parent declares, and
-                outside one the two-row shape it promises has nothing to sit
-                on (docs/design/forms-and-controls.md). */}
             <FieldGrid columns={1} className="mt-4">
               <Field
                 label={fill(copy.whatHappens, { number: dayNumber })}

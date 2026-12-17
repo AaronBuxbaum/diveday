@@ -6,9 +6,8 @@ import {
 } from "../../../../dive-sites/_components/EditorSections";
 
 /**
- * One section of the course editor, as the page placed it: open for what a
- * course page is edited for, or closed behind its name. The page decides which, on the section's
- * ref.
+ * One section of the course editor, as the page placed it: open for what a course page is edited
+ * for, or closed behind its name.
  */
 export type CourseSectionRef = EditorSectionRef & {
   /** Closed behind a disclosure that names it. */
