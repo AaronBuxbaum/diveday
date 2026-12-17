@@ -93,8 +93,8 @@ async function schedule(): Promise<Element[]> {
   return everyElement(page);
 }
 
-function positionOf(elements: Element[], type: unknown, which = 0): number {
-  return elements.map((element) => element.type).indexOf(type, which);
+function positionOf(elements: Element[], type: Element["type"]): number {
+  return elements.map((element) => element.type).indexOf(type);
 }
 
 function welcome(elements: Element[]) {
