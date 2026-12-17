@@ -59,8 +59,15 @@ vi.mock("@/i18n/request", () => ({
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 
+vi.mock("./_lib/pay-at-booking", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./_lib/pay-at-booking")>();
+  return { payAtBookingFor: vi.fn(actual.payAtBookingFor) };
+});
+
 const { getDb } = await import("@/db/client");
 const { bookSpot } = await import("./actions");
+const { readTripPage } = await import("./_lib/page-reads");
+const { payAtBookingFor } = await import("./_lib/pay-at-booking");
 
 const ACCOUNT = "acct_gear_fit";
 const EMAIL = "dana@example.com";
@@ -338,5 +345,63 @@ describe("gear on a course whose fee includes it", () => {
       .from(bookings)
       .where(and(eq(bookings.tripId, session.id), eq(bookings.personId, student.id)));
     expect(seat?.paidRentalKinds).toEqual([]);
+  });
+});
+
+async function pageSaysPayAtBooking(db: AppDb, shopId: string, tripId: string) {
+  const [shop] = await db.select().from(shops).where(eq(shops.id, shopId));
+  const page = await readTripPage(db, shop, {
+    tripId,
+    isEmbed: false,
+    bookingToken: undefined,
+    interestId: undefined,
+    handoffToken: null,
+    payDue: false,
+    session: Promise.resolve(null) as never,
+    now: nowDate(),
+  });
+  return page?.payment.payAtBooking;
+}
+
+async function rentalsBookedBy(db: AppDb, tripId: string, email: string) {
+  const [seat] = await db
+    .select({ paidRentalKinds: bookings.paidRentalKinds })
+    .from(bookings)
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .where(and(eq(bookings.tripId, tripId), eq(peopleWithRemoved.email, email)));
+  return seat?.paidRentalKinds;
+}
+
+describe("pay at booking, as the trip page and the booking action both ask it", () => {
+  function ruleAnswers(payAtBooking: boolean) {
+    const answer = { stripeAccount: null, payAtBooking };
+    vi.mocked(payAtBookingFor).mockResolvedValueOnce(answer).mockResolvedValueOnce(answer);
+  }
+
+  it("follows a no from the rule on a shop whose account can take a card", async () => {
+    const { db, shop } = ctx;
+    const { tripId } = await gearShop(db, shop.id);
+    expect(await pageSaysPayAtBooking(db, shop.id, tripId)).toBe(true);
+
+    ruleAnswers(false);
+    expect(await pageSaysPayAtBooking(db, shop.id, tripId)).toBe(false);
+    await book(shop.slug, tripId, "Rule Says No", { email: "no@example.com" });
+    expect(await rentalsBookedBy(db, tripId, "no@example.com")).toEqual([]);
+  });
+
+  it("follows a yes from the rule on a shop whose account cannot take a card", async () => {
+    const { db, shop } = ctx;
+    const { tripId } = await gearShop(db, shop.id);
+    await setShopStripeAccountStatus(db, ACCOUNT, {
+      chargesEnabled: false,
+      payoutsEnabled: false,
+      detailsSubmitted: true,
+    });
+    expect(await pageSaysPayAtBooking(db, shop.id, tripId)).toBe(false);
+
+    ruleAnswers(true);
+    expect(await pageSaysPayAtBooking(db, shop.id, tripId)).toBe(true);
+    await book(shop.slug, tripId, "Rule Says Yes", { email: "yes@example.com" });
+    expect(await rentalsBookedBy(db, tripId, "yes@example.com")).toEqual(["wetsuit"]);
   });
 });

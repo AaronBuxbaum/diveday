@@ -19,6 +19,7 @@ vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 const { default: PricingPage, generateMetadata } = await import("./page");
 const { pricingFaq } = await import("./faq");
 const { diverTranslator } = await import("@/i18n/messages");
+const { continuityPromise } = await import("@/lib/public-site/marketing");
 
 /** Every string in a rendered tree, async components rendered as they are met. */
 async function textOf(node: unknown): Promise<string> {
@@ -208,7 +209,7 @@ it.each(["en-US", "es-ES"] as const)(
   async (locale) => {
     const t = diverTranslator(locale);
     const { text, jsonLd } = await pricingBody(null, locale);
-    const promise = t("marketing.export.continuity");
+    const promise = t(continuityPromise.claimKey);
     expect(text).toContain(promise);
     expect(jsonLd).toContain(promise);
   },
