@@ -1,10 +1,6 @@
 /**
- * Pre-trip reminder cadences, framework-free. A cadence is a named point in the
- * run-up to departure at which one reminder is sent. The rules here decide
- * *which* reminder (if any) is due for a booking right now; the DB layer
- * (`src/features/messages/reminders.ts`) does the sending and per-booking dedup, and a cron
- * caller drives the clock (docs ADR 20260721-scheduled-reminder-cadence). No
- * timer lives in the app itself.
+ * Pre-trip reminder cadences: which reminder is due now. Sending and dedup are
+ * `src/features/messages/reminders.ts`; a cron drives the clock (ADR 20260721-scheduled-reminder-cadence).
  */
 
 import type { ChecklistState } from "@/lib/boarding/readiness-summary";
@@ -32,11 +28,7 @@ function cadenceOn(kind: ReminderKind, rung: ReminderRung): ReminderCadence {
   return { kind, rung, hoursBefore: -rungOffsetMs(rung) / HOUR_MS };
 }
 
-/**
- * Sorted loosest-first, which is the order of their rungs on the departure's
- * clock: the week-out reminder opens on `week_out`, the dock-call one on
- * `day_before`.
- */
+/** Loosest first, the order of their rungs on the departure clock. */
 export const TRIP_REMINDER_CADENCES: readonly ReminderCadence[] = [
   cadenceOn("trip_reminder_7d", "week_out"),
   cadenceOn("trip_reminder_24h", "day_before"),
@@ -57,22 +49,12 @@ export type DueReminderInput = {
   bookedAt?: Date;
 };
 
-/**
- * How long a booking confirmation stands in for the week-out nudge
- * (notifications-10): a seat booked three days out got its confirmation an
- * hour ago, and a second email saying the same thing is noise. The night-
- * before brief always goes.
- */
+/** How long a fresh confirmation stands in for the week-out nudge; the night-before brief always goes. */
 const WEEK_OUT_AFTER_BOOKING_MS = 48 * HOUR_MS;
 
 /**
- * The single reminder due for a booking right now, or null. The cadences'
- * rungs partition the run-up to departure into half-open buckets — the 7-day
- * reminder is due from `week_out` until `day_before`, the 24-hour reminder
- * from `day_before` until `scheduled_start`. `now` lands in at most one
- * bucket, so a booking made late (already inside 24h) gets only the accurate
- * 24-hour text, never a stale "you sail in a week". Already-sent kinds are
- * skipped; nothing fires once the trip departs.
+ * The single reminder due now, or null. Rungs partition the run-up into half-open buckets, so a late
+ * booking gets only the accurate 24-hour text. Sent kinds skip; nothing fires after departure.
  */
 export function dueReminder(input: DueReminderInput): ReminderCadence | null {
   const departure = { startsAt: input.startsAt };
@@ -93,11 +75,7 @@ function bookedRecently({ bookedAt, now }: DueReminderInput): boolean {
   return since >= 0 && since < WEEK_OUT_AFTER_BOOKING_MS;
 }
 
-/**
- * When the next reminder for a booking goes out, or null: the first cadence not
- * yet sent whose time is still ahead. A cadence already due waits only for the
- * daily run, so it names no time.
- */
+/** When the next reminder goes out, or null; one already due waits for the daily run and names no time. */
 export function nextReminderAt(input: DueReminderInput): Date | null {
   for (const cadence of TRIP_REMINDER_CADENCES) {
     if (input.sentKinds.has(cadence.kind)) continue;
@@ -107,10 +85,7 @@ export function nextReminderAt(input: DueReminderInput): Date | null {
   return null;
 }
 
-/**
- * One row of the rhythm rule table: whether
- * a cadence sends regardless of what the diver still has to do.
- */
+/** One row of the rhythm table: whether a cadence sends regardless of the to-do list. */
 export type ReminderRhythmRule = {
   kind: ReminderKind;
   unconditional: boolean;
@@ -119,18 +94,8 @@ export type ReminderRhythmRule = {
 };
 
 /**
- * **Which reminders work backward from the remaining action, and which do not.**
- *
- * D17 asks for a rule table over the existing engine rather than a fixed
- * calendar spray, and the two rows split on the same test the ticket states:
- * does this message add new utility?
- *
- * - The **7-day nudge** carries nothing but the diver's own to-do list. With an
- *   empty list it is a warm hello about a boat they already know they are on,
- *   and it costs a send on WhatsApp or SMS to say it.
- * - The **24-hour dock reminder** carries the *time* — the dock call time
- *   (the conditions and who to text stay in the text and the thread). A fully-ready diver needs that as
- *   much as anybody, so its utility is never the task, and it always sends.
+ * Which reminders depend on the remaining action: the 7-day nudge carries only the to-do list; the
+ * 24-hour reminder carries the dock call time, so it always sends.
  */
 export const TRIP_REMINDER_RHYTHM: Record<ReminderKind, ReminderRhythmRule> = {
   trip_reminder_7d: {
@@ -146,55 +111,18 @@ export const TRIP_REMINDER_RHYTHM: Record<ReminderKind, ReminderRhythmRule> = {
 };
 
 /**
- * **Does this reminder earn its send?** Evaluated at send time, over the same
- * checklist the diver's own readiness page renders.
- *
- * The whole design of this predicate is to **fail toward sending**, because it
- * is a suppression and its regression is silence — a diver who hears nothing
- * and misses a boat, with no error and no red test. So it answers true unless
- * it is sure:
- *
- * - an unconditional cadence sends, always;
- * - a `null` checklist means there is no readiness evidence for this booking,
- *   which is not the same as "nothing is outstanding" — we do not know, so we
- *   send;
- * - an **empty** checklist is a trip that gates on nothing, and a shop running
- *   one still wants its divers reminded;
- * - a **`waiting`** item — a medical answer under review, a waiver the shop has
- *   not sent, a trip whose requirements are unconfigured — sends too. Those are
- *   the shop's to finish, and a diver whose boat is a week away and whose
- *   clearance is pending is precisely who should hear from somebody.
- *
- * The one case it suppresses is every item `done`. And nothing is written when
- * it says no: no delivery row, so the cadence stays un-sent and re-arms the
- * moment a fact changes inside its own bucket — the 7-day window is a week wide
- * and this pass runs hourly, so a card that lapses on Wednesday still gets its
- * nudge on Wednesday.
- *
- * Taking the checklist **items and their states** rather than the outstanding
- * *codes* is deliberate and load-bearing. A trip with no `trip_requirements`
- * row collapses the checklist to one `setup` line whose outstanding-code list
- * is empty; a predicate written over those codes would read that shop as
- * "nothing left to do" and silently stop every 7-day reminder it ever sends.
+ * Does this reminder earn its send? Fails toward sending, since its regression is silence: suppresses
+ * only when every checklist item is `done` (a `null`, empty or `waiting` checklist sends). Writes
+ * nothing when it says no, so the cadence re-arms. Takes item states, not outstanding codes: a
+ * `setup`-collapsed checklist has no codes and must not read as done.
  */
 export function reminderEarnsItsSend(
   kind: ReminderKind,
   checklist: readonly { state: ChecklistState }[] | null,
   options: {
-    /**
-     * A course student whose learning materials nobody has marked done (ADR
-     * 20261008-course-learning-materials). That is a to-do of its own, so the
-     * week-out nudge still has something to say; ticked, it stops counting.
-     */
+    /** A student's learning materials not marked done (ADR 20261008-course-learning-materials): a to-do. */
     courseMaterialsDue?: boolean;
-    /**
-     * False when the shop switched the week-out reminder off on Features (ADR
-     * 20261005-optional-shop-features). That silences
-     * only the plain "see you next week" hello: an empty checklist. Anything
-     * still on the list, the diver's or the shop's, and materials due still
-     * send, because the switch never silences a diver who has something to
-     * finish before the boat.
-     */
+    /** False when the week-out reminder is off (ADR 20261005-optional-shop-features): silences only an empty list. */
     weekOutHello?: boolean;
   } = {},
 ): boolean {

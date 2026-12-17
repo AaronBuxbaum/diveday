@@ -11,11 +11,7 @@ import {
 import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/training/course-inquiry";
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
-// Account-lifecycle mail (20260725-account-lifecycle-emails): no bookingId,
-// so these are structurally excluded from TrackedNotification
-// (src/db/messages/notifications/) exactly like seat_offer_commercial already is —
-// there's no shop-facing delivery issue to surface for an account's own
-// welcome/verify/reset mail.
+// Account-lifecycle mail (ADR 20260725-account-lifecycle-emails): no bookingId, so never tracked.
 export const welcomeSchema = z.object({
   kind: z.literal("welcome"),
   userAccountId: z.uuid(),
@@ -28,14 +24,9 @@ export const welcomeSchema = z.object({
 });
 
 /**
- * **One kind for "confirm this address"**, whoever the address belongs to.
- * `purpose` says whose: `account` is an owner proving the address on their
- * login (plain DiveDay, greeted by name); `shop_contact` is the front desk
- * proving the address that becomes Reply-To on diver mail;
- * `shore_alert` is the shore contact agreeing to hear roll-call alerts (H-20261014-stale-roll-call-recipients).
- * The last two go to the shop, in the shop's language, branded as the shop only for `shore_alert`; `shop_contact` goes out as plain DiveDay (`shop-voice.ts`).
- * The fields are the same across all three; only the name the copy uses
- * differs, and the schema holds each purpose to exactly its own.
+ * One kind for "confirm this address"; `purpose` says whose: `account` (owner login), `shop_contact`
+ * (front desk Reply-To) or `shore_alert` (H-20261014-stale-roll-call-recipients). Only `shore_alert`
+ * is shop-branded (`shop-voice.ts`); the schema holds each purpose to its own fields.
  */
 const addressConfirmationBase = {
   kind: z.literal("address_confirmation"),
@@ -75,10 +66,7 @@ export const magicSignInRequestSchema = z.object({
   timezone: z.string().trim().min(1).max(100),
 });
 
-/**
- * A diver's emailed sign-in link for one shop (ADR 20261125-diver-sign-in):
- * sent to the address on the person row it names, never to one typed.
- */
+/** A diver's emailed sign-in link (ADR 20261125-diver-sign-in), sent only to the address on the person row. */
 export const diverSignInRequestSchema = z.object({
   kind: z.literal("diver_sign_in_request"),
   personId: z.uuid(),
@@ -106,8 +94,7 @@ export const passwordResetRequestSchema = z.object({
   timezone: z.string().trim().min(1).max(100),
 });
 
-// A staff invite (20260726-staff-invite-accounts): no bookingId, account-scoped
-// like welcome/address_confirmation/password_reset_request above.
+// A staff invite (ADR 20260726-staff-invite-accounts): account-scoped, no bookingId.
 export const staffInviteSchema = z.object({
   kind: z.literal("staff_invite"),
   userAccountId: z.uuid(),
@@ -124,9 +111,7 @@ export const staffInviteSchema = z.object({
   timezone: z.string().trim().min(1).max(100),
 });
 
-// Internal signal, not account-lifecycle mail (docs ADR 20260727-operational-alerts): fires once
-// per new shop so the founder learns about signups without watching a dashboard. No bookingId,
-// structurally excluded from TrackedNotification exactly like welcome/staff_invite above.
+// Founder signal on each new shop (ADR 20260727-operational-alerts); no bookingId.
 export const newAccountAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("new_account"),
@@ -142,17 +127,8 @@ export const newAccountAlertSchema = z.object({
 });
 
 /**
- * The other half of the funnel the `new_account` operator alert closes: somebody tried the
- * live demo (docs ADR 20260805-demo-try-alerts). Internal, English, founder-only
- * — same shape of signal, same mailbox, no locale.
- *
- * **Carries no identity, by construction.** The visitor is anonymous — no
- * account, no session, nothing they typed — so the only fields here are the
- * throwaway shop the demo minted, which role's view they picked, and the
- * marketing tag that sent them. No IP, no user agent, no referrer beyond the
- * closed `FunnelSource` registry. `shopId` is the minted demo's own row, which
- * `queueRetry` needs for its non-null FK and the 7-day reaper already deletes
- * alongside every other `notification_send_queue` row it owns.
+ * Somebody tried the live demo (ADR 20260805-demo-try-alerts): founder-only, English. Carries no
+ * identity: the minted demo shop, the role, and a registry-clamped source; `shopId` is for the queue FK.
  */
 export const demoStartedAlertSchema = z.object({
   kind: z.literal("operator_alert"),
@@ -167,14 +143,8 @@ export const demoStartedAlertSchema = z.object({
 });
 
 /**
- * Somebody is using a preview built for their shop (ADR 20261116-demo-previews):
- * the founder alert for the one outreach signal that is a person. Sent once per
- * preview, on the first real input inside its demo shop, never on a fetch of
- * the link (a mail scanner does that) and never on the open alone.
- *
- * Names a business, never a person: the prospect's shop name is what the
- * founder typed when the preview was built. `shopId` is the minted demo's own
- * row, for the reason `demoStartedAlertSchema` gives.
+ * Somebody is using a preview built for their shop (ADR 20261116-demo-previews), once, on the first
+ * real input (never a fetch: scanners). Names a business, never a person.
  */
 export const previewActiveAlertSchema = z.object({
   kind: z.literal("operator_alert"),
@@ -192,23 +162,8 @@ export const previewActiveAlertSchema = z.object({
 });
 
 /**
- * A provider ceiling this deployment is approaching or past (docs ADR
- * 20260806-provider-usage-guardrails). The third founder-only alert, on the
- * same SES pipeline and in the same inbox as the two above — English, no
- * locale, nobody to address.
- *
- * **The only kind with no `shopId`, and the reason is structural rather than
- * an oversight.** Every other notification is about one tenant's booking,
- * diver, or account; this one is about the platform's Vercel bill. There is no
- * shop it belongs to, so it also never rides `sendNotification` — that path
- * enqueues a retryable failure into `notification_send_queue`, whose `shop_id`
- * is a non-null FK. This kind goes through `notify()` instead: one attempt, no
- * durable retry, and a failed send shows up as the cron's own non-ok Sentry
- * check-in rather than as a queued row nobody owns. A cost warning that is a
- * day late is not the failure worth building a tenant-scoped retry around.
- *
- * Everything here is a number or a machine key. The words are chosen in
- * `./email.ts`, and every value is escaped there anyway.
+ * A provider ceiling approaching or past (ADR 20260806-provider-usage-guardrails), founder-only. The
+ * only kind with no `shopId`, so it goes through `notify()` with no durable retry. Numbers and keys only.
  */
 export const usageCeilingAlertSchema = z.object({
   kind: z.literal("operator_alert"),
@@ -231,20 +186,9 @@ export const usageCeilingAlertSchema = z.object({
 });
 
 /**
- * A shop asked to be set up through `/get-set-up` (ADR
- * 20261007-setup-request-form). Mailed to DiveDay's onboarding inbox, English
- * like the founder alerts above: it is read by DiveDay, not by the shop.
- *
- * **It carries the requester's contact details** — that is the whole point of
- * it — so `notificationSubjectEmail` names `contactEmail` for the erasure
- * sweep. It goes through `notify()` with no shop to queue a retry against;
- * the row in `setup_requests` is the durable copy, and its `notified_at`
- * stays null when this send fails so the founder digest can say so.
- */
-/**
- * One answer a stranger typed, bound for the alert's subject or body: the same
- * single-line rule the form's parser applies, held again here so the mail
- * refuses a line break or a bidi override even from a caller that skipped it.
+ * A setup request (ADR 20261007-setup-request-form) to DiveDay's onboarding inbox, carrying the
+ * requester's contact (`notificationSubjectEmail` names it for erasure). One typed answer: single-line,
+ * refusing line breaks and bidi overrides even from a caller that skipped the parser.
  */
 const setupAnswerSchema = (max: number) =>
   z.string().trim().min(1).max(max).refine(isSingleLineText, "unsafe character");
@@ -272,18 +216,12 @@ export const setupRequestAlertSchema = z.object({
   source: z.string().trim().min(1).max(60),
   /** The language the reader filled the form in. */
   requestLocale: z.string().trim().min(2).max(10),
-  /**
-   * The single-use link that opens `/onboard` for this request's shop (ADR
-   * 20261009-single-use-setup-links), and when it stops working. Absent when
-   * no link could be minted or the deployment has no public origin.
-   */
+  /** The single-use `/onboard` link (ADR 20261009-single-use-setup-links) and its expiry; absent if none. */
   setupUrl: z.url().max(2_000).optional(),
   setupUrlExpiresAt: z.coerce.date().optional(),
 });
 
-// The shop's own inbox learns about an interest the moment the diver submits the
-// public course-page composer — carries the interest id so a retried send can't double
-// up, exactly like waiver_request keys off its own row.
+// The shop's inbox learns of a course-page interest at once; the interest id keys the send.
 export const interestReceivedSchema = z.object({
   kind: z.literal("interest_received"),
   interestId: z.uuid(),
@@ -297,9 +235,7 @@ export const interestReceivedSchema = z.object({
   inquirerPhone: z.string().trim().min(1).max(30).optional(),
   experience: z.enum(COURSE_INQUIRY_EXPERIENCE).optional(),
   timing: z.string().trim().min(1).max(200).optional(),
-  // The dates the diver actually named, which is the fact that decides whether
-  // a boat goes up — carried here as calendar dates rather than folded into
-  // `timing`'s free text, so the mail can render them in the shop's own locale.
+  // Calendar dates, not folded into `timing`, so the mail renders them in the shop's locale.
   preferredDate: calendarDateSchema.optional(),
   alternateDate: calendarDateSchema.optional(),
   dateFlexible: z.boolean().optional(),

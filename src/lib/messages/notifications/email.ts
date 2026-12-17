@@ -1,60 +1,30 @@
 import { escapeHtml } from "@/lib/platform/html";
 import { deriveBrandTheme, deriveDarkBrandTheme } from "@/lib/shop-setup/brand";
 
-// i18n-exempt-file: the terminal renderer for outbound email — no downstream
-// React component picks words for a sent message, so this file resolves its
-// own text via diverTranslator against the recipient shop's locale rather
-// than returning a code (docs ADR 20260731-notification-locale). Every
-// dynamic value (names, titles, free text) is still escaped for the html
-// body exactly as before; only the surrounding words are now translated.
+// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
 
-/**
- * The light-mode `--primary` token, duplicated intentionally: an email
- * document can't reference globals.css custom properties any more than a
- * satori `ImageResponse` can (see `src/features/public-site/og-rasterizer.ts` and
- * `scripts/check-styles.mjs`'s exemption list).
- */
+/** The light `--primary`, duplicated: an email cannot reference globals.css (see `scripts/check-styles.mjs`). */
 const BRAND_PRIMARY_COLOR = "#0b6e8a";
 const BRAND_PAGE_COLOR = "#f4f6f4";
 const BRAND_INK_COLOR = "#16232c";
 const BRAND_CONTAINER_COLOR = "#FFFFFF";
 const BRAND_BORDER_COLOR = "#dde2df";
 
-/**
- * The dark half of the same palette: the Logbook dark theme's `--background`
- * as the page, `--foreground` as the reading colour, `--primary` as the action
- * colour, and `--surface` for a lifted panel (ADR 20261001-logbook).
- */
+/** The Logbook dark theme's palette (ADR 20261001-logbook). */
 const DARK_PAGE_COLOR = "#0f171c";
 const DARK_INK_COLOR = "#e4ebef";
 const DARK_PRIMARY_COLOR = "#4fbcd8";
 const DARK_PANEL_COLOR = "#162129";
 const DARK_BORDER_COLOR = "#25333c";
 
-/**
- * Bulletproof email call-to-action button, table-wrapped to render consistently
- * across Outlook, Apple Mail, Gmail, and mobile clients.
- */
+/** Bulletproof table-wrapped CTA button for Outlook, Apple Mail, Gmail and mobile. */
 export function emailButton(url: string, label: string): string {
   return `<table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin: 24px 0;"><tr><td align="center" style="border-radius: 12px; background-color: ${BRAND_PRIMARY_COLOR};"><a href="${escapeHtml(url)}" target="_blank" class="dd-btn" style="display: inline-block; padding: 12px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; color: #ffffff !important; text-decoration: none; border-radius: 12px; background-color: ${BRAND_PRIMARY_COLOR};">${escapeHtml(label)}</a></td></tr></table>`;
 }
 
 /**
- * The bubble-trail mark, drawn as table cells rather than as `LogoMark`'s
- * `<svg>` (`src/components/Logo.tsx`) or a rasterized `<img>`.
- *
- * Neither of those survives an inbox: Outlook's Word rendering engine strips
- * `<svg>` outright (the defect this replaces), and a remote
- * `<img>` renders as a broken-image placeholder in every client that blocks
- * images by default until the reader opts in — the same reasoning
- * `wrapEmailHtml`'s own "never a logo image" test already holds the shop
- * name to. A `<td>` with `border-radius` and a `background-color` is what the
- * bulletproof-button primitive above already leans on for the same survival
- * property, so three of them draw the mark the same way: three bubbles,
- * ascending left to right via `valign`, sized and coloured to match
- * `LOGO_MARK_CIRCLES`. A client with no `border-radius` support (old desktop
- * Outlook) degrades to three small squares in the right colours rather than
- * losing the mark entirely.
+ * The bubble-trail mark as table cells: Outlook strips `<svg>` and blocked images break `<img>`.
+ * Matches `LOGO_MARK_CIRCLES`; without `border-radius` it degrades to three coloured squares.
  */
 const EMAIL_MARK_HTML =
   '<table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-right: 10px;"><tr>' +
@@ -68,20 +38,12 @@ const EMAIL_MARK_HTML =
 /** The fill behind a panel (a packing list, course materials, where to meet). */
 const PANEL_FILL_COLOR = "#f3f4f6";
 
-/**
- * One tinted panel: a heading and what sits under it. The one shape every
- * template's side box takes, so the wrapper can recolour all of them for a
- * shop's brand at once, and the `dd-panel` class its dark rules reach is never
- * forgotten on a new one.
- */
+/** One tinted panel; shared so the wrapper recolours every panel and none forgets `dd-panel`. */
 export function emailPanel(headingHtml: string, innerHtml: string): string {
   return `<div class="dd-panel" style="margin-top: 20px; padding: 15px; border-left: 4px solid ${BRAND_PRIMARY_COLOR}; background-color: ${PANEL_FILL_COLOR}; border-radius: 8px;"><strong>${headingHtml}</strong>${innerHtml}</div>`;
 }
 
-/**
- * What the wrapper needs to dress a message as the shop's own. Absent for a message DiveDay sends
- * in its own name.
- */
+/** What the wrapper needs to dress a message as the shop's own; absent for DiveDay's own mail. */
 export type EmailShopBrand = {
   /** An absolute `https:` URL, already vetted as first-party (`emailLogoUrl`). */
   logoUrl?: string;
@@ -91,12 +53,7 @@ export type EmailShopBrand = {
   credit: string;
 };
 
-/**
- * The shop's colour as the email's accents: moved until it reads on white in
- * the light document and on the dark panel at depth (`deriveBrandTheme` and
- * `deriveDarkBrandTheme`, the same rule the storefront wears), so a pale brand
- * never becomes an unreadable link in somebody's inbox.
- */
+/** The shop colour adjusted to read on white and on the dark panel (`deriveBrandTheme`, `deriveDarkBrandTheme`). */
 function emailPalette(color: string | undefined) {
   if (!color) {
     return {
@@ -116,11 +73,7 @@ function emailPalette(color: string | undefined) {
   };
 }
 
-/**
- * Recolour the body's accents for the shop. Only inside `style="…"`
- * attributes, which a template writes and a diver's or shop's words never can
- * (every value is escaped, so a literal `"` in free text arrives as `&quot;`).
- */
+/** Recolour accents only inside `style="…"` attributes, which escaped free text can never write. */
 function recolor(html: string, palette: ReturnType<typeof emailPalette>): string {
   return html.replace(/style="[^"]*"/g, (attribute) =>
     attribute
@@ -134,16 +87,8 @@ function headStyle(palette: ReturnType<typeof emailPalette>): string {
 }
 
 /**
- * Wraps a template's inner body fragment in a real HTML document — doctype,
- * `<html lang>`, a viewport meta tag, the brand palette from `docs/design/brand.md`.
- *
- * **Sent as a shop** (`brand` present), the message is the shop's: its logo
- * and name lead, its colour is every accent, and DiveDay is a small credit at
- * the foot — "a credit, not a headline", the rule the link-preview cards
- * already keep (`ogCredit`). The logo is an `<img>` with an empty `alt`
- * *beside* the shop's name in text, never instead of it: a client that blocks
- * images by default (most of them, until the reader opts in) shows the name
- * and nothing broken. Sent as DiveDay, the bubble mark leads as it always has.
+ * Wraps a body fragment in an HTML document. Sent as a shop, its logo and name lead and DiveDay is a
+ * foot credit; the logo `<img>` has empty `alt` beside the name in text, so blocked images break nothing.
  */
 export function wrapEmailHtml(
   bodyHtml: string,

@@ -15,12 +15,7 @@ import { type CourseLearningMaterial, isLearningMaterialLink } from "@/lib/train
 import { emailButton, emailPanel, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for outbound email — no downstream
-// React component picks words for a sent message, so this file resolves its
-// own text via diverTranslator against the recipient shop's locale rather
-// than returning a code (docs ADR 20260731-notification-locale). Every
-// dynamic value (names, titles, free text) is still escaped for the html
-// body exactly as before; only the surrounding words are now translated.
+// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
 
 type BookingConfirmationEmailInput = {
   locale: DiverLocale;
@@ -67,10 +62,7 @@ export type MeetingPoint = {
   mapQuery?: string | null;
 };
 
-/**
- * A seat's money, or the party's (`seats` > 1), minor units and an ISO
- * currency (`seatMoneyTerms`, `partyMoneyTerms`).
- */
+/** A seat's or the party's money, minor units and ISO currency. */
 type ConfirmationMoney = (
   | { due: "at_shop"; amountCents: number; currency: string; deskPayment?: DeskPayment }
   | { due: "online"; amountCents: number; currency: string }
@@ -82,13 +74,7 @@ export function dockCallPhrase(t: DiverTranslator, dockCallMinutes: number | und
   return t("notifications.common.dockCallMinutes", { minutes: dockCallMinutes ?? 30 });
 }
 
-/**
- * **Where to go**: the meeting point,
- * its address, the landmark and the parking note, and a link to a maps app —
- * the panel the public trip page and `/ready` already draw, carried into the
- * mail the diver actually has open at the dock. The map link is built here
- * from the query, never passed in, so only a maps URL can become this `href`.
- */
+/** Where to go: meeting point, address, landmark, parking, and a maps link built here so only a maps URL is an `href`. */
 export function meetingPointSection(t: DiverTranslator, point: MeetingPoint | undefined) {
   if (!point) return { text: "", html: "" };
   const heading = t("trip.arrivalHeading");
@@ -120,8 +106,7 @@ function confirmationMoneyLine(
   input: { locale: DiverLocale; startsAt: Date; timezone: string; courseSession?: boolean },
 ): string {
   const amount = (cents: number) => formatMoneyCents(cents, money.currency, input.locale);
-  // A lead holding several seats hears the party's figure, the one the form
-  // showed above the button.
+  // A lead with several seats hears the party's figure.
   const party = (money.seats ?? 1) > 1;
   const seats = money.seats ?? 1;
   if (money.due === "deposit") {
@@ -157,24 +142,13 @@ function confirmationMoneyLine(
   return withDeskPayment(t, line, money);
 }
 
-/**
- * "Your seat: $95.00, due at the shop. Pay by card or cash when you arrive.":
- * how the desk takes money, after a figure owed
- * there, when the shop has said.
- */
+/** How the desk takes money after a figure owed there, when the shop has said. */
 function withDeskPayment(t: DiverTranslator, line: string, money: ConfirmationMoney): string {
   const desk = money.due === "at_shop" ? deskPaymentSentence(t, money.deskPayment) : null;
   return desk ? `${line} ${desk}` : line;
 }
 
-/**
- * A course's learning materials under one heading (ADR
- * 20261008-course-learning-materials): each name, its link when there is one,
- * and its note. The link is checked again here rather than trusted from the
- * caller, because this is the line that turns it into an `href` in somebody's
- * inbox — anything not `https:` is printed as its name alone. Empty strings
- * when there is nothing to list.
- */
+/** A course's learning materials (ADR 20261008-course-learning-materials); links re-checked, non-`https:` printed as names. */
 function materialsSection(
   t: DiverTranslator,
   materials: CourseLearningMaterial[] | undefined,
@@ -231,14 +205,7 @@ export function whenLines(input: {
   };
 }
 
-/**
- * **The waiver, as the confirmation's first step**. One booking is one email: the Sign step sits
- * right under the date, with
- * its own button. It is the readiness link's own page, so it
- * lasts as long as that link does and states no expiry of its own. Empty
- * strings when no waiver is owed, so a diver whose signature still covers the
- * trip reads nothing about one.
- */
+/** The waiver as the confirmation's first step: the readiness link's own page; empty when none is owed. */
 function waiverStep(
   t: DiverTranslator,
   input: Pick<BookingConfirmationEmailInput, "waiverUrl" | "shopName" | "courseSession">,
@@ -301,13 +268,10 @@ export function bookingConfirmationEmail(input: BookingConfirmationEmailInput): 
   const dockNoteHtml = input.courseSession
     ? dockNote
     : t("notifications.bookingConfirmation.dockNote", { dock, shopName: shop });
-  // A course's learning materials, above the packing list: the eLearning is
-  // the one thing on this page with a deadline weeks before the boat.
+  // Materials above packing: the eLearning has the earliest deadline.
   const materials = materialsSection(t, input.learningMaterials, input.elearningCode);
   const waiver = waiverStep(t, input);
   const where = meetingPointSection(t, input.meetingPoint);
-  // The terms the diver agreed to, under the time: what they pay and where,
-  // and until when they can walk away for free.
   const terms = [
     input.money ? confirmationMoneyLine(t, input.money, input) : null,
     input.partyPaid
@@ -357,11 +321,8 @@ type BookingHandoffEmailInput = {
 };
 
 /**
- * **One link that brings a diver's details across** (ADR
- * 20260906-before-you-ask, decision 3; H-20260906-diveday-fill-already-knows b). Sent to an address typed cold
- * into a booking form that matches a diver the shop already knows. Worded as
- * the shortcut it is, and nothing more: the page it opens says what is on
- * file, so this says only which departure, and for how long the link stands.
+ * One link that brings a diver's details across (ADR 20260906-before-you-ask;
+ * H-20260906-diveday-fill-already-knows): says only which departure and how long the link stands.
  */
 export function bookingHandoffEmail(input: BookingHandoffEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);

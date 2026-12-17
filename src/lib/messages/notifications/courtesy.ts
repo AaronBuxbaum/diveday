@@ -10,33 +10,14 @@ function channelSignal(overallSignal?: AbortSignal): AbortSignal {
 }
 
 /**
- * The courtesy text channel: the short message that rides alongside a trip
- * reminder or recap email, and *becomes* the tracked channel for a diver who
- * gave a phone number but no email (`src/features/messages/reminders.ts`, `src/features/after-the-dive/recap/store.ts`).
- *
- * There are two ways to deliver it and they are not interchangeable:
- *
- * - **SMS via AWS SNS** — DiveDay's own account, one platform-wide credential,
- *   works for any phone number on earth (ADR 20260802-sns-sms-adapter).
- * - **WhatsApp via Meta's Cloud API** — the *shop's own* WhatsApp Business
- *   account, so the diver sees the dive shop they booked with rather than an
- *   unknown short code (ADR 20260802-whatsapp-cloud-api-per-shop).
- *
- * This module owns the one rule that decides between them, so `reminders.ts`
- * and `recap.ts` don't each grow their own copy of it.
- *
- * The types live here rather than in either adapter because both adapters
- * report the same outcomes, and a shared vocabulary is what lets
- * `recordNotificationDelivery` accept either one unchanged.
+ * The courtesy text channel beside a reminder or recap email, and the tracked channel for a phone-only
+ * diver. Prefers the shop's own WhatsApp (ADR 20260802-whatsapp-cloud-api-per-shop) over DiveDay's
+ * SMS (ADR 20260802-sns-sms-adapter); the one rule choosing between them lives here.
  */
 
 export type CourtesyChannel = "sms" | "whatsapp";
 
-/**
- * Deliberately the same shape as `NotificationDelivery` minus `retryAfterMs`
- * (neither text channel exposes a usable retry hint), so a courtesy result can
- * be recorded through the same seam as an email one.
- */
+/** `NotificationDelivery` minus `retryAfterMs`, so a courtesy result records through the same seam. */
 export type CourtesyDelivery =
   | { status: "sent"; providerMessageId: string }
   | { status: "not_configured" }
@@ -54,15 +35,8 @@ export type CourtesyMessage = {
   /** Plain-text body; keep it short — one SMS segment where possible. */
   body: string;
   /**
-   * The body to send **if this goes over WhatsApp**, when the two differ.
-   *
-   * They differ for exactly one reason today: WhatsApp has an inbound path and
-   * SMS does not (ADR 20260907-two-way-inbox decision 7), so the reply line a
-   * trip reminder offers is true on one channel and a lie on the other (ADR
-   * 20260909-reply-keywords). The choice cannot be made at the call site,
-   * because which channel this goes on is decided *here* and may still fall
-   * back to SMS after a WhatsApp send fails. Absent means the two are the same
-   * message, which is the ordinary case.
+   * The WhatsApp body when it differs: only WhatsApp has a reply path (ADR 20260909-reply-keywords), and
+   * the channel is chosen here, after the call site, possibly falling back to SMS.
    */
   whatsAppBody?: string;
   /** The shop the message is from; WhatsApp templates name it, SMS bodies already embed it. */
@@ -71,18 +45,9 @@ export type CourtesyMessage = {
   locale?: string | null;
 };
 
-/**
- * What `sendCourtesyMessage` takes: the message, plus the line only SMS
- * carries.
- */
+/** What `sendCourtesyMessage` takes: the message plus the SMS-only line. */
 export type CourtesySend = CourtesyMessage & {
-  /**
-   * The diver's language. The SMS ends with "Reply STOP to opt out." in it, and
-   * WhatsApp never does (ADR 20261007-sms-stop-and-help). This renderer words
-   * the line itself, so no caller can send a text without it: carriers filter a
-   * sender whose texts never say how to stop them, and STOP on WhatsApp means
-   * nothing.
-   */
+  /** The diver's language for the SMS's own "Reply STOP to opt out." (ADR 20261007-sms-stop-and-help); never on WhatsApp. */
   locale: string | null | undefined;
 };
 
@@ -90,20 +55,13 @@ export interface CourtesyProvider {
   send(message: CourtesyMessage, options?: { signal?: AbortSignal }): Promise<CourtesyDelivery>;
 }
 
-/**
- * The SMS half, typed structurally rather than imported, so this module stays
- * free of a cycle with `./sms` (which takes its `SmsDelivery` from here).
- */
+/** The SMS half, typed structurally to avoid a cycle with `./sms`. */
 export interface PlainTextProvider {
   send(
     message: { to: string; body: string },
     options?: { signal?: AbortSignal },
   ): Promise<CourtesyDelivery>;
-  /**
-   * Whether this number sent STOP to DiveDay's texting number. A STOP is the
-   * person's word that DiveDay stops texting them, so it holds on every channel
-   * to that number: WhatsApp is not tried either.
-   */
+  /** This number sent STOP to DiveDay: it holds on every channel, so WhatsApp is not tried either. */
   isStopListed?(phone: string): Promise<boolean>;
   /** False when no SMS credentials are set, so every send is `not_configured`. */
   readonly configured?: boolean;
@@ -122,26 +80,9 @@ export type CourtesyProviders = {
 };
 
 /**
- * Send one courtesy message, preferring the shop's own WhatsApp when it has
- * connected one and falling back to SMS otherwise.
- *
- * **Prefer, not both.** A shop that connected WhatsApp wants its divers reached
- * on WhatsApp; sending the identical text twice would double-message the diver
- * and pay for it twice.
- *
- * **Fall back on any non-`sent` WhatsApp outcome**, including a retryable one.
- * The overwhelmingly common failure here is the diver simply not being on
- * WhatsApp (Meta error 131026), and a trip reminder is worth little if it
- * arrives after the boat leaves — so a second channel now beats a retry later.
- * The WhatsApp failure is logged rather than returned, because the SMS result is
- * the one that describes what the diver actually got.
- *
- * **A number on the STOP list gets neither**: WhatsApp is skipped and SMS
- * returns its `opted_out` refusal, which is what the delivery row records.
- *
- * The exception is a shop with WhatsApp connected and no SMS credentials at all:
- * there, `not_configured` from SMS would report "nothing is set up" about a
- * channel the shop *did* set up, so the WhatsApp failure is returned instead.
+ * Send one courtesy message: the shop's WhatsApp when connected, else SMS; never both. Any non-`sent`
+ * WhatsApp outcome falls back to SMS now rather than retrying later (usually not on WhatsApp, 131026).
+ * A STOP-listed number gets neither. With WhatsApp and no SMS credentials, the WhatsApp failure is returned.
  */
 export async function sendCourtesyMessage(
   message: CourtesySend,

@@ -8,31 +8,12 @@ import type { CourtesyDelivery, CourtesyMessage, CourtesyProvider } from "./cour
 import { smsRecipient } from "./sms";
 
 /**
- * WhatsApp delivery through **Meta's WhatsApp Cloud API**, using each shop's
- * own WhatsApp Business account (docs ADR 20260802-whatsapp-cloud-api-per-shop).
- *
- * Two things make this adapter shaped differently from the SNS/SES ones:
- *
- * 1. **Credentials are per shop, not per deployment.** DiveDay is not the
- *    sender — the dive shop is. So there is no `whatsAppProviderFromEnvironment`
- *    counterpart to `smsProviderFromEnvironment`; a provider is constructed from
- *    a row (`src/db/messages/whatsapp-accounts.ts`) and there are as many live senders as
- *    there are connected shops.
- * 2. **Business-initiated messages must be templates.** WhatsApp only allows
- *    free-form text inside a 24-hour window opened by the *diver* messaging the
- *    shop first. A trip reminder is business-initiated by definition, so every
- *    send here is a pre-approved template — never raw text, no matter how short.
- *
- * Plain `fetch` rather than an SDK: this is an ordinary bearer-token REST call
- * with none of the SigV4 signing that earned the AWS clients their exception to
- * the house style.
+ * WhatsApp delivery through Meta's Cloud API on each shop's own account (ADR
+ * 20260802-whatsapp-cloud-api-per-shop): credentials are per shop row, and business-initiated sends
+ * are always approved templates. Plain `fetch`: a bearer-token REST call.
  */
 
-/**
- * Pinned rather than floating: Meta versions the Graph API and silently changes
- * behaviour between versions, so an upgrade should be a visible diff with the
- * runbook's compatibility note next to it, not something that happens on its own.
- */
+/** Pinned: Meta changes behaviour between Graph versions, so an upgrade is a visible diff. */
 export const GRAPH_API_VERSION = "v23.0";
 export const GRAPH_API_ORIGIN = "https://graph.facebook.com";
 
@@ -57,15 +38,8 @@ export type WhatsAppProviderOptions = {
 };
 
 /**
- * Meta's language codes are not BCP-47: it wants `en_US`/`es_ES` (underscore).
- * Each diver locale DiveDay carries maps to exactly one, which is what lets the
- * settings form prefill a shop's template language from the locale it already
- * chose, and offer the rest as options.
- *
- * Connect submits the template in every language DiveDay writes, so a send
- * picks the diver's own (ADR 20260731-per-person-notification-locale). Meta
- * may still have refused or not yet approved that language: a send it refuses
- * as an unknown template (132001) goes again in the shop's `templateLanguage`.
+ * Meta language codes (`en_US`) per diver locale (ADR 20260731-per-person-notification-locale). A send
+ * Meta refuses as an unknown template (132001) retries in the shop's `templateLanguage`.
  */
 const META_LANGUAGE_BY_LOCALE: Record<DiverLocale, string> = {
   "en-US": "en_US",
@@ -79,31 +53,16 @@ export function metaLanguageCode(locale: DiverLocale): string {
 /** Meta's "no template by this name in this language". */
 const TEMPLATE_NOT_FOUND = "132001";
 
-/**
- * The default template name DiveDay documents for shops to create in their own
- * WhatsApp Manager. Stored per shop (not hard-coded at the call site) because a
- * shop whose approval went through under a different name must still work.
- */
+/** The default template name shops create; stored per shop since approvals may use another. */
 export const DEFAULT_WHATSAPP_TEMPLATE_NAME = "diveday_courtesy_update";
 
-/**
- * The recipient as Meta wants it: digits only, no `+`, no separators. Null when
- * the stored phone can't be dialed internationally — the same rule and the same
- * reason as `smsRecipient`: a local "555-1234" has no unambiguous country code,
- * so the message is skipped rather than sent to the wrong person.
- */
+/** Digits only, or null when the phone is not internationally dialable (as `smsRecipient`). */
 export function whatsAppRecipient(phone: string | null | undefined): string | null {
   const e164 = smsRecipient(phone);
   return e164 ? e164.slice(1) : null;
 }
 
-/**
- * A string made safe to pass as a template variable. Meta rejects any parameter
- * containing a newline, a tab, or more than four consecutive spaces — so a body
- * that renders fine as an SMS would fail the whole send. Every whitespace run
- * collapses to one space, and the result is capped at Meta's own parameter
- * limit.
- */
+/** Safe as a template variable: Meta rejects newlines, tabs and long space runs, so whitespace collapses; capped. */
 export function templateParameter(value: string): string {
   const collapsed = value.replace(/\s+/g, " ").trim();
   return collapsed.length > MAX_PARAMETER_LENGTH
@@ -115,10 +74,7 @@ const sendResponseSchema = z.object({
   messages: z.array(z.object({ id: z.string().min(1) })).min(1),
 });
 
-/**
- * Meta's error envelope. Its free-text `message` is not read: it can quote the
- * recipient or the message, and `code`/`error_subcode` already say what failed.
- */
+/** Meta's error envelope; free-text `message` is never read (it can quote the recipient). */
 const errorResponseSchema = z.object({
   error: z.object({
     type: z.string().optional(),
@@ -134,15 +90,7 @@ type WhatsAppErrorInfo = {
   detail?: string;
 };
 
-/**
- * Meta reports the useful part in `error.code`, and the HTTP status carries the
- * same retryable/non-retryable split every other adapter here classifies on
- * (429 and 5xx retryable, a request that never got a response retryable,
- * everything else not). That status-based rule already lands the Meta-specific
- * cases correctly — an expired token (190), an unapproved template (132001),
- * and a number not on WhatsApp (131026) are all 400-class and all genuinely
- * not worth retrying — so no per-code table is maintained here.
- */
+/** Classified on HTTP status like every adapter (429/5xx/no response retryable); Meta's 400-class codes are not. */
 function errorInfoFromResponse(status: number, rawBody: string): WhatsAppErrorInfo {
   const parsed = errorResponseSchema.safeParse(safeJson(rawBody));
   const error = parsed.success ? parsed.data.error : undefined;
@@ -169,11 +117,7 @@ function retryDelayMs(attempt: number, random: () => number): number {
   return base + Math.floor(random() * base);
 }
 
-/**
- * One request to Meta's send endpoint with the adapter's retry ladder around
- * it, shared by the template send below and the free-text reply
- * (`whatsAppTextSender`). Never logs the body or the recipient.
- */
+/** One send request with the retry ladder, shared by template and free-text sends. Never logs body or recipient. */
 async function postWhatsAppMessage(
   endpoint: string,
   accessToken: string,
@@ -208,7 +152,6 @@ async function postWhatsAppMessage(
       info = {
         retryable: true,
         errorCode: "network_error",
-        // The cause's code or the class, never the thrown message.
         detail: thrownErrorToken(error),
       };
     }
@@ -218,8 +161,7 @@ async function postWhatsAppMessage(
         : options.sleep(retryDelayMs(attempt, options.random)));
       continue;
     }
-    // Never log the body or the recipient — a courtesy message names a
-    // diver and their trip, and this line goes wherever logs go.
+    // Never log the body or recipient.
     log("notification.whatsapp_send_failed", "warn", {
       httpStatus: info.httpStatus,
       errorCode: info.errorCode,
@@ -255,12 +197,8 @@ export interface WhatsAppTextSender {
 }
 
 /**
- * Free-form text — the *reply* a staffer types (ADR 20260907-two-way-inbox),
- * as opposed to the template the courtesy sender uses. Meta only accepts it
- * inside the 24-hour window the diver's own message opened; outside it the
- * send fails with error 131047, which the caller checks *before* sending by
- * asking when the diver last wrote (`whatsAppReplyWindowOpen`) rather than
- * by reading this error afterwards.
+ * Free-form reply text (ADR 20260907-two-way-inbox), accepted only inside the diver's 24-hour window;
+ * the caller checks `whatsAppReplyWindowOpen` first.
  */
 export function whatsAppTextSender(
   credentials: Pick<WhatsAppCredentials, "phoneNumberId" | "accessToken">,
@@ -294,14 +232,8 @@ export function whatsAppTextSender(
 }
 
 /**
- * A WhatsApp sender for one shop's connected account.
- *
- * The message body is passed as the template's second variable, with the shop
- * name as the first — so a single approved template
- * (`Hi! An update from {{1}}: {{2}} Reply here with any questions.`) carries every courtesy message DiveDay
- * sends. One template per shop to get approved rather than one per notification
- * kind is the difference between a shop switching this on in an afternoon and
- * abandoning it midway through Meta's review queue.
+ * A WhatsApp sender for one shop: the shop name and body fill one approved template
+ * (`Hi! An update from {{1}}: {{2}} Reply here with any questions.`) for every courtesy kind.
  */
 export function whatsAppProvider(
   credentials: WhatsAppCredentials,
