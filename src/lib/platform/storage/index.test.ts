@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { ENV_KEYS } from "../../../../config/env-registry.mjs";
 import { MAX_IMAGE_BYTES } from "../image-limits";
 import {
   deleteS3Image,
@@ -762,11 +761,8 @@ describe("mediaStorageConfigFromEnvironment", () => {
   ] as const;
 
   it("reads names the environment registry actually declares", () => {
-    const registry = readFileSync(path.join(process.cwd(), "config/env-registry.mjs"), "utf8");
     for (const name of REQUIRED) {
-      expect(registry, `${name} is not declared in config/env-registry.mjs`).toContain(
-        `key: "${name}"`,
-      );
+      expect(ENV_KEYS, `${name} is not declared in config/env-registry.mjs`).toContain(name);
     }
   });
 

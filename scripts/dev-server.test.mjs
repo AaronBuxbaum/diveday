@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  applyDevDefaults,
   budgetIsUnreachable,
   cgroupAnonBytes,
   cgroupMemoryLimitBytes,
@@ -598,5 +599,23 @@ describe("formatMb", () => {
   it("rounds to whole megabytes", () => {
     expect(formatMb(1536 * MB)).toBe("1536 MB");
     expect(formatMb(1_500_000)).toBe("1 MB");
+  });
+});
+
+describe("applyDevDefaults", () => {
+  it("switches the rate limiter off for `pnpm dev`, which runs through this supervisor", () => {
+    const { scripts } = JSON.parse(
+      readFileSync(path.join(import.meta.dirname, "..", "package.json"), "utf8"),
+    );
+    expect(scripts.dev).toMatch(/node scripts\/dev-server\.mjs/);
+    const env = {};
+    applyDevDefaults(env);
+    expect(env.DIVEDAY_RATE_LIMIT_DISABLED).toBe("1");
+  });
+
+  it("keeps a switch named on the command line", () => {
+    const env = { DIVEDAY_RATE_LIMIT_DISABLED: "0" };
+    applyDevDefaults(env);
+    expect(env.DIVEDAY_RATE_LIMIT_DISABLED).toBe("0");
   });
 });
