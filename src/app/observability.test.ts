@@ -201,7 +201,6 @@ describe("redactEvent", () => {
     expect(event.request?.query_string).toBe("from=pricing");
   });
 
-  // Issue #2334, security review.
   it("drops the request body, the cookies and the credential headers", () => {
     const event = redactEvent({
       type: undefined,

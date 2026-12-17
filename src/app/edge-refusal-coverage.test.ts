@@ -206,11 +206,10 @@ function publicFiles(dir = PUBLIC_DIR): string[] {
 }
 
 /**
- * **A dynamic public URL ending in `.png` still reaches the edge refusal**. The matcher used to
- * skip every path ending `.svg`, `.png`, `.jpg` or `.ico`, which meant `/product/kiosk.png`,
- * `/switching/eve.png` and `/s/<shop>/trips/x.jpg` never met `publicRouteShape` and answered 200
- * with the not-found page in the body: the soft 404 the test above exists to stop, arrived at
- * through the side door.
+ * **A dynamic public URL ending in `.png` still reaches the edge refusal**. A matcher that skipped
+ * every path ending `.svg`, `.png`, `.jpg` or `.ico` would let `/product/kiosk.png`,
+ * `/switching/eve.png` and `/s/<shop>/trips/x.jpg` miss `publicRouteShape` and answer 200 with the
+ * not-found page in the body: the soft 404 the test above exists to stop, through the side door.
  */
 describe("the proxy matcher skips static files and nothing else", () => {
   const publicRoutes = pageRoutes().filter((route) => !route.startsWith(STAFF_PREFIX));

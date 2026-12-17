@@ -379,9 +379,8 @@ const READY_AFTER_PHASE_CEILING = 7;
 // no handoff.
 const RECAP_CEILING = 38;
 const RECAP_PHASE_CEILING = 5;
-// The shop, `readSchedulePage`'s batch with its chained reads, then the board's-end read. 16 → 14
-// statements and 7 → 5 phases: the running series' templates are one read, not one per series.
-// #4377 adds exactly three batched statements from the existing siteSightings reader: recorded
-// dives, tapped departures, and species tallies for all listed first sites.
+// The shop, `readSchedulePage`'s batch with its chained reads, then the board's-end read. The
+// running series' templates are one read, not one per series, and the siteSightings reader adds
+// three batched statements: recorded dives, tapped departures, and species tallies.
 const PUBLIC_SCHEDULE_CEILING = 17;
 const PUBLIC_SCHEDULE_PHASE_CEILING = 5;

@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 /**
  * **Safari reads a `<meta name="theme-color">` and not the manifest**, so `manifest.ts`'s
- * `theme_color` never reached iOS at all — the document carried no such tag. Two media-qualified
+ * `theme_color` never reaches iOS without the document's own tag. Two media-qualified
  * values, because the tag is the one thing that colours the browser chrome above the page and the
  * page has two skins.
  */
