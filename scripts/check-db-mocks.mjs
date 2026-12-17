@@ -25,11 +25,13 @@ const HARNESS_MODULES = [
   "db/accounts/auth",
 ];
 const FAKE_SESSION = "src/test/fake-session.ts";
+const CLIENT_NAVIGATION = "src/test/client-navigation.ts";
 const EAGER_IMPORTS_ALLOWED = {
   [HARNESS]: new Set(["vitest", "./harness-state", "./next-headers"]),
   [FAKE_SESSION]: new Set(["vitest", "./harness-state"]),
+  [CLIENT_NAVIGATION]: new Set(["vitest"]),
 };
-const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, "src/test/client-navigation.ts"]);
+const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, CLIENT_NAVIGATION]);
 const EAGER_LOADS = [
   /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm,
   /^export\s+(?!type\s)[^;]*?\bfrom\s+["'`]([^"'`]+)["'`]/gm,

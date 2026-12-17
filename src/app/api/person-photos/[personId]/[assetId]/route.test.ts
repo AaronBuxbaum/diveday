@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { signInAtFakeGate } from "@/test/fake-session";
+import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
@@ -60,6 +60,9 @@ describe("private person photo GET", () => {
     vi.mocked(auth).mockResolvedValueOnce(null);
     expect((await GET(request, params())).status).toBe(404);
     signIn("diver");
+    expect((await GET(request, params())).status).toBe(404);
+    signIn();
+    revokeAtFakeGate();
     expect((await GET(request, params())).status).toBe(404);
     signIn();
     expect((await GET(request, params("old.jpg"))).status).toBe(404);

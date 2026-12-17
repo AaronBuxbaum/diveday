@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getDb } from "@/db/client";
-import { signInAtFakeGate } from "@/test/fake-session";
+import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
@@ -221,6 +221,19 @@ describe.each(["en-US", "es-ES"] as const)("public course requests in %s", (loca
   });
 
   it("keeps hidden courses unavailable to a signed-out diver", async () => {
+    request.locale = locale;
+    vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
+    vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
+    await expect(
+      CoursePage({
+        params: Promise.resolve({ shopSlug: "blue-mantis", slug: "open-water-diver" }),
+      }),
+    ).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("keeps hidden courses unavailable to staff whose account was revoked after sign-in", async () => {
+    signInAtFakeGate("captain", { shop: { id: "shop-1", slug: "blue-mantis" } });
+    revokeAtFakeGate();
     request.locale = locale;
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });

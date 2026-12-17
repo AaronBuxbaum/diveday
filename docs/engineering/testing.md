@@ -128,7 +128,7 @@ listed under `harness-module-mocks` ([db-mocks](../agents/repo-checks/db-mocks.m
 **The fake staff gate, for a file with no database.** A test of an action or page whose stores are
 all faked has no seeded staff to sign in. It imports `@/test/fake-session` instead, which replaces
 `@/features/accounts/session` for that file: `signInAtFakeGate(role, { personId, shop })` signs in
-a made-up staff member of a made-up shop, `signOutAtFakeGate()` signs out, and every test starts
+a made-up staff member of a made-up shop, `signOutAtFakeGate()` signs out, `revokeAtFakeGate()` keeps the sign-in but makes the live staff check answer no (an account disabled after sign-in), and every test starts
 signed out. Only *who* is signed in is made up. A non-staff role is sent to `/sign-in`, another
 shop's slug is a `NotFound`, `auth()` returns the made-up session, and a surface's permission gate
 still runs the live check, so a test that needs one answered fakes `canPerson` itself or signs in

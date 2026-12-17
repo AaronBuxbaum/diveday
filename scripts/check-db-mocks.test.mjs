@@ -255,6 +255,15 @@ describe("harnessEagerImports", () => {
     const [refusal] = harnessEagerImports('import { cookieJar } from "./next-headers";', file);
     expect(refusal).toContain(`${file}: imports ./next-headers at its top level`);
   });
+
+  it("holds the client hooks fake to the runner alone", () => {
+    const file = "src/test/client-navigation.ts";
+    expect(harnessEagerImports('import { beforeEach, expect, vi } from "vitest";', file)).toEqual(
+      [],
+    );
+    const [refusal] = harnessEagerImports('import { request } from "./harness-state";', file);
+    expect(refusal).toContain(`${file}: imports ./harness-state at its top level`);
+  });
 });
 
 describe("scannedForHarnessModuleMocks", () => {

@@ -10,6 +10,7 @@ import { fileScopedShopContext } from "@/test/db";
 import {
   MADE_UP_PERSON_ID,
   MADE_UP_SHOP,
+  revokeAtFakeGate,
   signInAtFakeGate,
   signOutAtFakeGate,
 } from "@/test/fake-session";
@@ -54,6 +55,30 @@ describe("the fake staff gate", () => {
     signOutAtFakeGate();
     expect(await redirectedTo(() => requireStaffSession())).toBe("/sign-in");
     expect(await auth()).toBeNull();
+  });
+
+  it("turns away a revoked staff member whose sign-in still says staff", async () => {
+    const session = signInAtFakeGate("captain");
+    revokeAtFakeGate();
+    expect(session.user.roles).toEqual(["captain"]);
+    expect(await redirectedTo(() => requireStaffSession())).toBe("/sign-in?session=ended");
+    expect(
+      await isLiveShopStaff(
+        unreachableDb("the fake gate read the database"),
+        MADE_UP_SHOP.id,
+        session,
+      ),
+    ).toBe(false);
+    signInAtFakeGate("captain");
+    expect(
+      await isLiveShopStaff(
+        unreachableDb("the fake gate read the database"),
+        MADE_UP_SHOP.id,
+        await auth(),
+      ),
+    ).toBe(true);
+    signOutAtFakeGate();
+    expect(() => revokeAtFakeGate()).toThrow(/needs someone signed in/);
   });
 
   it("is signed out again in the next test", async () => {

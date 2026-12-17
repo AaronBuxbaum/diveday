@@ -25,8 +25,9 @@ export const MADE_UP_SHOP = Object.freeze({
 
 export const MADE_UP_PERSON_ID = "made-up-person";
 
-const fake: { session: DiveDaySession | null; shop: MadeUpShop } = {
+const fake: { session: DiveDaySession | null; shop: MadeUpShop; revoked: boolean } = {
   session: null,
+  revoked: false,
   shop: { ...MADE_UP_SHOP } as MadeUpShop,
 };
 
@@ -43,6 +44,7 @@ async function fakeGate(): Promise<DiveDaySession> {
   if (!session) throw new Redirected("/sign-in");
   const { isStaff } = await import("@/lib/accounts/authz");
   if (!isStaff(session.user.roles)) throw new Redirected("/sign-in");
+  if (fake.revoked) throw new Redirected("/sign-in?session=ended");
   return session;
 }
 
@@ -75,7 +77,7 @@ async function fakeLiveShopStaff(
 ): Promise<boolean> {
   refuseTheRealSignIn();
   const signedIn = fake.session;
-  if (!session?.user || !signedIn) return false;
+  if (!session?.user || !signedIn || fake.revoked) return false;
   if (session.user.personId !== signedIn.user.personId || shopId !== fake.shop.id) return false;
   const { isStaff } = await import("@/lib/accounts/authz");
   return isStaff(signedIn.user.roles);
@@ -108,19 +110,28 @@ export function signInAtFakeGate(
       ...(who.sessionId === undefined ? {} : { sessionId: who.sessionId }),
     },
   };
+  fake.revoked = false;
   request.session = fake.session;
   return fake.session;
+}
+
+export function revokeAtFakeGate(): void {
+  refuseTheRealSignIn();
+  if (!fake.session) throw new Error("revokeAtFakeGate needs someone signed in at the fake gate");
+  fake.revoked = true;
 }
 
 export function signOutAtFakeGate(): void {
   refuseTheRealSignIn();
   fake.session = null;
+  fake.revoked = false;
   fake.shop = { ...MADE_UP_SHOP } as MadeUpShop;
   request.session = null;
 }
 
 beforeEach(() => {
   fake.session = null;
+  fake.revoked = false;
   fake.shop = { ...MADE_UP_SHOP } as MadeUpShop;
   gate.requireStaffSession.mockReset().mockImplementation(fakeGate);
   gate.requireShopSurface.mockReset().mockImplementation(fakeShopSurface);
