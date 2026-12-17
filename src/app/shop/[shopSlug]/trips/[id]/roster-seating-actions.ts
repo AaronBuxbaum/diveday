@@ -327,7 +327,7 @@ const PARTICIPANT_TYPE_NOTICE = {
 /**
  * "Coming as" on a roster row (ADR 20261007-participant-types): the diver whose ears will not clear
  * and who snorkels instead. "Change anyway" past a missing card is the one part that is not open:
- * it is a certification call, owner, manager or instructor (`canOverrideCertBlock`), refused on the
+ * it is a certification call, owner, manager or instructor (`can(…, "overrideCertBlock")`), refused on the
  * live roles before anything is written.
  */
 /** The Coming-as form: the seat, what it becomes, and whether "Change anyway" was pressed. */

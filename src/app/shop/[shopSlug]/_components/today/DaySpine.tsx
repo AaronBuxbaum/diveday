@@ -236,7 +236,7 @@ export type EveningReading = {
    */
   recapEditors: ReadonlyMap<string, React.ReactNode>;
   /**
-   * `canPersonExportIncidentRecord`; the log door is absent for everyone else.
+   * `canPerson(…, "exportIncidentRecord")`; the log door is absent for everyone else.
    * Read once by the page and worn by **every** departure station, live or
    * settled — the amendment to ADR 20260804-incident-export-owner-gate is
    * explicit that the document is offered on a boat that has not come home.

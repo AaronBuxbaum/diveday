@@ -11,7 +11,7 @@ describe("uiPrimitives", () => {
   it.each([
     ["the database", 'import { getDb } from "@/db/client";'],
     ["a message bundle", 'import { DIVER_MESSAGES } from "@/i18n/messages";'],
-    ["domain logic", 'import { canRefund } from "@/lib/accounts/authz";'],
+    ["domain logic", 'import { can } from "@/lib/accounts/authz";'],
     ["a re-export", 'export { money } from "@/lib/money/format";'],
     ["a side-effect import", 'import "@/lib/platform/server-only";'],
     ["a dynamic import", 'export const load = () => import("@/db/client");'],

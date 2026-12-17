@@ -44,7 +44,7 @@ vi.mock("@/db/training/course-forms", () => ({
 // The page asks live roles whether to draw the visibility toggle; this suite is about the template
 // panel and the editor rail, so the answer is stubbed rather than seeded.
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonEditCourseTemplates: vi.fn(async () => true),
+  canPerson: vi.fn(async () => true),
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),

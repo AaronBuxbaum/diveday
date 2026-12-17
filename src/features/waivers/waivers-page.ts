@@ -9,7 +9,7 @@ import {
 } from "@/db/waivers/waivers";
 
 /** The page's gate and its `?view=` narrowing, from the module that reads it. */
-export { canPersonManageWaiverTemplates, signedRecordViewParam } from "@/db/waivers/waivers";
+export { signedRecordViewParam } from "@/db/waivers/waivers";
 
 /**
  * **The release setup in one wave**: the current release; what

@@ -1,4 +1,4 @@
-import { canPersonManageShopSettings, canPersonReplyToReviews } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { listOpenRecapPulses, type OpenRecapPulse } from "@/features/after-the-dive/recap";
 import {
@@ -30,7 +30,7 @@ export async function getReviewsPage(
   },
 ) {
   const { narrow, page, monthStart, canReadPulses } = options;
-  const withCrewThanks = await canPersonReplyToReviews(db, shopId, personId);
+  const withCrewThanks = await canPerson(db, shopId, personId, "replyToReviews");
   const [
     manageSettings,
     waitingPage,
@@ -40,7 +40,7 @@ export async function getReviewsPage(
     groups,
     openPulses,
   ] = await Promise.all([
-    canPersonManageShopSettings(db, shopId, personId),
+    canPerson(db, shopId, personId, "manageShopSettings"),
     listShopReviewsForStaff(db, shopId, {
       scope: "waiting",
       limit: MAX_BULK_PUBLISH,

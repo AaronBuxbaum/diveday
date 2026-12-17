@@ -366,11 +366,11 @@ describe("a staff page reads through one reader", () => {
   it("refuses a staff page that value-imports a second db module", async () => {
     const root = await fixture({
       "src/app/shop/[shopSlug]/orders/page.tsx":
-        'import { getOrdersIndex } from "@/db/orders-index";\nimport { canPersonManageOrders } from "@/db/accounts/authz";\n',
+        'import { getOrdersIndex } from "@/db/orders-index";\nimport { canPerson } from "@/db/accounts/authz";\n',
       "src/app/shop/[shopSlug]/boats/page.tsx":
         'import { getBoatsPage } from "@/db/boats-page";\nimport type { Boat } from "@/db/boats";\n',
       "src/app/shop/[shopSlug]/boats/actions.ts":
-        'import { editBoat } from "@/db/boats";\nimport { canPersonConfigureTrips } from "@/db/accounts/authz";\n',
+        'import { editBoat } from "@/db/boats";\nimport { canPerson } from "@/db/accounts/authz";\n',
       "src/app/s/[shopSlug]/page.tsx": 'import { a } from "@/db/a";\nimport { b } from "@/db/b";\n',
     });
     expect(flat(await collectViolations(root))).toEqual([

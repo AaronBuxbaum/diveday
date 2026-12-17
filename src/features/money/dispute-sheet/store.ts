@@ -21,7 +21,6 @@ import { nowDate } from "@/lib/time/clock";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /** The page's gate, re-exported so the sheet page reads through this one module. */
-export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
 
 /**
  * **The reader behind a seat's dispute sheet**.
@@ -35,7 +34,7 @@ export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
  * is the second wall and the one that decides what may print.
  *
  * Gate and tenancy are the caller's and this reader's, in that order: the page
- * checks `canPersonExportDisputeSheet` through `requireShopSurface`; every
+ * checks `canPerson(…, "exportDisputeSheet")` through `requireShopSurface`; every
  * table touched here carries `shopId` in its predicate, so an order id from
  * another shop selects nothing and the answer is null.
  *

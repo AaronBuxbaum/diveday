@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { canPerson } from "@/db/accounts/authz";
 import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { canPersonPrintMedicalAlerts } from "./authz";
 
 // Vitest normally resolves React's client build, whose cache is a passthrough.
 // Model a single React server render's argument-keyed cache to test that a
@@ -42,11 +42,11 @@ describe("medical packet authorization during a server render", () => {
       status: "active",
     });
 
-    expect(await canPersonPrintMedicalAlerts(db, shop.id, person.id)).toBe(true);
+    expect(await canPerson(db, shop.id, person.id, "printMedicalAlerts")).toBe(true);
     await db
       .update(userAccounts)
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, person.id));
-    expect(await canPersonPrintMedicalAlerts(db, shop.id, person.id)).toBe(false);
+    expect(await canPerson(db, shop.id, person.id, "printMedicalAlerts")).toBe(false);
   });
 });

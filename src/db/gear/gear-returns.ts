@@ -163,7 +163,7 @@ export async function listFitAdjustedReturns(
  * whole authorization argument was that the row it lands on "exists only
  * because the desk already recorded a `fit_adjusted` return, so this writes
  * down what a human already decided rather than making a new call" — which is
- * why it is open to every staff role, against `canOverrideGearRequest`
+ * why it is open to every staff role, against `can(…, "overrideGearRequest")`
  * reserving an overwrite of a diver's stated size for owner, manager,
  * instructor and divemaster. Nothing enforced it: a crew member could post any
  * person id in their shop with any string and rewrite that diver's fit.

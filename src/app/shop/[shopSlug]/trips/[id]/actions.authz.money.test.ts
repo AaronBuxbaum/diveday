@@ -4,6 +4,7 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
+import { passesGate } from "@/features/accounts/person-gate";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
@@ -74,7 +75,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
   vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await options.allow(surface.db, shop.id, personId))) {
+    if (options?.allow && !(await passesGate(surface.db, shop.id, personId, options.allow))) {
       throw new Error(
         `REDIRECT:${noticeUrl(
           shopPath(shop.slug, ...(options.refusal.landing ?? [])),

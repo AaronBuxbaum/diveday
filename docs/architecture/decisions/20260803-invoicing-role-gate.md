@@ -13,8 +13,8 @@ picks the matching predicate.*
 `/shop/[shopSlug]/orders/new` did not. Its only gates were `requireStaffSession()` and "can this
 shop take money", so any staff role — captain, crew, divemaster — could raise an invoice against a
 diver on the shop's own connected Stripe account. Its sibling money surfaces had all picked one:
-refunds are `canRefund` ("money out is owner/manager work"), discount codes are
-`canManagePaymentSettings`, order refunds on the order detail page re-check live roles. Invoicing
+refunds are `can(…, "refund")` ("money out is owner/manager work"), discount codes are
+`can(…, "managePaymentSettings")`, order refunds on the order detail page re-check live roles. Invoicing
 was the hole between them. The 2026-08-03 test-system evaluation found it, and `e2e/invoicing.spec.ts`
 pinned the permissive behaviour as current with a note saying this is where the decision would
 become visible.
@@ -27,9 +27,9 @@ precisely the layer a crafted POST skips.
 
 Invoicing joins the H-20260724-staff-role-reach owner/manager family.
 
-- `canManageOrders` in `src/lib/accounts/authz.ts` (owner, manager — the shared `isOwnerOrManager`), with the
-  live DB-checked companion `canPersonManageOrders` in `src/db/accounts/authz.ts`. A new predicate rather
-  than reusing `canRefund` or `canManagePaymentSettings`: the roles admitted are identical today,
+- `can(…, "manageOrders")` in `src/lib/accounts/authz.ts` (owner, manager — the shared `isOwnerOrManager`), with the
+  live DB-checked companion `canPerson(…, "manageOrders")` in `src/db/accounts/authz.ts`. A new predicate rather
+  than reusing `can(…, "refund")` or `can(…, "managePaymentSettings")`: the roles admitted are identical today,
   but the surfaces are not, and a predicate named for the surface it guards is what makes a later
   divergence a one-line change instead of an archaeology exercise.
 - Enforced in all three layers, per ADR-0006:
@@ -45,7 +45,7 @@ Invoicing joins the H-20260724-staff-role-reach owner/manager family.
 **Scope: creating an order, nothing else.** Voiding one (`voidAction` on the order detail) and the
 Today queue's one-tap invoice *resend* stay on `requireStaffSession` — a resend only re-mails an
 existing open invoice and is exactly the chase-the-payment work the daily queue is for, and voiding
-takes a bill *away*. If either is ever gated it should take `canManageOrders` rather than a new
+takes a bill *away*. If either is ever gated it should take `can(…, "manageOrders")` rather than a new
 predicate, but neither is gated by this decision.
 
 The landing is the Orders **index** with the reason, not Today. Unlike the four full-page surfaces
@@ -57,12 +57,12 @@ refusal already had.
 
 ## Alternatives considered
 
-- **Reuse `canManagePaymentSettings`** (what `promos/actions.ts` does). Rejected: an invoice is not a
+- **Reuse `can(…, "managePaymentSettings")`** (what `promos/actions.ts` does). Rejected: an invoice is not a
   settings change, and folding it in would make the payment-settings predicate mean "anything
   money-adjacent", which is how a gate stops being reviewable.
-- **Reuse `canRefund`.** Same roles, opposite direction of money. Reading `canRefund(...)` at the top
+- **Reuse `can(…, "refund")`.** Same roles, opposite direction of money. Reading `can(…, "refund")(...)` at the top
   of a *create-invoice* action misdescribes what is being authorized.
-- **Open invoicing to instructors** (as `canConfigureTrips` does for course sessions). Rejected for
+- **Open invoicing to instructors** (as `can(…, "configureTrips")` does for course sessions). Rejected for
   now: billing is a books question, not a teaching one, and an instructor who needs a student billed
   has an owner or manager to ask. Widening later is one word in one predicate.
 - **Gate the page and action only, leaving `createOrder` open.** Rejected — one caller today, but a

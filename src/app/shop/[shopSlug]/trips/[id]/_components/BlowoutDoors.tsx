@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonCallDayBlowout } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -14,7 +14,7 @@ const DOOR_CLASS = buttonClass({ variant: "danger-ghost", flush: true });
  * alone (ADR 20260804-blowout-cascade), or every boat of its day (ADR
  * 20261009-day-weather-call) — a front that closes the harbour closes it for
  * every boat that morning. The day door shows only to the roles that may call
- * a whole day (`canCallDayBlowout`: owner, manager, captain).
+ * a whole day (`can(…, "callDayBlowout")`: owner, manager, captain).
  *
  * Neither carries a caption, because the page each opens is one: its lead says
  * what calling it does, and it is the confirm.
@@ -50,7 +50,7 @@ export function BlowoutDoors({
   );
 }
 
-/** The whole-day door, for the roles that may call a day (`canPersonCallDayBlowout`). */
+/** The whole-day door, for the roles that may call a day (`canPerson(…, "callDayBlowout")`). */
 async function DayBlowoutDoor({
   shop,
   personId,
@@ -62,7 +62,7 @@ async function DayBlowoutDoor({
   startsAt: Date;
   label: string;
 }) {
-  if (!(await canPersonCallDayBlowout(await getDb(), shop.id, personId))) return null;
+  if (!(await canPerson(await getDb(), shop.id, personId, "callDayBlowout"))) return null;
   const day = calendarDateInTimezone(startsAt, shop.timezone);
   return (
     <Link href={shopPath(shop.slug, "schedule", "blowout", "day", day)} className={DOOR_CLASS}>

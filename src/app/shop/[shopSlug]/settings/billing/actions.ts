@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBilling } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -51,7 +51,7 @@ type BillingContext = {
 async function requireBillingOwner(): Promise<BillingContext> {
   const session = await requireStaffSession();
   const db = await getDb();
-  const allowed = await canPersonManageBilling(db, session.user.shopId, session.user.personId);
+  const allowed = await canPerson(db, session.user.shopId, session.user.personId, "manageBilling");
   if (!allowed) {
     redirect(noticeUrl(shopPath(session.user.shopSlug), "billing-not-authorized"));
   }

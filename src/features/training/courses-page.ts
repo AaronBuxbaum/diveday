@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { nextSessionStartByCourse } from "@/db/trips/trips";
 import {
@@ -27,8 +27,8 @@ export async function getCoursesPage(
 ) {
   const [coursePage, canSchedule, canEdit, formsAwaitingText] = await Promise.all([
     pagedCourses(db, shopId, options),
-    canPersonConfigureTrips(db, shopId, personId),
-    canPersonEditCourseTemplates(db, shopId, personId),
+    canPerson(db, shopId, personId, "configureTrips"),
+    canPerson(db, shopId, personId, "editCourseTemplates"),
     coursesAwaitingFormText(db, shopId),
   ]);
   const nextSessions = await nextSessionStartByCourse(

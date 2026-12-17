@@ -8,7 +8,7 @@ import { adviseRequests, departureShapeFor } from "@/features/bookings/request-a
 import { getRequestsPage } from "@/features/bookings/requests-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { canQuoteCharter } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { addDepartureHref } from "@/lib/bookings/date-requests";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
@@ -77,7 +77,7 @@ export async function RequestsPageBody({
   //
   // **Reading a day is every role's; putting a boat on it is not.** The day's act lands on the
   // schedule builder, whose add panel is
-  // `canConfigureTrips` — owner, manager, instructor (H-20260724-staff-role-reach). Asked with
+  // `can(…, "configureTrips")` — owner, manager, instructor (H-20260724-staff-role-reach). Asked with
   // the same live check the board asks, so the link and the panel cannot
   // disagree; a captain sees the day and its interests, and no act they would
   // be refused (ADR 20260724-role-gated-surfaces-hide-not-explain).
@@ -150,7 +150,7 @@ export async function RequestsPageBody({
       },
       // A private charter is answered with a price for the whole boat.
       quote:
-        request.charter && canQuoteCharter(session.user.roles)
+        request.charter && can(session.user.roles, "quoteCharter")
           ? {
               label: t("requests.replyForm.quoteLabel"),
               hint: t("requests.replyForm.quoteHint"),

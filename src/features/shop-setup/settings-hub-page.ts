@@ -1,11 +1,9 @@
-import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getShopStripeAccount, stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
 import { shopHasPricedRecords } from "@/db/shop-setup/shops";
 import { countBoatsWithoutRadioIdentity } from "@/features/crew-and-boats/boats";
 import { readShopConnections } from "@/features/shop-setup/connections";
-
-export { canPersonManageShopSettings } from "@/db/accounts/authz";
 
 export async function getSettingsHubPage(
   db: AppDb,
@@ -24,7 +22,7 @@ export async function getSettingsHubPage(
   },
 ) {
   const account = await getShopStripeAccount(db, shopId);
-  const canPayments = await canPersonManagePaymentSettings(db, shopId, personId);
+  const canPayments = await canPerson(db, shopId, personId, "managePaymentSettings");
   // Only asked when the select that needs it will render — the warning below is
   // about what changing the currency would do, and most staff never see it.
   const hasPricedRecords = canPayments ? await shopHasPricedRecords(db, shopId) : false;

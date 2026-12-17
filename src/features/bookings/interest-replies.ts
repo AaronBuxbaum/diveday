@@ -1,5 +1,5 @@
 import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
-import { canPersonQuoteCharter } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
@@ -116,7 +116,10 @@ export async function sendInterestReply(
   const quoteCents = quote.cents;
   if (quoteCents !== null && !row.charter)
     return { status: "refused", reason: "quote_not_a_charter" };
-  if (quoteCents !== null && !(await canPersonQuoteCharter(db, input.shopId, input.sentByPersonId)))
+  if (
+    quoteCents !== null &&
+    !(await canPerson(db, input.shopId, input.sentByPersonId, "quoteCharter"))
+  )
     return { status: "refused", reason: "quote_not_allowed" };
   const firstRoute = interestReplyRoute({ email: row.email, phone: row.phone }, row.shopCountry);
   if (!firstRoute) return { status: "refused", reason: "no_route" };

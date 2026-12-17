@@ -15,23 +15,9 @@ import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  canPersonAddDiver,
-  canPersonCallDayBlowout,
-  canPersonConfigureTrips,
-  canPersonDeleteDiver,
-  canPersonErasePersonalData,
-  canPersonExportIncidentRecord,
-  canPersonManageOrders,
-  canPersonManagePaymentSettings,
-  canPersonManageStaffAccounts,
-  canPersonManageWaiverTemplates,
-  canPersonOverrideGearRequest,
-  canPersonPrintMedicalAlerts,
+  canPerson,
   canPersonReadMedicalAlert,
   canPersonReadMedicalAlertOnTrip,
-  canPersonReadMedicalAnswers,
-  canPersonReadPrivateRecapPulse,
-  canPersonRefund,
   emergencyMedicalAlertStanding,
   loadActiveStaffRoles,
   loadActiveStaffRolesByPerson,
@@ -164,9 +150,11 @@ describe("adding a diver from search (every staff role)", () => {
       "divemaster",
       "crew",
     ] as const) {
-      expect(await canPersonAddDiver(db, shop.id, await makeStaff(db, shop.id, [role]))).toBe(true);
+      expect(await canPerson(db, shop.id, await makeStaff(db, shop.id, [role]), "addDiver")).toBe(
+        true,
+      );
     }
-    expect(await canPersonAddDiver(db, shop.id, "00000000-0000-0000-0000-000000000000")).toBe(
+    expect(await canPerson(db, shop.id, "00000000-0000-0000-0000-000000000000", "addDiver")).toBe(
       false,
     );
   });
@@ -182,22 +170,22 @@ describe("H-20260724-staff-role-reach owner/manager surfaces", () => {
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
 
     for (const gate of [
-      canPersonManageOrders,
-      canPersonManagePaymentSettings,
-      canPersonRefund,
-      canPersonManageWaiverTemplates,
-      canPersonDeleteDiver,
-      canPersonManageStaffAccounts,
+      "manageOrders",
+      "managePaymentSettings",
+      "refund",
+      "manageWaiverTemplates",
+      "deleteDiver",
+      "manageStaffAccounts",
       // The private recap pulse. Its own predicate rather than the
       // reports gate it used to borrow, because the recap form promises the
       // diver this reader set by name (src/lib/accounts/authz.ts).
-      canPersonReadPrivateRecapPulse,
-    ]) {
-      expect(await gate(db, shop.id, owner)).toBe(true);
-      expect(await gate(db, shop.id, manager)).toBe(true);
-      expect(await gate(db, shop.id, instructor)).toBe(false);
-      expect(await gate(db, shop.id, captain)).toBe(false);
-      expect(await gate(db, shop.id, divemaster)).toBe(false);
+      "readPrivateRecapPulse",
+    ] as const) {
+      expect(await canPerson(db, shop.id, owner, gate)).toBe(true);
+      expect(await canPerson(db, shop.id, manager, gate)).toBe(true);
+      expect(await canPerson(db, shop.id, instructor, gate)).toBe(false);
+      expect(await canPerson(db, shop.id, captain, gate)).toBe(false);
+      expect(await canPerson(db, shop.id, divemaster, gate)).toBe(false);
     }
   });
 
@@ -206,11 +194,11 @@ describe("H-20260724-staff-role-reach owner/manager surfaces", () => {
     const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
     const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
 
-    expect(await canPersonRefund(db, shop.id, disabled)).toBe(false);
-    expect(await canPersonDeleteDiver(db, shop.id, deleted)).toBe(false);
+    expect(await canPerson(db, shop.id, disabled, "refund")).toBe(false);
+    expect(await canPerson(db, shop.id, deleted, "deleteDiver")).toBe(false);
     // The strictest gate closes the same window.
-    expect(await canPersonExportIncidentRecord(db, shop.id, disabled)).toBe(false);
-    expect(await canPersonExportIncidentRecord(db, shop.id, deleted)).toBe(false);
+    expect(await canPerson(db, shop.id, disabled, "exportIncidentRecord")).toBe(false);
+    expect(await canPerson(db, shop.id, deleted, "exportIncidentRecord")).toBe(false);
   });
 
   /**
@@ -229,22 +217,22 @@ describe("H-20260724-staff-role-reach owner/manager surfaces", () => {
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
     const crew = await makeStaff(db, shop.id, ["crew"]);
 
-    expect(await canPersonExportIncidentRecord(db, shop.id, owner)).toBe(true);
+    expect(await canPerson(db, shop.id, owner, "exportIncidentRecord")).toBe(true);
     for (const person of [manager, instructor, captain, divemaster, crew]) {
-      expect(await canPersonExportIncidentRecord(db, shop.id, person)).toBe(false);
+      expect(await canPerson(db, shop.id, person, "exportIncidentRecord")).toBe(false);
     }
     // Strictly tighter than the owner/manager gates it sits beside.
-    expect(await canPersonRefund(db, shop.id, manager)).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "refund")).toBe(true);
   });
 });
 
-describe("medical answers on a signed record (canPersonReadMedicalAnswers)", () => {
+describe("medical answers on a signed record (canPerson, readMedicalAnswers)", () => {
   it("admits a live owner and manager; refuses every other staff role", async () => {
     const { db, shop } = ctx;
     const owner = await makeStaff(db, shop.id, ["owner"]);
     const manager = await makeStaff(db, shop.id, ["manager"]);
-    expect(await canPersonReadMedicalAnswers(db, shop.id, owner)).toBe(true);
-    expect(await canPersonReadMedicalAnswers(db, shop.id, manager)).toBe(true);
+    expect(await canPerson(db, shop.id, owner, "readMedicalAnswers")).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "readMedicalAnswers")).toBe(true);
     for (const role of [
       "instructor",
       "assistant_instructor",
@@ -253,7 +241,7 @@ describe("medical answers on a signed record (canPersonReadMedicalAnswers)", () 
       "crew",
     ] as const) {
       const person = await makeStaff(db, shop.id, [role]);
-      expect(await canPersonReadMedicalAnswers(db, shop.id, person)).toBe(false);
+      expect(await canPerson(db, shop.id, person, "readMedicalAnswers")).toBe(false);
     }
   });
 
@@ -262,10 +250,10 @@ describe("medical answers on a signed record (canPersonReadMedicalAnswers)", () 
     const disabled = await makeStaff(db, shop.id, ["manager"], { status: "disabled" });
     const deleted = await makeStaff(db, shop.id, ["manager"], { deleted: true });
     const manager = await makeStaff(db, shop.id, ["manager"]);
-    expect(await canPersonReadMedicalAnswers(db, shop.id, disabled)).toBe(false);
-    expect(await canPersonReadMedicalAnswers(db, shop.id, deleted)).toBe(false);
+    expect(await canPerson(db, shop.id, disabled, "readMedicalAnswers")).toBe(false);
+    expect(await canPerson(db, shop.id, deleted, "readMedicalAnswers")).toBe(false);
     expect(
-      await canPersonReadMedicalAnswers(db, "00000000-0000-0000-0000-000000000000", manager),
+      await canPerson(db, "00000000-0000-0000-0000-000000000000", manager, "readMedicalAnswers"),
     ).toBe(false);
   });
 });
@@ -419,7 +407,7 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
   });
 });
 
-describe("printing the medical alerts' words (canPersonPrintMedicalAlerts, issue #2990)", () => {
+describe("printing the medical alerts' words (canPerson, printMedicalAlerts, issue #2990)", () => {
   it("admits every staff role and refuses another shop's staff", async () => {
     const { db, shop } = ctx;
     for (const role of [
@@ -431,16 +419,16 @@ describe("printing the medical alerts' words (canPersonPrintMedicalAlerts, issue
       "captain",
     ] as const) {
       expect(
-        await canPersonPrintMedicalAlerts(db, shop.id, await makeStaff(db, shop.id, [role])),
+        await canPerson(db, shop.id, await makeStaff(db, shop.id, [role]), "printMedicalAlerts"),
       ).toBe(true);
     }
     const [elsewhere] = await db.select({ id: shops.id }).from(shops).where(ne(shops.id, shop.id));
     if (!elsewhere) throw new Error("expected a second seeded shop");
     const outsider = await makeStaff(db, elsewhere.id, ["owner"]);
-    expect(await canPersonPrintMedicalAlerts(db, shop.id, outsider)).toBe(false);
+    expect(await canPerson(db, shop.id, outsider, "printMedicalAlerts")).toBe(false);
     // A manager demoted or disabled since prints the flag only.
     const manager = await makeStaff(db, shop.id, ["manager"], { status: "disabled" });
-    expect(await canPersonPrintMedicalAlerts(db, shop.id, manager)).toBe(false);
+    expect(await canPerson(db, shop.id, manager, "printMedicalAlerts")).toBe(false);
   });
 });
 
@@ -653,17 +641,17 @@ describe("the emergency read's window: the days of the trip (emergencyMedicalAle
   });
 });
 
-describe("erasure (canPersonErasePersonalData)", () => {
+describe("erasure (canPerson, erasePersonalData)", () => {
   it("admits only a live owner of this shop", async () => {
     const { db, shop } = ctx;
     const owner = await makeStaff(db, shop.id, ["owner"]);
     const manager = await makeStaff(db, shop.id, ["manager"]);
     const disabledOwner = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
-    expect(await canPersonErasePersonalData(db, shop.id, owner)).toBe(true);
-    expect(await canPersonErasePersonalData(db, shop.id, manager)).toBe(false);
-    expect(await canPersonErasePersonalData(db, shop.id, disabledOwner)).toBe(false);
+    expect(await canPerson(db, shop.id, owner, "erasePersonalData")).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "erasePersonalData")).toBe(false);
+    expect(await canPerson(db, shop.id, disabledOwner, "erasePersonalData")).toBe(false);
     expect(
-      await canPersonErasePersonalData(db, "00000000-0000-0000-0000-000000000000", owner),
+      await canPerson(db, "00000000-0000-0000-0000-000000000000", owner, "erasePersonalData"),
     ).toBe(false);
   });
 });
@@ -678,18 +666,18 @@ describe("H-20260724-initial-gear-policy-sizing gear-request override", () => {
     const captain = await makeStaff(db, shop.id, ["captain"]);
     const crew = await makeStaff(db, shop.id, ["crew"]);
 
-    expect(await canPersonOverrideGearRequest(db, shop.id, owner)).toBe(true);
-    expect(await canPersonOverrideGearRequest(db, shop.id, manager)).toBe(true);
-    expect(await canPersonOverrideGearRequest(db, shop.id, instructor)).toBe(true);
-    expect(await canPersonOverrideGearRequest(db, shop.id, divemaster)).toBe(true);
-    expect(await canPersonOverrideGearRequest(db, shop.id, captain)).toBe(false);
-    expect(await canPersonOverrideGearRequest(db, shop.id, crew)).toBe(false);
+    expect(await canPerson(db, shop.id, owner, "overrideGearRequest")).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "overrideGearRequest")).toBe(true);
+    expect(await canPerson(db, shop.id, instructor, "overrideGearRequest")).toBe(true);
+    expect(await canPerson(db, shop.id, divemaster, "overrideGearRequest")).toBe(true);
+    expect(await canPerson(db, shop.id, captain, "overrideGearRequest")).toBe(false);
+    expect(await canPerson(db, shop.id, crew, "overrideGearRequest")).toBe(false);
   });
 
   it("refuses a disabled divemaster immediately", async () => {
     const { db, shop } = ctx;
     const disabled = await makeStaff(db, shop.id, ["divemaster"], { status: "disabled" });
-    expect(await canPersonOverrideGearRequest(db, shop.id, disabled)).toBe(false);
+    expect(await canPerson(db, shop.id, disabled, "overrideGearRequest")).toBe(false);
   });
 });
 
@@ -705,7 +693,7 @@ describe("the day's weather call", () => {
       [["crew"], false],
     ] as const) {
       const person = await makeStaff(db, shop.id, [...roles]);
-      expect(await canPersonCallDayBlowout(db, shop.id, person)).toBe(allowed);
+      expect(await canPerson(db, shop.id, person, "callDayBlowout")).toBe(allowed);
     }
   });
 });
@@ -720,11 +708,11 @@ describe("H-20260724-staff-role-reach trip configuration", () => {
     const crew = await makeStaff(db, shop.id, ["crew"]);
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
 
-    expect(await canPersonConfigureTrips(db, shop.id, owner)).toBe(true);
-    expect(await canPersonConfigureTrips(db, shop.id, manager)).toBe(true);
-    expect(await canPersonConfigureTrips(db, shop.id, instructor)).toBe(true);
-    expect(await canPersonConfigureTrips(db, shop.id, captain)).toBe(false);
-    expect(await canPersonConfigureTrips(db, shop.id, crew)).toBe(false);
-    expect(await canPersonConfigureTrips(db, shop.id, divemaster)).toBe(false);
+    expect(await canPerson(db, shop.id, owner, "configureTrips")).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "configureTrips")).toBe(true);
+    expect(await canPerson(db, shop.id, instructor, "configureTrips")).toBe(true);
+    expect(await canPerson(db, shop.id, captain, "configureTrips")).toBe(false);
+    expect(await canPerson(db, shop.id, crew, "configureTrips")).toBe(false);
+    expect(await canPerson(db, shop.id, divemaster, "configureTrips")).toBe(false);
   });
 });

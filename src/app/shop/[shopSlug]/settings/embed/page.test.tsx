@@ -35,7 +35,7 @@ async function seededContext() {
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   // A *real* seeded person, not a placeholder id: the page re-checks the settings gate against live
-  // roles now (`canPersonManageShopSettings`), which reads `people` by this id.
+  // roles now (`canPerson(…, "manageShopSettings")`), which reads `people` by this id.
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   return { db, shop, personId };
 }

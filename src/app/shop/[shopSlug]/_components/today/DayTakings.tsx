@@ -28,7 +28,7 @@ import { formatTime } from "@/lib/time/format";
  * happens before the component:
  *
  * 1. The day is closing — every departure of the shop day settled.
- * 2. The reader passes `canPersonViewShopReports`, checked against live role
+ * 2. The reader passes `canPerson(…, "viewShopReports")`, checked against live role
  *    rows rather than the JWT, so a demoted manager loses the figure at once.
  *    A captain sees the evening exactly as they did before, with **nothing**
  *    in this slot — the same absence `canOpenLog` already spends on this

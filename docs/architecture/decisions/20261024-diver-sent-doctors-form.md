@@ -27,7 +27,7 @@ decides nothing: staff record the physician's answer.
   one form per release, never replaced (`attachDiverMedicalForm`); a file the write refuses is
   queued for deletion. The action never returns the address.
 - **Read.** `/api/medical-clearances/[recordId]/diver-form`, the evaluation route's twin:
-  `canReadDiverMedicalForm` (every live staff role, the same as recording), shop-scoped, never an
+  `can(…, "readDiverMedicalForm")` (every live staff role, the same as recording), shop-scoped, never an
   erased record, a 404 for every refusal, `attachment` and `no-store`, and a
   `diver_medical_form_opened` row on the diver's trail before the bytes go out.
 - **Recording empties it.** "Use the form the diver sent" needs the physician's name and this

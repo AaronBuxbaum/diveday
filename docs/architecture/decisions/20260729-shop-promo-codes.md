@@ -54,7 +54,7 @@ this was a `shop_promo_redemptions` row per checkout, unique on `checkout_id`; t
 Stripe remains the authority on whether a redemption was *allowed*.
 
 **Owner/manager only.** Codes discount real money on the shop's own account, so the staff page sits
-behind `canPersonManagePaymentSettings` (H-20260724-staff-role-reach, [20260724-role-authorization](20260724-role-authorization.md)),
+behind `canPerson(…, "managePaymentSettings")` (H-20260724-staff-role-reach, [20260724-role-authorization](20260724-role-authorization.md)),
 re-checked in both the page and every action rather than merely hidden from the nav.
 
 ## Alternatives considered

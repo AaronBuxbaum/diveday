@@ -12,6 +12,7 @@ import {
   tripRequirements,
   tripsWithDeleted,
 } from "@/db/schema";
+import { passesGate } from "@/features/accounts/person-gate";
 import { shopClock } from "@/features/day/shop-clock";
 import { declarationOf } from "@/features/platform/server-action";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
@@ -36,7 +37,7 @@ const ctx = fileScopedShopContext();
  * - `tripConfigGate` — what the dive *is* and who it admits. A captain runs
  *   the boat but does not get to lower the certification a trip demands, which
  *   is a safety gate, not a preference.
- * - `canPersonRefund` inside `removeBookingAction` — a captain *may* free a seat
+ * - `canPerson(…, "refund")` inside `removeBookingAction` — a captain *may* free a seat
  *   (roster work) but the auto-refund must not fire under a role that cannot
  *   move money; the paid booking is handed up to an owner/manager instead.
  *
@@ -126,7 +127,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
   vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await options.allow(surface.db, shop.id, personId))) {
+    if (options?.allow && !(await passesGate(surface.db, shop.id, personId, options.allow))) {
       throw new Error(
         `REDIRECT:${noticeUrl(
           shopPath(shop.slug, ...(options.refusal.landing ?? [])),
@@ -473,14 +474,14 @@ describe("who may run each action on the trip page", () => {
 
   /**
    * Moving a physician's "no" off a seat so it can take a fresh release — the
-   * business's call, owner or manager (`canRetireMedicalRefusal`).
+   * business's call, owner or manager (`can(…, "retireMedicalRefusal")`).
    */
   const MEDICAL = ["sendNewWaiverAction"];
 
   /**
    * Open roster work with one certification call inside it. "Coming as" is any staffer's (said at
    * the dock to whoever holds the roster), but "Change anyway" past a missing card is refused on
-   * `canPersonOverrideCertBlock`, owner, manager or instructor (ADR 20261007-participant-types).
+   * `canPerson(…, "overrideCertBlock")`, owner, manager or instructor (ADR 20261007-participant-types).
    */
   const CERT_CALL = ["setParticipantTypeAction"];
 

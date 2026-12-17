@@ -84,7 +84,7 @@ different device made since.
 
 - **Register**: `/shop/[shopSlug]/safety-checklist`, beside dive-sites and gear (the same shape for
   "a shop maintains a list"; it moved out of `/settings/safety-checklist` on 2026-10-17, issue
-  #2659, which still redirects), gated by its own `canPersonManageSafetyChecklist`, owner and
+  #2659, which still redirects), gated by its own `canPerson(…, "manageSafetyChecklist")`, owner and
   manager as the settings gate was. Two plain buttons swap a row with
   its neighbor and write the whole order back (`reorderChecklistItems`) — not a drag library, for a
   list this short.
@@ -121,7 +121,7 @@ agree on what an absent field means.
   here changes if that decision goes either way: the writer, the events table, and the UI's tap
   targets are unaffected: only whether a refusal is *possible* upstream of them would change.
 - The next feature that wants a shop-authored ordered list (checklist or otherwise) has a template
-  to copy — `pre_departure_checklist_items`'s shape, `canPersonManageSafetyChecklist`-gated CRUD (the `/safety-checklist` register), and
+  to copy — `pre_departure_checklist_items`'s shape, `canPerson(…, "manageSafetyChecklist")`-gated CRUD (the `/safety-checklist` register), and
   the swap-and-rewrite reorder pattern — without inheriting anything checklist-specific.
 
 ## Amendment, 2026-10-13: one default line, oxygen (owner decision, issue 2301)

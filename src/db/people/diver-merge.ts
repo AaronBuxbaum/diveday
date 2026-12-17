@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { canPersonMergeDiver } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
@@ -772,7 +772,7 @@ export async function mergeDiverRecords(input: {
   const choices = input.choices ?? {};
   try {
     return await input.db.transaction(async (tx): Promise<DiverMergeResult> => {
-      if (!(await canPersonMergeDiver(tx, input.shopId, input.actorPersonId))) {
+      if (!(await canPerson(tx, input.shopId, input.actorPersonId, "mergeDiver"))) {
         return { ok: false, reason: "not_authorized" };
       }
       if (input.personId === input.survivorId) {

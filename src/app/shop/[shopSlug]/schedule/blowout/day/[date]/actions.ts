@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonCallDayBlowout, canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { recordTripActivity } from "@/db/platform/operations";
 import { callDayBlowout, listDayBlowoutDepartures } from "@/db/trips/blowouts";
 import { allValues } from "@/features/platform/form-parse";
@@ -16,12 +16,12 @@ import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
 
 /**
  * **One weather call for the selected departures of a day** (ADR 20261009-day-weather-call). A
- * caller without the refund right (`canRefund`, H-20260724-staff-role-reach) cancels and tells the
+ * caller without the refund right (`can(…, "refund")`, H-20260724-staff-role-reach) cancels and tells the
  * divers but leaves the money captured for an owner or manager to release
  * (H-20261013-call-off-queues-refunds).
  */
 export const callDayBlowoutAction = defineAction({
-  gate: [{ allow: canPersonCallDayBlowout, refusal: { notice: "day-blowout-not-authorized" } }],
+  gate: [{ allow: "callDayBlowout", refusal: { notice: "day-blowout-not-authorized" } }],
   bound: z.string(),
   input: z.object({ alternativeTripId: allValues(), tripId: allValues() }),
   run: async (ctx, form, date) => {
@@ -52,7 +52,7 @@ export const callDayBlowoutAction = defineAction({
             now,
             preferredAlternativeTripIds,
             // A captain may call the day; only a refund holder moves the money (H-20261013-call-off-queues-refunds).
-            refunds: (await canPersonRefund(db, shop.id, session.user.personId))
+            refunds: (await canPerson(db, shop.id, session.user.personId, "refund"))
               ? "release"
               : "queue",
           })

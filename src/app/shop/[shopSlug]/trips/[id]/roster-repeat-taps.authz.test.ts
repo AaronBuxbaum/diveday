@@ -2,6 +2,7 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { setBookingPayment } from "@/db/money/payments";
 import { bookings, cards, courses, trips } from "@/db/schema";
+import { passesGate } from "@/features/accounts/person-gate";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
@@ -55,7 +56,7 @@ function signIn(shop: (typeof ctx)["shop"], personId: string) {
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
   vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await options.allow(db, shop.id, personId))) {
+    if (options?.allow && !(await passesGate(db, shop.id, personId, options.allow))) {
       throw new Error(
         `REDIRECT:${noticeUrl(
           shopPath(shop.slug, ...(options.refusal.landing ?? [])),

@@ -1,9 +1,4 @@
-import {
-  canPersonReadMedicalAlert,
-  canPersonReadMedicalAnswers,
-  canPersonReadMedicalClearanceDocument,
-  canPersonReadShopAnswers,
-} from "@/db/accounts/authz";
+import { canPerson, canPersonReadMedicalAlert } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waivers/waivers";
 
@@ -26,9 +21,9 @@ export async function getSignedWaiverPage(
 ) {
   const [readsMedicalAnswers, canOpenEvaluation, readsShopAnswers, readsMedicalAlert] =
     await Promise.all([
-      canPersonReadMedicalAnswers(db, shopId, readerPersonId),
-      canPersonReadMedicalClearanceDocument(db, shopId, readerPersonId),
-      canPersonReadShopAnswers(db, shopId, readerPersonId),
+      canPerson(db, shopId, readerPersonId, "readMedicalAnswers"),
+      canPerson(db, shopId, readerPersonId, "readMedicalClearanceDocument"),
+      canPerson(db, shopId, readerPersonId, "readShopAnswers"),
       canPersonReadMedicalAlert(db, shopId, readerPersonId),
     ]);
   const waiver = await getSignedWaiverForDiver(db, {

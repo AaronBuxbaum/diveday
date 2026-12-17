@@ -7,14 +7,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { getSettingsHubPage } from "@/features/shop-setup/settings-hub-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import {
-  canExportShopData,
-  canImportShopData,
-  canManageBilling,
-  canManageMessagingSettings,
-  canManageStaffAccounts,
-  canManageWaiverTemplates,
-} from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import { CONNECT_CLIENT_ID } from "@/lib/money/payments/connect";
@@ -153,18 +146,18 @@ export async function SettingsPageBody({
       configuredValue(readEnv("STRIPE_CONNECT_CLIENT_ID"), CONNECT_CLIENT_ID) &&
       publicAppUrl(),
   );
-  const canImport = canImportShopData(session.user.roles);
+  const canImport = can(session.user.roles, "importShopData");
   // Hiding the link is convenience; the page itself re-checks against live roles.
-  const canManageMessaging = canManageMessagingSettings(session.user.roles);
-  const canExport = canExportShopData(session.user.roles);
+  const canManageMessaging = can(session.user.roles, "manageMessagingSettings");
+  const canExport = can(session.user.roles, "exportShopData");
   // The same gates the nav registry hangs Team and the waiver template off
   // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never shown a door
   // that would bounce them (ADR 20260724-role-gated-surfaces-hide-not-explain).
-  const canManageTeam = canManageStaffAccounts(session.user.roles);
-  const canManageWaivers = canManageWaiverTemplates(session.user.roles);
+  const canManageTeam = can(session.user.roles, "manageStaffAccounts");
+  const canManageWaivers = can(session.user.roles, "manageWaiverTemplates");
   // What the shop pays DiveDay — the plan, a free term, the card — is the owner's alone, and a demo
   // shop is never billed (ADR 20261007-subscription-billing).
-  const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
+  const canViewBilling = !shop.isDemo && can(session.user.roles, "manageBilling");
   const {
     account,
     currencyMismatch,

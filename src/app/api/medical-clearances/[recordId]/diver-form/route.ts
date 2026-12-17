@@ -1,5 +1,5 @@
 import { auth } from "@/db/accounts/auth";
-import { canPersonReadDiverMedicalForm } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -24,7 +24,7 @@ import {
  * signed as the uploader credential or not at all. Never a presigned URL;
  * every request re-reads the session, the shop and the caller's live roles.
  *
- * The gate is `canReadDiverMedicalForm`: every live staff role, because that
+ * The gate is `can(…, "readDiverMedicalForm")`: every live staff role, because that
  * is who may record the physician's answer this form is evidence for. Wider
  * than the evaluation's owner-or-manager, and only until the answer is
  * recorded, after which this column is empty. A 404 for every refusal, and
@@ -43,7 +43,7 @@ export async function GET(
   const db = await getDb();
   const shop = await getShopById(db, session.user.shopId);
   if (!shop) return notFound();
-  if (!(await canPersonReadDiverMedicalForm(db, shop.id, session.user.personId))) {
+  if (!(await canPerson(db, shop.id, session.user.personId, "readDiverMedicalForm"))) {
     return notFound();
   }
 

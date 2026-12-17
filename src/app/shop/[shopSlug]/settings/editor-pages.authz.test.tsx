@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import type { Role } from "@/lib/accounts/authz";
+import type { Capability, Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import {
@@ -39,8 +39,8 @@ vi.mock("@/lib/accounts/authz", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/accounts/authz")>();
   return {
     ...actual,
-    canManagePaymentSettings: (roles: readonly Role[] | undefined) =>
-      paymentGate.open && actual.canManagePaymentSettings(roles),
+    can: (roles: readonly Role[] | undefined, capability: Capability) =>
+      (capability !== "managePaymentSettings" || paymentGate.open) && actual.can(roles, capability),
   };
 });
 

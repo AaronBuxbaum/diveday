@@ -1,13 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { canPerson } from "@/db/accounts/authz";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import {
-  canPersonExportShopData,
-  loadDiverExportBundleInput,
-  loadShopExportBundleInput,
-} from "@/db/export";
+import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { addDiverNote } from "@/db/platform/operations";
 import {
   bookings,
@@ -442,6 +439,6 @@ describe("one diver's own record export (issue #726)", () => {
     expect(profile.rows).toHaveLength(1);
     expect(profile.rows[0]?.[profile.header.indexOf("full_name")]).toBe(lead.personName);
     // The gate this route enforces — proven directly rather than through HTTP.
-    expect(await canPersonExportShopData(db, shop.id, owner)).toBe(true);
+    expect(await canPerson(db, shop.id, owner, "exportShopData")).toBe(true);
   });
 });

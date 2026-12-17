@@ -79,8 +79,8 @@ the active roster half-blank.
 
 ### Authorization
 
-Stricter than `canDeleteDiver` (owner **or** manager): erasure is **owner only**
-(`canErasePersonalData` / `canPersonErasePersonalData`), re-read live from the database by
+Stricter than `can(…, "deleteDiver")` (owner **or** manager): erasure is **owner only**
+(`can(…, "erasePersonalData")` / `canPerson(…, "erasePersonalData")`), re-read live from the database by
 `anonymizeDiver` itself rather than trusted from its caller, and the staff surface additionally
 requires the staffer to type the diver's name, verified server-side against the stored record.
 Removal is a roster-hygiene chore a manager should own; erasure is a decision about the business's
@@ -409,7 +409,7 @@ survive a green run:
   strictly better for backups, but it needs a key-management story, a migration of every existing
   row, and reader changes across the whole app. Revisit if the backup residual above becomes the
   binding constraint.
-- **Owner-or-manager gate, matching `canDeleteDiver`** — rejected; see Authorization.
+- **Owner-or-manager gate, matching `can(…, "deleteDiver")`** — rejected; see Authorization.
 
 ## Consequences
 

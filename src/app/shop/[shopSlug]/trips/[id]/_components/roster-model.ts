@@ -79,10 +79,10 @@ export type RosterTrip = {
   cancellationDeadline: Date | null;
   /**
    * Whether this staffer may set `waived` or `refunded` — a decision about money rather than a
-   * record of it, gated by `canRefund` everywhere else.
+   * record of it, gated by `can(…, "refund")` everywhere else.
    */
   mayWriteOffPayment: boolean;
-  /** Whether this staffer may raise an invoice (`canPersonManageOrders`). */
+  /** Whether this staffer may raise an invoice (`canPerson(…, "manageOrders")`). */
   canManageOrders: boolean;
   /**
    * The shop's own rental catalog (`shops.rental_items`), so this ledger reads a diver's fit the
@@ -203,7 +203,7 @@ export type RosterRows = {
   namesakeRefusedBookingId?: string;
   /**
    * The seat whose change into diving the card check just refused (ADR 20261007-participant-types).
-   * The page passes it only to an owner, manager or instructor (`canOverrideCertBlock`).
+   * The page passes it only to an owner, manager or instructor (`can(…, "overrideCertBlock")`).
    */
   participantTypeCertBookingId?: string;
 };

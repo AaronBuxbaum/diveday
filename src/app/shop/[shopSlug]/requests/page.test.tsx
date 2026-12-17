@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * (ADR 20260724-role-gated-surfaces-hide-not-explain).
  */
 
-vi.mock("@/db/accounts/authz", () => ({ canPersonConfigureTrips: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
@@ -23,7 +23,7 @@ vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAc
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
-const { canPersonConfigureTrips } = await import("@/db/accounts/authz");
+const { canPerson } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
   "@/db/bookings/interest-dates"
 );
@@ -92,12 +92,12 @@ afterEach(() => {
 
 describe("a day's Add a departure", () => {
   it("is drawn for a reader the schedule builder gives the add panel to", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     await renderPage();
 
     const add = screen.getByRole("link", { name: "Open a departure for this date" });
     expect(add.getAttribute("href")).toContain("/shop/blue-mantis/schedule/board?add=full");
-    expect(canPersonConfigureTrips).toHaveBeenCalledWith({}, SHOP_ID, "staff");
+    expect(canPerson).toHaveBeenCalledWith({}, SHOP_ID, "staff", "configureTrips");
   });
 
   /**
@@ -105,7 +105,7 @@ describe("a day's Add a departure", () => {
    * what the page was opened for. Only the act they would be refused goes.
    */
   it("is not drawn for a reader the builder refuses, and the day still is", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(false);
+    vi.mocked(canPerson).mockResolvedValue(false);
     await renderPage();
 
     expect(screen.queryByRole("link", { name: "Open a departure for this date" })).toBeNull();
@@ -119,7 +119,7 @@ describe("a day's Add a departure", () => {
 /** **A day reached only by second choices keeps its act**. */
 describe("a day named only as someone's alternate", () => {
   it("still offers to open a departure on that date, carrying the request", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     vi.mocked(listOpenDateInterests).mockResolvedValue({
       rows: [
         { ...REQUEST, preferredDate: "2027-03-12", alternateDate: "2027-03-14", partySize: 4 },
@@ -146,7 +146,7 @@ describe("a day named only as someone's alternate", () => {
  */
 describe("closed requests", () => {
   it("lists a booked request under Done, with Reopen", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     vi.mocked(listClosedDateInterests).mockResolvedValue([
       {
         ...REQUEST,
@@ -165,7 +165,7 @@ describe("closed requests", () => {
   });
 
   it("gives an open request Mark done and a reply door", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     await renderPage();
 
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
@@ -178,7 +178,7 @@ describe("closed requests", () => {
   });
 
   it("says nothing is open without claiming nobody ever asked", async () => {
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     vi.mocked(listOpenDateInterests).mockResolvedValue({
       rows: [],
       total: 0,
@@ -200,7 +200,7 @@ describe("closed requests", () => {
  * a reply can reach, naming where it goes; the mailto door stays in the menu.
  */
 describe("the reply form", () => {
-  beforeEach(() => vi.mocked(canPersonConfigureTrips).mockResolvedValue(false));
+  beforeEach(() => vi.mocked(canPerson).mockResolvedValue(false));
 
   it("offers a reply to the address the request left", async () => {
     await renderPage();
@@ -274,7 +274,7 @@ describe("with date requests switched off", () => {
   it("still opens while a course inquiry waits", async () => {
     switchedOff();
     vi.mocked(countWaitingDateInterests).mockResolvedValue(1);
-    vi.mocked(canPersonConfigureTrips).mockResolvedValue(false);
+    vi.mocked(canPerson).mockResolvedValue(false);
     await renderPage();
     expect(screen.getAllByText("Priya Sharma").length).toBeGreaterThan(0);
   });

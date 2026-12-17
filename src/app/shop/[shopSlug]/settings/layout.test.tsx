@@ -15,9 +15,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/settings",
 }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+const passes = vi.hoisted(() => ({ manageShopSettings: false }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonManageShopSettings: vi.fn(),
-  canPersonManagePaymentSettings: vi.fn(async () => false),
+  canPerson: vi.fn(
+    async (_db: unknown, _shopId: string, _personId: string, capability: string) =>
+      capability === "manageShopSettings" && passes.manageShopSettings,
+  ),
 }));
 vi.mock("@/db/money/stripe-accounts", () => ({
   canAcceptPayments: () => true,
@@ -25,7 +28,6 @@ vi.mock("@/db/money/stripe-accounts", () => ({
 }));
 
 const { requireShopSurface } = await import("@/features/accounts/session");
-const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
 const { default: SettingsLayout } = await import("./layout");
 
 type Surface = Awaited<ReturnType<typeof requireShopSurface>>;
@@ -64,7 +66,7 @@ async function renderFrame(signal?: AbortSignal) {
 
 describe("the settings frame the pane's left edge reads", () => {
   it("stands the rail before the pane, so a manager's column starts on the pane's edge", async () => {
-    vi.mocked(canPersonManageShopSettings).mockResolvedValue(true);
+    passes.manageShopSettings = true;
     const { main, pane } = await renderFrame();
     expect(pane.previousElementSibling?.tagName).toBe("NAV");
     expect(main.matches(BESIDE_THE_RAIL)).toBe(true);
@@ -81,7 +83,7 @@ describe("the settings frame the pane's left edge reads", () => {
   });
 
   it("draws no rail for a reader who cannot manage the shop, and does not redirect (each page refuses with its own words)", async () => {
-    vi.mocked(canPersonManageShopSettings).mockResolvedValue(false);
+    passes.manageShopSettings = false;
     const { pane } = await renderFrame();
     expect(requireShopSurface).toHaveBeenCalledWith("blue-mantis");
     expect(pane.previousElementSibling?.tagName).not.toBe("NAV");

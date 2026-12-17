@@ -5,11 +5,7 @@ import { z } from "zod";
 import { recordPaymentNotice } from "@/app/shop/[shopSlug]/orders/[id]/order-detail-keys";
 import type { HeldTicket } from "@/components/SendHold";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import {
-  canPersonActOnKind,
-  canPersonConfigureTrips,
-  canPersonManagePaymentSettings,
-} from "@/db/accounts/authz";
+import { canPerson, canPersonActOnKind } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import {
   claimHeldSend,
@@ -30,6 +26,7 @@ import {
 } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import type { Capability } from "@/lib/accounts/authz";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { addPanelHref } from "@/lib/platform/add-panel";
@@ -158,7 +155,7 @@ export const holdSendAction = defineAnswer({
     if (readForm(holdKindForm, formData).holdKind === "trip_rescheduled") {
       // "Tell them" after an Undo: the same gate as the move that held it, and the same hold, so a
       // second tap folds into the first rather than sending twice.
-      if (!(await canPersonConfigureTrips(db, session.user.shopId, session.user.personId))) {
+      if (!(await canPerson(db, session.user.shopId, session.user.personId, "configureTrips"))) {
         throw new Error("not_authorized");
       }
       const tell = parseForm(tellThemForm, formData);
@@ -179,10 +176,11 @@ export const holdSendAction = defineAnswer({
     if (payload.kind === "seat_offer" && payload.discount) {
       // Discounting is money work wherever the button sits: the
       // same gate the promo page and the old immediate action stood behind.
-      const allowed = await canPersonManagePaymentSettings(
+      const allowed = await canPerson(
         db,
         session.user.shopId,
         session.user.personId,
+        "managePaymentSettings",
       );
       if (!allowed) throw new Error("not_authorized");
     }
@@ -231,13 +229,16 @@ async function assertMayActOnHeld(
 ): Promise<void> {
   const row = await pendingHeldSend(db, session.user.shopId, id);
   if (!row) return;
-  const gate =
+  const capability: Capability | null =
     row.kind === "trip_rescheduled"
-      ? canPersonConfigureTrips
+      ? "configureTrips"
       : row.kind === "seat_offer" && row.payload.kind === "seat_offer" && row.payload.discount
-        ? canPersonManagePaymentSettings
+        ? "managePaymentSettings"
         : null;
-  if (gate && !(await gate(db, session.user.shopId, session.user.personId))) {
+  if (
+    capability &&
+    !(await canPerson(db, session.user.shopId, session.user.personId, capability))
+  ) {
     throw new Error("not_authorized");
   }
   if (

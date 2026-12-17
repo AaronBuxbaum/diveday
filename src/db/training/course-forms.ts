@@ -32,7 +32,7 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { authSecret } from "@/lib/accounts/auth-secret";
-import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
+import { can, isStaff } from "@/lib/accounts/authz";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
@@ -384,7 +384,7 @@ export async function courseFormListRefusal(
 /**
  * Set a course's forms in order; a foreign id refuses the whole list. `maxAgeYears` is the whole answer for every
  * listed form. Asking fewer students (drop, new bound, lower bound) needs `mayNarrow`
- * (`canPersonManageWaiverTemplates`); asking more stays open.
+ * (`canPerson(…, "manageWaiverTemplates")`); asking more stays open.
  */
 export async function setCourseFormRequirements(
   db: AppDb,
@@ -1629,7 +1629,7 @@ export async function recordPaperCourseForm(
     // From a charter seat's row: the forms manager or the session's instructor only (security review U4).
     if (
       enrollment.viaBookingId !== null &&
-      !canManageWaiverTemplates(roles) &&
+      !can(roles, "manageWaiverTemplates") &&
       !(await teachesSessionAsRostered(
         tx,
         input.shopId,

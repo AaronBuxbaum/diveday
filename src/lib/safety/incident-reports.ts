@@ -1,4 +1,4 @@
-import { canReadEveryIncidentReport, isStaff, type Role } from "@/lib/accounts/authz";
+import { can, isStaff, type Role } from "@/lib/accounts/authz";
 
 /**
  * **An incident report's rules, without a database** (ADR
@@ -69,7 +69,7 @@ export type IncidentViewer = {
 /** Who may start a report on a departure: its crew, and owners and managers. */
 export function mayStartIncidentReport(viewer: IncidentViewer): boolean {
   if (viewer.roles === null || !isStaff(viewer.roles)) return false;
-  return viewer.onCrew || canReadEveryIncidentReport(viewer.roles);
+  return viewer.onCrew || can(viewer.roles, "readEveryIncidentReport");
 }
 
 /** Who may read one report: owners and managers, and whoever started it. */
@@ -78,7 +78,9 @@ export function mayReadIncidentReport(
   report: { createdByPersonId: string },
 ): boolean {
   if (viewer.roles === null || !isStaff(viewer.roles)) return false;
-  return canReadEveryIncidentReport(viewer.roles) || report.createdByPersonId === viewer.personId;
+  return (
+    can(viewer.roles, "readEveryIncidentReport") || report.createdByPersonId === viewer.personId
+  );
 }
 
 /**

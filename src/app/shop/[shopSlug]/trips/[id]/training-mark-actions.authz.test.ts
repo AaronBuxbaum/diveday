@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { trips } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
-import { canConfigureTrips } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -37,7 +37,7 @@ async function staffAndWhetherTheyMayConfigure() {
     const email = `${local}@demo.invalid`;
     const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
     const roles = await loadActiveStaffRoles(ctx.db, ctx.shop.id, personId);
-    staff.push({ email, roles, mayConfigure: roles !== null && canConfigureTrips(roles) });
+    staff.push({ email, roles, mayConfigure: roles !== null && can(roles, "configureTrips") });
   }
   return staff;
 }

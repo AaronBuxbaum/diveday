@@ -20,10 +20,7 @@ export {
   summarizeMonth,
   tripFillRate,
 } from "./rules";
-export {
-  canPersonViewShopReports,
-  getMonthlyReport,
-} from "./store";
+export { getMonthlyReport } from "./store";
 export type { CrewYear } from "./year";
 export {
   bookingLeadTimes,

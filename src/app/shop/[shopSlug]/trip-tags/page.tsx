@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageTripTags } from "@/features/trips/trip-tags-page";
 import { staffPage } from "../_components/declare-staff-page";
 import { TripTagsSettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Trip tags — DiveDay" };
 
 export default staffPage(TripTagsSettingsPageBody, {
-  allow: canPersonManageTripTags,
+  allow: "manageTripTags",
   refusal: { notice: "settings-not-authorized" },
 });

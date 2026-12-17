@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
         request.url,
       ),
     );
-  if (!(await canPersonManageShopSettings(db, session.user.shopId, session.user.personId)))
+  if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageShopSettings")))
     return destination("not-authorized");
   const url = new URL(request.url);
   const state = url.searchParams.get("state");

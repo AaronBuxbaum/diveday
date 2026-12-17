@@ -22,11 +22,11 @@ vi.mock("@/features/records/import/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/records/import/store")>();
   return {
     ...actual,
-    canPersonImportShopData: vi.fn(async () => true),
     commitContactImport: vi.fn(),
   };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(async () => true) }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");

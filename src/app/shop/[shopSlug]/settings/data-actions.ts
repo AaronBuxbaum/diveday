@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonErasePersonalData, canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { retryMediaDeletion } from "@/db/platform/media-deletions";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
@@ -23,7 +23,7 @@ import {
  * The gates are unchanged in substance. The media retry moved from the reports
  * gate to the settings gate — the same `isOwnerOrManager` role set, so nobody
  * gained or lost the button — and both processor-erasure actions keep the
- * owner-only `canPersonErasePersonalData` they always had. Each re-checks
+ * owner-only `canPerson(…, "erasePersonalData")` they always had. Each re-checks
  * server-side and returns silently on refusal rather than trusting the page
  * that rendered the form.
  *
@@ -54,7 +54,7 @@ export const retryMediaDeletionAction = defineAnswer({
   gate: "staff",
   input: attemptForm,
   run: async (ctx, { attemptId }): Promise<void> => {
-    if (!(await canPersonManageShopSettings(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageShopSettings"))) return;
     if (!attemptId) return;
     await retryMediaDeletion(ctx.db, ctx.shopId, attemptId);
     ctx.revalidate(ctx.path("settings"));
@@ -71,7 +71,7 @@ export const retryProcessorErasureAction = defineAnswer({
   gate: "staff",
   input: obligationForm,
   run: async (ctx, { obligationId }): Promise<void> => {
-    if (!(await canPersonErasePersonalData(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "erasePersonalData"))) return;
     if (!obligationId) return;
     await retryProcessorErasure(ctx.db, ctx.shopId, obligationId);
     ctx.revalidate(ctx.path("settings"));
@@ -83,7 +83,7 @@ export const dischargeProcessorErasureAction = defineAnswer({
   gate: "staff",
   input: obligationForm,
   run: async (ctx, { obligationId }): Promise<void> => {
-    if (!(await canPersonErasePersonalData(ctx.db, ctx.shopId, ctx.personId))) return;
+    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "erasePersonalData"))) return;
     if (!obligationId) return;
     await dischargeProcessorErasure(ctx.db, {
       shopId: ctx.shopId,

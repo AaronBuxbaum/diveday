@@ -129,7 +129,7 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: /Fit resolved/ }).click();
     await expect(page.getByRole("status")).toContainText("packs from their stated sizes again");
 
-    // Editing the stated fit is allowed for an owner (canOverrideGearRequest).
+    // Editing the stated fit is allowed for an owner (can(…, "overrideGearRequest")).
     // The form is behind the Gear-and-sizes group's one disclosure now, which
     // is what lets the two facts lead (ADR 20260827-people-not-lists).
     await page

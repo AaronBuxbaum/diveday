@@ -127,7 +127,7 @@ describe("the board's acts in the activity log", () => {
     const trip = await emptyFutureTrip(db, shop.id);
     const form = new FormData();
     form.set("tripId", trip.id);
-    // A captain does not define the board (`canConfigureTrips`).
+    // A captain does not define the board (`can(…, "configureTrips")`).
     signIn(shop, captain);
 
     expect(await redirectedTo(() => removeDepartureAction(form))).toContain(

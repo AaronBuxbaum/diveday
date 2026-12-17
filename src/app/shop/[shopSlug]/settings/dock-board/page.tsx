@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageShopSettings } from "@/features/boarding/dock-board";
 import { staffPage } from "../../_components/declare-staff-page";
 import { DockBoardSettingsPageBody } from "./page-body";
 
@@ -9,6 +8,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Dock Board — DiveDay" };
 
 export default staffPage(DockBoardSettingsPageBody, {
-  allow: canPersonManageShopSettings,
+  allow: "manageShopSettings",
   refusal: { notice: "settings-not-authorized" },
 });

@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import { canPerson } from "@/db/accounts/authz";
 import { importAssistFor } from "@/features/ai/file-assists";
 import { defineAnswer } from "@/features/platform/server-action";
-import { canPersonImportShopData } from "@/features/records/import";
 import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/records/import";
 
 /**
@@ -20,7 +20,7 @@ export const mapImportColumnsAction = defineAnswer({
   ]),
   invalid: () => null,
   run: async ({ db, shopId, personId }, [csv]): Promise<ImportAssist | null> => {
-    if (!(await canPersonImportShopData(db, shopId, personId))) return null;
+    if (!(await canPerson(db, shopId, personId, "importShopData"))) return null;
     return importAssistFor(db, { shopId, csv });
   },
 });

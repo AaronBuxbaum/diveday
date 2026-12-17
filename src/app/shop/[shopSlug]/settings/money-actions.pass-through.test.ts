@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   getShopById: vi.fn(),
   setShopPassThroughFee: vi.fn(),
   requireStaffSession: vi.fn(),
-  canPersonManagePaymentSettings: vi.fn(async () => true),
+  managePaymentSettings: vi.fn(async () => true),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -31,8 +31,9 @@ vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonManagePaymentSettings: mocks.canPersonManagePaymentSettings,
-  canPersonManageShopSettings: vi.fn(async () => true),
+  canPerson: vi.fn(async (_db: unknown, _shopId: string, _personId: string, capability: string) =>
+    capability === "managePaymentSettings" ? mocks.managePaymentSettings() : true,
+  ),
 }));
 
 const { savePassThroughFeeAction } = await import("./money-actions");

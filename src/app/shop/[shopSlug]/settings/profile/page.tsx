@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { staffPage } from "../../_components/declare-staff-page";
 import { ProfileSettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Shop profile & branding — DiveDay" };
 
 export default staffPage(ProfileSettingsPageBody, {
-  allow: canPersonManageShopSettings,
+  allow: "manageShopSettings",
   refusal: { notice: "settings-not-authorized" },
 });

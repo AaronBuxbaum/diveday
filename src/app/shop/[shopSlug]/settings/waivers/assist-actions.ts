@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { type WaiverPdfDraft, waiverDraftFromPdf } from "@/features/ai/file-assists";
 import { formValue } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
@@ -19,7 +19,7 @@ export const draftWaiverFromPdfAction = defineAnswer({
   gate: "staff",
   input: z.object({ pdf: formValue() }),
   run: async ({ db, shopId, personId }, { pdf }): Promise<WaiverPdfDraft> => {
-    if (!(await canPersonManageWaiverTemplates(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "manageWaiverTemplates"))) {
       return { status: "failed" };
     }
     if (!(pdf instanceof File) || pdf.size === 0 || pdf.size > WAIVER_PDF_MAX_BYTES) {

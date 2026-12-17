@@ -1,6 +1,6 @@
 import { and, asc, count, countDistinct, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { cache } from "react";
-import { canPersonCallDayBlowout, canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { paymentsByBooking } from "@/db/money/payments";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -498,8 +498,8 @@ export async function getBlowoutPage(db: AppDb, shopId: string, tripId: string, 
   const [trip, blowout, callDay, refund] = await Promise.all([
     getTripWithBooked(db, shopId, tripId),
     readTripBlowout(db, shopId, tripId),
-    canPersonCallDayBlowout(db, shopId, personId),
-    canPersonRefund(db, shopId, personId),
+    canPerson(db, shopId, personId, "callDayBlowout"),
+    canPerson(db, shopId, personId, "refund"),
   ]);
   if (!trip) return null;
   const [roster, nonBoatOffers] = blowout

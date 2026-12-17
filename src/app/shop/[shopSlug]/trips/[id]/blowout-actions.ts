@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
 import { recordTripActivity } from "@/db/platform/operations";
 import { callTripBlowout, resumeTripBlowout, tripBlowoutCause } from "@/db/trips/blowouts";
@@ -26,7 +26,7 @@ import { tripBound } from "./trip-config";
  * The one-tap blow-out (docs ADR 20260804-blowout-cascade). Open to all staff,
  * same as `cancelTripAction`: the weather go/no-go is the crew's call
  * (glossary). Calling it off is the crew's, but **the refunds it triggers are not**
- * (H-20261013-call-off-queues-refunds): a caller with the refund right (`canRefund`, H-20260724-staff-role-reach) sends each
+ * (H-20261013-call-off-queues-refunds): a caller with the refund right (`can(…, "refund")`, H-20260724-staff-role-reach) sends each
  * seat's card capture back by itself (ADR 20260813-shop-cancellation-refunds-itself);
  * anyone else leaves the money captured, tells each diver a refund is owed, and
  * a refund holder releases it from this page (`releaseBlowoutRefundsAction`).
@@ -52,7 +52,9 @@ export const callBlowoutAction = defineAction({
       tripId,
       calledByPersonId: s.user.personId,
       preferredAlternativeTripIds,
-      refunds: (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue",
+      refunds: (await canPerson(db, s.user.shopId, s.user.personId, "refund"))
+        ? "release"
+        : "queue",
     });
     if (!outcome.ok) {
       return land(back, outcome.reason === "trip_departed" ? "departed" : "error");
@@ -93,7 +95,9 @@ export const resumeBlowoutAction = defineAction({
       shopId: s.user.shopId,
       tripId,
       calledByPersonId: s.user.personId,
-      refunds: (await canPersonRefund(db, s.user.shopId, s.user.personId)) ? "release" : "queue",
+      refunds: (await canPerson(db, s.user.shopId, s.user.personId, "refund"))
+        ? "release"
+        : "queue",
     });
     if (!outcome.ok) return land(back, "error");
     await trackEvent({
@@ -109,7 +113,7 @@ export const resumeBlowoutAction = defineAction({
 
 /**
  * **Release the refunds a call-off left queued** (H-20261013-call-off-queues-refunds). Owner or
- * manager only (`canRefund`, H-20260724-staff-role-reach), re-checked here against the live roles
+ * manager only (`can(…, "refund")`, H-20260724-staff-role-reach), re-checked here against the live roles
  * rather than trusted from the page.
  */
 export const releaseBlowoutRefundsAction = defineAction({
@@ -122,7 +126,7 @@ export const releaseBlowoutRefundsAction = defineAction({
     // is worded and the held refunds still show.
     const { db, session } = ctx;
     const shop = { id: ctx.shopId };
-    if (!(await canPersonRefund(db, shop.id, session.user.personId))) {
+    if (!(await canPerson(db, shop.id, session.user.personId, "refund"))) {
       return land(back, "refund-not-authorized");
     }
     const trip = await getTripWithBooked(db, shop.id, tripId);

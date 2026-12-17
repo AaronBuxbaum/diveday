@@ -1,8 +1,6 @@
-import { canPersonManagePaymentSettings, canPersonManageStaffAccounts } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { assistAllowanceFor, assistDarkReasonFor } from "@/features/ai/assists";
-
-export { canPersonManageShopSettings } from "@/db/accounts/authz";
 
 /**
  * The Features page's question in one call: which gated rows this person may
@@ -12,8 +10,8 @@ export { canPersonManageShopSettings } from "@/db/accounts/authz";
  */
 export async function getFeaturesPage(db: AppDb, shopId: string, personId: string) {
   const [payments, team, dark, allowance] = await Promise.all([
-    canPersonManagePaymentSettings(db, shopId, personId),
-    canPersonManageStaffAccounts(db, shopId, personId),
+    canPerson(db, shopId, personId, "managePaymentSettings"),
+    canPerson(db, shopId, personId, "manageStaffAccounts"),
     assistDarkReasonFor(db, shopId).catch(() => "unread" as const),
     assistAllowanceFor(db, shopId).catch(() => null),
   ]);

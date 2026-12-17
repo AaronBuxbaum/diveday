@@ -11,7 +11,7 @@
  */
 
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { canPersonErasePersonalData } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
@@ -192,7 +192,7 @@ export async function anonymizeDiver(
   const outcome = await db.transaction(async (tx) => {
     // Serialize with merge: a stale source must never be erased after its data moved.
     await lockBoardingCertificationEvidence(tx, input.shopId, "rewrite");
-    if (!(await canPersonErasePersonalData(tx, input.shopId, input.actorPersonId))) {
+    if (!(await canPerson(tx, input.shopId, input.actorPersonId, "erasePersonalData"))) {
       return { ok: false, reason: "not_authorized" } as const;
     }
     if (input.actorPersonId === input.personId) return { ok: false, reason: "self" } as const;

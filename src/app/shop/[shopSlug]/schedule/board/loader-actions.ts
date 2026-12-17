@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getDiveSite, listDiveSites } from "@/db/sites/dive-sites";
 import { listStaff } from "@/db/trips/trips";
@@ -45,7 +45,7 @@ export const loadTideWindowAction = defineAnswer({
   invalid: () => null,
   run: async ({ session, db }, [input]): Promise<string | null> => {
     const shopId = session.user.shopId;
-    if (!(await canPersonConfigureTrips(db, shopId, session.user.personId))) return null;
+    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
     if (!uuidParam(input.diveSiteId) || !isValidCalendarDate(input.date)) return null;
     const [shop, site] = await Promise.all([
       getShopById(db, shopId),
@@ -93,7 +93,7 @@ export const loadBuilderOptionsAction = defineAnswer({
   gate: "staff",
   run: async ({ session, db }) => {
     const shopId = session.user.shopId;
-    if (!(await canPersonConfigureTrips(db, shopId, session.user.personId))) {
+    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) {
       return {
         courses: [],
         diveSites: [],
@@ -146,7 +146,7 @@ export const loadWeekdayPatternAction = defineAnswer({
   invalid: () => null,
   run: async ({ session, db }, [dateIso]): Promise<BuilderPattern | null> => {
     const shopId = session.user.shopId;
-    if (!(await canPersonConfigureTrips(db, shopId, session.user.personId))) return null;
+    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
     const shop = await getShopById(db, shopId);
     if (!shop) return null;
     const pattern = await weekdayPatternFor(db, shopId, dateIso, shop.timezone);
@@ -214,7 +214,7 @@ export const loadMovePreflightAction = defineAnswer({
     const parsed = z.uuid().safeParse(tripId);
     if (!parsed.success) return null;
     const shopId = session.user.shopId;
-    if (!(await canPersonConfigureTrips(db, shopId, session.user.personId))) return null;
+    if (!(await canPerson(db, shopId, session.user.personId, "configureTrips"))) return null;
     const shop = await getShopById(db, shopId);
     // The zone is the shop's, read here rather than taken from the caller: a date and a time of day
     // are only an instant once somebody says where.

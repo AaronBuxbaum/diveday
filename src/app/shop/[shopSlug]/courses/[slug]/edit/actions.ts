@@ -2,7 +2,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -116,7 +116,7 @@ export const saveCourseContentAction = defineAnswer({
     const base = ctx.path("courses", slug, "edit");
     const courses = ctx.path("courses");
 
-    if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "editCourseTemplates"))) {
       redirect(`${base}?error=not-authorized`);
     }
     const course = await getCourseBySlug(db, staff.user.shopId, slug);
@@ -435,7 +435,7 @@ export const pullCourseTemplateUpdatesAction = defineAction({
   run: async (ctx, _input, { slug, mode }) => {
     const { session: staff, db, shopSlug } = ctx;
     const base = ctx.path("courses", slug, "edit");
-    if (!(await canPersonEditCourseTemplates(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "editCourseTemplates"))) {
       redirect(`${base}?error=not-authorized`);
     }
     const course = await getCourseBySlug(db, staff.user.shopId, slug);
@@ -470,7 +470,7 @@ export const setCourseVisibilityAction = defineAnswer({
   bound: z.object({ slug: z.string(), courseId: z.string() }),
   run: async (ctx, _input, { slug, courseId }): Promise<void> => {
     const { db, shopId, personId } = ctx;
-    if (!(await canPersonEditCourseTemplates(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "editCourseTemplates"))) {
       redirect(`${ctx.path("courses", slug, "edit")}?error=not-authorized`);
     }
     const live = await getCourseBySlug(db, shopId, slug);

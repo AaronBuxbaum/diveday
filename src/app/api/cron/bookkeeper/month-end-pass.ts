@@ -1,5 +1,5 @@
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { canPersonExportShopData } from "@/db/export";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   bookkeeperClaimStands,
@@ -56,7 +56,7 @@ export async function sendDueMonthEndEmails(
     if (!due) continue;
     summary.due += 1;
     const month = monthKey(due);
-    if (!(await canPersonExportShopData(db, shop.id, shop.setByPersonId))) {
+    if (!(await canPerson(db, shop.id, shop.setByPersonId, "exportShopData"))) {
       summary.setterLapsed += 1;
       log("bookkeeper.setter_lapsed", "warn", { shopId: shop.id, month });
       continue;

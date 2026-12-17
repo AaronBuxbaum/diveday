@@ -48,7 +48,7 @@ blow-out.**
   A setup that throws is answered `failed`, and that departure is not canceled. Every departure that
   *was* set up still runs phase two. A send that throws part-way leaves its diver rows pending or
   failed, which the cascade's own resume finishes and the day page flags.
-- `callDayBlowoutAction` is for **owner, manager and captain** only (`canCallDayBlowout`). The
+- `callDayBlowoutAction` is for **owner, manager and captain** only (`can(…, "callDayBlowout")`). The
   single-trip `callBlowoutAction` stays open to all staff. The action **re-reads the date's
   departures in the shop's zone** and calls only submitted ids that are on that day and still
   callable. Every other submitted id is counted as skipped in the `?notice=`; there is no silent

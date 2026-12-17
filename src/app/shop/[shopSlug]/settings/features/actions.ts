@@ -1,10 +1,6 @@
 "use server";
 
-import {
-  canPersonManagePaymentSettings,
-  canPersonManageShopSettings,
-  canPersonManageStaffAccounts,
-} from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { setShopSwitches } from "@/db/shop-setup/shop-switches";
 import { defineAction, land } from "@/features/platform/server-action";
 import type { FeatureRowGate } from "./feature-rows";
@@ -19,13 +15,13 @@ export const saveFeaturesAction = defineAction({
     const page = ctx.path("settings", "features");
     const db = ctx.db;
 
-    if (!(await canPersonManageShopSettings(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "manageShopSettings"))) {
       const settings = ctx.path("settings");
       return land(settings, "not-authorized");
     }
     const gates = new Set<FeatureRowGate>(["settings"]);
-    if (await canPersonManagePaymentSettings(db, shopId, personId)) gates.add("payments");
-    if (await canPersonManageStaffAccounts(db, shopId, personId)) gates.add("team");
+    if (await canPerson(db, shopId, personId, "managePaymentSettings")) gates.add("payments");
+    if (await canPerson(db, shopId, personId, "manageStaffAccounts")) gates.add("team");
 
     const plan = planFeatureSave(ctx.form, gates);
     // Only a hand-built post names no row; it gets the page back unchanged.

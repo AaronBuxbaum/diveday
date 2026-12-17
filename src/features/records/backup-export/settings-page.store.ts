@@ -1,11 +1,11 @@
 import type { AppDb } from "@/db/client";
-import { canPersonExportShopData, PAGE_SIZE } from "@/db/export";
+import { PAGE_SIZE } from "@/db/export";
 import { listBackupDeliveries } from "./delivery-store";
 import { getShopBackupDestination } from "./destination-store";
 
 /** Shared access policy; pages await this gate before starting the reader. */
 export const BACKUP_SETTINGS_GATE = {
-  allow: canPersonExportShopData,
+  allow: "exportShopData",
   refusal: { notice: "export-not-authorized" },
 } as const;
 

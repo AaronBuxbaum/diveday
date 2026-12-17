@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageTripTags } from "@/db/accounts/authz";
 import { formValue, readForm, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { createTripLens, deleteTripLens, renameTripLens } from "@/features/trips/trip-lenses";
@@ -23,7 +22,7 @@ export const createTripLensAction = defineAction({
   run: async (ctx, { name }) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, canPersonManageTripTags);
+    await registerBlock(session, "manageTripTags");
     if (!name) {
       return land(`${page}#tag-new`, "lens-invalid", { extra: { lens: "new" } });
     }
@@ -42,7 +41,7 @@ export const updateTripLensAction = defineAction({
   run: async (ctx, { lensId: rawLensId, name }) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, canPersonManageTripTags);
+    await registerBlock(session, "manageTripTags");
     const lensId = typeof rawLensId === "string" ? uuidParam(rawLensId)?.toLowerCase() : null;
     if (!lensId) return land(page, "lens-invalid");
     if (!name) {
@@ -62,7 +61,7 @@ export const deleteTripLensAction = defineAction({
   run: async (ctx, _input) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "trip-tags");
-    await registerBlock(session, canPersonManageTripTags);
+    await registerBlock(session, "manageTripTags");
 
     const rawLensId = readForm(lensIdForm, ctx.form).lensId;
     const lensId = typeof rawLensId === "string" ? uuidParam(rawLensId) : null;

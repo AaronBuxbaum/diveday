@@ -11,7 +11,7 @@ import { gearItems, orders, shops, trips } from "@/db/schema";
  * existence and count facts, so they come back in one statement, and `cache()` shares it between
  * the layout's chrome and the page for the length of a render.
  *
- * Nothing in here is an authorization gate. `canPersonViewShopReports` and the other live gates
+ * Nothing in here is an authorization gate. `canPerson(…, "viewShopReports")` and the other live gates
  * stay their own reads on purpose, and the Stripe account stays a separate cached
  * read because callers need the row, not a flag.
  */

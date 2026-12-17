@@ -73,7 +73,7 @@ function everyElement(node: unknown, found: Element[] = []): Element[] {
 describe("the blank release page", () => {
   it("keeps the editor's gate: the release is owner and manager work", async () => {
     expect(DECLARATION).toContain(
-      'allow: canPersonManageWaiverTemplates,\n  refusal: { notice: "waivers-not-authorized" },',
+      'allow: "manageWaiverTemplates",\n  refusal: { notice: "waivers-not-authorized" },',
     );
     expect(everyElement(await blankRelease()).length).toBeGreaterThan(0);
     await ctx.db

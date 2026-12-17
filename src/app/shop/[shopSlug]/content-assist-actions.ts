@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonConfigureTrips, canPersonEditCourseTemplates } from "@/db/accounts/authz";
 import type { DiveSpecialty } from "@/db/schema";
 import { recordTranslation, translatableOriginal } from "@/db/shop-setup/shop-text-translations";
 import { runAssist } from "@/features/ai/assists";
@@ -40,14 +39,12 @@ import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
 /** The gate each kind's own edit form takes, so a draft or a save is never wider than the edit. */
 function gateFor(kind: string): ActionGates {
   if (kind === "trip") {
-    return [
-      { allow: canPersonConfigureTrips, refusal: { notice: "not-authorized", landing: ["trips"] } },
-    ];
+    return [{ allow: "configureTrips", refusal: { notice: "not-authorized", landing: ["trips"] } }];
   }
   if (kind === "course") {
     return [
       {
-        allow: canPersonEditCourseTemplates,
+        allow: "editCourseTemplates",
         refusal: { notice: "not-authorized", landing: ["courses"] },
       },
     ];

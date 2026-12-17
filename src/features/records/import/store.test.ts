@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { recordRentalFit } from "@/db/gear/rental-fit";
@@ -21,7 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
-import { canPersonImportShopData, commitContactImport } from "@/test/words-wiring";
+import { commitContactImport } from "@/test/words-wiring";
 import { accountPersonId, personByEmail } from "./store.test-support";
 
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
@@ -705,20 +706,20 @@ describe("import privilege re-check (database, not JWT)", () => {
   it("passes a current owner, refuses a captain, a disabled account, and a bad shop", async () => {
     const { db, shop } = ctx;
     const owner = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
-    expect(await canPersonImportShopData(db, shop.id, owner)).toBe(true);
+    expect(await canPerson(db, shop.id, owner, "importShopData")).toBe(true);
 
     const captain = await accountPersonId(db, DEV_STAFF_LOGINS.captain.email);
-    expect(await canPersonImportShopData(db, shop.id, captain)).toBe(false);
+    expect(await canPerson(db, shop.id, captain, "importShopData")).toBe(false);
 
-    expect(await canPersonImportShopData(db, "00000000-0000-0000-0000-000000000000", owner)).toBe(
-      false,
-    );
+    expect(
+      await canPerson(db, "00000000-0000-0000-0000-000000000000", owner, "importShopData"),
+    ).toBe(false);
 
     await db
       .update(userAccounts)
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, owner));
-    expect(await canPersonImportShopData(db, shop.id, owner)).toBe(false);
+    expect(await canPerson(db, shop.id, owner, "importShopData")).toBe(false);
   });
 });
 

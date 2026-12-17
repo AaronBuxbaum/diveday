@@ -1,5 +1,5 @@
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { canPersonExportShopData } from "@/db/export";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readBookkeeper } from "@/features/money/bookkeeper";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -22,11 +22,16 @@ export async function MonthEndSection({
   // The session's shop and person, as the save reads them.
   const { user } = await requireStaffSession();
   const db = await getDb();
-  if (!(await canPersonExportShopData(db, user.shopId, user.personId))) return null;
+  if (!(await canPerson(db, user.shopId, user.personId, "exportShopData"))) return null;
   const bookkeeper = await readBookkeeper(db, user.shopId);
   const status = bookkeeper
     ? bookkeeperStatusLine(bookkeeper, {
-        setterCanExport: await canPersonExportShopData(db, user.shopId, bookkeeper.setByPersonId),
+        setterCanExport: await canPerson(
+          db,
+          user.shopId,
+          bookkeeper.setByPersonId,
+          "exportShopData",
+        ),
         t,
         locale,
         timeZone,

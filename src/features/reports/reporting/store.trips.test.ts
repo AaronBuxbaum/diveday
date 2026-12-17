@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
@@ -22,7 +23,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { crewCountsByTrip, pagedMonthlyReportTrips } from "./report-trips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
-import { canPersonViewShopReports, getMonthlyReport } from "./store";
+import { getMonthlyReport } from "./store";
 import { earliestImportedFinancialHistoryDate, earliestReportedTripStart } from "./year";
 
 const ctx = fileScopedShopContext();
@@ -455,7 +456,7 @@ describe("earliestImportedFinancialHistoryDate", () => {
   });
 });
 
-describe("canPersonViewShopReports", () => {
+describe("canPerson, viewShopReports", () => {
   async function makeStaff(
     db: AppDb,
     shopId: string,
@@ -488,9 +489,9 @@ describe("canPersonViewShopReports", () => {
     const manager = await makeStaff(db, shop.id, "manager");
     const captain = await makeStaff(db, shop.id, "captain");
 
-    expect(await canPersonViewShopReports(db, shop.id, owner)).toBe(true);
-    expect(await canPersonViewShopReports(db, shop.id, manager)).toBe(true);
-    expect(await canPersonViewShopReports(db, shop.id, captain)).toBe(false);
+    expect(await canPerson(db, shop.id, owner, "viewShopReports")).toBe(true);
+    expect(await canPerson(db, shop.id, manager, "viewShopReports")).toBe(true);
+    expect(await canPerson(db, shop.id, captain, "viewShopReports")).toBe(false);
   });
 
   it("refuses a demoted, disabled, deleted, or wrong-shop owner (closes the JWT window)", async () => {
@@ -499,12 +500,12 @@ describe("canPersonViewShopReports", () => {
     const deleted = await makeStaff(db, shop.id, "owner", { deleted: true });
     const owner = await makeStaff(db, shop.id, "owner");
 
-    expect(await canPersonViewShopReports(db, shop.id, disabled)).toBe(false);
-    expect(await canPersonViewShopReports(db, shop.id, deleted)).toBe(false);
+    expect(await canPerson(db, shop.id, disabled, "viewShopReports")).toBe(false);
+    expect(await canPerson(db, shop.id, deleted, "viewShopReports")).toBe(false);
     // Right person, wrong shop id — scoping holds.
-    expect(await canPersonViewShopReports(db, "00000000-0000-0000-0000-000000000000", owner)).toBe(
-      false,
-    );
+    expect(
+      await canPerson(db, "00000000-0000-0000-0000-000000000000", owner, "viewShopReports"),
+    ).toBe(false);
   });
 });
 

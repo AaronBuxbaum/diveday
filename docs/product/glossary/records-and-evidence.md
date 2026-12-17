@@ -12,7 +12,7 @@
   (`/shop/<slug>/orders/<id>/print/dispute`, issue #2390): the order, the diver's signed waiver (title,
   version, signed-at, typed name), the check-in, one roll-call row per planned checkpoint (aboard, not
   aboard or not recorded, with time and recorder) and what staff did, drawn from a closed allowlist of
-  activity codes. Owner and manager only (`canExportDisputeSheet`). Built as a **closed list, not a
+  activity codes. Owner and manager only (`can(…, "exportDisputeSheet")`). Built as a **closed list, not a
   filter**: it selects named columns and never the waiver's status or medical answers, so a physician
   referral cannot be inferred from it. It shows the newest release signed *before departure*, because
   one signed after the boat left proves nothing about the morning. Not the **incident export**, which

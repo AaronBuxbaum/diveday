@@ -7,7 +7,6 @@
  */
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { sortBuddyMemberRowsByTeam } from "@/db/boarding/buddy-teams";
 import { countRollCallMarks, splitRollCallRows } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
@@ -47,7 +46,7 @@ import {
   workOrderLines,
 } from "@/db/schema";
 import { fieldGuideCardsIn } from "@/i18n/marine-life-labels";
-import { canExportShopData, STAFF_ROLES } from "@/lib/accounts/authz";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import { withoutRehearsals } from "@/lib/demo/rehearsal-export";
@@ -1400,16 +1399,6 @@ async function countDeals(
       ),
     );
   return row?.n ?? 0;
-}
-
-/** Re-check export privilege in the database: JWT roles can be stale, and the bundle holds medical evidence. */
-export async function canPersonExportShopData(
-  db: AppDb,
-  shopId: string,
-  personId: string,
-): Promise<boolean> {
-  const roles = await readActiveStaffRoles(db, shopId, personId);
-  return roles !== null && canExportShopData(roles);
 }
 
 /** The backups page's page depth, so that page reads through this one module. */

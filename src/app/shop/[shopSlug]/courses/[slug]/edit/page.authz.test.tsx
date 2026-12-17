@@ -65,7 +65,7 @@ vi.mock("@/features/training/courses/store", () => ({
   getCourseTemplateUpdate: vi.fn(),
 }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonEditCourseTemplates: vi.fn(),
+  canPerson: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({
@@ -85,7 +85,7 @@ vi.mock("@/i18n/staff-messages", () => ({
     }),
 }));
 
-const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
+const { canPerson } = await import("@/db/accounts/authz");
 const { getCourseBySlug, getCourseTemplateUpdate } = await import(
   "@/features/training/courses/store"
 );
@@ -184,7 +184,7 @@ afterEach(() => {
 
 describe("the course editor's visibility toggle", () => {
   it("draws the control for an owner or manager", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     render(await renderPage());
     expect(
       screen.getByRole("button", { name: "courses.edit.hideFromCatalog" }),
@@ -193,7 +193,7 @@ describe("the course editor's visibility toggle", () => {
 
   /** Anyone who runs a course may schedule it; only an owner or manager rewrites it. */
   it("sends a reader who may not edit templates to the board with this course", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
+    vi.mocked(canPerson).mockResolvedValue(false);
     await expect(renderPage()).rejects.toThrow(
       `REDIRECT:/shop/blue-mantis/schedule/board?course=${COURSE_ID}`,
     );
@@ -201,7 +201,7 @@ describe("the course editor's visibility toggle", () => {
 
   /** The gate itself is `setCourseVisibilityAction`'s, pinned in `actions.test.ts`. */
   it("binds the toggle to this course's slug and id", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(true);
+    vi.mocked(canPerson).mockResolvedValue(true);
     const action = visibilityActionOf(await renderPage());
     expect(action).toBeTruthy();
 

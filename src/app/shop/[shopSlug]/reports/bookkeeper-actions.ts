@@ -3,7 +3,6 @@
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { canPersonExportShopData } from "@/db/export";
 import { sendNotification } from "@/db/messages/notifications";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
@@ -39,7 +38,7 @@ type SurfaceShop = ActionShop;
 
 /** **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). */
 export const saveBookkeeperAction = defineAnswer({
-  gate: [{ allow: canPersonExportShopData, refusal: { notice: "reports-not-authorized" } }],
+  gate: [{ allow: "exportShopData", refusal: { notice: "reports-not-authorized" } }],
   takes: "state",
   input: z.object({ email: text() }),
   run: async (ctx, { email: raw }): Promise<BookkeeperFormState> => {

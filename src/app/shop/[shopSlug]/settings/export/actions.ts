@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonExportShopData } from "@/db/export";
+import { canPerson } from "@/db/accounts/authz";
 import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -93,7 +93,7 @@ export const saveBackupDestinationAction = defineAction({
   run: async (ctx, _input) => {
     const { session, shopId, personId, path } = await backupContext();
     const db = ctx.db;
-    if (!(await canPersonExportShopData(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
       return land(ctx.path(), "backup-not-authorized");
     }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {
@@ -118,7 +118,7 @@ export const testBackupAction = defineAction({
   run: async (ctx, _input) => {
     const { session, shopId, personId, path } = await backupContext();
     const db = ctx.db;
-    if (!(await canPersonExportShopData(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
       return land(ctx.path(), "backup-not-authorized");
     }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {
@@ -155,7 +155,7 @@ export const disconnectBackupAction = defineAction({
   run: async (ctx, _input) => {
     const { session, shopId, personId, path } = await backupContext();
     const db = ctx.db;
-    if (!(await canPersonExportShopData(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "exportShopData"))) {
       return land(ctx.path(), "backup-not-authorized");
     }
     if (!(await hasRequiredStepUp(db, session, "backup"))) {

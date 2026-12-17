@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { canPersonExportShopData } from "@/db/export";
+import { canPerson } from "@/db/accounts/authz";
 import { activityEvents, peopleWithRemoved, shops } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
@@ -210,7 +210,7 @@ describe("saveBookkeeperAction", () => {
     });
     const issued = await issueBookkeeperConfirmation(db, { shopId: shop.id, email, now: at });
     await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at, origin: null });
-    expect(await canPersonExportShopData(db, shop.id, gone.id)).toBe(false);
+    expect(await canPerson(db, shop.id, gone.id, "exportShopData")).toBe(false);
 
     await expect(saveBookkeeperAction(idle, form(email))).resolves.toEqual({
       status: "saved",

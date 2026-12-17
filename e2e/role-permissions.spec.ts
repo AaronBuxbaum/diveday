@@ -249,7 +249,7 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       await expect(page.getByRole("link", { name: "Create a booking" }).first()).toBeVisible();
 
       // **Turning one into a departure is not this role's** — that is
-      // `canConfigureTrips` (owner, manager, instructor), and the board draws
+      // `can(…, "configureTrips")` (owner, manager, instructor), and the board draws
       // no add panel for a captain. So the day's act is not drawn either
       // (issue #1831, ADR 20260724-role-gated-surfaces-hide-not-explain). The
       // instructor lens below queries the same name positively, which is what
@@ -289,8 +289,8 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
     /**
      * **The hand-off a date request exists for** (issue #1679, 2026-09-16).
      *
-     * An instructor is the role this turns on: they pass `canConfigureTrips`,
-     * so the builder is theirs, and they fail `canViewShopReports`, which is
+     * An instructor is the role this turns on: they pass `can(…, "configureTrips")`,
+     * so the builder is theirs, and they fail `can(…, "viewShopReports")`, which is
      * owner/manager only. The board read the request rows behind that second
      * check — justified in a comment as "the same live report gate that
      * protects /requests", which stopped being true the moment that page was

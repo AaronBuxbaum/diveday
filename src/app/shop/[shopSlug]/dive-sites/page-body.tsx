@@ -23,7 +23,7 @@ import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { canEditDiveSites } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { CatalogView } from "./_components/CatalogView";
@@ -68,10 +68,10 @@ export async function DiveSitesPageBody({
   const diverT = diverTranslator(locale);
 
   // Editing the library, and so importing from DiveDay's catalog, is owner and
-  // manager work (`canEditDiveSites`, read off the session for what is drawn;
+  // manager work (`can(…, "editDiveSites")`, read off the session for what is drawn;
   // every action re-asks the database): a crew member reads the sites and
   // schedules trips at them, and is never shown a door that is not theirs.
-  const mayEdit = canEditDiveSites(surface.session.user.roles);
+  const mayEdit = can(surface.session.user.roles, "editDiveSites");
   const requestedPage = Number.parseInt(page ?? "", 10);
   const query = q?.trim() ? q.trim() : "";
   const filters = parseSiteFilters(search);

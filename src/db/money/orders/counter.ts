@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
@@ -595,7 +595,7 @@ export async function voidCounterOrder(
   db: AppDb,
   input: { shopId: string; orderId: string; actorPersonId: string },
 ): Promise<VoidCounterOrderOutcome> {
-  if (!(await canPersonManageOrders(db, input.shopId, input.actorPersonId))) {
+  if (!(await canPerson(db, input.shopId, input.actorPersonId, "manageOrders"))) {
     return { ok: false, reason: "not_authorized" };
   }
   return voidPaidCounterOrder(db, input.shopId, input.orderId);

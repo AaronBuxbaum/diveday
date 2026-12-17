@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/money/orders";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
@@ -117,7 +117,7 @@ export const createCounterRentalAction = defineAction({
     if (!payment) return land(form, "needs-payment");
     const wantsInvoice = payment === "invoice";
     if (wantsInvoice) {
-      if (!(await canPersonManageOrders(db, shop.id, session.user.personId))) {
+      if (!(await canPerson(db, shop.id, session.user.personId, "manageOrders"))) {
         return land(form, "not-authorized");
       }
       if (!canAcceptPayments(await getShopStripeAccount(db, shop.id))) {

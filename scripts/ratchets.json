@@ -303,7 +303,7 @@
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 961,
     "src/db/bookings/interests.ts": 1000,
-    "src/db/export/index.ts": 1431,
+    "src/db/export/index.ts": 1420,
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1653,
     "src/db/platform/operations.ts": 985,

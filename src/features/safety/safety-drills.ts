@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   includingRemoved,
@@ -8,7 +9,6 @@ import {
   shops,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
-import { canPersonViewShopReports } from "@/features/reports/reporting";
 import {
   DRILL_BACKDATE_MONTHS,
   DRILL_NOTE_MAX,
@@ -47,7 +47,7 @@ export async function recordSafetyDrill(
     participantIds: readonly string[];
   },
 ): Promise<RecordSafetyDrillOutcome> {
-  if (!(await canPersonViewShopReports(db, input.shopId, input.recordedByPersonId))) {
+  if (!(await canPerson(db, input.shopId, input.recordedByPersonId, "viewShopReports"))) {
     return { ok: false, reason: "not_allowed" };
   }
   if (!isDrillKind(input.kind)) return { ok: false, reason: "invalid_kind" };
@@ -101,7 +101,7 @@ export async function deleteSafetyDrill(
   db: AppDb,
   input: { shopId: string; personId: string; drillId: string },
 ): Promise<boolean> {
-  if (!(await canPersonViewShopReports(db, input.shopId, input.personId))) return false;
+  if (!(await canPerson(db, input.shopId, input.personId, "viewShopReports"))) return false;
   const stamped = await db
     .update(safetyDrills)
     .set({ deletedAt: nowDate(), deletedByPersonId: input.personId })

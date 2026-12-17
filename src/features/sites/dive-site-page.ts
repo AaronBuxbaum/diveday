@@ -1,4 +1,4 @@
-import { canPersonEditDiveSites } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import {
   getDiveSite,
@@ -27,7 +27,7 @@ export async function getDiveSitePage(
     listUpcomingTripsForSite(db, shopId, siteId),
     listDiveSiteCreatures(db, shopId, siteId),
     getDiveSiteTemplateUpdate(db, shopId, siteId),
-    canPersonEditDiveSites(db, shopId, options.personId),
+    canPerson(db, shopId, options.personId, "editDiveSites"),
   ]);
   const tideTrips = site.tideStationId ? upcomingTrips.slice(0, options.tideDepartures) : [];
   const tideDives = await Promise.all(

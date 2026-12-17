@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageStaffAccounts } from "@/features/crew-and-boats/team-settings-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { TeamSettingsPageBody } from "./page-body";
 
@@ -17,6 +16,6 @@ export const metadata: Metadata = { title: "Team — DiveDay" };
 // Settings, not Today: Team is a Settings sub-page, and the nearest parent surface is where a
 // refusal explains itself best (the same landing the promos and WhatsApp gates already use).
 export default staffPage(TeamSettingsPageBody, {
-  allow: canPersonManageStaffAccounts,
+  allow: "manageStaffAccounts",
   refusal: { notice: "team-not-authorized" },
 });

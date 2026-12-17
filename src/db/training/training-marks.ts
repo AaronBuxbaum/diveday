@@ -17,7 +17,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
@@ -110,7 +110,7 @@ async function staffName(tx: DbExecutor, shopId: string, personId: string): Prom
 
 /**
  * **Mark a seat as a training dive for one of the diver's course seats.**
- * Owner, manager or instructor (`canConfigureTrips`, as the ADR names).
+ * Owner, manager or instructor (`can(…, "configureTrips")`, as the ADR names).
  *
  * Refused unless every condition of `trainingMarkProblem` holds, and also on
  * a held seat, a departure that is over, a session that has already ended,
@@ -132,7 +132,7 @@ export async function markTrainingDive(
   const outcome = await db.transaction(
     async (tx): Promise<MarkTrainingDiveOutcome & { tripId?: string }> => {
       const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
-      if (!roles || !canConfigureTrips(roles)) return { ok: false, reason: "not_authorized" };
+      if (!roles || !can(roles, "configureTrips")) return { ok: false, reason: "not_authorized" };
       const seat = await lockSeat(tx, input.shopId, input.bookingId);
       if (!seat || seat.status === "cancelled" || seat.tripStatus === "cancelled") {
         return { ok: false, reason: "not_found" };
@@ -257,9 +257,9 @@ async function enrollmentOwesForms(
 
 /**
  * **Clear a seat's training mark.** Owner, manager or instructor, as marking
- * is (`canConfigureTrips`) — except that clearing a mark whose forms are still
+ * is (`can(…, "configureTrips")`) — except that clearing a mark whose forms are still
  * owed, or one that no longer stands, relaxes a boarding block, so it takes
- * someone who manages the shop's forms (`canManageWaiverTemplates`) or the
+ * someone who manages the shop's forms (`can(…, "manageWaiverTemplates")`) or the
  * enrollment's own rostered instructor. That
  * clear is stamped on the seat for the manifest to name, and logged.
  */
@@ -271,7 +271,7 @@ export async function clearTrainingDive(
   const outcome = await db.transaction(
     async (tx): Promise<ClearTrainingDiveOutcome & { tripId?: string }> => {
       const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
-      if (!roles || !canConfigureTrips(roles)) return { ok: false, reason: "not_authorized" };
+      if (!roles || !can(roles, "configureTrips")) return { ok: false, reason: "not_authorized" };
       const seat = await lockSeat(tx, input.shopId, input.bookingId);
       if (!seat) return { ok: false, reason: "not_found" };
       if (seat.enrollmentBookingId === null) return { ok: true, changed: false };
@@ -304,7 +304,7 @@ export async function clearTrainingDive(
       const reason = formsOwed ? "forms_owed" : state?.valid ? null : "mark_invalid";
       if (
         reason !== null &&
-        !canManageWaiverTemplates(roles) &&
+        !can(roles, "manageWaiverTemplates") &&
         !(
           enrollment &&
           (await teachesSessionAsRostered(tx, input.shopId, enrollment.tripId, input.actorPersonId))

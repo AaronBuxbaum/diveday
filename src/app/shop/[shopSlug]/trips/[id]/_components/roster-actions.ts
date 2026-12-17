@@ -48,7 +48,7 @@ export async function tripRosterActions({
   shop: { id: string; timezone: string };
   shopSlug: string;
   tripId: string;
-  /** The departure, and whether this staffer may configure it (`canConfigureTrips`). */
+  /** The departure, and whether this staffer may configure it (`can(…, "configureTrips")`). */
   overview: { trip: { startsAt: Date; course: unknown }; canConfigure: boolean };
   locale: string;
   now: Date;

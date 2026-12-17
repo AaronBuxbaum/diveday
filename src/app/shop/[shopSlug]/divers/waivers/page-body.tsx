@@ -18,7 +18,7 @@ import { SignedRecordsSection } from "./_components/SignedRecordsSection";
  * for.
  *
  * Security-sensitive: staff read access to signed, medical-adjacent records,
- * behind `canPersonManageWaiverTemplates`, scoped to the shop the *session*
+ * behind `canPerson(…, "manageWaiverTemplates")`, scoped to the shop the *session*
  * resolved. A `record` id copied from another shop resolves to nothing, and a
  * malformed one is simply no pin (`waiver_records.id` is a `uuid` column).
  */

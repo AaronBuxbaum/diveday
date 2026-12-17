@@ -23,13 +23,13 @@ import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./acti
  * person. The release, its signature and its seal are open to every staff
  * member who reads that record. The questionnaire is not: an owner or
  * manager reads the physician's name and, by tapping "Show answers", every
- * answer (`canReadMedicalAnswers`, the same wall as the bulk export). The
+ * answer (`can(…, "readMedicalAnswers")`, the same wall as the bulk export). The
  * tap's action puts who read them on the diver's trail, never
  * the render, which a prefetch or a reload would log for nobody. Everyone
  * else, and a manager before the tap, sees what the trip roster already
  * shows them, the prompts that flagged, which is what whoever records a
  * clearance needs to read. The physician's evaluation itself stays behind
- * its own door (`canReadMedicalClearanceDocument`), which this page only links
+ * its own door (`can(…, "readMedicalClearanceDocument")`), which this page only links
  * to. A seat still held over who is in it (H-20260724-one-person-per-email) shows no answers at all.
  */
 export async function SignedWaiverPageBody({

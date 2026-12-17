@@ -335,7 +335,7 @@ describe("the late-arrival buffer", () => {
  * With an order raised the act opens that order, and `orders/[id]` gates on
  * nothing beyond being staff. With none, the act is `#the-story`, whose only
  * act is the "New invoice" link — which `canRaiseInvoiceFor` removes for a
- * reader without `canPersonManageOrders` or at a shop whose payments
+ * reader without `canPerson(…, "manageOrders")` or at a shop whose payments
  * are not connected. So on the record the act could scroll a staffer to a
  * section offering them nothing, and call that a fix.
  *

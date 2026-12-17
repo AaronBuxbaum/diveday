@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { publicAppUrl } from "@/lib/messages/notifications";
@@ -26,10 +26,11 @@ export async function GET(request: Request) {
 
   // Connecting the shop's Stripe account is a payment setting — owner/manager
   // only (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-checked against live roles.
-  const canPayments = await canPersonManagePaymentSettings(
+  const canPayments = await canPerson(
     await getDb(),
     session.user.shopId,
     session.user.personId,
+    "managePaymentSettings",
   );
   if (!canPayments) {
     return landOnSettings("not-authorized");

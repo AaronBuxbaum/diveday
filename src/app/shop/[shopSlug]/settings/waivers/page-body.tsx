@@ -60,7 +60,7 @@ function courseFormNoticeFor(
  *   `standingWaiverExposure` is counted before the save, and a material publish
  *   puts every standing signature back in the queue.
  *
- * Security-sensitive: the gate is `canPersonManageWaiverTemplates`, and every
+ * Security-sensitive: the gate is `canPerson(…, "manageWaiverTemplates")`, and every
  * query is scoped to the shop `requireShopSurface` resolved from the *session*,
  * never the `shopSlug` route param.
  */

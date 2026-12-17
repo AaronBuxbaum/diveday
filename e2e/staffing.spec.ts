@@ -253,7 +253,7 @@ test.describe("staffing, as the daily crew", () => {
   signedInAs("captain");
 
   test("a captain reads the week but gets no shift controls", async ({ page }) => {
-    // Shift changes are owner/manager work (`canPersonManageStaffAccounts`,
+    // Shift changes are owner/manager work (`canPerson(…, "manageStaffAccounts")`,
     // and `requireStaffingManager` refuses the actions server-side); the crew
     // still needs to see who is on today. Same shape as the schedule board's
     // "a captain sees the board but none of its controls".
@@ -276,7 +276,7 @@ test.describe("staffing, as the daily crew", () => {
    * 20260902-crew-requests-and-blackouts). The captain above gets no shift
    * controls and never will — these two are the writes they *do* get, and the
    * point of the slice is that they are the only ones on the page not behind
-   * `canPersonManageStaffAccounts`.
+   * `canPerson(…, "manageStaffAccounts")`.
    */
   test("a captain tells the shop they're away, and asks for a departure", async ({ page }) => {
     // The demo shop, not a private one: `crew_availability_blocks` and

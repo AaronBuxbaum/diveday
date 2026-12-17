@@ -17,7 +17,7 @@ import {
 } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { bookedDiversCount, seatNotCancelled } from "@/db/trips/trips-queries";
-import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
+import { can, STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   type AvailabilityBlock,
   type AwayNoteReader,
@@ -133,7 +133,7 @@ export async function listCrewAvailabilityBlocks(
 
 /**
  * The staffing week's days away for `personId`, each note only as they may
- * read it (`canReadCrewAwayNote`), and whether they manage staff
+ * read it (`can(…, "readCrewAwayNote")`), and whether they manage staff
  * accounts, which the page's add-shift form asks too. One live role read,
  * then the blocks.
  */
@@ -148,10 +148,10 @@ export async function readStaffingWeekAway(
     db,
     shopId,
     range,
-    { personId, canReadCrewAwayNote: roles !== null && canReadCrewAwayNote(roles) },
+    { personId, canReadCrewAwayNote: roles !== null && can(roles, "readCrewAwayNote") },
     { includeDeclinedOf: personId },
   );
-  return { blocks, canManageStaffAccounts: roles !== null && canManageStaffAccounts(roles) };
+  return { blocks, canManageStaffAccounts: roles !== null && can(roles, "manageStaffAccounts") };
 }
 
 /** A crew member says they are away for a range of days. */
@@ -573,7 +573,7 @@ export async function decideCrewAssignmentRequest(
     decision: "approved" | "declined";
     decidedByPersonId: string;
     /**
-     * Whether this person may manage the roster (`canPersonManageStaffAccounts`).
+     * Whether this person may manage the roster (`canPerson(…, "manageStaffAccounts")`).
      * Passed rather than re-derived, so the surface's gate and this one are the
      * same fact — and required, because a crew member approving their own ask
      * is exactly the shape this table exists to prevent.

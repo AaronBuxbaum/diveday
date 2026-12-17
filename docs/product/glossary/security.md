@@ -52,6 +52,12 @@
   [20261105-capabilities-shop-id-nullable](../../architecture/decisions/20261105-capabilities-shop-id-nullable.md)).
   Booking links stay on `booking_capabilities`, because they are derived from their row rather
   than stored as a digest.
+- **Role capability** — one thing a shop's staff may do (`refund`, `configureTrips`, …): a row of
+  `CAPABILITIES` in `src/lib/accounts/authz.ts` naming the roles that hold it, any one of them
+  enough. `can(roles, capability)` answers from roles in hand; `canPerson` re-reads the person's
+  live roles, and a page's or action's `allow` names one. Not a **Capability** (a bearer link)
+  above, whose table and `Capability` row type share the word. The medical-alert reads take a
+  scope as well as roles and stay named functions.
 - **Booking link** — a bearer link to one booking under one purpose (`readiness`, `confirm`,
   `claim`, `handoff`, `course_forms`), a row of `booking_capabilities` whose URL is derived, not
   stored: `c<version>.<row id>.<HMAC tag>` (ADR

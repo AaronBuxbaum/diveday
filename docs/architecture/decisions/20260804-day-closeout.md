@@ -58,7 +58,7 @@ except the leftovers list, which is *deliberately* the queue's own rows (see bel
   practice.
 - **Every staff role may close the day.** Whoever is last out owns the ritual; accountability is
   the name on the trail row, not a role gate. The leftovers list mirrors the viewer's own Today
-  queue (owner/manager ops alerts included only for them, same `canViewShopReports` gate).
+  queue (owner/manager ops alerts included only for them, same `can(…, "viewShopReports")` gate).
 - **Out of scope: gear-return reconciliation.** The brainstorm entry lists it, but there is no
   gear register in the product to reconcile against — scoping it in would have meant inventing
   one as a side effect. It joins the ritual when a gear register exists.

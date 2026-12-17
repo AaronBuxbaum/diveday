@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { canPersonExportShopData, loadDiverExportBundleInput } from "@/db/export";
+import { loadDiverExportBundleInput } from "@/db/export";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { requireStaffSession } from "@/features/accounts/session";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -16,7 +17,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * One diver's own record, as a ZIP, the subject-access-request answer. Same shape as
- * `settings/export/download` (ADR 20260722-full-shop-export), same gate (`canPersonExportShopData`
+ * `settings/export/download` (ADR 20260722-full-shop-export), same gate (`canPerson(…, "exportShopData")`
  * — see that function's own doc for why this is a database re-check rather than a role read off the
  * session token), scoped to one `person_id` instead of the whole shop.
  */
@@ -29,7 +30,7 @@ export async function GET(
 
   const session = await requireStaffSession();
   const db = await getDb();
-  if (!(await canPersonExportShopData(db, session.user.shopId, session.user.personId))) {
+  if (!(await canPerson(db, session.user.shopId, session.user.personId, "exportShopData"))) {
     return new Response("The data export is limited to the shop's owner or manager.", {
       status: 403,
     });

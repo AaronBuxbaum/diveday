@@ -31,7 +31,7 @@ import type { DiverProfile } from "./shared";
  * **Gear and sizes — two facts and a way to change them** (ADR 20260827-people-not-lists, decision
  * 1: "Gear & sizes (edit in place)"). Recording a first fit is data entry, open to whoever took the
  * call; rewriting one already on file is the gated override (H-20260724-initial-gear-policy-sizing,
- * `canPersonOverrideGearRequest`).
+ * `canPerson(…, "overrideGearRequest")`).
  */
 
 /** One label/value row of the group. The settings grammar, which is the file's. */

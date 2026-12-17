@@ -1,4 +1,4 @@
-import { canPersonReplyToReviews } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
@@ -16,7 +16,7 @@ export async function reviewReplyContext(
 ): Promise<ReviewReplyContext> {
   const max = MAX_REVIEW_REPLY_LENGTH;
   return {
-    canReply: await canPersonReplyToReviews(db, shop.id, personId),
+    canReply: await canPerson(db, shop.id, personId, "replyToReviews"),
     copy: {
       reply: t("reviews.reply.open"),
       yourReply: t("reviews.reply.yours", { shop: shop.name }),

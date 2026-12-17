@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
@@ -367,7 +367,7 @@ export const suggestAddressAction = defineAnswer({
   input: z.tuple([z.string()]),
   invalid: (): AddressLookupResult => ({ status: "too_short" }),
   run: async ({ session, db }, [query]): Promise<AddressLookupResult> => {
-    if (!(await canPersonManageShopSettings(db, session.user.shopId, session.user.personId))) {
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageShopSettings"))) {
       // The staffer reads the same sentence either way — the boxes below still
       // work — but the reason separates a demoted actor from a sick geocoder for
       // whoever is looking at the response.

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import {
   createCourseForm,
   deleteCourseForm,
@@ -80,7 +80,9 @@ export const saveWaiverAction = defineAnswer({
   run: async (ctx, _input): Promise<ReleaseFormState> => {
     const staff = ctx.session;
     const editor = ctx.db;
-    if (!(await canPersonManageWaiverTemplates(editor, staff.user.shopId, staff.user.personId))) {
+    if (
+      !(await canPerson(editor, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))
+    ) {
       arrive(land(shopPath(staff.user.shopSlug), "waivers-not-authorized"));
     }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");
@@ -197,7 +199,7 @@ export const saveCourseFormAction = defineAction({
   run: async (ctx, _input) => {
     const staff = ctx.session;
     const db = ctx.db;
-    if (!(await canPersonManageWaiverTemplates(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))) {
       return land(shopPath(staff.user.shopSlug), "waivers-not-authorized");
     }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");
@@ -243,7 +245,7 @@ export const deleteCourseFormAction = defineAction({
   run: async (ctx, _input) => {
     const staff = ctx.session;
     const db = ctx.db;
-    if (!(await canPersonManageWaiverTemplates(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "manageWaiverTemplates"))) {
       return land(shopPath(staff.user.shopSlug), "waivers-not-authorized");
     }
     const waivers = shopPath(staff.user.shopSlug, "settings", "waivers");

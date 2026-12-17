@@ -1,13 +1,5 @@
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import {
-  canManageBilling,
-  canManageMessagingSettings,
-  canManagePaymentSettings,
-  canManageShopSettings,
-  canManageStaffAccounts,
-  canManageWaiverTemplates,
-  type Role,
-} from "@/lib/accounts/authz";
+import { can, type Role } from "@/lib/accounts/authz";
 import { FEATURE_ROWS, type FeatureRowGate } from "./features/feature-rows";
 
 /**
@@ -427,14 +419,14 @@ export function settingsShortcutsFor(
   shopSlug: string,
   t: StaffTranslator,
 ): { id: string; label: string; group: string; href: string }[] {
-  if (!canManageShopSettings(roles)) return [];
+  if (!can(roles, "manageShopSettings")) return [];
   const rows = settingsRailRowsFor(
     settingsRailGatesFor({
-      canPayments: canManagePaymentSettings(roles),
-      canManageTeam: canManageStaffAccounts(roles),
-      canManageWaivers: canManageWaiverTemplates(roles),
-      canManageMessaging: canManageMessagingSettings(roles),
-      canBilling: canManageBilling(roles),
+      canPayments: can(roles, "managePaymentSettings"),
+      canManageTeam: can(roles, "manageStaffAccounts"),
+      canManageWaivers: can(roles, "manageWaiverTemplates"),
+      canManageMessaging: can(roles, "manageMessagingSettings"),
+      canBilling: can(roles, "manageBilling"),
       hasBoatDiving: shop.hasBoatDiving,
       isDemo: shop.isDemo,
       selfRegistrationEnabled: shop.selfRegistrationEnabled,
@@ -443,8 +435,8 @@ export function settingsShortcutsFor(
   );
   const groupLabels = new Map(SETTINGS_GROUPS.map((group) => [group.id, t(group.labelKey)]));
   const featureGates = new Set<FeatureRowGate>(["settings"]);
-  if (canManagePaymentSettings(roles)) featureGates.add("payments");
-  if (canManageStaffAccounts(roles)) featureGates.add("team");
+  if (can(roles, "managePaymentSettings")) featureGates.add("payments");
+  if (can(roles, "manageStaffAccounts")) featureGates.add("team");
   return [
     ...rows.map((row) => ({
       id: row.id,

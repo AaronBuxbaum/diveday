@@ -4,7 +4,7 @@ import type { DiveDaySession } from "@/db/accounts/auth";
 import { bookings, orders, personRoles } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
-import { canExportDisputeSheet, STAFF_ROLES } from "@/lib/accounts/authz";
+import { can, STAFF_ROLES } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -177,7 +177,7 @@ async function openAs(role: (typeof STAFF_ROLES)[number], claimed: (typeof STAFF
 
 describe("who may open the dispute sheet", () => {
   it("is decided by the export rule, which lets some staff roles in and keeps others out", () => {
-    const allowed = STAFF_ROLES.filter((role) => canExportDisputeSheet([role]));
+    const allowed = STAFF_ROLES.filter((role) => can([role], "exportDisputeSheet"));
     expect(allowed.length).toBeGreaterThan(0);
     expect(allowed.length).toBeLessThan(STAFF_ROLES.length);
   });
@@ -185,7 +185,7 @@ describe("who may open the dispute sheet", () => {
   it.each(STAFF_ROLES)(
     "opens to a %s exactly when the rule allows that live role",
     async (role) => {
-      const allowed = canExportDisputeSheet([role]);
+      const allowed = can([role], "exportDisputeSheet");
       const claimed = allowed ? "crew" : "owner";
       const { orderId, page } = await openAs(role, claimed);
       if (allowed) {

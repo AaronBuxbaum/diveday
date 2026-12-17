@@ -164,7 +164,7 @@ export function readMarkRetry(raw: {
 }
 
 /**
- * Whether this mark is a decision about money — the right `canRefund` gates.
+ * Whether this mark is a decision about money — the right `can(…, "refund")` gates.
  *
  * Two marks are: Paid or Deposit paid with no money at all, and Paid on less
  * than the seat owes (`balanceOwedCents`, before the mark), which writes the

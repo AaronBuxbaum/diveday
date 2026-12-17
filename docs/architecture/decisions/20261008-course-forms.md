@@ -71,12 +71,12 @@ words. Once a session has ended, nothing more is signed or recorded for it.
 **Where each step happens:**
 
 - **Authoring** is on the waivers page, beside the release (`CourseFormsSection`). It is owner or
-  manager work, gated like the release (`canPersonManageWaiverTemplates`). Before a save, each
+  manager work, gated like the release (`canPerson(…, "manageWaiverTemplates")`). Before a save, each
   form says how many students on how many sessions not yet started a new version would ask to sign
   again (`courseFormResignImpact`), as the release's editor does before a material change.
 - **Choosing** happens on each course's editor (`CourseFormsRequirement`). Adding and reordering
-  are gated by `canPersonConfigureTrips`. **Taking a form off** is a signature the shop stops
-  collecting, so it needs `canPersonManageWaiverTemplates`: an instructor may add a form, never
+  are gated by `canPerson(…, "configureTrips")`. **Taking a form off** is a signature the shop stops
+  collecting, so it needs `canPerson(…, "manageWaiverTemplates")`: an instructor may add a form, never
   drop one. The editor says beforehand how many students on how many upcoming sessions a form
   added now would ask (`courseUpcomingEnrollment`).
 - **Signing** happens on `/ready/[token]/forms`. Two capabilities open it. The diver's own
@@ -145,7 +145,7 @@ editor. A bounded form is asked only of a student at or under the age on the ses
 in the shop's zone (`courseFormAskedOf`), and of a student whose date of birth is not on file,
 because a missed youth acknowledgment is the failure nobody catches at the dock. Asking fewer
 students is taking a form off, so putting a bound on a form everyone was asked, or lowering one, is
-the owner's or manager's call like dropping a form (`canPersonManageWaiverTemplates`), refused in
+the owner's or manager's call like dropping a form (`canPerson(…, "manageWaiverTemplates")`), refused in
 the action and in `setCourseFormRequirements`; raising or clearing a bound is open. A
 medical-screening form takes no bound, and one written anyway is ignored: every student answers it. It is not the
 guardian rule (18, or the local age of majority), which still governs who co-signs any other form;

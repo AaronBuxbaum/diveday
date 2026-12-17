@@ -1,4 +1,4 @@
-import { canPersonRefund, canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
@@ -45,11 +45,11 @@ export async function getTripManifest(
     await Promise.all([
       getTripOverview(db, shop, tripId, personId, undefined, sharedReads),
       getTripGuests(db, shop, tripId, input.filters, sharedReads),
-      canPersonRefund(db, shop.id, personId),
+      canPerson(db, shop.id, personId, "refund"),
       latestTripStage(db, shop.id, tripId),
       getCoursePulse(db, shop.id, tripId, personId, sharedReads),
       // Who may give a refused seat a fresh release; the action re-checks.
-      canPersonRetireMedicalRefusal(db, shop.id, personId),
+      canPerson(db, shop.id, personId, "retireMedicalRefusal"),
       // Who the header's More offers "Report an incident"; the action re-checks.
       mayStartTripIncidentReport(db, shop.id, tripId, personId),
     ]);
@@ -79,7 +79,7 @@ export async function getSeriesPage(
 ) {
   const [overview, mayRefund] = await Promise.all([
     getTripOverview(db, shop, tripId, personId),
-    canPersonRefund(db, shop.id, personId),
+    canPerson(db, shop.id, personId, "refund"),
   ]);
   const series = overview?.series;
   if (!overview || !series) return null;

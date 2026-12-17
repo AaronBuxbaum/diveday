@@ -111,7 +111,7 @@ export type SetParticipantTypeInput = {
    * "Change anyway", after a `cert_blocked` answer. Only ever skips the
    * booking-time card check; the boarding gate still asks for the card, and
    * a seat already boarded is refused outright (`boarded_not_ready`). The
-   * caller decides who may send it (`canOverrideCertBlock`).
+   * caller decides who may send it (`can(…, "overrideCertBlock")`).
    */
   confirmCertBlock?: boolean;
 };

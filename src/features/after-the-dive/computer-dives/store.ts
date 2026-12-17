@@ -11,7 +11,7 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { canExportShopData, isStaff } from "@/lib/accounts/authz";
+import { can, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,
   type ComputerParseOptions,
@@ -312,7 +312,7 @@ export async function historyComputerDives(db: AppDb, scope: ComputerScope) {
   const roles = await readActiveStaffRoles(db, scope.shopId, scope.actorPersonId);
   return {
     ...(await readHistory(db, scope, person.fullName)),
-    canExport: canExportShopData(roles ?? undefined),
+    canExport: can(roles ?? undefined, "exportShopData"),
   };
 }
 async function readHistory(db: DbExecutor, scope: ComputerScope, personName: string) {
@@ -378,7 +378,7 @@ export async function exportComputerDives(db: AppDb, scope: ComputerScope) {
   return db.transaction(async (tx) => {
     const person = await authorize(tx, scope, true);
     const roles = await readActiveStaffRoles(tx, scope.shopId, scope.actorPersonId);
-    if (!canExportShopData(roles ?? undefined)) throw new Error("not_authorized");
+    if (!can(roles ?? undefined, "exportShopData")) throw new Error("not_authorized");
     return JSON.stringify(await readHistory(tx, scope, person.fullName));
   });
 }
@@ -388,7 +388,7 @@ export async function exportComputerDiveSummaryCsv(db: AppDb, scope: ComputerSco
   return db.transaction(async (tx) => {
     await authorize(tx, scope, true);
     const roles = await readActiveStaffRoles(tx, scope.shopId, scope.actorPersonId);
-    if (!canExportShopData(roles ?? undefined)) throw new Error("not_authorized");
+    if (!can(roles ?? undefined, "exportShopData")) throw new Error("not_authorized");
     const rows = await tx
       .select({
         id: computerDives.id,

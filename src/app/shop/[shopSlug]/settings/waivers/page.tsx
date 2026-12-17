@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageWaiverTemplates } from "@/features/waivers/waivers-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { WaiversPageBody } from "./page-body";
 
@@ -20,6 +19,6 @@ export const metadata: Metadata = {
 // (H-20260724-staff-role-reach, ADR 20260724-role-authorization). Refused staff land on Today
 // with a notice rather than a silent redirect.
 export default staffPage(WaiversPageBody, {
-  allow: canPersonManageWaiverTemplates,
+  allow: "manageWaiverTemplates",
   refusal: { notice: "waivers-not-authorized" },
 });

@@ -309,7 +309,7 @@ describe("the story's bounds and its foot", () => {
   });
 
   /**
-   * **The surface agreeing with the door.** `orders?add=1` gates on `canPersonManageOrders` and
+   * **The surface agreeing with the door.** `orders?add=1` gates on `canPerson(…, "manageOrders")` and
    * bounces a staffer without it to the Orders index with `notice=not-authorized` — so the link
    * would offer a captain an act they cannot perform, and take the person off the screen.
    */

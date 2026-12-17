@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { canPersonManageMessagingSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import {
   disconnectShopWhatsAppAccount,
   getShopWhatsAppAccount,
@@ -101,7 +101,7 @@ export const completeWhatsAppSignupAction = defineAction({
   run: async (ctx, _input) => {
     const { shopId, personId, path } = await settingsPath();
     const db = ctx.db;
-    if (!(await canPersonManageMessagingSettings(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
       done(path, "not-authorized");
     }
 
@@ -156,7 +156,7 @@ export const testWhatsAppAction = defineAction({
   run: async (ctx, _input) => {
     const { shopId, personId, path } = await settingsPath();
     const db = ctx.db;
-    if (!(await canPersonManageMessagingSettings(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
       done(path, "not-authorized");
     }
 
@@ -197,7 +197,7 @@ export const disconnectWhatsAppAction = defineAction({
   run: async (ctx, _input) => {
     const { shopId, personId, path } = await settingsPath();
     const db = ctx.db;
-    if (!(await canPersonManageMessagingSettings(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "manageMessagingSettings"))) {
       done(path, "not-authorized");
     }
     const removed = await disconnectShopWhatsAppAccount(db, shopId);

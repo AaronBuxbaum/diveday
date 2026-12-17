@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -16,7 +16,7 @@ export async function DepartureLogLink({
   personId: string;
   tripId: string;
 }) {
-  if (!(await canPersonExportIncidentRecord(await getDb(), shop.id, personId))) return null;
+  if (!(await canPerson(await getDb(), shop.id, personId, "exportIncidentRecord"))) return null;
   const t = staffTranslator(await requestLocale(shop.defaultLocale));
   return (
     <Link

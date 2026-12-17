@@ -458,7 +458,7 @@ export function buildDiverStatus(
   // nothing beyond being staff — so it is a real page for every reader. With no
   // order, the act is `#the-story`, and the *only* act in that section is the
   // "New invoice" link, which `canRaiseInvoiceFor` removes for a reader without
-  // `canPersonManageOrders` or at a shop whose payments are not
+  // `canPerson(…, "manageOrders")` or at a shop whose payments are not
   // connected — the second half true for everyone.
   //
   // So on the record, "Collect" could scroll a staffer to a section offering

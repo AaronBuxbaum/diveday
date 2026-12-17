@@ -1,5 +1,6 @@
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { canPersonExportShopData, loadShopExportBundleInput } from "@/db/export";
+import { loadShopExportBundleInput } from "@/db/export";
 import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -18,7 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function GET(request: Request) {
   const session = await requireStaffSession();
   const db = await getDb();
-  if (!(await canPersonExportShopData(db, session.user.shopId, session.user.personId))) {
+  if (!(await canPerson(db, session.user.shopId, session.user.personId, "exportShopData"))) {
     return new Response("The data export is limited to the shop's owner or manager.", {
       status: 403,
     });

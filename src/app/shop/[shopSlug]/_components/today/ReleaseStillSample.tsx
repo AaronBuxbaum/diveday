@@ -2,7 +2,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import type { AppDb } from "@/db/client";
 import { liveReleaseIsSample } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { canManageWaiverTemplates, type Role } from "@/lib/accounts/authz";
+import { can, type Role } from "@/lib/accounts/authz";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
@@ -24,7 +24,7 @@ export async function ReleaseStillSample({
   firstRun: boolean;
   t: StaffTranslator;
 }) {
-  if (shop.isDemo || firstRun || !canManageWaiverTemplates(roles)) return null;
+  if (shop.isDemo || firstRun || !can(roles, "manageWaiverTemplates")) return null;
   if (!(await liveReleaseIsSample(db, shop.id))) return null;
   return (
     // `mb-10`, the gap between the spine's own sections: "Needs you" below

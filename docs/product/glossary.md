@@ -559,6 +559,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Passkey
 - Pending sign-in challenge
 - Recovery code
+- Role capability
 - Step-up
 
 ## What a shop says about itself

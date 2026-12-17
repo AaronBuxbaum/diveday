@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageBoats } from "@/features/crew-and-boats/boats-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { BoatTagsSheetPageBody } from "./page-body";
 
@@ -11,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default staffPage(BoatTagsSheetPageBody, {
-  allow: canPersonManageBoats,
+  allow: "manageBoats",
   refusal: { notice: "settings-not-authorized" },
 });

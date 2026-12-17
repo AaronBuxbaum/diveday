@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -23,7 +23,12 @@ export async function GET(request: Request) {
   const session = await requireStaffSession();
   const url = new URL(request.url);
   const db = await getDb();
-  const allowed = await canPersonManageShopSettings(db, session.user.shopId, session.user.personId);
+  const allowed = await canPerson(
+    db,
+    session.user.shopId,
+    session.user.personId,
+    "manageShopSettings",
+  );
   if (!allowed)
     return NextResponse.redirect(destination(request, session.user.shopSlug, "not-authorized"));
   const state = url.searchParams.get("state");

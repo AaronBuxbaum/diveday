@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as authz from "./authz";
-import { ALL_ROLES, type Role } from "./authz";
+import { ALL_ROLES, CAPABILITIES, type Capability, can, type Role } from "./authz";
 
 const MATRIX: Record<string, readonly Role[]> = {
   addDiver: [
@@ -78,26 +77,14 @@ const MATRIX: Record<string, readonly Role[]> = {
 
 const NOBODY_PASSES_WITHOUT_ROLES: readonly string[] = [];
 
-type RoleGate = (roles: readonly Role[] | undefined) => boolean;
-
-const roleGates = new Map(
-  Object.entries(authz)
-    .filter(
-      ([name, value]) =>
-        /^can[A-Z]/.test(name) && typeof value === "function" && value.length === 1,
-    )
-    .map(([name, value]) => [`${name[3]?.toLowerCase()}${name.slice(4)}`, value as RoleGate]),
-);
-
 function answer(capability: string, roles: readonly Role[] | undefined): boolean {
-  const gate = roleGates.get(capability);
-  if (!gate) throw new Error(`no gate for ${capability}`);
-  return gate(roles);
+  if (!(capability in CAPABILITIES)) throw new Error(`no row for ${capability}`);
+  return can(roles, capability as Capability);
 }
 
 describe("who may do what", () => {
   it("has a row for every capability and a capability for every row", () => {
-    expect([...roleGates.keys()].sort()).toEqual(Object.keys(MATRIX).sort());
+    expect(Object.keys(CAPABILITIES).sort()).toEqual(Object.keys(MATRIX).sort());
   });
 
   it.each(Object.entries(MATRIX))("%s passes exactly its roles", (capability, roles) => {

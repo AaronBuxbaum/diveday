@@ -15,11 +15,7 @@ import {
   type ImportedPaymentHistoryFilter,
   listImportedPaymentHistory,
 } from "@/features/records/imported-payment-history";
-import {
-  canManageOrders,
-  canManagePaymentSettings,
-  canViewShopReports,
-} from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 
@@ -111,9 +107,9 @@ export async function getOrdersIndex(
 ) {
   // Share a fresh authorization snapshot for this surface, never a render-cached result.
   const roles = await readActiveStaffRoles(db, shop.id, personId);
-  const reconcile = roles !== null && canManagePaymentSettings(roles);
-  const manageOrders = roles !== null && canManageOrders(roles);
-  const exportOrders = roles !== null && canViewShopReports(roles);
+  const reconcile = roles !== null && can(roles, "managePaymentSettings");
+  const manageOrders = roles !== null && can(roles, "manageOrders");
+  const exportOrders = roles !== null && can(roles, "viewShopReports");
   const [
     stripeAccount,
     backOffice,

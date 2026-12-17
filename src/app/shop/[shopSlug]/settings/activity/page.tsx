@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonViewShopActivity } from "@/features/shop-setup/shop-activity-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { ShopActivityPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Activity — DiveDay" };
 
 export default staffPage(ShopActivityPageBody, {
-  allow: canPersonViewShopActivity,
+  allow: "viewShopActivity",
   refusal: { notice: "activity-not-authorized" },
 });

@@ -37,7 +37,7 @@ export function ClosingStation({
   shopSlug: string;
   locale: string;
   timeZone: string;
-  /** `canPersonExportIncidentRecord` — the log door is absent for everyone else. */
+  /** `canPerson(…, "exportIncidentRecord")` — the log door is absent for everyone else. */
   t: StaffTranslator;
   /**
    * A past day only: the closing mark's own shop day, formatted, when it is a

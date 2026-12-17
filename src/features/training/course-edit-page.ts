@@ -1,4 +1,4 @@
-import { canPersonEditCourseTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { courseCodeCounts } from "@/db/training/course-codes";
 import { assistsAvailable } from "@/features/ai/assists";
@@ -22,7 +22,7 @@ export async function getCourseEditPage(
   const course = await getCourseBySlug(db, shopId, slug);
   if (!course) return null;
   const [edit, templateUpdate, assists, elearningCodes, studentsBelowLevel] = await Promise.all([
-    canPersonEditCourseTemplates(db, shopId, personId),
+    canPerson(db, shopId, personId, "editCourseTemplates"),
     getCourseTemplateUpdate(db, shopId, course.id),
     assistsAvailable(db, shopId),
     courseCodeCounts(db, { shopId, courseId: course.id }),

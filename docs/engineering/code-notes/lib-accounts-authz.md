@@ -1,8 +1,48 @@
-# `src/lib/accounts/authz.ts`: the long form of its comments
+# `src/lib/accounts/authz.ts`: why each row of the capability table holds its roles
 
-Each section is the reasoning that sat in the comment above the named declaration, moved here so the code reads in one screen. The code keeps the first paragraph and points here. Read a section before you change what it describes; delete one when its code goes.
+`CAPABILITIES` names who may do what; `authz.matrix.test.ts` pins every row's roles literally, so a change to who may do what is a change to that test. Each section here is the reasoning for a row (or a group of rows). Read it before you change the row; delete it when the row goes.
 
-## canReadMedicalClearanceDocument
+## The owner/manager rows
+
+Money, legal templates, roster deletion and shop-wide configuration are not every staff member's job (H-20260724-staff-role-reach, ADR 20260724-role-authorization). The UI hides a control its capability refuses.
+
+- `exportShopData`, `importShopData`, `viewShopReports`: the accountable roles; the export carries contacts and complete medical answers, the importer is gated like the export, and revenue is owner-grade.
+- `managePaymentSettings`: connect or disconnect Stripe, set the rental catalog and its prices. `manageMessagingSettings`: the WhatsApp credential sends as the business. `manageStaffAccounts`: grants logins and role authority.
+- `readCrewAwayNote`: why a crew member is away can be personal. Its own row so nothing widens it by accident; `authz.test.ts` pins every exporter as a reader.
+- `viewShopActivity`: the activity log names staff person by person.
+- `exportDisputeSheet`: an attendance record leaving the shop on a money argument, so like `refund`. It carries no medical answer at any role.
+- `refund`: money leaving the shop's account. `manageOrders`: raising an invoice is accountable work like refunds and pricing; voiding or re-sending one stays open to any staff. `quoteCharter`: pricing; any staff may answer a charter request in words.
+- `manageWaiverTemplates`: the legal instrument itself. `manageShopSettings`: every settings card changes something shop-wide and lasting; personal pages like `/me/calendar` are not under it.
+- `manageBoats`, `manageTripTags`, `manageSafetyChecklist`: each register carries its own row (glossary "Register and setting"), today the same roles as settings.
+- `editDiveSites`: a site's gates decide who may buy a seat (`trip-admission.ts`).
+- `deleteDiver` (frees their email) and `mergeDiver` (moves history).
+- `readMedicalAnswers`: the whole questionnaire; others see the flagged prompts. `retireMedicalRefusal`: lifts nothing by itself, the diver stays blocked until a new release is signed and cleared.
+- `readPrivateRecapPulse`: the recap form promises the reader set (`recap.pulseAudience`); `authz.test.ts` pins it against that sentence in both locales.
+- `replyToReviews`: the shop's own voice; moderation stays open to all staff.
+- `readEveryIncidentReport`: others read only their own.
+- `editCourseTemplates`: scheduling a session stays `configureTrips`.
+
+## The owner-only rows
+
+- `manageBilling`: what the shop pays DiveDay is the business's vendor contract.
+- `backfillIntegrations`: posts into possibly closed books and cannot be recalled.
+- `erasePersonalData`: stricter than `deleteDiver`, since erasure is one-way and reduces what the shop can prove about a release.
+- `exportIncidentRecord`: tighter than the shop export; it assembles the evidentiary record to hand outside the shop and stamps who generated it. The manifest stays open to crew.
+
+## The every-staff rows
+
+- `addDiver`: a captain included, since the dock may meet a walk-up. A row so a role can be taken off it in one place.
+- `readDiverMedicalForm`: the roles that may record the answer (`isLiveStaff`); every open is on the trail, and it narrows if recording narrows.
+- `readShopAnswers`: answers to the shop's own questions; holds only while health questions stay on the standard questionnaire. Never the roster, manifest, dispute sheet or another bearer page.
+- `printMedicalAlerts`: the packet with its medical alerts. `canPerson` re-reads live roles without the request cache for it (and for the export, import and reports rows) before disclosing anything.
+
+## The other rows
+
+- `callDayBlowout`: owner, manager or captain (ADR 20261009-day-weather-call); a single blow-out stays open.
+- `overrideCertBlock`: seat someone in the water past a missing card, the roles that set a trip's gate (ADR 20261007-participant-types). The boarding gate still asks for the card.
+- `overrideGearRequest`: overwrite a diver's stated rental fit, an in-water judgement call (ADR 20260724-gear-fit-fallback). Any staff may still substitute and flag for fitting.
+
+## readMedicalClearanceDocument
 
 **Open the physician's evaluation a shop stored against a medical
 clearance** — the most sensitive file the product holds.
@@ -16,7 +56,7 @@ that. What the cardiologist actually wrote is nobody's business on the boat.
 
 **Why not owner-only, given that.** Not for convenience: needing two people
 in the room for the rarest and most sensitive read would be a feature. The
-reason is {@link canExportShopData}, which is owner-or-manager and hands
+reason is `exportShopData`, which is owner-or-manager and hands
 over *every diver's contact details plus their complete signed medical
 answers*, in bulk, in one click. Gating one physician's letter tighter than
 the bulk export of the questionnaires underneath it moves the door without
@@ -29,7 +69,7 @@ recorded on the diver's own record (`recordDiverActivity`, in the route), so
 a shop can see who read a diver's file and when. Without that, the role
 boundary alone would be a promise nobody can check.
 
-## canConfigureTrips
+## configureTrips
 
 Create, edit, or set a trip's admission requirements — defining what the dive
 *is* and who it admits. Opens to instructors as well, since course sessions

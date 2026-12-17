@@ -26,9 +26,9 @@ speaking for itself.
 
 ## Decision
 
-1. **`canExportIncidentRecord(roles)` — owner only.** Deliberately stricter than
-   `canExportShopData` / `canViewShopReports` (owner-or-manager) and than `canConfigureTrips`
-   (owner/manager/instructor). It joins `canErasePersonalData` as the second predicate in
+1. **`can(…, "exportIncidentRecord")(roles)` — owner only.** Deliberately stricter than
+   `can(…, "exportShopData")` / `can(…, "viewShopReports")` (owner-or-manager) and than `can(…, "configureTrips")`
+   (owner/manager/instructor). It joins `can(…, "erasePersonalData")` as the second predicate in
    `src/lib/accounts/authz.ts` that stops short of owner-or-manager, and for a related reason: both are acts
    whose consequences land on the business's legal position rather than on the day's operations.
 
@@ -37,7 +37,7 @@ speaking for itself.
    looking at. What is gated is the *assembly and attribution* of those facts into a signed artefact.
 
 3. **Two enforcement points, and the route is not the gate.**
-   - The manifest hides the link (`canPersonExportIncidentRecord`), so nobody is shown a button they
+   - The manifest hides the link (`canPerson(…, "exportIncidentRecord")`), so nobody is shown a button they
      will be bounced from — the same "hide, don't explain" rule as ADR
      20260724-role-gated-surfaces-hide-not-explain.
    - The route refuses however it was reached — a bookmark, a deep link, a role that changed under
@@ -79,8 +79,8 @@ are, and the underlying facts have to be read off the manifest instead. That is 
 the instruction; the facts themselves remain visible to the crew throughout, and nothing about the
 record is lost or delayed, only its assembly into an artefact.
 
-`canExportIncidentRecord` is now the strictest gate in `src/lib/accounts/authz.ts` alongside
-`canErasePersonalData`, which makes it the one most likely to be "relaxed to owner/manager for
+`can(…, "exportIncidentRecord")` is now the strictest gate in `src/lib/accounts/authz.ts` alongside
+`can(…, "erasePersonalData")`, which makes it the one most likely to be "relaxed to owner/manager for
 convenience" by pattern-matching its neighbours. It is pinned at three layers against that: the pure
 predicate (`src/lib/accounts/authz.test.ts`), the live DB path including the manager case
 (`src/db/accounts/authz.test.ts`), and end to end as an instructor (`e2e/departure-log.spec.ts`).
@@ -110,7 +110,7 @@ The refusal moved with it: a non-owner reaching the route lands on `close-out?no
 rather than on the manifest, for the same "land somewhere with a reason" rule as before.
 
 Internal module names (`src/lib/safety/incident-export.ts`, `src/features/safety/incident-export.ts`,
-`canExportIncidentRecord`, and the `incidentExport` message namespace) keep the older word
+`can(…, "exportIncidentRecord")`, and the `incidentExport` message namespace) keep the older word
 deliberately. They name *why the document exists* — evidence, if a departure is ever asked about —
 which is exactly the fact this ADR turns on and the fact the softer product word is chosen to avoid
 putting in front of a crew at 07:00.
