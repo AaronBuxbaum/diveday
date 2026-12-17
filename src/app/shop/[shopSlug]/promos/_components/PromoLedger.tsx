@@ -41,10 +41,7 @@ export type PromoCodeRow = {
   code: string;
   /** "10% off", pre-formatted. */
   discount: string;
-  /**
-   * The one exceptional thing about this code — never its window, which the
-   * group header owns. Absent for a code with nothing exceptional to say.
-   */
+  /** The one exceptional thing about this code — never its window, which the group header owns. */
   badge?: { tone: BadgeTone; word: string };
   /** The shop's own note about the code. Their words, so never assumed present. */
   description?: string | null;
@@ -92,11 +89,7 @@ function FactsLine({ facts }: { facts: readonly string[] }) {
 /** One shelf's run of codes, in the order the rows arrived. */
 export type PromoCodeLedgerGroup = { group: PromoLedgerGroup; rows: PromoCodeRow[] };
 
-/**
- * Consecutive runs of one shelf, never a re-shelve. A change of group *is* the
- * boundary, so a query that stopped sorting group-major would draw the same
- * shelf twice rather than quietly gathering rows out of their creation order.
- */
+/** Consecutive runs of one shelf, never a re-shelve. */
 export function groupPromoRows(rows: readonly PromoCodeRow[]): PromoCodeLedgerGroup[] {
   const groups: PromoCodeLedgerGroup[] = [];
   for (const row of rows) {
@@ -134,12 +127,6 @@ export function PromoCodeLedger({
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="font-mono font-semibold">{row.code}</span>
-                      {/* `flex h-6 items-center` on the button's wrapper: the
-                          code's own 24px line, so the ghost `sm` button's 44px
-                          box overhangs it 10px a side into the row's `py-3`
-                          instead of making the line 44px and the row's air
-                          26px over the code against 14px under the facts
-                          (K-386; `EYEBROW_TAP_WRAPPER`'s idiom). */}
                       <Copyable
                         layout="inline"
                         className="flex h-6 items-center"
@@ -185,15 +172,8 @@ export type TripDealRow = {
 };
 
 /**
- * The one-trip deals, their own ledger beneath the codes — the ADR's mapping
- * table keeps them separate on purpose. A deal is sent from a departure and
- * dies with it; a code belongs to the shop. They page independently
- * (`?dealsPage=`), which is the other reason they are two ledgers rather than
- * a fourth shelf of one.
- *
- * The heading is the page's, not this component's: the section has an empty
- * state as well as a list, and both stand under the same words. A heading
- * rendered here would be a second spelling of it for the branch that has rows.
+ * The one-trip deals, their own ledger beneath the codes — the ADR's mapping table keeps them
+ * separate on purpose.
  */
 export function TripDealLedger({
   rows,

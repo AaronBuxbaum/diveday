@@ -47,15 +47,11 @@ export function TripDealsSection({
 }) {
   return (
     <>
-      {/* One heading over both branches — the list and its empty state stand
-          under the same words, so neither renders a second spelling of them. */}
       <GroupLabel as="h2" id="trip-deals" className="mt-10">
         {t("promos.tripDeals.heading")}
       </GroupLabel>
       {rows.length === 0 ? (
-        // A trip deal is sent from a departure, never from here, so the door is
-        // the board. The one line saying so shows only here, where a reader
-        // needs to know how to make one; a list of deals needs no caption.
+        // A trip deal is sent from a departure, never from here, so the door is the board.
         <>
           <p className="mt-1 text-sm text-muted">{t("promos.tripDeals.description")}</p>
           <EmptyState
@@ -87,13 +83,10 @@ export function TripDealsSection({
 }
 
 /**
- * **Prepaid packages are the third price this tab holds** (ADR
- * 20261001-logbook), listed here rather than behind a door: a row per package (name, dives, price,
- * scope) ending on
- * one "⋯" that holds its Delete (a red word wrapped under each row at 390), what the shop still owes in dives, and "Add a package" opening the
- * form. Packages have no edit: a package is
- * a price already sold against, so a change is a new package and a Delete.
- * Drawn only while the shop sells dive packages (the Features page).
+ * **Prepaid packages are the third price this tab holds** (ADR 20261001-logbook), listed here
+ * rather than behind a door: a row per package (name, dives, price, scope) ending on one "⋯" that
+ * holds its Delete (a red word wrapped under each row at 390), what the shop still owes in dives,
+ * and "Add a package" opening the form.
  */
 export async function DivePackagesSection({
   db,
@@ -109,8 +102,7 @@ export async function DivePackagesSection({
   notice: string | undefined;
   locale: string;
 }) {
-  // What the shop still owes in dives: sold, not
-  // yet taken, at what each was bought for. The month report's figure, at now.
+  // What the shop still owes in dives: sold, not yet taken, at what each was bought for.
   const [packages, owed] = await Promise.all([
     listDivePackages(db, shop.id),
     packageDivesOwedAt(db, shop.id, nowDate()),

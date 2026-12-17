@@ -17,11 +17,7 @@ import { PromoConnectNotice } from "./PromoConnectNotice";
 import { PromoDiscountFields } from "./PromoDiscountFields";
 import { SCOPE_KEYS } from "./promo-page-copy";
 
-/**
- * **The New code form**, the body of the promos index's add panel. Unconnected,
- * the Stripe notice stands in for the form: a form that cannot submit is not
- * drawn.
- */
+/** **The New code form**, the body of the promos index's add panel. */
 export function NewCodeForm({
   t,
   shopSlug,
@@ -96,8 +92,6 @@ export function NewCodeForm({
       <Field label={t("promos.fields.expires")} hint={t("promos.fields.expiresHint")}>
         <DateField name="expiresAt" type="datetime-local" />
       </Field>
-      {/* The human zone name, never the raw IANA id — "America/New_York"
-              with its underscore is implementation surfacing (principle 4). */}
       <p className="-mt-2 text-xs text-muted sm:col-span-2">
         {t("promos.fields.timezoneHint", {
           timezone: timeZoneLabel(now, locale, timezone),
@@ -119,9 +113,6 @@ export function NewCodeForm({
           {createStatus ? t(createStatus.key) : undefined}
         </FormStatus>
       </FieldActions>
-      {/* Keyed on the notice so an identical repeat refusal still re-fires
-              the focus move — the effect is otherwise skipped on a re-render
-              that changed nothing it depends on. */}
       <FieldErrorFocus key={notice} scope="new-code" />
     </FieldGrid>
   );

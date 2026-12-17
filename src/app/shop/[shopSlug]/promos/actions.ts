@@ -47,10 +47,8 @@ async function requirePromoManager() {
 }
 
 /**
- * A window edge from the form to a `Date`, null for an empty box, undefined for
- * anything that is not a time. The `datetime-local` box posts a wall time with
- * no zone, which is the shop's (the page shows every edge back in it); the undo
- * toast posts the instant it read, which names its own.
+ * A window edge from the form to a `Date`, null for an empty box, undefined for anything that is
+ * not a time.
  */
 function parseInstant(raw: FormDataEntryValue | null, timeZone: string): Date | null | undefined {
   const value = String(raw ?? "").trim();
@@ -154,16 +152,7 @@ export const retryPromoAction = defineAction({
   },
 });
 
-/**
- * Remove a code that never went live — `pending` or `failed` only. No confirm
- * dialog: this is one of the two reversible actions in
- * docs/design/principles.md #7, so it lands immediately and the page renders
- * a land-then-undo `<UndoToast>` instead. `deleteShopPromoCode` has no
- * restore of its own (its doc comment), so the row's fields are read here
- * *before* the delete and carried through the redirect — Undo re-runs
- * `restorePromoAction`, which calls `createShopPromoCode` again with them,
- * same as an ordinary "add a promo".
- */
+/** Remove a code that never went live — `pending` or `failed` only. */
 export const deletePromoAction = defineAction({
   gate: "staff",
   input: promoIdForm,
@@ -177,12 +166,9 @@ export const deletePromoAction = defineAction({
       return land(promos, deleted ? "deleted" : "invalid");
     }
 
-    // The row's fields ride back as `noticeUrl`'s `extra` rather than a
-    // hand-assembled `URLSearchParams`: an `undefined` value drops out of the
-    // query on its own, which is what the four conditional `.set()` calls this
-    // replaced were for.
-    // The discount rides back the way the form spelled it: a percent, or the
-    // amount in whole currency units, beside which of the two it is.
+    // The row's fields ride back as `noticeUrl`'s `extra` rather than a hand-assembled
+    // `URLSearchParams`: an `undefined` value drops out of the query on its own, which is what the
+    // four conditional `.set()` calls this replaced were for.
     const undoDiscount =
       existing.discountAmountCents !== null
         ? {
@@ -207,14 +193,7 @@ export const deletePromoAction = defineAction({
   },
 });
 
-/**
- * Undo a promo delete from the land-then-undo toast. There is no raw-row
- * restore (`deleteShopPromoCode`'s doc comment: neither `pending` nor
- * `failed` codes ever carry a Stripe promotion-code id, so nothing to
- * reinsert would be redeemable) — this genuinely re-runs Stripe creation with
- * the exact fields the toast carried through the redirect, the same path an
- * ordinary "create a promo" takes.
- */
+/** Undo a promo delete from the land-then-undo toast. */
 export const restorePromoAction = defineAction({
   gate: "staff",
   input: promoWindowForm,

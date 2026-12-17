@@ -20,11 +20,8 @@ export function promoDiscountText(
 }
 
 /**
- * A percent, or a fixed amount taken once off the whole booking
- * (`PromoDiscount`, src/lib/money/promo-codes.ts). Two boxes rather than one clever
- * one: the type is a choice the staffer makes, and the number means what the
- * type beside it says. The range is checked on the server, where a refusal
- * lands on the number.
+ * A percent, or a fixed amount taken once off the whole booking (`PromoDiscount`,
+ * src/lib/money/promo-codes.ts).
  */
 export function PromoDiscountFields({
   t,
