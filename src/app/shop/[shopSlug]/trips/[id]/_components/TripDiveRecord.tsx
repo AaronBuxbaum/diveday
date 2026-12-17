@@ -40,9 +40,8 @@ type LogInput = {
 };
 
 /**
- * Each offered dive's log form, keyed by dive, drawn by `draw` with an
- * optional row to stand in for its collapsed line. Keeps the existing per-dive
- * authorization and validation (`saveExecutedDiveAction`).
+ * Each offered dive's log form, keyed by dive, drawn by `draw` with an optional row to stand in for
+ * its collapsed line.
  */
 function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
   const { catalogSpecies, speciesBySite } = manifestSpecies(locale, view.fieldGuides);

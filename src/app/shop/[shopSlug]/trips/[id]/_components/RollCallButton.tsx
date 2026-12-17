@@ -353,9 +353,8 @@ export function RollCallButton({
             <textarea
               id={`${noteField.name}-${subject.id}-${status}`}
               name={noteField.name}
-              // The one attribute that tells this box apart from the private
-              // staff note a row also carries, which posts under the same
-              // field name to a different action.
+              // The one attribute that tells this box apart from the private staff note a row also
+              // carries, which posts under the same field name to a different action.
               data-roll-call-note=""
               rows={2}
               maxLength={noteField.maxLength}

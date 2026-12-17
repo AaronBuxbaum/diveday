@@ -51,8 +51,6 @@ export function TrainingMarkControl({
       ) : null}
       {mark ? (
         <>
-          {/* A mark that no longer fits says so in the row's own blocker
-              line (`training_mark_invalid`); here only its clear. */}
           {mark.valid ? (
             <p className="text-sm">
               {t("trips.roster.trainingMark.marked", { course: mark.courseTitle ?? "" })}

@@ -103,7 +103,6 @@ export function CertificationLine({
           {t("incidentExport.certImportedTag")}
         </>
       ) : null}
-      {/* The weakest thing on the page, and it has to read that way. */}
       {card.selfDeclared ? (
         <>
           {SEPARATOR}

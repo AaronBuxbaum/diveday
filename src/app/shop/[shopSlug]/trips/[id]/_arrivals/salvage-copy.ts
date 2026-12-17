@@ -5,9 +5,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import type { NoShowSalvageCopy } from "./NoShowScript";
 
-/** Build salvage wording and links. The money line is descriptive and links to
- * the relevant order or seat action; it never charges or refunds.
- */
+/** Build salvage wording and links. */
 export function noShowSalvageCopy(input: {
   t: StaffTranslator;
   offer: SalvageOffer;

@@ -46,9 +46,6 @@ export function SeatNotes({
             {entry.deletable === false ? null : (
               <form action={deleteNoteAction} className="shrink-0">
                 <input type="hidden" name="noteId" value={note.id} />
-                {/* No confirm dialog: the delete lands and a toast
-                    offers a one-tap undo — a purely reversible edit,
-                    not a real send (principle 7). */}
                 <SubmitButton
                   pendingLabel={t("trips.roster.deletingEllipsis")}
                   className={buttonClass({
@@ -64,7 +61,6 @@ export function SeatNotes({
           </div>
         );
       })}
-      {/* Keyed on the note count so a landed note empties the box. */}
       <PrivateNoteForm
         action={addNoteAction}
         hiddenFields={{ bookingId }}
@@ -97,9 +93,8 @@ export function SeatNotes({
       <CompactDisclosureRow
         bodyClassName="mt-2"
         label={
-          // A zero count is the absence of information formatted as
-          // information (principle 9) — with no notes the disclosure is
-          // simply the door to writing the first one.
+          // A zero count is the absence of information formatted as information (principle 9) —
+          // with no notes the disclosure is simply the door to writing the first one.
           notes.length === 0
             ? t("trips.roster.addFirstNoteSummary")
             : t("trips.roster.privateStaffNotes", { count: notes.length })

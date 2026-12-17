@@ -82,9 +82,7 @@ export function FillSeatsCard({
   /** The past guests worth inviting, already drawn (`InviteSuggestionsGroup`), with their count. */
   pastGuests: { count: number; list: ReactNode } | null;
   /**
-   * "Offer seats": the batch the page's primary opens (`#offer-seats`), named
-   * before it is sent. Given whenever this role may offer on this departure,
-   * with no interests while nobody is in line; null where no offer is made.
+   * "Offer seats": the batch the page's primary opens (`#offer-seats`), named before it is sent.
    */
   bulk?: { batch: BulkOfferBatch; result: BulkOfferResultCopy; locale: string } | null;
   canOffer: boolean;
@@ -192,16 +190,14 @@ export function FillSeatsCard({
       data-fill-seats
       className={sectionCardClass({ padding: "none", className: "scroll-mt-24 overflow-hidden" })}
     >
-      {/* Mounted with the card, so `#who-wants-in` and `#invite-suggestions` land here. */}
       <ScrollToHash />
       <OfferDiscountProvider>
         <h2 id="fill-seats-heading" className="px-4 pt-4 pb-1 font-semibold sm:px-6">
           {heading}
         </h2>
         {bulk ? (
-          // The page's primary, "Offer seats", opens this: who it writes to,
-          // the discount that rides with it (and with each row's offer), the
-          // press. Kept while nobody is in line, so a spent batch's result stays.
+          // The page's primary, "Offer seats", opens this: who it writes to, the discount that
+          // rides with it (and with each row's offer), the press.
           <OfferSeatsReveal id={OFFER_SEATS_ID}>
             <BulkOffer
               batch={bulk.batch}
@@ -245,7 +241,6 @@ export function FillSeatsCard({
           {carry ? <li className="px-4 pb-4 sm:px-6">{carry}</li> : null}
           {past ? (
             <li>
-              {/* Today's "Invite past divers" (`#invite-suggestions`) lands here, open. */}
               <AutoOpenDetails openOnHash="invite-suggestions" className="group/share">
                 <summary
                   className={`${ROW_CLASS} cursor-pointer list-none flex-nowrap items-start [&::-webkit-details-marker]:hidden`}

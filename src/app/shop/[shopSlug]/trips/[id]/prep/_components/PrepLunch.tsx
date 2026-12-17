@@ -3,11 +3,8 @@ import { scopedId } from "@/lib/trips/element-id";
 import type { PrepView } from "./prep-view";
 
 /**
- * **"Lunch for 14"**, and each person's lunch note (fifth-loop ideas, item
- * 56): only on a departure that serves lunch aboard. Printed with the paper
- * day, which composes this list. "2 of 12 left a lunch note" stands under it
- * always, so an empty list never reads as nobody having a restriction
- * (dive-domain review B1).
+ * **"Lunch for 14"**, and each person's lunch note: only on a departure that serves lunch aboard.
+ * Printed with the paper day, which composes this list.
  */
 export function PrepLunch({ view }: { view: PrepView }) {
   const { prep, t, idPrefix } = view;

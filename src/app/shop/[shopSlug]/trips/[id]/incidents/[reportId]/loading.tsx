@@ -3,10 +3,9 @@ import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * The incident report's skeleton, drawn as the trip layout's children like its
- * siblings: the header (eyebrow back to the departure, the title, the two- or
- * three-line note, then the status and departure line), and the report's
- * first two cards at the height a fresh draft's fields take.
+ * The incident report's skeleton, drawn as the trip layout's children like its siblings: the header
+ * (eyebrow back to the departure, the title, the two- or three-line note, then the status and
+ * departure line), and the report's first two cards at the height a fresh draft's fields take.
  */
 export default function IncidentReportLoading() {
   return (

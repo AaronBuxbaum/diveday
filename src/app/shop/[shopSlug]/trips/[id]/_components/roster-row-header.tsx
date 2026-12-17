@@ -57,13 +57,6 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
   } = seat;
   const headerLeft = (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      {/* A real target, not a 21px text line: this link shares its row with
-          the disclosure mark, so it needs its own clear hit area (WCAG
-          2.5.8's 24px floor; the dock test asks for 44). Foreground ink,
-          not `text-primary` — a column of teal names made the identity
-          column the loudest thing on the ledger (principle 10: hierarchy by
-          type before colour), and the board's own trip-title doors already
-          read this way. Hover restores the link cue. */}
       {omitName ? null : (
         <PersonAvatar
           name={person.fullName}
@@ -107,11 +100,6 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
           {t("manifest.minorAge", { age })}
         </Badge>
       ) : null}
-      {/* The one warm capsule on the ledger — drawn from the same words the
-          manifest uses, subject included, since no cake glyph rides along
-          to say what the timing is about (`birthdayCalloutText`). It also
-          replaces the Celebrations panel that used to restate this fact
-          above the roster (principle 9: say it once, on the person). */}
       {birthday ? (
         <Badge tone="primary" size="sm">
           {birthdayCalloutText(t, birthday)}
@@ -119,33 +107,12 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
       ) : null}
     </div>
   );
-  // The name line's trailing capsules, as a list rather than a fragment so
-  // the slot can tell when it has nothing to hold. `Children.toArray` drops
-  // every `null` below, the same question `FormStatus` asks of its children.
-  // A cleared seat with no notes and no arrival is the common row, and it
-  // used to render the slot's wrapper empty: the pixel probe found that
-  // `div` taking the line's 12px gap on every such row of ten trip
-  // captures, and on a phone wrapping to a line of its own whose 4px row gap
-  // put the name 2px above the row's centre.
-  //
-  // **The verdict leads a phone's line and ends a wide one** (K-364). It is
-  // first here, so where the capsules wrap under the name on a phone and
-  // start on its column (K-278) the verdict stands on that column, and a
-  // screen reader hears it before the chips; from `sm` the capsules sit at
-  // the line's end and `sm:order-last` puts it against the mark, so
-  // "Blocked" keeps one x whether a "Depth advisory" chip rides with it or
-  // not (it moved 136px with the chip).
+  // The name line's trailing capsules, as a list rather than a fragment so the slot can tell when
+  // it has nothing to hold.
   const headerBadges = Children.toArray([
-    // The group band already says what the rows beneath it share, so a
-    // capsule here marks only this diver's own exceptional state — the
-    // word, never an emoji mark (readiness vocabulary:
+    // The group band already says what the rows beneath it share, so a capsule here marks only this
+    // diver's own exceptional state — the word, never an emoji mark (readiness vocabulary:
     // src/i18n/readiness-labels.ts; "blocked is always danger").
-    //
-    // `lg`: the readiness word is the one fact on this row a staffer reads
-    // to decide, which principle 2's own definition makes critical text —
-    // 16px, not the pill default.
-    // A record says who sailed, not who was blocked: the band above already says whether they
-    // sailed.
     !record && readiness && readiness.status !== "ready" ? (
       <Badge
         key="readiness"
@@ -164,10 +131,7 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
         {t("trips.roster.noteCount", { count: notes.length })}
       </span>
     ) : null,
-    // Arrived at the counter — display only, the same capsule the manifest
-    // shows. It reads existing booking state and gates nothing.
-    // Not where the row's own tap already says it: with the desk open, an
-    // arrived diver's row ends in "Checked in", the control that undoes it.
+    // Arrived at the counter — display only, the same capsule the manifest shows.
     checkedIn && !arrivalControl && !record ? (
       <Badge key="checked-in" tone="neutral">
         {presenceText(t, "arrived")}

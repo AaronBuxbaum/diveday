@@ -3,11 +3,7 @@ import { EyebrowWayUp } from "@/components/EyebrowWayUp";
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
-/**
- * The boat's name: its size and its line box, below `sm` and from it. One
- * constant because `TripPageHeaderSkeleton` draws its title bars in this same
- * line box (`h-lh`), so a size change moves the bars with the words.
- */
+/** The boat's name: its size and its line box, below `sm` and from it. */
 const TRIP_TITLE_TYPE = "text-[23px] leading-[1.15] sm:text-[34px] sm:leading-[1.12]";
 
 /** Where the title's row and the date row under it sit — the skeleton's too. */
@@ -17,21 +13,8 @@ const TRIP_META_GAP = "mt-1.5 sm:mt-2.5";
 const TRIP_META_TYPE = "text-[13px] sm:text-[15px]";
 
 /**
- * The header every tab of a departure wears — Divers, Details, Check-in, Boat
- * and Gear — and the printed packet.
- *
- * Each is one reading of one departure, so the identity of the departure — its
- * name, how full it is, when it sails — renders here once and identically
- * across them. What stays per-surface is only what genuinely differs: the
- * `description` (what *this* one is for), the `actions` (its own doors), and
- * `extraMeta` for facts that belong to one reading of the trip.
- *
- * The boat's name owns the line. It used to share its row with a shrink-proof
- * actions column, so "Two-Tank Reef — French Reef" wrapped at half measure
- * while three quiet controls kept a whole column to themselves. The one
- * surface with actions (the manifest's ••• menu) now puts them at the end of
- * the title's own row, centred on it at every width; a surface without them
- * gives the title the row alone.
+ * The header every tab of a departure wears — Divers, Details, Check-in, Boat and Gear — and the
+ * printed packet.
  */
 export function TripPageHeader({
   trip,
@@ -55,12 +38,7 @@ export function TripPageHeader({
   locale: string;
   /** The shop's own zone — never the host's. See `src/lib/time/format.ts`. */
   timeZone: string;
-  /**
-   * How full the boat is, or that the trip is cancelled. Optional because the
-   * Manifest deliberately has none: its whole body is a live head count, and a
-   * "3 spots left" pill above a roll call reading "6 of 9 aboard" invites a
-   * reader to treat the seat count as a boarding count.
-   */
+  /** How full the boat is, or that the trip is cancelled. */
   badge?: ReactNode;
   description?: string;
   /** Rows below the date line that belong to this surface's reading of the trip. */
@@ -68,12 +46,7 @@ export function TripPageHeader({
   actions?: ReactNode;
   /** Surface-owned visibility, such as the manifest's phone-only emergency door. */
   actionsClassName?: string;
-  /**
-   * Below `sm`, the actions take a row of their own after the facts. For a
-   * header with two doors ("Roll call" and "More"), which beside the title
-   * took half a phone's width and broke the name into three lines; one
-   * small "More" keeps the title's row.
-   */
+  /** Below `sm`, the actions take a row of their own after the facts. */
   stackActionsOnPhone?: boolean;
   /** Optional fare shown with the departure's date and time. */
   price?: ReactNode;
@@ -92,10 +65,6 @@ export function TripPageHeader({
   className?: string;
 }) {
   // **Two doors on a phone follow the facts** (`stackActionsOnPhone`).
-  // Sharing the title's row, "Roll call" and "More" took half of a 390px
-  // screen, and "Two-Tank Reef — Molasses & French" broke into three lines
-  // with "— Molasses" leading one. From `sm` they end the title's row,
-  // centred on it. Static strings: Tailwind cannot see an interpolated class.
   const row = backLabel ? "row-start-2" : "row-start-1";
   const smRow = backLabel ? "sm:row-start-2" : "sm:row-start-1";
   const actionSlot = actions ? (
@@ -118,7 +87,6 @@ export function TripPageHeader({
           : "grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:gap-x-8"
       } ${className ?? "mb-8"}`}
     >
-      {/* Boat mode hides global navigation, so its header keeps a way back. */}
       {backLabel ? (
         <div className="col-span-full">
           <EyebrowWayUp>{backLabel}</EyebrowWayUp>
@@ -130,9 +98,6 @@ export function TripPageHeader({
         {trip.title}
       </h1>
       {actionSlot}
-      {/* One geometry for every trip, whatever the length of its name: the
-          name owns its line; beneath it, the trip's own facts — when it
-          sails, what this surface is for, and any per-surface metadata. */}
       <div
         className={`${TRIP_META_GAP} flex flex-wrap items-center gap-x-3 gap-y-2 col-span-full ${TRIP_META_TYPE} text-muted`}
       >
@@ -161,20 +126,7 @@ export function TripPageHeader({
   );
 }
 
-/**
- * {@link TripPageHeader} drawn as bars, for a trip sub-page's `loading.tsx`
- * (K-188). `/prep` used `<ShopPageHeader pending>`, which is the other header: no
- * eyebrow where this one always has its way back, a 44px title line where this
- * one's is 26px on a phone and 38px from `sm`, and a description bar this
- * header draws for none of the pages that wait behind a skeleton. Its packing
- * list landed 12px higher than its bars at 1280.
- *
- * Read off the header above and moving with it: the eyebrow's 16px line
- * (`EYEBROW_TAP_WRAPPER`), the title in `TRIP_TITLE_TYPE`'s own line box, and
- * the date row at `TRIP_META_GAP` — the capacity pill it leads with (`Badge`'s
- * `md`: 4px, a 20px line, 4px) and the date in `TRIP_META_TYPE`'s line box.
- * No actions: the pages that wait behind this draw none.
- */
+/** {@link TripPageHeader} drawn as bars, for a trip sub-page's `loading.tsx`. */
 export function TripPageHeaderSkeleton({
   titleWidth = "w-64 max-w-full",
   titleLines = 1,

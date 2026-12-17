@@ -23,8 +23,6 @@ export function DepartureLogHeader({
       {/* The band above names the document and the shop; the way back and
           Print are the sheet's page's (`SheetDocument`), never on paper. */}
       <h1 className={SHELL_TITLE_CLASS}>{doc.meta.tripTitle}</h1>
-      {/* Each dot is glued to what it follows by a no-break space, so a
-          wrap falls after one and never starts a line with it. */}
       <p className="mt-1 text-muted">
         {formatShortDate(new Date(doc.meta.tripStartsAt), locale, doc.meta.timezone)}
         {"\u00a0"}·{" "}
@@ -36,9 +34,6 @@ export function DepartureLogHeader({
         )}
         {"\u00a0"}· {doc.meta.shopName}
       </p>
-      {/* **One paragraph about the document itself**: what it is, that it states facts and judges none,
-            who generated it and when, and the zone every time on it is in. It
-            was four, with the disclaimer in bold, before the first fact. */}
       <p className="mt-3 max-w-prose text-sm text-muted">
         {t("incidentExport.preamble", {
           date: dateTime(doc.meta.generatedAt),

@@ -51,11 +51,8 @@ import { removeSeat, requireRosterBooking } from "./roster-booking";
 import { certBlockGate, refundGate, tripBound, tripPage } from "./trip-config";
 
 /**
- * Wait-listing still parses its own submission here: it is a different
- * mutation (`askForDeparture`) with its own outcomes, and it shares only the
- * form. Seating a diver — hand-entered or picked — goes through the shared
- * `seatNewDiverAction`/`seatExistingDiverAction` (src/app/actions/seat-diver.ts)
- * so every door owes the same consequences.
+ * Wait-listing still parses its own submission here: it is a different mutation (`askForDeparture`)
+ * with its own outcomes, and it shares only the form.
  */
 const addDiverSchema = z.object({
   // Shared diver person-field bounds (src/lib/people/person-fields.ts).
@@ -69,12 +66,8 @@ const offerToDiverSchema = z.object({ personId: single(z.uuid()) });
 const waitlistRequestForm = z.object({ request: formValue() });
 
 /**
- * **Where a wait-list entry lands**. The departure, or, when the
- * add band was opened from a date request (`?add=1&request=`), the band again,
- * so the request card stays in front of the desk. Wait-listing does not answer
- * the request: it stays open in Requests, and a wait-list entry is never linked
- * to it (a date request is never the wait list). The id is only a place to
- * land, not a lookup; a junk one is dropped.
+ * **Where a wait-list entry lands**. The departure, or, when the add band was opened from a date
+ * request (`?add=1&request=`), the band again, so the request card stays in front of the desk.
  */
 function waitlistLanding(back: string, formData: FormData): string {
   const value = readForm(waitlistRequestForm, formData).request;
@@ -93,12 +86,7 @@ function waitlistedLanding(back: string): string {
 
 const rosterBookingForm = z.object({ bookingId: text() });
 
-/**
- * A wait-list refusal's `?notice=` code. `already_waitlisted` never reaches this
- * table — a repeat joiner is answered as success above, deliberately — but it is
- * spelled out because the union contains it, and a table that quietly omitted an
- * arm would be the ladder this replaced.
- */
+/** A wait-list refusal's `?notice=` code. */
 const WAITLIST_NOTICE = {
   trip_available: "diver-waitlist-available",
   already_booked: "diver-already",
@@ -107,10 +95,8 @@ const WAITLIST_NOTICE = {
 } as const satisfies Record<Extract<DepartureAskOutcome, { ok: false }>["reason"], string>;
 
 /**
- * An in-person waiver refusal no longer has a `?notice=` code at all: it is
- * answered in the form that produced it, which is also what carries the typed
- * values back. The nine reasons fold onto the three a staffer can
- * act on in `paperWaiverRefused`, and the words are in `paperWaiverCopy`.
+ * An in-person waiver refusal no longer has a `?notice=` code at all: it is answered in the form
+ * that produced it, which is also what carries the typed values back.
  */
 
 /** Staff-entered wait-list entry — only valid once the trip is actually full. */
@@ -121,10 +107,9 @@ export const addToWaitlistAction = defineAction({
     const back = waitlistLanding(tripPage(ctx, tripId), ctx.form);
     const s = ctx.session;
     const parsed = parseForm(addDiverSchema, ctx.form);
-    // The departure id is narrowed with the diver fields, not after them: a
-    // malformed one reaches `eq(trips.id, …)` inside the join and Postgres
-    // raises `invalid input syntax for type uuid`, so the staffer gets a 500
-    // where the notice below is the honest answer.
+    // The departure id is narrowed with the diver fields, not after them: a malformed one reaches
+    // `eq(trips.id, …)` inside the join and Postgres raises `invalid input syntax for type uuid`,
+    // so the staffer gets a 500 where the notice below is the honest answer.
     if (!uuidParam(tripId) || !parsed.ok) return land(back, "diver-invalid");
     const outcome = await askForDeparture(ctx.db, {
       shopId: s.user.shopId,
@@ -143,8 +128,7 @@ export const addToWaitlistAction = defineAction({
 
 /**
  * **A diver already on file joins the full boat's wait list**: picked from the search, so the list
- * reuses their record. The
- * same outcomes as a typed entry, plus a record that is not this shop's diver.
+ * reuses their record.
  */
 export const addKnownDiverToWaitlistAction = defineAction({
   gate: "staff",
@@ -499,11 +483,8 @@ export const moveSeatAction = defineAction({
 });
 
 /**
- * **Move the whole party**: the lead's "Move to another departure"
- * moves the lead and every live follower in one transaction (`moveParty`), so a
- * family lands together on the new roster. A refusal anywhere moves nobody and
- * is said in the seat move's own words, on the lead's row; a seat that leads
- * nobody is not this action's business and goes back to the roster.
+ * **Move the whole party**: the lead's "Move to another departure" moves the lead and every live
+ * follower in one transaction (`moveParty`), so a family lands together on the new roster.
  */
 async function moveWholeParty(
   ctx: ActionContext,
@@ -542,10 +523,9 @@ async function moveWholeParty(
 }
 
 /**
- * **"Carry the wait list"** from the demand banner:
- * every interest still waiting on this full departure is copied to the one staff
- * chose, and the staffer lands on it, where the wait list's one-tap invite
- * reaches them. Nobody is messaged here.
+ * **"Carry the wait list"** from the demand banner: every interest still waiting on this full
+ * departure is copied to the one staff chose, and the staffer lands on it, where the wait list's
+ * one-tap invite reaches them.
  */
 const carryWaitlistForm = z.object({
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
@@ -601,17 +581,15 @@ export const undoRemoveBookingAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
     await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-    // Only a real restore writes its trail line, inside the restore: a refused
-    // undo changed nothing, and a line for it would read like the diver went
-    // back on the boat.
+    // Only a real restore writes its trail line, inside the restore: a refused undo changed
+    // nothing, and a line for it would read like the diver went back on the boat.
     const outcome = await restoreBooking(dbi, s.user.shopId, bookingId, {
       actorPersonId: s.user.personId,
     });
     if (outcome === "not_found") return land(back);
-    // Each refusal needs a different thing done about it: the boat's capacity,
-    // a course session's own gates (its ratio, its instructor, the student's
-    // card or age), or the trip having been cancelled out
-    // from under the roster, where the fix is reinstating the trip.
+    // Each refusal needs a different thing done about it: the boat's capacity, a course session's
+    // own gates (its ratio, its instructor, the student's card or age), or the trip having been
+    // cancelled out from under the roster, where the fix is reinstating the trip.
     const restoreNotice = RESTORE_NOTICES[outcome];
     return land(back, restoreNotice);
   },

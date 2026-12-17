@@ -149,9 +149,8 @@ export async function readManifestPage(
     listCatchUpSince(db, shopId, tripId, personId),
     // Codes and counts, never a row per seat.
     diveIntentTallyForTrip(db, shopId, tripId),
-    // The newest word the crew tapped; `stageStripProps` reads it by the rule
-    // Today's card and the departure header print, so the strip still speaks
-    // on a boat that is hours overdue.
+    // The newest word the crew tapped; `stageStripProps` reads it by the rule Today's card and the
+    // departure header print, so the strip still speaks on a boat that is hours overdue.
     latestTripStage(db, shopId, tripId),
     // Where the boat meets, so the plan says what the diver's `/ready` says
     getTripMeetingPointFields(db, shopId, tripId),

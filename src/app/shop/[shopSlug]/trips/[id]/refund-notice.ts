@@ -1,14 +1,6 @@
 import type { CancellationRefundOutcome } from "@/db/money/refunds";
 
-/**
- * What a removed booking's refund outcome is called in the URL.
- *
- * A table rather than the `switch` with a `default:` this replaces: the default
- * arm answered for `no_policy` and `unpaid` by name in a comment, and would have
- * silently answered for any status added later too. Keyed by the union, so a
- * seventh outcome is a compile error here instead of an unexplained "spot is
- * open" banner on a refund a shop is owed.
- */
+/** What a removed booking's refund outcome is called in the URL. */
 const REFUND_NOTICE = {
   refunded: "booking-removed-refunded",
   credit_returned: "booking-removed-credit-returned",

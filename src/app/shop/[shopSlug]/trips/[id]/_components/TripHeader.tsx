@@ -11,10 +11,7 @@ import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 import { startIncidentReportAction } from "../incidents/actions";
 import { TripPageHeader } from "./TripPageHeader";
 
-/**
- * The trip's facts line: date, time with its zone, boat, and where to meet.
- * A run that meets on several days says its span in place of the first day.
- */
+/** The trip's facts line: date, time with its zone, boat, and where to meet. */
 export function tripFacts({
   trip,
   daySpan,

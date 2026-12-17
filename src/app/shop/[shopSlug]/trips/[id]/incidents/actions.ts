@@ -176,14 +176,9 @@ function postedSubject({
 }
 
 /**
- * **"Start a missing diver report"** on a manifest row marked not back aboard,
- * a diver's (`bookingId`) or a crew member's (`personId`): the one report for
- * that missing person (`startMissingDiverReport`), opened with the way back
- * to the manifest it came from.
- *
- * Under `useActionState`, so every way it can fail is a sentence beside the
- * button, never the error page in the minutes the crew most needs the
- * manifest. Only the success navigates.
+ * **"Start a missing diver report"** on a manifest row marked not back aboard, a diver's
+ * (`bookingId`) or a crew member's (`personId`): the one report for that missing person
+ * (`startMissingDiverReport`), opened with the way back to the manifest it came from.
  */
 export const startMissingDiverReportAction = defineAnswer({
   gate: "staff",
@@ -232,11 +227,8 @@ export const startMissingDiverReportAction = defineAnswer({
 });
 
 /**
- * **"Missing diver, alert owners now"** on a manifest row marked not back
- * aboard: tells the owners at once, apart from the report, and answers beside
- * the button. It stays on the manifest, since the roll call is still going.
- * It says the owners were alerted only when every owner's email went;
- * otherwise it says to call them, and the next tap sends again.
+ * **"Missing diver, alert owners now"** on a manifest row marked not back aboard: tells the owners
+ * at once, apart from the report, and answers beside the button.
  */
 export const raiseMissingDiverAlertAction = defineAnswer({
   gate: "staff",
@@ -281,9 +273,8 @@ const FOUND_DONE = {
 } as const;
 
 /**
- * **Found from the roll-call row**: for a diver or crew member marked back
- * aboard whose owners were alerted, the same Found as the report's, beside the
- * row's roll-call control. Any of the departure's crew.
+ * **Found from the roll-call row**: for a diver or crew member marked back aboard whose owners were
+ * alerted, the same Found as the report's, beside the row's roll-call control.
  */
 export const markMissingSubjectFoundAction = defineAnswer({
   gate: "staff",
@@ -326,9 +317,8 @@ export const markMissingSubjectFoundAction = defineAnswer({
 });
 
 /**
- * **Found**: on a missing-diver report whose owners were alerted, one quiet
- * all-clear to the same owners. Refused while the roll call still has the
- * person not back aboard. A second tap changes nothing.
+ * **Found**: on a missing-diver report whose owners were alerted, one quiet all-clear to the same
+ * owners.
  */
 export const markMissingDiverFoundAction = defineAction({
   gate: "staff",
@@ -412,10 +402,7 @@ export const addIncidentAddendumAction = defineAction({
   },
 });
 
-/**
- * Name somebody on the draft. `who` is `booking:<id>`, `staff:<id>`, or
- * `outsider`, which takes the typed name.
- */
+/** Name somebody on the draft. */
 export const addIncidentPersonAction = defineAction({
   gate: "staff",
   bound: reportBound,
@@ -460,10 +447,7 @@ export const removeIncidentPersonAction = defineAction({
   },
 });
 
-/**
- * Delete an unfiled draft (an owner only; a filed report has no such door).
- * Lands on the departure's incident list, where the draft is no longer.
- */
+/** Delete an unfiled draft (an owner only; a filed report has no such door). */
 export const discardIncidentDraftAction = defineAction({
   gate: "staff",
   bound: reportBound,

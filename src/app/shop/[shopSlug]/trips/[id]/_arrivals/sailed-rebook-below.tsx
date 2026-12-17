@@ -8,9 +8,8 @@ import { SailedRebookLine } from "./SailedRebookLine";
 import { sailedRebookCopy } from "./salvage-copy";
 
 /**
- * Each seat's rebooking line on a finished departure's record, keyed by
- * booking id; `sailedRebooking` decides who gets
- * one and when, and this only words it.
+ * Each seat's rebooking line on a finished departure's record, keyed by booking id;
+ * `sailedRebooking` decides who gets one and when, and this only words it.
  */
 export async function sailedRebookBelow(input: {
   db: AppDb;

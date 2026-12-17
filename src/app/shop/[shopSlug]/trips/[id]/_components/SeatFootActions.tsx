@@ -46,9 +46,6 @@ export function SeatFootActions({
     // Plain links, never behind a "Booking actions" fold (ADR
     // 20261117-trip-page-clock): the move opens itself on its own hash.
     <div id={`booking-actions-${booking.id}`} className="contents">
-      {/* One orders door per row, and only when the shop can take money
-            at all (principle 9 — Settings and the Orders index own the
-            "Connect payments" door). */}
       {offersCreateOrder ? (
         <Link
           href={`/shop/${shopSlug}/orders?add=1&personId=${person.id}&bookingId=${booking.id}`}
@@ -57,10 +54,6 @@ export function SeatFootActions({
           {t("trips.roster.createOrder")}
         </Link>
       ) : null}
-      {/* A cancel inside the shop's refund window fires an automatic
-            Stripe refund that the Undo banner can't claw back — a real
-            send of money — so this gets a blocking confirm
-            (docs/design/principles.md §7). */}
       {moveSeat && moveSeat.targets.length > 0 ? (
         <MoveSeatControl
           bookingId={booking.id}
@@ -110,12 +103,8 @@ export function SeatFootActions({
             cancelLabel={t("words.dismiss.neverMind")}
             evidence={carriedChartersNote}
             pendingLabel={t("words.busy.removing")}
-            // `danger-ghost`, which is this variant's own stated case: a
-            // destructive choice among quiet siblings. On `ghost` the
-            // trigger rendered as muted body text at the foot of the
-            // panel, indistinguishable from the sentences above it, so
-            // the one irreversible act on the row was the only thing
-            // there that did not read as a control.
+            // `danger-ghost`, which is this variant's own stated case: a destructive choice among
+            // quiet siblings.
             triggerClassName={buttonClass({
               variant: "danger-ghost",
               size: "sm",
@@ -130,9 +119,8 @@ export function SeatFootActions({
 }
 
 /**
- * Remove on a diver marked aboard a boat that has left: the same trigger, and
- * what it opens is the reason and the way through, never a confirm. A native
- * disclosure, so it needs no script on a deck with poor signal.
+ * Remove on a diver marked aboard a boat that has left: the same trigger, and what it opens is the
+ * reason and the way through, never a confirm.
  */
 function RemoveRefusedAboard({
   t,

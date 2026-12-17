@@ -9,15 +9,7 @@ import { resolveTripNotice } from "./TripNoticeBanner";
 import { pageNoticesFor } from "./trip-notice-views";
 import type { TripPageSearchParams } from "./trip-search-params";
 
-/**
- * **The page's one resolution of `?notice=`**, handed to the section it
- * belongs to. Whatever no rendered section claims, a page-level permission
- * refusal or a section this staffer's role means we never rendered, falls
- * through to the banner. The desk's own refusals and walk-in outcomes
- * (`_arrivals/notices.ts`) are page-level: they have no form on the roster to
- * sit beside, and a code the roster's own vocabulary also speaks is the
- * roster's.
- */
+/** **The page's one resolution of `?notice=`**, handed to the section it belongs to. */
 export function tripPageNotices(
   input: Parameters<typeof resolveTripNotice>[0] & { t: StaffTranslator },
 ) {
@@ -37,15 +29,7 @@ export function tripPageNotices(
   };
 }
 
-/**
- * **What a refused or half-done Paid mark carries back to the roster.**
- *
- * A refused Paid mark reopens the seat's sheet holding what was typed, and a previewed party
- * payment shows the server's split before it is
- * taken. Both are read off the query string, each value
- * validated on its own, and the split is worked out again here from the
- * database, never read off the URL.
- */
+/** **What a refused or half-done Paid mark carries back to the roster.** */
 export async function paymentAsks(
   db: AppDb,
   input: {

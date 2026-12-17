@@ -158,7 +158,6 @@ export async function TripPrepPageBody({
         />
         <h2 className={SECTION_TITLE_CLASS}>{t("trips.clock.gear")}</h2>
       </div>
-      {/* The anchor every "fix the packing list" link lands on. */}
       <div id={PREP_SECTION_ID} className="mt-10 scroll-mt-6">
         {body}
       </div>

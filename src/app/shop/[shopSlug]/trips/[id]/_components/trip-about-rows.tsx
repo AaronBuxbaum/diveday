@@ -80,9 +80,8 @@ function assignedCrewNames(overview: TripOverview): string[] {
 }
 
 /**
- * The crew's published read as the Conditions row's facts, in the shop's own
- * units: their sentence, the surface, the water and the visibility. The water
- * is half of what a diver dresses for.
+ * The crew's published read as the Conditions row's facts, in the shop's own units: their sentence,
+ * the surface, the water and the visibility.
  */
 function crewConditionFacts(
   trip: {
@@ -250,18 +249,14 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
   const requirementsSummary = admissionDisplay(trip.course, requirement, siteRequirement, t);
   const temperatureUnit = temperatureUnitFor(shop);
   const conditionParts = crewConditionFacts(trip, shop.depthUnit, temperatureUnit, t);
-  // The tide stands in for the at-rest line only when there is nothing else:
-  // "No conditions yet" beside a known slack would be the summary
-  // contradicting its own panel. It never joins a line that already has the
-  // crew's read — the strip is one line and truncates, and a full sentence
-  // appended to four readings pushes the readings off the end of it.
+  // The tide stands in for the at-rest line only when there is nothing else: "No conditions yet"
+  // beside a known slack would be the summary contradicting its own panel.
   const conditionsSummary = trip.conditionsHold
     ? t("trips.conditions.holdOnSummary")
     : // Deliberately no tide fallback here. `tideLines[0]` is *one site's*
-      // water, and the strip strips the site prefix the panel below adds for
-      // exactly that reason -- so on a two-stationed-site day it stated dive
-      // one's tide as the whole departure's conditions. The tide is not the
-      // crew's conditions read, and the panel below already carries it in full.
+      // water, and the strip strips the site prefix the panel below adds for exactly that reason --
+      // so on a two-stationed-site day it stated dive one's tide as the whole departure's
+      // conditions.
       conditionParts.join(" · ") || t("trips.about.noConditions");
   const assignedCrew = assignedCrewNames(overview);
   // The fleet's row for this departure's boat, for its name on the about line.
@@ -269,17 +264,13 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
   const boat = shopBoats.find((row) => row.id === trip.boatId);
   const bookingTerms = bookingTermsFor(trip, shop.currency, locale, t);
 
-  // The clash is a fact about two boats that will both sail, so a called-off
-  // departure drops it with the rest of the live-trip nudges — `crewClashes`
-  // answers nothing for one anyway, and this keeps the two from ever
-  // disagreeing on screen.
+  // The clash is a fact about two boats that will both sail, so a called-off departure drops it
+  // with the rest of the live-trip nudges — `crewClashes` answers nothing for one anyway, and this
+  // keeps the two from ever disagreeing on screen.
   const liveClashes = cancelled ? [] : clashes;
-  // The crew row opens itself whenever there is crew work to do — nobody
-  // assigned, a standing clash, a course without its instructor, a shortfall
-  // against the shop's own target, or a language nobody aboard speaks. A
-  // settled crew collapses to the one line that names them (principles.md §9).
-  // A shop that plans no crew here is not nagged with an open editor for an
-  // empty crew list; a course still is, through its own instructor gap.
+  // The crew row opens itself whenever there is crew work to do — nobody assigned, a standing
+  // clash, a course without its instructor, a shortfall against the shop's own target, or a
+  // language nobody aboard speaks.
   const crewRowOpen =
     Boolean(noticeForForm(tripNotice, "crew")) ||
     (shop.crewScheduleEnabled && crewIds.length === 0) ||
@@ -349,10 +340,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       value: crewSummary,
       // **A row with open work stays open** (principles.md §9, read the other way).
       editorOpen: crewRowOpen,
-      /* Who's aboard is manifest accuracy (glossary): open to all staff.
-   Per-person assign/unassign (updateTripCrewAction), the same mutation
-   the schedule board uses, so two staff editing crew at once cannot
-   clobber each other. */
+      /* Who's aboard is manifest accuracy (glossary): open to all staff. */
       editor: (
         <>
           <CrewSection
@@ -394,9 +382,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
             }}
           />
-          {/* One step to another boat that day. */}
           {crewMoveFormFor(context)}
-          {/* "No longer working it". */}
           <CrewAwayWorkingList tripId={tripId} people={crew.awayWorking} t={t} />
         </>
       ),
@@ -414,7 +400,6 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       label: t("trips.about.price"),
       value: (
         <>
-          {/* The price alone; the seats are their own row (review nit 13). */}
           {bookingPriceCents === null
             ? cancelled
               ? null

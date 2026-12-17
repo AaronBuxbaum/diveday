@@ -84,10 +84,8 @@ export function HeadCount({
    */
   overTotalPersons?: { limit: number } | null;
   /**
-   * What is still open when nothing is an emergency — "3 crew members still
-   * to call", "All accounted for" — as the count's own last row. It floated under the card; inside
-   * it, the crew
-   * still to call sit with the head count they belong to.
+   * What is still open when nothing is an emergency — "3 crew members still to call", "All
+   * accounted for" — as the count's own last row.
    */
   statusLine?: string | null;
   className?: string;
@@ -129,10 +127,6 @@ export function HeadCount({
           {aboard}
         </span>
       </div>
-      {/* The rest of the sentence, at reading size and outside the glass: a
-          count is critical text on a roll call (principles.md §1, 16px), and a
-          caption that straddled the water line inside an 80px circle was
-          neither. `aria-hidden`: the progressbar's own text already says it. */}
       {/* **The headline never reassures over a blocked row**. "8 of 8 divers aboard" stood at the top of a
           roster with three rows reading Blocked, and the count of them was a
           sentence in the half of the panel that scrolls away. It is the
@@ -169,7 +163,6 @@ export function HeadCount({
             {t("manifest.headCountBlocked", { count: blocked })}
           </p>
         ) : null}
-        {/* Stays mounted while empty, so a change is announced when one arrives. */}
         <p className="text-muted" aria-live="polite">
           {statusLine}
         </p>

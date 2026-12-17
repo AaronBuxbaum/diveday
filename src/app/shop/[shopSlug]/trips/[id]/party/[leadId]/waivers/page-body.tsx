@@ -91,7 +91,6 @@ export async function PartyWaiversPageBody({
         <EyebrowWayUp>{t("trips.partyWaiverQueue.back")}</EyebrowWayUp>
         <div>
           <h1 className={PAGE_TITLE_CLASS}>
-            {/* A solo seat nobody can reach signs here too. */}
             {solo ? t("trips.partyWaiverQueue.titleSolo") : t("trips.partyWaiverQueue.title")}
           </h1>
           <p className="mt-1 text-muted">{queue.tripTitle}</p>

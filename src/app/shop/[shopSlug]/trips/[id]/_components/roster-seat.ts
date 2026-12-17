@@ -94,15 +94,11 @@ function courseSeatActions(actions: RosterRowContext["actions"]) {
 }
 
 /**
- * **What one seat on the guests ledger knows about itself**, read once from
- * the row's context: its readiness, waiver, identity hold, the particulars a
- * held seat withholds, and the actions it can take. Every part of
- * `RosterRow` draws from this one object.
+ * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
+ * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
+ * take.
  */
-/**
- * A row's blockers, each in its own sentence. A waiver opened for signing that
- * no email or text could carry says so, never "sent" (`reachable`).
- */
+/** A row's blockers, each in its own sentence. */
 function rowBlockerTexts(
   readiness:
     | { status: string; blockers: Parameters<typeof heldSeatBlockers>[0] }
@@ -281,20 +277,14 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
   const currentWaiver = waiverByBooking.get(booking.id)?.waiver ?? null;
   // **The seat's waiver word is the diver record's** (`seatWaiverStanding`): a release the diver
-  // outlived reads lapsed, a minor's solo
-  // signature reads guardian-missing, and a retired refusal still governs the
-  // seat (its reason line stays) while the control speaks for the fresh release
-  // the seat now carries: sent, expired, lapsed against changed terms, or not
-  // yet (`retireMedicalRefusal`). A row whose readiness read failed closed has
-  // only the record to go on.
+  // outlived reads lapsed, a minor's solo signature reads guardian-missing, and a retired refusal
+  // still governs the seat (its reason line stays) while the control speaks for the fresh release
+  // the seat now carries: sent, expired, lapsed against changed terms, or not yet
+  // (`retireMedicalRefusal`).
   const seatWaiver = rosterSeatWaiver(seatRow, currentWaiver);
   const waiverStatus = seatWaiver.standing;
   const { refusalRetired } = seatWaiver;
-  // An email or a text can reach the seat. Its email is the seat's address
-  // (`bookingAddress`): a guest on a shared inbox holds none of their own, and
-  // their mail goes to the inbox (`bookings.delivery_email`). With neither, a
-  // release opened for signing was sent nowhere: its control says Send (which
-  // hands over the link to copy), never "Waiver sent".
+  // An email or a text can reach the seat.
   const reachable =
     Boolean(booking.deliveryEmail ?? person.email) || rows.textableBookings.has(booking.id);
   const waiverControl =
@@ -359,11 +349,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
   const notes = notesByBooking.get(booking.id) ?? [];
-  // This row's blockers, each in its own sentence. The held-identity one
-  // names both people the guess was between (`identityReasonText`), so the
-  // two answers under the reason lines need no words of their own. A held
-  // seat says nothing measured against the matched person
-  // (`heldSeatBlockers`), the same rule as its particulars above.
+  // This row's blockers, each in its own sentence.
   const blockerTexts = rowBlockerTexts(readiness, {
     t,
     bookedAs: booking.identityBookedAs,
@@ -389,9 +375,8 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat, said in
-  // its Remove confirm and its move: those seats stay booked, and still need
-  // the card to board.
+  // The charter seats sold only on this course seat, said in its Remove confirm and its move: those
+  // seats stay booked, and still need the card to board.
   const carried = dependentCharters?.get(booking.id) ?? [];
   const carriedChartersNote =
     carried.length > 0

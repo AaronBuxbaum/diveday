@@ -6,10 +6,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
- * **Who was told, and "Found"** on a missing-diver report whose owners were
- * alerted: when the alert went, and, once the diver is found,
- * when and by whom. "Found" sends the same owners one quiet all-clear; it
- * stands on a draft too, since the alert can go before the report is written.
+ * **Who was told, and "Found"** on a missing-diver report whose owners were alerted: when the alert
+ * went, and, once the diver is found, when and by whom.
  */
 export function MissingDiverAlert({
   alert,

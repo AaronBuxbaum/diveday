@@ -90,10 +90,8 @@ export type FillingOfferGuests = Pick<
 >;
 
 /**
- * Filling's batch for one departure, from what `getTripGuests` read: the page's
- * primary and the fill card both ask here, so the button is drawn exactly
- * when the card has a batch to open. Empty on a cancelled departure, and while
- * the trip takes no guest.
+ * Filling's batch for one departure, from what `getTripGuests` read: the page's primary and the
+ * fill card both ask here, so the button is drawn exactly when the card has a batch to open.
  */
 export function fillingBulkOffer(input: {
   guests: FillingOfferGuests;

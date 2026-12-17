@@ -7,9 +7,7 @@ import { RowActionForm } from "./RowActionForm";
 
 type ArrivalAction = (formData: FormData) => Promise<{ ok: true }>;
 
-/** Reversible check-in toggle on the roster row; blocked rows omit the action.
- * Check-in is optimistic, while boat roll call remains non-optimistic.
- */
+/** Reversible check-in toggle on the roster row; blocked rows omit the action. */
 export function ArrivalTap({
   action,
   bookingId,

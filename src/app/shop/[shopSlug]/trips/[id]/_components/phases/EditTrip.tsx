@@ -132,11 +132,9 @@ export async function EditTrip({
 }
 
 /**
- * **The dive safety record** once the plan is closed: whether these dives went
- * past no-decompression limits, which the flying guidance hangs on, with its
- * correction for those who may configure the trip. A cancelled trip keeps it
- * when anyone boarded (a blow-out after the first tank still counts); one that
- * never sailed has nothing to record.
+ * **The dive safety record** once the plan is closed: whether these dives went past
+ * no-decompression limits, which the flying guidance hangs on, with its correction for those who
+ * may configure the trip.
  */
 async function safetyRecordRow(
   context: TripAboutRowsContext,

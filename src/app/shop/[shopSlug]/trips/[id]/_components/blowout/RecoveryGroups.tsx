@@ -89,13 +89,8 @@ export function RecoveryGroups({
                 {group.rows.map((diver) => {
                   const message = MESSAGE_BADGE[diver.messageStatus];
                   return (
-                    // `align="baseline"` on every cell: the two Badge columns put
-                    // their word on the row's line, not under it. A `Tr`, because
-                    // the name's `RowLink` overlay positions against its
-                    // `relative`: the name is the row's one door, and it was a
-                    // 17–37px target (K-322). `clip={false}` keeps that overlay
-                    // row-wide (a clipping cell bounds it to itself), and
-                    // `break-words` wraps the name the dropped clip no longer cuts.
+                    // `align="baseline"` on every cell: the two Badge columns put their word on the
+                    // row's line, not under it.
                     <Tr key={diver.id}>
                       <Td clip={false} align="baseline" className="break-words text-base">
                         <RowLink
@@ -159,11 +154,6 @@ export function RecoveryGroups({
                             </details>
                           )}
                         </div>
-                        {/* Over the name's overlay (`relative z-10`, as
-                        `LedgerRow` lifts its trailing slot): under it, a tap on
-                        the number opened the record, and the number could be
-                        neither selected nor tapped to call — on the page for
-                        reaching the divers the cascade could not email. */}
                         {diver.messageStatus === "no_email" && diver.phone ? (
                           <div className="relative z-10 text-base text-muted">
                             {t("blowout.record.callThem", {
@@ -188,10 +178,6 @@ export function RecoveryGroups({
                           : t("blowout.record.noPayment")}
                       </Td>
                       <Td muted hideBelow="md" align="baseline">
-                        {/* One offer per line, its date one unbroken run: joined
-                        with " · " in this ~163px column, two or three dates
-                        broke across lines on every row (K-323). Only a title
-                        may wrap, and the dash stays with it. */}
                         {diver.offeredTrips.length === 0 ? (
                           t("blowout.record.noOffers")
                         ) : (

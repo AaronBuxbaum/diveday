@@ -85,9 +85,8 @@ export const confirmDiverIdentityAction = defineAction({
     if (form.applyPaidGear) {
       await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
     }
-    // A held seat was sent no release; now that the desk knows
-    // who it is, it goes out the way a join's does, unless their signature
-    // already covers it, and the notice says where it got to.
+    // A held seat was sent no release; now that the desk knows who it is, it goes out the way a
+    // join's does, unless their signature already covers it, and the notice says where it got to.
     const release = await sendReleasesOnceIdentityKnown(db, s.user.shopId, [bookingId]);
     return land(back, IDENTITY_RELEASE_NOTICE.confirmed[release], { extra: { bid: bookingId } });
   },
@@ -137,9 +136,8 @@ export const splitDiverIdentityAction = defineAction({
     if (!split.ok) {
       return land(back, SPLIT_REFUSAL_NOTICE[split.reason], { extra: { bid: bookingId } });
     }
-    // The new diver's fit is empty and the gear is what this seat paid for, so
-    // it goes straight on: otherwise it would leave the rack the moment the
-    // seat stopped being held.
+    // The new diver's fit is empty and the gear is what this seat paid for, so it goes straight on:
+    // otherwise it would leave the rack the moment the seat stopped being held.
     await applyPaidRentalKindsToFit(db, { shopId: s.user.shopId, bookingId });
     // Every seat that moved is its own diver's now, and was sent no release
     // while it was held: each goes out the way a join's does.
@@ -149,11 +147,9 @@ export const splitDiverIdentityAction = defineAction({
 });
 
 /**
- * Staff answer "another diver on file" to a seat held because two divers share
- * its name: the seat moves to the namesake the staffer picked and
- * **stays held**, so "Same person" is still asked of the new match. The write,
- * its refusals and its trail are `repointHeldBooking`'s; no release goes out,
- * because nobody is confirmed yet.
+ * Staff answer "another diver on file" to a seat held because two divers share its name: the seat
+ * moves to the namesake the staffer picked and **stays held**, so "Same person" is still asked of
+ * the new match.
  */
 export const repointDiverIdentityAction = defineAction({
   gate: "staff",
@@ -203,9 +199,8 @@ const REPOINT_REFUSAL_NOTICE = {
 >;
 
 /**
- * Which notice confirm and split land on, by what sending the owed release
- * came to (`sendReleasesOnceIdentityKnown`). A release that reached nobody
- * reads as the row's to hand over, on this device or on paper.
+ * Which notice confirm and split land on, by what sending the owed release came to
+ * (`sendReleasesOnceIdentityKnown`).
  */
 const IDENTITY_RELEASE_NOTICE = {
   confirmed: {
@@ -269,10 +264,9 @@ export const saveRosterEmergencyContactAction = defineAction({
       phone,
       actor: "staff",
     });
-    // A contact is only usable with a reachable number, and the writer holds
-    // that line for every surface (`readEmergencyContact`): a name without a
-    // number wrote nothing at all, rather than landing the new name on the
-    // contact's old phone. So this notice reports a refusal, not a half-save.
+    // A contact is only usable with a reachable number, and the writer holds that line for every
+    // surface (`readEmergencyContact`): a name without a number wrote nothing at all, rather than
+    // landing the new name on the contact's old phone.
     const complete = Boolean(name && phone);
     return land(back, complete ? "contact-saved" : "contact-incomplete", {
       extra: { bid: bookingId },

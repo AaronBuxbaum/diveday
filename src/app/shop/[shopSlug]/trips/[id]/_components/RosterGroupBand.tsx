@@ -2,12 +2,8 @@ import type { ReactNode } from "react";
 import { GroupLabel } from "@/components/ui/group-label";
 
 /**
- * A group's top rule: a hairline between groups, and none above the first,
- * where the card's own border already is. `first:` asks about the element's
- * own parent, so the rule belongs to whichever element is the card's child —
- * the band, or the `RosterGroup` box that holds it. The add-diver band once
- * sat first inside a wrapper of its own and lost its rule, the one group band
- * in the card without one (K-354).
+ * A group's top rule: a hairline between groups, and none above the first, where the card's own
+ * border already is.
  */
 const GROUP_RULE = "border-t border-border first:border-t-0";
 
@@ -50,10 +46,9 @@ export function RosterGroupBand({
 }
 
 /**
- * **A band and its body as one box**, for a group whose fragment target has to
- * hold its body — `#add-diver`, which deep links land on and which scopes the
- * search and the "Add diver" door inside it. The box is the card's child, so
- * it draws the group's rule, and the band inside it draws none.
+ * **A band and its body as one box**, for a group whose fragment target has to hold its body —
+ * `#add-diver`, which deep links land on and which scopes the search and the "Add diver" door
+ * inside it.
  */
 export function RosterGroup({
   id,

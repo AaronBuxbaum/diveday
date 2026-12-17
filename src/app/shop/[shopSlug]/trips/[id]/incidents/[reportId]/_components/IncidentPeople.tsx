@@ -16,10 +16,7 @@ type Editing = {
   removeAction: (rowId: string) => (formData: FormData) => Promise<void>;
 };
 
-/**
- * Who was involved. On a draft its writer can add and remove names; on a filed
- * report the list is part of the record and only reads.
- */
+/** Who was involved. */
 export function IncidentPeople({
   people,
   editing,

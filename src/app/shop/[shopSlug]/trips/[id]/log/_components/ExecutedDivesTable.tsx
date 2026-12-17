@@ -32,12 +32,7 @@ export function waterTimes(
   return `${at(entered)} – ${at(exited)}`;
 }
 
-/**
- * The surface interval cell. Dive 1 has none to record, and "Not recorded"
- * there read as a gap on the document an insurer reads (fourth review, item
- * 17); it says "First dive". A later dive with no interval worked out still
- * says it was not recorded.
- */
+/** The surface interval cell. */
 export function surfaceIntervalText(
   dive: Pick<IncidentExecutedDive, "diveNumber" | "surfaceIntervalMinutes">,
   t: StaffTranslator,
@@ -94,14 +89,7 @@ function executedDiveFields(
   ];
 }
 
-/**
- * The departure log's executed dive records, one per dive the crew logged.
- *
- * **One table, at the sheet's width**. The log is a sheet of
- * paper on every screen, so a phone scrolls the sheet sideways rather than
- * reflowing it, and the table never meets the 390px that once truncated its
- * headers.
- */
+/** The departure log's executed dive records, one per dive the crew logged. */
 export function ExecutedDivesTable({
   dives,
   locale,

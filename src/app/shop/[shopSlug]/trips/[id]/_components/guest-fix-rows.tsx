@@ -109,9 +109,8 @@ type Seat = {
   /** An email or a text can reach the guest; with neither, nothing was sent. */
   reachable: boolean;
   /**
-   * Where an unreachable guest signs instead: their party's queue, or their
-   * own one-seat counter queue. Null when a link reaches them
-   * or the seat waits on who it is.
+   * Where an unreachable guest signs instead: their party's queue, or their own one-seat counter
+   * queue.
    */
   counterHref: string | null;
   /** What a payment fix would take, formatted in the shop's currency. */
@@ -128,9 +127,8 @@ type Seat = {
 };
 
 /**
- * The one reminder time every listed guest with a reason shares, or null when
- * they differ or none is set: Filling says it once on the card's heading row,
- * not on every line.
+ * The one reminder time every listed guest with a reason shares, or null when they differ or none
+ * is set: Filling says it once on the card's heading row, not on every line.
  */
 function sharedReminderOf(
   items: readonly FixItem[],
@@ -147,11 +145,9 @@ function sharedReminderOf(
 }
 
 /**
- * The quiet reason lines (`quietOnFilling`) every booked guest shares, in the
- * words the rows would say them: Filling says such a line once on the card's
- * heading row ("Everyone: Check the depth"), and each row keeps only what is
- * its own. Empty unless every booked guest is listed and there are two or
- * more, so "Everyone" is true. A folded line is said once in the heading's muted ink.
+ * The quiet reason lines (`quietOnFilling`) every booked guest shares, in the words the rows would
+ * say them: Filling says such a line once on the card's heading row ("Everyone: Check the depth"),
+ * and each row keeps only what is its own.
  */
 function sharedQuietOf(
   items: readonly FixItem[],
@@ -172,10 +168,9 @@ function sharedQuietOf(
 type Said = { reminder?: boolean; lines?: string[] };
 
 /**
- * **Filling's Booked rows and the note above them.** Each row in the ink its
- * reasons carry in every phase (`reasonTone`); a reminder time or a routine
- * line (`quietOnFilling`) that every guest shares is said once, in the note.
- * No row carries a remedy button: the guest opens in place.
+ * **Filling's Booked rows and the note above them.** Each row in the ink its reasons carry in every
+ * phase (`reasonTone`); a reminder time or a routine line (`quietOnFilling`) that every guest
+ * shares is said once, in the note.
  */
 function fillingRows<Row extends { control: unknown; openLabel: string | null }>(input: {
   list: { blocking: readonly FixItem[]; worthAMinute: readonly FixItem[]; fine: readonly string[] };
@@ -216,9 +211,8 @@ function seatOf(entry: RosterEntry, context: RosterRowContext): Seat {
   const seat = rosterSeat(entry, false, { ...context, sharedAdvisoryTexts: new Set() });
   const { reasonLines } = rowReasonLines({ ...seat, ...rowNotices(seat) });
   const blocked = seat.readiness?.status === "blocked";
-  // A held seat says only its own reasons (`heldSeatBlockers`); a blocked
-  // reading with none said still blocks. A seat with no reading at all fails
-  // closed, as the sentence's count does (`tripFrame`): it is never "fine".
+  // A held seat says only its own reasons (`heldSeatBlockers`); a blocked reading with none said
+  // still blocks.
   const blockers: ReadinessBlockerCode[] = blocked
     ? seat.blockerTexts.length
       ? seat.blockerTexts.map(({ blocker }) => blocker.code)
@@ -254,9 +248,8 @@ function seatOf(entry: RosterEntry, context: RosterRowContext): Seat {
   const partyLead =
     Boolean(booking.partyLeadBookingId) ||
     rows.roster.some((other) => other.booking.partyLeadBookingId === booking.id);
-  // One tap sends the link only to a guest a link can reach (the seat's own
-  // word, `rosterSeat`); a party's or a counter guest's release is signed
-  // through its queue, on the opened guest.
+  // One tap sends the link only to a guest a link can reach (the seat's own word, `rosterSeat`); a
+  // party's or a counter guest's release is signed through its queue, on the opened guest.
   const { reachable } = seat;
   const control = seat.waiverControl;
   const waiverSendable = Boolean(
@@ -368,26 +361,7 @@ function seatRemedyControl(
   return null;
 }
 
-/**
- * **The guest list's sections and rows** for `GuestFixList`, by phase. Each
- * guest is on one row, carrying all of their reasons ("Check the depth · Fit
- * gear"), so every count is a count of people:
- *
- * - `checkin`: Can't board yet, To come (each with Check in and whatever is
- *   worth a minute about them), Worth a minute for guests already here, then
- *   Here folded.
- * - `ready`: Can't board yet and Worth a minute with the remote remedies (send
- *   the waiver again, call), then "N guests are ready" with the crew line.
- * - `filling`: one quiet Booked card: everyone fine as one counted line, then
- *   whoever will need something later, without a button.
- * - `listed`: everyone booked, folded into one line, with nothing to make
- *   ready: once the boat has left, on a cancelled trip, or on a later phase
- *   previewed before the boat sails.
- *
- * Released guests fold under Not here and Turned away. A trip-level fix
- * (`tripFixes`) leads its group. Every row's remedy is secondary, in every
- * phase: the one primary is the phase heading's.
- */
+/** **The guest list's sections and rows** for `GuestFixList`, by phase. */
 export function guestFixRows(
   context: RosterRowContext,
   {

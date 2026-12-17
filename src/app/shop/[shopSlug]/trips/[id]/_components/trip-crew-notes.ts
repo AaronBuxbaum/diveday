@@ -49,11 +49,7 @@ export function tripCrewNotes({
     ]
       .filter(Boolean)
       .join(" ") || null;
-  // Same tone as underTargetNote below: informs, refuses nothing. Each language is named in the
-  // reader's own locale
-  // (`languageNameIn`), matching the team settings form's convention. The
-  // divers are named, and so is who on the crew can brief them (fifth-loop
-  // ideas, item 48): a missing language first, then each covered one.
+  // Same tone as underTargetNote below: informs, refuses nothing.
   const list = (names: readonly string[]) =>
     cachedListFormat(locale, { style: "long", type: "conjunction" }).format(names);
   const languageName = (code: string) => languageNameIn(code, locale) ?? code;

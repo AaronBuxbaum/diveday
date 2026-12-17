@@ -44,9 +44,8 @@ export function recordGroups(t: StaffTranslator, roster: RosterEntry[], record: 
   for (const entry of roster) {
     const id = entry.booking.id;
     const noShow = entry.booking.status === "no_show";
-    // No arrival: the record files what the crew and the desk said about
-    // sailing, and an arrival moves no seat between its groups (the ladder's
-    // "changes nothing but booked to arrived" test).
+    // No arrival: the record files what the crew and the desk said about sailing, and an arrival
+    // moves no seat between its groups (the ladder's "changes nothing but booked to arrived" test).
     const ladder = readSeatLadder({
       noShow,
       arrived: false,

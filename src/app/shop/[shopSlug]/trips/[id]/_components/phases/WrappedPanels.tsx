@@ -38,12 +38,7 @@ function listOf(locale: string, items: readonly string[]): string {
   return cachedListFormat(locale, { style: "long", type: "conjunction" }).format(items);
 }
 
-/**
- * **Close out**: each thing left, with the one door that closes it. Nothing
- * when none is. A roll-call row about a planned dive nobody began counting
- * also offers, to the departure's crew, to record that dive not made
- * (`notMadeOfferFor`), behind its own confirm.
- */
+/** **Close out**: each thing left, with the one door that closes it. */
 export function CloseOutCard({
   items,
   notMadeDive = null,
@@ -129,9 +124,8 @@ export function CloseOutCard({
                   ? item.id
                   : item.kind
             }
-            // Wraps: an armed "Dive 2 not made" confirm is wider than the row
-            // leaves it, and squeezed beside it the names stood one letter
-            // to a line. Its doors drop under the words instead.
+            // Wraps: an armed "Dive 2 not made" confirm is wider than the row leaves it, and
+            // squeezed beside it the names stood one letter to a line.
             className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 sm:items-center ${CARD_INSET}`}
           >
             <StatusMark variant="danger" size="md" className="mt-0.5 sm:mt-0" />
@@ -198,9 +192,8 @@ function incidentValue(
 }
 
 /**
- * **The incident reports this viewer may read, one row** ("Incidents · Draft ·
- * Ana"), drawn only when there is one. A report is started from the header's
- * More ("Report an incident"), in every phase.
+ * **The incident reports this viewer may read, one row** ("Incidents · Draft · Ana"), drawn only
+ * when there is one.
  */
 export function IncidentsLine({
   incidents,
@@ -232,12 +225,9 @@ export function IncidentsLine({
 }
 
 /**
- * **What happened**, one block (design review of the final screens, finding
- * 4): each dive as recorded (site, times, deepest, when its count closed),
- * opening in place to its log once its count has begun; then the incident
- * reports, no-shows and turn-aways. A dive nobody counted says "Not counted",
- * one nobody logged "Not logged"; neither is guessed. Last, a short row for
- * what the crew saw and what was left aboard, each opening its record.
+ * **What happened**, one block: each dive as recorded (site, times, deepest, when its count
+ * closed), opening in place to its log once its count has begun; then the incident reports,
+ * no-shows and turn-aways.
  */
 export function WhatHappenedCard({
   standing,
@@ -414,10 +404,9 @@ export function WhatHappenedCard({
 }
 
 /**
- * **Money**: what this departure collected, what of it was rental gear, and
- * what its seats still owe, from the payments already recorded
- * (`getTripMoney`); on a cancelled trip, only what was collected. For whoever
- * may read the shop's reports.
+ * **Money**: what this departure collected, what of it was rental gear, and what its seats still
+ * owe, from the payments already recorded (`getTripMoney`); on a cancelled trip, only what was
+ * collected.
  */
 export function MoneyCard({
   money,

@@ -14,11 +14,7 @@ export type ReferralControls = {
   papers: { paper: ReferralPaper; label: string; doneLine: string | null }[];
 };
 
-/**
- * The course session's two acts of teaching:
- * certify this student, and what they do next. Each renders only when its
- * action is present, which is only on a course session's own roster.
- */
+/** The course session's two acts of teaching: certify this student, and what they do next. */
 export function SeatCourseControls({
   bookingId,
   personId,
@@ -57,11 +53,7 @@ export function SeatCourseControls({
   elearningCode?: { code: string | null; left: number } | null;
   /** "Materials done · Oct 7" once ticked; null while they are not. */
   materialsDoneLine: string | null;
-  /**
-   * The neutral line beside Certify when the course has materials nobody has
-   * marked done. It informs and never blocks: the agency's own record is the
-   * evidence, and the instructor reads it there.
-   */
+  /** The neutral line beside Certify when the course has materials nobody has marked done. */
   certifyMaterialsNote?: string | null;
   /** Tick the card this session issued processed with its agency. */
   markCardProcessedAction?: (formData: FormData) => void;
@@ -159,10 +151,6 @@ export function SeatCourseControls({
         />
       ) : null}
 
-      {/* **A referral student**: theory and pool done with
-          another instructor, here for the open-water dives. The desk then
-          collects two papers, each ticked with its date. Bookkeeping that
-          gates nothing; the instructor still reads the referral form. */}
       {referralStudentAction ? (
         <ReferralStudentControls
           action={referralStudentAction}
@@ -172,9 +160,6 @@ export function SeatCourseControls({
         />
       ) : null}
 
-      {/* The one path from "this shop taught and ran this course" to a card
-          row — a per-student tap, collapsed by
-          default. Present only on a course session's own roster. */}
       {certifyDiverAction ? (
         <details className="mt-3">
           <summary
@@ -201,10 +186,6 @@ export function SeatCourseControls({
               label={t("trips.roster.certifyLevel")}
               description={t("trips.roster.certifyLevelHint")}
             >
-              {/* Opens on the rung the course issues, or on nothing: a
-                  course that issues none (a specialty, a refresher the shop
-                  wrote itself) must never put a level in front of the
-                  instructor to confirm by reflex (dive-domain review). */}
               <select
                 name="award"
                 required
@@ -241,10 +222,6 @@ export function SeatCourseControls({
         </details>
       ) : null}
 
-      {/* **"Processed with PADI"**: after Certify,
-          the instructor ticks that the agency has the student's details. It
-          records the shop's act and issues nothing; the same tap takes it
-          back. */}
       {markCardProcessedAction && processedCard ? (
         <form
           action={markCardProcessedAction}
@@ -271,10 +248,6 @@ export function SeatCourseControls({
         </form>
       ) : null}
 
-      {/* What this student does next, written once and read on their recap
-          . Beside the card above and under the same
-          condition: both are things only a course session's instructor has
-          to say, and neither is offered on a fun dive. */}
       {saveCourseNextStepAction ? (
         <details className="mt-3">
           <summary

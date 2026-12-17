@@ -4,12 +4,7 @@ import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import type { RowReasonLines } from "./roster-row-reasons";
 import type { RosterSeat } from "./roster-seat";
 
-/**
- * What fixes an opened guest, first (drawing `24-clock-guest-opened`).
- * Requirement families share a remedy; every underlying blocker stays visible.
- * The row above already says whether they can board, so no heading repeats it,
- * and a missing contact points at its form, the "If needed" fact below.
- */
+/** What fixes an opened guest, first (drawing `24-clock-guest-opened`). */
 export function GuestRequirements({
   lines,
   blockers,
@@ -85,8 +80,6 @@ export function GuestRequirements({
                 <section key={family} aria-label={titles[family]} className="py-3 first:pt-0">
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 gap-y-3">
                     <div className="min-w-0">
-                      {/* The sentence is the title: the family's name ("Certification")
-                          only repeated it, under a status line that had said it already. */}
                       <div className="space-y-1 text-sm text-muted">
                         {row.text.map((text, index) => (
                           <p
@@ -98,11 +91,6 @@ export function GuestRequirements({
                         ))}
                       </div>
                     </div>
-                    {/* Only expanded editors span the task; closed disclosures and
-                        button-only server-action forms keep the compact action column
-                        from `sm`. On a phone the column was 144px, and "Waiver sent ·
-                        Resend" wrapped inside its pill: there the doors go under the
-                        words. */}
                     {family !== "payment" && family !== "contact" && row.actions.length ? (
                       <div className="min-w-0 max-sm:col-span-full has-[[data-task-remedy-form],details[open]_form]:col-span-full has-[[data-task-remedy-form],details[open]_form]:max-w-none sm:max-w-44 [&>div]:mt-0 [&_[data-task-remedy-form]]:max-w-none [&_button]:max-w-full [&_a]:max-w-full">
                         {row.actions}

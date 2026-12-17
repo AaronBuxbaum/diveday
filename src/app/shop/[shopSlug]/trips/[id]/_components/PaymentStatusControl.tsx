@@ -178,8 +178,6 @@ export function PaymentStatusControl({
           {packageNote}
         </span>
       ) : null}
-      {/* Keep the picker and Update together; on narrow rows, wrap the group
-          internally to avoid separating the button or causing page overflow. */}
       <span className="flex flex-wrap items-center gap-2">
         {/* `w-fit` overrides controlClass's `w-full` on the wrapper. Keep the
             shared 16px control type, padding, and visible focus border. */}

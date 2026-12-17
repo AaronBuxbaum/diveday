@@ -88,8 +88,7 @@ export type WaterStop =
       logged: LoggedDive | null;
       /**
        * The crew's standing record that this planned dive was not made, who and when; null once any
-       * count speaks for the dive, since a
-       * dive somebody counted was made. Optional for a stop drawn by hand.
+       * count speaks for the dive, since a dive somebody counted was made.
        */
       notMade?: DiveNotMade | null;
     }
@@ -137,9 +136,8 @@ export type WaterStanding = {
   lastAboard: string[];
   timeline: WaterStop[];
   /**
-   * Seats the dock count never placed (no record, not released by the desk):
-   * `blocked` when readiness blocks them, `noRecord` otherwise. Named plainly
-   * once the boat has left; never a button.
+   * Seats the dock count never placed (no record, not released by the desk): `blocked` when
+   * readiness blocks them, `noRecord` otherwise.
    */
   unplaced: { noRecord: string[]; blocked: string[] };
 };
@@ -238,9 +236,8 @@ function countResult(count: WaterCount, counts: readonly WaterCount[]): CountRes
 }
 
 /**
- * A seat the desk released with no word from the boat at any count is not a
- * body to expect: out of the fraction and the list, as the roll
- * call's own count panel has it.
+ * A seat the desk released with no word from the boat at any count is not a body to expect: out of
+ * the fraction and the list, as the roll call's own count panel has it.
  */
 function expectedNowhere(seat: Seat, counts: readonly WaterCount[]): boolean {
   if (!seat.notHere) return false;
@@ -327,9 +324,8 @@ function outstandingPeople(
 }
 
 /**
- * One person's standing at the latest count, or null when it recorded them
- * aboard or they never left the dock. A missing-diver alert outranks every
- * count; a "did not come back" stands until a later count says otherwise.
+ * One person's standing at the latest count, or null when it recorded them aboard or they never
+ * left the dock.
  */
 function personStatus(
   checkpoint: RollCallCheckpoint,

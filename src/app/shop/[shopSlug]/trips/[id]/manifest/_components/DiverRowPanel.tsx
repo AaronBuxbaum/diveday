@@ -275,9 +275,6 @@ export function DiverRowPanel({
         checkpoint={checkpoint}
         t={t}
       />
-      {/* The deliberate second step. It is here, and nowhere
-        else on this page, because reaching it has to cost a
-        tap on the person's own name first (decision 3). */}
       {rollCallClosed ? null : (
         <RollCallExceptionControl
           kind="diver"

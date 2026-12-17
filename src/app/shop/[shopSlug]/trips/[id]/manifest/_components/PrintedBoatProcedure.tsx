@@ -95,9 +95,8 @@ export function printedKitRegister(
 }
 
 /**
- * Ruled blanks to fill in by hand, under the shop's numbers, with the
- * register's line above them when it holds anything. The oxygen pressure sits
- * beside the date of the check it was read at: one line, one check.
+ * Ruled blanks to fill in by hand, under the shop's numbers, with the register's line above them
+ * when it holds anything.
  */
 export function PrintedKitBlanks({
   copy,

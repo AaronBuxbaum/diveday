@@ -8,9 +8,8 @@ import type { StaffPageBodyProps } from "../../../_components/declare-staff-page
 import { HowItWentSheet } from "./HowItWentSheet";
 
 /**
- * **How it went** (glossary): one departure's short account for the owner,
- * as a sheet, so it prints ink-light and reads the same on screen. The gate is
- * the departure log's; a refusal lands on the shop home with its reason.
+ * **How it went** (glossary): one departure's short account for the owner, as a sheet, so it prints
+ * ink-light and reads the same on screen.
  */
 export async function PageBody({
   surface: { session, db, shop },

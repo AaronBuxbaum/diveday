@@ -338,10 +338,6 @@ export function CrewRollCall({
                         : ROLL_CALL_ROW_TONE.awaiting
                   }`}
                 >
-                  {/* The row's hairline sits on this box, in the rule colour and
-                      off the list's first row
-                      (`rollCallRuleClass`, K-165); the sheet lays the name and
-                      the mark out inside it as one centred row (K-266). */}
                   <div className={rollCallRuleClass(index === 0)}>
                     {paper ? (
                       // The packet's paper (B03): the name line, no sheet or mark.
@@ -393,8 +389,6 @@ export function CrewRollCall({
                         }
                         trigger={crewTrigger}
                       >
-                        {/* The card holds the contact facts alone; the roll-call
-                          step stands at the sheet's foot, outside it (B08). */}
                         <div>
                           <div className={ROW_DISCLOSURE_PANEL_CLASS}>
                             <CrewFacts
@@ -421,9 +415,6 @@ export function CrewRollCall({
                               t={t}
                             />
                           ) : null}
-                          {/* The report, from the row that raised it, on the
-                            same terms as a diver's:
-                            the staffer is named in it as affected. */}
                           <MissingDiverControls
                             actions={missingDiver}
                             notBackAboard={rowState.notBackAboard}
@@ -432,8 +423,6 @@ export function CrewRollCall({
                             checkpoint={checkpoint}
                             t={t}
                           />
-                          {/* The deliberate second step, on the same terms as a
-                            diver's. */}
                           {rollCallClosed ? null : (
                             <RollCallExceptionControl
                               kind="crew"
@@ -450,9 +439,6 @@ export function CrewRollCall({
                       </PersonSheet>
                     )}
                   </div>
-                  {/* Paper keeps what the person sheet hides on screen: the
-                      recorded state as a word, the team, and the contact. The
-                      name line above carries the name, role and who-and-when. */}
                   {paper ? (
                     <div className="px-4 pb-4">
                       <p className="flex flex-wrap items-center gap-2">
@@ -496,9 +482,7 @@ export function CrewRollCall({
       )}
 
       {crewAssigned > 0 && !paper ? (
-        // Crew change on the morning — a hand calls in sick, a second
-        // divemaster is added. The roll call names whoever the trip names
-        // *now*, so the way to correct it is the trip's own crew list.
+        // Crew change on the morning — a hand calls in sick, a second divemaster is added.
         <Link
           href={`/shop/${shopSlug}/trips/${tripId}?view=edit#crew`}
           className={buttonClass({ variant: "secondary", className: "mt-4" })}

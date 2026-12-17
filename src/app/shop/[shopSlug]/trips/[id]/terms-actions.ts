@@ -16,10 +16,8 @@ import { tripBound, tripConfigGate, tripPage } from "./trip-config";
 
 const requirementsSchema = z.object({
   requiresWaiver: z.string().optional(),
-  // The requirable set, not the ladder: Divemaster and Instructor are working
-  // ratings and a departure may not demand one of a paying diver.
-  // Read off `REQUIRABLE_CERTIFICATION_LEVELS` rather than respelled, so the
-  // picker and the parse can never disagree about what a shop may ask for.
+  // The requirable set, not the ladder: Divemaster and Instructor are working ratings and a
+  // departure may not demand one of a paying diver.
   minimumCertificationLevel: z.preprocess(
     (value) => (value === "" ? null : value),
     z.enum(REQUIRABLE_CERTIFICATION_LEVELS).nullable(),
@@ -112,34 +110,10 @@ export const saveRequirementsAction = defineAction({
       keepLevelAsChosen: switches.keepLevelAsChosen,
     });
     if (!saved) return land(back, "invalid", { extra: { form: "requirements" } });
-    // **Who this just blocked.** Readiness is computed live from the trip's
-    // current requirement row and the sites it visits, so a tightened gate
-    // already reaches every booked diver the moment it is saved — they turn up
-    // blocked on Today, the schedule board, the roster, and the manifest without
-    // anything here re-checking them. What was missing is that the staffer who
-    // tightened it walked away not knowing, and found out when a diver did.
-    //
-    // So this is a notice, not a gate: it never refuses the save (a shop may
-    // legitimately tighten a gate and then work the roster), it just counts who
-    // the new rule left behind.
-    //
-    // **Blocked status, differenced across the save** — not a filter on blocker
-    // category. This counted only `certification` blockers, so ticking "Requires
-    // waiver" on a roster nobody had signed, or "Requires payment" on a roster
-    // nobody had paid, blocked every diver aboard and reported *zero* — and then
-    // rendered the reassuring plain-success notice, which actively says nobody
-    // was affected. Those two are the toggles most likely to block a whole
-    // roster at once, because certification varies diver by diver while "has
-    // anyone paid yet" is usually uniform: the notice was quietest exactly where
-    // it had the most to say.
-    //
-    // The difference, rather than the total, is what makes the sentence true —
-    // it says these divers "no longer meet" the requirements, and a departure
-    // where nobody had signed yet was already showing them as blocked. It also
-    // needs no category list to maintain: a `setup` blocker cannot *appear* from
-    // saving a requirement row (saving is what clears `requirements_not_configured`),
-    // so nothing has to be excluded by hand. The cost is one extra readiness pass
-    // over one boat's roster, on a form submit that already redirects.
+    // **Who this just blocked.** Readiness is computed live from the trip's current requirement row
+    // and the sites it visits, so a tightened gate already reaches every booked diver the moment it
+    // is saved — they turn up blocked on Today, the schedule board, the roster, and the manifest
+    // without anything here re-checking them.
     const blocked = (await listTripReadiness(db, s.user.shopId, tripId)).filter(
       (row) => row.readiness.status === "blocked" && !blockedBefore.has(row.booking.id),
     ).length;

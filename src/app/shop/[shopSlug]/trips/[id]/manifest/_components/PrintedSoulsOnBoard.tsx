@@ -5,9 +5,8 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isTurnedAwayOffBoat } from "@/lib/boarding/manifests";
 
 /**
- * The souls-on-board line the printed manifest opens with — divers carried,
- * crew named, and how many of that crew another boat claims at the same
- * hours.
+ * The souls-on-board line the printed manifest opens with — divers carried, crew named, and how
+ * many of that crew another boat claims at the same hours.
  */
 export function PrintedSoulsOnBoard({
   manifest,

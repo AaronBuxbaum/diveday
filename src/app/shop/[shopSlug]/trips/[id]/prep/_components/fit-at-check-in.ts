@@ -9,15 +9,9 @@ export type FitAtCheckInRow = {
 };
 
 /**
- * **"Fit at check-in" once per diver**. The
- * by-item packing list grouped a fit-in-person piece into a line of its own
- * per kind, so a flagged diver read "Fit at check-in" on every piece of their
- * kit. This splits those lines back out by diver, keeping every piece: each
- * diver's row carries one line per piece they take (count 1 each), in the
- * order the lines came, and the ordinary lines are untouched. Nothing is
- * counted twice and nothing is dropped: the pieces on the fit rows plus the
- * ordinary lines add up to exactly the lines given. A diver is their booking,
- * never their name: two seats under one name are two people with two kits.
+ * **"Fit at check-in" once per diver**. The by-item packing list grouped a fit-in-person piece into
+ * a line of its own per kind, so a flagged diver read "Fit at check-in" on every piece of their
+ * kit.
  */
 export function foldFitAtCheckIn(lines: readonly PrepLine[]): {
   lines: PrepLine[];

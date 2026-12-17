@@ -26,9 +26,8 @@ import {
 } from "./RollCallControls";
 
 /**
- * **One diver's row**: a name and a mark at rest, the person sheet one tap
- * away, and every fact restated on paper. What the row *is* comes from one
- * derivation (`diverRowState`); this composes its parts.
+ * **One diver's row**: a name and a mark at rest, the person sheet one tap away, and every fact
+ * restated on paper.
  */
 export function DiverRollCallRow({
   context,

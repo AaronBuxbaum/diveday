@@ -106,10 +106,7 @@ export function ExecutedDiveLog({
   row?: ReactNode;
   /** Scopes this section's element ids to one departure — see `scopedId`. */
   idPrefix?: string;
-  /**
-   * Whether this log carries its own section heading. The Trip page lists one
-   * log per counted dive under a single heading, so each of those is unheaded.
-   */
+  /** Whether this log carries its own section heading. */
   headed?: boolean;
   /**
    * `diveLabel` and `plannedSiteLabel` arrive already composed. Both interpolate
@@ -195,7 +192,6 @@ export function ExecutedDiveLog({
                   20261117-trip-page-clock: one form, one place), never on the
                   Roll call screen where a crew is counting bodies. The same
                   treatment `PreDepartureCheckList` took in slice 5a. */}
-        {/* "Log this dive" lands here by its hash, and opens it. */}
         <AutoOpenDetails openOnHash={scopedId(idPrefix, "executed-dive")} className="group/dive">
           <summary
             className={cardSummaryClass({
@@ -204,8 +200,6 @@ export function ExecutedDiveLog({
                 : "group/summary min-h-14 px-4 py-4",
             })}
           >
-            {/* In a list the caret leads in the row's inset, so the row's
-                columns stay on its neighbours' (a fact list's label column). */}
             {inList ? (
               <span className="absolute start-1 top-3 sm:start-2.5">
                 <SummaryCaret className="group-open/dive:rotate-90" />

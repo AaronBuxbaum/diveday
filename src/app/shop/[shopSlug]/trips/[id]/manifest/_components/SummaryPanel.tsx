@@ -193,11 +193,7 @@ export function SummaryPanel({
                 : t("manifest.allAccountedFor");
   // The count row waits for the first diver result to land.
   const rollCallStarted = summary.awaiting < summary.totalDivers;
-  // Who the two danger lines are about. One list for both halves, for the same
-  // reason the roll call asks them together: at the rail the question is "who is
-  // still in the water?", and splitting the answer by whether the person holds
-  // a booking makes a captain read two lists to answer one question. Divers
-  // first, crew marked "(crew)" in the words the buddy panel already uses.
+  // Who the two danger lines are about.
   const missing: Array<{ key: string; id: string; label: string }> = [
     ...notBackAboardDivers.map((diver) => ({
       key: `missing-diver-${diver.bookingId}`,

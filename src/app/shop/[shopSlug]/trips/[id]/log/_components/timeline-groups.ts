@@ -3,11 +3,7 @@ import type { IncidentTimelineEntry } from "@/lib/safety/incident-export-documen
 /** A diver's or crew member's roll-call mark, the only kind a checkpoint group holds. */
 export type RollCallTimelineEntry = Extract<IncidentTimelineEntry, { kind: "diver" | "crew" }>;
 
-/**
- * One line under a checkpoint heading. `ownStamp` and `ownRecorder` are set
- * only where the line differs from its heading, so a mark recorded by somebody
- * else, or at another minute, still says who and when on its own line.
- */
+/** One line under a checkpoint heading. */
 type TimelineGroupLine = {
   /** Where the entry sits in the timeline as read: a stable key, never a reorder. */
   order: number;

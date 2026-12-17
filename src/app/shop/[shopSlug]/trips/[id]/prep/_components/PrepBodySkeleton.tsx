@@ -3,17 +3,8 @@ import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * Mirrors `PrepBody` while its reads load: title, basis line, three-wide tiles
- * at every width, kit cards, and assignments, with the caller's section gap.
- *
- * Its own file rather than a second export from `PrepBody.tsx`: both callers
- * are boundaries a reader waits at, and importing the list itself would pull
- * the gear actions and both pickers into the chunk that is supposed to paint
- * first.
- *
- * Keep the heading, basis line, and three-wide tiles aligned with the list at
- * every width. This separate chunk keeps gear actions and pickers out of the
- * loading path; the skeleton cannot know whether nitrox tiles will appear.
+ * Mirrors `PrepBody` while its reads load: title, basis line, three-wide tiles at every width, kit
+ * cards, and assignments, with the caller's section gap.
  */
 export function PrepBodySkeleton({ className }: { className: string }) {
   return (
@@ -29,7 +20,6 @@ export function PrepBodySkeleton({ className }: { className: string }) {
           ))}
         </div>
       </div>
-      {/* The kit cards, each a section of the stack, as the list draws them. */}
       {[0, 1, 2].map((i) => (
         <div key={i} className={sectionCardClass({ padding: "md", className: "h-36" })} />
       ))}

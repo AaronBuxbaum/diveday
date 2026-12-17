@@ -148,10 +148,8 @@ export function rollCallScrollMargin(isDeparture: boolean): string {
 }
 
 /**
- * The box every roll-call row is, diver and crew alike: the 4px state stripe
- * on its leading edge (its colour is the row's tone), kept whole across a
- * printed page break. On a sheet the stripe is drawn as nothing
- * (`.paper-sheet` in globals.css): the row's word carries its state.
+ * The box every roll-call row is, diver and crew alike: the 4px state stripe on its leading edge
+ * (its colour is the row's tone), kept whole across a printed page break.
  */
 export const ROLL_CALL_ROW_CLASS = "border-s-4 break-inside-avoid";
 
@@ -238,9 +236,8 @@ export const ROW_DISCLOSURE_PANEL_CLASS =
   "rounded-inset border border-border/70 bg-surface-sunken/50 p-3";
 
 /**
- * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx` now,
- * because the offline copy derives it too. Re-exported here, where
- * every roll-call consumer on this page already looks.
+ * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx` now, because the offline
+ * copy derives it too.
  */
 export { rollCallMarkState };
 

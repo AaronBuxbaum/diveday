@@ -263,10 +263,8 @@ export function renderRoster(options: RosterFixtureOptions) {
 }
 
 /**
- * **One seat's own facts, the first link of `RosterRow`'s builder chain and
- * nothing after it**, read through the same context `RosterSection` hands every
- * row. A builder's test spreads this and adds only the fields its `Pick` names
- * from an earlier builder, so it never runs the chain to reach one input.
+ * **One seat's own facts, the first link of `RosterRow`'s builder chain and nothing after it**,
+ * read through the same context `RosterSection` hands every row.
  */
 export function seatFacts(
   rosterEntry: RosterEntry,

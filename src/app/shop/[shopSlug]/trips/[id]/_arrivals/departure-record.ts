@@ -64,11 +64,9 @@ export async function diversTabState(
   return { ...reading, desk: await buildArrivalDesk(deskInput), record: undefined };
 }
 
-/** Build the finished-departure record from shop- and trip-scoped dock,
- * after-dive, taken, and blocked-counted-aboard reads. The after-dive results
- * and the seats not back aboard come off one read, so a "not
- * back aboard" tap can never land between them and file a missing diver under
- * Sailed.
+/**
+ * Build the finished-departure record from shop- and trip-scoped dock, after-dive, taken, and
+ * blocked-counted-aboard reads.
  */
 async function departureRollCall(
   db: AppDb,

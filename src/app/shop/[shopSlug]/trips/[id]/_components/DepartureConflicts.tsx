@@ -13,14 +13,8 @@ import {
 
 /**
  * **What this departure is standing in that a person has to sort out**: a diver the desk saw at the
- * dock whose seat has not come back, and a
- * person here who is also on an overlapping departure with a seat on either
- * side. Both are read from committed rows on every render, so a move or a
- * schedule change can never leave this saying "all clear" when it is not.
- *
- * Information, never a gate: the overlap is a warning, as the boat-resource
- * ADR keeps every overlap, and the dock observation already holds its seat.
- * Renders nothing when there is nothing.
+ * dock whose seat has not come back, and a person here who is also on an overlapping departure with
+ * a seat on either side.
  */
 export function DepartureConflicts({
   shopSlug,

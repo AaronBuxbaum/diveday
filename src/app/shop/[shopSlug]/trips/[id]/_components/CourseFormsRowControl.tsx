@@ -35,11 +35,7 @@ export function CourseFormsRowControl({
   bookingId: string;
   personName: string;
   owed: readonly RequiredCourseForm[];
-  /**
-   * Forms do not block: say what is owed, since no blocker line will. A form
-   * marked medical screening still blocks, so its own blocker line speaks and
-   * it is left out of this one.
-   */
+  /** Forms do not block: say what is owed, since no blocker line will. */
   warnOnly: boolean;
   /** The release is signed, so the row's waiver send is not drawn and this one is. */
   offerSend: boolean;

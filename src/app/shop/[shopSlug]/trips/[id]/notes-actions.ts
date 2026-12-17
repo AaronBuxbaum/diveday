@@ -50,12 +50,9 @@ export const addInternalNoteAction = defineAnswer({
 });
 
 /**
- * Land-then-undo (docs/design/principles.md §7): the note is a purely
- * reversible edit — recreating it is exactly what a text note supports — so
- * this lands immediately instead of holding for a blocking confirm. The delete
- * is soft, and only the note's id rides along in the redirect so the toast on
- * the next render can offer a one-tap restore: never its words, which a typed
- * URL could otherwise choose.
+ * Land-then-undo (docs/design/principles.md §7): the note is a purely reversible edit — recreating
+ * it is exactly what a text note supports — so this lands immediately instead of holding for a
+ * blocking confirm.
  */
 export const deleteInternalNoteAction = defineAction({
   gate: "staff",

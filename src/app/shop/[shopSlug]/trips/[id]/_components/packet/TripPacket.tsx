@@ -25,9 +25,8 @@ import { PrepBody } from "../../prep/_components/PrepBody";
 import { PacketDives } from "./PacketDives";
 
 /**
- * The marker `AutoPrint` waits for before it opens the print dialog: the last
- * thing every packet renders, so its presence means the whole document has
- * mounted.
+ * The marker `AutoPrint` waits for before it opens the print dialog: the last thing every packet
+ * renders, so its presence means the whole document has mounted.
  */
 export const PACKET_READY_SELECTOR = "[data-packet-ready]";
 
@@ -76,14 +75,7 @@ export function PacketSheet({
   );
 }
 
-/**
- * What a packet's document is: its sheets, given what leads the first one.
- *
- * **The lead rides on the first sheet rather than a cover of its own.** The
- * day's paper opens with which day it is and how many boats it holds; on a
- * sheet by itself that was a page with three lines on it, so it heads the
- * first boat's manifest sheet instead (or the warning that replaced it).
- */
+/** What a packet's document is: its sheets, given what leads the first one. */
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
 /**
@@ -143,10 +135,9 @@ async function composeTripPacket({
     }),
     getTripPrepPage(db, shop, tripId, now),
   ]);
-  // A departure whose overview resolved but whose manifest or packing list
-  // did not is gone in the window between the reads: the same `notFound()`
-  // the tab pages answer with, which the trip packet turns into its 404 and
-  // the day's paper settles into a dropped boat (`keptSheets`).
+  // A departure whose overview resolved but whose manifest or packing list did not is gone in the
+  // window between the reads: the same `notFound()` the tab pages answer with, which the trip
+  // packet turns into its 404 and the day's paper settles into a dropped boat (`keptSheets`).
   if (manifest.status !== "ready" || !prep) notFound();
   const vessel = vessels.get(tripId);
   const identity = [
@@ -212,9 +203,6 @@ async function composeTripPacket({
               t={t}
             />
           </section>
-          {/* **The dive plan and the roll call share a sheet.** The plan is a
-              title, a meeting point and a line per dive; on a page of its own
-              it left most of the first sheet blank. */}
           <section
             data-packet-section
             aria-labelledby={`print-manifest-${tripId}`}

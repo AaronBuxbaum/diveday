@@ -4,13 +4,9 @@ import type { TripSentence } from "./trip-sentence";
 import type { WaterPerson, WaterStanding } from "./water-standing";
 
 /**
- * **On the water's sentence**, strictly from what the crew recorded
- * (`waterStanding`): an open missing-diver alert first, then who the latest
- * count recorded not back aboard, then who it has not recorded yet. Never
- * "in the water": a count records aboard or not back aboard, not where a
- * person is. With no count recorded, or on a cancelled trip nobody is
- * recorded missing from, the frame's sentence (`fallback`, from
- * `tripSentence`: the schedule, the crew's word, or the cancellation) stands.
+ * **On the water's sentence**, strictly from what the crew recorded (`waterStanding`): an open
+ * missing-diver alert first, then who the latest count recorded not back aboard, then who it has
+ * not recorded yet.
  */
 export function waterSentence(
   standing: WaterStanding,
@@ -34,9 +30,8 @@ export function waterSentence(
     };
   }
   const notBack = notYetBack.filter((person) => person.status === "notBack");
-  // A cancelled trip says so, unless the latest count left somebody not
-  // recorded back aboard, whatever the reason: not back, not yet recorded, or
-  // reports that disagree.
+  // A cancelled trip says so, unless the latest count left somebody not recorded back aboard,
+  // whatever the reason: not back, not yet recorded, or reports that disagree.
   if (!latest || (cancelled && notYetBack.length === 0)) return fallback;
   if (latest.dive === 0) {
     return {
@@ -67,9 +62,8 @@ export function waterSentence(
       sub: join(backAboard, countedBy),
     };
   }
-  // Everyone is back only by a count the roll call itself calls finished; an
-  // open count with nobody outstanding (no crew rostered, or crew implied
-  // ashore) says what it recorded instead.
+  // Everyone is back only by a count the roll call itself calls finished; an open count with nobody
+  // outstanding (no crew rostered, or crew implied ashore) says what it recorded instead.
   if (!latest.complete) {
     const recorded = t("trips.clock.water.partialBack", {
       count: latest.aboard,

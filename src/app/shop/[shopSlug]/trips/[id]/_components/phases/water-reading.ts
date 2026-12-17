@@ -2,9 +2,8 @@ import type { ReadyManifestView } from "../TripDiveRecord";
 import { type DiveNotMade, type WaterStanding, waterStanding } from "../water-standing";
 
 /**
- * The roll call's own reading, as `waterStanding` takes it: every count, the
- * open missing-diver alerts, the plan and what was logged, the crew's latest
- * word and the boat check. Shared by On the water and Wrapped up.
+ * The roll call's own reading, as `waterStanding` takes it: every count, the open missing-diver
+ * alerts, the plan and what was logged, the crew's latest word and the boat check.
  */
 export function waterStandingOf(
   view: ReadyManifestView,
@@ -42,12 +41,7 @@ export function waterStandingOf(
   });
 }
 
-/**
- * The dives whose log is offered. Once the boat is back, every dive. On the
- * water, each dive whose count has begun or that is logged, and the next one,
- * the dive the boat is on now: a crew may log it before counting, never a dive
- * further ahead.
- */
+/** The dives whose log is offered. */
 export function loggableDives(standing: WaterStanding, { back }: { back: boolean }): number[] {
   const dives = standing.timeline.flatMap((stop) => (stop.kind === "dive" ? [stop] : []));
   if (back) return dives.map((stop) => stop.dive);

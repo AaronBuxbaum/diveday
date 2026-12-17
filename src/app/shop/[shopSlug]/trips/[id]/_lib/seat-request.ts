@@ -6,39 +6,24 @@ import type { BookableDiver } from "@/lib/people/diver-choice-types";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * The date request a departure's add band was opened from (`?add=1&request=`,
- * the Requests ledger's "Create booking" once a boat is picked, or a party
- * still being seated). The band's seats post its id, so the seat closes the
- * request when the party is complete.
+ * The date request a departure's add band was opened from (`?add=1&request=`, the Requests ledger's
+ * "Create booking" once a boat is picked, or a party still being seated).
  */
 export type SeatRequest = {
   row: DateInterestRow;
   /**
-   * The diver on file who asked, offered as the band's one match when nothing
-   * was typed: picked by id, so a namesake is never the one seated. Null when
-   * the request has no person, or that person is already on this boat.
+   * The diver on file who asked, offered as the band's one match when nothing was typed: picked by
+   * id, so a namesake is never the one seated.
    */
   candidate: BookableDiver | null;
-  /**
-   * The asker on file already holds a seat on this departure. The card says so,
-   * so an empty search is not read as "not on file" and a namesake is not seated
-   * against the request.
-   */
+  /** The asker on file already holds a seat on this departure. */
   askerAboard: boolean;
   /** Seats the party already holds on this departure, and how many it asked for. */
   seated: number;
   partySize: number;
 };
 
-/**
- * Read `?request=` for the band. `null` when the URL names no request;
- * `"gone"` when it names one this shop has no open party for: another
- * tenant's id, a deleted or erased row, junk, a closed request, or a party
- * already seated. One answer for all of them, so the page cannot tell anyone
- * which ids exist, and a stale link costs the band its card, not the desk its
- * page. `"not_offered"` when the request is open but this departure was
- * never offered to it: every seat would be refused, so the band posts none.
- */
+/** Read `?request=` for the band. */
 export async function readSeatRequest(
   db: AppDb,
   {

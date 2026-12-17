@@ -86,20 +86,13 @@ export function rowReference(seat: RowReferenceInput) {
   } = seat;
   const reference = (
     <>
-      {/* The seat's own identity facts: the roster is scanned by name and
-          state, and the email — with an adult's age beside it — is
-          reference the moment it is needed, not a second line on every
-          row. */}
       {showsPersonDetail ? null : (
-        // Said, not silently blank: a panel with no contact and no sizes
-        // reads as a diver who has none, which is a wrong fact rather than
-        // an absent one. The confirm control is in the work above.
+        // Said, not silently blank: a panel with no contact and no sizes reads as a diver who has
+        // none, which is a wrong fact rather than an absent one.
         <p className="mb-4 text-sm text-muted">{t("trips.roster.identityWithheldDetails")}</p>
       )}
       <p className="mb-3 text-sm font-semibold">{t("trips.roster.contactHeading")}</p>
       <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        {/* Who this is, first: the roster is scanned by name and state, and
-            the email, with an adult's age, is the fact a desk reads back. */}
         {showsPersonDetail ? (
           <div>
             <GroupLabel as="p">{t("trips.roster.diverColumnHeading")}</GroupLabel>
@@ -116,16 +109,10 @@ export function rowReference(seat: RowReferenceInput) {
             </p>
           </div>
         ) : null}
-        {/* A contact already on file: a fact about the seat, which is what
-            this panel is for. Only this state appears here — a missing one
-            is a reason line under the name (principle 9). */}
         {showsPersonDetail ? emergencyContactBlock : heldEmergencyContactBlock}
       </div>
       <p className="mt-5 mb-3 text-sm font-semibold">{t("trips.roster.preparationHeading")}</p>
       <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        {/* The signed waiver's own evidence — when, and by which route —
-            and nothing else. Every state that is *not* signed already says
-            so under the name (principle 9). */}
         {showsPersonDetail &&
         currentWaiver?.completedAt &&
         (waiverStatus === "signed" || waiverStatus === "guardian_missing") ? (
@@ -153,8 +140,6 @@ export function rowReference(seat: RowReferenceInput) {
           </div>
         ) : null}
 
-        {/* Sizes are the matched person's profile row and the nitrox word
-            is their card, so the whole column waits for the confirmation. */}
         {showsPersonDetail ? (
           <div>
             <GroupLabel as="p">{t("trips.roster.rentalFitColumnHeading")}</GroupLabel>
@@ -179,8 +164,6 @@ export function rowReference(seat: RowReferenceInput) {
           </div>
         ) : null}
 
-        {/* The full per-diver list, only when the reason lines compressed
-            part of it into a count. */}
         {depthShared && depthText !== null ? (
           <div>
             <GroupLabel as="p">{t("trips.roster.depthChip")}</GroupLabel>
@@ -225,17 +208,7 @@ export function rowReference(seat: RowReferenceInput) {
       />
     </>
   );
-  // The row's one disclosure control, pinned to the header line's trailing
-  // edge in the same spot on every row. On a cleared seat its face *is* the
-  // row's mark — the drawn check — so the mark and the door to the seat's
-  // reference are one object rather than two trailing glyphs; a row with
-  // open work wears the caret. The summary holds only the mark, so the
-  // diver-name link beside it is never an interactive element nested in
-  // another (axe nested-interactive); the accessible name says whose
-  // details these are.
-  //
-  // `top-1` is the `li`'s own top padding (`py-1`), so this 44px box and the
-  // header line's 44px name link share one band and the mark centres on the
-  // name and the pills (K-157: a stale `top-2.5` sat it 6px low).
+  // The row's one disclosure control, pinned to the header line's trailing edge in the same spot on
+  // every row.
   return { reference };
 }

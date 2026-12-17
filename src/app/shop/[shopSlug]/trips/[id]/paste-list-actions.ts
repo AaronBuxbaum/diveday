@@ -100,9 +100,8 @@ export const pasteListAction = defineAnswer({
         choice: String(choices[index]),
       })),
     });
-    // Not revalidated here: a refreshed page could fill the boat and take the
-    // band, and this result with it, off the screen before it is read. The
-    // panel's Done refreshes the guest list.
+    // Not revalidated here: a refreshed page could fill the boat and take the band, and this result
+    // with it, off the screen before it is read.
     return { step: "seated", outcomes };
   },
 });

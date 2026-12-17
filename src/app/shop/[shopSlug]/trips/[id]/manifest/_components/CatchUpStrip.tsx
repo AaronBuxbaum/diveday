@@ -91,10 +91,6 @@ export function CatchUpStrip({
           </SubmitButton>
         </form>
       </div>
-      {/* One paragraph, one sentence per kind. Sentences rather than a bulleted
-          list because this is a person telling you what happened, and a list of
-          three bullets on a phone costs three lines of vertical space above the
-          head count for the same words. */}
       <p className="mt-2 text-base">{sentences.join(" ")}</p>
     </section>
   );

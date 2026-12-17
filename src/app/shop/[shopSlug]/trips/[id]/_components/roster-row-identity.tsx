@@ -95,9 +95,6 @@ export function rowIdentity(seat: RowIdentityInput) {
           {t("shared.identityCheck.noContactOnFile", { name: person.fullName })}
         </span>
       )}
-      {/* `sendDueReminders` sends a held seat no week-out or night-before
-          reminder until this is confirmed, so the desk can ring
-          ahead rather than learn it from an unprepared diver on the day. */}
       <span className="basis-full text-muted">{t("shared.identityCheck.remindersHeld")}</span>
     </div>
   ) : null;
@@ -162,11 +159,7 @@ export function rowIdentity(seat: RowIdentityInput) {
         (kind): kind is RentableItemKind => kind !== "nitrox",
       )
     : [];
-  /**
-   * **Which emergency contact stands, asked before "Same person"** (dive-domain
-   * review H3). The desk recorded one on the held seat; if the record holds a
-   * different one, the staffer picks, and the confirm refuses until they do.
-   */
+  /** **Which emergency contact stands, asked before "Same person"**. */
   const contactsDiffer =
     identityUnconfirmed &&
     heldContactCarry(
@@ -236,9 +229,6 @@ export function rowIdentity(seat: RowIdentityInput) {
         <form action={confirmIdentityAction}>
           <input type="hidden" name="bookingId" value={booking.id} />
           {contactChoice}
-          {/* What this seat paid for at checkout waited on the booking while
-              it was held; "Same person" may carry it to the standing fit,
-              ticked, and the staffer may decline (dive-domain review). */}
           {paidGear.length > 0 ? (
             <ChoiceRow type="checkbox" name="applyPaidGear" defaultChecked className="pb-2">
               {t("trips.roster.applyPaidGear", {

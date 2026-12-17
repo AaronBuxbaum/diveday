@@ -6,14 +6,9 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 
 /**
- * Copies an absolute URL built from a relative `path` — resolved against
- * `window.location.origin` at the tap, never a server-rendered origin, which
- * would bake in whatever host rendered the page (a preview deployment, a
- * different custom domain) instead of the one the staffer is looking at.
- *
- * **It cannot fail into "select the link above"**: the button stands alone on
- * its row, so when the clipboard refuses, the link itself appears under it,
- * focused and selected, for the staffer's own copy.
+ * Copies an absolute URL built from a relative `path` — resolved against `window.location.origin`
+ * at the tap, never a server-rendered origin, which would bake in whatever host rendered the page
+ * (a preview deployment, a different custom domain) instead of the one the staffer is looking at.
  */
 export function CopyLinkButton({
   path,

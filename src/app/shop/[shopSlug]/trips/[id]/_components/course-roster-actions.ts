@@ -36,11 +36,9 @@ export function courseRosterActions(isCourseSession: boolean, tripId: string) {
 }
 
 /**
- * Mark and clear a training dive on a charter seat, bound only
- * where both can be used: a departure that is not itself a course session,
- * for a staffer who may configure trips (owner, manager, instructor). A
- * captain is offered neither (security review U7); each writer refuses one
- * anyway.
+ * Mark and clear a training dive on a charter seat, bound only where both can be used: a departure
+ * that is not itself a course session, for a staffer who may configure trips (owner, manager,
+ * instructor).
  */
 export function trainingMarkRosterActions(
   isCourseSession: boolean,

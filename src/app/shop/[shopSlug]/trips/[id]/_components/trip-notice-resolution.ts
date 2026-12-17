@@ -13,23 +13,9 @@ import { EDIT_TRIP_FORMS, ROSTER_FORMS } from "./trip-notice-views";
 import { TRIP_UNDO_NOTICES } from "./trip-undo-notices";
 
 /**
- * One entry per notice code, carrying its own tone, message key(s), and the
- * **form it belongs to** — same shape as
- * `divers/[personId]/_components/NoticeBanner.tsx`'s `NOTICE_KEYS`, plus that
- * last field. A handful of refusals also carry a specific count (how many
- * divers are already booked, how many the last-minute deal reached); those get
- * a second, pluralized key used only once the count is known.
- *
- * `form` is what stopped this page answering six forms in one banner under the
- * `<h1>`. A trip has its details, its conditions, its recap note, its
- * requirements, its crew, and its series all on one long page, and the
- * last-minute deal blast even redirects to `#last-minute-deal` — scrolling the
- * banner that answered it off the top of the screen. Each code now names the
- * form it came from, `resolveTripNotice` resolves it once, and the section
- * renders it in its own action row (`FormStatus`). `"page"` is left for the
- * genuinely page-level ones: a permission refusal, and the generic `invalid`
- * fallback that any of a dozen actions can emit (those pass an explicit
- * `?form=` so they land home anyway — see `tripNoticeForm`).
+ * One entry per notice code, carrying its own tone, message key(s), and the **form it belongs to**
+ * — same shape as `divers/[personId]/_components/NoticeBanner.tsx`'s `NOTICE_KEYS`, plus that last
+ * field.
  */
 export const TRIP_NOTICE_KEYS: Record<
   string,
@@ -253,9 +239,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "success",
     key: "trips.notices.diverAddedConfirmed",
   },
-  // Seated, but the waiver never left the building. Warning rather than
-  // success: the booking is real and nothing needs undoing, yet the staffer
-  // still owes the diver a link (src/app/actions/seat-diver-surfaces.ts).
+  // Seated, but the waiver never left the building.
   "diver-added-waiver-undelivered": {
     form: "add-diver",
     tone: "warning",
@@ -329,9 +313,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "danger",
     key: "trips.notices.identityRepointAlreadyBooked",
   },
-  // The release a held seat was owed, sent once the desk knew who it is. When
-  // it reached nobody the row hands it over (`…-waiver-ready`); when it could
-  // not be issued the notice is `new-waiver-failed`.
+  // The release a held seat was owed, sent once the desk knew who it is.
   "identity-confirmed-waiver-sent": {
     form: "roster",
     tone: "success",
@@ -352,9 +334,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "warning",
     key: "trips.notices.identitySplitWaiverReady",
   },
-  // A refused seat freed for a fresh release (`sendNewWaiverAction`). Success
-  // when the email went; warning when the seat is ready but the link still has
-  // to reach the diver from their row.
+  // A refused seat freed for a fresh release (`sendNewWaiverAction`).
   "new-waiver-sent": { form: "roster", tone: "success", key: "trips.notices.newWaiverSent" },
   "new-waiver-ready": { form: "roster", tone: "warning", key: "trips.notices.newWaiverReady" },
   "new-waiver-failed": { form: "roster", tone: "danger", key: "trips.notices.newWaiverFailed" },
@@ -423,9 +403,7 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.identitySplitEmailInUse",
   },
   certified: { form: "roster", tone: "success", key: "trips.notices.certified" },
-  // Success, not a warning: the record landed. The tone is the same as its
-  // level-card sibling and only the words differ, because what changed is what
-  // happens *next*, not whether anything went wrong.
+  // Success, not a warning: the record landed.
   "certified-awaiting-card": {
     form: "roster",
     tone: "success",
@@ -619,9 +597,8 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.diverDateRequestFull",
   },
   "waiver-complete": { form: "roster", tone: "success", key: "trips.notices.waiverComplete" },
-  // No `waiver-in-person` entry: recording a paper signature no longer
-  // navigates, so there is no notice to carry. The card says it instead — the
-  // control becomes "Signed on paper · <date>" where the finger just was.
+  // No `waiver-in-person` entry: recording a paper signature no longer navigates, so there is no
+  // notice to carry.
   "waiver-medical-attestation": {
     form: "roster",
     tone: "danger",
@@ -710,9 +687,7 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.arrivalPhotoFailed",
   },
   requirements: { form: "requirements", tone: "success", key: "trips.notices.requirements" },
-  // Saved, and it left booked divers behind. Warning rather than success: the
-  // save worked and nothing needs undoing, but the staffer now owes those
-  // divers a card, a conversation, or a different boat.
+  // Saved, and it left booked divers behind.
   "requirements-blocking": {
     form: "requirements",
     tone: "warning",
@@ -792,10 +767,9 @@ const TRIP_FORMS = new Set([
 ]);
 
 /**
- * Which form a `?form=` param names, ignoring anything not in `TRIP_FORMS` —
- * a query param is attacker-supplied, and an unknown name must degrade to the
- * code's own default home rather than swallowing the notice into a section
- * nothing renders.
+ * Which form a `?form=` param names, ignoring anything not in `TRIP_FORMS` — a query param is
+ * attacker-supplied, and an unknown name must degrade to the code's own default home rather than
+ * swallowing the notice into a section nothing renders.
  */
 function tripNoticeForm(param: string | undefined, fallback: string): string {
   return param !== undefined && TRIP_FORMS.has(param) ? param : fallback;
@@ -812,18 +786,13 @@ export type TripNoticeInput = {
    */
   form?: string;
   /**
-   * The signed `TripAdmissionRefusal` behind `diver-trip-prerequisite` — which
-   * requirement the trip's cert gate failed on and what the diver holds
-   * (src/lib/bookings/trip-admission-gate.ts). Absent, unsigned, or signed for a
-   * different departure all fall back to the notice's own generic sentence,
-   * never to a blank banner and never to the specific one. Typed to admit the
-   * `string[]` a repeated `?gate=` really delivers.
+   * The signed `TripAdmissionRefusal` behind `diver-trip-prerequisite` — which requirement the
+   * trip's cert gate failed on and what the diver holds (src/lib/bookings/trip-admission-gate.ts).
    */
   gate?: string | string[];
   /**
-   * The departure this page *is*, read from its own path — what the signature
-   * is checked against, so a genuine refusal from another boat cannot be
-   * pasted onto this one.
+   * The departure this page *is*, read from its own path — what the signature is checked against,
+   * so a genuine refusal from another boat cannot be pasted onto this one.
    */
   tripId: string;
   locale: string;
@@ -838,13 +807,7 @@ export type TripNoticeInput = {
   roster?: readonly { booking: { id: string }; person: { fullName: string } }[];
 };
 
-/**
- * Resolves the page's `?notice=` to words and to the form those words belong
- * beside. Both trip pages call this once and hand the result to the section it
- * names (`noticeForForm`); whatever is left over — a genuinely page-level
- * refusal, or a section this staffer's role means the page never rendered —
- * falls through to `TripNoticeBanner`.
- */
+/** Resolves the page's `?notice=` to words and to the form those words belong beside. */
 export function resolveTripNotice({
   notice,
   count,

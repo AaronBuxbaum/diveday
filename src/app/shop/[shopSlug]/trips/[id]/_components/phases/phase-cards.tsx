@@ -71,7 +71,6 @@ export function TripFactsLine({
         ))}
       {unset[0] ? (
         <div>
-          {/* A term-less group: the link's words are the term. */}
           <dd>
             <Link
               href={editHref(unset[0].section)}
@@ -93,9 +92,8 @@ export function TripFactsLine({
 }
 
 /**
- * **Gear to pack** (Getting ready): the Gear page's own list read as four
- * lines, with the Pull list one tap away. Buddy teams sit here when the shop
- * runs them.
+ * **Gear to pack** (Getting ready): the Gear page's own list read as four lines, with the Pull list
+ * one tap away.
  */
 export function GearToPackCard({
   gear,
@@ -193,9 +191,8 @@ export function GearToPackCard({
 }
 
 /**
- * **Tomorrow's water** (Getting ready): the model's read and the tide, the same
- * `ConditionsOutlook` Edit trip shows, and the door to call the trip off for
- * weather. Informs; gates nothing. Says so plainly when no provider answered.
+ * **Tomorrow's water** (Getting ready): the model's read and the tide, the same `ConditionsOutlook`
+ * Edit trip shows, and the door to call the trip off for weather.
  */
 export async function TomorrowsWaterCard({
   automatedForecast,
@@ -248,9 +245,8 @@ export async function TomorrowsWaterCard({
 }
 
 /**
- * **Check-in's quiet line** (drawing `22-clock-checkin`): gear, crew, the
- * water, and what comes next, one fact row each in a card at the foot,
- * nothing to do.
+ * **Check-in's quiet line** (drawing `22-clock-checkin`): gear, crew, the water, and what comes
+ * next, one fact row each in a card at the foot, nothing to do.
  */
 export function CheckInQuietLine({
   rentalSets,

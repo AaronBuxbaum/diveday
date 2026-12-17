@@ -114,11 +114,9 @@ function rollCallItems(standing: WaterStanding, cancelled: boolean): CloseOutIte
 }
 
 /**
- * **Where "Not made" is offered**: the dive a close-out
- * roll-call row is about, when that dive is planned, no count of it has begun,
- * and nobody is outstanding: no open missing-diver alert and nobody not
- * recorded back, whose row is never closed this way. Null otherwise. The dock
- * count is never a dive.
+ * **Where "Not made" is offered**: the dive a close-out roll-call row is about, when that dive is
+ * planned, no count of it has begun, and nobody is outstanding: no open missing-diver alert and
+ * nobody not recorded back, whose row is never closed this way.
  */
 export function notMadeOfferFor(
   standing: WaterStanding,

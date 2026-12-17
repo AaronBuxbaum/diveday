@@ -50,10 +50,8 @@ import { crewRollCallSchema, rollCallSchema } from "./roll-call-causal-fields";
 import { supersededOr } from "./roll-call-undo";
 
 /*
- * The manifest's writes, each a declaration bound to its departure (and
- * checkpoint) through `./manifest-bound.ts`. The pipeline reads the session's
- * shop, so every path below is that shop's; the writes re-prove the departure,
- * the checkpoint and the subject against it.
+ * The manifest's writes, each a declaration bound to its departure (and checkpoint) through
+ * `./manifest-bound.ts`.
  */
 
 /** The manifest route these actions revalidate. */
@@ -725,9 +723,8 @@ export const teamUpPartiesAction = defineAction({
   bound: manifestCheckpoint,
   input: z.object({ adultParty: allValues() }),
   async run(ctx, { adultParty }, bound) {
-    // Each ticked "18 or over" box names one party's exact seats;
-    // `formPartyTeams` matches them against its own plan, so a key naming
-    // anything else teams nothing.
+    // Each ticked "18 or over" box names one party's exact seats; `formPartyTeams` matches them
+    // against its own plan, so a key naming anything else teams nothing.
     const confirmedAdultParties = adultParty
       .flatMap((value) => (typeof value === "string" && value.length <= 4_000 ? [value] : []))
       .slice(0, 200);

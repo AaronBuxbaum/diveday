@@ -64,33 +64,19 @@ export function rowNotices(seat: RowNoticesInput) {
     />
   );
 
-  // **With the hold's reason in the open, its particulars wait behind the
-  // row**.
-  // The reason line says what a crew must read before the diver boards;
-  // *which* questions were answered yes — health data about the person —
-  // waits behind the row's mark, on the desk and off it alike.
+  // **With the hold's reason in the open, its particulars wait behind the row**. The reason line
+  // says what a crew must read before the diver boards; *which* questions were answered yes —
+  // health data about the person — waits behind the row's mark, on the desk and off it alike.
   const reEntryNote = (
     <>
-      {/* What this diver asked for when they said they were easing back, in
-          the open. A fact beside a name in a muted tone — no warning
-          colour, no mark that means careful:
-          a diver getting comfortable again is a diver the shop is ready for.
-          What this seat *came for* is deliberately not here; the crew reads
-          that as the departure's count on the team builder, never as a row
-          per person. */}
       {booking.reEntryAsk && !arrival ? (
         <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk])}</p>
       ) : null}
     </>
   );
   /**
-   * **The row's lines of why**, so the Trip page never reads as a wall of open panels. Every
-   * sentence a seat with work left has to say —
-   * what stops them boarding, then what is worth a word before they do —
-   * stands under the name as one plain line each, with no tinted box; the
-   * fixes for them wait behind the row's own control. Danger for a blocker,
-   * warning for an advisory. Membership is by kind, never by value, so the
-   * panel below never repeats a sentence said here.
+   * **The row's lines of why**, so the Trip page never reads as a wall of open panels. Danger for a
+   * blocker, warning for an advisory.
    */
   // Currency is a diver's question (ADR 20261007-participant-types).
   const recencyText =
@@ -113,18 +99,11 @@ export function rowNotices(seat: RowNoticesInput) {
             {t("trips.roster.viewSignedRecord")}
           </Link>
         ) : null}
-        {/* The clearance is a fact about the person, so it is recorded on
-            their record. Not drawn once the answer has arrived: the record
-            has nowhere for a second one to go. */}
         {waiverStatus === "medical_review" ? (
           <Link href={`${shopPath(shopSlug, "divers", person.id)}#waiver`} className={linkAction}>
             {t("trips.roster.recordPhysicianClearance")}
           </Link>
         ) : null}
-        {/* A physician's "no" is final for its record, and a diver
-            re-evaluated later gets back on a boat by signing a fresh release
-            (docs/product/glossary.md, *Physician clearance*). Once retired,
-            the seat's own waiver control carries the new link instead. */}
         {waiverStatus === "medical_not_cleared" && !refusalRetired && sendNewWaiverAction ? (
           <form action={sendNewWaiverAction}>
             <input type="hidden" name="bookingId" value={booking.id} />
@@ -142,10 +121,8 @@ export function rowNotices(seat: RowNoticesInput) {
       </>
     ) : null;
   /**
-   * **A new release can clear a diver a physician refused, and the row says
-   * so.**
-   * A warning, not a blocker, on Ready rows too, with the refused record one
-   * tap away. Withheld on a held seat: it is the matched person's history.
+   * **A new release can clear a diver a physician refused, and the row says so.** A warning, not a
+   * blocker, on Ready rows too, with the refused record one tap away.
    */
   const earlierRefusal = showsPersonDetail
     ? (readinessByBooking.get(booking.id)?.overriddenRefusal ?? null)

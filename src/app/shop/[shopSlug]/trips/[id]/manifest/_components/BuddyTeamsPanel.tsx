@@ -372,8 +372,6 @@ export function BuddyTeamsPanel({
                           `<select>` keeps `required`; the server refusal it
                           pairs with is real. */}
                       <Field label={t("manifest.buddyAddMemberLabel")} markRequired={false}>
-                        {/* `md`, the height of the Add button this row
-                            bottom-aligns it with. */}
                         <select name="member" required defaultValue="" className={controlClass}>
                           <option value="" disabled>
                             {t("manifest.buddySelectPlaceholder")}
@@ -428,8 +426,6 @@ export function BuddyTeamsPanel({
             className="group/buddies mt-4"
             open={builderError || buddyTeamsList.length === 0 ? true : undefined}
           >
-            {/* The panel summary's grammar at the body's size: the caret on
-                the first line, `py-3` round a 20px line for the 44px floor. */}
             <summary className="-mx-2 flex min-h-11 w-fit cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-3 text-sm font-semibold select-none [&::-webkit-details-marker]:hidden">
               <SummaryCaret className="group-open/buddies:rotate-90" />
               {t("manifest.buddyNewTeamHeading")}
@@ -437,10 +433,6 @@ export function BuddyTeamsPanel({
             <form action={formBuddyTeamAction} className="mt-2 max-w-4xl">
               <fieldset className={sectionCardClass()}>
                 <p className="max-w-prose text-sm text-muted">{t("manifest.buddyNewTeamHint")}</p>
-                {/* The same checkboxes, in the same form — plus drag-one-onto-another
-                for the two-person case, which is what a phone at the dock wants
-                and what ticking boxes is worst at. Ticking
-                three still builds a team of three. */}
                 <BuddyDragGroups
                   groups={[
                     { heading: t("manifest.buddyDiverGroupLabel"), options: diverOptions },
@@ -481,12 +473,9 @@ export function BuddyTeamsPanel({
             {t("manifest.buddyUnteamedOne", { name: unteamedDivers[0].fullName })}
           </p>
         ) : unteamedDivers.length === 0 && buddyTeamsList.length > 0 ? (
-          // The shared empty-section grammar rather than a bare `<p>`
-          // (design/principles.md, "Empty states follow one rule"): nobody is
-          // left to team up, so the builder's slot has nothing in it.
-          // `icon={false}` — this sits nested under the teams list, where the
-          // bubbles read as a second, larger empty state than the one line of
-          // text warrants.
+          // The shared empty-section grammar rather than a bare `<p>` (design/principles.md, "Empty
+          // states follow one rule"): nobody is left to team up, so the builder's slot has nothing
+          // in it.
           <EmptyState title={t("manifest.buddyEveryoneTeamed")} icon={false} className="mt-3" />
         ) : null}
       </details>

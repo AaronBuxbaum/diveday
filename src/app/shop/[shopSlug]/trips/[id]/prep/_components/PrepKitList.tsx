@@ -61,11 +61,6 @@ export function PrepKitList({
         >
           {t("tripPrep.rentalKitHeading")}
         </h2>
-        {/* A state toggle, not two buttons: one list, two ways of
-                  walking it (design principle 8). It only appears once there
-                  is something to pull — with nothing on the list both
-                  groupings render the identical empty state, and a control
-                  that changes nothing is worse than no control. */}
         {checklist.lines.length > 0 && !view.paper ? (
           <SegmentedControl
             ariaLabel={t("tripPrep.groupLabel")}
@@ -89,19 +84,13 @@ export function PrepKitList({
           />
         ) : null}
       </div>
-      {/* The boat's own vests, one per snorkeler seat:
-                  not a rental, so it waits on no fit and is said even when
-                  nothing else is pulled. */}
       {checklist.snorkelVests > 0 ? (
         <p className="mt-2 text-sm font-medium">
           {t("tripPrep.snorkelVests", { count: checklist.snorkelVests })}
         </p>
       ) : null}
       {checklist.lines.length === 0 ? (
-        // A section inside a larger page, so h3. Two honest readings of
-        // the same empty table — a genuine nothing-to-do, or fits that
-        // were never recorded — and the Trip surface is where a fit gets
-        // put on file either way.
+        // A section inside a larger page, so h3.
         <EmptyState
           titleAs="h3"
           title={
@@ -180,21 +169,8 @@ export function PrepKitList({
               ))}
             </ul>
           )}
-          {/* The scroll strategy: the 40rem floor is what stops the four
-                    columns collapsing between 640px and a real tablet; on a
-                    sheet the floor goes (`.paper-sheet` in globals.css) — an
-                    A4 sheet is narrower than the floor, and a clipped column
-                    on a packing list is a silent one. Not 45rem: that is 720px, and at 768 the trip shell's
-                    column is 720px with a 718px scroll region inside the
-                    table's borders, so the table scrolled sideways by 2px. */}
           <Table minWidth="40rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
             <THead>
-              {/* Pinned, the short Item column and the count, so Size
-                          and For share the rest: with only the count pinned,
-                          For held two names a line at 1280 and a fifth fell
-                          alone onto a third. The fixed layout split four
-                          unnamed columns equally, and a one-digit count held
-                          244px. */}
               <Th width="10rem">{t("tripPrep.itemColumn")}</Th>
               <Th>{t("tripPrep.sizeColumn")}</Th>
               <Th numeric width="8rem">
@@ -211,7 +187,6 @@ export function PrepKitList({
                   <Td muted>{diverNames(line.divers)}</Td>
                 </tr>
               ))}
-              {/* One row per diver fitted in person: their pieces, said once. */}
               {byItem.fits.map((row) => (
                 <tr key={`fit:${row.diver.bookingId}`}>
                   <Td className="font-medium">{fitPieces(row.lines)}</Td>
@@ -226,17 +201,13 @@ export function PrepKitList({
           </Table>
         </>
       ) : (
-        /* The same pieces down the roster instead of down the rack, for
-                 the half of packing that happens per person — bagging a
-                 diver's kit, or answering "what does this one still need?"
-                 Every diver on the boat has a row, including the ones with
-                 nothing to pull: a name whose answer is "own kit" is what
-                 lets the packer stop looking for it. Same card-under-`sm`,
-                 table-above split as the by-item view, and the same table
-                 alone on a sheet. */
+        /*
+         * The same pieces down the roster instead of down the rack, for the half of packing that
+         * happens per person — bagging a diver's kit, or answering "what does this one still need?"
+         * Every diver on the boat has a row, including the ones with nothing to pull: a name whose
+         * answer is "own kit" is what lets the packer stop looking for it.
+         */
         <>
-          {/* One card of rows on a phone, as the by-item view above: a
-                    diver's whole kit on one row under their name. */}
           {view.paper ? null : (
             <ul
               className={sectionCardClass({
@@ -252,9 +223,6 @@ export function PrepKitList({
                 >
                   <div className="min-w-0">
                     <p className="font-semibold">
-                      {/* The row's name: the 44px floor (`tapTargetLinkClass`),
-                        handing back (44 − 20) / 2 of its own line as padding
-                        and margin, so a name that wraps keeps both. */}
                       <Link
                         href={`/shop/${shopSlug}/divers/${line.personId}`}
                         className={`${tapTargetLinkClass} py-2.5 -my-2.5 focus-visible:focus-ring-inset hover:text-primary hover:underline`}
@@ -273,9 +241,6 @@ export function PrepKitList({
               ))}
             </ul>
           )}
-          {/* Three columns rather than four, so a lower floor than the
-                    by-item table's: the kit cell wraps, and forcing 40rem
-                    would scroll a phone-width tablet sideways for nothing. */}
           <Table minWidth="36rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
             <THead>
               <Th>{t("tripPrep.diverColumn")}</Th>
@@ -286,15 +251,8 @@ export function PrepKitList({
             </THead>
             <TBody>
               {checklist.diverLines.map((line) => (
-                // The row's one way in, and its only one: `RowLink`'s
-                // overlay is positioned against `Tr`. Its 44px box
-                // pads and hands (44 − 20) / 2 into the cell's `py-3`,
-                // so the name keeps the kit's first line, the row its
-                // height, and a wrapped name its second line clear of
-                // the dive-recency note under it. `clip={false}` keeps
-                // that overlay row-wide (a clipping cell bounds it to
-                // itself); `break-words` wraps a long name the
-                // dropped clip no longer cuts.
+                // The row's one way in, and its only one: `RowLink`'s overlay is positioned against
+                // `Tr`.
                 <Tr key={line.bookingId}>
                   <Td clip={false} className="font-medium break-words">
                     <RowLink

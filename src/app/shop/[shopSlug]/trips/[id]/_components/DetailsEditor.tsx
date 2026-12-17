@@ -12,10 +12,8 @@ import {
 } from "./DetailsSection";
 
 /**
- * The details form, and under its Save row whatever the save set going: a
- * retime's reschedule notice, count-free
- * progress with Undo. Outside the form, because the hold's Undo and
- * "Tell them" are a form of their own.
+ * The details form, and under its Save row whatever the save set going: a retime's reschedule
+ * notice, count-free progress with Undo.
  */
 export async function DetailsEditor({
   shop,

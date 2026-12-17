@@ -26,10 +26,8 @@ import { requireRosterBooking } from "./roster-booking";
 import { tripBound, tripPage } from "./trip-config";
 
 /**
- * A course session's roster doors: certify a student, record their next step, tick their
- * learning materials, and record a paper course form. Split from the departure's `actions.ts`
- * the way `elearning-actions.ts` and `prep/actions.ts` were, so a course fix does not open the
- * whole departure's doors.
+ * A course session's roster doors: certify a student, record their next step, tick their learning
+ * materials, and record a paper course form.
  */
 
 /**
@@ -54,11 +52,9 @@ const courseRosterForm = z.object({
 });
 
 /**
- * The one path from "this shop's own instructor taught and ran this course"
- * to a level card (`cards`, kind = level) this shop's own booking gate will actually read
- * — a per-student tap on the course session's own roster,
- * never automatic. See `issueShopCertification`'s doc comment for why the
- * card lands `verified` immediately with no number yet.
+ * The one path from "this shop's own instructor taught and ran this course" to a level card
+ * (`cards`, kind = level) this shop's own booking gate will actually read — a per-student tap on
+ * the course session's own roster, never automatic.
  */
 export const certifyDiverFromRosterAction = defineAction({
   gate: "staff",
@@ -114,11 +110,7 @@ export const certifyDiverFromRosterAction = defineAction({
           : null;
     if (!level && !specialty && award !== "nitrox") return land(back);
 
-    // **The student hears it**: a new level card is
-    // the course's peak, and until now it was silent. Only a card this tap
-    // wrote, so a repeat tap sends nothing; a specialty or nitrox card waits for
-    // the physical card and is not news yet. Best-effort: the card stands
-    // whatever the mail does.
+    // **The student hears it**: a new level card is the course's peak, and until now it was silent.
     if (level && written) {
       await tellCourseCertified(db, {
         shopId: s.user.shopId,
@@ -144,10 +136,8 @@ export const certifyDiverFromRosterAction = defineAction({
 });
 
 /**
- * **"Processed with PADI"**: tick a card this
- * session issued as submitted to its agency, or take the tick back. Any live
- * staffer may, as with the materials tick; the stamp names who. Scoped to a
- * card this session issued, so a posted id from elsewhere changes nothing.
+ * **"Processed with PADI"**: tick a card this session issued as submitted to its agency, or take
+ * the tick back.
  */
 export const markCardProcessedAction = defineAction({
   gate: "staff",
@@ -174,12 +164,8 @@ export const markCardProcessedAction = defineAction({
 });
 
 /**
- * **What this student does next, in the instructor's own words**.
- *
- * Beside the certify tap and under the same condition, because both are acts
- * of teaching a session. The refusals come from the writer rather than from
- * here: a departure with no course is `not_a_course_session`, which is the LMS
- * boundary stated in code (`recordCourseNextStep`).
+ * **What this student does next, in the instructor's own words**. Beside the certify tap and under
+ * the same condition, because both are acts of teaching a session.
  */
 export const saveCourseNextStepAction = defineAction({
   gate: "staff",

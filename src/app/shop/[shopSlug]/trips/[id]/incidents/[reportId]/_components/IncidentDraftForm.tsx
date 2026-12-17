@@ -49,10 +49,7 @@ function YesNo({
   );
 }
 
-/**
- * The draft's fields. Every answer is optional while it is a draft; filing
- * asks for the ones a report cannot go without (`incidentFilingGaps`).
- */
+/** The draft's fields. */
 export function IncidentDraftForm({
   fields,
   diveSites,
@@ -133,8 +130,6 @@ export function IncidentDraftForm({
             className={textareaClassFor(6)}
           />
         </Field>
-        {/* What kind and how serious (batch 6, item 7): blank until answered,
-            like the handover — a draft with no kind is not a report of "other". */}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={t("incidents.form.kind")}>
             <select name="kind" defaultValue={fields.kind ?? ""} className={controlClass}>
@@ -205,7 +200,6 @@ export function IncidentDraftForm({
               defaultValue={fields.handoverKind ?? ""}
               className={controlClass}
             >
-              {/* Blank until answered; "Stayed with the crew" is the answer for nobody. */}
               <option value="" />
               {INCIDENT_HANDOVER_KINDS.map((kind) => (
                 <option key={kind} value={kind}>

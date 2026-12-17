@@ -11,8 +11,6 @@ export function PrepPickups({ view }: { view: PrepView }) {
     <>
       {hotelPickups.length > 0 ? (
         <section aria-labelledby={scopedId(idPrefix, "hotel-pickups-heading")}>
-          {/* `items-baseline`, as `SectionCard`'s header: the count is
-                  words beside the title's words, so they share a line. */}
           <div className="flex items-baseline justify-between gap-2">
             <h2 id={scopedId(idPrefix, "hotel-pickups-heading")} className={SECTION_TITLE_CLASS}>
               {t("tripPrep.hotelPickupsHeading")}

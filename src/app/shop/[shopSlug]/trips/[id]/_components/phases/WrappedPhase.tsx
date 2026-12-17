@@ -108,8 +108,6 @@ export async function WrappedPhase({
         : sentence;
     return (
       <div data-phase-panel="wrapped" className="space-y-6 sm:space-y-10">
-        {/* A cancelled trip's own panel above says it, unless the counts have
-            somebody not recorded back. */}
         {cancelled && said === sentence ? null : (
           <TripSentenceLine sentence={said} rollCall={null} />
         )}
@@ -148,7 +146,6 @@ export async function WrappedPhase({
   return (
     <div data-phase-panel="wrapped" className="space-y-6 sm:space-y-10">
       <TripSentenceLine sentence={said} rollCall={null} />
-      {/* The owner's short account of the morning (How it went); the page re-checks the gate. */}
       {canExportIncidentRecord(session.user.roles) ? (
         <Link href={shopPath(shop.slug, "trips", tripId, "how-it-went")} className={QUIET_ACTION}>
           {t("howItWent.door")}
@@ -156,7 +153,6 @@ export async function WrappedPhase({
       ) : null}
       {closeOut}
       <UnplacedLine standing={standing} locale={locale} t={t} />
-      {/* What happened and Money side by side once there is room. */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
         <WhatHappenedCard
           standing={standing}

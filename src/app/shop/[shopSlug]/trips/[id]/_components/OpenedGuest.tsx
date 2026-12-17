@@ -214,7 +214,6 @@ export function OpenedGuest({
           <Link href={`/shop/${trip.shopSlug}/divers/${person.id}`} className={menuRow}>
             {t("trips.folio.openProfile")}
           </Link>
-          {/* One orders door per row, and only when the shop can take money at all. */}
           {seat.offersCreateOrder ? (
             <Link
               href={`/shop/${trip.shopSlug}/orders?add=1&personId=${person.id}&bookingId=${booking.id}`}
@@ -291,9 +290,8 @@ export function OpenedGuest({
               )}
             </p>
           ) : (
-            // A cancel inside the shop's refund window fires an automatic Stripe
-            // refund the Undo banner cannot claw back, so it asks first
-            // (docs/design/principles.md §7).
+            // A cancel inside the shop's refund window fires an automatic Stripe refund the Undo
+            // banner cannot claw back, so it asks first (docs/design/principles.md §7).
             <form action={seat.removeBookingAction} className="space-y-3">
               <input type="hidden" name="bookingId" value={booking.id} />
               <p className="text-sm">{seat.removeConfirm}</p>
@@ -336,7 +334,6 @@ export function OpenedGuest({
           )}
           {fixes}
         </div>
-        {/* A guest checked in and then held: the undo sits under what holds them, above the facts. */}
         {seat.blockerTexts.length > 0 && seat.arrivalControl ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">{seat.arrivalControl}</div>
         ) : null}
@@ -387,7 +384,6 @@ export function OpenedGuest({
             deleteNoteAction={seat.deleteNoteAction}
           />
         </div>
-        {/* A flagged medical answer, and a held seat's matched record, stay one tap further in. */}
         {seat.flaggedPrompts.length > 0 || (arrival && identityContact) ? (
           <details className="group/private">
             <summary className={`${INLINE_SUMMARY} text-sm font-semibold`}>

@@ -3,10 +3,9 @@ import { fieldGuideCards, marineLifeCatalogCards } from "@/i18n/marine-life-labe
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * The species the crew can name on this page: DiveDay's whole catalog, and
- * each live site's own field guide, as `{ slug, name }` in the reader's
- * language — read by the dive log's "one thing you saw" picker and the
- * sightings group alike.
+ * The species the crew can name on this page: DiveDay's whole catalog, and each live site's own
+ * field guide, as `{ slug, name }` in the reader's language — read by the dive log's "one thing you
+ * saw" picker and the sightings group alike.
  */
 export function manifestSpecies(
   locale: string,

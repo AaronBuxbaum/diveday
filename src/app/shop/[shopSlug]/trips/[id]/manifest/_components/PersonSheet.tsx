@@ -170,7 +170,6 @@ export function PersonSheet({
               className="grid size-11 place-items-center rounded-full text-muted transition-colors hover:bg-surface-sunken hover:text-foreground"
               onClick={close}
             >
-              {/* Keep the close mark smaller than its 44px target. */}
               <svg
                 aria-hidden="true"
                 className="size-5"

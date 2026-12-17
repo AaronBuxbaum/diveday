@@ -14,11 +14,8 @@ import { PrepBody } from "./PrepBody";
 import type { PrepView } from "./prep-view";
 
 /**
- * **What the packing list's tests share**: one departure with two divers and a
- * guide, one that opens every panel, a held seat, and the class-list readers
- * the geometry cases use. `PrepBody.test.tsx` renders the whole list; each
- * section's own test renders that section from `viewOf`, the object
- * `PrepBody` hands down.
+ * **What the packing list's tests share**: one departure with two divers and a guide, one that
+ * opens every panel, a held seat, and the class-list readers the geometry cases use.
  */
 
 export const t = staffTranslator(DEFAULT_DIVER_LOCALE);
@@ -27,9 +24,8 @@ export const t = staffTranslator(DEFAULT_DIVER_LOCALE);
 export const STACK = "space-y-10";
 
 /**
- * Two divers and a guide, so the packing half has something real to say: with
- * an empty roster both branches render the same nothing and the cancelled case
- * below would pass for the wrong reason.
+ * Two divers and a guide, so the packing half has something real to say: with an empty roster both
+ * branches render the same nothing and the cancelled case below would pass for the wrong reason.
  */
 export function prepFor(): TripPrep {
   const checklist = buildDivePrepChecklist({
@@ -144,10 +140,9 @@ export function diver(n: number, fullName: string, rest: Partial<PrepDiver> = {}
 }
 
 /**
- * **A departure that opens every panel the list has**: a nitrox blocker, a
- * partial fit, a never-asked diver, a hands-on fit, a hotel pickup, a shared rental line, a diver dry for five years and an
- * assigned unit. The geometry below is about how each of those is drawn, so
- * each one has to be on the page.
+ * **A departure that opens every panel the list has**: a nitrox blocker, a partial fit, a
+ * never-asked diver, a hands-on fit, a hotel pickup, a shared rental line, a diver dry for five
+ * years and an assigned unit.
  */
 export function everyPanelPrep(): TripPrep {
   const checklist = buildDivePrepChecklist({
@@ -293,9 +288,8 @@ export function tokens(element: Element | null | undefined): string[] {
 }
 
 /**
- * A spacing utility's length in px on Tailwind's 4px scale, read off the
- * element's own tokens: `gap-y-6` is 24, `-my-2.5` is 10, and an element with
- * no such token is 0.
+ * A spacing utility's length in px on Tailwind's 4px scale, read off the element's own tokens:
+ * `gap-y-6` is 24, `-my-2.5` is 10, and an element with no such token is 0.
  */
 export function spacingPx(element: Element | null | undefined, utility: string): number {
   for (const token of tokens(element)) {

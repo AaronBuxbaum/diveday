@@ -3,10 +3,8 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 /**
- * The custom property the pinned count card publishes its height on, and the
- * one `rollCallScrollMargin` (`RollCallControls.tsx`) reads. That file spells
- * it inside a Tailwind class, which has to be a literal for the scanner to see
- * it, so `RollCallControls.test.ts` ties the two spellings together.
+ * The custom property the pinned count card publishes its height on, and the one
+ * `rollCallScrollMargin` (`RollCallControls.tsx`) reads.
  */
 export const ROLL_CALL_PANEL_HEIGHT_VAR = "--roll-call-panel-h";
 

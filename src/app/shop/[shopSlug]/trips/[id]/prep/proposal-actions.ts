@@ -79,9 +79,8 @@ export const confirmProposedGearUnits = defineAnswer({
     let assigned = 0;
     let refused = 0;
     try {
-      // Every pick here is a proposal, so its care is re-read too: a unit that
-      // gained a lapsed clock or an open concern since the tab loaded is
-      // refused and its row left for a person (second dive-domain review).
+      // Every pick here is a proposal, so its care is re-read too: a unit that gained a lapsed
+      // clock or an open concern since the tab loaded is refused and its row left for a person.
       const screened = await screenGearPicks(db, shop, parsed.data.tripId, parsed.data.picks, {
         proposed: true,
       });
@@ -96,9 +95,8 @@ export const confirmProposedGearUnits = defineAnswer({
             tripId: parsed.data.tripId,
             reservedFrom: window.from,
             reservedUntil: window.until,
-            // Held under the booking's lock to the write: a second tablet's
-            // "Assign all" cannot give this diver a second unit of the kind
-            //. Its refusal is counted like any other.
+            // Held under the booking's lock to the write: a second tablet's "Assign all" cannot
+            // give this diver a second unit of the kind.
             screen: { proposed: true },
           });
           if (outcome.ok) assigned += 1;

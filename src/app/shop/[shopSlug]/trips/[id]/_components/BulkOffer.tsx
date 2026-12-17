@@ -34,11 +34,9 @@ export type BulkOfferResultCopy = {
 const idsOf = (batch: BulkOfferBatch) => batch.interests.map((each) => each.interestId).join(",");
 
 /**
- * **The page's "Offer seats", opened in one step.** The primary beside the
- * sentence links to this panel's anchor; the panel is closed until that link
- * is followed (or the page lands on the anchor), so the card carries no
- * second toggle. Opened in the click's capture phase, before the router
- * scrolls, like `AutoOpenDetails`.
+ * **The page's "Offer seats", opened in one step.** The primary beside the sentence links to this
+ * panel's anchor; the panel is closed until that link is followed (or the page lands on the
+ * anchor), so the card carries no second toggle.
  */
 export function OfferSeatsReveal({ id, children }: { id: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -67,7 +65,6 @@ export function OfferSeatsReveal({ id, children }: { id: string; children: React
   }, [id]);
   return (
     <>
-      {/* The landing target stands while the panel is closed, so the scroll has somewhere to go. */}
       <div id={id} className="scroll-mt-24" />
       <div ref={ref} hidden={!open} data-offer-seats-panel="">
         {children}
@@ -76,24 +73,7 @@ export function OfferSeatsReveal({ id, children }: { id: string; children: React
   );
 }
 
-/**
- * **Offer seats, confirmed**: the sentence naming everyone one press writes
- * to, and the press. It is `OfferSeat`'s own held `seat_offer` send with
- * several interests, so the role gate, the hold with Undo, and every rule
- * about who may be emailed are that path's, unchanged.
- *
- * **The names never change under the button.** The page re-renders when the
- * send lands and the next people in line become the candidates; this keeps
- * the batch it was opened with until the staffer asks for the next one, so
- * the sentence read is the batch sent. A spent batch cannot be sent again.
- *
- * **It reports what was sent, not what was asked.** The server holds its own
- * rules when the send fires (a seat taken meanwhile, an ask out of reach, the
- * 24-hour window), so the panel then says how many of the named people were
- * emailed, and names whoever was skipped for the window. Anyone else not
- * reached is listed by `OfferSeat` with a way to write to them. The result
- * stays when the refresh leaves nobody in line (`batch` then has no interests).
- */
+/** **Offer seats, confirmed**: the sentence naming everyone one press writes to, and the press. */
 export function BulkOffer({
   batch: latest,
   tripId,
@@ -123,9 +103,8 @@ export function BulkOffer({
 }) {
   const [held, setBatch] = useState(latest);
   const [answered, setAnswered] = useState<OfferSeatResult[] | null>(null);
-  // Mounted with nobody to offer (the card keeps this panel so a spent batch's
-  // result outlives the refresh that empties the line): the first people to
-  // arrive are the batch.
+  // Mounted with nobody to offer (the card keeps this panel so a spent batch's result outlives the
+  // refresh that empties the line): the first people to arrive are the batch.
   const batch = held.interests.length === 0 && !answered ? latest : held;
   const key = idsOf(batch);
   const another = answered !== null && latest.interests.length > 0 && idsOf(latest) !== key;

@@ -171,16 +171,14 @@ export function RosterSection({
           </div>
         ) : null}
         {actions.agencyCheckAction ? (
-          // `empty:hidden`: the button draws nothing without the agency
-          // extension, and its wrapper must not keep the gap (it pushed the
-          // Booked card below the trip's facts beside it).
+          // `empty:hidden`: the button draws nothing without the agency extension, and its wrapper
+          // must not keep the gap (it pushed the Booked card below the trip's facts beside it).
           <div className="mb-10 empty:hidden">
             <AgencyCheckAll cards={agencyCards} copy={agencyCheckAllCopy(t, agencyCards.length)} />
           </div>
         ) : null}
         {fixRows && (roster.length > 0 || hasTripFixes) ? (
           <div className="space-y-10">
-            {/* Mounted with the rows, so a deep link scrolls to a row that exists. */}
             <ScrollToHash />
             <HelpRequestProvider copy={helpRequestCopy(t)}>
               <GuestFixList
@@ -215,8 +213,6 @@ export function RosterSection({
                 {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
               </p>
             ) : null}
-            {/* The record's groups: empty
-          unless the departure is finished, and then the only ones. */}
             <RosterSeatGroup
               label={t("trips.roster.groupUnaccounted")}
               entries={groups.unaccounted}
@@ -311,10 +307,9 @@ function crewNotCountedLines(
 }
 
 /**
- * **Paper passes, the day before**: each seat readiness clears,
- * not released and not held for an identity check, carries the door to its
- * pass, so the desk can print one for a diver without a phone ahead of the
- * morning. Never a pass for a seat readiness refuses, as at the counter.
+ * **Paper passes, the day before**: each seat readiness clears, not released and not held for an
+ * identity check, carries the door to its pass, so the desk can print one for a diver without a
+ * phone ahead of the morning.
  */
 type PassDoors = Map<string, ReactNode>;
 

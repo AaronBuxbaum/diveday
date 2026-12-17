@@ -49,7 +49,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
   const counts = assignmentCounts(assignmentRows, proposalPicks);
   return (
     <section aria-labelledby={scopedId(idPrefix, "assignments-heading")}>
-      {/* Keep the bulk action beside the heading when there is room. */}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h2
@@ -59,10 +58,8 @@ export function PrepAssignments({ view }: { view: PrepView }) {
           >
             {t("gear.prep.heading")}
           </h2>
-          {/* Show load-out counts and only the applicable exceptions. */}
           {loadOut ? (
             <p className="mt-1 text-sm text-muted">
-              {/* On cancellation or after sailing, report the load-out without inviting new picks. */}
               {counts.missing > 0 && !cancelled && !sailed ? (
                 <span className="font-medium text-foreground">
                   {t("gear.prep.cartDiversWaiting", { divers: counts.diversWaiting })}
@@ -102,7 +99,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
           />
         ) : null}
       </div>
-      {/* Each diver's assigned and wanted pieces share kit lines; ticket and hand-over actions stay by the name. */}
       <ul
         className={sectionCardClass({
           padding: "none",
@@ -114,7 +110,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
             <li key={diver.bookingId} className="px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className="font-medium">{diver.fullName}</p>
-                {/* A ticket is useful only for an assigned diver; paper already lists their units. */}
                 <div className="flex items-center gap-x-1">
                   {assigned.length > 0 ? (
                     <Link
@@ -129,7 +124,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
                       {t("gear.prep.ticketDoor")}
                     </Link>
                   ) : null}
-                  {/* Hand over an assigned set once, while it remains in the shop. */}
                   {assigned.length > 0 && !handedOver && !home ? (
                     <form action={checkOutTripGearSetAction} className="-my-2">
                       <input type="hidden" name="tripId" value={tripId} />
@@ -157,7 +151,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
                     : null
                 }
               >
-                {/* Staff-fit cases remain unproposed and explain the required review. */}
                 {needsStaffFit ? (
                   <p className="mt-1 text-sm font-medium text-warning-strong">
                     {rentalFitLineText(t, locale, {
@@ -166,7 +159,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
                     })}
                   </p>
                 ) : null}
-                {/* Identify counter-held shop gear so staff do not pack a duplicate. */}
                 {counterHeld.length > 0 ? (
                   <p className="mt-1 text-sm text-warning-strong">
                     {counterHeldLine(t, locale, counterHeld)}
@@ -203,7 +195,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
                       </dd>
                     </div>
                   ))}
-                  {/* Before the boat returns, close a handed-over set together; afterward returns are per unit. */}
                   {!home && assigned.some((assignment) => assignment.checkedOutAt !== null) ? (
                     <GearReturnPane
                       fields={{ tripId, bookingId: diver.bookingId }}
@@ -227,7 +218,6 @@ export function PrepAssignments({ view }: { view: PrepView }) {
                       }}
                     />
                   ) : null}
-                  {/* Cancellation blocks new reservations, while existing assignments and release/return records remain visible. */}
                   {cancelled
                     ? null
                     : wanted.map((item) => (

@@ -227,16 +227,12 @@ export function SeenGroup({
           copy={autocomplete.copy}
         />
       ) : null}
-      {/* The tally, which is the tap's whole answer — announced politely so a
-          crew member working by voice hears the count move rather than having
-          to go looking for it. */}
       {tallies.length > 0 ? (
         <ul className="mt-4 divide-y divide-border" aria-live="polite">
           {tallies.map((tally) => (
-            // `gap-6`: Delete is flush, so its word ends on the rule's end as
-            // the name starts on its start, and the 12px it gave up comes back
-            // as gap — the count stays 24px from the word and 16px from its
-            // hover fill.
+            // `gap-6`: Delete is flush, so its word ends on the rule's end as the name starts on
+            // its start, and the 12px it gave up comes back as gap — the count stays 24px from the
+            // word and 16px from its hover fill.
             <li key={tally.slug} className="flex min-h-14 items-center gap-6 py-2">
               <span className="min-w-0 flex-1 break-words text-base font-medium">{tally.name}</span>
               <span className="text-base font-semibold tabular-nums">{tally.count}</span>

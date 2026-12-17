@@ -11,19 +11,13 @@
 // same three strings and gets converted in the same pass.
 import { ErrorPage } from "@/components/ErrorPage";
 
-/**
- * A backstop for the boat surfaces (overview, guests, manifest, prep). A tap
- * that throws on flaky marina Wi-Fi should offer one big "Try again" button,
- * not a raw stack trace — the roll-call actions themselves already return a
- * worded rollback for the common cases, so this only catches the unexpected.
- */
+/** A backstop for the boat surfaces (overview, guests, manifest, prep). */
 export default function TripError({ reset }: { error: Error; reset: () => void }) {
   return (
     <ErrorPage
       title="That didn’t go through"
-      // "loading" was wrong here for the same reason it was on the shop
-      // boundary: a tap that throws on marina Wi-Fi did not fail to *load*
-      // anything. The two say the same words on purpose.
+      // "loading" was wrong here for the same reason it was on the shop boundary: a tap that throws
+      // on marina Wi-Fi did not fail to *load* anything.
       body="This screen ran into a problem. Your last change may not have saved — tap to try again."
       resetLabel="Try again"
       onReset={reset}

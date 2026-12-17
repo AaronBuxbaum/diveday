@@ -142,14 +142,7 @@ export type TripRosterContentContext = {
   arrival?: RosterArrival;
   /** The departure is finished: the ledger is its record (`RosterRecord`). */
   record?: RosterRecord;
-  /**
-   * What the URL asked of the add band. `open` (`?add=1`): it takes the
-   * cursor once the page is drawn (`OpenAddBand`). `request` (`?request=`): the date request
-   * it was opened from, its card above the band, the id each booking seat
-   * posts, and, when the asker is on file and nothing was typed, that diver as
-   * the band's one match. `requestGone`: the line drawn instead of a card
-   * for a request this shop has no open party for.
-   */
+  /** What the URL asked of the add band. */
   addBand?: {
     open: boolean;
     requestGone?: ReactNode;
@@ -162,9 +155,8 @@ export type TripRosterContentContext = {
     person?: { query: string; candidates: BookableDiver[] };
   };
   /**
-   * `acceptsNewDivers`, read by the page against its clock: false on a
-   * departure that has sailed, is held or is cancelled, and then no add or
-   * invite control is drawn at all.
+   * `acceptsNewDivers`, read by the page against its clock: false on a departure that has sailed,
+   * is held or is cancelled, and then no add or invite control is drawn at all.
    */
   acceptsDivers: boolean;
   /** Where "Add a guest" goes (`?add=1#add-a-booking` on the shown phase). */
@@ -183,16 +175,13 @@ export type TripRosterContentContext = {
   /** Quiet lines under the ready guests the day before. */
   afterReady?: ReactNode;
   /**
-   * The shop sells this departure somewhere else (`soldElsewhere`): Filling
-   * draws no demand banner, past guests or booking link (who asked for this
-   * departure stays).
+   * The shop sells this departure somewhere else (`soldElsewhere`): Filling draws no demand banner,
+   * past guests or booking link (who asked for this departure stays).
    */
   soldElsewhere?: boolean;
 };
 
-/**
- * The Trip ledger body, which the departure's Trip page renders.
- */
+/** The Trip ledger body, which the departure's Trip page renders. */
 export function TripRosterContent({ context }: { context: TripRosterContentContext }) {
   const {
     guests,
@@ -367,9 +356,8 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
       <FillingCard context={context} whoWantsInGroups={whoWantsInGroups} />
     ) : null;
   return (
-    // `contents`, so these blocks lie in the page's flow; `space-y-10` is the
-    // page's stack carried through it, since the page's own reaches only its
-    // direct children, and this box is one (K-262).
+    // `contents`, so these blocks lie in the page's flow; `space-y-10` is the page's stack carried
+    // through it, since the page's own reaches only its direct children, and this box is one.
     <div data-trip-guests-ready className="contents space-y-10">
       {noteDeleted ? (
         <UndoToast
@@ -395,7 +383,6 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
         // corners were tighter than every card's, its words 4px further in.
         <section className={`${TONE_PANEL_CLASS} border-warning/40 bg-warning-tint`}>
           <p className={groupLabelClass("warning")}>{t("trips.guests.demandSignal")}</p>
-          {/* Balanced: at 390 it ended on "capacity" alone (K-504). */}
           <h2 className={`mt-1 text-balance ${SECTION_TITLE_CLASS}`}>
             {t("trips.guests.demandHeading")}
           </h2>
@@ -403,9 +390,8 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
             {t("trips.guests.demandBody", { count: demand.unmetSeats })}
           </p>
           <Link
-            // `carryFrom` makes the add itself carry this departure's wait
-            // list; the course rides along because a wait list only
-            // carries to a departure of the same course.
+            // `carryFrom` makes the add itself carry this departure's wait list; the course rides
+            // along because a wait list only carries to a departure of the same course.
             href={`${shopPath(shopSlug, "schedule", "board")}?${new URLSearchParams({
               add: "1",
               date: toDateInputValue(utcToWallTime(trip.startsAt, timezone)),
@@ -434,9 +420,8 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
 
       <TrainingPlanWithDepth context={context} />
       {context.phase === "filling" ? (
-        // One column: the guests, then the ways to fill a seat, as wide as
-        // every other phase's cards. The trip's facts are a line under the
-        // sentence (`PhaseHeading`).
+        // One column: the guests, then the ways to fill a seat, as wide as every other phase's
+        // cards.
         <div data-filling-layout className="space-y-10">
           {guestsLead ? (
             rosterSection
@@ -450,7 +435,6 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
       ) : (
         rosterSection
       )}
-      {/* "Add a guest" outside Filling opens the form under the list (`?add=1`). */}
       {acceptsDivers && context.addBand?.open && context.phase !== "filling" ? (
         <section
           id="add-diver"
@@ -509,9 +493,8 @@ function FillingCard({
   const addHref =
     acceptsDivers && (addOpen || offer.length > 0) ? (context.addGuestHref ?? null) : null;
   const carry =
-    // **One waiting diver is worth carrying too**.
-    // The demand banner carries the list instead, except sold elsewhere,
-    // where no banner is drawn and the carry stays here.
+    // **One waiting diver is worth carrying too**. The demand banner carries the list instead,
+    // except sold elsewhere, where no banner is drawn and the carry stays here.
     (!demand || elsewhere) &&
     isFull(seatsOnSale(trip)) &&
     actions.carryWaitlistAction &&
@@ -653,7 +636,6 @@ function AddDiverGroup({ context }: { context: TripRosterContentContext }) {
           request: seatRequest?.context,
         }}
       />
-      {/* A whole trip's list from somewhere else, each person their own seat. */}
       {!isFull(seatsOnSale(trip)) && !seatRequest ? (
         <PasteListSection action={actions.pasteListAction} locale={locale} />
       ) : null}
@@ -661,14 +643,7 @@ function AddDiverGroup({ context }: { context: TripRosterContentContext }) {
   );
 }
 
-/**
- * **Promote and Activity, on Details**. Both used to close
- * the Trip page, under the roster. Neither is about the people coming: one
- * sells the departure's empty seats to people who are not on it, the other is
- * the departure's audit trail. Details is the tab about the departure itself,
- * beside its booking link and its public page. "More for this departure" sits
- * between them, the same kind of row.
- */
+/** **Promote and Activity, on Details**. Both used to close the Trip page, under the roster. */
 export function TripPromoteAndActivity({
   guests,
   shopSlug,
@@ -696,17 +671,12 @@ export function TripPromoteAndActivity({
   const timezone = shop.timezone;
   const currency = toShopCurrency(shop.currency);
   const { trip, cancelled, activity, lastMinute } = guests;
-  // The value is supplied by the page after the session gate. Keeping the role
-  // check at the page boundary prevents a client-rendered roster from ever
-  // deciding whether money controls should exist.
-  // Deals sent stay as history; the sender is the Trip page's panel.
+  // The value is supplied by the page after the session gate.
   const showPromote = !recordOnly && lastMinute.promos.length > 0 && mayDiscount;
   const canOffer = !cancelled && spotsRemaining(seatsOnSale(trip)) > 0;
   return (
     // A shop's taps and its audit trail, not the departure a staffer prints.
     <div>
-      {/* Its rows may all render nothing (no deal, no note, Edit trip's day
-          rows only): an empty card would draw a bare rule. */}
       <DisclosureRowList className="empty:hidden">
         {showPromote ? (
           <AutoOpenDetails openOnHash="last-minute-deal" className="group/promote scroll-mt-6">
@@ -766,17 +736,14 @@ export function TripPromoteAndActivity({
           </details>
         ) : null}
       </DisclosureRowList>
-      {/* Today, Promotions and a held send link here at `#last-minute-deal`;
-          the roster's own ScrollToHash is not on this tab. */}
       <ScrollToHash />
     </div>
   );
 }
 
 /**
- * The demand banner's second door: hand the waiting interests to a departure that
- * is already on the board, including the one just added from "Schedule another
- * departure". The same departures a seat may move to (`seatMoveFor`).
+ * The demand banner's second door: hand the waiting interests to a departure that is already on the
+ * board, including the one just added from "Schedule another departure".
  */
 function CarryWaitlistForm({
   action,

@@ -25,21 +25,7 @@ import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear/gear";
 import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
 import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 
-/**
- * A gear refusal's `?notice=` code, one entry per reason the domain can answer.
- *
- * These used to be built as `` `gear-${outcome.reason}` ``. Every code that
- * produced happened to exist in the packing list's `GEAR_NOTICES` map — but
- * no check reads an interpolated string, and a reason added to either union would have
- * produced a code with no map entry. That renders **no banner at all**, which
- * looks exactly like a dead link and fails nothing.
- *
- * The value type is a template over `NoticeCodeOf`, so each entry is pinned to
- * exactly one spelling: the domain layer says `already_checked_out` and the URL
- * must say `gear-already-checked-out`. A typo is a compile error rather than a
- * silent blank, and the literals are now greppable from the page that resolves
- * them.
- */
+/** A gear refusal's `?notice=` code, one entry per reason the domain can answer. */
 type GearRefusalOf<Outcome> =
   Extract<Outcome, { ok: false }> extends { reason: infer R extends string } ? R : never;
 
@@ -88,10 +74,8 @@ function packingListOf(ctx: Pick<ActionContext, "path">, tripId: string) {
 }
 
 /**
- * **A gear form that fails its checks says so where it was tapped**: back to
- * its departure's packing list with `?notice=invalid` when the post still
- * names a departure, else to the register. Never a silent tap (inventory item
- * 22). The departure is only a landing: nothing is read or written for it.
+ * **A gear form that fails its checks says so where it was tapped**: back to its departure's
+ * packing list with `?notice=invalid` when the post still names a departure, else to the register.
  */
 function refusedParse(ctx: ActionContext, { form }: InvalidForm) {
   const tripId = z.uuid().safeParse(form.get("tripId"));
@@ -107,14 +91,7 @@ export type AssignGearUnitResult =
   | { ok: true }
   | {
       ok: false;
-      /**
-       * `not_wanted`: the diver never asked for that kind.
-       * `already_holds_kind`: the diver already holds one of that kind.
-       * `identity_held`: the seat is held until the desk confirms who it is.
-       * `needs_care_confirm`: a hand-picked life-support unit needs care; the
-       * row offers "Assign anyway". `needs_care`: a proposed unit gained a lapsed clock or an open
-       * service concern since the page loaded.
-       */
+      /** `not_wanted`: the diver never asked for that kind. */
       reason: GearRefusalOf<ReserveGearUnitOutcome> | "invalid" | "not_wanted";
     };
 
@@ -225,16 +202,9 @@ export const releaseGearUnitAction = defineAction({
 const gearSetSchema = z.object({ tripId: z.uuid(), bookingId: z.uuid() });
 
 /**
- * **Hand one diver's whole rental set across in one act**.
- *
- * The mirror of `returnTripGearSetAction` below, and deliberately the plainer
- * of the two: a hand-over asks nothing, because the moment a diver walks off
- * with their armful there is nothing yet to say about how it went.
- *
- * A set with nothing left on the wall answers `not_found`, worded here as the
- * set already being out rather than as a missing record — the same trade the
- * return path makes, and for the same reason: on this page the reservations
- * are visibly there.
+ * **Hand one diver's whole rental set across in one act**. The mirror of `returnTripGearSetAction`
+ * below, and deliberately the plainer of the two: a hand-over asks nothing, because the moment a
+ * diver walks off with their armful there is nothing yet to say about how it went.
  */
 export const checkOutTripGearSetAction = defineAction({
   gate: "staff",
@@ -259,20 +229,8 @@ const returnSetSchema = gearSetSchema.extend({
 });
 
 /**
- * **Bring one diver's whole rental set home, with how it went**.
- *
- * The set rather than the piece, because that is what a counter is handed: an
- * armful, at 4pm, by somebody who wants to go home. Asking for an outcome per
- * unit is the paperwork this replaces.
- *
- * The note is bounded here and *required* by the domain writer when the outcome
- * is a service concern — the refusal lives there rather than in this schema so
- * the same rule holds for the single-unit path on the register.
- *
- * A set with nothing out answers `not_found`, which the packing list words as
- * "nothing from that set is out" rather than as a missing record: on this
- * surface the reservation plainly exists, and the honest thing to say is that
- * somebody else already brought it back.
+ * **Bring one diver's whole rental set home, with how it went**. The set rather than the piece,
+ * because that is what a counter is handed: an armful, at 4pm, by somebody who wants to go home.
  */
 export const returnTripGearSetAction = defineAction({
   gate: "staff",

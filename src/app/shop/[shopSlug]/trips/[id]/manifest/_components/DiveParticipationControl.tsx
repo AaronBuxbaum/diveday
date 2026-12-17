@@ -16,12 +16,7 @@ export type DiveParticipationCopy = {
   error: string;
 };
 
-/**
- * **Dived or sat out, for the dive this count follows**: two
- * toggles on the person sheet. Neither pressed is unknown, which is where
- * every seat starts; tapping the pressed one takes it back to unknown. One
- * tap, and it writes nothing to the roll call or the head count.
- */
+/** **Dived or sat out, for the dive this count follows**: two toggles on the person sheet. */
 export function DiveParticipationControl({
   bookingId,
   participation,

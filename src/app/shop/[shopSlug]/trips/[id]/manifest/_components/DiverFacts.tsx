@@ -231,9 +231,7 @@ export function DiverFacts({
                 ? t("manifest.medicalClearanceImported")
                 : diver.medicalWaiver.source === "cleared"
                   ? // The questionnaire referred this diver and a physician
-                    // cleared them. A crew member reading the manifest at the
-                    // rail is entitled to know that, rather than seeing it
-                    // spelled the same as a self-declaration.
+                    // cleared them.
                     t("manifest.medicalClearedByPhysician")
                   : t("manifest.medicalWaiverSigned")}
           </span>

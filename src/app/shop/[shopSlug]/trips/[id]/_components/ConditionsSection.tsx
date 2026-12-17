@@ -45,9 +45,8 @@ export function ConditionsSection({
   temperatureUnit: TemperatureUnit;
   depthUnit: DepthUnit;
   /**
-   * The automated outlook and the tide (`ConditionsOutlook`), streamed in by
-   * the page inside its own `<Suspense>` so the provider calls behind them
-   * never hold the page.
+   * The automated outlook and the tide (`ConditionsOutlook`), streamed in by the page inside its
+   * own `<Suspense>` so the provider calls behind them never hold the page.
    */
   outlook?: ReactNode;
 }) {
@@ -78,19 +77,14 @@ export function ConditionsSection({
     trip.surfaceConditions,
   ].filter((part): part is string => Boolean(part));
   return (
-    /* The About row above is the heading and the disclosure control, and its
-       value is the crew's own read — including the hold, which used to be
-       restated here in warning ink one line below the row that already said it
-       (`TripAboutSection`). What is left is what the
-       row's one line cannot hold: when it was published,
-       the model's own outlook and the tide. */
+    /*
+     * The About row above is the heading and the disclosure control, and its value is the crew's
+     * own read — including the hold, which used to be restated here in warning ink one line below
+     * the row that already said it (`TripAboutSection`).
+     */
     <div className="pt-1">
       {published ? (
         <div className="text-sm text-muted">
-          {/* No bold lead-in label: it restated the heading one line up at
-              equal weight (design/principles.md #9) — the "Published …"
-              timestamp below already says this is the published read. The
-              facts line carries the ink instead. */}
           <p className="font-medium text-foreground">{publishedFacts.join(" · ")}</p>
           {trip.conditionsSummary ? <p className="mt-1">{trip.conditionsSummary}</p> : null}
           {/* An operational read must never look fresher than it is (design
@@ -107,9 +101,6 @@ export function ConditionsSection({
       ) : (
         <p className="text-sm text-muted">{t("trips.conditions.description")}</p>
       )}
-      {/* The model's read and the tide: a slot, because both come from a
-          provider outside DiveDay and the page streams them in rather than
-          holding the form behind them (`ConditionsOutlook` below). */}
       {outlook}
       <form action={saveAction} className="mt-3 flex flex-col gap-5">
         <label className="flex min-h-11 max-w-2xl items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3">
@@ -194,8 +185,6 @@ export function ConditionsSection({
       </form>
       {published ? (
         <form action={clearAction} className="mt-1">
-          {/* The rare escape hatch, not a second action of equal weight:
-                link-weight beside the section's one primary (principle 8). */}
           <SubmitButton
             pendingLabel={t("trips.conditions.clearing")}
             className={buttonClass({ variant: "link" })}
@@ -230,12 +219,8 @@ export function ConditionsOutlook({
   depthUnit: DepthUnit;
   automatedForecast?: AutomatedMarineForecast | null;
   /**
-   * The tide at each stationed site, already worded in the reader's language
-   * with the time in the shop's zone (`src/i18n/tide-labels.ts`). Empty for
-   * a departure whose sites name no NOAA station, which is most of them.
-   *
-   * `station` is whose water it is, already worded — absent when the station
-   * lookup answered nothing, which leaves the sentence exactly as it was.
+   * The tide at each stationed site, already worded in the reader's language with the time in the
+   * shop's zone (`src/i18n/tide-labels.ts`).
    */
   tideLines?: { site: string; text: string; station?: string | null }[];
 }) {
@@ -246,11 +231,7 @@ export function ConditionsOutlook({
       : "shared.temperature.celsius",
   );
   const depthUnitLabel = t(depthUnit === "feet" ? "shared.depth.feet" : "shared.depth.meters");
-  /**
-   * Whether the marine model said anything at all. Every reading it can carry,
-   * not the three it used to be asked about — a forecast holding only water
-   * temperature is still a forecast.
-   */
+  /** Whether the marine model said anything at all. */
   const hasAutomatedOutlook = Boolean(
     automatedForecast &&
       (automatedForecast.waterTemperatureC !== null ||
@@ -261,14 +242,6 @@ export function ConditionsOutlook({
   );
   return (
     <>
-      {/* **The model's read, whether or not the crew has published theirs.**
-          This block used to render only when the forecast carried wind,
-          current or sun — so a model answering with the two readings the crew
-          themselves record, water temperature and the sea surface, rendered
-          nothing at all. It is also the half a crew most wants beside their
-          own: publishing a prediction never used to hide this, but there was
-          nothing here to compare a published water temp against. Both
-          readings now show, on both states. */}
       {hasAutomatedOutlook ? (
         <div className={`mt-3 ${INSET_NOTE_CLASS}`}>
           <p className="font-medium text-foreground">
@@ -284,15 +257,7 @@ export function ConditionsOutlook({
               </span>
             ) : null}
             {automatedForecast?.surface ? (
-              // Significant wave height as the model publishes it, in the
-              // shop's own depth unit. The diver-facing page turns this into a
-              // band ("light chop") on purpose — a captain reads the number,
-              // and this is the captain's page.
-              //
-              // `waveHeightInUnit`, never `depthInUnit`: that one rounds to
-              // whole units because a site's maximum depth is a briefing
-              // figure, and every ordinary day on a reef boat is under a metre
-              // — it would render flat calm, pleasant and rough as 0, 1 and 1.
+              // Significant wave height as the model publishes it, in the shop's own depth unit.
               <span>
                 {t("trips.conditions.automatedSeas", {
                   height: `${waveHeightInUnit(automatedForecast.surface.waveHeightMeters, depthUnit)} ${depthUnitLabel}`,
@@ -344,10 +309,6 @@ export function ConditionsOutlook({
               <span className="font-medium text-foreground">{line.site}</span>
               <span aria-hidden="true"> · </span>
               {line.text}
-              {/* Whose water, after the sentence rather than before it: the
-                  turn is what a crew acts on and the station is what lets a
-                  captain who knows the water agree with it. Absent when the
-                  lookup answered nothing. */}
               {line.station ? <span className="block text-xs">{line.station}</span> : null}
             </li>
           ))}

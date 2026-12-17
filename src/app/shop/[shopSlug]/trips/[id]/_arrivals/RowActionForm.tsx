@@ -7,13 +7,7 @@ import { ErrorToast } from "@/components/Toast";
 /** Whether a non-redirect action resolved or rejected; rejection does not reveal server outcome. */
 type RowActionResult = { ok: true } | { ok: false } | null;
 
-/**
- * A resolved action triggers a refresh. A rejected non-redirect action shows
- * an inline send failure and keeps the last server-rendered row and queue; the
- * server may already have changed state if its response was lost. The message
- * describes the failed send, not the mutation's outcome. Identity attestation
- * and check-in writes remain immediate; this form does not defer them.
- */
+/** A resolved action triggers a refresh. */
 export function RowActionForm({
   action,
   sendFailedLabel,
@@ -21,18 +15,12 @@ export function RowActionForm({
   className,
   children,
 }: {
-  /**
-   * Any counter mutation. Its resolved value is ignored — what this form reads
-   * is whether it resolved at all, so an action typed `Promise<void>` and one
-   * returning `{ ok: true }` compose the same way.
-   */
+  /** Any counter mutation. */
   action: (formData: FormData) => Promise<unknown>;
   /** Page-provided message that the send failed; it does not assert mutation outcome. */
   sendFailedLabel: string;
   /**
-   * Called inside the action, before the await, for a caller holding optimistic
-   * state of its own. `ArrivalTap` flips the row's tap here;
-   * a two-step confirm has nothing to flip and passes nothing.
+   * Called inside the action, before the await, for a caller holding optimistic state of its own.
    */
   onSubmitting?: () => void;
   className?: string;
@@ -61,9 +49,8 @@ export function RowActionForm({
   useEffect(() => {
     if (!result?.ok) return;
     router.refresh();
-    // Refresh is scroll-preserving in Next, and this explicit restoration also
-    // covers the browsers that briefly reset the viewport while the server
-    // component tree is replaced.
+    // Refresh is scroll-preserving in Next, and this explicit restoration also covers the browsers
+    // that briefly reset the viewport while the server component tree is replaced.
     window.requestAnimationFrame(() => window.scrollTo({ top: scrollY.current, behavior: "auto" }));
   }, [result, router]);
 

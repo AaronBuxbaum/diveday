@@ -2,13 +2,7 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 
-/**
- * **One way to draw each thing on the Trip page**, so every part is clean and consistent. Every
- * phase and
- * Edit trip draw their facts, quiet doors, names lines, cards and inks from
- * here, so a thing looks the same wherever the clock shows it. No hooks and no
- * server reads: the client fix list draws from it too.
- */
+/** **One way to draw each thing on the Trip page**, so every part is clean and consistent. */
 
 /** A quiet door at the end of its row or card: "Add a guest", "Print", "Edit". */
 export const QUIET_ACTION = buttonClass({ variant: "link", size: "sm", flush: true });
@@ -20,8 +14,7 @@ export const QUIET_ACTION = buttonClass({ variant: "link", size: "sm", flush: tr
 export const QUIET_LINK_INLINE = "font-medium text-primary hover:underline focus-visible:underline";
 
 /**
- * A row's remedy (Send waiver, Check in, Call Tom, Add contact), the same
- * weight in every phase. Only a phase heading's one main action is primary.
+ * A row's remedy (Send waiver, Check in, Call Tom, Add contact), the same weight in every phase.
  */
 export const REMEDY_ACTION = buttonClass({ variant: "secondary", size: "sm" });
 
@@ -32,10 +25,8 @@ export const CARD_HEADING = "font-semibold";
 export const CARD_INSET = "px-4 sm:px-6";
 
 /**
- * **One disclosure line**: a `<summary>` that is words, led by `SummaryCaret`
- * (`size-4`, turning 90° on its group's open), never the native marker or a
- * caret at the far edge. A card's own face uses `cardSummaryClass` with the
- * same caret.
+ * **One disclosure line**: a `<summary>` that is words, led by `SummaryCaret` (`size-4`, turning
+ * 90° on its group's open), never the native marker or a caret at the far edge.
  */
 export const INLINE_SUMMARY =
   "flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-lg select-none [&::-webkit-details-marker]:hidden focus-visible:focus-ring-inset";
@@ -82,9 +73,8 @@ export function FactCells({ label, value, detail, action }: Omit<Fact, "key" | "
 }
 
 /**
- * **One fact list**: a muted label in a fixed left column, the value beside
- * it, an optional quiet action at the row's end, a hairline between rows.
- * `inset` pads each row to a padding-less card's edge.
+ * **One fact list**: a muted label in a fixed left column, the value beside it, an optional quiet
+ * action at the row's end, a hairline between rows.
  */
 export function FactList({
   facts,
@@ -112,10 +102,8 @@ export function FactList({
 }
 
 /**
- * **One Trip page card**: the shell every phase draws its sections in, the
- * heading inside it, its rows on the same inset. `aside` sits at the heading
- * row's end (a quiet action, a count). Children own their own vertical room;
- * `body` pads them as one block.
+ * **One Trip page card**: the shell every phase draws its sections in, the heading inside it, its
+ * rows on the same inset.
  */
 export function TripCard({
   id,
@@ -168,10 +156,8 @@ export function TripCard({
 }
 
 /**
- * **One names line**: a bold label, the names in muted ink, an optional quiet
- * action at the end ("Booked · Ana, Joe and Sam … Add a guest", "Here · …",
- * "Crew and plan are set · …"). `lead` is a mark before the words; `onToggle`
- * makes the words a button that unfolds what the line stands for.
+ * **One names line**: a bold label, the names in muted ink, an optional quiet action at the end
+ * ("Booked · Ana, Joe and Sam … Add a guest", "Here · …", "Crew and plan are set · …").
  */
 export function NamesLine({
   label,

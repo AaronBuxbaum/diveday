@@ -15,12 +15,7 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 
-/**
- * **An opened guest's rare acts: one menu, one sheet**, so the panel stays quiet. More is a
- * real menu beside Close.
- * A row that needs a question answered (move, not here, turn away, cancel)
- * opens its sheet at the top of the panel; choosing another closes the first.
- */
+/** **An opened guest's rare acts: one menu, one sheet**, so the panel stays quiet. */
 type GuestActions = { active: string | null; show: (action: string | null) => void };
 const GuestActionsContext = createContext<GuestActions>({ active: null, show: () => {} });
 

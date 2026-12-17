@@ -31,12 +31,7 @@ export type AddDiverContext = {
   addKnownToWaitlistAction: (formData: FormData) => void;
   addExistingDiverAction: (formData: FormData) => void;
   offerAction?: (formData: FormData) => void;
-  /**
-   * What the last seating attempt did — sat them, wait-listed them, or refused
-   * on a cert gate. Section-level rather than on one of the three forms below,
-   * because any of them could have been the one submitted; it renders under the
-   * heading the refusal's own `#add-diver` landing scrolls to.
-   */
+  /** What the last seating attempt did — sat them, wait-listed them, or refused on a cert gate. */
   status?: FormNotice;
   locale: string;
   /** The shop's own zone, so a candidate's last dive day is dated in it. */
@@ -46,44 +41,21 @@ export type AddDiverContext = {
   confirmPhone?: string;
   confirmMatches?: SimilarDiver[];
   /**
-   * The shop's rental catalog, so "same as last time" cannot offer back a
-   * piece the shop stopped renting as an ordinary one to hand over. Optional
-   * for the same reason it is optional on `rentalFitLine`: a caller with none
-   * to hand shows every piece the fit asks for, which over-includes rather
-   * than hides.
+   * The shop's rental catalog, so "same as last time" cannot offer back a piece the shop stopped
+   * renting as an ordinary one to hand over.
    */
   shopRentalItems?: readonly string[];
-  /**
-   * The shop keeps a wait list (the Features page). Off, a full boat says it
-   * is full and offers no one a place on a list.
-   */
+  /** The shop keeps a wait list (the Features page). */
   waitlistOn?: boolean;
-  /**
-   * The date request the band was opened from (`?request=`). Each booking seat
-   * it makes posts the id and says so on its button, so the seat closes the
-   * request; a search keeps it; a request from somebody not on file prefills
-   * the new diver. The counter never carries it: a band answering a request
-   * books.
-   */
+  /** The date request the band was opened from (`?request=`). */
   request?: SeatRequestContext;
   className?: string;
 };
 
 /**
- * Adding a diver leads with the shop's existing people so a returning diver is
- * *picked*, never re-typed — the "enter once, reuse everywhere" path that keeps
- * the roster from spawning a second person row and orphaning the first diver's
- * certs, waivers, and rental fit.
- *
- * Typing a query presents both the matching candidate divers and a one-tap
- * "Add diver" path prefilled with their name or email.
- *
- * **One column at one gap, and no part brings a margin of its own.** Each
- * part carried its own top margin (the status `mt-2`, the search row `mt-4`,
- * the full boat's line `mt-1`), so the space under the roster's band was
- * whatever the first part to render happened to carry: 28px above the search
- * row against the 20px below it (pixel probe, trip-guests). The roster's
- * wrapper owns the inset on both sides; `className` is a caller's placement.
+ * Adding a diver leads with the shop's existing people so a returning diver is *picked*, never
+ * re-typed — the "enter once, reuse everywhere" path that keeps the roster from spawning a second
+ * person row and orphaning the first diver's certs, waivers, and rental fit.
  */
 export function AddDiverSection({
   context,
@@ -127,9 +99,8 @@ export function AddDiverSection({
         phone: request.prefill?.phone,
       }
     : {};
-  // What a search must carry so the next render is the same band: the
-  // request (`add` is a flash param and does not survive). A band with a
-  // request never counters, so the two never meet.
+  // What a search must carry so the next render is the same band: the request (`add` is a flash
+  // param and does not survive).
   const requestFields = request ? { request: request.id } : undefined;
   const searchFields = requestFields;
   const bookNewDiver = newDiverHref(shopSlug, {
@@ -184,9 +155,6 @@ export function AddDiverSection({
           {request ? (
             <p className="text-sm text-muted">{t("trips.addDiver.fullRequestStaysOpen")}</p>
           ) : null}
-          {/* A full boat leads with the shop's people too:
-              a returning diver is picked onto who's waiting, never typed
-              again, and "Add diver" stays the door for someone new. */}
           <PersonSearchForm
             query={query}
             hiddenFields={searchFields}

@@ -51,14 +51,7 @@ export async function DepartureLogPage({
   const { session, db, shop } = context;
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // Checked against the database, not the JWT, so a demoted owner loses this
-  // immediately. A settled station hides the door for everyone else, but this
-  // is the gate — the page refuses however it was reached. The landing is the
-  // shop home with a reason on it: a refusal that teleports you somewhere
-  // silently reads as a broken button.
-  //
-  // Tenancy is the session's shop, never the URL: another shop's trip id — or
-  // a stale slug — resolves to null and 404s.
+  // Checked against the database, not the JWT, so a demoted owner loses this immediately.
   const page = await getTripLogPage(db, shop.id, tripId, session.user.personId);
   if (!page.allowed) redirect(noticeUrl(shopPath(shopSlug), "log-not-authorized"));
   const { doc } = page;
@@ -68,10 +61,9 @@ export async function DepartureLogPage({
     formatEvidenceDateTimeTz(new Date(isoString), locale, doc.meta.timezone);
   const checkpointText = (checkpoint: string) =>
     rollCallCheckpointText(t, checkpoint as RollCallCheckpoint);
-  // A checkpoint column takes a share of the sheet (`roll-call-columns.ts`),
-  // so fixed layout stops splitting a roll-call table into equal columns:
-  // "Awaiting roll call" had as much room as a buddy team, which ran four and
-  // five lines. The text columns keep the rest.
+  // A checkpoint column takes a share of the sheet (`roll-call-columns.ts`), so fixed layout stops
+  // splitting a roll-call table into equal columns: "Awaiting roll call" had as much room as a
+  // buddy team, which ran four and five lines.
   const checkpointClass = rollCallCheckpointClass(doc.meta.checkpoints.length);
   // The trail's names join in the reader's own locale, never a hard-coded ", ".
   const memberList = cachedListFormat(locale, { type: "conjunction" });
@@ -96,10 +88,6 @@ export async function DepartureLogPage({
         <h2 id="incident-summary-heading" className={SECTION_TITLE_CLASS}>
           {t("incidentExport.summaryHeading")}
         </h2>
-        {/* A <dl>, deliberately: this is the definition-list half of the
-            "table-and-definition-list document" the a11y scan expects, so a
-            screen reader keeps the label-to-figure pairing on the record a
-            shop hands an insurer. */}
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {summary.map(([label, value, detail]) => (
             <ShopStat key={label} definition label={label} value={value} detail={detail} />
@@ -133,8 +121,6 @@ export async function DepartureLogPage({
         <CrewAwayWorkingLog db={db} shopId={shop.id} tripId={tripId} t={t} dateTime={dateTime} />
       </CrewAtDeparture>
 
-      {/* Absence is stated, never blank: a shop with no checklist defined says so, rather than the
-          section simply not appearing; the two mean different things to an investigator. */}
       <section aria-labelledby="incident-checklist-heading">
         <h2 id="incident-checklist-heading" className={SECTION_TITLE_CLASS}>
           {t("incidentExport.checklistHeading")}
@@ -155,8 +141,6 @@ export async function DepartureLogPage({
         <p className="mt-1 max-w-prose text-sm text-muted">
           {t("incidentExport.evidenceDescription")}
         </p>
-        {/* The release most of the boat signed, said once; a diver whose
-            waiver differs keeps their whole sentence below (`waiver-evidence`). */}
         {waiverHeader ? (
           <p className="mt-2 max-w-prose text-sm font-medium">
             {waiverHeaderText(t, waiverHeader)}
@@ -171,9 +155,6 @@ export async function DepartureLogPage({
           {doc.roster.map((diver) => (
             <li key={diver.bookingId} className="break-inside-avoid px-5 py-3">
               <p className="font-semibold">{diver.fullName}</p>
-              {/* A held seat's release and cards would be the matched
-                  person's: one sentence, never "not sent" or
-                  "no cards", which would be wrong facts on this document. */}
               {diver.identityWithheld || !diver.waiver ? (
                 <p className="mt-1 text-sm text-muted">{t("incidentExport.identityWithheld")}</p>
               ) : (
@@ -303,9 +284,6 @@ export async function DepartureLogPage({
           name={t("incidentExport.title")}
           printed={printed}
         >
-          {/* `data-departure-log` holds the body on the log's named page
-              (`departurePaperRule`), so paper never ends on a sheet holding
-              only a page number. */}
           {contents}
         </PacketSheet>
       </DeparturePaperIdentity>

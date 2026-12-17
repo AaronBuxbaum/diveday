@@ -6,10 +6,8 @@ import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 
 /**
- * **This departure's crew as the panel holds it**, and the three writes that
- * change it: assign, set the job on this sailing, unassign. Every write is
- * confirm-then-render, and a refusal is held as a code with the name it was
- * about, for `CrewSection`'s one status line.
+ * **This departure's crew as the panel holds it**, and the three writes that change it: assign, set
+ * the job on this sailing, unassign.
  */
 export function useCrewRoster({
   tripId,
@@ -34,17 +32,7 @@ export function useCrewRoster({
     roles: entry.roles,
   }));
   const crew = availableStaff.filter((entry) => crewIds.includes(entry.id));
-  /**
-   * The refusal on screen, with the person it was about — `null` when the last
-   * write stood.
-   *
-   * A code rather than a sentence, resolved once at the foot of the block: the
-   * three writes here share one status line, and two of them can be turned
-   * down for a reason a staffer would act on differently (`crew_clash`). The name travels with it
-   * because the panel is the one thing that
-   * knows who was picked — the write reports the impossibility, not who it
-   * happened to.
-   */
+  /** The refusal on screen, with the person it was about — `null` when the last write stood. */
   const [assignRefusal, setAssignRefusal] = useState<{
     code: "crew_clash" | "refused";
     name: string;
@@ -58,42 +46,24 @@ export function useCrewRoster({
     try {
       const res = await updateCrewAction({ tripId, change: { personId, operation: "assign" } });
       if (!res.ok) {
-        // **The refusal says which refusal it was**. A crew
-        // clash is the one reason here whose fix is not "tap it again": this
-        // person is on another boat at these very hours, which is the same
-        // impossibility the rows above report for a departure already standing
-        // in it. Anything else — the course's instructor rule, roll-call
-        // history, a person who is not staff — keeps the sentence it has
-        // always had.
+        // **The refusal says which refusal it was**. A crew clash is the one reason here whose fix
+        // is not "tap it again": this person is on another boat at these very hours, which is the
+        // same impossibility the rows above report for a departure already standing in it.
         setAssignRefusal({
           code: res.refusal === "crew_clash" ? "crew_clash" : "refused",
           name: person.fullName,
         });
       }
     } catch (error) {
-      // **The refusal is not a failure.** `updateTripCrewAction` opens with
-      // `requireShopSurface`, whose contract is that *every* refusal throws — a
-      // cross-shop slug is `notFound()`, a failed permission gate is
-      // `redirect()` — and those sentinels reach this catch on the client too.
-      // Swallowing one turned a refusal into "That didn't save", so the
-      // navigation happened *and* the row claimed a transport error. Measured
-      // on the check-in queue's twin of this catch; this is the
-      // same shape `scripts/lint-rules/redirectInTry.grit` refuses on the server.
+      // **The refusal is not a failure.** `updateTripCrewAction` opens with `requireShopSurface`,
+      // whose contract is that *every* refusal throws — a cross-shop slug is `notFound()`, a failed
+      // permission gate is `redirect()` — and those sentinels reach this catch on the client too.
       unstable_rethrow(error);
       setAssignRefusal({ code: "refused", name: person.fullName });
     }
   };
 
-  /**
-   * Set (or clear) the job this person is doing on **this** sailing.
-   *
-   * `assign` is the idempotent upsert for someone already on the crew
-   * (`changeTripCrew`), so the role change is one call on the same mutation the
-   * rest of this section uses — no second action, no second write path. Same
-   * confirm-then-render discipline as assign/unassign: the supervision ratio
-   * reads this field, so the control must never show a role the server has not
-   * accepted.
-   */
+  /** Set (or clear) the job this person is doing on **this** sailing. */
   const handleRole = async (personId: string, tripRole: TripCrewRole | null) => {
     const name = crew.find((entry) => entry.id === personId)?.fullName ?? "";
     setAssignRefusal(null);
@@ -103,11 +73,9 @@ export function useCrewRoster({
         change: { personId, operation: "assign", tripRole },
       });
       if (!res.ok) {
-        // A role change is an `assign` on the same mutation, so it meets the
-        // same conflict check — which means somebody already standing in a
-        // clash cannot have their job on this sailing set until it is
-        // resolved. That is worth saying in those words rather than as a
-        // connection error.
+        // A role change is an `assign` on the same mutation, so it meets the same conflict check —
+        // which means somebody already standing in a clash cannot have their job on this sailing
+        // set until it is resolved.
         setAssignRefusal({ code: res.refusal === "crew_clash" ? "crew_clash" : "refused", name });
       }
     } catch (error) {
@@ -123,9 +91,8 @@ export function useCrewRoster({
     try {
       const res = await updateCrewAction({ tripId, change: { personId, operation: "unassign" } });
       if (!res.ok) {
-        // Taking somebody off a boat cannot clash with anything — the write
-        // runs no conflict check on an unassign — so this one keeps the
-        // general sentence whatever the outcome carries.
+        // Taking somebody off a boat cannot clash with anything — the write runs no conflict check
+        // on an unassign — so this one keeps the general sentence whatever the outcome carries.
         setAssignRefusal({ code: "refused", name });
       }
     } catch (error) {

@@ -115,7 +115,6 @@ export function SnagNoteForm({
         <SummaryCaret className="group-open/snag:rotate-90" />
         {copy.noteProblem}
       </summary>
-      {/* `key` empties the box once a note is saved: the form remounts. */}
       <form
         key={result?.ok ? "saved" : "draft"}
         action={formAction}

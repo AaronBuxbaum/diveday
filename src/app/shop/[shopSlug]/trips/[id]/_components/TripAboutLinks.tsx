@@ -17,10 +17,8 @@ import { OverflowActions } from "./OverflowActions";
 import { PrintTripBundleButton } from "./PrintTripBundleButton";
 
 /**
- * The About section's links out: copy the public booking link, open the
- * public page, print the packet, and the departure's log where this staffer
- * may read it. All flush, so whichever starts a line puts its word on the
- * panel's column.
+ * The About section's links out: copy the public booking link, open the public page, print the
+ * packet, and the departure's log where this staffer may read it.
  */
 export function TripAboutLinks({
   shop,

@@ -20,9 +20,8 @@ import type { TripAboutRow } from "./TripAboutSection";
 import type { Trip } from "./types";
 
 /**
- * The one line the Details row shows when the editor is folded: each non-diver
- * price this departure sells, and the diver limit when one binds, or "Divers
- * only" when it sells neither.
+ * The one line the Details row shows when the editor is folded: each non-diver price this departure
+ * sells, and the diver limit when one binds, or "Divers only" when it sells neither.
  */
 function participantTermsSummary(
   t: StaffTranslator,
@@ -172,9 +171,8 @@ export function participantTermsRows({
   const currency = toShopCurrency(shop.currency);
   const status = noticeForForm(tripNotice, "participant-terms");
   const summary = participantTermsSummary(t, trip, currency, locale);
-  // Snorkelers on, or able to book, a departure over sites the shop itself
-  // marked no good for snorkeling. A line on
-  // the row, never a refusal: the captain picks the site on the day.
+  // Snorkelers on, or able to book, a departure over sites the shop itself marked no good for
+  // snorkeling.
   const unsuitable = snorkelersOnUnsuitableSites({
     snorkelerSeatsOpen: trip.snorkelerPriceCents !== null,
     snorkelersBooked: trip.bookedSnorkelers,

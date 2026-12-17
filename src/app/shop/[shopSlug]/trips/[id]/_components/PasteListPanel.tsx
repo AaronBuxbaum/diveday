@@ -17,10 +17,7 @@ import type { PasteListState } from "../paste-list-actions";
 /** The words a refused seat shows, by what refused it. */
 type PasteRefusalWord = "full" | "already" | "cards" | "course" | "busy" | "unavailable";
 
-/**
- * Every refusal a seat can come back with, as the short word its row shows.
- * The trip's own notice for each says more; a list of fifteen wants a word.
- */
+/** Every refusal a seat can come back with, as the short word its row shows. */
 const REFUSAL_WORD: Record<string, PasteRefusalWord> = {
   trip_full: "full",
   divers_full: "full",
@@ -96,10 +93,8 @@ export function withoutAddBand(href: string): string {
 type Action = (state: PasteListState | undefined, formData: FormData) => Promise<PasteListState>;
 
 /**
- * **Paste a list** on the departure's add band ("Try it Saturday", item 1):
- * paste rows (or choose a CSV file, which fills the box), read them into a
- * preview, settle who is on file, then add everybody. Each pass starts over
- * by remounting, so a second list never carries the first one's state.
+ * **Paste a list** on the departure's add band: paste rows (or choose a CSV file, which fills the
+ * box), read them into a preview, settle who is on file, then add everybody.
  */
 export function PasteListPanel({
   action,

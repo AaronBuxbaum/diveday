@@ -1,8 +1,6 @@
 /**
- * The departure details form's save refusals (`editTrip`, `tripDetailsPatch`),
- * spread into `trip-notice-resolution.ts`'s `NOTICE_KEYS`. Each answers the
- * details form, and the ones that carry a number name it, because the form
- * shows neither the booked count nor the hull's limits.
+ * The departure details form's save refusals (`editTrip`, `tripDetailsPatch`), spread into
+ * `trip-notice-resolution.ts`'s `NOTICE_KEYS`.
  */
 export const DETAILS_SAVE_NOTICES = {
   "safety-record-stale": { form: "safety-record", tone: "danger", key: "trips.safetyRecord.stale" },
@@ -15,11 +13,8 @@ export const DETAILS_SAVE_NOTICES = {
     key: "trips.notices.capacityBelowBooked",
     countKey: "trips.notices.capacityBelowBookedCount",
   },
-  // This form has no boat field, so the refusal has to name the hull's number —
-  // otherwise a staffer is told they are over a limit they cannot see.
-  // A hull that is not this shop's live one. Reached only by a hand-built
-  // submission or a boat deleted in another tab, so it reads as a plain
-  // refusal rather than explaining a fleet the reader can see.
+  // This form has no boat field, so the refusal has to name the hull's number — otherwise a staffer
+  // is told they are over a limit they cannot see.
   "boat-not-found": { form: "details", tone: "danger", key: "trips.notices.boatNotFound" },
   "capacity-above-boat": {
     form: "details",
@@ -35,9 +30,8 @@ export const DETAILS_SAVE_NOTICES = {
     key: "trips.notices.capacityAboveCertificate",
     countKey: "trips.notices.capacityAboveCertificateCount",
   },
-  // The hull is in the yard on a day this departure holds it,
-  // named when the redirect carries it: it need not be the day
-  // the departure leaves.
+  // The hull is in the yard on a day this departure holds it, named when the redirect carries it:
+  // it need not be the day the departure leaves.
   "boat-out-of-service": {
     form: "details",
     tone: "danger",

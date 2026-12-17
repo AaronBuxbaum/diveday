@@ -5,16 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field } from "@/components/ui/form";
 
-/**
- * Return one rental set with one outcome. Each submit button carries its own
- * `name`/`value`; the action's hidden fields identify the set, and `children`
- * accompany every answer. A service concern requires a note in
- * `returnTripGearSet`; it flags the reservation and does not create a
- * `gear_service_events` row. Optional `bench` pulls are explicit per-unit
- * choices, never automatic. While concern is open, fast answers are hidden;
- * Cancel discards the note and choices. Fit adjustment does not change the
- * diver profile.
- */
+/** Return one rental set with one outcome. */
 export function GearReturnPane({
   fields,
   action,
@@ -60,10 +51,6 @@ export function GearReturnPane({
       {children}
       {concernOpen ? null : (
         <div className="flex flex-wrap items-center gap-2">
-          {/* `formNoValidate` on both fast answers: harmless now that they are
-              hidden while the concern's `required` note is open, and kept so
-              a fast answer can never be held hostage by a control in the same
-              form. */}
           <SubmitButton
             name="outcome"
             value="all_good"

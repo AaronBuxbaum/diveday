@@ -39,12 +39,7 @@ export default function ManifestLoading() {
         descriptionWidth="w-72 max-w-full"
         meta={<Bone className="h-6 w-56 max-w-full" />}
       />
-      {/* The count panel at rest: the checkpoint over the figure. */}
       <SectionCard as="div" pending padding="md" className="mt-4 h-28" />
-      {/* Where the boat is: its label, then the five taps on the strip's own
-          equal columns, 3 + 2 on a phone and one line of five from `sm`.
-          `mt-6` is the prose line's `pt-2` under the panel and the strip's own
-          `mt-4`. */}
       <div className="mt-6">
         <Bone className="h-4 w-32" />
         <div className="mt-2 grid grid-cols-3 gap-2 sm:max-w-2xl sm:grid-cols-5">
@@ -53,12 +48,9 @@ export default function ManifestLoading() {
           ))}
         </div>
       </div>
-      {/* The checkpoint switch: the boat-size track (56px segments in the
-          shared well), as wide as its words rather than the page. */}
       <div className={`mt-7 w-72 max-w-full ${segmentedTrackClass}`}>
         <div className="h-14" />
       </div>
-      {/* From the boat check down, the page's one stack (K-189). */}
       <div className="mt-5 space-y-10">
         {/* The boat check as its one line. It stands open at the dock until
             every item is checked (`PreDepartureCheckList`), about 260px on a

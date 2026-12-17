@@ -20,9 +20,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /**
- * The report as it reads once filed, or to an owner or manager reading
- * somebody else's draft: every answer, and an unanswered one said in words
- * rather than left blank.
+ * The report as it reads once filed, or to an owner or manager reading somebody else's draft: every
+ * answer, and an unanswered one said in words rather than left blank.
  */
 export function IncidentRecord({
   report,
@@ -72,7 +71,6 @@ export function IncidentRecord({
           {yesNo(fields.emergencyServicesCalled)}
         </Row>
         <Row label={t("incidents.form.handoverKind")}>
-          {/* Unanswered is said as such: a blank never reads as "nobody took over". */}
           {handoverWho ? (
             fields.handedOverAt ? (
               t("incidents.read.handoverAt", { who: handoverWho, when: at(fields.handedOverAt) })

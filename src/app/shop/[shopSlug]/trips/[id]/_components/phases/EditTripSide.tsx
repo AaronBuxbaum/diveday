@@ -93,9 +93,8 @@ export function PrintCard({
 }
 
 /**
- * **Call it off**, last: the weather call for this boat (and, to the roles
- * that may, the whole day), then cancelling the trip behind its own confirm.
- * The same doors and actions as before; only while the trip may still change.
+ * **Call it off**, last: the weather call for this boat (and, to the roles that may, the whole
+ * day), then cancelling the trip behind its own confirm.
  */
 export function CallOffCard({
   shop,
@@ -118,8 +117,6 @@ export function CallOffCard({
       aria-label={t("trips.clock.edit.callOff")}
       className={`${CARD} scroll-mt-24`}
     >
-      {/* **One quiet door at rest** (design review of the final screens): the weather call, the day's and cancelling are destructive, so
-          they wait behind "Call it off…"; an answer arrives with it open. */}
       <AutoOpenDetails
         openOnHash="call-off"
         open={Boolean(lifecycleStatus?.text)}

@@ -64,9 +64,8 @@ export async function PaperPassSheet({
   // A booking of another departure names nothing here, like one of another shop.
   if (!booking || booking.tripId !== tripId) notFound();
 
-  // **Two languages on one page**: the paper is
-  // the diver's, so it speaks the language they read, or the shop's when they
-  // never said; the screen around it (back, print) is the staffer's.
+  // **Two languages on one page**: the paper is the diver's, so it speaks the language they read,
+  // or the shop's when they never said; the screen around it (back, print) is the staffer's.
   const readerLocale = await requestLocale(shop.defaultLocale);
   const readerT = staffTranslator(readerLocale);
   const locale = recipientLocale(booking.diverLocale, shop.defaultLocale);
@@ -74,9 +73,8 @@ export async function PaperPassSheet({
   // The shop's own dock call, which is when a diver should *be there* — not
   // when a counter opens. The same figure the confirmation email states.
   const dockCallAt = new Date(booking.startsAt.getTime() - shop.dockCallMinutes * 60_000);
-  // Where to go, as the trip page and the confirmation say it: the departure's meeting point,
-  // or the shop itself,
-  // with the landmark and the parking note a diver without a phone needs most.
+  // Where to go, as the trip page and the confirmation say it: the departure's meeting point, or
+  // the shop itself, with the landmark and the parking note a diver without a phone needs most.
   const where = meetingPointOfRows(shop, booking);
   // The shop's list, then the logbook when it suggests one (`packsLogbook`;
   // the pass reads no cards, so a course pass leaves it off).

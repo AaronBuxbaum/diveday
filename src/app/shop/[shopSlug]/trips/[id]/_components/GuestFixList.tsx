@@ -209,7 +209,6 @@ export function GuestFixList({
                 </div>
                 <span className="flex items-center gap-3">
                   {section.action}
-                  {/* People, not reasons: a guest is on one row. */}
                   <span className="text-sm text-muted tabular-nums">
                     {[...section.rows, ...summaryRows].filter((row) => !row.title).length || null}
                   </span>
@@ -330,7 +329,6 @@ function FixRow({
           {!open ? row.arrivalControl : null}
           {open ? (
             <>
-              {/* The opened guest's More menu draws itself here (`GuestMoreMenu`). */}
               <span data-guest-menu-slot={id} />
               <button
                 type="button"

@@ -97,16 +97,11 @@ export async function IncidentReportPageBody({
         }
         description={description}
       />
-      {/* Opened from the manifest's "Start a missing diver report": the roll
-          call is still running, so the way back to it is the first thing
-          under the title. */}
       {backToManifest ? (
         <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
           {t("incidents.missingDiver.backToManifest")}
         </Link>
       ) : null}
-      {/* Filing turns the form into a record, so its answer has no form left
-          to stand in: it is the page's. */}
       <FormStatus tone={pageNotice?.tone}>{pageNotice?.text}</FormStatus>
       {report.ownersAlert ? (
         <MissingDiverAlert

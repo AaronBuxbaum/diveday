@@ -8,10 +8,7 @@ import type { TurnAwayOutcome } from "@/features/boarding/turn-away";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { type FormNotice, type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
 
-/** Desk URL codes derived from the outcome unions. Offline refusals belong to
- * queued-device reconciliation; no-show and turn-away codes are prefixed to
- * keep their meanings distinct. Paper-waiver outcomes stay with their form.
- */
+/** Desk URL codes derived from the outcome unions. */
 type CheckInRefusal = Extract<CheckInOutcome, { ok: false }>["reason"];
 type UndoRefusal = Extract<UndoCheckInOutcome, { ok: false }>["reason"];
 type MarkNoShowRefusal = Extract<MarkNoShowOutcome, { ok: false }>["reason"];
@@ -36,9 +33,8 @@ type DeskNotice = {
 type DeskNoticeMap = Record<string, DeskNotice> & Record<DeskNoticeCode, DeskNotice>;
 
 /**
- * No success entries for checking in or undoing one: the row itself settles
- * into (or out of) "Checked in" beside the tap that did it (design principle
- * 9). Every code here is a refusal or an outcome with no row state to land on.
+ * No success entries for checking in or undoing one: the row itself settles into (or out of)
+ * "Checked in" beside the tap that did it (design principle 9).
  */
 const DESK_NOTICES: DeskNoticeMap = {
   "not-ready": { tone: "warning", key: "checkIn.notice.notReady" },
@@ -116,10 +112,8 @@ const DESK_NOTICES: DeskNoticeMap = {
 };
 
 /**
- * The desk's own refusals and walk-in outcomes, as the trip page's banner
- * notice: page-level, because they have no form on the roster to sit beside.
- * The page asks only after the roster's own vocabulary declined the code, so a
- * code both speak is the roster's.
+ * The desk's own refusals and walk-in outcomes, as the trip page's banner notice: page-level,
+ * because they have no form on the roster to sit beside.
  */
 export function deskFormNotice(
   notice: string | undefined,

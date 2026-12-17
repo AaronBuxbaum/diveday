@@ -24,13 +24,9 @@ export function PrepFitGaps({ view }: { view: PrepView }) {
   );
   return (
     <>
-      {/* Keep partial fits distinct from seats never asked, so staff can see
-          what is missing without treating an existing answer as no fit. */}
       {checklist.diversWithIncompleteFit.length > 0 ? (
         // The packing-list item itself says when its size is missing.
         <SectionCard title={t("tripPrep.missingSizesHeading")}>
-          {/* Partial fits name each missing item; never-asked seats share one
-              lead. Keep a gap only when both groups are present. */}
           <div className="flex flex-col gap-3 text-sm">
             {partialFit.length > 0 ? (
               <ul className="flex flex-col gap-1">
@@ -61,7 +57,6 @@ export function PrepFitGaps({ view }: { view: PrepView }) {
               // Keep the lead and names in one paragraph, with each name linked.
               <p>
                 <span className="text-muted">{t("tripPrep.missingSizesNobodyAskedLead")}</span>{" "}
-                {/* Preserve locale-specific separators and each linked name. */}
                 {(() => {
                   let at = 0;
                   return cachedListFormat(locale, { style: "short", type: "unit" })
@@ -87,8 +82,6 @@ export function PrepFitGaps({ view }: { view: PrepView }) {
         </SectionCard>
       ) : null}
 
-      {/* A held seat may match somebody else's identity. Keep its details
-          visible without treating them as the diver's fit or card. */}
       {checklist.heldSeats.length > 0 ? (
         <SectionCard
           title={t("tripPrep.heldSeatsHeading")}
@@ -133,7 +126,6 @@ export function PrepFitGaps({ view }: { view: PrepView }) {
                     {diver.fullName}
                   </Link>
                   {diver.note ? <span className="text-muted"> — {diver.note}</span> : null}
-                  {/* Show stated sizes so staff can bring the right range. */}
                   {diver.statedSizes.length > 0 ? (
                     <span className="text-muted">
                       {" "}
@@ -144,7 +136,6 @@ export function PrepFitGaps({ view }: { view: PrepView }) {
                   ) : (
                     <span className="text-muted"> {t("tripPrep.noSizesOnFile")}</span>
                   )}
-                  {/* Flag age helps staff decide whether to confirm the request. */}
                   <span className="text-muted">
                     {" "}
                     {t("tripPrep.flaggedAgo", {
