@@ -34,7 +34,10 @@ import { diverBound, requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";
 
-/** What a check with the agency did, for the control that asked. */
+/**
+ * What a check with the agency did, for the control that asked. A value, not a
+ * redirect, for the same reason as {@link MarkCertifiedResult}.
+ */
 export type AgencyCheckResult =
   | null
   | {

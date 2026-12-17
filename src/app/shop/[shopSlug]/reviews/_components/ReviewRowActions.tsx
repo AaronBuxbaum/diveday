@@ -192,6 +192,7 @@ export function ReviewRowActions({
 
   return (
     <>
+      {/* The row's trailing slot, not a bar across the bottom of a card. */}
       <ListItemActions>
         {!isPublished ? (
           <form action={formAction} className="shrink-0">

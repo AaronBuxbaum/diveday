@@ -610,7 +610,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     // `data-schedule-builder` is the copy-free hook a test asks "has the board finished streaming?"
     // with — true whether or not the week has anything on it, which `data-week-board` is not.
     <section data-schedule-builder="" aria-label={copy.ariaLabel} className="mb-8">
-
       {/* Creating a departure is owner/manager/instructor work (H-20260724-staff-role-reach); crew
           still read the board, so it says whose job this is rather than
           silently omitting every add control. */}

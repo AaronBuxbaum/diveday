@@ -183,6 +183,7 @@ export function CourseSelect({
         <option value="">{copy.ordinaryTrip}</option>
         {options === null ? (
           <>
+            {/* The catalogue is still in flight; the course this panel opened for must be here. */}
             {initialCourse ? <option value={initialCourse.id}>{initialCourse.title}</option> : null}
           </>
         ) : (
@@ -229,6 +230,7 @@ export function RepeatGroup({
 }) {
   return (
     <>
+      {/* A legend names this recurrence group; it must remain a fieldset, not a SectionCard. */}
       <fieldset hidden={!expanded} disabled={!expanded} className={GROUP_FRAME}>
         <legend className={`${legendClass} text-sm font-medium`}>{copy.repeatLegend}</legend>
         <RepeatFields

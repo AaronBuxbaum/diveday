@@ -449,7 +449,6 @@ export function rowOutstanding(
         />
       ) : null}
 
-
       {trainingMark ? (
         <TrainingMarkControl
           bookingId={booking.id}

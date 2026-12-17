@@ -9,6 +9,7 @@ export function rentalRows(view: SettingsView) {
   const { shopSlug, t } = view;
   return (
     <>
+      {/* Currency is not here: it lives in the "Units" row with depth and water temperature. */}
       <SettingsDoorRow
         href={`/shop/${shopSlug}/settings/rentals`}
         heading={t("settings.main.rentals.heading")}
