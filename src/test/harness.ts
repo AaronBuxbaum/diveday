@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, onTestFinished, vi } from "vitest";
 import { auth, type DiveDaySession } from "@/db/accounts/auth";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { people } from "@/db/schema";
@@ -109,6 +108,7 @@ export async function signInAsPerson(
     .from(people)
     .where(and(eq(people.shopId, shop.id), eq(people.id, personId)));
   if (!person) throw new Error(`no person ${personId} in ${shop.slug}`);
+  const { readActiveStaffRoles } = await import("@/db/accounts/authz");
   const liveRoles = await readActiveStaffRoles(db, shop.id, personId);
   if (!liveRoles && !options.claims?.roles) {
     throw new Error(

@@ -1,12 +1,10 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { IMPORT_HONESTY_TABLE } from "@/lib/records/import";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -14,19 +12,9 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ../embed/page.test.tsx: the page is invoked directly,
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const ImportPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import ImportPage from "./page";
 
 type HostProps = { className?: unknown; children?: ReactNode };
 
@@ -49,17 +37,7 @@ async function renderImport(what?: string, from?: string) {
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Dana Reyes",
-      email: SEEDED_OWNER_EMAIL,
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
   return ImportPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve({ what, from }),

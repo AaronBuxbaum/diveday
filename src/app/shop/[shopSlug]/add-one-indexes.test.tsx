@@ -1,13 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { AddPanel } from "@/components/AddPanel";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { DiverList } from "./divers/_components/DiverList";
 import { RegisterRentOutPanel } from "./gear/rentals/_components/RentOutPanel";
 import { OrdersAddPanel } from "./orders/_components/NewOrderPanel";
@@ -18,17 +16,7 @@ import { OrdersAddPanel } from "./orders/_components/NewOrderPanel";
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+import { signInAsPerson } from "@/test/harness";
 
 const SHOP_SLUG = "blue-mantis";
 
@@ -45,17 +33,7 @@ async function signInOwner() {
     payoutsEnabled: true,
     detailsSubmitted: true,
   });
-  vi.mocked(getDb).mockResolvedValue(db);
-  auth.mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: SHOP_SLUG,
-      name: owner.fullName,
-      email: "staff@demo.invalid",
-      roles: owner.roles,
-    },
-  });
+  await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
 }
 
 type IndexPage = (props: {

@@ -1,13 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 /**
  * **Reviews switched off** (the Features page): the Inbox tab and ⌘K entry are gone
@@ -15,24 +13,15 @@ import { nextHeadersStub } from "@/test/next-headers";
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/after-the-dive/recap/recap-pulses.store")>();
   return { ...actual, listOpenRecapPulses: vi.fn(async () => []) };
 });
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const { listOpenRecapPulses } = await import("@/features/after-the-dive/recap/recap-pulses.store");
-const ReviewsPage = (await import("../(inbox-section)/reviews/page")).default;
+import { listOpenRecapPulses } from "@/features/after-the-dive/recap/recap-pulses.store";
+import { Redirected, signInAsPerson } from "@/test/harness";
+import ReviewsPage from "../(inbox-section)/reviews/page";
 
 async function open(role: Role, reviewsEnabled: boolean) {
   const db: AppDb = ctx.db;
@@ -41,17 +30,7 @@ async function open(role: Role, reviewsEnabled: boolean) {
   await db.update(shops).set({ reviewsEnabled }).where(eq(shops.id, shop.id));
   const member = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes(role));
   if (!member) throw new Error(`the seed has no ${role}`);
-  vi.mocked(getDb).mockResolvedValue(db);
-  authModule.auth.mockResolvedValue({
-    user: {
-      personId: member.personId,
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      name: member.fullName,
-      email: "staff@demo.invalid",
-      roles: member.roles,
-    },
-  });
+  await signInAsPerson(member.personId, { claims: { roles: member.roles } });
   return ReviewsPage({
     params: Promise.resolve({ shopSlug: shop.slug }),
     searchParams: Promise.resolve({}),
@@ -64,7 +43,7 @@ describe("the Reviews page with reviews switched off", () => {
   });
 
   it("redirects to the inbox when no private pulse waits", async () => {
-    await expect(open("owner", false)).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(open("owner", false)).rejects.toBeInstanceOf(Redirected);
   });
 
   it("stays open for an owner while a private pulse waits, never for the crew", async () => {
@@ -72,6 +51,6 @@ describe("the Reviews page with reviews switched off", () => {
     vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([{} as never]);
     await expect(open("owner", false)).resolves.toBeTruthy();
     vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([{} as never]);
-    await expect(open("divemaster", false)).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(open("divemaster", false)).rejects.toBeInstanceOf(Redirected);
   });
 });

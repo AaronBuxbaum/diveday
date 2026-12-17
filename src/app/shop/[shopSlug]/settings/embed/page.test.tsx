@@ -1,34 +1,22 @@
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
 // scope — absent here since the page is invoked directly.
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const EmbedSettingsPage = (await import("./page")).default;
-const { EmbedGenerator } = await import("./EmbedGenerator");
+import { signInAsPerson } from "@/test/harness";
+import { EmbedGenerator } from "./EmbedGenerator";
+import EmbedSettingsPage from "./page";
 
 async function seededContext() {
   const db: AppDb = ctx.db;
@@ -39,17 +27,6 @@ async function seededContext() {
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   return { db, shop, personId };
 }
-
-const staffSession = (shopId: string, personId: string): DiveDaySession => ({
-  user: {
-    personId,
-    shopId,
-    shopSlug: "blue-mantis",
-    name: "Dana Reyes",
-    email: "staff@demo.invalid",
-    roles: ["owner"],
-  },
-});
 
 /** Depth-first walk of a returned React element tree, collecting every
  * element whose `type` matches `component` — this reads the exact props
@@ -76,9 +53,8 @@ function findElements<P>(
 
 describe("EmbedSettingsPage", () => {
   it("hands the generator the origin, the shop, its departures and every word", async () => {
-    const { db, shop, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
+    const { shop, personId } = await seededContext();
+    await signInAsPerson(personId, { claims: { roles: ["owner"] } });
     const previousAppHost = process.env.APP_HOST;
     process.env.APP_HOST = "http://localhost:3000";
     try {
@@ -109,8 +85,7 @@ describe("EmbedSettingsPage", () => {
   it("offers no partner link while partner links are off", async () => {
     const { db, shop, personId } = await seededContext();
     await db.update(shops).set({ partnerLinksEnabled: false }).where(eq(shops.id, shop.id));
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
+    await signInAsPerson(personId, { claims: { roles: ["owner"] } });
     const previousAppHost = process.env.APP_HOST;
     process.env.APP_HOST = "http://localhost:3000";
     try {

@@ -1,28 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { seedCollectionBilling } from "@/test/shop-facts/collection-billing";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const BillingSettingsPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import BillingSettingsPage from "./page";
 
 const COPY = STAFF_MESSAGES["en-US"].billing;
 
@@ -34,17 +22,7 @@ async function renderedLines() {
   const shop = await getShopBySlug(ctx.db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(ctx.db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
-  vi.mocked(authModule.auth).mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Dana Reyes",
-      email: SEEDED_OWNER_EMAIL,
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
   const tree = await BillingSettingsPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve({}),

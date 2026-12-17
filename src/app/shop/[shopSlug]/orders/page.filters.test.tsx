@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { bookings, orders, tripsWithDeleted } from "@/db/schema";
@@ -9,29 +9,14 @@ import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, ordersHrefs } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { OrdersToolbar } from "./_components/OrdersToolbar";
 import { ledgerDays, SHOP_SLUG } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
+import { signInAsPerson } from "@/test/harness";
 
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-vi.mock("next/headers", () => nextHeadersStub());
-
-const { getDb } = await import("@/db/client");
-
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-
-const auth = authModule.auth;
-const OrdersIndexPage = (await import("./page")).default;
+import OrdersIndexPage from "./page";
 
 async function sessionFor(role: Role): Promise<{ db: AppDb; session: DiveDaySession }> {
   const db: AppDb = ctx.db;
@@ -129,8 +114,7 @@ describe("the trip filter", () => {
     // One against a seat on the reef trip, and one counter sale on no trip at
     // all — so "narrowed" is a claim with something to narrow away from.
     await db.insert(orders).values([invoice("seat", booking.id), invoice("counter", null)]);
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(session);
+    await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
     return { tripId: trip.id };
   }
 
@@ -211,8 +195,7 @@ describe("the diver filter", () => {
         updatedAt: nowDate(),
       })),
     );
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(session);
+    await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
     return { personId: first };
   }
 
