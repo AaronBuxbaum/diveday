@@ -2,16 +2,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import type { RouteEditorCopy } from "./RouteEditor";
 
-/**
- * Resolve the editor's words, including one status sentence per waypoint
- * count.
- *
- * The status array is built here rather than in the component because the
- * count is client state and staff copy is server-only: a component that
- * interpolated `{count}` itself would be doing pluralisation in the one place
- * it cannot be translated (AGENTS.md). `MAX_ROUTE_POINTS + 1` entries covers
- * every count the editor can reach.
- */
+/** Resolve the editor's words, including one status sentence per waypoint count. */
 export function routeEditorCopy(t: StaffTranslator): RouteEditorCopy {
   return {
     needsCoordinates: t("diveSites.form.route.needsCoordinates"),

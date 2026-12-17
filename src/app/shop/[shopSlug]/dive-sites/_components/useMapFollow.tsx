@@ -14,9 +14,8 @@ const areaParam = (a: MapArea) =>
 const FOLLOW_DELAY_MS = 350;
 
 /**
- * **Filter by map**, for both views: while it is on, the list narrows to what
- * the map is looking at, a moment after the map settles. `baseHref` is this
- * view's URL with every other choice kept and no `area`/`page`.
+ * **Filter by map**, for both views: while it is on, the list narrows to what the map is looking
+ * at, a moment after the map settles.
  */
 export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: string }) {
   const router = useRouter();

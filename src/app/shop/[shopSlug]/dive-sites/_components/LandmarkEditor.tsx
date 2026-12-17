@@ -33,13 +33,7 @@ export type LandmarkEditorCopy = {
   imageInput: ImageFileInputCopy;
   add: string;
   remove: string;
-  /**
-   * The remove button's accessible name, carrying a literal `{name}` for this
-   * row's landmark. A *template* rather than a resolved string or a function:
-   * the name is client state (it is being typed), and a Server Component may
-   * not hand a function to a Client one — Next refuses the whole render. One
-   * token substituted below; the sentence itself still comes from the bundle.
-   */
+  /** The remove button's accessible name, carrying a literal `{name}` for this row's landmark. */
   removeAriaLabel: string;
   empty: string;
   full: string;
@@ -76,8 +70,6 @@ export function LandmarkEditor({
   return (
     // The form's "Landmarks" section supplies the legend (ADR 20260827-the-shops-shelves).
     <div>
-      {/* The record the form posts. Always present, even when empty: clearing
-          the last landmark has to be savable too. */}
       <input type="hidden" name="landmarks" value={JSON.stringify(landmarks)} />
 
       {landmarks.length === 0 ? (

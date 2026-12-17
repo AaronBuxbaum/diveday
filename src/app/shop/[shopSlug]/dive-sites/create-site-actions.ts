@@ -19,28 +19,20 @@ import type { SiteFormState } from "./_components/SiteFormShell";
 import { siteFormExtras } from "./site-forms";
 import { SITE_EDITOR } from "./site-gate";
 
-/**
- * Create a dive site from the new-site form, in the session's own shop, and open
- * it. A refusal does not navigate: it answers into the form with the whole
- * submission, so a staffer fixes the one field that was wrong (`SiteFormShell`).
- * The shop and the way back come from the session, never from the page's URL.
- */
+/** Create a dive site from the new-site form, in the session's own shop, and open it. */
 export const createDiveSiteAction = defineAnswer({
   gate: [SITE_EDITOR],
   takes: "state",
   run: async (ctx, _input): Promise<SiteFormState> => {
     const activeSession = ctx.session;
     const back = shopPath(activeSession.user.shopSlug, "dive-sites");
-    // Every refusal carries the whole submission back to the form, which is
-    // what lets a staffer fix the one field that was wrong instead of retyping
-    // a briefing (see `SiteFormShell`).
+    // Every refusal carries the whole submission back to the form, which is what lets a staffer fix
+    // the one field that was wrong instead of retyping a briefing (see `SiteFormShell`).
     const refuse = (errorCode: DiveSiteFormError): SiteFormState => ({
       errorCode,
       values: submittedValues(ctx.form),
     });
-    // Depth arrives in whatever unit this shop works in; metres is what's
-    // stored. Re-read the shop rather than trusting a form field for the unit —
-    // a hidden input would let a crafted post store a depth 3.3× off.
+    // Depth arrives in whatever unit this shop works in; metres is what's stored.
     const activeShop = await getShopById(ctx.db, activeSession.user.shopId);
     const parsed = parseDiveSiteForm(
       Object.fromEntries(ctx.form),
@@ -97,9 +89,8 @@ export const createDiveSiteAction = defineAnswer({
       fitNote: parsed.fields.fitNote,
       fieldGuideTipsHeading: parsed.fields.fieldGuideTipsHeading,
       landmarks: photos.photos.landmarks,
-      // The field guide is written on this same form now, so a brand-new site
-      // can arrive with one — every species the staffer picked from the
-      // catalog, in the order they put them.
+      // The field guide is written on this same form now, so a brand-new site can arrive with one —
+      // every species the staffer picked from the catalog, in the order they put them.
       creatures: parsed.creatures,
       routePoints: parsed.route.points,
       routeLabel: parsed.route.label,

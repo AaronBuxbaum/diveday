@@ -4,11 +4,8 @@ import { DisclosureRow } from "@/components/ui/disclosure";
 
 /**
  * **A long-form editor's two kinds of section**, shared by the dive-site and course editors: the
- * few a page is edited
- * for stand open on hairlines, and every other one is closed behind a
- * disclosure that carries its name alone. Both keep the section's id on the
- * element that holds its controls, which is what the unsaved-changes sentence
- * traces an edit back to and what a `#fragment` opens.
+ * few a page is edited for stand open on hairlines, and every other one is closed behind a
+ * disclosure that carries its name alone.
  */
 export function OpenEditorSection({
   id,
@@ -48,9 +45,8 @@ export function OpenEditorSection({
 }
 
 /**
- * A closed section: one row of the page's `DisclosureRowList`, its summary
- * the section's name and nothing else. The controls stay in the form while
- * it is shut, so what was typed in them still posts with Save.
+ * A closed section: one row of the page's `DisclosureRowList`, its summary the section's name and
+ * nothing else.
  */
 export function ClosedEditorSection({
   id,

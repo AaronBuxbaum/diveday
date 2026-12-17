@@ -13,9 +13,8 @@ import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 export type SiteSaveRefusal = DiveSiteFormError | "spanishStale" | "spanishRefused";
 
 /**
- * What a refused site briefing hands back to the form: a code for the rule that
- * refused it, never a sentence, plus everything that was typed. Success never
- * returns — it redirects to the saved site.
+ * What a refused site briefing hands back to the form: a code for the rule that refused it, never a
+ * sentence, plus everything that was typed.
  */
 export type SiteFormState = {
   errorCode?: SiteSaveRefusal;
@@ -29,9 +28,8 @@ export type SiteFormAction = (state: SiteFormState, formData: FormData) => Promi
 /** Put one submitted value back on the control it came from. */
 function restore(field: Element, values: SubmittedFormValues) {
   if (field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")) {
-    // A checkbox posts only when checked, so absence *is* the value: an
-    // unchecked box has to come back unchecked, not left as the page rendered
-    // it. `field.value` is "on" for a box with no value attribute of its own.
+    // A checkbox posts only when checked, so absence *is* the value: an unchecked box has to come
+    // back unchecked, not left as the page rendered it.
     field.checked = (values[field.name] ?? []).includes(field.value);
     return;
   }
@@ -60,13 +58,7 @@ export function SiteFormShell({
   action: SiteFormAction;
   /** One already-translated sentence per refusal code the action can return. */
   errorMessages: Record<SiteSaveRefusal, string>;
-  /**
-   * The confirmation for a save that *did* land, already translated. A
-   * successful save redirects (that is how the URL stops being a stale draft),
-   * so this arrives as a `?notice=` the page resolved — but it belongs in the
-   * same place as the refusal, at the end of the form, rather than in a banner
-   * the length of the briefing away from the button that earned it.
-   */
+  /** The confirmation for a save that *did* land, already translated. */
   savedMessage?: string;
   leaveWarning?: string;
   /**
@@ -210,7 +202,4 @@ export function SiteFormShell({
   );
 }
 
-/**
- * The refusal line's own id, so `FieldErrorFocus` has something to name. The
- * two site forms are never on one page together, so one constant is enough.
- */
+/** The refusal line's own id, so `FieldErrorFocus` has something to name. */

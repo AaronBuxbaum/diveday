@@ -122,9 +122,8 @@ export async function CatalogView({
     );
   }
 
-  // The whole catalog's pins are shared and cached by revision; a narrowed one
-  // is read for this request, since the cache key is the catalog and not the
-  // words. The map's own area narrows the list, never the pins it draws.
+  // The whole catalog's pins are shared and cached by revision; a narrowed one is read for this
+  // request, since the cache key is the catalog and not the words.
   const mapRows =
     query || filters.difficulty || filters.need
       ? await listGlobalDiveSiteMapRows(db, { query: query || undefined, ...filters })
@@ -216,9 +215,6 @@ export async function CatalogView({
                     t("diveSites.catalog.templateVersion", { version: version.version }),
                   ])}
                 </p>
-                {/* The one paragraph that earns a row of its own: a shop choosing
-                    among thirty-four reefs it has never dived has nothing else to
-                    choose on, which is the opposite of its own library. */}
                 {version.briefing.description ? (
                   <p className="mt-1 text-sm text-muted">{version.briefing.description}</p>
                 ) : null}

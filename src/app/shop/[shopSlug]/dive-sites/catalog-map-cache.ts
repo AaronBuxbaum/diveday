@@ -3,12 +3,7 @@ import { getDb } from "@/db/client";
 import { listGlobalDiveSiteMapRows } from "@/db/sites/dive-sites";
 import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 
-/**
- * Vercel shares these neutral rows across users and function instances. The
- * published revision comes from the pager's existing count query: a publish
- * from a CLI, bootstrap or transaction selects a new cache entry after commit
- * without depending on a Next-only invalidation callback in the writer.
- */
+/** Vercel shares these neutral rows across users and function instances. */
 async function catalogMapSnapshot(revision: string) {
   "use cache: remote";
   cacheLife("hours");

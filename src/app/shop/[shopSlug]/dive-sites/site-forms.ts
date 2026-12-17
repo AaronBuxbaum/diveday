@@ -14,11 +14,8 @@ const siteExtrasForm = z.object({
 });
 
 /**
- * The two fields the site form posts beside the ones `parseDiveSiteFields`
- * reads: the version the tab last saw (`null` when absent or not a number) and
- * the nitrox box. `null` when the form does not read (a repeated field): the
- * nitrox flag gates who may book the site, so the caller refuses rather than
- * saving "no nitrox" over the shop's own answer.
+ * The two fields the site form posts beside the ones `parseDiveSiteFields` reads: the version the
+ * tab last saw (`null` when absent or not a number) and the nitrox box.
  */
 export function siteFormExtras(
   formData: FormData,

@@ -9,19 +9,9 @@ import { spanishFromName, spanishTextName } from "./spanish-box-names";
 
 /**
  * **The Spanish of a field, saved by the editor's one Save**. The dive-site and course editors each
- * carried a "Save
- * Spanish" form of their own below the save form, because forms cannot nest;
- * the boxes now sit inside the one form, under names of their own, and the
- * editor's action writes them with everything else.
- *
- * Two halves, because a refusal has to come before any write: `planSpanishBoxes`
- * reads what was posted and says whether it may be saved, and the action calls
- * `writeSpanishBoxes` once the English it translates is saved. The rules are
- * `recordTranslation`'s own, asked early: Spanish written from English other than
- * the English being saved is stale, and a box longer than its limit is refused.
- * A box nobody touched is left alone, so changing the English never refuses a
- * save for Spanish the staffer did not edit (the box says it is out of date on
- * the next render instead).
+ * carried a "Save Spanish" form of their own below the save form, because forms cannot nest; the
+ * boxes now sit inside the one form, under names of their own, and the editor's action writes them
+ * with everything else.
  */
 export type SpanishBox = { field: string; text: string; translatedFrom: string; original: string };
 

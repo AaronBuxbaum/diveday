@@ -73,15 +73,11 @@ export async function EditDiveSitePageBody({
   const assists = await loadSiteAssists(db, shop, site);
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // The species picker previews what a *diver* will read off this site's
-  // briefing, so its words come from the diver bundle -- in the staffer's own
-  // language, resolved from the same locale.
+  // The species picker previews what a *diver* will read off this site's briefing, so its words
+  // come from the diver bundle -- in the staffer's own language, resolved from the same locale.
   const diverT = diverTranslator(locale);
   const depthUnit = shop?.depthUnit ?? "meters";
-  // Both params are attacker-supplied. The ternaries these replace also had a
-  // second problem: their `else` branch meant *any* `?notice=` value at all —
-  // including one this page never emits — rendered "Saved", claiming a save
-  // that never happened. An unrecognized code now renders nothing.
+  // Both params are attacker-supplied.
   const noticeKey = noticeFromParam(notice, NOTICE_KEYS);
   const errorKey = noticeFromParam(error, ERROR_KEYS);
   // What NOAA calls the station this site carries, and whether it sits anywhere near the site's
@@ -111,9 +107,8 @@ export async function EditDiveSitePageBody({
           dives: dives.map(({ dive, diveSite }) => ({
             diveNumber: dive.diveNumber,
             travelMinutes: dive.travelMinutes,
-            // Only this site's own dive carries a station here: the row is
-            // about this site, and a second stationed site on the same day
-            // belongs to its own page.
+            // Only this site's own dive carries a station here: the row is about this site, and a
+            // second stationed site on the same day belongs to its own page.
             site:
               diveSite && diveSite.id === site.id
                 ? {
@@ -155,12 +150,8 @@ export async function EditDiveSitePageBody({
   const sections = siteFormSections(t, shop.fieldGuideEnabled);
 
   return (
-    // The form's own measure: the jump rail that widened this page from `lg`
-    // up is gone.
+    // The form's own measure: the jump rail that widened this page from `lg` up is gone.
     <StaffPage width="reading">
-      {/* Without this, `?notice=saved` stayed put and replayed "Saved" on every
-          refresh and back-navigation — the same one-shot rule the rest of
-          `/shop/**` follows. */}
       <FlashParams params={["notice", "error", "undo"]} />
       <div>
         <ShopPageHeader
@@ -168,9 +159,8 @@ export async function EditDiveSitePageBody({
           title={site.name}
           description={mayEdit ? t("diveSites.edit.description") : undefined}
           descriptionIsCaption
-          // The default `end`: a static door sits at the foot of the title
-          // block, as on every records header; `start` is for actions that
-          // grow, and hung this one from the eyebrow (K-491).
+          // The default `end`: a static door sits at the foot of the title block, as on every
+          // records header; `start` is for actions that grow, and hung this one from the eyebrow.
           actions={
             <Link
               href={`/shop/${shopSlug}/schedule/board?add=1&site=${site.id}`}
@@ -181,7 +171,6 @@ export async function EditDiveSitePageBody({
           }
         />
       </div>
-      {/* Only "copied" needs a page-level notice; form feedback stays with its control. */}
       {noticeKey &&
       (notice === "copied" ||
         notice === "template-updated" ||
@@ -235,12 +224,6 @@ export async function EditDiveSitePageBody({
               </>
             }
           >
-            {/* The row's edit generation as this render saw it, posted back so
-                the save can refuse rather than quietly overwrite a colleague's
-                briefing. A site nobody has saved since the column
-                arrived has a null `updated_at`, and `created_at` stands in for
-                it — those are the rows two people are most likely to open at
-                once. */}
             <input type="hidden" name="expectedVersion" value={String(site.rowVersion)} />
             <SiteFields
               fieldGuideOn={shop.fieldGuideEnabled}
@@ -270,8 +253,6 @@ export async function EditDiveSitePageBody({
       ) : (
         <SiteReadOnly site={site} shopDepthUnit={depthUnit} t={t} diverT={diverT} />
       )}
-      {/* A newer DiveDay template for this site: closed behind its name under
-          the briefing, because pulling one is rare and its own act. Outside the briefing form: forms cannot nest. */}
       {templateUpdate && mayEdit ? (
         <DisclosureRowList className="mt-8">
           <DisclosureRow id="briefing-template" heading={t("diveSites.edit.templateUpdates.title")}>

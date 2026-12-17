@@ -24,9 +24,8 @@ export const FAR: TideStationEcho = {
 };
 
 /**
- * A stored site as the edit page hands it over, so a test can say what the
- * shop has already answered. The blank-form tests below pass no values at all,
- * which is the new-site page's own shape.
+ * A stored site as the edit page hands it over, so a test can say what the shop has already
+ * answered.
  */
 export const STORED: SiteFieldValues = {
   name: "Molasses Reef",

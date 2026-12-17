@@ -6,9 +6,8 @@ import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**
- * The dive section: difficulty, snorkeling, depth, bottom time, current and the plan — the
- * facts a briefing states and a planner reads, depth entered in the shop's
- * own unit and stored in metres.
+ * The dive section: difficulty, snorkeling, depth, bottom time, current and the plan — the facts a
+ * briefing states and a planner reads, depth entered in the shop's own unit and stored in metres.
  */
 export function SiteDiveFields({
   t,
@@ -51,9 +50,6 @@ export function SiteDiveFields({
             ))}
           </select>
         </Field>
-        {/* Beside difficulty because it is the same kind of fact about the
-            place, for the people who stay at the surface. Not
-            said is its own answer: it never reads as no. */}
         <Field label={t("diveSites.form.snorkelLabel")} hint={t("diveSites.form.optionalHint")}>
           <select
             name="snorkelSuitable"
@@ -71,12 +67,6 @@ export function SiteDiveFields({
             <option value="no">{t("diveSites.form.snorkelNo")}</option>
           </select>
         </Field>
-        {/* Minutes, in nobody's unit but its own — so it sits with the site's
-            other facts rather than being folded into the shop-wide rhythm in
-            Settings. A wall run at 30 minutes and a shallow reef run at 60
-            are both real, and one shop-wide number told a diver the wrong
-            one on whichever it was not. Blank leaves the shop's own figure
-            standing. */}
         <Field
           label={t("diveSites.form.expectedBottomTimeLabel")}
           hint={t("diveSites.form.optionalHint")}
@@ -185,8 +175,6 @@ export function SiteDiveFields({
             className={textareaClassFor(3)}
           />
         </Field>
-        {/* A sentence of help, so a description under the box, as the
-            form's other help is; not the caption's inline hint (K-418). */}
         <Field
           label={t("diveSites.form.conservationNoteLabel")}
           description={t("diveSites.form.conservationNoteHint")}

@@ -16,17 +16,13 @@ export default function DiveSitesLoading() {
     <StaffPage width="full">
       <Pending>
         <ShopPageHeader pending eyebrow={false} titleWidth="w-56" description={false} actions />
-        {/* The search box, in the `mb-6` toolbar the page draws it in. */}
         <Bone shape="control" className="mb-6 h-12 w-full sm:w-80" />
         <div className="mt-6 flex flex-col gap-8">
-          {/* The map skeleton on the top */}
           <div className="w-full">
             <Bone shape="media" className="h-[440px] w-full sm:h-[540px] lg:h-[620px]" />
           </div>
 
-          {/* The ledger skeleton underneath the map */}
           <div className="w-full min-w-0">
-            {/* The catalog door: above the site rows */}
             <div className="mb-8">
               <div className={`flex min-h-13 items-center gap-3 ${ledgerRowBoxClass}`}>
                 <Bone as="span" className="block size-5 shrink-0" />
@@ -36,7 +32,6 @@ export default function DiveSitesLoading() {
             <div className="space-y-8">
               {[3, 2].map((rows) => (
                 <div key={rows}>
-                  {/* The group label, at `GroupLabel`'s own height. */}
                   <Bone className="h-4 w-28" />
                   <div className="mt-2">
                     {placeholders(rows, () => (

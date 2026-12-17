@@ -4,10 +4,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { buttonClass } from "@/components/ui/button";
 
 /**
- * **The one "Filters" button**: the chips live behind it, so the page opens as a
- * map, a search box and one control rather than a wall of them. It closes on a
- * tap outside, on Escape and on choosing a chip, because the map behind it is
- * what the choice is for.
+ * **The one "Filters" button**: the chips live behind it, so the page opens as a map, a search box
+ * and one control rather than a wall of them.
  */
 export function FiltersPopover({
   label,
@@ -48,7 +46,6 @@ export function FiltersPopover({
           </span>
         ) : null}
       </summary>
-      {/* A tap on a chip follows its link; the popover then gets out of the way. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: closes on a followed link only */}
       <div
         onClick={(event) => {

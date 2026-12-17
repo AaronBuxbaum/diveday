@@ -21,11 +21,6 @@ export function SitePhotoFields({ t, values }: { t: StaffTranslator; values?: Si
 
   return (
     <>
-      {/* Each field is one grid: the photos it holds, then the tile that
-          adds the next, so a picked photo lands where it will live. The
-          `Field`s carry `htmlFor`, so the caption names the tile rather
-          than wrapping the cells, each of which is a `<label>` of its own
-          (see `src/components/ui/form.tsx`). */}
       <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
         <Field
           label={t("diveSites.form.mapImageLabel")}

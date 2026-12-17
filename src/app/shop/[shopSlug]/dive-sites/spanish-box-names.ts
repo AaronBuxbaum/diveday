@@ -1,7 +1,6 @@
 /**
- * The form names a Spanish box posts under inside an editor's one form
- * (`spanish-boxes.ts`, `SpanishBoxField`), kept apart from the save so the
- * client field never imports the database.
+ * The form names a Spanish box posts under inside an editor's one form (`spanish-boxes.ts`,
+ * `SpanishBoxField`), kept apart from the save so the client field never imports the database.
  */
 export function spanishTextName(field: string): string {
   return `spanish.${field}`;

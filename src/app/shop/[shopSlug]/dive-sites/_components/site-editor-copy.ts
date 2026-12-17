@@ -8,20 +8,10 @@ import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 import type { FieldGuideCatalogEntry, FieldGuideEditorCopy } from "./FieldGuideEditor";
 import type { LandmarkEditorCopy } from "./LandmarkEditor";
 
+/** Words for the two list editors on the dive-site form. */
 /**
- * Words for the two list editors on the dive-site form.
- *
- * Resolved here, on the server, for the same reason `route-editor-copy.ts`
- * exists beside it: both editors are Client Components, staff copy is
- * server-side only, and anything with a `{count}` in it has to be pluralised
- * where the bundle can see it (AGENTS.md).
- */
-/**
- * What `{name}` is replaced back to, so the client can substitute the row's own
- * name into an otherwise fully translated sentence. Interpolating the token
- * *out* here and back in there keeps the whole sentence — word order, particles,
- * whatever a language needs around a name — in the bundle, where a translator
- * can move it; the component only ever swaps one placeholder.
+ * What `{name}` is replaced back to, so the client can substitute the row's own name into an
+ * otherwise fully translated sentence.
  */
 // i18n-exempt: a substitution token, not a word anyone reads.
 const NAME_TOKEN = "{name}";
@@ -99,10 +89,8 @@ export function marineLifeCatalogEntries(t: DiverTranslator): FieldGuideCatalogE
     scientificName: card.scientificName,
     kind: card.kind,
     description: card.description,
-    // Minted here, on the server, and passed into the `"use client"` editor as
-    // data — which is what lets the capture rewrite read a server-only flag.
-    // `h-16 w-20` is an 80px box; capture-only, see
-    // `src/lib/sites/marine-life-tiles.ts`.
+    // Minted here, on the server, and passed into the `"use client"` editor as data — which is what
+    // lets the capture rewrite read a server-only flag.
     imageUrl: capturePhoto(card.imageUrl, 80),
   }));
 }

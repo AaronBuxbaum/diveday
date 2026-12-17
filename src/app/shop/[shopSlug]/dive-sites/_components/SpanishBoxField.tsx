@@ -14,17 +14,9 @@ export type SpanishBoxCopy = {
 };
 
 /**
- * **The Spanish of one of the shop's own fields, as a field of the editor's
- * one form**. `TranslationEditor` is the same
- * box with a form and a Save of its own; inside an editor whose one Save
- * writes everything, the box is a field and the editor's action saves it
- * (`spanish-boxes.ts`).
- *
- * The hidden source field carries the digest of the English the Spanish was
- * written from: the stored row's, or a draft's. Typing in the box clears it,
- * since the staffer's own words are theirs to save; a draft's fill does not,
- * because only a trusted (typed) input clears it. Words arrive as props: this
- * is a staff Client Component.
+ * **The Spanish of one of the shop's own fields, as a field of the editor's one form**.
+ * `TranslationEditor` is the same box with a form and a Save of its own; inside an editor whose one
+ * Save writes everything, the box is a field and the editor's action saves it (`spanish-boxes.ts`).
  */
 export function SpanishBoxField({
   boxId,
@@ -51,7 +43,6 @@ export function SpanishBoxField({
   const fromId = translationSourceId(boxId);
   return (
     <div className="flex flex-col gap-2">
-      {/* Text, not hidden, so a draft's fill can set it; never shown. */}
       <input
         id={fromId}
         name={spanishFromName(field)}
