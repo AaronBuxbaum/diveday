@@ -421,6 +421,7 @@ test("staff delete a diver, find them again in the Deleted view, and restore the
  * **Erasure is offered on a deleted record and nowhere else**: it has no undo, so deleting first makes
  * it a second decision (ADR 20260802-diver-data-erasure). Walked as an owner, the only role that may erase.
  */
+// story: OWN-04
 test("erase is absent on a live diver's record and appears once they are deleted", async ({
   page,
 }) => {
