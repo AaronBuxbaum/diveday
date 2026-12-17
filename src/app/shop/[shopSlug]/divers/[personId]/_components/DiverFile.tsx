@@ -26,11 +26,7 @@ import { WaiverGroup } from "./WaiverGroup";
 import { WorkOrdersGroup } from "./WorkOrdersGroup";
 
 /**
- * **The diver's file**: every group on the record between the masthead and
- * the story, as one list. Each group is a row that shares its hairline with
- * the next (`DiverFileGroupDisclosure`), so they stack flush rather than on
- * the page's section rhythm. Moved out of the route file when the Last dive
- * row joined it, so the page stays the composition and this stays the order.
+ * **The diver's file**: every group on the record between the masthead and the story, as one list.
  */
 export function DiverFile({
   diver,
@@ -81,10 +77,6 @@ export function DiverFile({
 }) {
   return (
     <div>
-      {/* **The gates first, worst first.** Waiver (medical holds live
-          here), then cards, then who to call: the order a gap that keeps
-          a diver off the boat is ranked in (glossary — readiness), so the
-          first red under the masthead is the one that matters most. */}
       <WaiverGroup
         diver={diver}
         shopSlug={shopSlug}
@@ -107,8 +99,6 @@ export function DiverFile({
         gap={gaps.file.certification}
         canAssist={gear.canAssist}
       />
-      {/* When they last dived, beside what they are certified to do:
-          the two facts a desk reads before it sells a deep dive. */}
       <LastDiveGroup
         diver={diver}
         known={lastDive}
@@ -129,15 +119,11 @@ export function DiverFile({
         country={shop.addressCountry}
         status={statuses.details}
         gap={gaps.file.contact}
-        // \`edit=1\` is only ever set by the roster's "Add a diver" form, which
-        // lands here with a name and little else. \`FlashParams\` strips it
-        // from the URL straight away, so a reload or a shared link is the
-        // ordinary collapsed page. A refused save keeps the group open so the
-        // staffer can correct the fields in place.
+        // \`edit=1\` is only ever set by the roster's "Add a diver" form, which lands here with a
+        // name and little else. \`FlashParams\` strips it from the URL straight away, so a reload
+        // or a shared link is the ordinary collapsed page.
         open={edit === "1" || statuses.details?.tone === "danger"}
       />
-      {/* What the diver said, after the paperwork that decides whether
-        they board. Renders nothing for a diver who has never written. */}
       <ConversationWithAssists
         entries={thread}
         diverName={diver.person.fullName}
@@ -152,7 +138,6 @@ export function DiverFile({
         t={t}
         status={noticeForForm(notice, "reply")}
       />
-      {/* What the shop sent them, after what they said. Nothing sent, nothing drawn. */}
       <SentMessagesSection messages={sent} locale={locale} timezone={shop.timezone} t={t} />
       <GearAndSizes
         diver={diver}
@@ -177,7 +162,6 @@ export function DiverFile({
         t={t}
         status={noticeForForm(notice, "work-orders")}
       />
-      {/* A door to the diver's dive-computer log, the same row as every group. */}
       {!removed && shop.computerDivesEnabled ? (
         <DiverFileGroupDisclosure
           id="computer-dives"

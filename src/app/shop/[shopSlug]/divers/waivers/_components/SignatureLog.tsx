@@ -188,31 +188,11 @@ function SignatureRow({
         open={pinned}
         className="group/signature scroll-mt-24"
       >
-        {/* The summary is the row's hover fill, and it spans the row's whole
-            box, rule to rule and square like them: it takes the row's 8px back
-            as a negative margin and keeps it as padding, so the fill clears the
-            name by 8px and the name stays on the column. On the pinned row the
-            bar sits 2px clear of the fill.
-
-            The focus ring is drawn inside that box, as a ledger door's is. The
-            global ring sits 2-5px outside the box, and the pinned bar sits
-            2-4px outside it, so a keyboard reaching the pinned record painted
-            the ring over the one mark that says which record the link
-            resolved.
-
-            51px (`min-h-12.75`) under the row's 1px rule is a `LedgerRow`'s
-            52: its `min-h-13` sits on the element carrying its rule. The old
-            `min-h-12` stood these rows 49px apart in an app of 52px ledgers. */}
         <summary className="-mx-2 flex min-h-12.75 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2 transition-colors select-none [&::-webkit-details-marker]:hidden hover:bg-surface-sunken/60 focus-visible:focus-ring-inset">
-          {/* The full departure and its date distinguish repeated names even
-              in the narrower desktop ledger. Name, time and caret retain the
-              first line; departure takes its own line, while badges use the
-              space beside the name when the viewport allows it. */}
           <span className="min-w-0 flex-1 break-words font-medium">{entry.personName}</span>
           <span className="order-last basis-full min-w-0 break-words text-sm text-muted">
             {trip}
           </span>
-          {/* Phones give badges their own line; wider rows let them wrap naturally. */}
           {badged ? (
             <span className="order-last flex basis-full flex-wrap gap-x-3 gap-y-1 sm:order-none sm:basis-auto">
               <IntegrityBadge entry={entry} t={t} />

@@ -52,13 +52,7 @@ export function BookActivity({
   shop: Shop;
   locale: string;
   t: StaffTranslator;
-  /**
-   * This form's own outcome: the seat that landed, or the gate that refused
-   * it. A cert refusal in particular is the one a staffer most needs beside
-   * the picker they just used, since the next move is choosing a different
-   * trip. A notice also holds the disclosure open — an answer inside a shut
-   * one is invisible.
-   */
+  /** This form's own outcome: the seat that landed, or the gate that refused it. */
   status?: DiverNotice;
   upcoming: UpcomingTrip[];
   shopSlug: string;
@@ -91,19 +85,10 @@ export function BookActivity({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <FieldGrid columns={1} className="flex-1">
               <Field label={t("divers.bookActivity.courseOrDiveLabel")}>
-                {/* `md`: from `sm` up the picker shares a line with the `md` "Book
-                  activity", bottom-aligned, and at the 44px default the
-                  button stood 4px above its top edge. */}
                 <select key={page} name="tripId" required defaultValue="" className={controlClass}>
                   <option value="" disabled>
                     {t("divers.bookActivity.chooseActivity")}
                   </option>
-                  {/*
-                   * Grouped by departure day, not one flat list. Staff seating a
-                   * diver are working from a date the person just said out loud
-                   * ("Saturday"), and a flat list repeated that date on every row
-                   * while giving them nothing to scan *by*.
-                   */}
                   {groupByLocalDay(upcoming, shop.timezone, (trip) => trip.startsAt).map(
                     (group) => (
                       <optgroup key={group.day} label={formatCalendarDate(group.day, locale)}>
@@ -140,12 +125,7 @@ export function BookActivity({
             next: t("divers.bookActivity.laterDepartures"),
           }}
         />
-        {/* On its own line under the picker, never beside the button: in the
-            row it took the width the picker needed and squeezed the chosen
-            departure down to "Cho…" (Divers cleanup). */}
         <DiverFormStatus status={status} className="mt-3" />
-        {/* Not a refusal — a heads-up. The seat is real either way; the waiver
-            link just has nowhere to be emailed, so somebody has to hand it over. */}
         {upcoming.length > 0 && !diver.person.email ? (
           <p className="mt-3 text-sm text-muted">{t("divers.bookActivity.noEmailNote")}</p>
         ) : null}

@@ -51,10 +51,8 @@ export function DiverNotesSection({
       id="notes"
       label={t("divers.notes.heading")}
       summary={noteSummary}
-      // Notes a colleague wrote are content, not a form, and the crew reads
-      // them off the manifest — so a record that has them opens on them. A
-      // record that has none opens on an empty box asking to be filled, which
-      // is the thing the door exists to keep shut.
+      // Notes a colleague wrote are content, not a form, and the crew reads them off the manifest —
+      // so a record that has them opens on them.
       open={Boolean(status) || notes.length > 0}
     >
       <InsetGroup>
@@ -68,9 +66,6 @@ export function DiverNotesSection({
                   date: formatDateTimeTz(note.createdAt, locale, timezone),
                 })}
               </p>
-              {/* The shared link floor: 14px of text was a 20px target on one
-                  line and 40px on two. The 44px box is also the room above it
-                  that an `mt-1` used to stand in for. */}
               {tripId && tripTitle && tripStartsAt ? (
                 <Link
                   href={`/shop/${shopSlug}/trips/${tripId}`}
@@ -97,8 +92,6 @@ export function DiverNotesSection({
           </div>
         ))}
         <div className="px-5 py-4 sm:px-6">
-          {/* Above the box, where it is read before typing: who sees a note is
-              the one thing worth knowing before you write one. */}
           <p className="mb-3 text-sm text-muted">{t("divers.notes.description")}</p>
           <PrivateNoteForm
             action={addDiverNoteAction.bind(null, personId)}

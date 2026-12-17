@@ -25,9 +25,7 @@ import { Bone, Pending } from "@/components/ui/pending";
  */
 export default function DiversLoading() {
   return (
-    // `full`, to match the page it stands in for: the ledger's width, and the
-    // shop home's. A narrower skeleton made every navigation into the
-    // roster slide sideways when the real page landed.
+    // `full`, to match the page it stands in for: the ledger's width, and the shop home's.
     <StaffPage width="full">
       <Pending>
         <ShopPageHeader pending titleWidth="w-56" description={false} eyebrow={false} />

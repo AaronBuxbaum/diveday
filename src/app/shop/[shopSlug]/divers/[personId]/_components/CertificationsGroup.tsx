@@ -151,9 +151,8 @@ function PendingCardFoot({
   };
   awaiting: boolean;
   /**
-   * The agency check, for a card the extension may check: the
-   * link becomes a button when the extension is here. Rendered for a settled
-   * card too, so a check that just certified it keeps its Undo toast.
+   * The agency check, for a card the extension may check: the link becomes a button when the
+   * extension is here.
    */
   check?: ComponentProps<typeof AgencyCheckLink>["check"];
 }) {
@@ -462,18 +461,12 @@ export function CertificationsGroup({
         imported={isImportedCard(card) ? { source: card.importedFromLabel } : undefined}
         title={
           <>
-            {/* `other` is the enum's "unstated", and naming it beside a level
-                would read as an agency somebody gave. */}
             {card.agency === "other" ? null : <>{t(AGENCY_KEYS[card.agency])} · </>}
             {t(CERTIFICATION_LEVEL_KEYS[card.level])}
           </>
         }
         detail={
           <>
-            {/* Three states, exclusive on purpose. A number the diver typed
-                says "diver says <number>" — the provenance and the evidence in
-                one phrase. A claim with nothing at all still says so. Anything
-                else is a number the shop holds. */}
             {declaredNumber
               ? t("divers.certifications.declaredNumber", { number: declaredNumber })
               : claimWithoutANumber
@@ -482,8 +475,6 @@ export function CertificationsGroup({
                   ? t("divers.certifications.shopIssuedNoNumberLabel")
                   : card.identifier}
             {isShopIssuedCard(card) ? <> · {t("divers.certifications.shopIssuedLabel")}</> : null}
-            {/* Rendered for a settled card too: a check that just certified
-                it keeps its Undo toast through the re-render (`AgencyCheck`). */}
             <AgencyCheckLink
               agency={card.agency}
               t={t}

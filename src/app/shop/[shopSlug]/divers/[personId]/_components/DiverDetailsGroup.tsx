@@ -29,17 +29,8 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile } from "./shared";
 
 /**
- * **Contact details, as the record's first file group** (ADR 20261001-logbook,
- * decision 2: one page shape, at most one primary action).
- *
- * The editor was a second dropdown button beside Add a booking. It is a door
- * like the waiver and the gear now, and its summary is the one fact a crew
- * needs from it on the day: who to call.
- *
- * **It is the one place a missing contact is named**: the gap is this row's
- * own (`splitDiverStatus`), worded by its summary and inked by `gap`. The
- * status ledger links to `#edit-details`, and the disclosure opens itself for
- * that hash.
+ * **Contact details, as the record's first file group** (ADR 20261001-logbook, decision 2: one page
+ * shape, at most one primary action).
  */
 export function DiverDetailsGroup({
   diver,
@@ -68,29 +59,22 @@ export function DiverDetailsGroup({
    * minimum age, or else a missing emergency contact.
    */
   gap?: DiverStatusRow;
-  /**
-   * Starts the group open. Set right after the roster's three-field "Add a
-   * diver" form lands here, when the record holds a name and little else, and
-   * for a refused save, so the staffer can correct the fields in place.
-   */
+  /** Starts the group open. */
   open?: boolean;
 }) {
   const formStatus = status?.tone === "danger" ? status : undefined;
   const emergencyName = diver.person.emergencyContactName?.trim();
   const emergencyPhone = diver.person.emergencyContactPhone?.trim();
-  // A missing contact is said by the summary, so it adds only its ink (it is
-  // never a departure blocker). An age under the minimum is not something the
-  // summary can say, so it adds its sentence and the boat it keeps them off.
+  // A missing contact is said by the summary, so it adds only its ink (it is never a departure
+  // blocker).
   const missing = fileGap(gap, {
     t,
     locale,
     timezone,
     factSaysIt: !(gap && "blocker" in gap.sentence),
   });
-  // **A booked "Under 18" with no date on file asks for the date.** The release already reads
-  // as a minor's off that seat;
-  // the date is what the staffer can correct a wrong tick with. Nothing
-  // writes one from the stamp.
+  // **A booked "Under 18" with no date on file asks for the date.** The release already reads as a
+  // minor's off that seat; the date is what the staffer can correct a wrong tick with.
   const askForDateOfBirth = diver.minorDeclared && !diver.person.dateOfBirth;
   return (
     <DiverFileGroupDisclosure
@@ -137,11 +121,6 @@ export function DiverDetailsGroup({
             copy={forgivingCopy(t)}
           />
         </Field>
-        {/* The one refusal on this form the server can point at exactly: an
-            email another active diver already holds. It belongs on the box,
-            not in a sentence beside the button — and `Field`'s `error` wires
-            `aria-invalid`/`aria-describedby`, which is what `FieldErrorFocus`
-            below finds to put the cursor there. */}
         <Field
           label={t("divers.header.emailLabel")}
           hint={t("divers.header.optionalHint")}
@@ -181,10 +160,6 @@ export function DiverDetailsGroup({
             defaultValue={diver.person.dateOfBirth ?? ""}
           />
         </Field>
-        {/* Emptying a stored date takes the staffer's "18 or
-            older" in the same save, or the guardian rule and the minimum-age
-            gate would read a known minor as an adult. Only offered while a
-            date is on file, since that is the only save that reads it. */}
         {diver.person.dateOfBirth ? (
           <ChoiceRow type="checkbox" name="adultAttested" value="yes" className="col-span-full">
             {clearDateAnswerLabel(t, diver.person.dateOfBirth, timezone)}
@@ -228,22 +203,15 @@ export function DiverDetailsGroup({
           />
         </Field>
         <FieldActions>
-          {/* `busy`: it disables itself for its own save, which is "this is
-              happening", not "you cannot do this". */}
           <SubmitButton
             pendingLabel={t("words.busy.saving")}
             className={buttonClass({ variant: "secondary", busy: true })}
           >
             {t("divers.header.saveDetails")}
           </SubmitButton>
-          {/* A field-level refusal already renders on its own control, so
-              repeating it here would say the same thing twice. */}
           {formStatus?.field ? null : <DiverFormStatus status={formStatus} />}
         </FieldActions>
       </FieldGrid>
-      {/* Keyed on the notice text so an identical repeat refusal still re-fires:
-          the effect only runs on a remount, and typing a second duplicate email
-          produces the same URL as the first. */}
       {formStatus?.field ? (
         <FieldErrorFocus key={formStatus.text} field={formStatus.field} />
       ) : null}
@@ -257,9 +225,8 @@ export function DiverDetailsGroup({
  * the guardian rule reads until a date is typed here, so it says whose it is.
  */
 /**
- * The box that clears a stored date. The answer overrides the date, so when
- * that date makes the diver a minor today, the box says the age on file and
- * what ticking it claims.
+ * The box that clears a stored date. The answer overrides the date, so when that date makes the
+ * diver a minor today, the box says the age on file and what ticking it claims.
  */
 function clearDateAnswerLabel(t: StaffTranslator, dateOfBirth: string, timezone: string): string {
   const today = calendarDateInTimezone(nowDate(), timezone);

@@ -35,11 +35,9 @@ export type ConversationAssistResult =
     };
 
 /**
- * **The conversation's one assist.** Reads the diver's latest message: when it
- * asks for a booking, the Took-a-call form is filled from it and a link to it
- * comes back beside a drafted reply, so the staffer stays where they are;
- * otherwise a reply is drafted into the reply box. Neither records anything. A request that cannot be kept (an unfinished call
- * form is already open) falls back to a reply, and says nothing is lost.
+ * **The conversation's one assist.** Reads the diver's latest message: when it asks for a booking,
+ * the Took-a-call form is filled from it and a link to it comes back beside a drafted reply, so the
+ * staffer stays where they are; otherwise a reply is drafted into the reply box.
  */
 export const assistConversationAction = defineAnswer({
   gate: "staff",

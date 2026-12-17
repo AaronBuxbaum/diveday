@@ -27,15 +27,7 @@ const profileSchema = z.object({
   gloves: z.string().optional(),
   torch: z.string().optional(),
   smb: z.string().optional(),
-  // Optional, not required, and deliberately not `.default("")`. The form
-  // renders a size box only for an item `offeredRentableItems(shop.rentalItems)`
-  // says the shop offers, so a shop that has dropped weights from its catalog
-  // posts no `weightPreference` key at all -- and a required field failed on
-  // `undefined`, refusing every save that shop could make with "Check the
-  // details and try again." on a form where every visible box was right
-  //. `.default("")` parses, and then blanks a stored size for
-  // every item the shop does not currently offer, which is the destructive
-  // half of the same bug; `recordRentalFit` leaves an absent size alone instead.
+  // Optional, not required, and deliberately not `.default("")`.
   ...rentalFitTextFields,
 });
 
@@ -64,12 +56,8 @@ export const saveProfileAction = defineAction({
     const saved = await recordRentalFit(db, {
       shopId: staff.user.shopId,
       personId,
-      // An item this shop's catalog has dropped renders no checkbox in
-      // `GearAndSizes.tsx`, so it posts nothing and arrives here as `false`.
-      // `recordRentalFit` re-derives the offered set and leaves those columns alone
-      // rather than reading the silence as "no" — which matters
-      // most on this writer of the two, because there is a staffer present,
-      // correcting a boot size, who would never be told.
+      // An item this shop's catalog has dropped renders no checkbox in `GearAndSizes.tsx`, so it
+      // posts nothing and arrives here as `false`.
       rentsBcd: parsed.data.bcd === "on",
       rentsRegulator: parsed.data.regulator === "on",
       ...suitFlagsFromPost(parsed.data.suit),
@@ -122,11 +110,7 @@ export const setNeedsStaffFitAction = defineAction({
     const parsed = needsStaffFitSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(backTo(base, "invalid", "fit"));
     const needed = parsed.data.needed === "on";
-    // Hiding the button is the page layer; this is the server layer ADR-0006
-    // asks for. Without it a captain clears a flag by submitting the form with
-    // no `needed` field, and the diver goes back on the list at a size the shop
-    // already said it was short of — with the attribution wiped in the same
-    // statement, so nothing records that it happened.
+    // Hiding the button is the page layer; this is the server layer ADR-0006 asks for.
     if (!needed && !canOverrideGearRequest(roles)) {
       return land(backTo(base, "not-authorized-fit", "fit"));
     }

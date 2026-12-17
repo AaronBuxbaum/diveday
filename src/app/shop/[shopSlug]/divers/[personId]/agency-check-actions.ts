@@ -34,20 +34,14 @@ import { diverBound, requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";
 
-/**
- * What a check with the agency did, for the control that asked. A value, not a
- * redirect, for the same reason as {@link MarkCertifiedResult}.
- */
+/** What a check with the agency did, for the control that asked. */
 export type AgencyCheckResult =
   | null
   | {
       ok: true;
       /** The agency's page named this diver at this level, and the card is certified. */
       verdict: "match";
-      /**
-       * `certified` promoted a pending card; `confirmed` cleared an imported
-       * card's gate. The words say which, as {@link MarkCertifiedResult}'s do.
-       */
+      /** `certified` promoted a pending card; `confirmed` cleared an imported card's gate. */
       effect: "certified" | "confirmed";
       undo?: { certificationId: string };
       /**
@@ -61,10 +55,9 @@ export type AgencyCheckResult =
   | {
       ok: true;
       /**
-       * The diver is on the page, short of a match: this level is not
-       * (`level_unconfirmed`), the card is junior, limited or unfinished
-       * (`limited_card`), or PADI shows a junior rating for a diver under 15
-       * (`junior_under_15`). The staffer reads it, with the diver's own lines.
+       * The diver is on the page, short of a match: this level is not (`level_unconfirmed`), the
+       * card is junior, limited or unfinished (`limited_card`), or PADI shows a junior rating for a
+       * diver under 15 (`junior_under_15`).
        */
       verdict: "level_unconfirmed" | "limited_card" | "junior_under_15";
       evidence: string;
@@ -122,8 +115,7 @@ export const agencyCheckAction = defineAnswer({
     const certificationId = cardIdFromForm(ctx.form);
     if (!certificationId) return { ok: false, reason: "invalid" };
     const shopId = staff.user.shopId;
-    // The table the card is in: the level ladder unless the form names a nitrox
-    // or specialty card. Anything else is a hand-built post.
+    // The table the card is in: the level ladder unless the form names a nitrox or specialty card.
     const checkedKind = z
       .enum(["level", "nitrox", "specialty"])
       .safeParse(fields.cardType ?? "level");
@@ -131,9 +123,8 @@ export const agencyCheckAction = defineAnswer({
     const cardType = checkedKind.data === "level" ? undefined : checkedKind.data;
 
     if (fields.intent === "undo") {
-      // Only the review a check made, on this diver: never a sighting or a
-      // one-tap review, which have their own Undo. The cards its page listed
-      // that still wait for Mark certified go with it (layer 3).
+      // Only the review a check made, on this diver: never a sighting or a one-tap review, which
+      // have their own Undo.
       const undone = await undoAgencyCheck(db, {
         shopId,
         personId,
@@ -148,8 +139,7 @@ export const agencyCheckAction = defineAnswer({
 
     const pageText = fields.pageText;
     if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
-    // "Try another spelling": the names the staffer typed, judged as typed. A
-    // match still needs the birth date or number the shop holds on the record.
+    // "Try another spelling": the names the staffer typed, judged as typed.
     const namesPosted = fields.firstName != null || fields.lastName != null;
     const typed = namesPosted ? nameOverride(fields.firstName, fields.lastName) : null;
     if (namesPosted && !typed) return { ok: false, reason: "invalid" };
@@ -206,8 +196,7 @@ export const agencyCheckAction = defineAnswer({
     ctx.revalidate(base);
     if (fields.refresh !== "later") refresh();
     if (!outcome.ok) return { ok: false, reason: "invalid" };
-    // The page's other cards for this diver, offered and never filed here. A
-    // card with no number on file has none to lend them, so it offers nothing.
+    // The page's other cards for this diver, offered and never filed here.
     const offers = card.identity.cardNumber
       ? agencyListedCards({
           ...card.query,
@@ -233,14 +222,8 @@ export const agencyCheckAction = defineAnswer({
 });
 
 /**
- * **The agency check of one nitrox or specialty card**: the
- * level check's rule on the other two card tables. The card and diver are read
- * again from the database (`listedCardForAgencyCheck`), the page is judged by
- * the closed per-agency wording for this kind (`judgeAgencyListedCard`), and
- * only a page that lists the card for this diver under the card's number
- * certifies it, through the ordinary review stamped `agencyCheckedAt`. A
- * match offers nothing further and files nothing: the page's other cards are
- * a level card's to offer.
+ * **The agency check of one nitrox or specialty card**: the level check's rule on the other two
+ * card tables.
  */
 async function agencyCheckListedCard(
   context: Awaited<ReturnType<typeof requireDiverActionContext>>,
@@ -317,11 +300,10 @@ async function agencyCheckListedCard(
 type JudgedCheck = { shopId: string; byPersonId: string; version: unknown };
 
 /**
- * **What a judged check came to, kept** (extension-certs-05, -12): one log
- * line per verdict (agency, verdict code, extension version, shop; never the
- * page's words or the diver), so a page that changed shows up as a run of
- * `unreadable` for one agency; and the card's last verdict short of a match,
- * so the next staffer, or this one after a reload, sees it was checked.
+ * **What a judged check came to, kept** (extension-certs-05, -12): one log line per verdict
+ * (agency, verdict code, extension version, shop; never the page's words or the diver), so a page
+ * that changed shows up as a run of `unreadable` for one agency; and the card's last verdict short
+ * of a match, so the next staffer, or this one after a reload, sees it was checked.
  */
 async function keepVerdict(
   context: Awaited<ReturnType<typeof requireDiverActionContext>>,

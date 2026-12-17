@@ -10,17 +10,7 @@ import { formatShortDate } from "@/lib/time/format";
 import { clearDrysuitExperienceAction, recordDrysuitExperienceAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 
-/**
- * **A staffer's "seen diving dry"**, as one list item in the
- * certifications group. Deliberately not a `CardRow`: it is staff-observed, not
- * a card, and must never read as one. It quiets the roster's drysuit-card
- * advisory and nothing else.
- *
- * Recorded, it names who, when and what they saw, with a Clear control.
- * Unrecorded, it offers the control only where the writer would accept it
- * (`drysuitExperienceRecordable`: dives dry, no drysuit card on file), and
- * asks what was seen; every other diver's record carries nothing new.
- */
+/** **A staffer's "seen diving dry"**, as one list item in the certifications group. */
 export function DrysuitExperienceRow({
   diver,
   shop,

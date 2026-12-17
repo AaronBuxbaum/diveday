@@ -20,10 +20,8 @@ export function monthsSince(from: CalendarDate, to: CalendarDate): number {
 }
 
 /**
- * The diver's own word on `/ready`, when it is newer than the date the record
- * shows: the band they picked for a trip after that day. It never moves the
- * date — a band is not a day — but a staffer reading "Mar 2024" beside a diver
- * who said "this season" last week should see both and ask.
+ * The diver's own word on `/ready`, when it is newer than the date the record shows: the band they
+ * picked for a trip after that day.
  */
 export function newerSaid(
   diver: Pick<DiverProfile, "bookings">,

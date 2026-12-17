@@ -11,16 +11,7 @@ export type FileGap = {
   open: boolean;
 };
 
-/**
- * **A status row, said by the file row for its kind** (`splitDiverStatus`).
- *
- * The row's own fact stays the summary — "Not signed", "No emergency
- * contact" — and the gap adds only what that fact cannot carry: the ink of
- * its consequence, the departure it blocks, and the status sentence when the
- * fact does not already say it (`factSaysIt`). "Not signed" under a Waiver
- * label needs no "Waiver has not been sent." beneath it; "PADI Advanced Open
- * Water" beside a trip that needs Deep does.
- */
+/** **A status row, said by the file row for its kind** (`splitDiverStatus`). */
 export function fileGap(
   row: DiverStatusRow | undefined,
   {

@@ -21,16 +21,7 @@ export type UpcomingTrip = Awaited<
   ReturnType<typeof pagedUpcomingTripsWithCounts>
 >["trips"][number];
 
-/**
- * Every value resolves to a `StaffMessageKey` now, not a rendered word — see
- * `divers.shared.*`.
- *
- * Keyed by the pg enum (`CertificationAgency`), so an agency added to the
- * column is a compile error here until it has words in every locale — which is
- * the only thing standing between "the database accepts CMAS" and a picker that
- * still cannot offer it (DOM-L1). Declaration order is the order the cert forms
- * render the `<select>` in, which is why `other` is last.
- */
+/** Every value resolves to a `StaffMessageKey` now, not a rendered word — see `divers.shared.*`. */
 export const AGENCY_KEYS: Record<CertificationAgency, StaffMessageKey> = {
   padi: "divers.shared.agencies.padi",
   ssi: "divers.shared.agencies.ssi",
@@ -58,26 +49,17 @@ export const PAYMENT_STATUS_KEYS: Record<PaymentStatus, StaffMessageKey> = {
 
 /**
  * The booking-payment half of the same question `ORDER_STATUS_TONES` answers
- * (`src/i18n/order-labels.ts`) — a booking with no order still shows a money
- * word on its row, and it has to agree with the order vocabulary rather than
- * quietly meaning something else in the same colour.
- *
- * `refunded` is `warning` here for exactly the reason it is there: one refund
- * may not read as two different facts because two different tables recorded
- * it. `unpaid` is the shop's chase list, so it earns the same caution;
- * `deposit_paid` is money genuinely in flight, like an `open` order; `waived`
- * is neutral rather than green, because nothing was collected — calling a
- * written-off seat a success is the one reading of that word a shop's books
- * cannot afford.
+ * (`src/i18n/order-labels.ts`) — a booking with no order still shows a money word on its row, and
+ * it has to agree with the order vocabulary rather than quietly meaning something else in the same
+ * colour.
  */
 export const PAYMENT_STATUS_TONES: Record<PaymentStatus, BadgeTone> = {
   unpaid: "warning",
   deposit_paid: "primary",
   paid: "success",
   waived: "neutral",
-  // Warning, like `refunded` and like the order half of the same question:
-  // money went back out, and how much is left does not change what a staffer
-  // reconciling the day needs to notice.
+  // Warning, like `refunded` and like the order half of the same question: money went back out, and
+  // how much is left does not change what a staffer reconciling the day needs to notice.
   partly_refunded: "warning",
   refunded: "warning",
 };
@@ -96,11 +78,8 @@ export function bookingMoneyStatusKey(
 }
 
 /**
- * The tone that word wears — read from the same row, in the same order, so the
- * badge on a booking can never be coloured by one record and labelled by the
- * other. `neutral` when nothing has been raised at all: "No order" is the
- * absence of a fact, not a bad one (see `unpaidBookingCount` — nothing is owed
- * until something is raised).
+ * The tone that word wears — read from the same row, in the same order, so the badge on a booking
+ * can never be coloured by one record and labelled by the other.
  */
 export function bookingMoneyStatusTone(money: ReturnType<typeof bookingMoney>): BadgeTone {
   if (money.order) return ORDER_STATUS_TONES[money.order.order.status] ?? "neutral";

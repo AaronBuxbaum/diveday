@@ -97,10 +97,7 @@ export async function DiverDetailPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const now = nowDate();
-  // Shop-scoped from the session, never the slug (`getDiverRecord`). A removed
-  // diver's record stays reachable: it is where the way back lives
-  // (`RestoreDiver`), and this page drops the controls that would put a removed
-  // person back into shop work by the back door.
+  // Shop-scoped from the session, never the slug (`getDiverRecord`).
   const record = await getDiverRecord(db, shop, personId, {
     viewerPersonId: session.user.personId,
     activityPage: Number.parseInt(activity ?? "", 10),
@@ -138,13 +135,7 @@ export async function DiverDetailPageBody({
     lastDive,
     computerDiveCount,
   } = record;
-  /**
-   * The page's `?notice=` resolved once, to words *and* to the group those
-   * words belong beside. Each group is handed its own below with
-   * `noticeForForm`; `pageNotice` is what is left over — a refusal that
-   * bounced the staffer here from somewhere else, or one whose group this
-   * staffer's role means the page never rendered.
-   */
+  /** The page's `?notice=` resolved once, to words *and* to the group those words belong beside. */
   const diverNotice = resolveDiverNotice({
     notice,
     form,
@@ -156,16 +147,11 @@ export async function DiverDetailPageBody({
     canRaiseInvoice: collectHasSomewhereToGo,
   });
   const detailsStatus = noticeForForm(diverNotice, "details");
-  // Each gap is said once: by its own file row when the fix is in that row's
-  // door, and in the ledger above the story only when it is not (money, or a
-  // seat to change on its departure).
+  // Each gap is said once: by its own file row when the fix is in that row's door, and in the
+  // ledger above the story only when it is not (money, or a seat to change on its departure).
   const gaps = splitDiverStatus(status);
   const pageNotice = noticeForForm(diverNotice, "page");
-  // A removal that offered Undo has one outcome: the toast. The `card-deleted`
-  // and `note-deleted` notices remain their sections' fallback for an old or
-  // malformed link that carries no offer, but showing both on the normal path
-  // repeats the same confirmation in two places. Only this record's own
-  // offers are drawn here.
+  // A removal that offered Undo has one outcome: the toast.
   const offered = readUndoOffer(query);
   const undo =
     offered &&
@@ -255,10 +241,8 @@ export async function DiverDetailPageBody({
             </EarnedMomentLine>
           ) : null
         }
-        // No new bookings for a removed diver: seating one would walk them
-        // straight back onto a manifest and a prep list without anybody
-        // deciding to restore them. Their existing story still shows — removal
-        // takes a person off the lists, it does not rewrite what happened.
+        // No new bookings for a removed diver: seating one would walk them straight back onto a
+        // manifest and a prep list without anybody deciding to restore them.
         book={
           removed ? null : (
             <BookActivity
@@ -293,19 +277,7 @@ export async function DiverDetailPageBody({
         timezone={shop.timezone}
         shopSlug={shopSlug}
       />
-      {/* **One rhythm, owned here.** The file and the story are the record's
-          two sections, and they stack on this wrapper's `space-y-10`
-          (forms-and-controls.md, "Section rhythm"). A group that renders
-          nothing (a diver who never wrote, an empty activity log) takes no
-          row in the file.
-
-          **The file comes first** because it is where a gap is said now
-          (`splitDiverStatus`): a release that keeps the diver off Friday's
-          boat is the first thing under the masthead, in its own row with its
-          own door, rather than a ledger line pointing at a row below a long
-          story. */}
       <div className="mt-10 space-y-10">
-        {/* **The file is one list**, one row per group (`DiverFile`). */}
         <DiverFile
           diver={diver}
           shop={shop}

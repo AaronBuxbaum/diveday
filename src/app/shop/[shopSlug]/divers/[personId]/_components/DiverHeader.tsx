@@ -47,10 +47,7 @@ export function DiverHeader({
   t: StaffTranslator;
   /** A saved-details confirmation, shown under the masthead. A refusal stays on the form. */
   status?: DiverNotice;
-  /**
-   * The one primary: "Add a booking" and the trip picker it discloses.
-   * Absent for a removed diver, who may not be seated onto a boat at all.
-   */
+  /** The one primary: "Add a booking" and the trip picker it discloses. */
   book?: ReactNode;
   /**
    * The record's one earned moment — the coral line that appears when the act
@@ -59,9 +56,8 @@ export function DiverHeader({
    */
   moment?: ReactNode;
   /**
-   * Who this person is to the shop: dive days since
-   * when, last out, money kept (null unless the reader may see money) and the
-   * friends they brought. `src/features/people/diver-standing.ts`.
+   * Who this person is to the shop: dive days since when, last out, money kept (null unless the
+   * reader may see money) and the friends they brought.
    */
   standing: DiverStanding;
   locale: string;

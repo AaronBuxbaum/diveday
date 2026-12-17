@@ -8,10 +8,8 @@ import type { DiverNotice } from "./NoticeBanner";
 import type { DiverProfile } from "./shared";
 
 /**
- * The foot of a diver's record: merge, the guardian's address and erase,
- * each present only for a staffer the page has already cleared for
- * it. Moved out of the route file whole, so the page reads as the record and
- * this reads as what you do *to* it.
+ * The foot of a diver's record: merge, the guardian's address and erase, each present only for a
+ * staffer the page has already cleared for it.
  */
 export function DiverRecordFoot({
   diver,
@@ -62,8 +60,6 @@ export function DiverRecordFoot({
           status={noticeForForm(notice, "guardian-email")}
         />
       ) : null}
-      {/* Delete and "Download record" live in the header's "⋯"
-          (`DiverRecordMenu`), not here. */}
       {/* **Erasure is offered on a deleted record and nowhere else.** It is
           the one control in the product with no undo, and it used to sit at
           the foot of every diver's record — including the diver a staffer

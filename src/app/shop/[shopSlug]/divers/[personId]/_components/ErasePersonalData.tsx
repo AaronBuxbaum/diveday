@@ -93,8 +93,6 @@ export function ErasePersonalData({
           >
             {t("divers.erase.eraseDiver")}
           </SubmitButton>
-          {/* The name mismatch already renders on the box above; anything else
-              this section can say lands here, beside the button. */}
           {status?.field ? null : <DiverFormStatus status={status} className="sm:col-span-2" />}
         </form>
       </DangerDisclosure>

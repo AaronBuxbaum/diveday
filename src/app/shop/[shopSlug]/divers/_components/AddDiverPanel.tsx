@@ -77,11 +77,9 @@ export function addDiverCloseHref(shopSlug: string, search: AddDiverSearch): str
 }
 
 /**
- * **Add a diver**: the roster's add panel, from whichever door opened it — the
- * roster's own "Add diver", or a seat flow (`surface` + `tripId`, and
- * `waitlist` from a full trip) that sent the staffer here to type someone the
- * search did not find. A name that reads like somebody on file comes back with
- * them listed, to pick or to create anyway.
+ * **Add a diver**: the roster's add panel, from whichever door opened it — the roster's own "Add
+ * diver", or a seat flow (`surface` + `tripId`, and `waitlist` from a full trip) that sent the
+ * staffer here to type someone the search did not find.
  */
 export async function AddDiverPanel({
   surface: { db, shop, session },
@@ -190,7 +188,6 @@ export async function AddDiverPanel({
 
   return (
     <div className="space-y-6">
-      {/* Not where the form asks for an email: the lead would say the opposite. */}
       {emailRequired ? null : <p className="text-sm text-muted">{t("divers.page.newDiverLead")}</p>}
 
       {noticeText ? (
@@ -219,24 +216,9 @@ export async function AddDiverPanel({
                     >
                       <input type="hidden" name="tripId" value={tripId} />
                       <input type="hidden" name="personId" value={match.id} />
-                      {/* The *matched* diver's details, not the spelling the
-                          staffer just typed: a tap here says "this is the same
-                          person", and `addToWaitlistAction` ignores `personId`
-                          — `askForDeparture` resolves the person from the name
-                          and email it is handed, so the typed spelling would
-                          spawn the second person row this prompt exists to
-                          prevent. The seating arm reaches the same record by
-                          id. */}
                       <input type="hidden" name="fullName" value={match.fullName} />
                       <input type="hidden" name="email" value={match.email ?? ""} />
                       <input type="hidden" name="phone" value={match.phone ?? ""} />
-                      {/* Only on the seating arm: a tap here came off a name
-                          match, so the booking is told the name it matched on —
-                          the prompt fires on an exact spelling too, and only the
-                          comparison says whether the seat is
-                          identity-unconfirmed. The wait-list arm
-                          writes an entry, not a seat, and nobody boards from
-                          one. */}
                       {isWaitlist ? null : (
                         <>
                           <input type="hidden" name="fromNameMatch" value="true" />
@@ -320,8 +302,6 @@ export async function AddDiverPanel({
         <input type="hidden" name="tripId" value={tripIdParam ?? ""} />
         <input type="hidden" name="waitlist" value={waitlistParam ?? ""} />
         <input type="hidden" name="request" value={requestParam ?? ""} />
-        {/* **The rest of a family**: on any add to a boat
-              that is not a date request's seat. */}
         {party ? (
           <>
             <KeepTypedOnRefusal form={PARTY_FORM} scope={keptScope} restore={noticeIsError} />
@@ -358,8 +338,6 @@ export async function AddDiverPanel({
             />
           </>
         ) : null}
-        {/* No margin: the trio's grid gap is the one field gap every form
-              stands its action row under (K-182). */}
         <FieldActions>
           <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
             {submitLabel}

@@ -20,13 +20,8 @@ function contactLine(email: string | null, phone: string | null, missing: string
 }
 
 /**
- * **Likely duplicates of this diver**, each a door to the side-by-side merge
- * preview (`merge/[survivorId]`). Nothing merges from here: the choice of which
- * record to keep, and of which value wins where they disagree, is made on the
- * preview, with both records and everything that moves in front of the staffer.
- *
- * Renders only for an owner or manager, and only when a candidate exists; the
- * status slot stays so a refusal sent back here is still read.
+ * **Likely duplicates of this diver**, each a door to the side-by-side merge preview
+ * (`merge/[survivorId]`).
  */
 export function MergeDiver({
   candidates,

@@ -43,32 +43,23 @@ import { cardForm, cardIdFromForm } from "./card-form";
 const agencySchema = z.enum(certificationAgency.enumValues);
 // Sighting levels must use the same closed set as stored cards.
 const levelSchema = z.enum(certificationLevel.enumValues);
-/**
- * Specialty cards exclude nitrox, which has its own table and gas gate.
- */
+/** Specialty cards exclude nitrox, which has its own table and gas gate. */
 const specialtyOnlySchema = z.enum(diveSpecialty.enumValues);
 // Capture and sighting share one plausibility bound because both can reach verified.
 const cardNumberSchema = z.string().trim().max(120).refine(isPlausibleCardNumber);
 /**
- * A staff-entered card sighting required before a diver's self-declared card
- * can become verified.
+ * A staff-entered card sighting required before a diver's self-declared card can become verified.
  */
 const sightingSchema = z.object({
   agency: agencySchema,
   identifier: cardNumberSchema,
 });
-/**
- * A **level** card's sighting names the rung too. The diver's claim is what the
- * select is prefilled with, so the common submit carries it back unchanged —
- * but it arrives as a posted field that is validated against the closed ladder
- * like any other, never trusted from the row it is about to overwrite.
- */
+/** A **level** card's sighting names the rung too. */
 const levelSightingSchema = sightingSchema.extend({ level: levelSchema });
 
 /**
- * Distinguish an implausible staff-entered number from a missing sighting so
- * the form can name the field. Malformed posted agency or level stays generic;
- * those are closed enums, not free-entry fields.
+ * Distinguish an implausible staff-entered number from a missing sighting so the form can name the
+ * field.
  */
 function sightedNumberRefused(formData: FormData): boolean {
   const fields = readForm(cardForm, formData);
@@ -173,10 +164,7 @@ export const reviewAction = defineAction({
   },
 });
 
-/**
- * Parse the staff-entered agency and number. Missing or malformed values do
- * not form a sighting; the caller handles malformed numbers separately.
- */
+/** Parse the staff-entered agency and number. */
 function sightingFromForm(formData: FormData): CardSighting | undefined {
   const fields = readForm(cardForm, formData);
   if (!formData.has("sightedIdentifier")) return undefined;
@@ -187,10 +175,7 @@ function sightingFromForm(formData: FormData): CardSighting | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/**
- * Parse the staff-entered level with the card sighting. A missing or malformed
- * level fails closed instead of falling back to the diver's claim.
- */
+/** Parse the staff-entered level with the card sighting. */
 function levelSightingFromForm(formData: FormData): LevelCardSighting | undefined {
   const fields = readForm(cardForm, formData);
   if (!formData.has("sightedIdentifier")) return undefined;
@@ -251,9 +236,8 @@ export const reviewSpecialtyAction = defineAction({
 });
 
 /**
- * Clears only the assertion that no certification was declared; it never edits
- * card rows or verifies a card. A staff session is required, and the staff
- * actor is recorded durably on the person row.
+ * Clears only the assertion that no certification was declared; it never edits card rows or
+ * verifies a card.
  */
 export const clearNoCertificationAction = defineAction({
   gate: "staff",
@@ -268,19 +252,13 @@ export const clearNoCertificationAction = defineAction({
       byPersonId: staff.user.personId,
     });
     // The panel disappears after a clear, so report the outcome at page level.
-    // A replay is a distinct no-op, not an error or a new recorded act.
     return land(
       backTo(base, cleared ? "no-certification-cleared" : "no-certification-nothing-to-clear"),
     );
   },
 });
 
-/**
- * A staffer recording that they have seen this diver dive dry.
- * Clears the roster's drysuit-card advisory and nothing else; it is not a card.
- * Staff-only: this record's actions are the only writer, and the writer itself
- * re-checks roles, the note and the diver (domain review A4, security X2).
- */
+/** A staffer recording that they have seen this diver dive dry. */
 const drysuitExperienceForm = z.object({ note: formValue() });
 
 export const recordDrysuitExperienceAction = defineAction({
@@ -317,10 +295,7 @@ function drysuitRecordNotice(outcome: RecordDrysuitExperienceOutcome) {
   }
 }
 
-/**
- * Take a "seen diving dry" back; the advisory returns to the roster. The
- * recorder's, or an owner's or manager's (security review X3).
- */
+/** Take a "seen diving dry" back; the advisory returns to the roster. */
 export const clearDrysuitExperienceAction = defineAction({
   gate: "staff",
   bound: diverBound,
@@ -429,10 +404,7 @@ export const deleteSpecialtyAction = defineAction({
 const cardTypeSchema = z.enum(["level", "specialty", "nitrox"]);
 type CardType = z.infer<typeof cardTypeSchema>;
 
-/**
- * What the one-tap review did, for the control that posted it. A **value**,
- * not a redirect: see {@link markCertifiedAction}.
- */
+/** What the one-tap review did, for the control that posted it. */
 export type MarkCertifiedResult =
   | null
   | {
@@ -443,9 +415,8 @@ export type MarkCertifiedResult =
        */
       effect: "certified" | "confirmed" | "undone";
       /**
-       * The card to hand back to Undo — absent when this review cannot be
-       * taken back (see `unreviewedCardState`), so a toast is never offered
-       * with an Undo the server would refuse.
+       * The card to hand back to Undo — absent when this review cannot be taken back (see
+       * `unreviewedCardState`), so a toast is never offered with an Undo the server would refuse.
        */
       undo?: {
         certificationId: string;
@@ -456,12 +427,7 @@ export type MarkCertifiedResult =
     }
   | { ok: false; reason: "invalid" | "sighting-required" | "duplicate-card" | "not-undoable" };
 
-/**
- * Row-local certification action. Returns state for its own toast and offers
- * Undo only when the server says the review is reversible. Undo is conditional
- * on the review timestamp; sightings are not undone and are refused server-side
- * here even if a caller posts the action directly.
- */
+/** Row-local certification action. */
 export const markCertifiedAction = defineAnswer({
   gate: "staff",
   bound: diverBound,
@@ -493,9 +459,7 @@ export const markCertifiedAction = defineAnswer({
       return undone.ok ? { ok: true, effect: "undone" } : { ok: false, reason: "not-undoable" };
     }
 
-    // No `sighting` on any branch: this action is the one-tap path only. A row
-    // that needs a card in the staffer's hand is refused below with the same
-    // `card_sighting_required` its own form would have raised.
+    // No `sighting` on any branch: this action is the one-tap path only.
     const reviewed = {
       ...input,
       status: "verified",

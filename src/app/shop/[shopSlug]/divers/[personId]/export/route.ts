@@ -56,9 +56,8 @@ export async function GET(
   }
   const fileName = diverExportFileName(input.shopSlug, personId, now, input.timezone);
 
-  // Recorded so a shop can show it responded to a subject-access request, and
-  // when — the same reason every other consequential diver action writes to
-  // this trail.
+  // Recorded so a shop can show it responded to a subject-access request, and when — the same
+  // reason every other consequential diver action writes to this trail.
   await recordDiverActivity(db, {
     shopId: session.user.shopId,
     personId,

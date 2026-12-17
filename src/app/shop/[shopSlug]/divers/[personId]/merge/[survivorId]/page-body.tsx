@@ -36,9 +36,7 @@ export async function MergeDiverPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
 
-  // A refused merge names the departure it collided on. The URL
-  // carries only its id; the words come from this shop's own trip row, so a
-  // crafted link can name nothing the shop does not hold.
+  // A refused merge names the departure it collided on.
   const conflictTripId =
     notice === "merge-booking-conflict" ? (uuidParam(trip ?? "") ?? null) : null;
   // The pair the duplicate check matched on the name alone may get a desk
@@ -51,9 +49,8 @@ export async function MergeDiverPageBody({
     redirect(shopPath(shop.slug, "divers", personId));
   }
 
-  // A refusal the preview already states in place is not said twice: the
-  // notice only speaks when the page itself shows nothing wrong (a race, or
-  // the different-people box left unticked).
+  // A refusal the preview already states in place is not said twice: the notice only speaks when
+  // the page itself shows nothing wrong (a race, or the different-people box left unticked).
   const status = preview.refusal
     ? undefined
     : noticeForForm(

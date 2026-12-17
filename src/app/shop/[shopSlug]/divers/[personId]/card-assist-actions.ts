@@ -24,10 +24,8 @@ import { uuidParam } from "@/lib/platform/uuid";
 import { diverBound } from "./action-helpers";
 
 /**
- * The diver record's assists: a card photo into the add-a-card form
- * (`certscan`) and the diver's gear note into the size boxes (`gear-text`).
- * Both only answer form values; neither writes a row, and the forms they fill
- * submit through their own actions exactly as typed values would.
+ * The diver record's assists: a card photo into the add-a-card form (`certscan`) and the diver's
+ * gear note into the size boxes (`gear-text`).
  */
 
 /** The add-a-card form's choices, each labelled in the shop's language for the prompt. */

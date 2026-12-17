@@ -58,9 +58,8 @@ export const savePersonAction = defineAction({
     personId = context.personId;
     const { base, db, staff } = context;
     const parsed = personSchema.safeParse(Object.fromEntries(ctx.form));
-    // `&form=` is how a code half a dozen actions emit finds its way back to the
-    // form that emitted it, instead of into a banner at the top of a 6,400px page
-    // (`resolveDiverNotice`).
+    // `&form=` is how a code half a dozen actions emit finds its way back to the form that emitted
+    // it, instead of into a banner at the top of a 6,400px page (`resolveDiverNotice`).
     if (!parsed.success) return land(backTo(base, "invalid", "details"));
     const { adultAttested, ...fields } = parsed.data;
     const saved = await editDiver(db, {
@@ -71,9 +70,8 @@ export const savePersonAction = defineAction({
       // what lets a stored date of birth be emptied.
       adultAttestedByPersonId: adultAttested ? staff.user.personId : undefined,
     });
-    // A record this staffer reached but cannot write is either removed since
-    // (read-only) or merged away; neither is an email conflict, so it is not
-    // worded as one. The extra read is paid only on that path.
+    // A record this staffer reached but cannot write is either removed since (read-only) or merged
+    // away; neither is an email conflict, so it is not worded as one.
     const notice = saved.ok
       ? saved.adultAnswerUnused
         ? "person-saved-adult-answer-unused"
@@ -122,9 +120,8 @@ export const replyToDiverAction = defineAction({
     const context = await requireDiverActionContext(ctx, personId, "not-authorized-reply", "reply");
     personId = context.personId;
     const { base, db, staff } = context;
-    // A posted id is caller-controlled: narrowed before it reaches a `uuid`
-    // comparison, and answered with the same "no such message" a wrong-record or
-    // wrong-tenant id gets.
+    // A posted id is caller-controlled: narrowed before it reaches a `uuid` comparison, and
+    // answered with the same "no such message" a wrong-record or wrong-tenant id gets.
     const messageId = uuidParam(form.messageId);
     if (!messageId) {
       return land(backTo(base, "reply-message-not-found", "reply"));
@@ -152,8 +149,7 @@ export const replyToDiverAction = defineAction({
         sent: form.body,
       }).catch(() => null);
     }
-    // `noticeUrl` kebabs the code, so a domain reason spelt snake_case needs no
-    // translation here.
+    // `noticeUrl` kebabs the code, so a domain reason spelt snake_case needs no translation here.
     const notice = result.status === "sent" ? "reply-sent" : `reply-${result.reason}`;
     return land(backTo(base, notice, "reply"));
   },
@@ -162,9 +158,8 @@ export const replyToDiverAction = defineAction({
 const reopenForm = z.object({ messageId: text(), message: z.enum(WHATSAPP_REOPEN_MESSAGES) });
 
 /**
- * **Ask the diver to write back on WhatsApp**, once a typed reply can no
- * longer go (`sendWhatsAppReopen`). The same gate and the same per-staff send
- * bound as a typed reply: it is the shop speaking either way.
+ * **Ask the diver to write back on WhatsApp**, once a typed reply can no longer go
+ * (`sendWhatsAppReopen`).
  */
 export const reopenWhatsAppAction = defineAction({
   gate: "staff",

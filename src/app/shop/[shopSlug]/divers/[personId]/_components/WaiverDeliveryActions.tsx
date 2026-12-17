@@ -91,18 +91,7 @@ function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | nu
   return null;
 }
 
-/**
- * One button per way of handing a release over, all three submitting the **same
- * form**.
- *
- * That is the whole reason this exists rather than three `WaiverSendControl`s
- * side by side: three forms would be three independent `useActionState`s, so a
- * text send and an email send would each render their own outcome and the row
- * would end up claiming two different things at once. One form means one
- * in-flight submit, one result, and one place the answer appears. The channel
- * rides along as the submitter's own `name`/`value`, which is how a form knows
- * *which* button sent it.
- */
+/** One button per way of handing a release over, all three submitting the **same form**. */
 function ChannelButton({
   channel,
   icon,

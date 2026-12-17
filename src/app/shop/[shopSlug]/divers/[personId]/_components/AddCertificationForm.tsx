@@ -36,9 +36,6 @@ export function AddCertificationForm({
             before it starts reading is exactly what stops being true. Every
             non-row block in this group is one for the same reason. */}
       <li className="px-5 py-3 sm:px-6">
-        {/* The status ledger's "Add certification" lands here
-              (`STATUS_TARGET_ANCHORS.add_card`), and opens it: a fix that
-              scrolled to a shut door would leave the form one more tap away. */}
         <AutoOpenDetails id={ADD_ANCHOR} openOnHash={ADD_ANCHOR} className="group scroll-mt-8">
           <summary
             className={buttonClass({

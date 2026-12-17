@@ -39,9 +39,8 @@ export async function ConversationWithAssists(props: ComponentProps<typeof Conve
       : undefined;
     return <ConversationSection {...props} assistPausedUntil={pausedUntil} />;
   }
-  // Newest first: the thread reads oldest first, and the latest message is the
-  // one a reply answers and the one that tells Translate the diver's language.
-  // Only what triage would read, so a message it skips holds no slot.
+  // Newest first: the thread reads oldest first, and the latest message is the one a reply answers
+  // and the one that tells Translate the diver's language.
   const unread = entries
     .flatMap((entry) =>
       entry.direction === "inbound" && awaitsTriage(entry.message) ? [entry.message.id] : [],

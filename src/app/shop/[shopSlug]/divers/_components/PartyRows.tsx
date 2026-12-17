@@ -29,16 +29,11 @@ export type PartyCopy = {
 };
 
 /**
- * **The rest of a walk-in family, on the same form**.
- * The form's own fields are the first person; each "Add another person" row
- * is one more, with their own optional email and phone (so their ready link
- * reaches them, not only the first person), what they are coming as and the
- * party form's "Under 18" tick (`PersonExtras`), and the whole party is
- * seated together in one transaction (`seatParty`). A row with no name is
- * ignored, so an extra tap costs nothing; a name alone still seats them.
- *
- * Rows are numbered by a counter that never reuses a number, so removing the
- * second of three never shifts a tick onto somebody else's name.
+ * **The rest of a walk-in family, on the same form**. The form's own fields are the first person;
+ * each "Add another person" row is one more, with their own optional email and phone (so their
+ * ready link reaches them, not only the first person), what they are coming as and the party form's
+ * "Under 18" tick (`PersonExtras`), and the whole party is seated together in one transaction
+ * (`seatParty`).
  */
 export function PartyRows({
   copy,
