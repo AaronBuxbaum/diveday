@@ -1,5 +1,25 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { revalidatePath } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { dismissOrientation } from "@/db/accounts/user-accounts";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import {
+  assignHelpRequestHelper,
+  completeHelpRequest,
+  undoHelpRequestCompletion,
+} from "@/features/messages/help-requests/store";
+import { Redirected, redirectedTo } from "@/test/harness";
 import { unreachableDb } from "@/test/staff-session";
+import {
+  deleteCrewRecapPhotoAction,
+  deleteRecapPhotoAction,
+  dismissOrientationAction,
+  helpRequestAction,
+  saveRecapNoteAction,
+  sendRecapAction,
+  toggleRecapAutoSendPauseAction,
+  uploadCrewRecapPhotoAction,
+} from "./actions";
 
 /**
  * The shop home's actions, by the one that used to be an inline closure in `page.tsx` and so could
@@ -7,13 +27,6 @@ import { unreachableDb } from "@/test/staff-session";
  * takes, which is a claim and is shape-checked before any query.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/messages/help-requests/store", () => ({
   assignHelpRequestHelper: vi.fn(),
   completeHelpRequest: vi.fn(),
@@ -33,33 +46,9 @@ vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
   setTripRecapShoutout: vi.fn(),
   unpauseTripRecapAutoSend: vi.fn(),
 }));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((path: string, to: string = path) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { assignHelpRequestHelper, completeHelpRequest, undoHelpRequestCompletion } = await import(
-  "@/features/messages/help-requests/store"
-);
-const { revalidatePath } = await import("next/cache");
-const { dismissOrientation } = await import("@/db/accounts/user-accounts");
-const { revalidateAndRedirect } = await import("@/features/platform/navigation");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
-  deleteCrewRecapPhotoAction,
-  deleteRecapPhotoAction,
-  dismissOrientationAction,
-  helpRequestAction,
-  saveRecapNoteAction,
-  sendRecapAction,
-  toggleRecapAutoSendPauseAction,
-  uploadCrewRecapPhotoAction,
-} = await import("./actions");
-
-afterEach(() => {
+beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
 });
@@ -229,18 +218,18 @@ describe("dismissOrientationAction", () => {
       user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
     } as never);
 
-    await expect(dismissOrientationAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis");
+    expect(await redirectedTo(dismissOrientationAction)).toBe("/shop/blue-mantis");
     expect(dismissOrientation).toHaveBeenCalledWith(
       { db: "handle" },
       { personId: "person-7", shopId: "shop-1" },
     );
-    expect(revalidateAndRedirect).toHaveBeenCalledWith("/shop/blue-mantis", "/shop/blue-mantis");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis");
   });
 
   it("writes nothing for a caller with no staff session", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
+    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
 
-    await expect(dismissOrientationAction()).rejects.toThrow("REDIRECT:/sign-in");
+    expect(await redirectedTo(dismissOrientationAction)).toBe("/sign-in");
     expect(dismissOrientation).not.toHaveBeenCalled();
   });
 });
@@ -259,8 +248,8 @@ describe("the evening acts, given a trip id that is not a uuid", () => {
       user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
     } as never);
   };
-  const INVALID = "REDIRECT:/shop/blue-mantis?notice=invalid";
-  const HOME = "REDIRECT:/shop/blue-mantis";
+  const INVALID = "/shop/blue-mantis?notice=invalid";
+  const HOME = "/shop/blue-mantis";
 
   it.each([
     [
@@ -287,6 +276,6 @@ describe("the evening acts, given a trip id that is not a uuid", () => {
     ],
   ] as const)("%s refuses it and asks the database nothing", async (_name, act, refusal) => {
     signedIn();
-    await expect(act()).rejects.toThrow(refusal);
+    expect(await redirectedTo(act)).toBe(refusal);
   });
 });

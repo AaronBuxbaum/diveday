@@ -1,5 +1,6 @@
 import { count, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { lostItemRowAction } from "@/app/actions/lost-items";
 import {
   deals,
   divePackages,
@@ -13,61 +14,37 @@ import {
   tripSightings,
   workOrders,
 } from "@/db/schema";
-import { getShopById } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import type { ShopFeature } from "@/lib/shop-setup/shop-features";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { redirectedTo, signInAsPerson } from "@/test/harness";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { tookACallAction } from "./call-actions";
+import { createWorkOrderAction } from "./gear/work-orders/actions";
+import { resendReadyNoticeAction } from "./gear/work-orders/follow-up-actions";
+import { createPromoAction } from "./promos/actions";
+import { createDivePackageAction } from "./settings/package-actions";
 import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+  deleteSightingAction,
+  recordSightingAction,
+  saveExecutedDiveAction,
+} from "./trips/[id]/manifest/actions";
+import {
+  addKnownDiverToWaitlistAction,
+  invitePastDiverAction,
+} from "./trips/[id]/roster-seating-actions";
 
 /** **A switched-off feature's actions write nothing** (the Features page). */
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(),
-  requireShopSurface: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession, requireShopSurface } = await import("@/features/accounts/session");
-const { createWorkOrderAction } = await import("./gear/work-orders/actions");
-const { resendReadyNoticeAction } = await import("./gear/work-orders/follow-up-actions");
-const { createPromoAction } = await import("./promos/actions");
-const { createDivePackageAction } = await import("./settings/package-actions");
-const { lostItemRowAction } = await import("@/app/actions/lost-items");
-const { recordSightingAction, deleteSightingAction, saveExecutedDiveAction } = await import(
-  "./trips/[id]/manifest/actions"
-);
-const { addKnownDiverToWaitlistAction, invitePastDiverAction } = await import(
-  "./trips/[id]/roster-seating-actions"
-);
-const { tookACallAction } = await import("./call-actions");
-
 async function asOwnerWith(feature: ShopFeature) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   await db
     .update(shops)
     .set({ [SHOP_FEATURE_COLUMNS[feature]]: false })
@@ -182,13 +159,7 @@ describe("actions behind a switched-off feature", () => {
       .where(eq(diveSites.shopId, shop.id))
       .limit(1);
     if (!site) throw new Error("seeded dive site missing");
-    const { owner } = await asOwnerWith("sightings");
-    const surface = async () => ({
-      db,
-      shop: await getShopById(db, shop.id),
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    });
-    vi.mocked(requireShopSurface).mockImplementation((async () => surface()) as never);
+    await asOwnerWith("sightings");
     const sightingCtx = {
       shopSlug: shop.slug,
       tripId: trip.id,
@@ -245,12 +216,7 @@ describe("actions behind a switched-off feature", () => {
       capacity: 8,
     });
     if (!trip) throw new Error("trip not created");
-    const { owner } = await asOwnerWith("sightings");
-    vi.mocked(requireShopSurface).mockImplementation((async () => ({
-      db,
-      shop: await getShopById(db, shop.id),
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    })) as never);
+    await asOwnerWith("sightings");
     const diveCtx = { shopSlug: shop.slug, tripId: trip.id, checkpoint: "after_dive_1" as const };
     const species = () =>
       db
@@ -296,13 +262,8 @@ describe("actions behind a switched-off feature", () => {
       capacity: 4,
     });
     if (!trip) throw new Error("trip not created");
-    const { owner } = await asOwnerWith("waitlist");
+    await asOwnerWith("waitlist");
     await db.update(shops).set({ pastDiverInvitesEnabled: false }).where(eq(shops.id, shop.id));
-    vi.mocked(requireShopSurface).mockImplementation((async () => ({
-      db,
-      shop: await getShopById(db, shop.id),
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    })) as never);
     const [diver] = await db
       .select({ id: peopleWithRemoved.id })
       .from(peopleWithRemoved)
@@ -335,11 +296,6 @@ describe("actions behind a switched-off feature", () => {
     });
     if (!trip) throw new Error("trip not created");
     const { owner } = await asOwnerWith("waitlist");
-    vi.mocked(requireShopSurface).mockImplementation((async () => ({
-      db,
-      shop: await getShopById(db, shop.id),
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    })) as never);
 
     const to = await redirectedTo(() =>
       tookACallAction(

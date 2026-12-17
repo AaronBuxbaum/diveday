@@ -1,9 +1,25 @@
 // @vitest-environment node
 
 import { describe, expect, it, vi } from "vitest";
+import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
+import { recordInPersonWaiver } from "@/db/waivers/waivers";
+import { requireStaffSession } from "@/features/accounts/session";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession, unreachableDb } from "@/test/staff-session";
+import { certifyDiverFromRosterAction, saveCourseNextStepAction } from "./course-actions";
+import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
+import {
+  addKnownDiverToWaitlistAction,
+  addToWaitlistAction,
+  carryWaitlistAction,
+  moveSeatAction,
+  removeBookingAction,
+  undoRemoveBookingAction,
+} from "./roster-seating-actions";
+import { markRosterWaiverInPersonAction } from "./roster-waiver-actions";
 
 /**
  * **A malformed id is a refusal, not a 500.** Every id these actions read arrives as a string — a
@@ -11,16 +27,6 @@ import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session"
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
@@ -34,24 +40,6 @@ vi.mock("@/db/waivers/waivers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
   return { ...actual, recordInPersonWaiver: vi.fn() };
 });
-
-const { getDb } = await import("@/db/client");
-const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings/bookings");
-const { recordInPersonWaiver } = await import("@/db/waivers/waivers");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
-  addKnownDiverToWaitlistAction,
-  addToWaitlistAction,
-  carryWaitlistAction,
-  moveSeatAction,
-  removeBookingAction,
-  undoRemoveBookingAction,
-} = await import("./roster-seating-actions");
-const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
-  "./roster-identity-actions"
-);
-const { markRosterWaiverInPersonAction } = await import("./roster-waiver-actions");
-const { certifyDiverFromRosterAction, saveCourseNextStepAction } = await import("./course-actions");
 
 const SHOP_SLUG = "reef-life";
 const SHOP_ID = "11111111-1111-4111-8111-111111111111";

@@ -2,6 +2,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { canPerson } from "@/db/accounts/authz";
+import { getDb } from "@/db/client";
+import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
+import { redirectedTo } from "@/test/harness";
+import { setCourseVisibilityAction } from "./actions";
+import EditCoursePage from "./page";
 
 /**
  * **"Is this course for sale" is trip-definition work.**
@@ -19,15 +26,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * not a form that cannot be posted.
  */
 
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/components/FlashParams", () => ({ FlashParams: () => null }));
 vi.mock("@/components/ImageFileInput", () => ({ ImageFileInput: () => null }));
 vi.mock("@/components/StoredPhoto", () => ({ StoredPhoto: () => null }));
@@ -49,7 +47,6 @@ vi.mock("./actions", () => ({
   saveCourseFormRequirementsAction: vi.fn(),
   setCourseVisibilityAction: vi.fn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/training/course-codes", () => ({
   courseCodeCounts: vi.fn(async () => ({ left: 0, handedOut: 0 })),
 }));
@@ -84,14 +81,6 @@ vi.mock("@/i18n/staff-messages", () => ({
       rich: (key: string) => key,
     }),
 }));
-
-const { canPerson } = await import("@/db/accounts/authz");
-const { getCourseBySlug, getCourseTemplateUpdate } = await import(
-  "@/features/training/courses/store"
-);
-const { setCourseVisibilityAction } = await import("./actions");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { default: EditCoursePage } = await import("./page");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const COURSE_ID = "11111111-1111-4111-8111-111111111111";
@@ -158,6 +147,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: { user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" } },
     db: {},
@@ -194,8 +184,8 @@ describe("the course editor's visibility toggle", () => {
   /** Anyone who runs a course may schedule it; only an owner or manager rewrites it. */
   it("sends a reader who may not edit templates to the board with this course", async () => {
     vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] !== "editCourseTemplates");
-    await expect(renderPage()).rejects.toThrow(
-      `REDIRECT:/shop/blue-mantis/schedule/board?course=${COURSE_ID}`,
+    expect(await redirectedTo(renderPage)).toBe(
+      `/shop/blue-mantis/schedule/board?course=${COURSE_ID}`,
     );
   });
 

@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NotFound } from "@/test/harness";
+import { staffPage } from "./declare-staff-page";
 
 const calls = vi.hoisted(() => ({ order: [] as string[] }));
-
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    calls.order.push("notFound");
-    throw new Error("NEXT_NOT_FOUND");
-  },
-}));
 
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async (shopSlug: string, options: unknown) => {
@@ -15,8 +10,6 @@ vi.mock("@/features/accounts/session", () => ({
     return { shop: { slug: shopSlug } };
   }),
 }));
-
-const { staffPage } = await import("./declare-staff-page");
 
 const ROW = "0b6a3f0e-2d1c-4c3b-9a8e-7f6d5c4b3a21";
 
@@ -61,8 +54,8 @@ describe("staffPage", () => {
     );
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", id: "not-a-uuid" }) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(calls.order).toEqual(["notFound"]);
+    ).rejects.toBeInstanceOf(NotFound);
+    expect(calls.order).toEqual([]);
     await expect(Page({ params: Promise.resolve({ shopSlug: "reef", id: ROW }) })).resolves.toBe(
       ROW,
     );
@@ -94,8 +87,8 @@ describe("staffPage", () => {
     );
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", date: "yesterday" }) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(calls.order).toEqual(["notFound"]);
+    ).rejects.toBeInstanceOf(NotFound);
+    expect(calls.order).toEqual([]);
     await expect(
       Page({ params: Promise.resolve({ shopSlug: "reef", date: "2026-12-12" }) }),
     ).resolves.toBe("2026-12-12");

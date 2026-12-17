@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { waiverTemplates } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
@@ -8,7 +8,6 @@ import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { routeSource } from "@/test/route-source";
 import {
   redirectedTo,
@@ -20,18 +19,9 @@ import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { ShopSheet } from "../../../print/_components/ShopSheet";
 import { BlankRelease } from "./BlankRelease";
 import { BlankReleasePageBody } from "./page-body";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 
 const DECLARATION = routeSource(import.meta.dirname, "page.tsx")
   .replace(/\/\*[\s\S]*?\*\//g, "")

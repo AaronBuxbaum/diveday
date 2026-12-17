@@ -8,7 +8,6 @@ import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-rea
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { CounterRentalWaiverLine } from "../../_components/CounterRentalWaiverLine";
 import { RENT_OUT_PANEL } from "../rental-form";
@@ -16,10 +15,9 @@ import { CounterRentalCart } from "./CounterRentalCart";
 import { RentalCardSeen } from "./RentalCardSeen";
 import { RentalPersonStep } from "./RentalPersonStep";
 import { RegisterRentOutPanel } from "./RentOutPanel";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/headers", () => nextHeadersStub());
 
 const forced = vi.hoisted(() => ({ signed: false }));
 

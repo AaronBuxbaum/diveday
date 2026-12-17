@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { commitCounterPaymentHold } from "@/db/money/counter-payment-hold";
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { POST } from "./route";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(async () => ({ id: "shop-1", slug: "blue-mantis" })),
 }));
@@ -13,11 +17,6 @@ vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({ user: { shopId: "shop-1", personId: "p-1" } })),
 }));
-
-const { commitCounterPaymentHold } = await import("@/db/money/counter-payment-hold");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
-const { POST } = await import("./route");
 
 const HELD = "00000000-0000-4000-8000-000000000002";
 const ORDER = "00000000-0000-4000-8000-000000000001";
@@ -42,6 +41,10 @@ function post(init: { origin?: string; heldId?: string; slug?: string } = {}) {
  * **The order page left inside a counter payment's hold** (dde-a F2): recorded as the page goes,
  * behind the release action's own gate.
  */
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
+
 describe("POST orders/[id]/leave", () => {
   it("records the hold for a staffer of this shop with the money step-up", async () => {
     vi.mocked(hasRequiredStepUp).mockResolvedValueOnce(true);

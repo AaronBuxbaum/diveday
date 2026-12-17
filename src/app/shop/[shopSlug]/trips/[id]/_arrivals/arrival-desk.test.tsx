@@ -13,21 +13,20 @@ import { turnAwayReasons } from "@/lib/boarding/turn-away";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { buildArrivalDesk } from "./arrival-desk";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 // Unmount each test's rows: a row's links schedule React work that would
 // otherwise run after the file's jsdom is gone ("window is not defined").
 afterEach(cleanup);
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // A blocked row carries the "Turned away" door, whose form refreshes the
 // router after a send; rendered here outside an app router.
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ refresh: vi.fn() }),
 }));
-
-const { buildArrivalDesk } = await import("./arrival-desk");
 
 /** A seat at the counter whose diver has never been on one of this shop's boats. */
 async function firstTimerAtTheCounter() {

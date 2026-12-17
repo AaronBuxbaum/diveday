@@ -1,11 +1,12 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { redirectedTo } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { saveBuddyCreditAction } from "./money-actions";
 
 const mocks = vi.hoisted(() => ({
-  getDb: vi.fn(async () => ({ db: true })),
   getShopById: vi.fn(),
   setShopPassThroughFee: vi.fn(),
   setShopBuddyCredit: vi.fn(),
@@ -13,17 +14,6 @@ const mocks = vi.hoisted(() => ({
   managePaymentSettings: vi.fn(async () => true),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: mocks.getShopById,
   setShopPassThroughFee: mocks.setShopPassThroughFee,
@@ -37,8 +27,6 @@ vi.mock("@/db/accounts/authz", () => ({
     permission === "managePaymentSettings" ? mocks.managePaymentSettings() : true,
   ),
 }));
-
-const { saveBuddyCreditAction } = await import("./money-actions");
 
 const shop = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -55,6 +43,7 @@ function creditForm(amount: string) {
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: true } as never);
   vi.clearAllMocks();
   mocks.getShopById.mockResolvedValue(shop);
   mocks.requireStaffSession.mockResolvedValue({
