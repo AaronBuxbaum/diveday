@@ -40,60 +40,28 @@ import {
   workOrderItem,
 } from "./palette-start-rows";
 
-/**
- * A row in the palette. Most are destinations (`href`); a few *do* something
- * instead (`run`) — switching language is the first, because a language is not
- * a page to visit and pushing a URL to change one would mean inventing a route
- * whose only job is to set a cookie and bounce.
- */
+/** A row in the palette: a destination (`href`) or an act (`run`), e.g. switching language. */
 export type PaletteItem = {
   key: string;
   label: string;
   detail?: string;
-  /**
-   * The row's accessible name when `label` alone would name two rows. A
-   * Settings row called "Crew schedule" sits in the same list as the staffing
-   * destination of the same name; its name carries the group so a reader (and
-   * a locator) can tell the two apart.
-   */
+  /** The accessible name when `label` alone would name two rows. */
   ariaLabel?: string;
   href?: string;
   run?: () => void;
-  /**
-   * The answer card's body (ADR 20260906-before-you-ask, decision 3): the
-   * fact lines under the row's label, and the act Enter takes. Only the first
-   * row of a query that names one thing carries it.
-   */
+  /** The answer card's body (ADR 20260906-before-you-ask); only the first row of a one-thing query. */
   card?: { lines: string[]; act: string };
   /** A record this row opens, kept as one of this staffer's recents once chosen. */
   recent?: StoredRecent;
-  /**
-   * The row's left rail. Always decorative — every row's accessible name is
-   * its `aria-label` — and always present, because a rail that appears on some
-   * rows and not others is worse than no rail.
-   */
+  /** The row's left rail; always decorative and always present. */
   icon?: React.ReactNode;
 };
-/**
- * `heading` is optional: the trailing "Add diver" row is a group of one whose
- * label already says what it is, and a heading over it would be the heading
- * repeating the only row under it.
- */
 export type PaletteGroup = { id: string; heading?: string; items: PaletteItem[] };
 
-/**
- * One row of the Settings rail, offered under "Go to" (the rail's own label,
- * its group's name as the row's detail, and where it leads). Built where the
- * rail is (`settings-groups.ts`) and already filtered for this reader, so the
- * palette never decides who may see a setting.
- */
+/** One Settings rail row, already filtered for this reader in `settings-groups.ts`. */
 export type SettingsShortcut = { id: string; label: string; group: string; href: string };
 
-/**
- * How many settings rows one query may add. "e" matches most of the rail, and
- * forty rows of settings under every keystroke would bury the diver a desk
- * was looking for.
- */
+/** How many settings rows one query may add, so they never bury the diver. */
 const MAX_SETTINGS_SHORTCUTS = 6;
 const NO_SETTINGS_SHORTCUTS: readonly SettingsShortcut[] = [];
 
@@ -135,20 +103,9 @@ export type CommandPaletteCopy = {
   hintOpen: string;
   hintClose: string;
   close: string;
-  /**
-   * The same destination labels the nav renders (src/lib/platform/staff-destinations.ts).
-   * One record, so "Go to Board" here and "Board" in the header can never
-   * become two different words for the same page.
-   */
+  /** The nav's own destination labels (src/lib/platform/staff-destinations.ts), so the words cannot drift. */
   destinationLabels: StaffDestinationLabels;
-  /**
-   * What a destination calls *itself* once you are on it, where that differs
-   * from its label. Searched but never shown: a staffer who thinks of Reports
-   * as "How's your month" and types that got nothing back, because the rows
-   * are built from the nav's vocabulary and the page is written in the
-   * product's. The label stays the row's word — two names on one
-   * row is a list you have to read twice.
-   */
+  /** What a destination calls itself on its page; searched, never shown. */
   destinationTitles: StaffDestinationTitles;
   /** Today's departure — a live href, not a fixed destination. */
   goToBoarding: string;
@@ -156,12 +113,7 @@ export type CommandPaletteCopy = {
   goToOfflineRollCall: string;
 };
 
-/**
- * **What the palette offers for this query**, group by group: the places to
- * go, the shop's own records the search answered, the settings rows, the
- * languages, the account's own doors, and "Add a diver called …" last. Pure
- * over its inputs; `CommandPalette` memoises it per query and result set.
- */
+/** What the palette offers for this query, group by group. Pure; memoised per query. */
 function paletteGroups({
   results,
   searchSucceeded,
@@ -214,10 +166,7 @@ function paletteGroups({
   const out: PaletteGroup[] = [];
   // Before anything is typed, what you were just doing (`palette-start-rows.tsx`).
   if (rawQuery === "") out.push(...startGroups({ recents, todayBoats, root, copy }));
-  // **Ask it, and it answers.** The first row when the query names one
-  // thing: the fact, and the primary act the home's ledger rows would
-  // offer. The doors that ship today render beneath; a query that names
-  // nothing never has this row.
+  // The answer row: first when the query names one thing.
   if (results.answer) {
     const { answer } = results;
     const glyph = answer.kind === "diver" ? "diver" : answer.kind === "day" ? "boarding" : "trip";
@@ -241,13 +190,8 @@ function paletteGroups({
     out.push({ id: "answer", items });
   }
   const diverItems: PaletteItem[] = results.divers.map((diver) => diverItem(diver, root));
-  // "Add a diver called <whatever you typed>" matches *every* query by
-  // construction, so it is the one row that can never lose a ranking contest
-  // — which is how typing "sign out" used to offer to create a diver named
-  // "sign out" above the actual Sign out command. It is appended after every
-  // real match instead of sitting inside Divers, so it is always the last
-  // thing an arrow key reaches and never what Enter takes on a query that
-  // matched something real.
+  // "Add a diver called …" matches every query, so it goes after every real
+  // match: never what Enter takes when something real matched.
   const addDiver: PaletteItem | null =
     q.length >= 2 && searchSucceeded
       ? (() => {
@@ -317,10 +261,7 @@ function paletteGroups({
       items: results.orders.map((order) => orderItem(order, root)),
     });
   }
-  // The second door to the language switcher, beside the one behind the
-  // shop's name. Only the languages *not* in force: a row that changes
-  // nothing is not a command. Matched on the group heading and on each
-  // language's own name, so both "language" and "español" find it.
+  // Only the languages not in force; matched on the heading and each language's own name.
   const headingMatch = copy.language.toLowerCase().includes(q);
   const otherLanguages = languages
     .filter((choice) => choice.locale !== locale)
@@ -343,23 +284,9 @@ function paletteGroups({
       })),
     });
   }
-  // Sign out, last. The palette is where a staffer who is already typing
-  // looks for anything at all, and until now the one control that is about
-  // *ending this session* could only be reached by finding the shop's name
-  // and opening the menu behind it — which is exactly the disclosure a
-  // person handing the tablet on is least likely to go hunting through.
-  //
-  // Filed with Language rather than under "Go to": neither is a page, both
-  // are about this reader on this device, and the sign-out act is the same
-  // one the shop-name menu performs — the same Server Action under the same
-  // word, never a second way to end a session. Matched on the heading too,
-  // so "session" finds it as readily as "sign out".
-  //
-  // Bottom of the list on purpose. The menu's Sign out is two taps
-  // (`InlineConfirm`) because it must be deliberate on a shared device; a
-  // palette row cannot borrow that shape without inventing a confirm step
-  // inside a combobox, so deliberateness comes from position instead — it is
-  // never the row an arrow key lands on first.
+  // Sign out, last: the same Server Action the shop-name menu performs. That
+  // menu confirms in two taps; here deliberateness comes from position, never
+  // the row an arrow key lands on first.
   if (
     q === "" ||
     copy.groupSession.toLowerCase().includes(q) ||
@@ -378,18 +305,11 @@ function paletteGroups({
       ],
     });
   }
-  // Last, under everything, with no heading of its own: the row states the
-  // act and carries the typed name as its detail, so a heading over a group
-  // of one would only repeat it.
   if (addDiver) out.push({ id: "add-diver", items: [addDiver] });
   return out;
 }
 
-/**
- * The "Go to" rows for one query: the boarding and offline doors, every
- * destination the nav offers this reader, and the Settings rail's rows by
- * name. Pure, so the palette's memo only re-runs it when its inputs move.
- */
+/** The "Go to" rows for one query. Pure. */
 function gotoItems({
   q,
   root,
@@ -417,9 +337,7 @@ function gotoItems({
       icon: <PaletteGlyph name="boarding" />,
     });
   }
-  // Not shop-scoped (the offline snapshot lives per-device, not per-shop route), so it needs no
-  // `boatBoardingHref`-style prop: always the same URL and always findable, on a device that is
-  // about to lose signal.
+  // Not shop-scoped: the offline snapshot lives per device, findable on a device about to lose signal.
   if (q === "" || "offline".includes(q) || "roll call".includes(q) || "manifest".includes(q)) {
     goto.push({
       key: "goto:offline-roll-call",
@@ -442,9 +360,7 @@ function gotoItems({
       });
     }
   }
-  // "Tips", "desk hours", "counter card": the rail is where an owner hunts,
-  // so its rows answer by name too. A row whose page is already a
-  // destination above (Team, Activity, Email) is that row, not a second one.
+  // Settings rows answer by name; a row whose page is already a destination above is not repeated.
   if (q !== "") {
     const offered = new Set(goto.map((item) => item.href));
     let added = 0;
@@ -470,12 +386,8 @@ function gotoItems({
 }
 
 /**
- * Global search for the front desk: "pull up Priya" without navigating to a
- * list first. Opened by ⌘K / Ctrl-K or the nav button. A hand-rolled combobox
- * (no new dependency) with correct ARIA and full keyboard control; results are
- * shop-scoped server-side and debounced. Selecting a trip opens its staff page
- * and a shortcut its surface; a diver opens as a sheet over the day, because a
- * person is the one answer here that has no hour of its own (slice 23e).
+ * Global search for the front desk (⌘K / Ctrl-K). A hand-rolled combobox;
+ * results are shop-scoped server-side and debounced. A diver opens as a sheet over the day.
  */
 export function CommandPalette({
   shopSlug,
@@ -493,18 +405,11 @@ export function CommandPalette({
   copy,
   variant = "bar",
 }: {
-  /**
-   * `bar` is the shell's own control, a field from `sm` and an icon below it.
-   * `field` is the same palette as a full-width field at every width, for a
-   * page with no shell to hold the bar (the staff 404).
-   */
+  /** `bar`: the shell's control. `field`: full width, for a page with no shell (the staff 404). */
   variant?: "bar" | "field";
   shopSlug: string;
   boatBoardingHref?: string;
-  /**
-   * Owner/manager gates (H-20260724-staff-role-reach), the same object the nav gets — a gated
-   * destination is absent from both, never present here and missing there.
-   */
+  /** Owner/manager gates (H-20260724-staff-role-reach), the same object the nav gets. */
   gates: StaffDestinationGates;
   /** Which Features-page switches are on; a switched-off feature's doors are not offered. */
   switches?: Parameters<typeof staffPaletteDestinations>[1];
@@ -517,11 +422,7 @@ export function CommandPalette({
   signOutAction: () => Promise<void>;
   /** Creates a typed search identity and lands on its Diver record. */
   createDiverAction: (formData: FormData) => Promise<void>;
-  /**
-   * The Settings rail's rows this reader may open (none for anyone outside
-   * the settings gate). Offered only once something is typed, matched on the
-   * row's label or its group's name.
-   */
+  /** Settings rows this reader may open, offered once something is typed. */
   settingsShortcuts?: readonly SettingsShortcut[];
   /** Today's departures, offered before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
@@ -545,10 +446,7 @@ export function CommandPalette({
   const dialogRef = useRef<HTMLDivElement>(null);
   const root = staffShopRoot(shopSlug);
 
-  // 180ms matches .animate-scale-out in globals.css — the two must move
-  // together. Restrained on purpose (docs/design/principles.md §5): a short
-  // scale-and-fade, the same pair every other menu on the page uses, so the
-  // palette reads as a layer arriving rather than a dialog performing.
+  // 180ms matches .animate-scale-out in globals.css; the two must move together.
   const { mounted, closing, dialogProps } = useDialogBehaviour({
     open,
     onClose: () => setOpen(false),
@@ -667,10 +565,7 @@ export function CommandPalette({
 
       {mounted
         ? createPortal(
-            // The header this button lives in has `backdrop-blur`, which makes it a
-            // containing block for `position: fixed` descendants — a portal escapes
-            // that so the backdrop covers the full viewport instead of just the
-            // header's own box.
+            // A portal escapes the header's `backdrop-blur` containing block so the backdrop covers the viewport.
             <LayerScrim anchor="top" closing={closing} onDismiss={() => setOpen(false)}>
               <div
                 ref={dialogRef}
@@ -679,9 +574,7 @@ export function CommandPalette({
                 aria-label={copy.dialogAriaLabel}
                 className={`w-full max-w-xl overflow-hidden rounded-panel border border-border bg-surface shadow-2xl outline-none ${closing ? "animate-scale-out" : "animate-scale-in"}`}
               >
-                {/* Counts, not the full result list — a screen reader user
-                    typing a query hears how many matches landed in each
-                    category without every result being read out loud. */}
+                {/* Counts per category, not every result, for screen readers. */}
                 <div aria-live="polite" className="sr-only">
                   {resultsAnnouncement}
                 </div>
@@ -705,9 +598,6 @@ export function CommandPalette({
                   retry={retry}
                   copy={copy}
                 />
-                {/* `pb-2` inside the scroll box, not on the panel: the last
-                    row now ends on its own padding rather than being sliced
-                    through its text by the scroll edge. */}
                 <div
                   id={listId}
                   role="listbox"
@@ -749,10 +639,6 @@ export function CommandPalette({
                                 isActive ? "bg-primary/10" : ""
                               }`}
                             >
-                              {/* Decorative and fixed-width: the rail only
-                                  works as a rail if every label starts at the
-                                  same x, so the slot holds its space even for
-                                  a row whose glyph is missing. */}
                               <span
                                 aria-hidden="true"
                                 className={`flex size-5 shrink-0 items-center justify-center ${
@@ -774,16 +660,7 @@ export function CommandPalette({
                                   </span>
                                 </span>
                               ) : (
-                                /* **The label and its detail share one column.**
-                                   Side by side on a phone the detail never
-                                   shrank, so a departure's name took all the
-                                   loss — cut to 81px while its date kept 172
-                                   (the pixel audit, command-palette-results).
-                                   Below `sm` the detail is the label's second
-                                   line; from `sm` up the column lays them out
-                                   in a row, the date at its full width as
-                                   before. A card carries its facts in `lines`
-                                   and has no detail. */
+                                /* Below `sm` the detail is the label's second line, so a long name is not cut. */
                                 <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                                   <span className="block min-w-0 truncate font-medium sm:flex-1">
                                     {item.label}
