@@ -12,8 +12,5 @@ export const metadata: Metadata = {
   title: "Inbox — DiveDay",
 };
 
-// No gate of its own: every live staff role may read this and answer it. `requireShopSurface`
-// is still the whole check: `requireStaffSession` re-reads the account's live roles on every
-// request and sends a disabled, deleted or fully demoted staffer to `/sign-in?session=ended`,
-// so a stale 30-day token buys nobody the shop's messages.
+// No gate of its own: every live staff role may read this and answer it.
 export default staffPage(InboxPageBody);

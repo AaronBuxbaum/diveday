@@ -32,7 +32,6 @@ export default function RequestsLoading() {
       <div className="space-y-10">
         {[2, 1].map((rows) => (
           <div key={rows}>
-            {/* `RequestDayGroup`'s label alone: the day's act is on each row. */}
             <Bone className="h-4 w-56 max-w-full" />
             <Bone className="mt-2 h-4 w-72 max-w-full" />
             <RequestRows count={rows} />

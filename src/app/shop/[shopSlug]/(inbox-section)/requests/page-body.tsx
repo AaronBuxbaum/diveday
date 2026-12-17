@@ -109,9 +109,7 @@ export async function RequestsPageBody({
   // and arrived here, where the interest now lives (`?notice=` via `noticeFromParam`,
   // never a bare index — the param is attacker-supplied).
   const logged = noticeFromParam(notice, { "call-logged": true as const });
-  // A reply's outcome. One that went, or found the request closed,
-  // is the page's: the row is under Done. One that did not go belongs to its
-  // row, which `?request=` names and which opens with the reason under its box.
+  // A reply's outcome.
   const replyNotice = noticeFromParam<{ tone: "success" | "danger"; row: boolean }>(notice, {
     "reply-sent": { tone: "success", row: false },
     "reply-closed": { tone: "danger", row: false },
@@ -151,7 +149,6 @@ export async function RequestsPageBody({
         sending: t("words.busy.sending"),
       },
       // A private charter is answered with a price for the whole boat.
-      // A price is owner and manager work (`canQuoteCharter`); the writer checks again.
       quote:
         request.charter && canQuoteCharter(session.user.roles)
           ? {
@@ -168,8 +165,7 @@ export async function RequestsPageBody({
           : undefined,
     };
   };
-  // The advice the group above printed, so a day that would say the same thing
-  // says nothing. Reassigned while mapping the groups, in their render order.
+  // The advice the group above printed, so a day that would say the same thing says nothing.
   let previousAdvice = "";
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
   const outcomeAction = setRequestOutcomeAction;
@@ -231,10 +227,8 @@ export async function RequestsPageBody({
             const joined = lines.map((line) => line.text).join("§");
             const repeats = joined === previousAdvice && !lines.some((l) => l.tone === "warning");
             previousAdvice = joined;
-            // Offered on every day, "On the board" or not: a busy day can
-            // still want a second boat for the people who asked. On each
-            // request it answers, never in the day's header (visual review A23),
-            // reference rows included, so a day of second choices keeps it.
+            // Offered on every day, "On the board" or not: a busy day can still want a second boat
+            // for the people who asked.
             const openDeparture = canAddDeparture
               ? {
                   href: addDepartureHref(
@@ -270,12 +264,7 @@ export async function RequestsPageBody({
                 }
               >
                 {group.entries.map((entry) =>
-                  // The full record belongs to one group — the first date this
-                  // request named. Everywhere else it reaches, it is a line
-                  // pointing there (`src/lib/bookings/date-requests.ts`).
-                  // The two halves of one fact: a first choice is always its
-                  // request's home, and naming it that way is also what lets
-                  // the reference row's prop exclude `preferred`.
+                  // The full record belongs to one group — the first date this request named.
                   entry.match === "preferred" || entry.homeDate === group.date ? (
                     <RequestLedgerRow
                       key={`${group.date}-${entry.request.id}`}
@@ -305,9 +294,6 @@ export async function RequestsPageBody({
             );
           })}
 
-          {/* Last, always: prose a date field could not hold is still an interest,
-              but it is not a day anyone can put a boat on — so this group has a
-              count and no act. */}
           {undated.length > 0 ? (
             <RequestDayGroup
               id="no-date"
@@ -331,8 +317,6 @@ export async function RequestsPageBody({
         </div>
       )}
 
-      {/* The closed interests, after every open one and outside the pager: they
-          are here to reopen a mistaken tick, not to plan from. */}
       {done.length > 0 ? (
         <div className="mt-10">
           <RequestDayGroup id="done" label={t("requests.done.heading", { count: done.length })}>

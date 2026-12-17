@@ -67,9 +67,8 @@ export async function InboxPageBody({
   // One clock for the read and the stamps: "Today, 7:00 AM" and the seat it
   // links to are the same today.
   const now = nowDate();
-  // A non-numeric or missing `?page=` reads as page 1; the query clamps it
-  // into range, so a bookmarked page past the end lands on the last real one.
-  // The seats are the departures each message could be about.
+  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into range, so a
+  // bookmarked page past the end lands on the last real one.
   const { messages, assists, seats } = await getInboxPage(db, shop.id, {
     page: Number.parseInt(page ?? "", 10),
     now,
@@ -96,10 +95,9 @@ export async function InboxPageBody({
   const banner = noticeFromParam(notice, NOTICES);
   const base = shopPath(shopSlug, "inbox");
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  // The rows' times are bare; the list names its zone once, on its first group
-  // (visual review A15: a date names its zone once per list), by its generic
-  // name, so a row from the other half of the year is not labeled with
-  // today's daylight-saving abbreviation.
+  // The rows' times are bare; the list names its zone once, on its first group, by its generic
+  // name, so a row from the other half of the year is not labeled with today's daylight-saving
+  // abbreviation.
   const timesIn = t("inbox.timesIn", { zone: formatTimeZoneGeneric(locale, shop.timezone) });
 
   return (
@@ -111,10 +109,8 @@ export async function InboxPageBody({
       ) : (
         <div className="space-y-10">
           {waiting.length > 0 ? (
-            // The count rides in the group label because it is a fact the
-            // whole group shares, and the rows beneath say only who wrote and
-            // what about (design/principles.md #9). It counts this page rather
-            // than the shop: the pager below says how many messages there are.
+            // The count rides in the group label because it is a fact the whole group shares, and
+            // the rows beneath say only who wrote and what about (design/principles.md #9).
             <LedgerGroup
               as="h2"
               label={t("inbox.group.waiting", { count: waiting.length })}
